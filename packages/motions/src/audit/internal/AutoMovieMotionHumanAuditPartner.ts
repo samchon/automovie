@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineSchedule,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineSchedule } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
@@ -37,43 +34,14 @@ export namespace AutoMovieMotionHumanAuditPartner {
    * first instant its margin does not certify
    * (`AutoMovieMotionHumanAuditTangleMargin`, `advanceGrid`).
    *
-   * With a `limit`, the reading also bounds every instant between the grid's,
-   * so whether a pair passes deeper than the limit does not depend on where
-   * the grid falls. A probe's depth in a segment grows no faster than the
-   * probe and the segment's surface move toward each other, at most the two
-   * segments' travel (`AutoMovieMotionHumanAuditTangleMargin`). Over an
-   * interval from `a` to `b` whose two segments travel `T` in all, the depth at
-   * an instant `t` is therefore at most `d(a) + T(a, t)` and at most `d(b) +
-   * T(t, b)`, and since `T(a, t) + T(t, b) = T` the greater of the two lesser
-   * values is `(d(a) + d(b) + T) / 2`, the interval's bound. Each directed pair
-   * of each grid interval whose bound passes the limit is read at the
-   * interval's middle, on the motion's own pose there, and each half is bounded
-   * the same way, until its bound is within the limit, a reading passes the
-   * limit, or the middle can no longer be told from an end. A pair whose
-   * bounding spheres stay apart over an interval, as their gap, which moves no
-   * faster than the travel, shows (half the two ends' gaps less the travel
-   * kept above zero), holds no depth there and is not read. The travel is
-   * built from the margin's chord travel
-   * (`AutoMovieMotionHumanAuditTangleMargin.travel`: a segment's origin's move
-   * plus its extent times the chord of its turn), which is its points' path
-   * only where each moves along its chord between the two instants. An
-   * interval's travel is therefore the chord travel of its two halves, on the
-   * motion's own pose at its middle, and a half whose own halves travel more
-   * than it by more than the limit is split the same way, the adaptive
-   * refinement of an arc's length by its chords (as adaptive quadrature
-   * refines an interval whose halves disagree with it). So a segment that
-   * leaves and comes back within a grid step, whose two ends a chord shows at
-   * rest, is read wherever its half step shows the excursion. This is not a
-   * guarantee: a motion that goes out and back within less than the finest
-   * half step the refinement reads, and so leaves every chord it reads short,
-   * is not bounded by it; only a speed bound on the motion itself would bound
-   * that, and the motion carries none.
+   * The reading is at the grid's resolution and no finer. A film shows its
+   * frames, and the default grid is the film's 24 a second, so a pass that
+   * begins and ends between two frames is one no frame shows, and it is not
+   * read; a caller that needs a finer reading passes a finer rate.
    * Parameter motion: The motion.
    * Parameter one: One person.
    * Parameter other: The other person.
    * Parameter rate: Grid samples per second.
-   * Parameter limit: The depth, metres, whose passing between the grid's
-   * instants is read too; the grid's instants alone when absent.
    * Returns: The deepest pair and every pair.
    * When the rate is not positive.
    */
@@ -82,7 +50,6 @@ export namespace AutoMovieMotionHumanAuditPartner {
     one: IAutoMovieMotionHumanAuditPartner.IPerson,
     other: IAutoMovieMotionHumanAuditPartner.IPerson,
     rate: number = 24,
-    limit?: number,
   ): IAutoMovieMotionHumanAuditPartner.IResult {
     const deepest: Map<string, IAutoMovieMotionHumanAuditPartner.IPair> =
       new Map();
@@ -188,8 +155,6 @@ export namespace AutoMovieMotionHumanAuditPartner {
           seconds,
         });
     }
-    if (limit !== undefined)
-      between(motion, people, directions, times, limit, keep);
     const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [
       ...deepest.values(),
     ].sort(
@@ -212,208 +177,6 @@ export namespace AutoMovieMotionHumanAuditPartner {
     };
   }
 }
-
-/*
- * The reading between the grid's instants (`measure` with a limit): each
- * directed pair of each grid interval is bounded by `(d(a) + d(b) + T) / 2`,
- * its travel `T` refined by half steps (`span`), and an interval whose bound
- * passes the limit is halved at the motion's own pose until its bound is
- * within the limit, a reading passes it, or the middle cannot be told from an
- * end. Every depth read is kept.
- */
-function between(
-  motion: IAutoMovieMotionHumanAuditMotion,
-  people: readonly IPerson[],
-  directions: readonly IDirection[],
-  times: readonly number[],
-  limit: number,
-  keep: Keep,
-): void {
-  // The two people's geometry at one instant, shared across pair queries and
-  // both directions. Depth readers are prepared only for segments queried.
-  const inside: Map<number, Margin.IEnteringFrame[]> = new Map();
-  function at(seconds: number): Margin.IEnteringFrame[] {
-    const known: Margin.IEnteringFrame[] | undefined = inside.get(seconds);
-    if (known !== undefined) return known;
-    const made: Margin.IEnteringFrame[] = people.map(
-      (p: IPerson): Margin.IEnteringFrame =>
-        Margin.enteringFrame(
-          p.model,
-          HumanColliders.placed(
-            p.person.body,
-            motion.bones(p.person.subject, seconds),
-          ),
-        ),
-    );
-    inside.set(seconds, made);
-    return made;
-  }
-  // Each person's segments' chord travel between two placements of the two.
-  function chords(
-    pa: readonly Margin.IEnteringFrame[],
-    pb: readonly Margin.IEnteringFrame[],
-  ): Float64Array[] {
-    return people.map(
-      (p: IPerson, n: number): Float64Array =>
-        Margin.travel(p.model, [pa[n]!.placed, pb[n]!.placed])[1]!,
-    );
-  }
-  // Each person's segments' travel from `a` to `b`, placed at `pa` and
-  // `pb`: the chord travel of the interval's two halves, each split again
-  // where its halves travel more than it by more than the limit, the
-  // adaptive refinement of an arc's length by its chords. An interval's
-  // travel depends on its two ends alone, so it is refined once.
-  const refined: Map<string, Float64Array[]> = new Map();
-  function span(
-    a: number,
-    b: number,
-    pa: readonly Margin.IEnteringFrame[],
-    pb: readonly Margin.IEnteringFrame[],
-  ): Float64Array[] {
-    const key: string = `${a}|${b}`;
-    const known: Float64Array[] | undefined = refined.get(key);
-    if (known !== undefined) return known;
-    const made: Float64Array[] = refine(a, b, pa, pb);
-    refined.set(key, made);
-    return made;
-  }
-  function refine(
-    a: number,
-    b: number,
-    pa: readonly Margin.IEnteringFrame[],
-    pb: readonly Margin.IEnteringFrame[],
-  ): Float64Array[] {
-    const whole: Float64Array[] = chords(pa, pb);
-    const middle: number = (a + b) / 2;
-    if (middle <= a || middle >= b) return whole;
-    const pm: Margin.IEnteringFrame[] = at(middle);
-    const left: Float64Array[] = chords(pa, pm);
-    const right: Float64Array[] = chords(pm, pb);
-    const bent: boolean = whole.some(
-      (segments: Float64Array, n: number): boolean =>
-        segments.some(
-          (chord: number, s: number): boolean =>
-            left[n]![s]! + right[n]![s]! - chord > limit,
-        ),
-    );
-    const [first, second]: Float64Array[][] = bent
-      ? [span(a, middle, pa, pm), span(middle, b, pm, pb)]
-      : [left, right];
-    return first!.map(
-      (segments: Float64Array, n: number): Float64Array =>
-        segments.map((t: number, s: number): number => t + second![n]![s]!),
-    );
-  }
-  // Each grid interval's travel, read once for both directions.
-  const spans: Float64Array[][] = [];
-  function spanned(k: number): Float64Array[] {
-    spans[k] ??= span(
-      times[k]!,
-      times[k + 1]!,
-      [people[0]!.frames[k]!, people[1]!.frames[k]!],
-      [people[0]!.frames[k + 1]!, people[1]!.frames[k + 1]!],
-    );
-    return spans[k]!;
-  }
-  for (const { from, to } of directions) {
-    const f: number = people.indexOf(from);
-    const o: number = people.indexOf(to);
-    const count: number = to.model.parts.length;
-    // Halve one pair's interval from `a` to `b`, read at depths `da` and
-    // `db` on the two people's placements `pa` and `pb`.
-    function halve(
-      i: number,
-      j: number,
-      a: number,
-      b: number,
-      da: number,
-      db: number,
-      pa: readonly Margin.IEnteringFrame[],
-      pb: readonly Margin.IEnteringFrame[],
-    ): void {
-      // The halving ends where the middle can no longer be told from an end.
-      const middle: number = (a + b) / 2;
-      if (middle <= a || middle >= b) return;
-      const pm: Margin.IEnteringFrame[] = at(middle);
-      const dm: number = Margin.enteringPair(pm[f]!, i, pm[o]!, j);
-      if (dm > Margin.NANOMETRE)
-        keep(
-          from,
-          to,
-          pm[f]!.placed[i]!.bone,
-          pm[o]!.placed[j]!.bone,
-          dm,
-          middle,
-        );
-      if (dm > limit) return;
-      for (const [x, y, dx, dy, px, py] of [
-        [a, middle, da, dm, pa, pm],
-        [middle, b, dm, db, pm, pb],
-      ] as const) {
-        const moved: Float64Array[] = span(x, y, px, py);
-        const travel: number = moved[f]![i]! + moved[o]![j]!;
-        if (
-          (gap(px, i, j) + gap(py, i, j) - travel) / 2 < 0 &&
-          (dx + dy + travel) / 2 > limit
-        )
-          halve(i, j, x, y, dx, dy, px, py);
-      }
-    }
-    // The gap between two segments' bounding spheres on a placement of the
-    // two people: it moves no faster than their travel.
-    function gap(
-      placed: readonly Margin.IEnteringFrame[],
-      i: number,
-      j: number,
-    ): number {
-      return (
-        AutoMovieEngineVector3.distance(
-          placed[f]!.centres[i]!,
-          placed[o]!.centres[j]!,
-        ) -
-        from.model.parts[i]!.radius -
-        to.model.parts[j]!.radius
-      );
-    }
-    for (let k: number = 0; k + 1 < times.length; k++) {
-      const pa: Margin.IEnteringFrame[] = [
-        people[0]!.frames[k]!,
-        people[1]!.frames[k]!,
-      ];
-      const pb: Margin.IEnteringFrame[] = [
-        people[0]!.frames[k + 1]!,
-        people[1]!.frames[k + 1]!,
-      ];
-      // The pairs whose bounding spheres may meet over the interval: their
-      // gap moves no faster than the two segments' travel, so it stays
-      // above half the two ends' gaps less the travel.
-      const moved: Float64Array[] = spanned(k);
-      for (let i: number = 0; i < from.model.parts.length; i++)
-        for (let j: number = 0; j < count; j++) {
-          const travel: number = moved[f]![i]! + moved[o]![j]!;
-          if ((gap(pa, i, j) + gap(pb, i, j) - travel) / 2 < 0) {
-            const a: number = Margin.enteringPair(pa[f]!, i, pa[o]!, j);
-            const b: number = Margin.enteringPair(pb[f]!, i, pb[o]!, j);
-            if ((a + b + travel) / 2 > limit)
-              halve(i, j, times[k]!, times[k + 1]!, a, b, pa, pb);
-          }
-        }
-    }
-  }
-}
-
-/*
- * How a reading between the grid's instants keeps a depth it read: the
- * directed pair, its depth and its second.
- */
-type Keep = (
-  from: IPerson,
-  to: IPerson,
-  a: AutoMovieHumanoidBone,
-  b: AutoMovieHumanoidBone,
-  depth: number,
-  seconds: number,
-) => void;
 
 /*
  * One person as the walk reads them: their model, their placed segments at
