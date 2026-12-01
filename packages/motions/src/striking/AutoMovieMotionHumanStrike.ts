@@ -1,0 +1,240 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGuard,
+  IAutoMovieMotionHumanKnee,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGuard } from "../authoring/AutoMovieMotionHumanGuard";
+import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { STRIKING_RANGES } from "./internal/STRIKING_RANGES";
+
+/**
+ * The striking templates: the fighting stance and the strikes thrown from it.
+ * Each returns its prepared motion; its descriptor is its row of
+ * `AutoMovieMotionHumanStrikeTable`.
+ */
+export namespace AutoMovieMotionHumanStrike {
+  /**
+   * Take the fighting stance and hold it.
+   *
+   * The feet step to the stance's places, the root sinks and turns, the chin
+   * tucks and the stance bounces (`AutoMovieMotionHumanGuard.take`), while both
+   * fists close and come up to the guard (`AutoMovieMotionHumanGuard.hold`,
+   * `AutoMovieMotionHumanHand.shape`). The stance sets in `form`, 0.6 s, about
+   * two of a fighter's footwork steps (provisional, missing: a measured time to
+   * take a fighting stance); the guard holds through `set`, for the rest of
+   * `duration` (1 s when absent).
+   *
+   * Events: `set` as the stance is taken.
+   *
+   * @param context The occurrence, with the stance's `stance` (`orthodox` leads
+   *   with the left foot; the entry's lead when absent), `facing` and `style`.
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `duration`) for a
+   *   duration under the 0.6 s the stance takes; give 0.6 s or more.
+   */
+  export function guard(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuard.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanGuard.IParams = context.params;
+    const duration: number = AutoMovieMotionHumanRefusal.Bound.least(
+      "duration",
+      p.duration ?? 1,
+      0.6,
+      "s",
+    );
+    const lead: AutoMovieHumanSide | undefined =
+      p.stance === undefined ? undefined : p.stance === "orthodox" ? "left" : "right";
+    const phases: IAutoMovieMotionHumanPhases<"form" | "set" | "start" | "end"> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "form", length: 0.6, event: false },
+          { name: "set", length: duration - 0.6 },
+        ],
+      });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanGuard.take(context, {
+          phases,
+          from: "start",
+          to: "set",
+          ...(lead === undefined ? {} : { lead }),
+          ...(p.facing === undefined
+            ? {}
+            : { facing: AutoMovieMotionHumanFrame.of(context, { target: p.facing }) }),
+        }),
+        AutoMovieMotionHumanGuard.hold(context, {
+          phases,
+          from: "start",
+          to: "end",
+          ...(lead === undefined ? {} : { lead }),
+          ...(p.style === undefined ? {} : { style: p.style }),
+        }),
+        AutoMovieMotionHumanHand.shape(context, {
+          phases,
+          side: "left",
+          shape: "fist",
+          from: "start",
+        }),
+        AutoMovieMotionHumanHand.shape(context, {
+          phases,
+          side: "right",
+          shape: "fist",
+          from: "start",
+        }),
+      ],
+    });
+  }
+
+  /**
+   * Drive a knee into a target from the stance, or from a clinch on a person.
+   *
+   * The thigh lifts through 60 % of the way out and the hips drive in through
+   * the rest (provisional reading of the clinch knee), the knee landing at the
+   * chamber's share of the kick's delivery (Gavagan and Sayers 2017: the
+   * preparation 0.074 s and the chamber, 14 % of the 1.02 s execution, over
+   * those and the 11 % extension), read at the performer's skill; it recoils
+   * over the kick's recoil (`AutoMovieMotionHumanWeapon.strike`). The trunk
+   * leans 10° back from the target at the contact (provisional readings of
+   * coaching photographs). On a person both palms clinch the neck's far sides
+   * from `drive` to `impact`; else the gloves hold the guard.
+   *
+   * Events: `launch` (`start`), `impact`, the decisive instant, and
+   * `recovered` (`end`).
+   *
+   * @param context The occurrence, with the target `at` and the `leg` (`lead`
+   *   or `rear`, the rear when absent).
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
+   *   of kind `none`; aim the knee at a person, a prop or a point.
+   */
+  export function knee(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnee.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanKnee.IParams = context.params;
+    if (p.at.kind === "none")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: p.at.kind,
+        reason: "a knee strike lands on something within the thigh's reach",
+        fix: "aim the knee at a person, a prop or a point",
+      });
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
+    const side: AutoMovieHumanSide = p.leg === "lead" ? stance.lead : stance.rear;
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, {
+      target: p.at,
+      facing: "entry",
+    });
+    const delivery: number =
+      ((0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02)) *
+      AutoMovieMotionHumanVariation.quantity(context, {
+        range: STRIKING_RANGES.kickDelivery,
+      }).value;
+    const phases: IAutoMovieMotionHumanPhases<
+      "lift" | "drive" | "impact" | "start" | "end" | "launch" | "recovered"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "lift", length: 0.6 * delivery, event: false },
+        { name: "drive", length: 0.4 * delivery, event: false },
+        { name: "impact", length: { type: "range", range: STRIKING_RANGES.kickRecoil } },
+      ],
+      names: { start: "launch", end: "recovered" },
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanWeapon.strike(context, {
+          phases,
+          limb: `${side}Leg`,
+          effector: { type: "knee", side },
+          target,
+          outcome: p.at.kind === "person" ? { type: "stop" } : { type: "land" },
+          peak: STRIKING_RANGES.kickPeak,
+          from: "start",
+          at: "impact",
+          to: "end",
+        }),
+        AutoMovieMotionHumanTrunk.lean(context, {
+          phases,
+          toward: { type: "target", target, away: true },
+          angle: 10,
+          from: "start",
+          to: "end",
+          rise: phases.at("impact"),
+          fall: phases.duration - phases.at("impact"),
+        }),
+        ...(p.at.kind === "person"
+          ? [
+              AutoMovieMotionHumanReach.arm(context, {
+                phases,
+                side: "left",
+                stages: [
+                  {
+                    type: "goal",
+                    goal: {
+                      effector: { type: "hand", side: "left", surface: "palm" },
+                      target: AutoMovieMotionHumanFrame.of(context, {
+                        target: { kind: "person", subject: p.at.subject, region: "neckRight" },
+                      }),
+                      align: "contact",
+                      track: "live",
+                    },
+                    at: "drive",
+                    until: "impact",
+                  },
+                ],
+                from: "start",
+                back: "end",
+              }),
+              AutoMovieMotionHumanReach.arm(context, {
+                phases,
+                side: "right",
+                stages: [
+                  {
+                    type: "goal",
+                    goal: {
+                      effector: { type: "hand", side: "right", surface: "palm" },
+                      target: AutoMovieMotionHumanFrame.of(context, {
+                        target: { kind: "person", subject: p.at.subject, region: "neckLeft" },
+                      }),
+                      align: "contact",
+                      track: "live",
+                    },
+                    at: "drive",
+                    until: "impact",
+                  },
+                ],
+                from: "start",
+                back: "end",
+              }),
+            ]
+          : [
+              AutoMovieMotionHumanGuard.hold(context, {
+                phases,
+                from: "start",
+                to: "end",
+                lead: stance.lead,
+              }),
+            ]),
+      ],
+      decisive: "impact",
+    });
+  }
+}

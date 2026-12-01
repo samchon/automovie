@@ -3,21 +3,16 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKnee,
-  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
@@ -30,7 +25,7 @@ import { STRIKING_RANGES } from "./STRIKING_RANGES";
 /*
  * A knee strike (`IAutoMovieMotionHumanKnee`): the knee driven up and forward
  * onto the target, the shank folded under it (`AutoMovieMotionHumanWeapon.strike`),
- * the trunk leaning back over the support foot and the support heel rising.
+ * the trunk leaning back over the support foot.
  * At a person, both palms take either side of the other's neck, the clinch,
  * by the end of the lift and let go at the contact; at anything else both
  * gloves keep the guard.
@@ -61,11 +56,10 @@ const CHAMBER: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
 const LIFT: number = 0.6;
 
 /*
- * The trunk's back lean and the support heel's raise at the contact, degrees
- * (provisional readings of coaching photographs).
+ * The trunk's back lean at the contact, degrees (provisional readings of
+ * coaching photographs).
  */
 const LEAN: number = 10;
-const RAISE: number = 15;
 
 function planKnee(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnee.IParams>,
@@ -82,7 +76,6 @@ function planKnee(
   const stance: IAutoMovieMotionHumanGuard.IStance =
     AutoMovieMotionHumanGuard.stance(context);
   const side: AutoMovieHumanSide = p.leg === "lead" ? stance.lead : stance.rear;
-  const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
     context,
     {
@@ -130,24 +123,6 @@ function planKnee(
       fall: phases.duration - phases.at("impact"),
     }),
   ];
-  const ankle: IAutoMovieMotionHumanLimits.IRange | undefined =
-    AutoMovieMotionHumanLimits.of(context).joints[`${support}Foot`]?.flexion;
-  const raise: number = Math.max(
-    0,
-    Math.min(RAISE, -(ankle?.minimum ?? -RAISE)),
-  );
-  if (raise > 0)
-    parts.push(
-      AutoMovieMotionHumanFoot.rock(context, {
-        phases,
-        side: support,
-        point: "ball",
-        angle: raise,
-        from: "start",
-        peak: "impact",
-        to: "end",
-      }),
-    );
   if (p.at.kind === "person") {
     const subject: string = p.at.subject;
     for (const hand of ["left", "right"] as const)
@@ -187,22 +162,9 @@ function planKnee(
         lead: stance.lead,
       }),
     );
-  const base: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const contacts: IAutoMovieMotionHumanActionPlan["contacts"] =
-    raise <= 0
-      ? base.contacts
-      : base.contacts.map(
-          (
-            window: IAutoMovieMotionHumanContactWindow,
-          ): IAutoMovieMotionHumanContactWindow =>
-            window.part === `${support}Foot` && window.kind === "plant"
-              ? { ...window, socket: "ball" }
-              : window,
-        );
   return {
     phases,
-    base: { ...base, contacts },
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
     decisive: "impact",
   };

@@ -50,9 +50,7 @@ import { swim } from "../sport/internal/swim";
 import { closeStrike } from "../striking/internal/closeStrike";
 import { defend } from "../striking/internal/defend";
 import { footStrike } from "../striking/internal/footStrike";
-import { guard } from "../striking/internal/guard";
 import { kick } from "../striking/internal/kick";
-import { knee } from "../striking/internal/knee";
 import { punch } from "../striking/internal/punch";
 import { step } from "../striking/internal/step";
 import { useTool } from "../tasks/internal/useTool";
@@ -89,7 +87,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   rest,
   punch,
   kick,
-  guard,
   step,
   defend,
   flinch,
@@ -97,7 +94,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   stagger,
   knockdown,
   perturb,
-  knee,
   closeStrike,
   footStrike,
   sit,
