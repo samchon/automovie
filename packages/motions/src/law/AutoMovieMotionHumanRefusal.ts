@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanRefusalRange,
 } from "@automovie/interface";
@@ -201,6 +202,37 @@ export namespace AutoMovieMotionHumanRefusal {
   ];
 
   /**
+   * Take a measure's answer, or refuse with the facts it failed on.
+   *
+   * Use it wherever a template needs a reader's result (`Reach.measure`,
+   * `Object.check`, `Object.over`, `Frame.doorway`) and has no other course
+   * when the reader fails. Skill and seed change nothing here.
+   *
+   * Modeled on Rust `Result::unwrap`, whose error carries its own report.
+   *
+   * @param result The reader's result.
+   * @param axis The template's own input to blame, when it is named otherwise
+   *   than the reader's; the reader's axis when absent.
+   * @returns The successful result.
+   * @throws {AutoMovieMotionHumanRefusal} The failure's kind, value, feasible
+   *   set, reason and fix, on `axis`.
+   */
+  export function unwrap<Result extends { success: true }>(
+    result: Result | IAutoMovieMotionHumanMeasureFailure,
+    axis?: string,
+  ): Result {
+    if (result.success) return result;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: result.kind,
+      axis: axis ?? result.axis,
+      value: result.value,
+      feasible: result.feasible,
+      reason: result.reason,
+      fix: result.fix,
+    });
+  }
+
+  /**
    * Check an action's numeric parameter and refuse it with the range it
    * accepts.
    *
@@ -216,6 +248,9 @@ export namespace AutoMovieMotionHumanRefusal {
    * - `least(axis, value, minimum, unit = "")`: not below `minimum`;
    * - `above(axis, value, minimum, unit = "")`: above `minimum`, which is
    *   excluded;
+   * - `reach(axis, value, maximum, minimum = 0)`: a length the body covers,
+   *   refused as `reach`;
+   * - `one(axis, value, values)`: one of the alternatives;
    * - `within(axis, value, minimum, maximum, unit = "", open?)`: inside the
    *   band, `open` naming the excluded ends; an infinite end is unbounded and
    *   is reported as `null`.
@@ -355,6 +390,77 @@ export namespace AutoMovieMotionHumanRefusal {
         maximum: maximum === Infinity ? null : maximum,
         unit,
         ...(open === undefined ? {} : { open }),
+      });
+    }
+
+    /**
+     * A length a body has to cover, inside what it can cover: a distance to a
+     * grip, a seat's height, a gap to cross.
+     *
+     * Unlike the other checks it refuses as `reach`, the kind of a target the
+     * body cannot get to, so its fix moves the target or the performer.
+     *
+     * @param axis The input that places the target, such as `handle`.
+     * @param value The measured length, metres.
+     * @param maximum The greatest length the body covers, metres.
+     * @param minimum The least; 0 when absent.
+     * @returns The length.
+     * @throws {AutoMovieMotionHumanRefusal} `reach` on `axis` when the length
+     *   lies outside the band (fix: place the target within it).
+     */
+    export function reach(
+      axis: string,
+      value: number,
+      maximum: number,
+      minimum: number = 0,
+    ): number {
+      if (value >= minimum && value <= maximum) return value;
+      const feasible: IAutoMovieMotionHumanRefusalRange = {
+        kind: "range",
+        minimum,
+        maximum: maximum === Infinity ? null : maximum,
+        unit: "m",
+      };
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis,
+        value,
+        feasible,
+        reason: `${axis} lies ${value} m away, outside what this body reaches`,
+        fix: `place ${axis} at ${AutoMovieMotionHumanRefusal.describe(feasible)} from the body`,
+      });
+    }
+
+    /**
+     * A choice among alternatives that depend on the act: the rows a table
+     * holds, the names a score declares.
+     *
+     * @param axis The parameter's name.
+     * @param value The value given.
+     * @param values What it accepts.
+     * @returns The value, as one of the alternatives.
+     * @throws {AutoMovieMotionHumanRefusal} `parameter` on `axis` when the
+     *   value is none of the alternatives.
+     */
+    export function one<Value extends string>(
+      axis: string,
+      value: string,
+      values: readonly Value[],
+    ): Value {
+      const found: Value | undefined = values.find(
+        (candidate: Value): boolean => candidate === value,
+      );
+      if (found !== undefined) return found;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis,
+        value,
+        feasible: { kind: "alternatives", values },
+        reason: `${axis} has no "${value}"`,
+        fix:
+          values.length === 0
+            ? `leave ${axis} out`
+            : `set ${axis} to one of ${values.join(", ")}`,
       });
     }
 

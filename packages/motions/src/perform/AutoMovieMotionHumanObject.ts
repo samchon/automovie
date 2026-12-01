@@ -481,6 +481,57 @@ export namespace AutoMovieMotionHumanObject {
   }
 
   /**
+   * Read a site a prop declares, or refuse it with the sites of that kind the
+   * prop has.
+   *
+   * Use it for a site's data, such as a grip's aperture or a surface's extent.
+   * For its world frame at a second, give `AutoMovieMotionHumanFrame.at` the
+   * site as its target. Inputs: `prop`, the prop; `site`, the affordance's id;
+   * `kinds`, the kinds the act can use, any when absent; `axis`, the
+   * template's input that named the site. Skill and seed change nothing.
+   *
+   * Modeled on Unreal `UStaticMeshComponent::GetSocketByName`, which looks up a
+   * mesh's own sockets by name.
+   *
+   * @param context The occurrence's context.
+   * @param props The prop, its site, the kinds and the axis.
+   * @returns The affordance, in the prop's own space at rest.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `axis` when the prop
+   *   declares no such site or declares it as another kind.
+   */
+  export function site(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanObject.ISite,
+  ): IAutoMovieAffordance {
+    const usable: IAutoMovieAffordance[] = (
+      context.prop(props.prop).prop.affordances ?? []
+    ).filter(
+      (affordance: IAutoMovieAffordance): boolean =>
+        props.kinds === undefined || props.kinds.includes(affordance.kind),
+    );
+    const found: IAutoMovieAffordance | undefined = usable.find(
+      (affordance: IAutoMovieAffordance): boolean =>
+        affordance.id === props.site,
+    );
+    if (found !== undefined) return found;
+    const what: string =
+      props.kinds === undefined ? "site" : props.kinds.join(" or ");
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: props.axis,
+      value: props.site,
+      feasible: {
+        kind: "alternatives",
+        values: usable.map(
+          (affordance: IAutoMovieAffordance): string => affordance.id,
+        ),
+      },
+      reason: `${props.prop} declares no ${what} "${props.site}"`,
+      fix: `name a ${what} of ${props.prop}, or declare one on it`,
+    });
+  }
+
+  /**
    * Check that a prop is what an act needs: its kind, its sites, its joints'
    * travels and the hand that holds it.
    *

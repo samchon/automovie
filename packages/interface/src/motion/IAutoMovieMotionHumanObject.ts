@@ -1,6 +1,7 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieAffordanceKind } from "../model/AutoMovieAffordanceKind";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
@@ -180,6 +181,21 @@ export namespace IAutoMovieMotionHumanObject {
 
     /** The second, since the action's start; 0 when absent. */
     seconds?: number;
+  }
+
+  /** A site read from a prop (`AutoMovieMotionHumanObject.site`). */
+  export interface ISite {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The site's affordance id. */
+    site: string;
+
+    /** The kinds the act can use; any when absent. */
+    kinds?: readonly AutoMovieAffordanceKind[];
+
+    /** The template's input that named the site. */
+    axis: string;
   }
 
   /** A joint travel a prop must show. */
