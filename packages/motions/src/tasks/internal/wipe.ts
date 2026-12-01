@@ -1,4 +1,3 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -12,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanWipe,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -20,11 +18,11 @@ import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Wiping a table, counter or other level surface with the flat palm in
@@ -92,21 +90,22 @@ function planWipe(
     defaults.push(read.use);
     return read.value;
   }
-  const count: number = HumanBound.integer(
+  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
     "count",
     params.count ?? defaulted("wipe.count"),
   );
-  const centre: IAutoMovieVector3 = context.aim(params.on, context.start).point;
-  const frame: IAutoMovieMotionFrameTarget = {
-    type: "world",
-    transform: {
-      position: centre,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        context.entry.posture.yaw,
-      ),
+  // The circles lie on the aimed surface point, yawed to the entry heading.
+  const frame: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+    context,
+    {
+      target: {
+        kind: "point",
+        at: context.aim(params.on, context.start).point,
+        frame: "world",
+      },
+      facing: "entry",
     },
-  };
+  );
   const path: IAutoMovieMotionHumanTrace.Path = {
     type: "circle",
     radius: defaulted("wipe.radiusShare") * context.body.measure.forearm,

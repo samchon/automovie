@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -14,11 +15,9 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { CoatPartnerData } from "./CoatPartnerData";
 import { wardrobeCollar } from "./wardrobeCollar";
-import { wardrobeHands } from "./wardrobeHands";
 
 export const coatPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCoatPartner> =
   AutoMovieMotionHumanAuthoring.law({
@@ -35,16 +34,34 @@ function planCoatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanCoatPartner = context.params;
-  requireOtherPerformer(
-    context.subject,
-    params.partner,
-    "a performer puts on its own jacket with wardrobe",
-  );
-  HumanBound.above("hold", params.hold, 0, "s");
+  if (params.partner === context.subject)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "partner",
+      value: params.partner,
+      reason: "a performer puts on its own jacket with wardrobe",
+      fix: "name another performer as the partner",
+    });
+  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
   const side: AutoMovieHumanSide =
     params.hand ??
     (context.entry.holds.right === params.prop ? "right" : "left");
-  wardrobeHands.site(context.prop(params.prop).prop, "wear", "socket");
+  // The jacket is put on by its wear socket.
+  if (
+    context
+      .prop(params.prop)
+      .prop.affordances?.some(
+        (point: IAutoMovieAffordance): boolean =>
+          point.id === "wear" && point.kind === "socket",
+      ) !== true
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "opening",
+      value: "wear",
+      reason: "the wearable does not declare a compatible contact",
+      fix: "declare the jacket's `wear` socket",
+    });
   const chest: IAutoMovieMotionFrameTarget.ILink = {
     type: "link",
     entity: params.partner,

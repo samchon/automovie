@@ -7,17 +7,14 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlayWindInstrument,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A held bugle is lifted, held with the mouthpiece at the lips and lowered. The
@@ -81,20 +78,29 @@ function act(
   const p: IAutoMovieMotionHumanPlayWindInstrument.IParams = context.params;
   const side: AutoMovieHumanSide = p.hand ?? "right";
   mouthpiece(context, p.prop);
-  const delay: number = HumanBound.least("delay", p.delay ?? 0, 0, "s");
+  const delay: number = AutoMovieMotionHumanRefusal.Bound.least("delay", p.delay ?? 0, 0, "s");
   const hold: IAutoMovieMotionHumanPhases.Length =
     p.hold === undefined
       ? { type: "range", range: PLAY }
-      : HumanBound.above("hold", p.hold, 0, "s");
+      : AutoMovieMotionHumanRefusal.Bound.above("hold", p.hold, 0, "s");
   // The lift's length: authored, or timed by how far the mouthpiece travels.
   const lift: IAutoMovieMotionHumanPhases.Length =
     p.prepare === undefined
-      ? { type: "transport", reach: liftTravel(context, p.prop) }
-      : HumanBound.above("prepare", p.prepare, 0, "s");
+      ? {
+          type: "transport",
+          reach: AutoMovieMotionHumanReach.measure(context, {
+            limb: `${side}Arm`,
+            side,
+            target: { type: "site", site: "mouth" },
+            seconds: 0,
+            effector: { type: "held", prop: p.prop, site: "mouthpiece" },
+          }).travel,
+        }
+      : AutoMovieMotionHumanRefusal.Bound.above("prepare", p.prepare, 0, "s");
   const lower: IAutoMovieMotionHumanPhases.Length =
     p.retract === undefined
       ? lift
-      : HumanBound.above("retract", p.retract, 0, "s");
+      : AutoMovieMotionHumanRefusal.Bound.above("retract", p.retract, 0, "s");
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -149,22 +155,6 @@ function act(
       }),
     ],
   };
-}
-
-/* Distance from the entered mouthpiece to the lips for the default lift. */
-function liftTravel(
-  context: IAutoMovieMotionHumanActionContext,
-  prop: string,
-): number {
-  const socket: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "site", entity: prop, site: "mouthpiece" },
-    seconds: 0,
-  }).position;
-  const lips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "site", site: "mouth" },
-    seconds: 0,
-  }).position;
-  return Math.hypot(lips.x - socket.x, lips.y - socket.y, lips.z - socket.z);
 }
 
 /*

@@ -1,4 +1,3 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -9,7 +8,6 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTipHat,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -88,20 +86,21 @@ function planTipHat(
   };
   // Where the hat sits as the action enters, and that pose lifted straight up
   // a third of the head's radius.
-  const seated: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    context,
-    { target: { type: "root", entity: params.prop }, seconds: 0 },
-  );
   const lift: number = context.body.measure.headRadius / 3;
-  const lifted: IAutoMovieMotionFrameTarget = {
+  const seated: IAutoMovieMotionFrameTarget = {
     type: "world",
+    transform: AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "root", entity: params.prop },
+      seconds: 0,
+    }),
+  };
+  const lifted: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: seated,
+    axes: "world",
     transform: {
-      position: AutoMovieEngineVector3.add(seated.position, {
-        x: 0,
-        y: lift,
-        z: 0,
-      }),
-      rotation: seated.rotation,
+      position: { x: 0, y: lift, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
   const reach: number = AutoMovieMotionHumanReach.measure(context, {
