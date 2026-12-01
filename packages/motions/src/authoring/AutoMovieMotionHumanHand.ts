@@ -169,10 +169,12 @@ export namespace AutoMovieMotionHumanHand {
     share: number,
   ): IAutoMovieMotionHumanPosture["joints"] {
     const out: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of new Set<AutoMovieHumanoidBone>([
+    for (const bone of [
       ...(Object.keys(from) as AutoMovieHumanoidBone[]),
-      ...(Object.keys(to) as AutoMovieHumanoidBone[]),
-    ])) {
+      ...(Object.keys(to) as AutoMovieHumanoidBone[]).filter(
+        (named: AutoMovieHumanoidBone): boolean => from[named] === undefined,
+      ),
+    ]) {
       const a: readonly [number, number, number] = from[bone] ?? [0, 0, 0];
       const b: readonly [number, number, number] = to[bone] ?? [0, 0, 0];
       out[bone] = [
@@ -1096,14 +1098,6 @@ export namespace AutoMovieMotionHumanHand {
       ...(until === at ? [] : [{ time: until, value: declared }]),
       { time: to, value: rest },
     ];
-    const valueAt: Map<number, number> = new Map(
-      stops.map(
-        (stop: { time: number; value: number }): [number, number] => [
-          stop.time,
-          stop.value,
-        ],
-      ),
-    );
     // The pad's goal on the hand at each stop: the contact ridden at that
     // stop's travel.
     const digits: (
@@ -1119,7 +1113,11 @@ export namespace AutoMovieMotionHumanHand {
             articulation: joint.id,
             from: from / phases.duration,
             to: to / phases.duration,
-            travel: (seconds: number): number => valueAt.get(seconds) ?? rest,
+            travel: (seconds: number): number =>
+              stops.find(
+                (stop: { time: number; value: number }): boolean =>
+                  stop.time === seconds,
+              )?.value ?? rest,
           },
         ],
       );
@@ -1219,15 +1217,16 @@ export namespace AutoMovieMotionHumanHand {
         reason: "a chord presses at least one key",
         fix: "name at least one key",
       });
-    const seen: Set<IAutoMovieMotionHumanHand.DigitSurface> = new Set();
     props.keys.forEach(
       (key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
         const finger: string = DIGIT_SURFACES[key.digit][0];
         if (
-          [...seen].some(
-            (digit: IAutoMovieMotionHumanHand.DigitSurface): boolean =>
-              DIGIT_SURFACES[digit][0] === finger,
-          )
+          props.keys
+            .slice(0, i)
+            .some(
+              (earlier: IAutoMovieMotionHumanHand.IChordKey): boolean =>
+                DIGIT_SURFACES[earlier.digit][0] === finger,
+            )
         )
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
@@ -1236,7 +1235,6 @@ export namespace AutoMovieMotionHumanHand {
             reason: `an earlier key of the chord is pressed by the ${finger.toLowerCase()} too`,
             fix: "give each key its own digit",
           });
-        seen.add(key.digit);
       },
     );
     return pressing(
@@ -1524,15 +1522,11 @@ function solidsAt(
 ): ISolids {
   const entity: string = target.entity ?? context.subject;
   if (entity === context.subject) {
-    const own: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        `${side}Hand`,
-        `${side}LowerArm`,
-        ...DIGITS.flatMap(
-          (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-            AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
-        ),
-      ]);
+    const own: readonly AutoMovieHumanoidBone[] = [
+      `${side}Hand`,
+      `${side}LowerArm`,
+      ...digitBones(side),
+    ];
     return {
       grip: "power",
       colliders: placed(
@@ -1541,7 +1535,7 @@ function solidsAt(
           humanFrameScope.posed(context.body, context.entry.posture),
         ).filter(
           (part: IHumanColliderPlacementPlaced): boolean =>
-            !own.has(part.bone),
+            !own.includes(part.bone),
         ),
       ),
     };
@@ -1609,16 +1603,7 @@ function wristAt(
     `${side}Arm`,
     seconds,
   );
-  if (beneath === undefined) {
-    const bone: IAutoMovieResolvedBone = humanFrameScope
-      .posed(
-        context.body,
-        context.entry.posture,
-        new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-      )
-      .get(`${side}Hand`)!;
-    return { point: bone.worldPosition, rotation: bone.worldRotation };
-  }
+  if (beneath === undefined) return entryHand(context, side);
   const goal: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
     context,
     beneath,
@@ -1631,6 +1616,17 @@ function wristAt(
         ? goal.rotation
         : AutoMovieEngineQuaternion.multiply(goal.frame.rotation, goal.rotation),
   };
+}
+
+/* The hand's wrist point and rotation on the entry pose. */
+function entryHand(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanHand.IWrist {
+  const bone: IAutoMovieResolvedBone = humanFrameScope
+    .posed(context.body, context.entry.posture)
+    .get(`${side}Hand`)!;
+  return { point: bone.worldPosition, rotation: bone.worldRotation };
 }
 
 /* Clinical angles as a key's vector: flexion, abduction and twist. */
@@ -1749,15 +1745,18 @@ function digitTracks(
     context.work?.({ kind: "fit", operation: "HumanDigitFit.fitted", command });
     return HumanDigitFit.fitted(context.body, context.entry.pose, key.digits);
   });
-  const bones: AutoMovieHumanoidBone[] = [
-    ...new Set<AutoMovieHumanDigit>(
-      keys.flatMap((key: IDigitKey): AutoMovieHumanDigit[] =>
-        Object.keys(key.digits) as AutoMovieHumanDigit[],
-      ),
-    ),
-  ].flatMap((digit: AutoMovieHumanDigit): AutoMovieHumanoidBone[] =>
-    AutoMovieEngineKinematics.humanoidDigitBones(digit),
+  const named: AutoMovieHumanDigit[] = keys.flatMap(
+    (key: IDigitKey): AutoMovieHumanDigit[] =>
+      Object.keys(key.digits) as AutoMovieHumanDigit[],
   );
+  const bones: AutoMovieHumanoidBone[] = named
+    .filter(
+      (digit: AutoMovieHumanDigit, i: number): boolean =>
+        named.indexOf(digit) === i,
+    )
+    .flatMap((digit: AutoMovieHumanDigit): AutoMovieHumanoidBone[] =>
+      AutoMovieEngineKinematics.humanoidDigitBones(digit),
+    );
   return bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
       prepareHumanJointTrack({
@@ -1872,17 +1871,13 @@ function pressing<Instant extends string>(
     (stop: IPressStop, i: number, all: IPressStop[]): boolean =>
       i === 0 || stop.time > all[i - 1]!.time,
   );
-  const hand: AutoMovieHumanoidBone = `${props.side}Hand`;
-  const entry: IAutoMovieResolvedBone = humanFrameScope
-    .posed(
-      context.body,
-      context.entry.posture,
-      new Set<AutoMovieHumanoidBone>([hand]),
-    )
-    .get(hand)!;
+  const entry: IAutoMovieMotionHumanHand.IWrist = entryHand(
+    context,
+    props.side,
+  );
   const rest: IAutoMovieRigidTransform = {
-    position: entry.worldPosition,
-    rotation: entry.worldRotation,
+    position: entry.point,
+    rotation: entry.rotation,
   };
   return prepareHumanPart({
     tracks: digitTracks(
