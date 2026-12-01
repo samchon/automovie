@@ -14,7 +14,9 @@ When the root lowers, leans or steps, fit the affected limbs against the same su
 
 Take each elbow's and knee's swivel from its [pole](../laws/effector-goals.md#swivel-poles), never from a search.
 
-The natural swivel of a free reach follows Kim, Li, Milutinović and Rosen (2012, Eq. 15). Let `f` run from the center of the head to the wrist, and `f′` be `f` less its component along the shoulder-to-wrist axis `n`. The elbow points from the elbow circle's center along `f′`, so the swivel is `atan2(n · (f′ × u), f′ · u)`. It is measured from `u`, the direction that puts the elbow at its lowest point (Eq. 2).
+The natural swivel of a free reach follows Kim, Li, Milutinović and Rosen (2012, Eq. 15). Let `f` run from the center of the head to the wrist, and `f′` be `f` less its component along the shoulder-to-wrist axis `n`. The elbow points from the elbow circle's center along `f′`.
+
+Measure the swivel by the stereographic SEW angle (Elias and Wen 2024, Eqs. 26-29), with `e_r` pointing down and `e_t` inside the thorax. A hanging arm then has a defined swivel, and the singular direction lies where no wrist reaches. Express each pole as a direction and convert it through the same angle.
 
 Where `f′` vanishes, as with the wrist at the head, that angle is undefined. Take the act's own pole there, and keep the swivel continuous as `f′` shrinks.
 
