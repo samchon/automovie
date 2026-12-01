@@ -23,8 +23,6 @@ import { decomposeJointRotation } from "../../kinematics/internal/decomposeJoint
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
-import { channelKey } from "../../resolve/internal/channelKey";
-import { sampleClip } from "../../resolve/internal/sampleClip";
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { getConstraint } from "../../rom/internal/getConstraint";
@@ -32,6 +30,8 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import { selectMotionKnots } from "./selectMotionKnots";
 import { windowSampleTimes } from "./windowSampleTimes";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
 /*
  * Lower admitted imported node tracks into clinical keyframes at the sorted
@@ -102,7 +102,7 @@ export function importedNodeClipToMotion(
   for (const track of props.clip.tracks) {
     if (track.channel.kind !== "node")
       throw new Error("imported humanoid motion supports only node channels");
-    const key: string = channelKey(track.channel);
+    const key: string = AutoMovieEngineResolve.channelKey(track.channel);
     if (channelTracks.has(key))
       throw new Error(`imported motion repeats channel "${key}"`);
     channelTracks.set(key, track);
@@ -141,7 +141,7 @@ export function importedNodeClipToMotion(
     ): number => AutoMovieEngineText.compareCodeUnits(left.bone, right.bone),
   );
   for (const entry of orderedMapping) {
-    const rotationKey: string = channelKey({
+    const rotationKey: string = AutoMovieEngineResolve.channelKey({
       kind: "node",
       node: entry.node,
       path: "rotation",
@@ -172,7 +172,7 @@ export function importedNodeClipToMotion(
   const hipsTranslationKey: string | null =
     hips === undefined
       ? null
-      : channelKey({ kind: "node", node: hips.node, path: "translation" });
+      : AutoMovieEngineResolve.channelKey({ kind: "node", node: hips.node, path: "translation" });
   const hasRootTranslation: boolean =
     hipsTranslationKey !== null && channelTracks.has(hipsTranslationKey);
 
@@ -193,7 +193,7 @@ export function importedNodeClipToMotion(
     );
   }
   function lower(time: number): ILowered {
-    const sampled: Map<string, IAutoMovieSampledChannel> = sampleClip(
+    const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClip(
       props.clip,
       time,
     );
@@ -201,7 +201,7 @@ export function importedNodeClipToMotion(
     const joints: IAutoMovieJointPose[] = orderedMapping.map(
       (entry: IAutoMovieImportedNodeBoneMapping): IAutoMovieJointPose => {
         const value: number[] = sampled.get(
-          channelKey({
+          AutoMovieEngineResolve.channelKey({
             kind: "node",
             node: entry.node,
             path: "rotation",

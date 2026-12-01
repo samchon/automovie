@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { eventTimeKey } from "./eventTimeKey";
+import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
 
 /*
  * One footfall per world-space stance run that recorded a touchdown, ordered by
@@ -25,7 +25,7 @@ export function performShotFootfalls(
       const velocity: IAutoMovieBeatEndFootPlant["touchdown"] = plant.touchdown;
       if (velocity === undefined) continue;
       footfalls.push({
-        id: `footfall:${entry.node}:${plant.foot}:${eventTimeKey(plant.start)}`,
+        id: `footfall:${entry.node}:${plant.foot}:${AutoMovieEngineFilm.eventTimeKey(plant.start)}`,
         node: entry.node,
         foot: plant.foot,
         time: plant.start,

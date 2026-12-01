@@ -7,8 +7,8 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { heskestadFlameHeight } from "../../film/flame/internal/heskestadFlameHeight";
-import { validateColor } from "./validateColor";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineFlame } from "../../film/AutoMovieEngineFlame";
 
 /*
  * Check a shot's flame cues, appending findings under `$input.flames`.
@@ -134,7 +134,7 @@ export function appendFlamesArtifact(
         cue.emission.luminance,
         "flame luminance (cd/m²)",
       );
-      validateColor(cue.emission.color, `${path}.emission.color`, collector);
+      AutoMovieEngineValidation.validateColor(cue.emission.color, `${path}.emission.color`, collector);
     }
   });
 }
@@ -284,7 +284,7 @@ function appendSize(
       );
     else if (
       heatRelease > 0 &&
-      heskestadFlameHeight(heatRelease, diameter) <= 0
+      AutoMovieEngineFlame.heskestadFlameHeight(heatRelease, diameter) <= 0
     )
       collector.push(
         "range",

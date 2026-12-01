@@ -1,8 +1,7 @@
-import {
-  compileFlameFlicker
-} from "../../../../../packages/engine/src/film/flame/internal/compileFlameFlicker";
 import type { IAutoMovieFlameCue } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieEngineFlame } from "../../../../../packages/engine/src/film/AutoMovieEngineFlame";
 
 /**
  * The bound intensity grid merges the exact envelope edges and its fixed clock.
@@ -27,8 +26,8 @@ export function test_engine_film_compile_flame_flicker(): void {
   const duration: number = 0.0125;
   const start: number = 1 / 480;
   const end: number = 3 / 480;
-  const switched: ReturnType<typeof compileFlameFlicker> =
-    compileFlameFlicker({ ...cue, on: { start, end } }, duration);
+  const switched: ReturnType<typeof AutoMovieEngineFlame.compileAutoMovieFlameFlicker> =
+    AutoMovieEngineFlame.compileAutoMovieFlameFlicker({ ...cue, on: { start, end } }, duration);
   TestValidator.equals(
     "clock includes the exact arbitrary boundaries",
     switched.times,
@@ -45,8 +44,8 @@ export function test_engine_film_compile_flame_flicker(): void {
     "one contained area determines the exact mean",
     switched.mean === switched.areas[1] && switched.mean > 0,
   );
-  const open: ReturnType<typeof compileFlameFlicker> =
-    compileFlameFlicker(cue, duration);
+  const open: ReturnType<typeof AutoMovieEngineFlame.compileAutoMovieFlameFlicker> =
+    AutoMovieEngineFlame.compileAutoMovieFlameFlicker(cue, duration);
   TestValidator.equals(
     "every sample counts when no interval is authored",
     open.inside,

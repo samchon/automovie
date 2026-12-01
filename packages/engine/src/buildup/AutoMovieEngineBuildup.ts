@@ -3,8 +3,6 @@ import type {
   IAutoMovieBuildupState,
 } from "@automovie/interface";
 
-import { resolveBuildup } from "./internal/resolveBuildup";
-
 /** Deterministic answers about what a staged build-up shows at each stage. */
 export namespace AutoMovieEngineBuildup {
   /**
@@ -28,6 +26,48 @@ export namespace AutoMovieEngineBuildup {
     buildup: IAutoMovieBuildup,
     stage: string,
   ): IAutoMovieBuildupState {
-    return resolveBuildup(buildup, stage);
+    const positions: Map<string, number> = new Map();
+    buildup.stages.forEach(
+      (entry: IAutoMovieBuildup.IStage, index: number): void => {
+        if (positions.has(entry.id))
+          throw new Error(`Build-up stage "${entry.id}" is declared twice`);
+        positions.set(entry.id, index);
+      },
+    );
+    function position(part: IAutoMovieBuildup.IPart, id: string): number {
+      const found: number | undefined = positions.get(id);
+      if (found === undefined)
+        throw new Error(
+          `Build-up part "${part.pattern}" names undeclared stage "${id}"`,
+        );
+      return found;
+    }
+
+    // Each part as the half-open stage interval it stands in; -1 is before the first stage.
+    const spans: [number, number][] = buildup.parts.map(
+      (part: IAutoMovieBuildup.IPart): [number, number] => {
+        const enters: number =
+          part.enters === null ? -1 : position(part, part.enters);
+        const leaves: number =
+          part.leaves === null
+            ? buildup.stages.length
+            : position(part, part.leaves);
+        if (leaves <= enters)
+          throw new Error(
+            `Build-up part "${part.pattern}" leaves at "${part.leaves}", which does not come after it enters at "${part.enters}"`,
+          );
+        return [enters, leaves];
+      },
+    );
+
+    const index: number | undefined = positions.get(stage);
+    if (index === undefined) throw new Error(`Build-up has no stage "${stage}"`);
+    const present: IAutoMovieBuildup.IPart[] = [];
+    const absent: IAutoMovieBuildup.IPart[] = [];
+    buildup.parts.forEach((part: IAutoMovieBuildup.IPart, i: number): void => {
+      const span: [number, number] = spans[i]!;
+      (span[0] <= index && index < span[1] ? present : absent).push(part);
+    });
+    return { stage: buildup.stages[index]!, index, present, absent };
   }
 }

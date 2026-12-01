@@ -3,14 +3,16 @@ import {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
-  type IAutoMovieValidatePose,
-  type IAutoMovieViolationAppendRotationSink,
+} from "@automovie/interface";
+import type {
+  IAutoMovieValidatePose,
+  IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
 import { getConstraint } from "../../rom/internal/getConstraint";
 import { validateJointRom } from "../../rom/internal/validateJointRom";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
-import { validateTransformScalars } from "./validateTransformScalars";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
 /*
  * Admit skeleton identity, optional root transform, duplicate/undeclared joint
@@ -50,7 +52,7 @@ export function validatePose(
       props.pose.skeleton,
     );
   if (props.pose.root !== null)
-    validateTransformScalars({
+    AutoMovieEngineValidation.validateTransformScalars({
       transform: props.pose.root,
       path: `${path}.root`,
       label: "root transform",

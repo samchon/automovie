@@ -6,8 +6,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { describeInvalidValue } from "../../../validation/internal/describeInvalidValue";
-import { validateCameraClearanceEnvelope } from "./validateCameraClearanceEnvelope";
-import { validateCameraDepthPrecision } from "./validateCameraDepthPrecision";
+import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
 
 /*
  * Validate one staged camera's lens, depth range, depth precision, aim and
@@ -58,7 +57,7 @@ export function validateStageCamera(
       "camera far distance must be greater than near",
       camera.far,
     );
-  validateCameraDepthPrecision(
+  AutoMovieEngineStaging.validateCameraDepthPrecision(
     camera.depthPrecision,
     `${path}.depthPrecision`,
     out,
@@ -91,7 +90,7 @@ export function validateStageCamera(
     else direction = offset;
   }
   if (camera.clearance !== undefined)
-    validateCameraClearanceEnvelope(camera.clearance, `${path}.clearance`, out);
+    AutoMovieEngineStaging.validateCameraClearanceEnvelope(camera.clearance, `${path}.clearance`, out);
   return direction;
 }
 

@@ -11,8 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { transformFormationBounds } from "../../populationRuntime/formation/internal/transformFormationBounds";
-import { transformFormationPoint } from "../../populationRuntime/formation/internal/transformFormationPoint";
 
 /*
  * One event subject as a sound source at a shot-local second: where its members
@@ -74,7 +72,7 @@ export function sampleSoundSubject(
         time,
       );
     return {
-      centroid: transformFormationPoint(
+      centroid: AutoMovieEnginePopulationFormation.transformFormationPoint(
         formation.centroid,
         formation.anchor,
         motion,
@@ -82,7 +80,7 @@ export function sampleSoundSubject(
       ),
       count: formation.count,
       variance: boxVariance(
-        transformFormationBounds(
+        AutoMovieEnginePopulationFormation.transformFormationBounds(
           formation.bounds,
           formation.anchor,
           motion,

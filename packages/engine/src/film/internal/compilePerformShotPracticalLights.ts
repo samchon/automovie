@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { appendLightMotionsArtifact } from "../../validation/internal/appendLightMotionsArtifact";
-import { compilePracticalLightMotion } from "./compilePracticalLightMotion";
-import { compileFlameFlicker } from "../flame/internal/compileFlameFlicker";
+import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineFlame } from "../AutoMovieEngineFlame";
 
 /*
  * Resolve practical bindings against the staged scene and models and bake them
@@ -110,7 +110,7 @@ export function compilePerformShotPracticalLights(
       (cue: IAutoMovieFlameCue): boolean => cue.light === binding.id,
     );
     try {
-      const clip: IAutoMovieClip = compilePracticalLightMotion({
+      const clip: IAutoMovieClip = AutoMovieEngineFilm.compilePracticalLightMotion({
         id: binding.id,
         duration: props.performance.duration,
         light,
@@ -122,7 +122,7 @@ export function compilePerformShotPracticalLights(
         ...(flame === undefined
           ? {}
           : {
-              flicker: compileFlameFlicker(
+              flicker: AutoMovieEngineFlame.compileAutoMovieFlameFlicker(
                 { ...flame, on: binding.on },
                 props.performance.duration,
               ),

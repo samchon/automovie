@@ -1,20 +1,22 @@
 import {
   IAutoMovieCompiledShotSource,
-  type IAutoMovieEffectSample,
-  type IAutoMovieGeometryActorReader,
-  type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQueryEffect,
   IAutoMovieGeometryResult,
-  type IAutoMovieResolvedCamera,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieEffectSample,
+  IAutoMovieGeometryActorReader,
+  IAutoMovieGeometryMeasurementInput,
+  IAutoMovieGeometryQueryEffect,
+  IAutoMovieResolvedCamera,
+} from "@automovie/interface";
 
-import { sampleCompiledEffect } from "../effectRuntime/internal/sampleCompiledEffect";
-import { resolveCameraAt } from "../film/internal/resolveCameraAt";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 
 /*
  * Sample one compiled effect cue at shot-local seconds and report analytic
@@ -87,7 +89,7 @@ export function measureGeometryEffect(
       "Effect measurement requires current production frame format. Restore production design and compile.",
     );
 
-  const cameraTransform: IAutoMovieResolvedCamera = resolveCameraAt(
+  const cameraTransform: IAutoMovieResolvedCamera = AutoMovieEngineFilm.resolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,
@@ -104,7 +106,7 @@ export function measureGeometryEffect(
     AutoMovieEngineVector3.subtract(cameraTransform.position, center),
   );
 
-  const sample: IAutoMovieEffectSample = sampleCompiledEffect(
+  const sample: IAutoMovieEffectSample = AutoMovieEngineEffect.sample(
     effect,
     request.time,
     cameraDistance,

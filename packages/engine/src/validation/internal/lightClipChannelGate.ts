@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
-import { parseLightPointer } from "../../resolve/internal/parseLightPointer";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { pushViolation } from "./pushViolation";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 /*
  * Create a gate for canonical light pointers and shared property value types,
@@ -33,7 +33,7 @@ export function lightClipChannelGate(
       );
       return;
     }
-    const target: IAutoMovieLightPointer | null = parseLightPointer(
+    const target: IAutoMovieLightPointer | null = AutoMovieEngineResolve.parseLightPointer(
       channel.pointer,
     );
     if (target === null) {

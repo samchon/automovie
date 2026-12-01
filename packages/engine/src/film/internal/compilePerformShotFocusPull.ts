@@ -11,13 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveTargetPoint } from "../../perform/internal/resolveTargetPoint";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { transformFormationPoint } from "../../populationRuntime/formation/internal/transformFormationPoint";
-import { channelKey } from "../../resolve/internal/channelKey";
-import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
-import { animatedBaseAt } from "./animatedBaseAt";
-import { resolvePerformShotTarget } from "./resolvePerformShotTarget";
+import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
+import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 /*
  * Admit and resolve one frame action's two focus marks in world metres. The
@@ -97,7 +94,7 @@ export function compilePerformShotFocusPull(
   const focus: IAutoMovieVector3 | null =
     action.focus === undefined
       ? null
-      : resolvePerformShotTarget(motionContext, {
+      : AutoMovieEngineFilm.resolvePerformShotTarget(motionContext, {
           target: action.focus,
           path: `${path}.focus`,
           label: "focus pull source",
@@ -106,7 +103,7 @@ export function compilePerformShotFocusPull(
           formationsFramed: true,
         });
   const from: IAutoMovieVector3 | null = focus === null ? null : { ...focus };
-  const to: IAutoMovieVector3 | null = resolvePerformShotTarget(motionContext, {
+  const to: IAutoMovieVector3 | null = AutoMovieEngineFilm.resolvePerformShotTarget(motionContext, {
     target: pull.to,
     path: `${pullPath}.to`,
     label: "focus pull destination",
@@ -133,7 +130,7 @@ function sampledPoint(
 
   const nodes: readonly string[] =
     target.kind === "node" ? [target.node] : target.nodes;
-  const sampled: Map<string, IAutoMovieSampledChannel> = sampleClipSequence(
+  const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
     nodes.length === 0 ? [] : props.objectMotions,
     seconds,
   );
@@ -142,7 +139,7 @@ function sampledPoint(
     const base: IAutoMovieVector3 | undefined = context.nodePositions.get(node);
     if (base === undefined) return null;
     const channel: number[] | undefined = sampled.get(
-      channelKey({ kind: "node", node, path: "translation" }),
+      AutoMovieEngineResolve.channelKey({ kind: "node", node, path: "translation" }),
     )?.value;
     const motion: IAutoMovieMotion | undefined = props.motions[node];
     const facing: IAutoMovieQuaternion | undefined = props.rotations.get(node);
@@ -150,7 +147,7 @@ function sampledPoint(
       channel !== undefined
         ? { x: channel[0]!, y: channel[1]!, z: channel[2]! }
         : motion !== undefined && facing !== undefined
-          ? animatedBaseAt(base, facing, motion)(seconds)
+          ? AutoMovieEngineFilm.animatedBaseAt(base, facing, motion)(seconds)
           : base;
     positions.set(node, position);
   }
@@ -163,7 +160,7 @@ function sampledPoint(
       if (formation === undefined) return null;
       formations.set(
         id,
-        transformFormationPoint(
+        AutoMovieEnginePopulationFormation.transformFormationPoint(
           formation.centroid,
           formation.anchor,
           AutoMovieEnginePopulationFormation.sampleFormationMotion(
@@ -175,7 +172,7 @@ function sampledPoint(
         ),
       );
     }
-  return resolveTargetPoint(target, positions, formations);
+  return AutoMovieEngineFilm.resolveTargetPoint(target, positions, formations);
 }
 
 interface ICompilePerformShotFocusPullResult {

@@ -1,9 +1,9 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import { renderDigest } from "../../render/internal/renderDigest";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEnginePhysicsCache } from "../AutoMovieEnginePhysicsCache";
 import { physicalProfileWithoutHulls } from "./physicalProfileWithoutHulls";
+import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 
 /*
  * Hash every admitted sampled value without retaining one film-sized JSON
@@ -28,7 +28,7 @@ export function physicalInputDigest(
         (target: (typeof body.targets)[number]): string => {
           let digest: string | undefined = targets.get(target);
           if (!digest) {
-            digest = renderDigest(
+            digest = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
               AutoMovieEngineCanonicalJson.canonicalize(target),
             );
             targets.set(target, digest);
@@ -38,7 +38,7 @@ export function physicalInputDigest(
       ),
     }),
   );
-  return renderDigest(
+  return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
     AutoMovieEngineCanonicalJson.canonicalize({
       protocol: AutoMovieEnginePhysicsCache.protocol,
       solver: "automovie-xpbd-1",

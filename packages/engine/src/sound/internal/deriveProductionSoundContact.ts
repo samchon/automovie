@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { computeModelRestExtent } from "../../film/internal/computeModelRestExtent";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
 import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
 import { sampleSoundSubject } from "./sampleSoundSubject";
+import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
+import { AutoMovieEngineFilm } from "../../film/AutoMovieEngineFilm";
 
 /*
  * The physical quantities of one contact event: each subject's acoustic class
@@ -57,12 +57,12 @@ export function deriveProductionSoundContact(
   const striker: string | null =
     recorded === undefined ? null : (recorded.object ?? recorded.actor);
   const before: number = time - VELOCITY_STEP_SECONDS;
-  const now: ReadonlyMap<string, IAutoMovieSampledChannel> = sampleClipSequence(
+  const now: ReadonlyMap<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
     compiled.shot.objectMotions,
     time,
   );
   const earlier: ReadonlyMap<string, IAutoMovieSampledChannel> =
-    sampleClipSequence(compiled.shot.objectMotions, before);
+    AutoMovieEngineSequence.sampleClipSequence(compiled.shot.objectMotions, before);
   const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
   const velocities: IAutoMovieVector3[] = [];
   let moving: boolean = recorded !== undefined;
@@ -168,7 +168,7 @@ function participantSize(
   extents: Map<IAutoMovieModel, IAutoMovieComputeModelRestExtent.IResult>,
 ): number {
   if (model === undefined) return AUTOMOVIE_CONTACT_MODES.referenceSizeMeters;
-  if (!extents.has(model)) extents.set(model, computeModelRestExtent(model));
+  if (!extents.has(model)) extents.set(model, AutoMovieEngineFilm.computeModelRestExtent(model));
   const extent: IAutoMovieComputeModelRestExtent.IResult = extents.get(model)!;
   return extent === null
     ? AUTOMOVIE_CONTACT_MODES.referenceSizeMeters

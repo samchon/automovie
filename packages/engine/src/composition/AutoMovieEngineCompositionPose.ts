@@ -1,13 +1,17 @@
-import {
-  type IAutoMovieFramingGoal,
-  type IAutoMovieResolveFraming,
-  type IAutoMovieResolveMutualGoal,
-  type IAutoMovieResolveRelationalGoal,
+import type {
+  IAutoMovieFramingGoal,
+  IAutoMovieResolveFraming,
+  IAutoMovieResolveMutualGoal,
+  IAutoMovieResolveRelationalGoal,
+  IAutoMovieVector3,
+  IAutoMovieRigidTransform,
+  IAutoMovieFitPhysicalWholeBodyTarget,
 } from "@automovie/interface";
 
-import { resolveFraming as resolveFramingImplementation } from "./internal/resolveFraming";
-import { resolveMutualGoal as resolveMutualGoalImplementation } from "./internal/resolveMutualGoal";
-import { resolveRelationalGoal as resolveRelationalGoalImplementation } from "./internal/resolveRelationalGoal";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { bracketedCrossing } from "../math/internal/bracketedCrossing";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { fitPhysicalWholeBodyTarget } from "../physics/internal/fitPhysicalWholeBodyTarget";
 
 /** Public operations for Auto Movie Engine Composition Pose. */
 export namespace AutoMovieEngineCompositionPose {
@@ -60,7 +64,149 @@ export namespace AutoMovieEngineCompositionPose {
   export function mutualGoal(
     input: IAutoMovieResolveMutualGoal.IInput,
   ): IAutoMovieResolveMutualGoal.IGoal {
-    return resolveMutualGoalImplementation(input);
+    const a: IAutoMovieResolveMutualGoal.ISide = input.a;
+    const b: IAutoMovieResolveMutualGoal.ISide = input.b;
+    for (const side of [a, b])
+      if (side.reach <= 0 || side.limit < side.reach)
+        throw new Error(
+          `A mutual goal needs 0 < reach <= limit, but had reach ${side.reach} and limit ${side.limit}`,
+        );
+    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      b.shoulder,
+      a.shoulder,
+    );
+    const apart: number = AutoMovieEngineVector3.length(span);
+    if (apart <= 1e-9)
+      throw new Error("A mutual goal needs two shoulders at different places");
+    const gap: number = Math.hypot(span.x, span.z);
+    function refuse(closable: number): Error {
+      return new Error(
+        `The hands cannot meet: no point lies within both arms' reach of ${a.limit.toFixed(3)} m and ${b.limit.toFixed(3)} m at a shoulder gap of ${gap.toFixed(3)} m; bring the shoulders within about ${closable.toFixed(3)} m of each other`,
+      );
+    }
+    function done(point: IAutoMovieVector3): IAutoMovieResolveMutualGoal.IGoal {
+      return {
+        point,
+        distance: [
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(point, a.shoulder),
+          ),
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(point, b.shoulder),
+          ),
+        ],
+      };
+    }
+
+    if (input.height === undefined) {
+      // The common factor both comfortable reaches are scaled by: 1 while the
+      // two spheres intersect, else the nearest factor at which they touch.
+      const factor: number = Math.min(
+        Math.max(1, apart / (a.reach + b.reach)),
+        apart / Math.abs(a.reach - b.reach),
+      );
+      const most: number = Math.min(a.limit / a.reach, b.limit / b.reach);
+      if (factor > most) {
+        const widest: number = most * (a.reach + b.reach);
+        throw refuse(Math.sqrt(Math.max(0, widest * widest - span.y * span.y)));
+      }
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        span,
+        1 / apart,
+      );
+      const reach: number = factor * a.reach;
+      const along: number =
+        (reach * reach - factor * factor * b.reach * b.reach + apart * apart) /
+        (2 * apart);
+      const off: number = Math.sqrt(Math.max(0, reach * reach - along * along));
+      // Downward across the line between the shoulders; one shoulder straight
+      // above the other leaves no such direction and no offset to place.
+      const down: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        { x: 0, y: -1, z: 0 },
+        AutoMovieEngineVector3.scale(axis, -axis.y),
+      );
+      const length: number = AutoMovieEngineVector3.length(down);
+      return done(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(
+            a.shoulder,
+            AutoMovieEngineVector3.scale(axis, along),
+          ),
+          length > 1e-9
+            ? AutoMovieEngineVector3.scale(down, off / length)
+            : { x: 0, y: 0, z: 0 },
+        ),
+      );
+    }
+
+    // A preferred height: along the horizontal line between the shoulders, the
+    // place where both arms are the same fraction of their comfortable reaches.
+    const preferred: number = input.height;
+    function meet(g: number): IResolveMutualGoalMeetResult {
+      function excess(t: number): number {
+        return (
+          Math.hypot(t, preferred - a.shoulder.y) * b.reach -
+          Math.hypot(g - t, preferred - b.shoulder.y) * a.reach
+        );
+      }
+      const near: number = excess(0);
+      // The excess rises strictly along the line, so where it changes sign its
+      // crossing is the one root in (0, g) of the squared condition
+      // `b.reach^2 (t^2 + ha^2) = a.reach^2 ((g - t)^2 + hb^2)`, an Apollonius
+      // condition quadratic in t, read in closed form instead of by search.
+      const t: number =
+        near >= 0
+          ? 0
+          : excess(g) <= 0
+            ? g
+            : equalFraction(
+                g,
+                preferred - a.shoulder.y,
+                preferred - b.shoulder.y,
+                a.reach,
+                b.reach,
+              );
+      // The heights each straight arm reaches at its horizontal distance.
+      const reachA: number = Math.sqrt(Math.max(0, a.limit * a.limit - t * t));
+      const reachB: number = Math.sqrt(
+        Math.max(0, b.limit * b.limit - (g - t) * (g - t)),
+      );
+      const beyond: boolean = t > a.limit || g - t > b.limit;
+      return {
+        share: g > 1e-9 ? t / g : 0,
+        low: beyond
+          ? Infinity
+          : Math.max(a.shoulder.y - reachA, b.shoulder.y - reachB),
+        high: beyond
+          ? -Infinity
+          : Math.min(a.shoulder.y + reachA, b.shoulder.y + reachB),
+      };
+    }
+    const { share, low, high } = meet(gap);
+    if (low > high) {
+      // The widest closable gap, by bisection: the shared band only narrows as
+      // the gap widens.
+      // The band's width is not finite beyond a straight arm, where the
+      // crossing search halves instead (`bracketedCrossing`).
+      const widest: number = a.limit + b.limit;
+      throw refuse(
+        bracketedCrossing({
+          f: (mid: number): number => {
+            const band: IResolveMutualGoalBand = meet(mid);
+            return band.low - band.high;
+          },
+          past: (short: number): boolean => short > 0,
+          low: 0,
+          high: widest,
+          tolerance: widest * 2 ** -HALVINGS,
+        }).low,
+      );
+    }
+    return done({
+      x: a.shoulder.x + share * span.x,
+      y: Math.min(high, Math.max(low, preferred)),
+      z: a.shoulder.z + share * span.z,
+    });
   }
 
   /**
@@ -81,13 +227,194 @@ export namespace AutoMovieEngineCompositionPose {
   export function relationalGoal(
     input: IAutoMovieResolveRelationalGoal.IInput,
   ): IAutoMovieResolveRelationalGoal.IResult {
-    return resolveRelationalGoalImplementation(input);
+    const performer: IAutoMovieResolveRelationalGoal.IBody | undefined =
+      input.bodies[input.performer];
+    const target: IAutoMovieResolveRelationalGoal.IBody | undefined =
+      input.bodies[input.goal.target.subject];
+    if (!performer || !target)
+      throw new Error(`Unknown relational subject of ${input.performer}`);
+    const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(
+      input.seconds,
+    );
+    const { start, end }: { start: number; end: number } = input.goal.window;
+    if (input.seconds < start || input.seconds > end)
+      return {
+        targets: prior,
+        point: null,
+        active: false,
+        residual: 0,
+        position: 0,
+        approach: 0,
+      };
+    const region: IAutoMovieResolveRelationalGoal.IRegion | undefined =
+      target.regions[input.goal.target.region];
+    if (!region)
+      throw new Error(
+        `Unknown region ${input.goal.target.subject}.${input.goal.target.region}`,
+      );
+    const read: Record<string, IAutoMovieRigidTransform> = target.pose(
+      input.goal.lock === "freeze" ? start : input.seconds,
+    );
+    const pose: IAutoMovieRigidTransform = read[region.bone]!;
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, region.localPoint),
+    );
+    const support: IAutoMovieResolveRelationalGoal.ISupport = performer.support(
+      input.seconds,
+    );
+    const held: IAutoMovieRigidTransform = prior[support.bone]!;
+    const fit: IAutoMovieFitPhysicalWholeBodyTarget.IResult =
+      fitPhysicalWholeBodyTarget({
+        profile: performer.profile,
+        targets: prior,
+        support: {
+          bone: support.bone,
+          point: AutoMovieEngineVector3.add(
+            held.position,
+            AutoMovieEngineQuaternion.rotateVector(held.rotation, support.localPoint),
+          ),
+          normal: support.normal,
+          minimum: support.minimum,
+          maximum: support.maximum,
+        },
+        bones: performer.bones,
+        goal: {
+          bone: input.goal.surface.bone,
+          localPoint: input.goal.surface.localPoint,
+          point,
+          ...(input.goal.approach && input.goal.surface.localDirection
+            ? {
+                approach: {
+                  localDirection: input.goal.surface.localDirection,
+                  direction: input.goal.approach,
+                  weight: input.approachWeight ?? 0.05,
+                },
+              }
+            : {}),
+        },
+        iterations: input.iterations ?? 32,
+        tolerance: input.tolerance ?? 1e-4,
+      });
+    return { ...fit, point, active: true };
   }
   /** Resolve a camera pose that meets a framing goal. */
   export function resolveFraming(
     goal: IAutoMovieFramingGoal,
     state: IAutoMovieResolveFraming.State,
   ): IAutoMovieResolveFraming.ICamera {
-    return resolveFramingImplementation(goal, state);
+    if (
+      goal.subjects.length === 0 ||
+      goal.fill <= 0 ||
+      goal.fill > 1 ||
+      goal.fieldOfView <= 0 ||
+      goal.fieldOfView >= Math.PI ||
+      Math.abs(goal.elevation) >= Math.PI / 2
+    )
+      throw new Error("Invalid AutoMovie framing goal");
+    const spheres: IAutoMovieResolveFraming.ISubjectBounds[] = goal.subjects.map(
+      (id: string): IAutoMovieResolveFraming.ISubjectBounds => {
+        const sphere: IAutoMovieResolveFraming.ISubjectBounds | undefined =
+          state[id];
+        if (!sphere) throw new Error(`Unknown framed subject ${id}`);
+        return sphere;
+      },
+    );
+    const n: number = spheres.length;
+    const target: IAutoMovieVector3 = {
+      x:
+        spheres.reduce(
+          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+            s + c.center.x,
+          0,
+        ) / n,
+      y:
+        spheres.reduce(
+          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+            s + c.center.y,
+          0,
+        ) / n,
+      z:
+        spheres.reduce(
+          (s: number, c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+            s + c.center.z,
+          0,
+        ) / n,
+    };
+    const radius: number = Math.max(
+      ...spheres.map(
+        (c: IAutoMovieResolveFraming.ISubjectBounds): number =>
+          Math.hypot(
+            c.center.x - target.x,
+            c.center.y - target.y,
+            c.center.z - target.z,
+          ) + c.radius,
+      ),
+    );
+    const distance: number =
+      radius / (goal.fill * Math.tan(goal.fieldOfView / 2));
+    const horizontal: number = distance * Math.cos(goal.elevation);
+    return {
+      position: {
+        x: target.x + horizontal * Math.sin(goal.bearing),
+        y: target.y + distance * Math.sin(goal.elevation),
+        z: target.z + horizontal * Math.cos(goal.bearing),
+      },
+      target,
+      fieldOfView: goal.fieldOfView,
+      radius,
+    };
+  }
+
+  /*
+   * The bisections whose final bracket width the widest-gap search closes to: a
+   * bracket of metres to the last digits of a double.
+   */
+  const HALVINGS: number = 50;
+
+  /*
+   * Where along a line of length `g` between two shoulders, at heights `ha` and
+   * `hb` below or above a preferred height, both arms are the same fraction of
+   * their reaches `ra` and `rb`: the root in [0, g] of `(rb^2 - ra^2) t^2 +
+   * 2 ra^2 g t + rb^2 ha^2 - ra^2 (g^2 + hb^2) = 0`, by the cancellation-free
+   * form of the quadratic formula (Press et al., Numerical Recipes, 5.6). The
+   * caller has seen the excess change sign on (0, g), so exactly one root lies
+   * there.
+   */
+  function equalFraction(
+    g: number,
+    ha: number,
+    hb: number,
+    ra: number,
+    rb: number,
+  ): number {
+    const A: number = rb * rb - ra * ra;
+    const B: number = 2 * ra * ra * g;
+    const C: number = rb * rb * ha * ha - ra * ra * (g * g + hb * hb);
+    if (A === 0) return Math.min(g, Math.max(0, -C / B));
+    const q: number =
+      -(B + Math.sign(B) * Math.sqrt(Math.max(0, B * B - 4 * A * C))) / 2;
+    const roots: number[] = [q / A, q !== 0 ? C / q : q / A];
+    let best: number = roots[0]!;
+    let miss: number = Infinity;
+    for (const root of roots) {
+      const outside: number = Math.max(0, -root, root - g);
+      if (outside < miss) {
+        miss = outside;
+        best = root;
+      }
+    }
+    return Math.min(g, Math.max(0, best));
+  }
+
+  interface IResolveMutualGoalMeetResult {
+    share: number;
+    low: number;
+    high: number;
+  }
+
+  interface IResolveMutualGoalBand {
+    low: number;
+    high: number;
   }
 }

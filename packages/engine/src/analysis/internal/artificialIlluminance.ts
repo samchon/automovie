@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { rayObstructed } from "./rayObstructed";
+import { AutoMovieEngineEnvironment } from "../AutoMovieEngineEnvironment";
 
 /*
  * Sum the point-light illuminance `I * cos / r^2` of every luminaire that faces
@@ -56,7 +56,7 @@ export function artificialIlluminance(
     );
     if (incidence <= 0) continue;
     if (
-      rayObstructed({
+      AutoMovieEngineEnvironment.rayObstructed({
         origin: props.point,
         direction,
         solids: props.solids,

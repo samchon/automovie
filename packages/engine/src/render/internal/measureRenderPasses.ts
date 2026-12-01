@@ -3,9 +3,9 @@ import type {
   IAutoMovieRenderSubject,
 } from "@automovie/interface";
 
-import { measureRenderFeeds } from "./measureRenderFeeds";
 import type { AutoMovieEngineRenderMeasureTypes } from "../AutoMovieEngineRenderMeasureTypes";
 import type { measureRenderTextures } from "./measureRenderTextures";
+import { AutoMovieEngineRenderMeasure } from "../AutoMovieEngineRenderMeasure";
 
 /*
  * The render inventory's frame-pass phase: the lights, their shadow passes, the
@@ -88,7 +88,7 @@ export function measureRenderPasses(
   // A feed target is one more texture, and a shown feed redraws the scene,
   // its shadow maps included, into it once per frame.
   const feeds: AutoMovieEngineRenderMeasureTypes.IFeedResult =
-    measureRenderFeeds(subject);
+    AutoMovieEngineRenderMeasure.measureAutoMovieRenderFeeds(subject);
   const sceneDraws: number = casters.reduce(
     (sum: number, caster: measureRenderTextures.ICaster): number =>
       sum + opaqueDraws * caster.depthFaces + caster.filterDraws,

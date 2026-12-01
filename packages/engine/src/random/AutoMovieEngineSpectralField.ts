@@ -1,7 +1,13 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieRandom,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
-import { drawSpectralWaves } from "./internal/drawSpectralWaves";
-import { sampleSpectralWaves } from "./internal/sampleSpectralWaves";
+import { AutoMovieEngineRandom } from "./AutoMovieEngineRandom";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { gaussLegendre8 } from "../geometry/internal/gaussLegendre8";
 
 /**
  * A field of travelling sine waves drawn from a spectrum, the synthesis behind
@@ -104,7 +110,38 @@ export namespace AutoMovieEngineSpectralField {
    * @returns The waves, by increasing wavenumber.
    */
   export function draw(spectrum: ISpectrum): IWave[] {
-    return drawSpectralWaves(spectrum);
+    const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
+      AutoMovieEngineRandom.deriveSeed(spectrum.seed, "spectral-field"),
+    );
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      spectrum.direction,
+    );
+    const axis: IAutoMovieVector3 = spreadAxis(direction);
+    const ratio: number = spectrum.highest / spectrum.lowest;
+    return Array.from(
+      { length: spectrum.count },
+      (_: unknown, i: number): AutoMovieEngineSpectralField.IWave => {
+        const low: number = spectrum.lowest * ratio ** (i / spectrum.count);
+        const high: number =
+          i + 1 === spectrum.count
+            ? spectrum.highest
+            : spectrum.lowest * ratio ** ((i + 1) / spectrum.count);
+        const wavenumber: number = Math.sqrt(low * high);
+        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+          axis,
+          spectrum.spread * (2 * random.float(2 * i + 1) - 1),
+        );
+        return {
+          amplitude: Math.sqrt(2 * variance(spectrum.density, low, high)),
+          vector: AutoMovieEngineVector3.scale(
+            AutoMovieEngineQuaternion.rotateVector(turn, direction),
+            wavenumber,
+          ),
+          frequency: spectrum.dispersion(wavenumber),
+          phase: 2 * Math.PI * random.float(2 * i),
+        };
+      },
+    );
   }
 
   /**
@@ -124,6 +161,62 @@ export namespace AutoMovieEngineSpectralField {
     point: IAutoMovieVector3,
     seconds: number,
   ): ISample {
-    return sampleSpectralWaves(waves, point, seconds);
+    let value: number = 0;
+    let rate: number = 0;
+    const gradient: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    for (const wave of waves) {
+      const k: IAutoMovieVector3 = wave.vector;
+      const angle: number =
+        k.x * point.x +
+        k.y * point.y +
+        k.z * point.z -
+        wave.frequency * seconds +
+        wave.phase;
+      const sine: number = wave.amplitude * Math.sin(angle);
+      const length: number = Math.hypot(k.x, k.y, k.z);
+      value += wave.amplitude * Math.cos(angle);
+      rate += wave.frequency * sine;
+      gradient.x -= k.x * sine;
+      gradient.y -= k.y * sine;
+      gradient.z -= k.z * sine;
+      if (length === 0) continue;
+      shift.x -= (k.x * sine) / length;
+      shift.y -= (k.y * sine) / length;
+      shift.z -= (k.z * sine) / length;
+    }
+    return { value, gradient, rate, shift };
+  }
+
+  /*
+   * The axis directions spread about: square to the direction and as near +Y as
+   * that leaves, or +X for a vertical direction.
+   */
+  function spreadAxis(direction: IAutoMovieVector3): IAutoMovieVector3 {
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      { x: 0, y: 1, z: 0 },
+      direction,
+      -direction.y,
+    );
+    return AutoMovieEngineVector3.length(axis) > Number.EPSILON
+      ? AutoMovieEngineVector3.normalize(axis)
+      : { x: 1, y: 0, z: 0 };
+  }
+
+  /*
+   * The density's integral over a band, by the eight-point rule.
+   */
+  function variance(
+    density: (wavenumber: number) => number,
+    low: number,
+    high: number,
+  ): number {
+    const half: number = (high - low) / 2;
+    let sum: number = 0;
+    for (let k: number = 0; k < gaussLegendre8.NODES.length; ++k)
+      sum +=
+        gaussLegendre8.WEIGHTS[k]! *
+        density((low + high) / 2 + half * gaussLegendre8.NODES[k]!);
+    return sum * half;
   }
 }

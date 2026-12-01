@@ -6,7 +6,7 @@ import type {
   IAutoMovieViolationAppendItemsSink,
 } from "@automovie/interface";
 
-import { validateMotion } from "../../validation/internal/validateMotion";
+import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 
 /*
  * Report what the compiled performance would lose or break: every channel a
@@ -39,7 +39,7 @@ export function gatePerformShotCompiledMotions(
   for (const [node, motion] of Object.entries(compiled.performances)) {
     const rig: IAutoMovieSkeleton | null = skeleton(node);
     if (rig === null) continue;
-    const validated: IAutoMovieValidation = validateMotion({
+    const validated: IAutoMovieValidation = AutoMovieEngineValidation.validateMotion({
       motion,
       skeleton: rig,
     });

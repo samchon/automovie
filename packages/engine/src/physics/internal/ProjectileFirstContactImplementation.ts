@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveContactEvents } from "../../composition/internal/resolveContactEvents";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
@@ -22,6 +21,7 @@ import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementa
 import { projectileAt } from "./projectileAt";
 import { projectilePlaneDeparture } from "./projectilePlaneDeparture";
 import { projectileShapeDeparture } from "./projectileShapeDeparture";
+import { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
 
 /*
  * Private implementation of the projectile operation and its related readers.
@@ -150,7 +150,7 @@ export namespace ProjectileFirstContactImplementation {
       return [state.position, tail(state) ?? state.position];
     }
     const events: IAutoMovieResolveContactEvents.IEvent[] =
-      resolveContactEvents({
+      AutoMovieEngineCompositionContact.resolveEvents({
         weapons: [
           {
             id: owner,

@@ -5,7 +5,7 @@ import {
   IAutoMovieSubjectMaterial,
 } from "@automovie/interface";
 
-import { compareRenderIds } from "../../render/internal/compareRenderIds";
+import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 
 /*
  * The materials a subject draws with, as id and name, in render-id order.
@@ -36,6 +36,6 @@ export function subjectMaterials(
       (
         left: IAutoMovieSubjectMaterial,
         right: IAutoMovieSubjectMaterial,
-      ): number => compareRenderIds(left.id, right.id),
+      ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
     );
 }

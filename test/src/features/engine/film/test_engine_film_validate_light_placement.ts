@@ -1,9 +1,8 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  validateLightPlacementShape
-} from "../../../../../packages/engine/src/film/staging/internal/validateLightPlacementShape";
 import type { IAutoMovieStageLight } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieEngineStaging } from "../../../../../packages/engine/src/film/AutoMovieEngineStaging";
 
 /**
  * A staged light accepts geometry only for fields its kind can act on.
@@ -29,13 +28,13 @@ export function test_engine_film_validate_light_placement(): void {
     intensity: 0,
     direction: { x: 0, y: -1, z: 0 },
   };
-  validateLightPlacementShape(key, "$input.lights[0]", out);
-  validateLightPlacementShape(
+  AutoMovieEngineStaging.validateLightPlacementShape(key, "$input.lights[0]", out);
+  AutoMovieEngineStaging.validateLightPlacementShape(
     { ...key, intensity: -1, direction: { x: 0, y: 0, z: 0 } },
     "$input.lights[1]",
     out,
   );
-  validateLightPlacementShape(
+  AutoMovieEngineStaging.validateLightPlacementShape(
     {
       ...key,
       type: "spot",
@@ -46,12 +45,12 @@ export function test_engine_film_validate_light_placement(): void {
     "$input.lights[2]",
     out,
   );
-  validateLightPlacementShape(
+  AutoMovieEngineStaging.validateLightPlacementShape(
     { ...key, castShadow: true },
     "$input.lights[3]",
     out,
   );
-  validateLightPlacementShape(
+  AutoMovieEngineStaging.validateLightPlacementShape(
     {
       ...key,
       castShadow: false,

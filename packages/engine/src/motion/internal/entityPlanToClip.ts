@@ -12,8 +12,8 @@ import type {
 import { AutoMovieEngineEntity } from "../../entity/AutoMovieEngineEntity";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { placementChildNode } from "../../resolve/internal/placementChildNode";
 import { windowSampleTimes } from "./windowSampleTimes";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 export function entityPlanToClip<Link extends string>(
   props:
@@ -152,7 +152,7 @@ function prepareLinks<Link extends string>(
         `Entity clip joint node ${node.id} needs its matching rig parent.`,
       );
     return {
-      node: placementChildNode(placement, node.id),
+      node: AutoMovieEngineResolve.placementChildNode(placement, node.id),
       link,
       parent,
       positions: [],

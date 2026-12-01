@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
-import { validateColor } from "../../../validation/internal/validateColor";
-import { validateFogPlacement } from "./validateFogPlacement";
+import { AutoMovieEngineStaging } from "../../AutoMovieEngineStaging";
+import { AutoMovieEngineValidation } from "../../../validation/AutoMovieEngineValidation";
 
 /*
  * Admit the authored fog forms and produce the one canonical scene fog.
@@ -23,7 +23,7 @@ export function resolveStagedFog(
   reference: IAutoMovieStage["fogVisibility"],
   out: IAutoMovieViolationCollector,
 ): IAutoMovieFog | undefined {
-  if (fog !== undefined) validateFogPlacement(fog, "$input.fog", out);
+  if (fog !== undefined) AutoMovieEngineStaging.validateFogPlacement(fog, "$input.fog", out);
   if (reference === undefined) return fog;
 
   const path: string = "$input.fogVisibility";
@@ -50,7 +50,7 @@ export function resolveStagedFog(
     1,
     "transmittance",
   );
-  validateColor(color, `${path}.color`, out);
+  AutoMovieEngineValidation.validateColor(color, `${path}.color`, out);
   if (out.items.length !== before) return undefined;
 
   const density: number =

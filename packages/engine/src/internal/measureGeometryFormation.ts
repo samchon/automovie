@@ -1,34 +1,27 @@
 import {
   IAutoMovieCompiledShotSource,
-  type IAutoMovieDeliveryCrop,
-  type IAutoMovieFormationBounds,
-  type IAutoMovieFormationLodSelection,
-  type IAutoMovieFormationSlotPlacement,
-  type IAutoMovieGeometryActorReader,
-  type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQueryFormation,
   IAutoMovieGeometryResult,
-  type IAutoMovieProjectToNdc,
-  type IAutoMovieReadGeometryGround,
-  type IAutoMovieResolvedCamera,
-  type IAutoMovieSampledFormationMotion,
-  type IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryCrop,
+  IAutoMovieFormationBounds,
+  IAutoMovieFormationLodSelection,
+  IAutoMovieFormationSlotPlacement,
+  IAutoMovieGeometryActorReader,
+  IAutoMovieGeometryMeasurementInput,
+  IAutoMovieGeometryQueryFormation,
+  IAutoMovieProjectToNdc,
+  IAutoMovieReadGeometryGround,
+  IAutoMovieResolvedCamera,
+  IAutoMovieSampledFormationMotion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
-import { intersectsPerspectiveFrustumSphere } from "../film/internal/intersectsPerspectiveFrustumSphere";
-import { placeTransformedPoint } from "../film/internal/placeTransformedPoint";
-import { projectToNdc } from "../film/internal/projectToNdc";
-import { resolveCameraAt } from "../film/internal/resolveCameraAt";
-import { resolveDeliveryCrop } from "../film/internal/resolveDeliveryCrop";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
-import { composeFormationHeroTransform } from "../populationRuntime/formation/internal/composeFormationHeroTransform";
-import { formationSlotPosition } from "../populationRuntime/formation/internal/formationSlotPosition";
-import { placeFormationSlot } from "../populationRuntime/formation/internal/placeFormationSlot";
-import { transformFormationBounds } from "../populationRuntime/formation/internal/transformFormationBounds";
-import { transformFormationPoint } from "../populationRuntime/formation/internal/transformFormationPoint";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { readGeometryGround } from "./readGeometryGround";
+import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
 
 /*
  * Measure one materialized formation at shot-local seconds: representative
@@ -134,7 +127,7 @@ export function measureGeometryFormation(
     );
 
   function transformPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return transformFormationPoint(
+    return AutoMovieEnginePopulationFormation.transformFormationPoint(
       point,
       runtime.anchor,
       sampledMotion,
@@ -160,8 +153,8 @@ export function measureGeometryFormation(
   // where its cue really put it, which is the same reason.
   const groundViolations: number[] = representative.filter(
     (slot: number): boolean => {
-      const placed: IAutoMovieFormationSlotPlacement = placeFormationSlot({
-        position: formationSlotPosition(runtime, slot),
+      const placed: IAutoMovieFormationSlotPlacement = AutoMovieEnginePopulationFormation.placeFormationSlot({
+        position: AutoMovieEnginePopulationFormation.formationSlotPosition(runtime, slot),
         facingDeg: runtime.facingDeg,
         anchor: runtime.anchor,
         baseFacingDeg: runtime.facingDeg,
@@ -185,7 +178,7 @@ export function measureGeometryFormation(
     },
   );
 
-  const bounds: IAutoMovieFormationBounds = transformFormationBounds(
+  const bounds: IAutoMovieFormationBounds = AutoMovieEnginePopulationFormation.transformFormationBounds(
     runtime.bounds,
     runtime.anchor,
     sampledMotion,
@@ -225,7 +218,7 @@ export function measureGeometryFormation(
       `Shot "${selectedShot}" has no current compiled camera "${compiled.shot.camera}".`,
     );
 
-  const resolvedCamera: IAutoMovieResolvedCamera = resolveCameraAt(
+  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineFilm.resolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,
@@ -245,7 +238,7 @@ export function measureGeometryFormation(
   const aspect: number =
     production.frameFormat.width / production.frameFormat.height;
 
-  const crop: IAutoMovieDeliveryCrop = resolveDeliveryCrop(
+  const crop: IAutoMovieDeliveryCrop = AutoMovieEngineFilm.resolveAutoMovieDeliveryCrop(
     production.frameFormat.crop,
   );
 
@@ -256,7 +249,7 @@ export function measureGeometryFormation(
       ): { distance: number; projectedPixels: number; visible: boolean } => {
         const center: IAutoMovieVector3 = transformPoint(chunk.centroid);
         const transformedBounds: IAutoMovieFormationBounds =
-          transformFormationBounds(
+          AutoMovieEnginePopulationFormation.transformFormationBounds(
             chunk.bounds,
             runtime.anchor,
             sampledMotion,
@@ -285,7 +278,7 @@ export function measureGeometryFormation(
           center.y - resolvedCamera.position.y,
           center.z - resolvedCamera.position.z,
         );
-        const projection: IAutoMovieProjectToNdc.IResult = projectToNdc(
+        const projection: IAutoMovieProjectToNdc.IResult = AutoMovieEngineFilm.projectToNdc(
           resolvedCamera,
           center,
           halfY,
@@ -297,7 +290,7 @@ export function measureGeometryFormation(
           (halfY *
             Math.max(0.001, projection.depth) *
             (crop.bottom - crop.top));
-        const visible: boolean = intersectsPerspectiveFrustumSphere({
+        const visible: boolean = AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
           camera: resolvedCamera,
           center,
           radius,
@@ -375,7 +368,7 @@ export function measureGeometryFormation(
         sampledTime,
         found.model.skeleton,
       );
-      const formed: IAutoMovieTransform = composeFormationHeroTransform(
+      const formed: IAutoMovieTransform = AutoMovieEnginePopulationFormation.composeFormationHeroTransform(
         hero.transform,
         source.nodeTransform,
         runtime.anchor,
@@ -385,7 +378,7 @@ export function measureGeometryFormation(
       const point: IAutoMovieVector3 =
         source.poseRoot === null
           ? formed.translation
-          : placeTransformedPoint(formed, source.poseRoot.translation);
+          : AutoMovieEngineFilm.placeTransformedPoint(formed, source.poseRoot.translation);
       const projectionRadius: number =
         runtime.projectionRadius *
         Math.max(
@@ -393,7 +386,7 @@ export function measureGeometryFormation(
           Math.abs(formed.scale.y),
           Math.abs(formed.scale.z),
         );
-      return intersectsPerspectiveFrustumSphere({
+      return AutoMovieEngineFilm.intersectsPerspectiveFrustumSphere({
         camera: resolvedCamera,
         center: point,
         radius: projectionRadius,

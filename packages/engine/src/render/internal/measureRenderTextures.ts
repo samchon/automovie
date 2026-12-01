@@ -10,9 +10,8 @@ import type {
   IAutoMovieRenderTextureCost,
 } from "@automovie/interface";
 
-import { measureRenderTextureClosure } from "./measureRenderTextureClosure";
-import { resolveShadowProfile } from "./resolveShadowProfile";
-import { sumRenderTextureAllocations } from "./sumRenderTextureAllocations";
+import { AutoMovieEngineRenderShadow } from "../AutoMovieEngineRenderShadow";
+import { AutoMovieEngineRenderTexture } from "../AutoMovieEngineRenderTexture";
 
 /*
  * The render inventory's material and texture phase: resolve the shadow
@@ -46,7 +45,7 @@ export function measureRenderTextures(
   }: measureRenderTextures.IProps = props;
   const shadowProfile:
     | IMeasureRenderTexturesShadowProfileFailure
-    | IMeasureRenderTexturesShadowProfileSuccess = resolveShadowProfile({
+    | IMeasureRenderTexturesShadowProfileSuccess = AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({
     lights: subject.scene.lights,
     shadows:
       subject.scene.environment?.shadows ??
@@ -85,7 +84,7 @@ export function measureRenderTextures(
       "materials",
       1,
     );
-  const textures: IAutoMovieRenderTextureCost[] = measureRenderTextureClosure({
+  const textures: IAutoMovieRenderTextureCost[] = AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
     materials: materials.values(),
     sources: subject.textures ?? [],
     environment: subject.scene.environment?.image ?? null,
@@ -105,7 +104,7 @@ export function measureRenderTextures(
   );
   const textureBytes: number | null = sumBytes(textures);
   const textureAllocations: number | null =
-    sumRenderTextureAllocations(textures);
+    AutoMovieEngineRenderTexture.sumAutoMovieRenderTextureAllocations(textures);
   for (const texture of textures) {
     const owner: string =
       texture.asset === null

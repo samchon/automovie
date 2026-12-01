@@ -1,5 +1,4 @@
-import { compareCodeUnits as compareCodeUnitsImpl } from "./internal/compareCodeUnits";
-import { withArticle as withArticleImpl } from "./internal/withArticle";
+
 
 /** Deterministic text helpers shared by Engine operations. */
 export namespace AutoMovieEngineText {
@@ -11,7 +10,7 @@ export namespace AutoMovieEngineText {
    * locale are caller choices.
    */
   export function compareCodeUnits(a: string, b: string): number {
-    return compareCodeUnitsImpl(a, b);
+    return a < b ? -1 : a > b ? 1 : 0;
   }
 
   /**
@@ -22,6 +21,11 @@ export namespace AutoMovieEngineText {
    * the space.
    */
   export function withArticle(value: string): string {
-    return withArticleImpl(value);
+    return `${VOWEL_LETTERS.has((value[0] ?? "").toLowerCase()) ? "an" : "a"} ${value}`;
   }
+
+  /*
+   * The letters that take `an` in front of a name of this project's coining.
+   */
+  const VOWEL_LETTERS: ReadonlySet<string> = new Set(["a", "e", "i", "o", "u"]);
 }

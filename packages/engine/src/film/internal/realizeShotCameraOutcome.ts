@@ -9,10 +9,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { evaluateCameraDepthPrecision } from "./evaluateCameraDepthPrecision";
-import { intersectsPerspectiveFrustumBox } from "./intersectsPerspectiveFrustumBox";
-import { projectToNdc } from "./projectToNdc";
-import { resolveCameraAt } from "./resolveCameraAt";
+import { AutoMovieEngineFilm } from "../AutoMovieEngineFilm";
 
 /*
  * Grade the live camera at one shot-local second against the contract's
@@ -40,7 +37,7 @@ export function realizeShotCameraOutcome(
   if (camera === undefined || frameFormat === undefined)
     return {
       time,
-      depthPrecision: evaluateCameraDepthPrecision({
+      depthPrecision: AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision({
         camera: input.camera,
         time,
         near: null,
@@ -54,7 +51,7 @@ export function realizeShotCameraOutcome(
       readableSubjects: 0,
       passed: false,
     };
-  const resolved: IAutoMovieResolvedCamera = resolveCameraAt(
+  const resolved: IAutoMovieResolvedCamera = AutoMovieEngineFilm.resolveCameraAt(
     camera.transform,
     input.cameraMotion,
     camera.id,
@@ -81,7 +78,7 @@ export function realizeShotCameraOutcome(
       for (const x of [box.min.x, box.max.x])
         for (const y of [box.min.y, box.max.y])
           for (const z of [box.min.z, box.max.z]) {
-            const depth: number = projectToNdc(
+            const depth: number = AutoMovieEngineFilm.projectToNdc(
               resolved,
               { x, y, z },
               halfY,
@@ -92,7 +89,7 @@ export function realizeShotCameraOutcome(
             requiredFar = Math.max(requiredFar, depth);
           }
       if (
-        intersectsPerspectiveFrustumBox({
+        AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
           camera: resolved,
           min: box.min,
           max: box.max,
@@ -109,7 +106,7 @@ export function realizeShotCameraOutcome(
       // failure may occur after its placement incremented resolvedSubjects.
     }
   const depthPrecision: realizeShotCameraOutcome.IOutcome["depthPrecision"] =
-    evaluateCameraDepthPrecision({
+    AutoMovieEngineFilm.evaluateAutoMovieCameraDepthPrecision({
       camera: camera.id,
       time,
       near: camera.near,

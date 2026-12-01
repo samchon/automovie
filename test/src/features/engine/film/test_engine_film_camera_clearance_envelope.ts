@@ -1,12 +1,8 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import {
-  lowerCameraClearanceEnvelope
-} from "../../../../../packages/engine/src/film/staging/internal/lowerCameraClearanceEnvelope";
-import {
-  validateCameraClearanceEnvelope
-} from "../../../../../packages/engine/src/film/staging/internal/validateCameraClearanceEnvelope";
 import type { IAutoMovieCameraClearanceEnvelope } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieEngineStaging } from "../../../../../packages/engine/src/film/AutoMovieEngineStaging";
 
 /**
  * Camera clearance lowers owned sphere copies and rejects nonpositive radii at
@@ -29,9 +25,9 @@ export function test_engine_film_camera_clearance_envelope(): void {
     body: { center: { x: 0, y: 1, z: 0 }, radius: 0.5 },
     parentRig: { center: { x: 0, y: 0, z: 1 }, radius: 0.25 },
   };
-  validateCameraClearanceEnvelope(authored, "$input.clearance", out);
+  AutoMovieEngineStaging.validateCameraClearanceEnvelope(authored, "$input.clearance", out);
   const lowered: IAutoMovieCameraClearanceEnvelope =
-    lowerCameraClearanceEnvelope(authored);
+    AutoMovieEngineStaging.lowerCameraClearanceEnvelope(authored);
   authored.body.center.y = 7;
   authored.parentRig!.center.z = 8;
   TestValidator.equals(
@@ -45,7 +41,7 @@ export function test_engine_film_camera_clearance_envelope(): void {
       [],
     ],
   );
-  validateCameraClearanceEnvelope(
+  AutoMovieEngineStaging.validateCameraClearanceEnvelope(
     {
       body: { ...authored.body, radius: 0 },
       parentRig: { ...authored.parentRig!, radius: -1 },
@@ -63,7 +59,7 @@ export function test_engine_film_camera_clearance_envelope(): void {
   );
   TestValidator.equals(
     "no parent rig stays absent",
-    lowerCameraClearanceEnvelope({ ...authored, parentRig: null }).parentRig,
+    AutoMovieEngineStaging.lowerCameraClearanceEnvelope({ ...authored, parentRig: null }).parentRig,
     null,
   );
 }

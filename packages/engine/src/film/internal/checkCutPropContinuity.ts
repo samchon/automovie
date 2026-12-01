@@ -11,9 +11,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { channelKey } from "../../resolve/internal/channelKey";
-import { sampleClipSequence } from "../../resolve/internal/sampleClipSequence";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
 /*
  * Check declared prop channels across adjoining plays of the same staged set.
@@ -74,7 +74,7 @@ export function checkCutPropContinuity(
     }: { path: string; requirement: PropRequirement } = check;
     const { entry, node, component, tolerance }: PropRequirement = requirement;
     const { left, end, right, start }: IBoundaryPair = pairs.get(entry)!;
-    const key: string = channelKey({ kind: "node", node, path: component });
+    const key: string = AutoMovieEngineResolve.channelKey({ kind: "node", node, path: component });
     const leftValue: number[] | undefined = readBoundary(
       left,
       key,
@@ -264,7 +264,7 @@ function sampleBoundary(
   outgoing: boolean,
 ): Boundary {
   try {
-    const channels: Map<string, IAutoMovieSampledChannel> = sampleClipSequence(
+    const channels: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
       clips,
       time,
     );
@@ -281,7 +281,7 @@ function sampleBoundary(
         for (const track of clip.tracks) {
           const first: number = track.times[0]!;
           if (first > time) continue;
-          const key: string = channelKey(track.channel);
+          const key: string = AutoMovieEngineResolve.channelKey(track.channel);
           if (first < (starts.get(key) ?? -Infinity)) continue;
           starts.set(key, first);
           if (first === time || wraps || stepsAt(track, local))

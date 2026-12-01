@@ -2,18 +2,20 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieConstraintViolation,
-  type IAutoMovieHumanoidRetargetProps,
-  type IAutoMovieHumanoidRetargetResult,
-  type IAutoMovieHumanoidRigCharacterization,
   IAutoMovieJointAxes,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   IAutoMovieProfileBinding,
-  type IAutoMovieResolvedBone,
-  type IAutoMovieRestFrame,
   IAutoMovieSkeleton,
-  type IAutoMovieValidation,
-  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+import type {
+  IAutoMovieHumanoidRetargetProps,
+  IAutoMovieHumanoidRetargetResult,
+  IAutoMovieHumanoidRigCharacterization,
+  IAutoMovieResolvedBone,
+  IAutoMovieRestFrame,
+  IAutoMovieValidation,
+  IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
@@ -23,10 +25,9 @@ import { validateJointAxesBasis } from "../../kinematics/internal/validateJointA
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
-import { validateMotion } from "../../validation/internal/validateMotion";
-import { validateTransformScalars } from "../../validation/internal/validateTransformScalars";
 import { preserveRetargetContacts } from "./preserveRetargetContacts";
 import { validateRetargetContacts } from "./validateRetargetContacts";
+import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 
 /*
  * Retarget an admitted clinical clip from one normalized rig to another,
@@ -44,7 +45,7 @@ export function retargetHumanoidMotion(
     new AutoMovieEngineViolationCollector();
   const requiredBones: AutoMovieHumanoidBone[] = collectRequiredBones(props);
 
-  const sourceValidation: IAutoMovieValidation = validateMotion({
+  const sourceValidation: IAutoMovieValidation = AutoMovieEngineValidation.validateMotion({
     motion: props.motion,
     skeleton: props.source,
   });
@@ -208,7 +209,7 @@ export function retargetHumanoidMotion(
       })
     : scaled;
 
-  const targetValidation: IAutoMovieValidation = validateMotion({
+  const targetValidation: IAutoMovieValidation = AutoMovieEngineValidation.validateMotion({
     motion,
     skeleton: props.target,
   });
@@ -273,7 +274,7 @@ function validateSkeleton(
     if (bone.axes !== undefined)
       for (const issue of validateJointAxesBasis(bone.axes, `${bonePath}.axes`))
         collector.push("range", issue.path, issue.expected, issue.value);
-    validateTransformScalars({
+    AutoMovieEngineValidation.validateTransformScalars({
       transform: bone.rest,
       path: `${bonePath}.rest`,
       label: `${label} bone rest transform`,

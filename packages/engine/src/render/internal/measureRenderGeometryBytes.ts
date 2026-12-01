@@ -5,7 +5,7 @@ import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
 
-import { compareRenderIds } from "./compareRenderIds";
+import { AutoMovieEngineRenderTarget } from "../AutoMovieEngineRenderTarget";
 
 /*
  * The render inventory's geometry memory phase: the resident buffer bytes of
@@ -26,7 +26,7 @@ export function measureRenderGeometryBytes(
 ): number {
   const { byId, costs, add }: typeof props = props;
   let geometryBytes: number = props.base;
-  for (const id of [...props.drawnModels].sort(compareRenderIds)) {
+  for (const id of [...props.drawnModels].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds)) {
     const cost: IAutoMovieRenderModelCost = costs.get(id)!;
     if (props.flattenedModels.has(id)) {
       // Flattening mixed RGB/bare parts gives every vertex a white-default RGB

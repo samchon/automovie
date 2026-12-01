@@ -5,10 +5,10 @@ import type {
   IAutoMovieEffectRecipe,
 } from "@automovie/interface";
 
-import { materializeCompiledEffects } from "../../effectRuntime/internal/materializeCompiledEffects";
-import { renderDigest } from "../../render/internal/renderDigest";
 import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
 import { samplePhysicalContactEvents } from "./samplePhysicalContactEvents";
+import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineEffect } from "../../effectRuntime/AutoMovieEngineEffect";
 
 /*
  * Compile contact-driven spray through the existing effect stream and sampler.
@@ -73,7 +73,7 @@ export function compileImpactEffects(
         y: -receipt.normal.y * speed + input.upwardFraction * speed,
         z: -receipt.normal.z * speed,
       };
-      const seedDigest: string = renderDigest(
+      const seedDigest: string = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
         AutoMovieEngineCanonicalJson.canonicalize({
           protocol: "automovie.contact-effect.v1",
           id: receipt.id,
@@ -88,7 +88,7 @@ export function compileImpactEffects(
         }),
       );
       const zone: string = `contact:${receipt.id}`;
-      return materializeCompiledEffects({
+      return AutoMovieEngineEffect.materializeCompiledEffects({
         type: "film",
         world: {
           effectRecipes: [recipe],

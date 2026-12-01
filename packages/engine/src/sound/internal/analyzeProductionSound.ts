@@ -6,8 +6,8 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { resolveProductionFrameRate } from "../../film/internal/resolveProductionFrameRate";
-import { createLoudnessMeter } from "./createLoudnessMeter";
+import { AutoMovieEngineSound } from "../AutoMovieEngineSound";
+import { AutoMovieEngineFilm } from "../../film/AutoMovieEngineFilm";
 
 /*
  * Analyze the exact limited stereo master and measure mixed peaks near expected
@@ -37,7 +37,7 @@ export function analyzeProductionSound(
       longestSilence = Math.max(longestSilence, silence);
     } else silence = 0;
   }
-  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
+  const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(2);
   meter.push(pcm);
   const measured: IAutoMovieLoudnessMeter.IMeasurement = meter.measure();
   const sampleFrames: number = pcm.length / 2;
@@ -84,7 +84,7 @@ export function analyzeProductionSound(
           }
         }
         const frameRate: IAutoMovieProductionFrameRate =
-          resolveProductionFrameRate(plan);
+          AutoMovieEngineFilm.resolveProductionFrameRate(plan);
         const errorFrames: number =
           (Math.abs(peakSample - expected) * frameRate.numerator) /
           (plan.sampleRate * frameRate.denominator);

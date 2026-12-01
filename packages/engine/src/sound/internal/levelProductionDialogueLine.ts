@@ -1,6 +1,6 @@
 import type { IAutoMovieLoudnessMeter } from "@automovie/interface";
 
-import { createLoudnessMeter } from "./createLoudnessMeter";
+import { AutoMovieEngineSound } from "../AutoMovieEngineSound";
 
 /*
  * Measure one dialogue line as the mixer places it and return the gain that
@@ -21,7 +21,7 @@ import { createLoudnessMeter } from "./createLoudnessMeter";
 export function levelProductionDialogueLine(
   props: ILevelProductionDialogueLineProps,
 ): ILevelProductionDialogueLineResult {
-  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
+  const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(2);
   const placed: Float32Array = new Float32Array(props.samples.length * 2);
   for (let index: number = 0; index < props.samples.length; ++index) {
     const value: number = props.samples[index]! * props.fade(index);

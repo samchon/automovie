@@ -3,18 +3,11 @@ import type {
   IAutoMovieProceduralSurface,
   IAutoMovieSampleProceduralSurface,
   IAutoMovieVector3,
+  IAutoMovieColor,
 } from "@automovie/interface";
 
-import { hashPcg3d } from "./internal/hashPcg3d";
-import { proceduralCellsImplementation } from "./internal/proceduralCellsImplementation";
-import { proceduralFractalImplementation } from "./internal/proceduralFractalImplementation";
-import { proceduralFrameImplementation } from "./internal/proceduralFrameImplementation";
-import { proceduralHashImplementation } from "./internal/proceduralHashImplementation";
-import { proceduralNoiseImplementation } from "./internal/proceduralNoiseImplementation";
-import { proceduralPatternImplementation } from "./internal/proceduralPatternImplementation";
-import { proceduralPieceOffsetImplementation } from "./internal/proceduralPieceOffsetImplementation";
-import { sampleProceduralSurfaceImplementation } from "./internal/sampleProceduralSurfaceImplementation";
-import { wearWeightImplementation } from "./internal/wearWeightImplementation";
+import { fadeGradientNoise } from "../random/internal/fadeGradientNoise";
+import { clampUnitInterval } from "../math/internal/clampUnitInterval";
 
 /** Deterministic material sampling and procedural surface calculations. */
 export namespace AutoMovieEngineMaterial {
@@ -29,7 +22,19 @@ export namespace AutoMovieEngineMaterial {
     y: number,
     z: number,
   ): [number, number, number] {
-    return hashPcg3d(x, y, z);
+    let a: number = (Math.imul(x >>> 0, 1664525) + 1013904223) >>> 0;
+    let b: number = (Math.imul(y >>> 0, 1664525) + 1013904223) >>> 0;
+    let c: number = (Math.imul(z >>> 0, 1664525) + 1013904223) >>> 0;
+    a = (a + Math.imul(b, c)) >>> 0;
+    b = (b + Math.imul(c, a)) >>> 0;
+    c = (c + Math.imul(a, b)) >>> 0;
+    a = (a ^ (a >>> 16)) >>> 0;
+    b = (b ^ (b >>> 16)) >>> 0;
+    c = (c ^ (c >>> 16)) >>> 0;
+    a = (a + Math.imul(b, c)) >>> 0;
+    b = (b + Math.imul(c, a)) >>> 0;
+    c = (c + Math.imul(a, b)) >>> 0;
+    return [a, b, c];
   }
 
   /**
@@ -46,7 +51,32 @@ export namespace AutoMovieEngineMaterial {
     y: number,
     z: number,
   ): [number, number] {
-    return proceduralCellsImplementation(seed, x, y, z);
+    const i: number = Math.floor(x);
+    const j: number = Math.floor(y);
+    const k: number = Math.floor(z);
+    let f1: number = Infinity;
+    let f2: number = Infinity;
+    for (let di: number = -1; di <= 1; ++di)
+      for (let dj: number = -1; dj <= 1; ++dj)
+        for (let dk: number = -1; dk <= 1; ++dk) {
+          const h: [number, number, number] = proceduralHash(
+            seed,
+            16,
+            i + di,
+            j + dj,
+            k + dk,
+          );
+          const d: number = Math.hypot(
+            i + di + h[0] / 4294967296 - x,
+            j + dj + h[1] / 4294967296 - y,
+            k + dk + h[2] / 4294967296 - z,
+          );
+          if (d < f1) {
+            f2 = f1;
+            f1 = d;
+          } else if (d < f2) f2 = d;
+        }
+    return [f1, f2];
   }
 
   /**
@@ -62,7 +92,23 @@ export namespace AutoMovieEngineMaterial {
     y: number,
     z: number,
   ): number {
-    return proceduralFractalImplementation(seed, x, y, z);
+    let sum: number = 0;
+    let frequency: number = 1;
+    let amplitude: number = 1;
+    for (let octave: number = 0; octave < 4; ++octave) {
+      sum +=
+        amplitude *
+        proceduralNoise(
+          seed,
+          1 + octave,
+          x * frequency,
+          y * frequency,
+          z * frequency,
+        );
+      frequency *= 2;
+      amplitude *= 0.5;
+    }
+    return sum / 1.875;
   }
 
   /**
@@ -77,7 +123,11 @@ export namespace AutoMovieEngineMaterial {
    * @returns The frame's three unit vectors.
    */
   export function proceduralFrame(axis: IAutoMovieVector3): IProceduralFrame {
-    return proceduralFrameImplementation(axis);
+    const along: [number, number, number] = unit([axis.x, axis.y, axis.z]);
+    let across: [number, number, number] = cross(along, [0, 0, 1]);
+    if (Math.hypot(...across) < 1e-6) across = cross(along, [1, 0, 0]);
+    across = unit(across);
+    return { along, across, normal: cross(along, across) };
   }
 
   /**
@@ -94,7 +144,12 @@ export namespace AutoMovieEngineMaterial {
     j: number,
     k: number,
   ): [number, number, number] {
-    return proceduralHashImplementation(seed, salt, i, j, k);
+    const key: [number, number, number] = pcg3d(seed, salt, 0x9e3779b9);
+    return pcg3d(
+      (i ^ key[0]) >>> 0,
+      (j ^ key[1]) >>> 0,
+      (k ^ key[2]) >>> 0,
+    );
   }
 
   /**
@@ -111,7 +166,39 @@ export namespace AutoMovieEngineMaterial {
     y: number,
     z: number,
   ): number {
-    return proceduralNoiseImplementation(seed, salt, x, y, z);
+    const i: number = Math.floor(x);
+    const j: number = Math.floor(y);
+    const k: number = Math.floor(z);
+    const u: number = x - i;
+    const v: number = y - j;
+    const w: number = z - k;
+
+    // One corner's gradient dotted with the offset from it (Perlin 2002, `grad`);
+    // the key is hashed once for the eight corners.
+    const key: [number, number, number] = pcg3d(seed, salt, 0x9e3779b9);
+    function corner(di: number, dj: number, dk: number): number {
+      const h: number =
+        pcg3d(
+          ((i + di) ^ key[0]) >>> 0,
+          ((j + dj) ^ key[1]) >>> 0,
+          ((k + dk) ^ key[2]) >>> 0,
+        )[0] & 15;
+      const px: number = u - di;
+      const py: number = v - dj;
+      const pz: number = w - dk;
+      const a: number = h < 8 ? px : py;
+      const b: number = h < 4 ? py : h === 12 || h === 14 ? px : pz;
+      return ((h & 1) === 0 ? a : -a) + ((h & 2) === 0 ? b : -b);
+    }
+    const fu: number = fadeGradientNoise(u);
+    const fv: number = fadeGradientNoise(v);
+    const fw: number = fadeGradientNoise(w);
+    const x00: number = lerp(corner(0, 0, 0), corner(1, 0, 0), fu);
+    const x10: number = lerp(corner(0, 1, 0), corner(1, 1, 0), fu);
+    const x01: number = lerp(corner(0, 0, 1), corner(1, 0, 1), fu);
+    const x11: number = lerp(corner(0, 1, 1), corner(1, 1, 1), fu);
+    const value: number = lerp(lerp(x00, x10, fv), lerp(x01, x11, fv), fw);
+    return Math.max(-1, Math.min(1, value));
   }
 
   /**
@@ -126,7 +213,82 @@ export namespace AutoMovieEngineMaterial {
     surface: IAutoMovieProceduralSurface,
     point: readonly [number, number, number],
   ): number {
-    return proceduralPatternImplementation(surface, point);
+    const s: number = surface.scale;
+    const seed: number = surface.seed;
+    const [x, y, z]: readonly [number, number, number] = point;
+    function noise(qx: number, qy: number, qz: number): number {
+      return 0.5 + 0.5 * proceduralFractal(seed, qx, qy, qz);
+    }
+
+    // The axis frame, read only by the directional kinds.
+    function axes(): [number, number, number] {
+      const frame: ReturnType<typeof proceduralFrame> =
+        proceduralFrame(surface.axis!);
+      function dot(v: [number, number, number]): number {
+        return v[0] * x + v[1] * y + v[2] * z;
+      }
+      return [dot(frame.along), dot(frame.across), dot(frame.normal)];
+    }
+    switch (surface.kind) {
+      case "plaster":
+      case "clay":
+        return clampUnitInterval(noise(x / s, y / s, z / s));
+      case "stone": {
+        const [f1, f2]: [number, number] = proceduralCells(
+          seed,
+          x / s,
+          y / s,
+          z / s,
+        );
+        return clampUnitInterval(
+          0.75 * clampUnitInterval(f2 - f1) + 0.25 * noise(x / s, y / s, z / s),
+        );
+      }
+      case "wood": {
+        const [, across, normal]: [number, number, number] = axes();
+        const radius: number =
+          Math.hypot(across, normal) +
+          0.3 *
+            s *
+            proceduralFractal(
+              seed,
+              x / (4 * s),
+              y / (4 * s),
+              z / (4 * s),
+            );
+        return clampUnitInterval(
+          0.5 - 0.5 * Math.cos((2 * Math.PI * radius) / s),
+        );
+      }
+      case "fabric": {
+        const [along, across]: [number, number, number] = axes();
+        const a: number = along / s;
+        const b: number = across / s;
+        const i: number = Math.floor(b);
+        const j: number = Math.floor(a);
+        const warpSign: number = (i & 1) === 0 ? 1 : -1;
+        const weftSign: number = (j & 1) === 0 ? 1 : -1;
+        const warp: number =
+          Math.sin(Math.PI * (b - i)) ** 2 *
+          (0.5 + 0.5 * warpSign * Math.sin(Math.PI * a)) *
+          (0.8 +
+            (0.2 * proceduralHash(seed, 32, i, 0, 0)[0]) /
+              4294967296);
+        const weft: number =
+          Math.sin(Math.PI * (a - j)) ** 2 *
+          (0.5 - 0.5 * weftSign * Math.sin(Math.PI * b)) *
+          (0.8 +
+            (0.2 * proceduralHash(seed, 33, j, 0, 0)[0]) /
+              4294967296);
+        return clampUnitInterval(Math.max(warp, weft));
+      }
+      case "brushedMetal": {
+        const [along, across, normal]: [number, number, number] = axes();
+        return clampUnitInterval(
+          noise(along / s, (100 * across) / s, (100 * normal) / s),
+        );
+      }
+    }
   }
 
   /**
@@ -141,7 +303,16 @@ export namespace AutoMovieEngineMaterial {
     id: string,
     scale: number,
   ): [number, number, number] {
-    return proceduralPieceOffsetImplementation(seed, id, scale);
+    let hash: number = 2166136261;
+    for (let index: number = 0; index < id.length; ++index)
+      hash = Math.imul(hash ^ id.charCodeAt(index), 16777619) >>> 0;
+    const words: [number, number, number] = pcg3d(seed, hash, 48);
+    const span: number = 64 * scale;
+    return [
+      (words[0] / 4294967296) * span,
+      (words[1] / 4294967296) * span,
+      (words[2] / 4294967296) * span,
+    ];
   }
 
   /**
@@ -158,7 +329,19 @@ export namespace AutoMovieEngineMaterial {
     seed: number,
     point: IAutoMovieVector3,
   ): number {
-    return wearWeightImplementation(layer, distance, seed, point);
+    const band: number = Math.max(0, Math.min(1, 1 - distance / layer.width));
+    const low: number = 1 - layer.amount;
+    const t: number = Math.max(0, Math.min(1, (band - low) / (1 - low)));
+    const noise: number =
+      0.5 +
+      0.5 *
+        proceduralFractal(
+          seed,
+          point.x / layer.width,
+          point.y / layer.width,
+          point.z / layer.width,
+        );
+    return t * t * (3 - 2 * t) * noise;
   }
 
   /**
@@ -176,7 +359,25 @@ export namespace AutoMovieEngineMaterial {
   export function sampleProceduralSurface(
     props: IAutoMovieSampleProceduralSurface.IProps,
   ): IAutoMovieSampleProceduralSurface.IResult {
-    return sampleProceduralSurfaceImplementation(props);
+    const surface: IAutoMovieProceduralSurface = props.surface;
+    const point: [number, number, number] = samplePoint(props);
+    const value: number = proceduralPattern(surface, point);
+    const [low, high]: [IAutoMovieColor, IAutoMovieColor] = surface.colors;
+    const color: IAutoMovieColor = {
+      r: low.r + value * (high.r - low.r),
+      g: low.g + value * (high.g - low.g),
+      b: low.b + value * (high.b - low.b),
+      a: null,
+      hex: null,
+    };
+    return {
+      color,
+      roughness:
+        surface.roughness.atZero +
+        value * (surface.roughness.atOne - surface.roughness.atZero),
+      height: value * surface.relief,
+      value,
+    };
   }
 
   /** A directional material's sample-space frame: unit `[x, y, z]` vectors. */
@@ -189,5 +390,70 @@ export namespace AutoMovieEngineMaterial {
 
     /** `along` crossed with `across`. */
     normal: [number, number, number];
+  }
+
+  /*
+   * The vector scaled to unit length.
+   */
+  function unit(v: [number, number, number]): [number, number, number] {
+    const length: number = Math.hypot(v[0], v[1], v[2]);
+    return [v[0] / length, v[1] / length, v[2] / length];
+  }
+
+  /*
+   * The cross product `a × b`.
+   */
+  function cross(
+    a: [number, number, number],
+    b: [number, number, number],
+  ): [number, number, number] {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+  }
+
+  type IProceduralFrameImplementationResult =
+    AutoMovieEngineMaterial.IProceduralFrame;
+
+  /*
+   * Linear interpolation from `a` to `b` by `t`.
+   */
+  function lerp(a: number, b: number, t: number): number {
+    return a + t * (b - a);
+  }
+
+  /*
+   * The sample point in the surface's sampling space, metres.
+   */
+  function samplePoint(
+    props: IAutoMovieSampleProceduralSurface.IProps,
+  ): [number, number, number] {
+    if (props.type === "object")
+      return [props.point.x, props.point.y, props.point.z];
+    const piece: IAutoMovieProceduralSurface.IPiece = props.surface.piece;
+    const {
+      offset,
+      scale,
+      rotationDeg,
+    }: IAutoMovieProceduralSurface.IPiece["transform"] = piece.transform;
+    const angle: number = (-rotationDeg * Math.PI) / 180;
+    const cosine: number = Math.cos(angle);
+    const sine: number = Math.sin(angle);
+    const u: number = props.uv.u;
+    const v: number = props.uv.v;
+    const sheet: [number, number, number] = [
+      (scale.x * (cosine * u - sine * v) + offset.x) * piece.tile.u,
+      (scale.y * (sine * u + cosine * v) + offset.y) * piece.tile.v,
+      props.offset,
+    ];
+    if (piece.sheet === "face") return sheet;
+    const shift: [number, number, number] = proceduralPieceOffset(
+      props.surface.seed,
+      piece.transform.id,
+      props.surface.scale,
+    );
+    return [sheet[0] + shift[0], sheet[1] + shift[1], sheet[2] + shift[2]];
   }
 }

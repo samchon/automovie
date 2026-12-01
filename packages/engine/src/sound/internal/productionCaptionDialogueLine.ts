@@ -4,7 +4,7 @@ import type {
   IAutoMovieProductionDialogueLine,
 } from "@automovie/interface";
 
-import { productionSpeechEndFrame } from "./productionSpeechEndFrame";
+import { AutoMovieEngineSound } from "../AutoMovieEngineSound";
 
 /*
  * Lower one caption into a dialogue line: over its speech span when the caption
@@ -36,7 +36,7 @@ export function productionCaptionDialogueLine(
   };
   const samples: number | undefined = props.speechSamples?.get(caption.id);
   if (samples === undefined) return line;
-  const speechEndFrame: number = productionSpeechEndFrame(
+  const speechEndFrame: number = AutoMovieEngineSound.speechEndFrame(
     { ...props.timeline, sampleRate: 48_000 },
     caption.startFrame,
     samples,

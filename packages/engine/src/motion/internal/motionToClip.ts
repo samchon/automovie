@@ -3,28 +3,29 @@ import {
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
-  type IAutoMovieMotion,
-  type IAutoMovieMotionClipBridge,
-  type IAutoMovieMotionKeyTolerance,
-  type IAutoMovieMotionToClip,
-  type IAutoMovieNode,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieTrack,
   IAutoMovieVector3,
+} from "@automovie/interface";
+import type {
+  IAutoMovieMotion,
+  IAutoMovieMotionClipBridge,
+  IAutoMovieMotionKeyTolerance,
+  IAutoMovieMotionToClip,
+  IAutoMovieNode,
 } from "@automovie/interface";
 
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
 import { skeletonJointAxes } from "../../kinematics/internal/skeletonJointAxes";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionRootNodeId } from "../../resolve/AutoMovieEngineMotionRootNodeId";
-import { channelIsRotation } from "../../resolve/internal/channelIsRotation";
 import { lerpChannelValues } from "../../resolve/internal/lerpChannelValues";
-import { lowerSkeletonNodes } from "../../resolve/internal/lowerSkeletonNodes";
 import { slerpChannelValues } from "../../resolve/internal/slerpChannelValues";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import { sampleTimes } from "./sampleTimes";
 import { selectMotionKnots } from "./selectMotionKnots";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 /*
  * Bake admitted clinical motion into general node tracks at a positive sample
@@ -73,7 +74,7 @@ export function motionToClip(
     if (frame.pose.root !== null) hasRoot = true;
   }
 
-  const nodes: IAutoMovieNode[] = lowerSkeletonNodes({
+  const nodes: IAutoMovieNode[] = AutoMovieEngineResolve.lowerSkeletonNodes({
     skeleton,
     prefix,
   });
@@ -211,7 +212,7 @@ function reduceTrack(
   tolerance: IAutoMovieMotionKeyTolerance,
 ): IAutoMovieTrack {
   const { times, values }: IAutoMovieTrack = track;
-  const rotation: boolean = channelIsRotation(track.channel);
+  const rotation: boolean = AutoMovieEngineResolve.channelIsRotation(track.channel);
   const width: number = rotation ? 4 : 3;
   function at(index: number): number[] {
     return values.slice(width * index, width * index + width);

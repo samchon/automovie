@@ -7,12 +7,12 @@ import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
   IAutoMovieRetainedWorldRootComparison,
+  IAutoMovieInspectionPickHit,
 } from "@automovie/interface";
 
 import { AutoMovieEngineFrameClock } from "../film/AutoMovieEngineFrameClock";
 import { AutoMovieEnginePicture } from "./AutoMovieEnginePicture";
 import { readCaptureMotionTrails } from "./internal/readCaptureMotionTrails";
-import { readCapturePicks } from "./internal/readCapturePicks";
 import { readStoredWorldRoot } from "./internal/readStoredWorldRoot";
 
 /** Admit stored capture journals and expose the data each reader can use. */
@@ -38,7 +38,7 @@ export namespace AutoMovieEngineCaptureRecord {
    *   with its point, its hits nearest first and the paths it skipped.
    */
   export function picks(value: unknown): IAutoMovieInspectionPick[] | null {
-    return readCapturePicks(value);
+    return Array.isArray(value) && value.every(isPick) ? value : null;
   }
 
   /**
@@ -242,6 +242,54 @@ export namespace AutoMovieEngineCaptureRecord {
       episodes: diagnostics.episodes,
       unmatched,
     };
+  }
+
+  function isPick(value: unknown): value is IAutoMovieInspectionPick {
+    if (!isObject(value)) return false;
+    const { point, hits, skipped }: Readonly<Record<string, unknown>> = value;
+    return (
+      isObject(point) &&
+      typeof point.u === "number" &&
+      typeof point.v === "number" &&
+      Array.isArray(hits) &&
+      hits.every(isHit) &&
+      Array.isArray(skipped) &&
+      skipped.every((path: unknown): boolean => typeof path === "string")
+    );
+  }
+
+  function isHit(value: unknown): value is IAutoMovieInspectionPickHit {
+    if (!isObject(value)) return false;
+    const {
+      path,
+      node,
+      bone,
+      material,
+      materialType,
+      opaque,
+      depth,
+      point,
+    }: Partial<Record<keyof IAutoMovieInspectionPickHit, unknown>> = value;
+    return (
+      typeof path === "string" &&
+      typeof node === "string" &&
+      (bone === null ||
+        (isObject(bone) &&
+          typeof bone.name === "string" &&
+          typeof bone.weight === "number")) &&
+      (material === null || typeof material === "string") &&
+      typeof materialType === "string" &&
+      typeof opaque === "boolean" &&
+      typeof depth === "number" &&
+      isObject(point) &&
+      typeof point.x === "number" &&
+      typeof point.y === "number" &&
+      typeof point.z === "number"
+    );
+  }
+
+  function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
   }
 }
 

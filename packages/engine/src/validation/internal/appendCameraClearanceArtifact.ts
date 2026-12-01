@@ -5,8 +5,7 @@ import type {
 
 import { sampleTimes } from "../../motion/internal/sampleTimes";
 import { pushViolation } from "./pushViolation";
-import { validateRange } from "./validateRange";
-import { validateUniqueBy } from "./validateUniqueBy";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
 /*
  * Inspect carried camera-clearance status, camera identity and sample-plan
@@ -19,7 +18,7 @@ export function appendCameraClearanceArtifact(
   sceneCameras: ReadonlySet<string> | null,
   violations: IAutoMovieConstraintViolation[],
 ): void {
-  validateUniqueBy(
+  AutoMovieEngineValidation.validateUniqueBy(
     reports.map(
       (
         report: IAutoMovieCameraClearanceReport,
@@ -43,7 +42,7 @@ export function appendCameraClearanceArtifact(
           `clearance camera "${report.camera}" must reference a scene camera`,
           report.camera,
         );
-      validateRange(
+      AutoMovieEngineValidation.validateRange(
         report.sampleRate,
         `${reportPath}.sampleRate`,
         0,
@@ -52,7 +51,7 @@ export function appendCameraClearanceArtifact(
         violations,
         false,
       );
-      validateRange(
+      AutoMovieEngineValidation.validateRange(
         report.intervals,
         `${reportPath}.intervals`,
         0,

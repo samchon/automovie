@@ -1,22 +1,24 @@
 import {
   IAutoMovieCompiledShotSource,
-  type IAutoMovieGeometryActorReader,
   IAutoMovieGeometrySelector,
   IAutoMoviePose,
-  type IAutoMovieResolvedBone,
-  type IAutoMovieSampledChannel,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieWorldDesign,
 } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryActorReader,
+  IAutoMovieResolvedBone,
+  IAutoMovieSampledChannel,
+} from "@automovie/interface";
 
-import { placeTransformedPoint } from "../film/internal/placeTransformedPoint";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { resolvePose } from "../kinematics/internal/resolvePose";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { sampleClipSequence } from "../resolve/internal/sampleClipSequence";
+import { AutoMovieEngineFilm } from "../film/AutoMovieEngineFilm";
+import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 
 /*
  * Read actor roots, bones and pose summaries from borrowed compiled shots at
@@ -97,14 +99,14 @@ function resolveSelector(
   const rootPoint: IAutoMovieVector3 =
     spatial.poseRoot === null
       ? bone.worldPosition
-      : placeTransformedPoint(
+      : AutoMovieEngineFilm.placeTransformedPoint(
           AutoMovieEngineTransform.of(
             spatial.poseRoot.translation,
             spatial.poseRoot.rotation,
           ),
           bone.worldPosition,
         );
-  return placeTransformedPoint(spatial.nodeTransform, rootPoint);
+  return AutoMovieEngineFilm.placeTransformedPoint(spatial.nodeTransform, rootPoint);
 }
 
 function findCompiledActor(
@@ -220,7 +222,7 @@ function actorSpatialAt(
       (item: IAutoMovieGeometryActorReader.ICompiledActor["node"]): boolean =>
         item.id === actor,
     )!;
-  const sampled: Map<string, IAutoMovieSampledChannel> = sampleClipSequence(
+  const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
     compiled.shot.objectMotions,
     time,
   );
@@ -261,7 +263,7 @@ function actorSpatialAt(
     position:
       pose.root === null
         ? nodeTransform.translation
-        : placeTransformedPoint(nodeTransform, pose.root.translation),
+        : AutoMovieEngineFilm.placeTransformedPoint(nodeTransform, pose.root.translation),
   };
 }
 

@@ -10,14 +10,12 @@ import type {
 
 import { cubicHermiteValue } from "../../math/internal/cubicHermiteValue";
 import { AutoMovieEngineLightChannelProperties } from "../../resolve/AutoMovieEngineLightChannelProperties";
-import { parseLightPointer } from "../../resolve/internal/parseLightPointer";
 import { channelValueWidth } from "./channelValueWidth";
 import { lightClipChannelGate } from "./lightClipChannelGate";
 import { pushViolation } from "./pushViolation";
-import { validateClipArtifact } from "./validateClipArtifact";
-import { validateRange } from "./validateRange";
-import { validateUniqueBy } from "./validateUniqueBy";
 import { validateUniqueIds } from "./validateUniqueIds";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
 /*
  * Append light-clip target, uniqueness and range findings for a shot.
@@ -38,12 +36,12 @@ export function appendLightMotionsArtifact(
   const addressed: IAppendLightMotionsArtifactAddressedItem[] = [];
   lightMotions.forEach((clip: IAutoMovieClip, i: number): void => {
     const clipPath: string = `${path}[${i}]`;
-    validateClipArtifact(clip, clipPath, violations, gate);
+    AutoMovieEngineValidation.validateClipArtifact(clip, clipPath, violations, gate);
     clip.tracks.forEach((track: IAutoMovieTrack, j: number): void => {
       const trackPath: string = `${clipPath}.tracks[${j}]`;
       const target: IAutoMovieLightPointer | null =
         track.channel.kind === "pointer"
-          ? parseLightPointer(track.channel.pointer)
+          ? AutoMovieEngineResolve.parseLightPointer(track.channel.pointer)
           : null;
       if (target === null) return;
       addressed.push({
@@ -53,7 +51,7 @@ export function appendLightMotionsArtifact(
       appendLightValueBounds(track, target.property, trackPath, violations);
     });
   });
-  validateUniqueBy(addressed, "light motion channel", violations);
+  AutoMovieEngineValidation.validateUniqueBy(addressed, "light motion channel", violations);
 }
 /*
  * Every keyframe value of one light track, held to the property's own bounds:
@@ -83,7 +81,7 @@ function appendLightValueBounds(
     // Finiteness belongs to the shared track-shape contract
     // (`clipTrackShapeFaults`), which reports it at this very path. Adding a
     // range verdict on top would read as two separate faults for one mistake.
-    validateRange(
+    AutoMovieEngineValidation.validateRange(
       value,
       `${path}.values[${k}]`,
       bounds.min,
@@ -218,7 +216,7 @@ function appendCubicLightValueBounds(
       const index: number = key * stride + width + component;
       const value: number = values[index]!;
       if (!lightValueInBounds(value, property)) keysInBounds = false;
-      validateRange(
+      AutoMovieEngineValidation.validateRange(
         value,
         `${path}.values[${index}]`,
         AutoMovieEngineLightChannelProperties[property].bounds.min,

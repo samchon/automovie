@@ -1,15 +1,22 @@
-import {
-  type IAutoMovieMark,
-  type IAutoMovieMarkContacts,
-  type IAutoMovieMarkSupportWrenches,
-  type IAutoMovieMeasureContact,
-  type IAutoMovieResolveContactEvents,
+import type {
+  IAutoMovieMark,
+  IAutoMovieMarkContacts,
+  IAutoMovieMarkSupportWrenches,
+  IAutoMovieMeasureContact,
+  IAutoMovieResolveContactEvents,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieRigidTransform,
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+  IAutoMoviePhysicalOwnershipEvent,
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
-import { markContacts as markContactsImplementation } from "./internal/markContacts";
-import { markSupportWrenches as markSupportWrenchesImplementation } from "./internal/markSupportWrenches";
-import { measureContact as measureContactImplementation } from "./internal/measureContact";
-import { resolveContactEvents as resolveContactEventsImplementation } from "./internal/resolveContactEvents";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
+import { firstContactImpact } from "./internal/firstContactImpact";
+import { sampleContactWeapon } from "./internal/sampleContactWeapon";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieEngineCompositionContact {
@@ -30,7 +37,68 @@ export namespace AutoMovieEngineCompositionContact {
   export function measure(
     input: IAutoMovieMeasureContact.IInput,
   ): IAutoMovieMeasureContact.IResult {
-    return measureContactImplementation(input);
+    function colliders(
+      side: IAutoMovieMeasureContact.ISide,
+    ): IAutoMoviePreparePhysicalGeometry.ICollider[] {
+      return side.profile.segments
+        .filter((segment: IAutoMoviePhysicalSegment): boolean =>
+          side.bones.includes(segment.bone),
+        )
+        .flatMap(
+          (
+            segment: IAutoMoviePhysicalSegment,
+          ): IAutoMoviePreparePhysicalGeometry.ICollider[] => {
+            const pose: IAutoMovieRigidTransform | undefined =
+              side.segments[segment.bone];
+            if (!pose)
+              throw new Error(
+                `Missing displayed pose ${side.subject}.${segment.bone}`,
+              );
+            return segment.shapes.map(
+              (
+                shape: IAutoMoviePhysicalShape,
+              ): IAutoMoviePreparePhysicalGeometry.ICollider => ({
+                body: side.subject,
+                bone: segment.bone,
+                shape,
+                pose,
+              }),
+            );
+          },
+        );
+    }
+    const sources: IAutoMoviePreparePhysicalGeometry.ICollider[] = colliders(
+      input.a,
+    );
+    const targets: IAutoMoviePreparePhysicalGeometry.ICollider[] = colliders(
+      input.b,
+    );
+    if (sources.length === 0 || targets.length === 0)
+      throw new Error(
+        `No declared colliders between ${input.a.subject} and ${input.b.subject}`,
+      );
+    let best: IAutoMovieMeasureContact.IResult = {
+      separation: Infinity,
+      a: null,
+      b: null,
+      contact: null,
+    };
+    for (const a of sources)
+      for (const b of targets) {
+        const separation: number =
+          input.queries.contact(a, b, input.seconds, input.prediction ?? 1)
+            ?.separation ?? Infinity;
+        if (separation < best.separation)
+          best = { separation, a: a.bone, b: b.bone, contact: null };
+      }
+    if (best.separation <= (input.tolerance ?? 0))
+      best.contact = {
+        a: { subject: input.a.subject, region: input.a.region },
+        b: { subject: input.b.subject, region: input.b.region },
+        seconds: input.seconds,
+        impulse: 0,
+      };
+    return best;
   }
 
   /**
@@ -119,7 +187,133 @@ export namespace AutoMovieEngineCompositionContact {
   export function resolveEvents(
     input: IAutoMovieResolveContactEvents.IInput,
   ): IAutoMovieResolveContactEvents.IEvent[] {
-    return resolveContactEventsImplementation(input);
+    if (input.to <= input.from)
+      throw new Error("A contact span ends after it begins");
+    if (input.step <= 0) throw new Error("A contact scan step is positive");
+    const ids: Set<string> = new Set();
+    for (const w of input.weapons) {
+      if (ids.has(w.id)) throw new Error(`Repeated contact weapon ${w.id}`);
+      ids.add(w.id);
+      if (w.from !== undefined && w.to !== undefined && w.to < w.from)
+        throw new Error(
+          `Contact weapon ${w.id} has a live span that ends before it begins`,
+        );
+      if (
+        w.tailRadius !== undefined &&
+        (w.tail === undefined || w.tailRadius < 0)
+      )
+        throw new Error(
+          `Contact weapon ${w.id} has a tail radius without a tail, or a negative one`,
+        );
+    }
+    const stopped: Map<string, number> = new Map();
+
+    // Groups whose part has stopped: their remaining weapons meet nothing more,
+    // and they are not added to the stops, which name only weapons that met.
+    const halted: Set<string> = new Set();
+    const events: IAutoMovieResolveContactEvents.IEvent[] = [];
+    // In the order the weapons become live, so the earliest impact is found
+    // early and bounds the scans after it; ties in time go to the lesser id.
+    const weapons: IAutoMovieResolveContactEvents.IWeapon[] = [
+      ...input.weapons,
+    ].sort(
+      (
+        a: IAutoMovieResolveContactEvents.IWeapon,
+        b: IAutoMovieResolveContactEvents.IWeapon,
+      ): number =>
+        (a.from ?? -Infinity) - (b.from ?? -Infinity) ||
+        AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+    );
+    for (;;) {
+      let best: IAutoMovieResolveContactEvents.IEvent | undefined;
+      const after: number = events.at(-1)?.seconds ?? input.from;
+
+      // The moving weapons' scans of this search, read together a grid step at
+      // a time: every scan reads the same seconds, a contact found at a step
+      // lies in the bracket that step closes, and a scan still clear there can
+      // only meet something later. So the step at which the first scan finds a
+      // contact ends the search for all, and no weapon is read past the
+      // earliest contact. A weapon that becomes live after the earliest contact
+      // found so far cannot be earlier, and is not read.
+      const scans: IScanned[] = [];
+      for (const weapon of weapons) {
+        if (
+          stopped.has(weapon.id) ||
+          (weapon.group !== undefined && halted.has(weapon.group))
+        )
+          continue;
+        if (best !== undefined && (weapon.from ?? -Infinity) > best.seconds)
+          break;
+        const scan: firstContactImpact.IScan = firstContactImpact.scan(
+          weapon,
+          input,
+          stopped,
+          Math.max(input.from, after),
+        );
+        scans.push({ weapon, scan });
+        best = earlier(best, weapon, scan.start());
+      }
+      while (best === undefined) {
+        let step: number = Infinity;
+        for (const { scan } of scans) step = Math.min(step, scan.step());
+        if (step === Infinity) break;
+        for (const { weapon, scan } of scans) {
+          if (best !== undefined && (weapon.from ?? -Infinity) > best.seconds)
+            break;
+          if (scan.step() === step) best = earlier(best, weapon, scan.advance());
+        }
+      }
+      if (best === undefined) return events;
+
+      // The contact is mutual: when the part met carries a weapon of its own
+      // that is still moving, that weapon has met the striker in the same
+      // touch and stops at the same second.
+      const striker: IAutoMovieResolveContactEvents.IWeapon = weapons.find(
+        (w: IAutoMovieResolveContactEvents.IWeapon): boolean =>
+          w.id === best!.weapon,
+      )!;
+      const frame: IAutoMovieResolveContactEvents.IWeaponFrame | undefined =
+        striker.sample === undefined
+          ? undefined
+          : sampleContactWeapon(striker, best.seconds, stopped);
+      const p: IAutoMovieVector3 =
+        frame === undefined
+          ? striker.position(best.seconds, stopped)
+          : frame.position;
+      const own: string | undefined = input.bodies
+        .find(
+          (b: IAutoMovieResolveContactEvents.IBody): boolean =>
+            b.id === best!.against,
+        )
+        ?.carried?.(
+          p,
+          frame === undefined
+            ? (striker.tail?.(best.seconds, stopped) ?? p)
+            : (frame.tail ?? p),
+          best.seconds,
+          stopped,
+          striker.owner,
+        );
+      stopped.set(best.weapon, best.seconds);
+      events.push(best);
+      if (striker.group !== undefined) halted.add(striker.group);
+      if (own === undefined) continue;
+      const carried: IAutoMovieResolveContactEvents.IWeapon | undefined =
+        weapons.find(
+          (w: IAutoMovieResolveContactEvents.IWeapon): boolean =>
+            w.id === own && w.owner === best!.against,
+        );
+      if (carried === undefined)
+        throw new Error(`Body ${best.against} carries no contact weapon ${own}`);
+      if (
+        stopped.has(own) ||
+        (carried.group !== undefined && halted.has(carried.group))
+      )
+        continue;
+      stopped.set(own, best.seconds);
+      events.push({ weapon: own, against: striker.owner, seconds: best.seconds });
+      if (carried.group !== undefined) halted.add(carried.group);
+    }
   }
 
   /**
@@ -176,7 +370,86 @@ export namespace AutoMovieEngineCompositionContact {
   export function markContacts(
     props: IAutoMovieMarkContacts.IProps,
   ): IAutoMovieMark[] {
-    return markContactsImplementation(props);
+    if (props.metresPerNewton <= 0)
+      throw new Error(
+        `markAutoMovieContacts: metres per newton ${props.metresPerNewton} is not positive`,
+      );
+    const maximum: number | undefined = props.maximumLength;
+    if (maximum !== undefined && maximum <= 0)
+      throw new Error(
+        `markAutoMovieContacts: maximum length ${maximum} is not positive`,
+      );
+    const clamped: string =
+      maximum === undefined
+        ? ""
+        : `contact force clamped at ${maximum} m (at least ${Number((maximum / props.metresPerNewton).toPrecision(3))} N)`;
+    let segments: Map<string, IAutoMoviePhysicalOwnershipEvent[]> | undefined;
+    const marks: IAutoMovieMark[] = [];
+    for (const receipt of props.receipts) {
+      if (receipt.source !== "solver") continue;
+      const steps: NonNullable<IAutoMovieContactReceipt["samples"]> =
+        receipt.samples ?? [];
+      let step: (typeof steps)[number] | undefined;
+      for (let i: number = steps.length - 1; i >= 0; i--)
+        if (steps[i]!.seconds <= props.seconds + 1e-9) {
+          step = steps[i];
+          break;
+        }
+      if (step === undefined || step.impulse <= 0 || step.separation > 0)
+        continue;
+      if (step.duration <= 0)
+        throw new Error(
+          `markAutoMovieContacts: contact ${receipt.id} has a step without a positive duration`,
+        );
+      if (props.seconds - step.seconds >= step.duration) continue;
+      const scaled: number =
+        (step.impulse / step.duration) * props.metresPerNewton;
+
+      // Past the stated maximum the arrow keeps its direction and declares its clamp in its kind.
+      const clamp: boolean = maximum !== undefined && scaled > maximum;
+      const length: number = clamp ? maximum! : scaled;
+
+      // The normal runs from a toward b, so a is pushed against it and b along it.
+      for (const side of ["a", "b"] as const) {
+        const sign: number = side === "a" ? -length : length;
+        marks.push({
+          path: `${receipt[side].body}/${receipt[side].bone}/contact/${receipt.id}`,
+          kind: clamp ? "contact/clamped" : "contact",
+          label: clamp ? clamped : "contact force",
+          color: clamp ? 0x007a6a : 0x00c2a8,
+          shape: {
+            type: "arrows",
+            origins: [step.point.x, step.point.y, step.point.z],
+            vectors: [
+              step.normal.x * sign,
+              step.normal.y * sign,
+              step.normal.z * sign,
+            ],
+          },
+          // A stated zero is an anomaly only for a side that was dynamic and so was owed the impulse.
+          flagged:
+            step.appliedImpulse?.[side] === 0 &&
+            dynamic(receipt[side].body, receipt[side].bone, step.seconds),
+          anchor: null,
+        });
+      }
+    }
+    return marks;
+
+    /*
+     * Whether the segment's latest ownership event at or before `seconds` is
+     * dynamic; no history means static.
+     */
+    function dynamic(body: string, bone: string, seconds: number): boolean {
+      if (props.ownership === undefined) return false;
+      segments ??= group(props.ownership);
+      const events: IAutoMoviePhysicalOwnershipEvent[] =
+        segments.get(`${body}\u0000${bone}`) ?? [];
+      for (let i: number = events.length - 1; i >= 0; i--)
+        if (events[i]!.seconds <= seconds + 1e-9)
+          return events[i]!.kind === "dynamic";
+      return false;
+    }
   }
 
   /**
@@ -218,6 +491,134 @@ export namespace AutoMovieEngineCompositionContact {
   export function markSupportWrenches(
     props: IAutoMovieMarkSupportWrenches.IProps,
   ): IAutoMovieMark[] {
-    return markSupportWrenchesImplementation(props);
+    if (props.interval <= 0)
+      throw new Error(
+        `markAutoMovieSupportWrenches: interval ${props.interval} is not positive`,
+      );
+    if (props.metresPerNewton <= 0)
+      throw new Error(
+        `markAutoMovieSupportWrenches: metres per newton ${props.metresPerNewton} is not positive`,
+      );
+
+    // Records are ordered by time, so the last one at or before the second is each body's latest.
+    const latest: Map<string, IAutoMoviePhysicalSupportWrench> = new Map();
+    for (const wrench of props.wrenches)
+      if (wrench.seconds <= props.seconds + 1e-9) latest.set(wrench.body, wrench);
+
+    const marks: IAutoMovieMark[] = [];
+    for (const wrench of latest.values()) {
+      if (props.seconds - wrench.seconds >= props.interval) continue;
+      const allocated: IAutoMovieVector3 = wrench.allocated.force;
+      const tip: IAutoMovieVector3 = {
+        x: wrench.origin.x + allocated.x * props.metresPerNewton,
+        y: wrench.origin.y + allocated.y * props.metresPerNewton,
+        z: wrench.origin.z + allocated.z * props.metresPerNewton,
+      };
+      if (norm(allocated) > 0)
+        marks.push(
+          arrow(wrench.body, "allocated", wrench.origin, allocated, props),
+        );
+
+      // Shortfall beyond the allocator's admitted optimisation error.
+      const admitted: number = 1e-6 * Math.max(1, norm(wrench.requested.force));
+      if (norm(wrench.residual.force) > admitted)
+        marks.push(
+          arrow(wrench.body, "shortfall", tip, wrench.residual.force, props),
+        );
+    }
+    return marks;
+  }
+
+  /*
+   * One moving weapon with its scan of the current search.
+   */
+  interface IScanned {
+    /*
+     * The weapon.
+     */
+    weapon: IAutoMovieResolveContactEvents.IWeapon;
+
+    /*
+     * Its scan.
+     */
+    scan: firstContactImpact.IScan;
+  }
+
+  /*
+   * The earlier of the contact found so far and a weapon's own, when it has one:
+   * the lesser second, then the lesser weapon id.
+   */
+  function earlier(
+    best: IAutoMovieResolveContactEvents.IEvent | undefined,
+    weapon: IAutoMovieResolveContactEvents.IWeapon,
+    hit: IEarlierHit | undefined,
+  ): IAutoMovieResolveContactEvents.IEvent | undefined {
+    return hit !== undefined &&
+      (best === undefined ||
+        hit.seconds < best.seconds ||
+        (hit.seconds === best.seconds && weapon.id < best.weapon))
+      ? { weapon: weapon.id, ...hit }
+      : best;
+  }
+
+  interface IEarlierHit {
+    against: string;
+    seconds: number;
+  }
+
+  /*
+   * Ownership events grouped by segment, each group in producer order.
+   */
+  function group(
+    events: readonly IAutoMoviePhysicalOwnershipEvent[],
+  ): Map<string, IAutoMoviePhysicalOwnershipEvent[]> {
+    const grouped: Map<string, IAutoMoviePhysicalOwnershipEvent[]> = new Map();
+    for (const event of events) {
+      const key: string = `${event.body}\u0000${event.bone}`;
+      const list: IAutoMoviePhysicalOwnershipEvent[] = grouped.get(key) ?? [];
+      list.push(event);
+      grouped.set(key, list);
+    }
+    return grouped;
+  }
+
+  /*
+   * One unanchored world arrow of a support force from `origin`, scaled to
+   * metres.
+   */
+  function arrow(
+    body: string,
+    part: "allocated" | "shortfall",
+    origin: IAutoMovieVector3,
+    force: IAutoMovieVector3,
+    props: IAutoMovieMarkSupportWrenches.IProps,
+  ): IAutoMovieMark {
+    return {
+      path: `${body}/support/${part}`,
+      kind: `support/${part}`,
+      label:
+        part === "allocated"
+          ? "allocated support force"
+          : "support force shortfall",
+      color: part === "allocated" ? 0x7b68ee : 0xff8c00,
+      shape: {
+        type: "arrows",
+        origins: [origin.x, origin.y, origin.z],
+        vectors: [
+          force.x * props.metresPerNewton,
+          force.y * props.metresPerNewton,
+          force.z * props.metresPerNewton,
+        ],
+      },
+      flagged: part === "shortfall",
+      anchor: null,
+    };
+  }
+
+  /*
+   * Euclidean length of a world vector.
+   */
+  function norm(vector: IAutoMovieVector3): number {
+    return Math.hypot(vector.x, vector.y, vector.z);
   }
 }

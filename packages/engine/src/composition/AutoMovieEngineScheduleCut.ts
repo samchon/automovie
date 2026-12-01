@@ -4,10 +4,17 @@
   IAutoMovieScheduleContext,
   IAutoMovieScheduleCut,
   IAutoMovieScheduleWalk,
+  IAutoMovieIntentUntilShare,
+  IAutoMovieIntentUntilEvent,
+  IAutoMovieIntentUntilAnchorEvent,
+  IAutoMovieIntentUntilProximity,
+  IAutoMovieScheduleError,
+  IAutoMovieScheduleCue,
+  IAutoMovieMotionEvent,
 } from "@automovie/interface";
 
-import { normalizeScheduleCut as normalizeImplementation } from "./scheduleCut/internal/normalizeScheduleCut";
-import { resolveScheduleCut as resolveImplementation } from "./scheduleCut/internal/resolveScheduleCut";
+import { AutoMovieEngineScheduleError } from "./AutoMovieEngineScheduleError";
+import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
 
 /** Normalization and placement of intent schedule cuts. */
 export namespace AutoMovieEngineScheduleCut {
@@ -19,7 +26,127 @@ export namespace AutoMovieEngineScheduleCut {
    * @throws {TypeError} When the value is malformed, mixed, or ambiguous.
    */
   export function normalize(value: unknown): IAutoMovieIntent.IUntil {
-    return normalizeImplementation(value);
+    if (typeof value !== "object" || value === null || Array.isArray(value))
+      throw new TypeError("Invalid schedule cut: expected an object");
+    const record: Record<string, unknown> = value as Record<string, unknown>;
+    function hasKeys(
+      props: Record<string, unknown>,
+      required: readonly string[],
+      optional: readonly string[] = [],
+      allowAdditional: boolean = false,
+    ): boolean {
+      const allowed: ReadonlySet<string> = new Set([...required, ...optional]);
+      return (
+        required.every((key: string): boolean => Object.hasOwn(props, key)) &&
+        Reflect.ownKeys(props).every(
+          (key: string | symbol): boolean =>
+            typeof key === "string" && (allowAdditional || allowed.has(key)),
+        )
+      );
+    }
+    function isRecord(input: unknown): input is Record<string, unknown> {
+      return typeof input === "object" && input !== null && !Array.isArray(input);
+    }
+    function isVector(input: unknown): boolean {
+      return (
+        isRecord(input) &&
+        hasKeys(input, ["x", "y", "z"], [], true) &&
+        typeof input.x === "number" &&
+        typeof input.y === "number" &&
+        typeof input.z === "number"
+      );
+    }
+    function isLine(line: unknown): boolean {
+      return line === "low" || line === "middle" || line === "high";
+    }
+    function isTarget(input: unknown): boolean {
+      if (!isRecord(input)) return false;
+      switch (input.kind) {
+        case "person":
+          return (
+            hasKeys(input, ["kind", "region", "subject"]) &&
+            typeof input.region === "string" &&
+            typeof input.subject === "string"
+          );
+        case "self":
+          return (
+            hasKeys(input, ["kind", "region"]) && typeof input.region === "string"
+          );
+        case "prop":
+          return (
+            hasKeys(input, ["kind", "point", "subject"]) &&
+            typeof input.point === "string" &&
+            typeof input.subject === "string"
+          );
+        case "point":
+          return (
+            hasKeys(input, ["at", "frame", "kind"], ["normal"]) &&
+            isVector(input.at) &&
+            (input.frame === "world" ||
+              input.frame === "performer" ||
+              input.frame === "stature") &&
+            (input.normal === undefined || isVector(input.normal))
+          );
+        case "none":
+          return (
+            hasKeys(input, ["kind"], ["line", "range"]) &&
+            (input.line === undefined || isLine(input.line)) &&
+            (input.range === undefined || typeof input.range === "number")
+          );
+        default:
+          return false;
+      }
+    }
+    function isProximity(input: unknown): boolean {
+      if (!isRecord(input)) return false;
+      return (
+        hasKeys(input, ["distance", "effector", "target"]) &&
+        typeof input.distance === "number" &&
+        typeof input.effector === "string" &&
+        isTarget(input.target)
+      );
+    }
+    function owns(key: string): boolean {
+      return Object.hasOwn(record, key);
+    }
+    const variant: string | undefined =
+      owns("type") && typeof record.type === "string" ? record.type : undefined;
+    switch (variant) {
+      case undefined:
+        break;
+      case "share":
+        if (
+          hasKeys(record, ["type", "share"]) &&
+          typeof record.share === "number"
+        )
+          return record as unknown as IAutoMovieIntentUntilShare;
+        break;
+      case "event":
+        if (
+          hasKeys(record, ["type", "event"]) &&
+          typeof record.event === "string"
+        )
+          return record as unknown as IAutoMovieIntentUntilEvent;
+        break;
+      case "anchor-event":
+        if (
+          hasKeys(record, ["type", "event", "of"], ["index"]) &&
+          typeof record.event === "string" &&
+          typeof record.of === "string" &&
+          (record.index === undefined || typeof record.index === "number")
+        )
+          return record as unknown as IAutoMovieIntentUntilAnchorEvent;
+        break;
+      case "proximity":
+        if (
+          hasKeys(record, ["type", "proximity"]) &&
+          isProximity(record.proximity)
+        )
+          return record as unknown as IAutoMovieIntentUntilProximity;
+    }
+    throw new TypeError(
+      "Invalid schedule cut: expected one exact tagged variant",
+    );
   }
 
   /**
@@ -41,6 +168,88 @@ export namespace AutoMovieEngineScheduleCut {
     start: number,
     context: IAutoMovieScheduleContext,
   ): IAutoMovieScheduleCut.ICut | undefined {
-    return resolveImplementation(walk, intent, timing, start, context);
+    const until: IAutoMovieIntent.IUntil | undefined = intent.until;
+    if (until === undefined) return undefined;
+    const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> = {
+      subject: intent.subject,
+      capability: intent.capability,
+    };
+    let cut: IAutoMovieScheduleCut.ICut | undefined;
+    switch (until.type) {
+      case "proximity": {
+        if (walk.laws.until === undefined)
+          throw new AutoMovieEngineScheduleError(
+            `${intent.subject}.${intent.capability} cuts on proximity, which these laws cannot resolve`,
+            { ...who, code: "law", value: "until" },
+          );
+        const share: number | undefined = walk.laws.until(
+          intent,
+          { start, duration: timing.duration },
+          context,
+        );
+        if (share !== undefined) cut = { share };
+        break;
+      }
+      case "anchor-event": {
+        const events: readonly IAutoMovieScheduleCue[] | undefined =
+          AutoMovieEngineScheduleWalk.instants(walk, until.of);
+        if (events === undefined)
+          throw new AutoMovieEngineScheduleError(
+            `Cut of ${intent.subject}.${intent.capability} waits for ${until.of}, which is not placed earlier`,
+            {
+              ...who,
+              code: "anchor",
+              of: until.of,
+              value: until.of,
+              alternatives: AutoMovieEngineScheduleWalk.placed(walk),
+            },
+          );
+        const seconds: number = AutoMovieEngineScheduleWalk.instant(
+          until.of,
+          events,
+          until.event,
+          until.index ?? 0,
+          intent,
+        );
+        cut = {
+          share: timing.duration === 0 ? 0 : (seconds - start) / timing.duration,
+          event: `${until.of}.${until.event}`,
+        };
+        break;
+      }
+      case "event": {
+        const event: IAutoMovieMotionEvent | undefined = timing.events?.find(
+          (e: IAutoMovieMotionEvent): boolean => e.name === until.event,
+        );
+        if (event === undefined)
+          throw new AutoMovieEngineScheduleError(
+            `${intent.subject}.${intent.capability} has no event ${until.event}; its events are ${(timing.events ?? []).map((e: IAutoMovieMotionEvent): string => e.name).join(", ") || "none"}`,
+            {
+              ...who,
+              code: "event",
+              value: until.event,
+              alternatives: (timing.events ?? []).map(
+                (e: IAutoMovieMotionEvent): string => e.name,
+              ),
+            },
+          );
+        cut = { share: event.share, event: event.name };
+        break;
+      }
+      case "share":
+        cut = { share: until.share };
+        break;
+    }
+    if (cut !== undefined && (cut.share < 0 || cut.share > 1))
+      throw new AutoMovieEngineScheduleError(
+        `Cut share of ${intent.subject}.${intent.capability} lies outside [0, 1]`,
+        {
+          ...who,
+          code: "share",
+          value: cut.share,
+          ...(until.type === "anchor-event" ? { of: until.of } : {}),
+        },
+      );
+    return cut;
   }
 }

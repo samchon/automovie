@@ -4,8 +4,9 @@ import type {
   IAutoMovieStageLightLegacyDirectional,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { lowerLightPlacement } from "../../../../../packages/engine/src/film/staging/internal/lowerLightPlacement";
+
 import { qclose } from "../../internal/qclose";
+import { AutoMovieEngineStaging } from "../../../../../packages/engine/src/film/AutoMovieEngineStaging";
 
 /**
  * The shortest quarter turn uses one trigonometric pair and unit-scale
@@ -37,7 +38,7 @@ export function test_engine_film_lower_light_placement(): void {
     castShadow: true,
     shadow: { mapSize: 256, bias: 0, normalBias: 0, near: 0.25, far: 8 },
   };
-  const lowered: IAutoMovieLight = lowerLightPlacement(spot);
+  const lowered: IAutoMovieLight = AutoMovieEngineStaging.lowerLightPlacement(spot);
   TestValidator.predicate(
     "the spot aims −Z at +X and takes the default optical bounds",
     lowered.type === "spot" &&
@@ -51,7 +52,7 @@ export function test_engine_film_lower_light_placement(): void {
         AIM_ROUNDING,
       ),
   );
-  const point: IAutoMovieLight = lowerLightPlacement({
+  const point: IAutoMovieLight = AutoMovieEngineStaging.lowerLightPlacement({
     node: "point",
     type: "point",
     position: { x: 0, y: 1, z: 2 },
@@ -65,8 +66,8 @@ export function test_engine_film_lower_light_placement(): void {
   };
   TestValidator.equals(
     "legacy and tagged directional placements lower identically",
-    lowerLightPlacement(legacy),
-    lowerLightPlacement({ ...legacy, type: "directional" }),
+    AutoMovieEngineStaging.lowerLightPlacement(legacy),
+    AutoMovieEngineStaging.lowerLightPlacement({ ...legacy, type: "directional" }),
   );
   TestValidator.predicate(
     "the point has no aim and keeps its range",
