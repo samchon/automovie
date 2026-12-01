@@ -22,7 +22,7 @@ import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { exercise } from "../../exercise/internal/exercise";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { AutoMovieMotionHumanBaseball as baseball } from "./AutoMovieMotionHumanBaseball";
+import { AutoMovieMotionHumanBaseball } from "./AutoMovieMotionHumanBaseball";
 import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
 import { humanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
 import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
@@ -63,7 +63,7 @@ export function baseballGroundBall(
     });
     const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       front,
-      baseball.AHEAD * arm,
+      AutoMovieMotionHumanBaseball.AHEAD * arm,
     );
     function glovePoint(
       posture: IAutoMovieMotionHumanPosture,
@@ -132,7 +132,7 @@ export function baseballGroundBall(
         AutoMovieEngineVector3.add(wristFromPalm, ahead),
       );
       const span: number =
-        (baseball.REACH * arm) ** 2 -
+        (AutoMovieMotionHumanBaseball.REACH * arm) ** 2 -
         (left.x - wrist.x) ** 2 -
         (left.z - wrist.z) ** 2;
       return span < 0 || left.y - wrist.y > Math.sqrt(span);
@@ -144,12 +144,12 @@ export function baseballGroundBall(
       (Math.PI * (m.shoulderHeight - m.hipHeight));
     const inclination: number = !outside(0)
       ? 0
-      : outside(baseball.INCLINED)
-        ? baseball.INCLINED
+      : outside(AutoMovieMotionHumanBaseball.INCLINED)
+        ? AutoMovieMotionHumanBaseball.INCLINED
         : AutoMovieEngineMath.bracketedBisection(
             outside,
             0,
-            baseball.INCLINED,
+            AutoMovieMotionHumanBaseball.INCLINED,
             tolerance,
           );
     const together: IAutoMovieMotionHumanArmPlanned.ITogether =
@@ -166,7 +166,7 @@ export function baseballGroundBall(
           posture: IAutoMovieMotionHumanPosture,
           _seconds: number,
           resolution?: baseballGroundBall.IFK,
-        ): ReturnType<typeof glove> => glove(posture, low, resolution),
+        ): IAutoMovieMotionHumanPlaced.IWristPlace => glove(posture, low, resolution),
         "flat",
         "forward",
         together,

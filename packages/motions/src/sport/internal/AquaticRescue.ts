@@ -328,9 +328,7 @@ export namespace AquaticRescue {
           start + Math.max(hold, seconds),
           clearance ? requested : sternumOnly,
         );
-      const placed: ReturnType<
-        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         sternum,
         bones.get(sternum.bone)!,
       );

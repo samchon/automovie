@@ -275,9 +275,7 @@ export namespace AquaticTeam {
           const bone: IAutoMovieResolvedBone = base
             .bones(context.start + t, palms[index])
             .get(region.bone)!;
-          const palm: ReturnType<
-            typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-          > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          const palm: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             region,
             bone,
           );

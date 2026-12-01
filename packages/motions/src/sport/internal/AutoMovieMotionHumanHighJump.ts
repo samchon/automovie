@@ -297,7 +297,7 @@ export namespace AutoMovieMotionHumanHighJump {
     // does not step at the take-off where the push-off's flight, which the
     // launch is read from, does not meet its take-off pose. Its vertical
     // speed takes that centre to the requested apex.
-    const launchFrame: IPlanLaunchFrame = ((): IPlanLaunchFrameResult => {
+    const launchFrame: IPlanLaunchFrameResult = ((): IPlanLaunchFrameResult => {
       const read: IAutoMoviePoseResolution.Getter =
         prepareHumanPoseResolution();
       const projection: IAutoMovieMotionHumanPosture.Projection =
@@ -458,13 +458,6 @@ type IPlanLaunchFrameResult = {
   centre: IAutoMovieVector3;
 };
 
-/*
- * The record of `IPlanLaunchFrame`'s site.
- */
-type IPlanLaunchFrame = {
-  posture: IAutoMovieMotionHumanPosture;
-  centre: IAutoMovieVector3;
-};
 
 /*
  * The alternatives of `CrossbarContext`'s site.

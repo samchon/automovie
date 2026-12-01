@@ -13,7 +13,7 @@ export function sprintStartSetChain(
   const hip: number = (props.hip * Math.PI) / 180;
 
   // The chain at an elevation of the shank above the run's heading.
-  function placed(elevation: number): sprintStartSetChain.ISet & IOfPlaced {
+  function placed(elevation: number): sprintStartSetChain.ISet & IOfNext {
     const k: sprintStartSetChain.IPoint = {
       u: props.ankle.u + props.shank * Math.cos(elevation),
       v: props.ankle.v + props.shank * Math.sin(elevation),
@@ -58,7 +58,7 @@ export function sprintStartSetChain(
 
   // The elevations are bracketed a degree apart.
   const STEP: number = Math.PI / 180;
-  let last: sprintStartSetChain.ISet & IOfLast = placed(STEP);
+  let last: sprintStartSetChain.ISet & IOfNext = placed(STEP);
   for (let e: number = 2 * STEP; e < Math.PI / 2; e += STEP) {
     const next: sprintStartSetChain.ISet & IOfNext = placed(e);
     if (Math.sign(next.miss) !== Math.sign(last.miss)) {
@@ -243,13 +243,3 @@ function higher(
  * The record of `IOfNext`'s site.
  */
 type IOfNext = { miss: number };
-
-/*
- * The record of `IOfLast`'s site.
- */
-type IOfLast = { miss: number };
-
-/*
- * The record of `IOfPlaced`'s site.
- */
-type IOfPlaced = { miss: number };
