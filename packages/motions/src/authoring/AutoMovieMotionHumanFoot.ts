@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionInfluence,
   IAutoMoviePose,
@@ -45,13 +44,6 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  */
 export namespace AutoMovieMotionHumanFoot {
   /**
-   * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of
-   * heel and ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's
-   * axis.
-   */
-  export type Point = "heel" | "ball" | "toe" | "sole" | "mtp";
-
-  /**
    * Read where a point of a foot's sole lies on the foot: its offset from the
    * ankle joint in the foot's rest frame.
    *
@@ -73,7 +65,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function offset(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    point: Point,
+    point: IAutoMovieMotionHumanFoot.Point,
     toes: number = 0,
   ): IAutoMovieVector3 {
     return HumanFoot.offset(body, side, point, toes);
@@ -98,34 +90,13 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function bounce<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IBounce<Instant>,
+    props: IAutoMovieMotionHumanFoot.IBounce<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFoot.bounce",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `bounce`'s inputs. */
-  export interface IBounce<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The bouncing starts. */
-    from: Instant;
-
-    /** The bouncing stops. */
-    to: Instant;
-
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** Bounces per second, positive. */
-    rate: number;
-
-    /** Metres the heel rises, positive. */
-    lift: number;
   }
 
   /**
@@ -147,34 +118,13 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: ISlide<Instant>,
+    props: IAutoMovieMotionHumanFoot.ISlide<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanFoot.slide",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `slide`'s inputs. */
-  export interface ISlide<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The slide starts. */
-    from: Instant;
-
-    /** The foot stops. */
-    to: Instant;
-
-    /** The travel, metres, in the root's frame at `from`. */
-    along: IAutoMovieVector3;
-
-    /** The sole part that bears; `sole` when absent. */
-    part?: "sole" | "ball" | "heel";
   }
 
   /**
@@ -206,7 +156,7 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function sockets(
     context: IAutoMovieMotionHumanActionContext,
-    props: ISocketsProps,
+    props: IAutoMovieMotionHumanFoot.ISocketsProps,
   ): IAutoMovieMotionHumanFoot.ISocket[] {
     const pose: IAutoMoviePose =
       props.posture === undefined
@@ -215,17 +165,6 @@ export namespace AutoMovieMotionHumanFoot {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(context.body, pose);
     return HumanFoot.sockets(context.body, bones, props.side);
-  }
-
-  /**
-   * Which foot and posture `sockets` reads.
-   */
-  export interface ISocketsProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The posture to read; the action's entry pose when absent. */
-    posture?: IAutoMovieMotionHumanPosture;
   }
 
   /**
@@ -245,7 +184,7 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function point(
     body: IAutoMovieMotionHumanBody,
-    props: IPointProps,
+    props: IAutoMovieMotionHumanFoot.IPointProps,
   ): IAutoMovieVector3 {
     return HumanFoot.point(
       body,
@@ -254,23 +193,6 @@ export namespace AutoMovieMotionHumanFoot {
       props.foot,
       props.toes ?? 0,
     );
-  }
-
-  /**
-   * Which sole point `point` reads, on which placed foot.
-   */
-  export interface IPointProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The sole point. */
-    point: Point;
-
-    /** The foot's placement: its ankle and its world rotation from rest. */
-    foot: IAutoMovieMotionHumanFoot.IPlacement;
-
-    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
-    toes?: number;
   }
 
   /**
@@ -294,7 +216,7 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function placement(
     body: IAutoMovieMotionHumanBody,
-    props: IPlacementProps,
+    props: IAutoMovieMotionHumanFoot.IPlacementProps,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     return HumanFoot.pivot(
       body,
@@ -306,35 +228,6 @@ export namespace AutoMovieMotionHumanFoot {
       props.toes ?? 0,
       props.roll ?? 0,
     );
-  }
-
-  /**
-   * A foot placed about a sole point (`placement`).
-   */
-  export interface IPlacementProps {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The sole point kept on `at`, or an ankle-local offset. */
-    pivot: IAutoMovieMotionHumanFoot.Pivot;
-
-    /** Where the pivot lies, world metres. */
-    at: IAutoMovieVector3;
-
-    /** The foot's heading, degrees about +Y. */
-    heading: number;
-
-    /** The foot's pitch, degrees, positive toes up. */
-    pitch: number;
-
-    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
-    toes?: number;
-
-    /**
-     * The roll about the foot's forward axis, degrees, positive lifting its
-     * outer border; 0 when absent.
-     */
-    roll?: number;
   }
 
   /**
@@ -370,7 +263,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param rotation The foot's world rotation from rest.
    * @returns Its heading, pitch and roll, degrees.
    */
-  export function attitude(rotation: IAutoMovieQuaternion): IAttitude {
+  export function attitude(rotation: IAutoMovieQuaternion): IAutoMovieMotionHumanFoot.IAttitude {
     const angles: { heading: number; pitch: number } =
       HumanFoot.headingPitch(rotation);
     return {
@@ -378,20 +271,6 @@ export namespace AutoMovieMotionHumanFoot {
       pitch: angles.pitch,
       roll: HumanFoot.roll(rotation),
     };
-  }
-
-  /**
-   * A foot's heading, pitch and roll, degrees (`attitude`).
-   */
-  export interface IAttitude {
-    /** Degrees about +Y; 0 faces world +Z. */
-    heading: number;
-
-    /** Degrees, positive toes up. */
-    pitch: number;
-
-    /** Degrees about the forward axis, positive lifting the outer border. */
-    roll: number;
   }
 
   /**

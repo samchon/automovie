@@ -333,4 +333,34 @@ export namespace IAutoMovieMotionHumanPose {
     /** The angles and the centre distance drawn, for the part's report. */
     uses: readonly IAutoMovieMotionHumanVariation.IUse[];
   }
+  /** `course`'s inputs. */
+  export interface ICourse {
+    /** The window's first second. */
+    from: number;
+
+    /** The window's last second. */
+    to: number;
+
+    /**
+     * The exact value at a second, one number per component; each call is a
+     * knot.
+     */
+    sample(seconds: number): readonly number[];
+
+    /**
+     * The largest miss accepted, in the value's unit; the film's refinement
+     * (1 mm) when absent.
+     */
+    tolerance?: number;
+
+    /** The finest knot spacing, seconds; 1/120 s when absent. */
+    step?: number;
+
+    /** Seconds the course passes without stopping; none when absent. */
+    marks?: readonly number[];
+
+    /** Seconds the course splits at, at rest on both sides; none when absent. */
+    breaks?: readonly number[];
+  }
+
 }

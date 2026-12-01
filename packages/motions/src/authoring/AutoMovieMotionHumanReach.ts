@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
@@ -197,7 +196,7 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function course(
     context: IAutoMovieMotionHumanActionContext,
-    props: ICoursed,
+    props: IAutoMovieMotionHumanReach.ICoursed,
   ): IAutoMovieMotionHumanActionPlan {
     return courseArmGoal({
       context,
@@ -210,45 +209,6 @@ export namespace AutoMovieMotionHumanReach {
         : { transports: props.transports }),
       ...(props.after === undefined ? {} : { after: props.after }),
     });
-  }
-
-  /**
-   * A law's arm goal coursed as one admitted course (`course`).
-   */
-  export interface ICoursed {
-    /**
-     * The law's plan, whose posture writes the arm's goal at every second the
-     * course reads.
-     */
-    plan: IAutoMovieMotionHumanActionPlan;
-
-    /** The arm. */
-    side: AutoMovieHumanSide;
-
-    /**
-     * The course's instants, seconds since the plan's start: the arm leaves
-     * its rest at `start`, holds the goal from `ready` to `relax`, and is back
-     * at rest, or still on the goal, at `end`.
-     */
-    span: IAutoMovieMotionHumanArmPlanned.ISpan;
-
-    /**
-     * The arm's angles the course leaves from; the arm as the action is
-     * entered when absent.
-     */
-    rest?: IAutoMovieMotionHumanArmAngles.IAngles;
-
-    /**
-     * Later courses of the same arm, in order, each leaving from where the one
-     * before ends; none when absent.
-     */
-    transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
-
-    /**
-     * What the arm does after its span: the plan's goal again (`goal`), or
-     * the angles its course ended with (`angles`); `goal` when absent.
-     */
-    after?: "goal" | "angles";
   }
 
   /**
@@ -271,37 +231,13 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function meet<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IMeet<Instant>,
+    props: IAutoMovieMotionHumanReach.IMeet<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.meet",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `meet`'s inputs. */
-  export interface IMeet<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The act's instants. */
-    at: IMeetAt<Instant>;
-
-    /** Where the hands meet, in front of the body. */
-    site: IAutoMovieMotionFrameTarget;
-
-    /** How the hands meet. */
-    contact: "palms" | "fingertips" | "clasp";
-  }
-
-  /** `meet`'s instants. */
-  export interface IMeetAt<Instant extends string = string> {
-    /** The hands meet. */
-    contact: Instant;
-
-    /** The hands part; held to the end when absent. */
-    release?: Instant;
   }
 
   /**
@@ -324,34 +260,13 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function face<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IFace<Instant>,
+    props: IAutoMovieMotionHumanReach.IFace<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.face",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `face`'s inputs. */
-  export interface IFace<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The hand arrives. */
-    at: Instant;
-
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The face region, or the held prop's site brought to it. */
-    region: AutoMovieHumanoidRegion;
-
-    /** What the hand does there. */
-    contact: "touch" | "cover" | "wipe" | "drink" | "phone";
-
-    /** A prop the hand holds and brings to the region; none when absent. */
-    prop?: string;
   }
 
   /**
@@ -375,52 +290,13 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function thread<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IThread<Instant>,
+    props: IAutoMovieMotionHumanReach.IThread<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.thread",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `thread`'s inputs. */
-  export interface IThread<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The act's instants. */
-    at: IThreadAt<Instant>;
-
-    /** The threading limb. */
-    limb: "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
-
-    /** The garment's subject. */
-    garment: string;
-
-    /** The opening's site on the garment. */
-    opening: string;
-
-    /** The hand holding the opening and its grip site; none when absent. */
-    held?: IThreadHold;
-  }
-
-  /** `thread`'s instants. */
-  export interface IThreadAt<Instant extends string = string> {
-    /** The limb's end enters the opening. */
-    opening: Instant;
-
-    /** The limb is through. */
-    clear: Instant;
-  }
-
-  /** The hand that holds a threaded opening. */
-  export interface IThreadHold {
-    /** The holding hand. */
-    hand: AutoMovieHumanSide;
-
-    /** The site it grips. */
-    site: string;
   }
 
   /**
@@ -444,43 +320,13 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function overHead<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IOverHead<Instant>,
+    props: IAutoMovieMotionHumanReach.IOverHead<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.overHead",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `overHead`'s inputs. */
-  export interface IOverHead<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The act's instants. */
-    at: IOverHeadAt<Instant>;
-
-    /** The worn prop's subject. */
-    prop: string;
-
-    /** The prop's site that sits on the head. */
-    wear: string;
-
-    /** The performer whose head takes the prop; the actor when absent. */
-    partner?: string;
-  }
-
-  /** `overHead`'s instants. */
-  export interface IOverHeadAt<Instant extends string = string> {
-    /** The prop is lifted above the head. */
-    lifted: Instant;
-
-    /** The prop sits on its wear site. */
-    placed: Instant;
-
-    /** The hands let go. */
-    release: Instant;
   }
 
   /**
@@ -501,34 +347,13 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function wrap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IWrap<Instant>,
+    props: IAutoMovieMotionHumanReach.IWrap<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.wrap",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `wrap`'s inputs. */
-  export interface IWrap<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The arms are round the partner. */
-    at: Instant;
-
-    /** The arms let go; held to the end when absent. */
-    until?: Instant;
-
-    /** The wrapping arms. */
-    sides: readonly AutoMovieHumanSide[];
-
-    /** The partner's subject. */
-    partner: string;
-
-    /** Metres each arm keeps off the partner's trunk; the skin's give when absent. */
-    clearance?: number;
   }
 
   /**
@@ -550,37 +375,13 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function point<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IPoint<Instant>,
+    props: IAutoMovieMotionHumanReach.IPoint<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanReach.point",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `point`'s inputs. */
-  export interface IPoint<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The act's instants. */
-    at: IPointAt<Instant>;
-
-    /** The pointing hand. */
-    side: AutoMovieHumanSide;
-
-    /** What is pointed at. */
-    target: IAutoMovieMotionFrameTarget;
-  }
-
-  /** `point`'s instants. */
-  export interface IPointAt<Instant extends string = string> {
-    /** The finger is on the target's line. */
-    point: Instant;
-
-    /** The arm is relaxed again; held to the end when absent. */
-    relax?: Instant;
   }
 
   /**

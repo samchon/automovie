@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -196,4 +197,128 @@ export namespace IAutoMovieMotionHumanFoot {
      */
     toes: number;
   };
+  /**
+   * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of
+   * heel and ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's
+   * axis.
+   */
+  export type Point = "heel" | "ball" | "toe" | "sole" | "mtp";
+
+  /** `bounce`'s inputs. */
+  export interface IBounce<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The bouncing starts. */
+    from: Instant;
+
+    /** The bouncing stops. */
+    to: Instant;
+
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** Bounces per second, positive. */
+    rate: number;
+
+    /** Metres the heel rises, positive. */
+    lift: number;
+  }
+
+  /** `slide`'s inputs. */
+  export interface ISlide<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The slide starts. */
+    from: Instant;
+
+    /** The foot stops. */
+    to: Instant;
+
+    /** The travel, metres, in the root's frame at `from`. */
+    along: IAutoMovieVector3;
+
+    /** The sole part that bears; `sole` when absent. */
+    part?: "sole" | "ball" | "heel";
+  }
+
+  /**
+   * Which foot and posture `sockets` reads.
+   */
+  export interface ISocketsProps {
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The posture to read; the action's entry pose when absent. */
+    posture?: IAutoMovieMotionHumanPosture;
+  }
+
+  /**
+   * Which sole point `point` reads, on which placed foot.
+   */
+  export interface IPointProps {
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The sole point. */
+    point: Point;
+
+    /** The foot's placement: its ankle and its world rotation from rest. */
+    foot: IPlacement;
+
+    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
+    toes?: number;
+  }
+
+  /**
+   * A foot placed about a sole point (`placement`).
+   */
+  export interface IPlacementProps {
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The sole point kept on `at`, or an ankle-local offset. */
+    pivot: Pivot;
+
+    /** Where the pivot lies, world metres. */
+    at: IAutoMovieVector3;
+
+    /** The foot's heading, degrees about +Y. */
+    heading: number;
+
+    /** The foot's pitch, degrees, positive toes up. */
+    pitch: number;
+
+    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
+    toes?: number;
+
+    /**
+     * The roll about the foot's forward axis, degrees, positive lifting its
+     * outer border; 0 when absent.
+     */
+    roll?: number;
+  }
+
+  /**
+   * A foot's heading, pitch and roll, degrees (`attitude`).
+   */
+  export interface IAttitude {
+    /** Degrees about +Y; 0 faces world +Z. */
+    heading: number;
+
+    /** Degrees, positive toes up. */
+    pitch: number;
+
+    /** Degrees about the forward axis, positive lifting the outer border. */
+    roll: number;
+  }
+
 }

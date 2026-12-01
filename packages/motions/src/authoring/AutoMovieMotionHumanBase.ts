@@ -3,12 +3,12 @@ import {
   AutoMovieEngineMotionFrame,
   AutoMovieEngineMotionRide,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -23,11 +23,9 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
-  IAutoMovieMotionManner,
   IAutoMovieMotionRide,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
@@ -257,41 +255,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function sitDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: ISitDown<Instant>,
+    props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.sitDown",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `sitDown`'s inputs. */
-  export interface ISitDown<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The act's instants. */
-    at: ISitDownAt<Instant>;
-
-    /** The seat. */
-    seat: IAutoMovieMotionHumanSeated.ISeat;
-
-    /** How the trunk rests once seated; `upright` when absent. */
-    back?: "upright" | "lean" | "slump";
-
-    /** The legs once seated; `parallel` when absent. */
-    legs?: "parallel" | "crossed";
-  }
-
-  /** `sitDown`'s instants. */
-  export interface ISitDownAt<Instant extends string = string> {
-    /** The descent commits: the body leaves its stance. */
-    commit: Instant;
-
-    /** The seat bones touch the seat. */
-    contact: Instant;
-
-    /** The body has settled on the seat. */
-    seated: Instant;
   }
 
   /**
@@ -307,40 +277,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function measureSit(
     context: IAutoMovieMotionHumanActionContext,
-    props: IMeasureSit,
-  ): ISitMeasure {
+    props: IAutoMovieMotionHumanBase.IMeasureSit,
+  ): IAutoMovieMotionHumanBase.ISitMeasure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureSit",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `measureSit`'s inputs. */
-  export interface IMeasureSit extends IMeasureManner {
-    /** The seat. */
-    seat: IAutoMovieMotionHumanSeated.ISeat;
-  }
-
-  /** A measure's manner. */
-  export interface IMeasureManner {
-    /** The manner; the performer's own when absent. */
-    manner?: IAutoMovieMotionManner;
-  }
-
-  /** How long sitting down takes (`measureSit`). */
-  export interface ISitMeasure {
-    /** The descent, seconds. */
-    descent: number;
-
-    /** The share of the descent at which the seat bones touch, 0 to 1. */
-    contact: number;
-
-    /** The share of the descent the feet's adjustment takes, 0 to 1. */
-    across: number;
-
-    /** The leg cross after sitting, seconds. */
-    cross: number;
   }
 
   /**
@@ -363,35 +306,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function standUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IStandUp<Instant>,
+    props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.standUp",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `standUp`'s inputs. */
-  export interface IStandUp<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The act's instants. */
-    at: IStandUpAt<Instant>;
-
-    /** Where the hands push off; `thighs` when absent. */
-    push?: "thighs" | "armrests" | "none";
-
-    /** Which way the body faces once standing; `front` when absent. */
-    to?: "front" | "left" | "right";
-  }
-
-  /** `standUp`'s instants. */
-  export interface IStandUpAt<Instant extends string = string> {
-    /** The seat bones leave the seat. */
-    seatOff: Instant;
-
-    /** The body stands. */
-    standing: Instant;
   }
 
   /**
@@ -407,22 +328,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function measureRise(
     context: IAutoMovieMotionHumanActionContext,
-    props: IMeasureManner,
-  ): IRiseMeasure {
+    props: IAutoMovieMotionHumanBase.IMeasureManner,
+  ): IAutoMovieMotionHumanBase.IRiseMeasure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureRise",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** How long standing up takes (`measureRise`). */
-  export interface IRiseMeasure {
-    /** The rise, seconds. */
-    rise: number;
-
-    /** The share of the rise at which the seat bones leave, 0 to 1. */
-    seatOff: number;
   }
 
   /**
@@ -447,44 +359,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function kneelDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IKneelDown<Instant>,
+    props: IAutoMovieMotionHumanBase.IKneelDown<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.kneelDown",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `kneelDown`'s inputs. */
-  export interface IKneelDown<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The act's instants. */
-    at: IKneelDownAt<Instant>;
-
-    /** One knee or both. */
-    knees: "one" | "both";
-
-    /** The leading knee; the right when absent. */
-    lead?: AutoMovieHumanSide;
-
-    /** Where a hand braces; `free` when absent. */
-    hands?: "thigh" | "floor" | "free";
-
-    /** Where the leading knee lands; ahead of the body when absent. */
-    on?: IAutoMovieMotionTarget;
-
-    /** Rise from kneeling instead; false when absent. */
-    rise?: boolean;
-  }
-
-  /** `kneelDown`'s instants. */
-  export interface IKneelDownAt<Instant extends string = string> {
-    /** The leading knee touches the floor (leaves it when rising). */
-    contact: Instant;
-
-    /** The body has settled. */
-    settled: Instant;
   }
 
   /**
@@ -500,31 +381,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function measureKneel(
     context: IAutoMovieMotionHumanActionContext,
-    props: IMeasureKneel,
-  ): IKneelMeasure {
+    props: IAutoMovieMotionHumanBase.IMeasureKneel,
+  ): IAutoMovieMotionHumanBase.IKneelMeasure {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.measureKneel",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `measureKneel`'s inputs. */
-  export interface IMeasureKneel extends IMeasureManner {
-    /** One knee or both. */
-    knees: "one" | "both";
-  }
-
-  /** How long kneeling down takes (`measureKneel`). */
-  export interface IKneelMeasure {
-    /** The descent, seconds. */
-    descent: number;
-
-    /** The share of the descent at which the leading knee touches, 0 to 1. */
-    contact: number;
-
-    /** The share at which the trailing knee touches; 1 for one knee. */
-    second: number;
   }
 
   /**
@@ -547,35 +410,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function scoot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IScoot<Instant>,
+    props: IAutoMovieMotionHumanBase.IScoot<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.scoot",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `scoot`'s inputs. */
-  export interface IScoot<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The act's instants. */
-    at: IScootAt<Instant>;
-
-    /** Metres along the seat, positive toward `side`. */
-    by: number;
-
-    /** The side the shift runs toward; the right when absent. */
-    side?: AutoMovieHumanSide;
-  }
-
-  /** `scoot`'s instants. */
-  export interface IScootAt<Instant extends string = string> {
-    /** The seat bones lift. */
-    seatOff: Instant;
-
-    /** The seat bones set down. */
-    seatContact: Instant;
   }
 
   /**
@@ -597,26 +438,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function brace<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IBrace<Instant>,
+    props: IAutoMovieMotionHumanBase.IBrace<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.brace",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `brace`'s inputs. */
-  export interface IBrace<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The instant the brace is set. */
-    at: Instant;
-
-    /** What the brace meets; `impact` when absent. */
-    kind?: "impact" | "push" | "catchBody";
-
-    /** Where the palms go; none when absent. */
-    target?: IAutoMovieMotionTarget;
   }
 
   /**
@@ -639,44 +467,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function lower<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: ILower<Instant>,
+    props: IAutoMovieMotionHumanBase.ILower<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.lower",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `lower`'s inputs. */
-  export interface ILower<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The act's instants. */
-    at: IDescentAt<Instant>;
-
-    /** The hand's target. */
-    goal: IAutoMovieMotionFrameTarget;
-
-    /** The reaching hand; the right when absent. */
-    hand?: AutoMovieHumanSide;
-
-    /** The strategy; `auto` when absent. */
-    strategy?: "auto" | "stoop" | "semiSquat" | "squat";
-
-    /** The free hand that braces on its thigh; none when absent. */
-    brace?: AutoMovieHumanSide;
-  }
-
-  /** The instants of a descent and its return. */
-  export interface IDescentAt<Instant extends string = string> {
-    /** The descent starts. */
-    start: Instant;
-
-    /** The body is deepest. */
-    deepest: Instant;
-
-    /** The body is back up. */
-    end: Instant;
   }
 
   /**
@@ -695,23 +492,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function dip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IDip<Instant>,
+    props: IAutoMovieMotionHumanBase.IDip<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.dip",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `dip`'s inputs. */
-  export interface IDip<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The act's instants. */
-    at: IDescentAt<Instant>;
-
-    /** Metres the hips lower, positive. */
-    depth: number;
   }
 
   /**
@@ -737,65 +524,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function footwork<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IFootwork<Instant>,
+    props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.footwork",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `footwork`'s inputs. */
-  export interface IFootwork<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The footwork starts. */
-    from: Instant;
-
-    /** The footwork ends. */
-    to: Instant;
-
-    /** The footfalls, in order. */
-    steps: readonly IFootfall<Instant>[];
-
-    /** Hip depths at instants; none when absent. */
-    sink?: readonly ISink<Instant>[];
-
-    /** The swing's clearance over the floor, metres; a walking swing's when absent. */
-    lift?: number;
-
-    /** The prop the feet stand on; the ground when absent. */
-    on?: string;
-  }
-
-  /** One footfall of `footwork`. */
-  export interface IFootfall<Instant extends string = string> {
-    /** The foot. */
-    side: AutoMovieHumanSide;
-
-    /** The foot lifts off; the previous footfall's instant when absent. */
-    leave?: Instant;
-
-    /** The foot lands. */
-    at: Instant;
-
-    /** The bearing point: origin on it, +Y its normal, +Z the foot's heading. */
-    target: IAutoMovieMotionFrameTarget;
-
-    /** The sole point that bears; `ball` when absent. */
-    point?: "ball" | "heel" | "sole" | "toe";
-
-    /** Slide along the floor to the target instead of swinging; false when absent. */
-    slide?: boolean;
-  }
-
-  /** A hip depth at an instant of `footwork`. */
-  export interface ISink<Instant extends string = string> {
-    /** The instant. */
-    at: Instant;
-
-    /** Metres the hips lower, positive. */
-    depth: number;
   }
 
   /**
@@ -819,29 +554,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function fly<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IFly<Instant>,
+    props: IAutoMovieMotionHumanBase.IFly<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.fly",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `fly`'s inputs. */
-  export interface IFly<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The route of the root, world metres, at least two points. */
-    route: readonly IAutoMovieVector3[];
-
-    /** The flight starts. */
-    from: Instant;
-
-    /** The flight ends. */
-    to: Instant;
-
-    /** Plant both feet at the route's end; false when absent. */
-    land?: boolean;
   }
 
   /**
@@ -862,23 +581,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function lap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: ILap<Instant>,
+    props: IAutoMovieMotionHumanBase.ILap<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.lap",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `lap`'s inputs. */
-  export interface ILap<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The act's instants. */
-    at: ISitDownAt<Instant>;
-
-    /** The seated partner's subject. */
-    partner: string;
   }
 
   /**
@@ -902,35 +611,13 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function nestle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: INestle<Instant>,
+    props: IAutoMovieMotionHumanBase.INestle<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.nestle",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `nestle`'s inputs. */
-  export interface INestle<Instant extends string = string>
-    extends IAutoMovieMotionHumanBase.IProps<Instant> {
-    /** The partner's subject. */
-    partner: string;
-
-    /** This body's region brought to the partner. */
-    region: AutoMovieHumanoidRegion;
-
-    /** The partner's region it lies against. */
-    partnerRegion: AutoMovieHumanoidRegion;
-
-    /** The gap left, metres; the skin's contact when absent. */
-    gap?: number;
-
-    /** The slide starts. */
-    from: Instant;
-
-    /** The body rests against the partner. */
-    to: Instant;
   }
 
   /**
@@ -1184,16 +871,11 @@ export namespace AutoMovieMotionHumanBase {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       site.rotation,
     );
-    const offset: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(entry.root, site.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        inverse,
-        humanPostureHeading(entry),
-      ),
-    };
+    const offset: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.relative(site, {
+        position: entry.root,
+        rotation: humanPostureHeading(entry),
+      });
     // The lean share the law states, or the defaults table's, its use reported.
     const leaned: IAutoMovieMotionHumanDefault.INumbered | undefined =
       props.share === undefined

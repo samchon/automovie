@@ -1,3 +1,7 @@
+import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
+import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -544,4 +548,222 @@ export namespace IAutoMovieMotionHumanReach {
     /** The limb's end point, moved when the policy clamped; world metres. */
     point: IAutoMovieVector3;
   }
+  /**
+   * A law's arm goal coursed as one admitted course (`course`).
+   */
+  export interface ICoursed {
+    /**
+     * The law's plan, whose posture writes the arm's goal at every second the
+     * course reads.
+     */
+    plan: IAutoMovieMotionHumanActionPlan;
+
+    /** The arm. */
+    side: AutoMovieHumanSide;
+
+    /**
+     * The course's instants, seconds since the plan's start: the arm leaves
+     * its rest at `start`, holds the goal from `ready` to `relax`, and is back
+     * at rest, or still on the goal, at `end`.
+     */
+    span: IAutoMovieMotionHumanArmPlanned.ISpan;
+
+    /**
+     * The arm's angles the course leaves from; the arm as the action is
+     * entered when absent.
+     */
+    rest?: IAutoMovieMotionHumanArmAngles.IAngles;
+
+    /**
+     * Later courses of the same arm, in order, each leaving from where the one
+     * before ends; none when absent.
+     */
+    transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
+
+    /**
+     * What the arm does after its span: the plan's goal again (`goal`), or
+     * the angles its course ended with (`angles`); `goal` when absent.
+     */
+    after?: "goal" | "angles";
+  }
+
+  /** `meet`'s inputs. */
+  export interface IMeet<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IMeetAt<Instant>;
+
+    /** Where the hands meet, in front of the body. */
+    site: IAutoMovieMotionFrameTarget;
+
+    /** How the hands meet. */
+    contact: "palms" | "fingertips" | "clasp";
+  }
+
+  /** `meet`'s instants. */
+  export interface IMeetAt<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The hands meet. */
+    contact: Instant;
+
+    /** The hands part; held to the end when absent. */
+    release?: Instant;
+  }
+
+  /** `face`'s inputs. */
+  export interface IFace<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand arrives. */
+    at: Instant;
+
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The face region, or the held prop's site brought to it. */
+    region: AutoMovieHumanoidRegion;
+
+    /** What the hand does there. */
+    contact: "touch" | "cover" | "wipe" | "drink" | "phone";
+
+    /** A prop the hand holds and brings to the region; none when absent. */
+    prop?: string;
+  }
+
+  /** `thread`'s inputs. */
+  export interface IThread<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IThreadAt<Instant>;
+
+    /** The threading limb. */
+    limb: "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
+
+    /** The garment's subject. */
+    garment: string;
+
+    /** The opening's site on the garment. */
+    opening: string;
+
+    /** The hand holding the opening and its grip site; none when absent. */
+    held?: IThreadHold;
+  }
+
+  /** `thread`'s instants. */
+  export interface IThreadAt<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The limb's end enters the opening. */
+    opening: Instant;
+
+    /** The limb is through. */
+    clear: Instant;
+  }
+
+  /** The hand that holds a threaded opening. */
+  export interface IThreadHold {
+    /** The holding hand. */
+    hand: AutoMovieHumanSide;
+
+    /** The site it grips. */
+    site: string;
+  }
+
+  /** `overHead`'s inputs. */
+  export interface IOverHead<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IOverHeadAt<Instant>;
+
+    /** The worn prop's subject. */
+    prop: string;
+
+    /** The prop's site that sits on the head. */
+    wear: string;
+
+    /** The performer whose head takes the prop; the actor when absent. */
+    partner?: string;
+  }
+
+  /** `overHead`'s instants. */
+  export interface IOverHeadAt<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The prop is lifted above the head. */
+    lifted: Instant;
+
+    /** The prop sits on its wear site. */
+    placed: Instant;
+
+    /** The hands let go. */
+    release: Instant;
+  }
+
+  /** `wrap`'s inputs. */
+  export interface IWrap<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The arms are round the partner. */
+    at: Instant;
+
+    /** The arms let go; held to the end when absent. */
+    until?: Instant;
+
+    /** The wrapping arms. */
+    sides: readonly AutoMovieHumanSide[];
+
+    /** The partner's subject. */
+    partner: string;
+
+    /** Metres each arm keeps off the partner's trunk; the skin's give when absent. */
+    clearance?: number;
+  }
+
+  /** `point`'s inputs. */
+  export interface IPoint<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IPointAt<Instant>;
+
+    /** The pointing hand. */
+    side: AutoMovieHumanSide;
+
+    /** What is pointed at. */
+    target: IAutoMovieMotionFrameTarget;
+  }
+
+  /** `point`'s instants. */
+  export interface IPointAt<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The finger is on the target's line. */
+    point: Instant;
+
+    /** The arm is relaxed again; held to the end when absent. */
+    relax?: Instant;
+  }
+
 }

@@ -168,7 +168,7 @@ function act(
   );
   // Crossed arms are set together, before either moves.
   const crossed:
-    | Readonly<Record<AutoMovieHumanSide, AutoMovieMotionHumanBend.ICrossedArm>>
+    | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
     | undefined =
     places.left === "crossed"
       ? AutoMovieMotionHumanBend.crossed(context)

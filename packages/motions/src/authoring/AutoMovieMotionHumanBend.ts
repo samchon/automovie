@@ -1,7 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
@@ -75,22 +74,8 @@ export namespace AutoMovieMotionHumanBend {
    */
   export function crossed(
     context: IAutoMovieMotionHumanActionContext,
-  ): Readonly<Record<AutoMovieHumanSide, ICrossedArm>> {
+  ): Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>> {
     return restCrossedArms(context.body);
-  }
-
-  /**
-   * One arm of folded arms (`crossed`).
-   */
-  export interface ICrossedArm {
-    /**
-     * The palm's place on the front of the other upper arm: +Y the skin's
-     * outward normal, +Z toward the other arm's outside, along the fingers.
-     */
-    palm: IAutoMovieMotionFrameTarget;
-
-    /** The elbow the arm bends toward: its pole, on its solution circle. */
-    elbow: IAutoMovieMotionFrameTarget;
   }
 
   /** The elbow presets of `IAutoMovieMotionHumanBend.Arm`, as data. */

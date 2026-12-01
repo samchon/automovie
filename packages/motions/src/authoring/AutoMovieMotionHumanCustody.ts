@@ -3,21 +3,17 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieGripKind,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanProp,
@@ -80,40 +76,13 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function cradle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: ICradle<Instant>,
+    props: IAutoMovieMotionHumanCustody.ICradle<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.cradle",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `cradle`'s inputs. */
-  export interface ICradle<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The body is cradled. */
-    at: Instant;
-
-    /** The carried body's subject. */
-    prop: string;
-
-    /** The arm whose elbow crook holds it. */
-    crook: AutoMovieHumanSide;
-
-    /** A rocking sway; none when absent. */
-    sway?: ISway;
-  }
-
-  /** A rocking sway (`cradle`). */
-  export interface ISway {
-    /** Metres side to side, positive. */
-    amplitude: number;
-
-    /** Seconds per sway, positive. */
-    period: number;
   }
 
   /**
@@ -138,40 +107,13 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IStrike<Instant>,
+    props: IAutoMovieMotionHumanCustody.IStrike<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.strike",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `strike`'s inputs. */
-  export interface IStrike<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The struck prop's subject. */
-    prop: string;
-
-    /** The striking effector. */
-    effector: IAutoMovieMotionHumanEffector;
-
-    /** The instant of impact. */
-    at: Instant;
-
-    /** Where the prop goes: an aim as `launch`'s, or a rebound. */
-    aim: IAutoMovieMotionHumanCustody.Aim<Instant> | IStrikeRebound;
-  }
-
-  /** A struck prop that rebounds off the effector (`strike`). */
-  export interface IStrikeRebound {
-    /** The variant's tag. */
-    type: "rebound";
-
-    /** The share of the normal speed kept; the prop's own when absent. */
-    restitution?: number;
   }
 
   /**
@@ -196,34 +138,13 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function bend<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IBendPole<Instant>,
+    props: IAutoMovieMotionHumanCustody.IBendPole<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.bend",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `bend`'s inputs. */
-  export interface IBendPole<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The pole's subject. */
-    prop: string;
-
-    /** Where the tip is planted. */
-    plant: IAutoMovieMotionFrameTarget;
-
-    /** The top hand. */
-    side: AutoMovieHumanSide;
-
-    /** The bend starts. */
-    from: Instant;
-
-    /** The bend ends. */
-    to: Instant;
   }
 
   /**
@@ -244,34 +165,13 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function seize<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: ISeize<Instant>,
+    props: IAutoMovieMotionHumanCustody.ISeize<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.seize",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `seize`'s inputs. */
-  export interface ISeize<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The prop's subject. */
-    prop: string;
-
-    /** The partner holding it. */
-    from: string;
-
-    /** The taking hand. */
-    hand: AutoMovieHumanSide;
-
-    /** The grip kind; the prop's own when absent. */
-    grip?: AutoMovieGripKind;
-
-    /** The grip closes and the holder's hand opens. */
-    at: Instant;
   }
 
   /**
@@ -290,28 +190,13 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function cede<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: ICede<Instant>,
+    props: IAutoMovieMotionHumanCustody.ICede<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.cede",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `cede`'s inputs. */
-  export interface ICede<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The prop's subject. */
-    prop: string;
-
-    /** The partner taking it. */
-    to: string;
-
-    /** The hand opens. */
-    at: Instant;
   }
 
   /**
@@ -328,22 +213,13 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function depth(
     context: IAutoMovieMotionHumanActionContext,
-    props: IDepth,
+    props: IAutoMovieMotionHumanCustody.IDepth,
   ): number {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanCustody.depth",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `depth`'s inputs. */
-  export interface IDepth {
-    /** The prop's subject. */
-    prop: string;
-
-    /** The site measured from. */
-    site: string;
   }
 
   /**

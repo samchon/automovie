@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -193,4 +194,18 @@ export namespace IAutoMovieMotionHumanBend {
       asked: IWrist,
     ) => IAutoMovieVector3;
   }
+  /**
+   * One arm of folded arms (`crossed`).
+   */
+  export interface ICrossedArm {
+    /**
+     * The palm's place on the front of the other upper arm: +Y the skin's
+     * outward normal, +Z toward the other arm's outside, along the fingers.
+     */
+    palm: IAutoMovieMotionFrameTarget;
+
+    /** The elbow the arm bends toward: its pole, on its solution circle. */
+    elbow: IAutoMovieMotionFrameTarget;
+  }
+
 }

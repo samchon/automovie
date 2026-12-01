@@ -694,4 +694,101 @@ export namespace IAutoMovieMotionHumanHand {
   interface ISavedExplicitDirection extends Omit<IExplicitDirection, "type"> {
     type?: never;
   }
+  /**
+   * Which hand surface `surface` reads.
+   */
+  export interface ISurface {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The surface. */
+    surface: Surface;
+
+    /** The hand's shape; `relaxed` when absent. */
+    shape?: Shape;
+
+    /** Extra finger flexion over the shape, degrees; 0 when absent. */
+    curl?: number;
+  }
+
+  /**
+   * A surface's normal and forward, unit vectors (`align`).
+   */
+  export interface IAlignment {
+    /** The outward normal. */
+    normal: IAutoMovieVector3;
+
+    /** The forward, any vector not parallel to the normal. */
+    forward: IAutoMovieVector3;
+  }
+
+  /**
+   * Which hand surface `wrist` lays on which world frame.
+   */
+  export interface IWristProps {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The surface laid on the frame. */
+    surface: Surface;
+
+    /** The world frame: its point, metres, and its normal and forward. */
+    target: IFrame;
+
+    /** The hand's shape; `relaxed` when absent. */
+    shape?: Shape;
+  }
+
+  /** `type`'s inputs. */
+  export interface IType<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The typing starts. */
+    from: Instant;
+
+    /** The keyboard prop's subject. */
+    keyboard: string;
+
+    /** The text, lower-case characters of US QWERTY keys and spaces. */
+    text: string;
+
+    /** The hands that type; `both` when absent. */
+    hands?: "both" | AutoMovieHumanSide;
+  }
+
+  /** `measureType`'s inputs. */
+  export interface IMeasureType {
+    /** The text. */
+    text: string;
+  }
+
+  /** How long typing takes (`measureType`). */
+  export interface ITypeMeasure {
+    /** Each keystroke's second since the typing starts. */
+    strokes: readonly number[];
+
+    /** The whole typing, seconds. */
+    seconds: number;
+  }
+
+  /**
+   * An aperture a closing hand opens to before it closes, in seconds and
+   * joint angles: a grip fitting its own preshape to a speed-bounded reach.
+   * `close` takes it as its third argument; a law states `IClose.open`
+   * instead.
+   */
+  export interface IAperture {
+    /** The second the digits start opening, since the action's start. */
+    from: number;
+
+    /** The share of the way from `from` to the closure at which they peak, 0 to 1. */
+    peak: number;
+
+    /** The open digits' angles, clinical degrees by bone. */
+    joints: IAutoMovieMotionHumanPosture["joints"];
+  }
+
 }

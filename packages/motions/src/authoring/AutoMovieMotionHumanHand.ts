@@ -23,7 +23,6 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
@@ -54,7 +53,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
-type IClosingApproach = AutoMovieMotionHumanHand.IAperture;
+type IClosingApproach = IAutoMovieMotionHumanHand.IAperture;
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 
@@ -193,7 +192,7 @@ export namespace AutoMovieMotionHumanHand {
    */
   export function surface(
     body: IAutoMovieMotionHumanBody,
-    props: ISurface,
+    props: IAutoMovieMotionHumanHand.ISurface,
   ): IAutoMovieMotionHumanHand.IFrame {
     return HumanHand.offset(
       body,
@@ -202,23 +201,6 @@ export namespace AutoMovieMotionHumanHand {
       props.shape ?? "relaxed",
       props.curl ?? 0,
     );
-  }
-
-  /**
-   * Which hand surface `surface` reads.
-   */
-  export interface ISurface {
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The surface. */
-    surface: IAutoMovieMotionHumanHand.Surface;
-
-    /** The hand's shape; `relaxed` when absent. */
-    shape?: IAutoMovieMotionHumanHand.Shape;
-
-    /** Extra finger flexion over the shape, degrees; 0 when absent. */
-    curl?: number;
   }
 
   /**
@@ -283,21 +265,10 @@ export namespace AutoMovieMotionHumanHand {
    *   turn about the normal undefined; give a forward across the normal.
    */
   export function align(
-    rest: IAlignment,
-    world: IAlignment,
+    rest: IAutoMovieMotionHumanHand.IAlignment,
+    world: IAutoMovieMotionHumanHand.IAlignment,
   ): IAutoMovieQuaternion {
     return HumanHand.align(rest, world);
-  }
-
-  /**
-   * A surface's normal and forward, unit vectors (`align`).
-   */
-  export interface IAlignment {
-    /** The outward normal. */
-    normal: IAutoMovieVector3;
-
-    /** The forward, any vector not parallel to the normal. */
-    forward: IAutoMovieVector3;
   }
 
   /**
@@ -318,7 +289,7 @@ export namespace AutoMovieMotionHumanHand {
    */
   export function wrist(
     body: IAutoMovieMotionHumanBody,
-    props: IWristProps,
+    props: IAutoMovieMotionHumanHand.IWristProps,
   ): IAutoMovieMotionHumanHand.IWrist {
     return HumanHand.reach(
       body,
@@ -327,40 +298,6 @@ export namespace AutoMovieMotionHumanHand {
       props.target,
       props.shape ?? "relaxed",
     );
-  }
-
-  /**
-   * Which hand surface `wrist` lays on which world frame.
-   */
-  export interface IWristProps {
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The surface laid on the frame. */
-    surface: IAutoMovieMotionHumanHand.Surface;
-
-    /** The world frame: its point, metres, and its normal and forward. */
-    target: IAutoMovieMotionHumanHand.IFrame;
-
-    /** The hand's shape; `relaxed` when absent. */
-    shape?: IAutoMovieMotionHumanHand.Shape;
-  }
-
-  /**
-   * An aperture a closing hand opens to before it closes, in seconds and
-   * joint angles: a grip fitting its own preshape to a speed-bounded reach.
-   * `close` takes it as its third argument; a law states `IClose.open`
-   * instead.
-   */
-  export interface IAperture {
-    /** The second the digits start opening, since the action's start. */
-    from: number;
-
-    /** The share of the way from `from` to the closure at which they peak, 0 to 1. */
-    peak: number;
-
-    /** The open digits' angles, clinical degrees by bone. */
-    joints: IAutoMovieMotionHumanPosture["joints"];
   }
 
   /**
@@ -382,31 +319,13 @@ export namespace AutoMovieMotionHumanHand {
    */
   export function type<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IType<Instant>,
+    props: IAutoMovieMotionHumanHand.IType<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanHand.type",
       "human-primitives",
       [context, props],
     );
-  }
-
-  /** `type`'s inputs. */
-  export interface IType<Instant extends string = string> {
-    /** The act's phases. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The typing starts. */
-    from: Instant;
-
-    /** The keyboard prop's subject. */
-    keyboard: string;
-
-    /** The text, lower-case characters of US QWERTY keys and spaces. */
-    text: string;
-
-    /** The hands that type; `both` when absent. */
-    hands?: "both" | AutoMovieHumanSide;
   }
 
   /**
@@ -425,28 +344,13 @@ export namespace AutoMovieMotionHumanHand {
    */
   export function measureType(
     context: IAutoMovieMotionHumanActionContext,
-    props: IMeasureType,
-  ): ITypeMeasure {
+    props: IAutoMovieMotionHumanHand.IMeasureType,
+  ): IAutoMovieMotionHumanHand.ITypeMeasure {
     const timing: ReturnType<typeof typeTextTiming> = typeTextTiming(
       { ...context, params: { keyboard: "", text: props.text } },
       props.text.length,
     );
     return { strokes: timing.times, seconds: timing.duration };
-  }
-
-  /** `measureType`'s inputs. */
-  export interface IMeasureType {
-    /** The text. */
-    text: string;
-  }
-
-  /** How long typing takes (`measureType`). */
-  export interface ITypeMeasure {
-    /** Each keystroke's second since the typing starts. */
-    strokes: readonly number[];
-
-    /** The whole typing, seconds. */
-    seconds: number;
   }
 
   /**
@@ -755,7 +659,7 @@ export namespace AutoMovieMotionHumanHand {
   export function close<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
-    approach?: IAperture,
+    approach?: IAutoMovieMotionHumanHand.IAperture,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const solid: ISolids = solidsOf(context, props.target, props.side);
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];

@@ -1,3 +1,5 @@
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -579,4 +581,134 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The prop's own socket laid on the destination; its origin when absent. */
     via?: string;
   }
+  /** `cradle`'s inputs. */
+  export interface ICradle<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The body is cradled. */
+    at: Instant;
+
+    /** The carried body's subject. */
+    prop: string;
+
+    /** The arm whose elbow crook holds it. */
+    crook: AutoMovieHumanSide;
+
+    /** A rocking sway; none when absent. */
+    sway?: ISway;
+  }
+
+  /** A rocking sway (`cradle`). */
+  export interface ISway {
+    /** Metres side to side, positive. */
+    amplitude: number;
+
+    /** Seconds per sway, positive. */
+    period: number;
+  }
+
+  /** `strike`'s inputs. */
+  export interface IStrike<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The struck prop's subject. */
+    prop: string;
+
+    /** The striking effector. */
+    effector: IAutoMovieMotionHumanEffector;
+
+    /** The instant of impact. */
+    at: Instant;
+
+    /** Where the prop goes: an aim as `launch`'s, or a rebound. */
+    aim: Aim<Instant> | IStrikeRebound;
+  }
+
+  /** A struck prop that rebounds off the effector (`strike`). */
+  export interface IStrikeRebound {
+    /** The variant's tag. */
+    type: "rebound";
+
+    /** The share of the normal speed kept; the prop's own when absent. */
+    restitution?: number;
+  }
+
+  /** `bend`'s inputs. */
+  export interface IBendPole<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The pole's subject. */
+    prop: string;
+
+    /** Where the tip is planted. */
+    plant: IAutoMovieMotionFrameTarget;
+
+    /** The top hand. */
+    side: AutoMovieHumanSide;
+
+    /** The bend starts. */
+    from: Instant;
+
+    /** The bend ends. */
+    to: Instant;
+  }
+
+  /** `seize`'s inputs. */
+  export interface ISeize<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The prop's subject. */
+    prop: string;
+
+    /** The partner holding it. */
+    from: string;
+
+    /** The taking hand. */
+    hand: AutoMovieHumanSide;
+
+    /** The grip kind; the prop's own when absent. */
+    grip?: AutoMovieGripKind;
+
+    /** The grip closes and the holder's hand opens. */
+    at: Instant;
+  }
+
+  /** `cede`'s inputs. */
+  export interface ICede<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The prop's subject. */
+    prop: string;
+
+    /** The partner taking it. */
+    to: string;
+
+    /** The hand opens. */
+    at: Instant;
+  }
+
+  /** `depth`'s inputs. */
+  export interface IDepth {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The site measured from. */
+    site: string;
+  }
+
 }

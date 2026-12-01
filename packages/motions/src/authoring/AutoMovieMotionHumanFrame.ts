@@ -5,6 +5,7 @@ import {
   AutoMovieEngineMotionFrame,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineSweepRotation,
   AutoMovieEngineVector3,
@@ -114,7 +115,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param yaw The heading, degrees about world +Y.
    * @returns The frame's readers.
    */
-  export function floor(origin: IAutoMovieVector3, yaw: number): IFloor {
+  export function floor(origin: IAutoMovieVector3, yaw: number): IAutoMovieMotionHumanFrame.IFloor {
     const prepared: HumanFrame.IPrepared = HumanFrame.prepare({ origin, yaw });
     return {
       origin: { x: origin.x, y: origin.y, z: origin.z },
@@ -174,7 +175,7 @@ export namespace AutoMovieMotionHumanFrame {
    *   that is not a whole number of at least 1, and (axis `spacing`) for a
    *   spacing that is not positive: give positive values.
    */
-  export function formation(props: IFormation): IAutoMovieRigidTransform[] {
+  export function formation(props: IAutoMovieMotionHumanFrame.IFormation): IAutoMovieRigidTransform[] {
     const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
       "count",
       props.count,
@@ -189,7 +190,7 @@ export namespace AutoMovieMotionHumanFrame {
     const round: boolean = props.shape === "circle" || props.shape === "arc";
     const facing: "heading" | "center" | "outward" =
       props.facing ?? (round ? "center" : "heading");
-    const frame: IFloor = floor(props.center, heading);
+    const frame: IAutoMovieMotionHumanFrame.IFloor = floor(props.center, heading);
     const places: IAutoMovieRigidTransform[] = [];
     // A place at a local offset, facing by its bearing from the centre.
     const put: (local: IAutoMovieVector3, bearing: number) => void = (
@@ -256,36 +257,6 @@ export namespace AutoMovieMotionHumanFrame {
     return places;
   }
 
-  /** `formation`'s inputs. */
-  export interface IFormation {
-    /** The layout's shape. */
-    shape: "line" | "column" | "circle" | "arc" | "grid";
-
-    /** How many places. */
-    count: number;
-
-    /** The formation's centre on the floor, world metres. */
-    center: IAutoMovieVector3;
-
-    /** Metres between neighbouring places, positive. */
-    spacing: number;
-
-    /** The formation's front, degrees about +Y; 0 when absent. */
-    heading?: number;
-
-    /** A circle's or arc's radius, metres; from the spacing when absent. */
-    radius?: number;
-
-    /** The degrees an arc covers; 180 when absent. */
-    span?: number;
-
-    /** A grid's places per row; the square root of the count when absent. */
-    columns?: number;
-
-    /** Where each place faces; by shape when absent. */
-    facing?: "heading" | "center" | "outward";
-  }
-
   /**
    * Read the distance between two targets' origins at a second, metres.
    *
@@ -300,24 +271,12 @@ export namespace AutoMovieMotionHumanFrame {
    */
   export function distance(
     context: IAutoMovieMotionHumanActionContext,
-    props: IDistanceProps,
+    props: IAutoMovieMotionHumanFrame.IDistanceProps,
   ): number {
     return AutoMovieEngineVector3.distance(
       at(context, { target: props.from, seconds: props.seconds }).position,
       at(context, { target: props.to, seconds: props.seconds }).position,
     );
-  }
-
-  /** `distance`'s inputs. */
-  export interface IDistanceProps {
-    /** The first target. */
-    from: IAutoMovieMotionFrameTarget;
-
-    /** The second target. */
-    to: IAutoMovieMotionFrameTarget;
-
-    /** Seconds since the action's start. */
-    seconds: number;
   }
 
   /**
@@ -332,7 +291,7 @@ export namespace AutoMovieMotionHumanFrame {
    */
   export function level(
     context: IAutoMovieMotionHumanActionContext,
-    props: ILevelProps,
+    props: IAutoMovieMotionHumanFrame.ILevelProps,
   ): boolean {
     const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       at(context, { target: props.target, seconds: props.seconds }).rotation,
@@ -344,15 +303,6 @@ export namespace AutoMovieMotionHumanFrame {
         (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
       )
     );
-  }
-
-  /** `level`'s inputs. */
-  export interface ILevelProps {
-    /** The target. */
-    target: IAutoMovieMotionFrameTarget;
-
-    /** Seconds since the action's start. */
-    seconds: number;
   }
 
   /**
@@ -369,7 +319,7 @@ export namespace AutoMovieMotionHumanFrame {
    */
   export function under(
     context: IAutoMovieMotionHumanActionContext,
-    props: IUnderProps,
+    props: IAutoMovieMotionHumanFrame.IUnderProps,
   ): NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]> {
     let lowest: NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]> =
       "front";
@@ -396,21 +346,6 @@ export namespace AutoMovieMotionHumanFrame {
     return lowest;
   }
 
-  /** `under`'s inputs. */
-  export interface IUnderProps {
-    /** The link's name. */
-    link: string;
-
-    /** The share along the link, 0 at its joint and 1 at its child's. */
-    share: number;
-
-    /** The entity the link belongs to; the acting performer when absent. */
-    entity?: string;
-
-    /** Seconds since the action's start. */
-    seconds: number;
-  }
-
   /**
    * Read a prop's surface where a body bears on it: the surface's frame, its
    * +Y out of the material, and its finite outline in that frame, at a second
@@ -435,8 +370,8 @@ export namespace AutoMovieMotionHumanFrame {
    */
   export function face(
     context: IAutoMovieMotionHumanActionContext,
-    props: IFaceProps,
-  ): IFace | null {
+    props: IAutoMovieMotionHumanFrame.IFaceProps,
+  ): IAutoMovieMotionHumanFrame.IFace | null {
     const site: HumanMaterialContact.ISite | undefined =
       HumanMaterialContact.prepare(
         context.prop(props.prop),
@@ -456,81 +391,6 @@ export namespace AutoMovieMotionHumanFrame {
         (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
       ),
     };
-  }
-
-  /**
-   * Which surface `face` reads, and when.
-   */
-  export interface IFaceProps {
-    /** The prop's subject. */
-    prop: string;
-
-    /** The surface's affordance id on the prop. */
-    site: string;
-
-    /** Seconds since the action's start. */
-    seconds: number;
-  }
-
-  /**
-   * A prop's surface (`face`): its frame and its finite outline.
-   */
-  export interface IFace {
-    /** The surface's world frame, its +Y out of the material, metres. */
-    frame: IAutoMovieRigidTransform;
-
-    /**
-     * The surface's boundary in its frame's XZ plane, metres, in order round
-     * the surface.
-     */
-    outline: readonly IAutoMovieVector3[];
-  }
-
-  /**
-   * A horizontal floor frame's readers (`floor`): `x` left, `y` up and `z`
-   * forward, metres.
-   */
-  export interface IFloor {
-    /** The origin, world metres. */
-    readonly origin: IAutoMovieVector3;
-
-    /** The heading, degrees about world +Y. */
-    readonly yaw: number;
-
-    /** The unit vector the frame faces along the floor, world. */
-    readonly forward: IAutoMovieVector3;
-
-    /** The frame's rotation, the heading's turn about world +Y. */
-    readonly turn: IAutoMovieQuaternion;
-
-    /**
-     * A local point in the world.
-     *
-     * @param local The point, `x` left, `y` up, `z` forward, metres.
-     * @param origin Another origin to lay it from under the same heading,
-     *   world metres; the frame's own when absent.
-     * @returns The world point, metres, a fresh vector.
-     */
-    point(
-      local: IAutoMovieVector3,
-      origin?: IAutoMovieVector3,
-    ): IAutoMovieVector3;
-
-    /**
-     * A world point in the frame.
-     *
-     * @param world The world point, metres.
-     * @returns `x` left, `y` up, `z` forward, metres, a fresh vector.
-     */
-    local(world: IAutoMovieVector3): IAutoMovieVector3;
-
-    /**
-     * A local direction in the world, the origin not applied.
-     *
-     * @param local The direction, `x` left, `y` up, `z` forward.
-     * @returns The world direction, a fresh vector.
-     */
-    direction(local: IAutoMovieVector3): IAutoMovieVector3;
   }
 
   /**
@@ -640,18 +500,7 @@ export namespace AutoMovieMotionHumanFrame {
       seconds: props.seconds,
       ...(props.before === undefined ? {} : { before: props.before }),
     });
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      base.rotation,
-    );
-    return {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(of.position, base.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, of.rotation),
-      ),
-    };
+    return AutoMovieEngineRigidTransform.relative(base, of);
   }
 
   /**
@@ -958,22 +807,13 @@ function worn(
       reason: `${target.prop} has no site ${target.site}`,
       fix: "name a site the prop declares, or its origin",
     });
-  const frame: IAutoMovieRigidTransform = reader.frame(seconds);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    frame.rotation,
-  );
   return {
     type: "offset",
     of: bone,
-    transform: {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(site.position, frame.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, site.rotation),
-      ),
-    },
+    transform: AutoMovieEngineRigidTransform.relative(
+      reader.frame(seconds),
+      site,
+    ),
   };
 }
 
@@ -1035,22 +875,13 @@ function place(
                   posture,
                   film,
                 );
-    const root: IAutoMovieRigidTransform = humanFrameScope.root(posture);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      root.rotation,
-    );
     return {
       type: "offset",
       of: { type: "root" },
-      transform: {
-        position: AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(frame.position, root.position),
-        ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-        ),
-      },
+      transform: AutoMovieEngineRigidTransform.relative(
+        humanFrameScope.root(posture),
+        frame,
+      ),
     };
   }
   const defaults: IAutoMovieMotionHumanTarget.IDefault =
@@ -1823,20 +1654,9 @@ function held(
   const item: IAutoMovieRigidTransform = context
     .prop(prop)
     .frame(context.start);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    hand.rotation,
-  );
   return {
     type: "offset",
     of: link,
-    transform: {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(item.position, hand.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, item.rotation),
-      ),
-    },
+    transform: AutoMovieEngineRigidTransform.relative(hand, item),
   };
 }
