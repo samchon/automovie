@@ -73,24 +73,36 @@ export namespace tapDanceFlights {
   }
 
   /*
-   * The hips' rise on the ballistic arc of the flight a second is in, `4 (g T²
-   * / 8) u (1 − u)` over a flight of `T` seconds: none outside every flight.
-   * Parameter flights: The flights.
-   * Parameter t: The second.
-   * Returns: Metres.
+   * Prepare the hips' rise on the ballistic arc of the flight a second is in,
+   * `4 (g T² / 8) u (1 − u)` over a flight of `T` seconds: none outside every
+   * flight.
+   * Parameter flights: The flights, in order.
+   * Returns: The rise at a second `t`, metres.
    */
-  export function hop(flights: readonly IFlight[], t: number): number {
-    for (const f of flights)
-      if (t > f.from && t < f.to) {
-        const u: number = (t - f.from) / (f.to - f.from);
-        const span: number = f.to - f.from;
-        return (
-          4 *
-          ((AutoMovieEngineGravity.STANDARD * span * span) / 8) *
-          u *
-          (1 - u)
-        );
-      }
-    return 0;
+  export function prepareHop(
+    flights: readonly IFlight[],
+  ): (t: number) => number {
+    const arcs: { start: number; end: number; span: number; peak: number }[] =
+      flights.map(
+        (
+          f: IFlight,
+        ): { start: number; end: number; span: number; peak: number } => {
+          const span: number = f.to - f.from;
+          return {
+            start: f.from,
+            end: f.to,
+            span,
+            peak: 4 * ((AutoMovieEngineGravity.STANDARD * span * span) / 8),
+          };
+        },
+      );
+    return (t: number): number => {
+      for (const arc of arcs)
+        if (arc.start <= t && t < arc.end) {
+          const u: number = (t - arc.start) / arc.span;
+          return arc.peak * u * (1 - u);
+        }
+      return 0;
+    };
   }
 }

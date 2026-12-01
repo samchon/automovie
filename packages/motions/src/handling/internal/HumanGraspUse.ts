@@ -141,7 +141,7 @@ export namespace HumanGraspUse {
    * hold: the grip at the place a law presents it (`place`), and the hand
    * turned so that the tool's line lies on the line the use names, in the plane
    * the body faces. For a search that tries many wrists against one use, what
-   * no candidate wrist changes is read once, when it is prepared: the use's
+   * no candidate wrist changes is read once, at the first candidate: the use's
    * contacts, lines and place, the hanging elbow and the entry resolved
    * without the presenting arm.
    * Parameter props: The action's context, the prop and its handle, the hand,
@@ -161,7 +161,21 @@ export namespace HumanGraspUse {
   ): (
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ) => IAutoMovieMotionHumanGrasp.IKey {
-    return preparePresent(props, HumanGraspUsePreparation(props, closure));
+    // What no candidate wrist changes is read at the first candidate, so a
+    // refusal it gives comes where the search first asks for the use, after
+    // the first candidates' own fits and not before them.
+    let present:
+      | ((wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanGrasp.IKey)
+      | undefined;
+    return (
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): IAutoMovieMotionHumanGrasp.IKey => {
+      present ??= preparePresent(
+        props,
+        HumanGraspUsePreparation(props, closure),
+      );
+      return present(wrist);
+    };
   }
 
   function preparePresent(

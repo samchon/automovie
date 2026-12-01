@@ -74,114 +74,55 @@ export namespace AutoMovieEngineEntity {
   export function prepare<Link extends string, Site extends string>(
     entity: IAutoMovieEntity<Link, Site>,
   ): IAutoMovieEntity.IPrepared<Link, Site> {
-    const rig: IAutoMovieArticulatedRigReader<Link> =
-      AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
-    const joints: readonly IAutoMovieJoint[] = rig.bones.map(
-      (link: Link): IAutoMovieJoint =>
-        entity.rig.bones.find(
-          (bone: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
-            bone.bone === link,
-        )!.joint,
-    );
-    admitBodies(entity.bodies, rig.bones);
-    const sites: IAutoMovieSite<Link, Site>[] = admitSites(
-      entity.sites,
-      rig.bones,
-    );
-    admitSlots(entity.slots, sites);
-    const effectors: IAutoMovieEffector<Link>[] = admitEffectors(
-      entity.effectors,
-      entity.rig.bones,
-    );
-    // The rig's world frames at a pose, of every link or, with `only`, of
-    // those links and their ancestors (`IAutoMovieArticulatedRigReader.read`).
-    function read(
-      pose: IAutoMovieMotionPose<Link>,
-      only?: readonly Link[],
+    const placed: IPlacedEntity<Link, Site> = preparePlaced(entity);
+    const frames: IPlacedFrames<Link> = placed.demand();
+    function recorded(
+      world: readonly (IAutoMovieRigidTransform | undefined)[],
     ): Record<Link, IAutoMovieRigidTransform> {
-      const angles: (Rotation | undefined)[] = [];
-      for (const [link, rotation] of Object.entries(pose.links) as [
-        Link,
-        IAutoMovieQuaternion | undefined,
-      ][]) {
-        const at: number = rig.bones.indexOf(link);
-        const joint: IAutoMovieJoint | undefined = joints[at];
-        if (rotation === undefined) continue;
-        if (joint?.type !== "spherical")
-          throw new RangeError(`No spherical link ${link} to rotate`);
-        angles[at] = AutoMovieEngineKinematics.decomposeJointRotation(
-          rotation,
-          joint.axes,
-        );
-      }
-      const travels: (number | undefined)[] = [];
-      for (const [link, value] of Object.entries(pose.travels) as [
-        Link,
-        number | undefined,
-      ][]) {
-        if (value === undefined) continue;
-        const at: number = rig.bones.indexOf(link);
-        if (at < 0)
-          throw new RangeError(`No one-axis articulated bone ${link}`);
-        travels[at] = value;
-      }
-      const world: readonly (IAutoMovieTransform | undefined)[] = rig.read(
-        angles,
-        {
-          translation: pose.root.position,
-          rotation: pose.root.rotation,
-          scale: { x: 1, y: 1, z: 1 },
-        },
-        travels,
-        only,
-      );
-      const frames: Record<Link, IAutoMovieRigidTransform> = {} as Record<
+      const record: Record<Link, IAutoMovieRigidTransform> = {} as Record<
         Link,
         IAutoMovieRigidTransform
       >;
-      rig.bones.forEach((link: Link, at: number): void => {
-        const frame: IAutoMovieTransform | undefined = world[at];
-        if (frame !== undefined)
-          frames[link] = {
-            position: frame.translation,
-            rotation: frame.rotation,
-          };
+      placed.links.forEach((link: Link, at: number): void => {
+        const frame: IAutoMovieRigidTransform | undefined = world[at];
+        if (frame !== undefined) record[link] = frame;
       });
-      return frames;
+      return record;
     }
     return {
       entity,
       links: (
-        pose: IAutoMovieMotionPose<Link>,
         only: readonly Link[],
-      ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =>
-        read(pose, only),
+      ): ((
+        pose: IAutoMovieMotionPose<Link>,
+      ) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>) => {
+        const read: IPlacedFrames<Link> = placed.demand(only);
+        return (
+          pose: IAutoMovieMotionPose<Link>,
+        ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =>
+          recorded(read(pose));
+      },
       pose: (
         pose: IAutoMovieMotionPose<Link>,
       ): IAutoMovieEntity.IPosed<Link, Site> => {
-        const frames: Record<Link, IAutoMovieRigidTransform> = read(pose);
-        const placed: Record<Site, IAutoMovieRigidTransform> = {} as Record<
+        const world: readonly (IAutoMovieRigidTransform | undefined)[] =
+          frames(pose);
+        const sites: Record<Site, IAutoMovieRigidTransform> = {} as Record<
           Site,
           IAutoMovieRigidTransform
         >;
-        for (const site of sites)
-          placed[site.id] = compose(frames[site.link], {
-            position: site.affordance.frame.translation,
-            rotation: site.affordance.frame.rotation,
-          });
+        for (const site of placed.sites)
+          sites[site.id] = site.compose(world[site.at]!);
         const contacts: Record<string, IAutoMovieRigidTransform> = {};
-        for (const effector of effectors)
-          contacts[effector.id] = compose(
-            frames[effector.link],
-            effector.contact,
-          );
-        return { links: frames, sites: placed, effectors: contacts };
+        for (const effector of placed.effectors)
+          contacts[effector.id] = effector.compose(world[effector.at]!);
+        return { links: recorded(world), sites, effectors: contacts };
       },
     };
   }
 
   /**
-   * Draw a model at one of its entity's poses: each part a link body names
+   * Prepare to draw a model at its entity's poses: each part a link body names
    * moves rigidly with that link, and every other part stays where the model
    * has it.
    *
@@ -190,7 +131,7 @@ export namespace AutoMovieEngineEntity {
    * model (identity when absent) and the rest the pose with every joint at
    * rest; its scale is kept. The pose's `root` is not applied, so the caller
    * places the drawn model, as a ride's sample places its archetype. The rest
-   * frames are solved once per prepared entity and kept.
+   * frames are solved once, here.
    *
    * Use it to show a non-human law's plan, such as `AutoMovieMotionLegged.move`
    * or `AutoMovieMotionVehicle.drive`: the plan gives the pose, this gives the
@@ -199,72 +140,91 @@ export namespace AutoMovieEngineEntity {
    *
    * @example
    *   const prepared = AutoMovieEngineEntity.prepare(entity);
-   *   const pose = plan.pose(seconds);
-   *   const shown = AutoMovieEngineEntity.draw(model, prepared, pose);
+   *   const draw = AutoMovieEngineEntity.prepareDraw(model, prepared);
+   *   const pose = plan.pose(t);
+   *   const shown = draw(pose);
    *   // place `shown` at pose.root
    *
    * @param model The model the entity was lowered from, at rest.
    * @param prepared The model's entity, prepared.
-   * @param pose The pose to draw at; its `root` is ignored.
-   * @returns A new model, its parts moved; the input is unchanged.
+   * @returns The reader of the pose to draw at, its `root` ignored: a new model,
+   *   its parts moved; the input is unchanged.
    * @throws {RangeError} As `prepared.pose` refuses the pose.
    */
-  export function draw<Link extends string, Site extends string>(
+  export function prepareDraw<Link extends string, Site extends string>(
     model: IAutoMovieModel,
     prepared: IAutoMovieEntity.IPrepared<Link, Site>,
-    pose: IAutoMovieMotionPose<Link>,
-  ): IAutoMovieModel {
+  ): (pose: IAutoMovieMotionPose<Link>) => IAutoMovieModel {
     const rest: Readonly<Record<Link, IAutoMovieRigidTransform>> =
       prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
-    const now: Readonly<Record<Link, IAutoMovieRigidTransform>> = prepared.pose(
-      {
-        root: ORIGIN,
-        links: pose.links,
-        travels: pose.travels,
-      },
-    ).links;
-    return {
-      ...model,
-      parts: model.parts.map(
-        (part: IAutoMovieModelPart): IAutoMovieModelPart => {
-          const carrier: IAutoMovieLinkBody<Link> | undefined =
-            prepared.entity.bodies.find(
-              (body: IAutoMovieLinkBody<Link>): boolean =>
-                body.parts.includes(part.id),
-            );
-          if (carrier === undefined) return part;
-          const link: Link = carrier.link;
-          const from: IAutoMovieRigidTransform = rest[link];
-          const to: IAutoMovieRigidTransform = now[link];
+    const parts: readonly ((
+      links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+    ) => IAutoMovieModelPart)[] = model.parts.map(
+      (
+        part: IAutoMovieModelPart,
+      ): ((
+        links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+      ) => IAutoMovieModelPart) => {
+        const carrier: IAutoMovieLinkBody<Link> | undefined =
+          prepared.entity.bodies.find(
+            (body: IAutoMovieLinkBody<Link>): boolean =>
+              body.parts.includes(part.id),
+          );
+        if (carrier === undefined) return (): IAutoMovieModelPart => part;
+        const link: Link = carrier.link;
+        const from: IAutoMovieRigidTransform = rest[link];
+        const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+          from.rotation,
+        );
+        const own: IAutoMovieTransform = part.transform ?? {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        };
+        const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          own.translation,
+          from.position,
+        );
+        return (
+          links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+        ): IAutoMovieModelPart => {
+          const to: IAutoMovieRigidTransform = links[link];
           // The link's motion from rest, applied in the model's frame.
           const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
             to.rotation,
-            AutoMovieEngineQuaternion.inverse(from.rotation),
+            unturn,
           );
-          const own: IAutoMovieTransform = part.transform ?? {
-            translation: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-            scale: { x: 1, y: 1, z: 1 },
-          };
           return {
             ...part,
             transform: {
               translation: AutoMovieEngineVector3.add(
                 to.position,
-                AutoMovieEngineQuaternion.rotateVector(
-                  turn,
-                  AutoMovieEngineVector3.subtract(
-                    own.translation,
-                    from.position,
-                  ),
-                ),
+                AutoMovieEngineQuaternion.rotateVector(turn, offset),
               ),
               rotation: AutoMovieEngineQuaternion.multiply(turn, own.rotation),
               scale: { ...own.scale },
             },
           };
-        },
-      ),
+        };
+      },
+    );
+    return (pose: IAutoMovieMotionPose<Link>): IAutoMovieModel => {
+      const links: Readonly<Record<Link, IAutoMovieRigidTransform>> =
+        prepared.pose({
+          root: ORIGIN,
+          links: pose.links,
+          travels: pose.travels,
+        }).links;
+      return {
+        ...model,
+        parts: parts.map(
+          (
+            part: (
+              links: Readonly<Record<Link, IAutoMovieRigidTransform>>,
+            ) => IAutoMovieModelPart,
+          ): IAutoMovieModelPart => part(links),
+        ),
+      };
     };
   }
 
@@ -461,10 +421,10 @@ export namespace AutoMovieEngineEntity {
   }
 
   /**
-   * The reader of a planned entity: its root, links and sites at film seconds,
-   * its cycles, and proof of rest before the plan begins.
+   * Prepare the reader of a planned entity: its root, links and sites by film
+   * time, its cycles, and proof of rest before the plan begins.
    *
-   * Frames are the prepared entity posed at the plan's pose of the second. A
+   * Frames are the prepared entity posed at the plan's pose of the time. A
    * segment face reads the link's own collider at the requested station. Its +Y
    * is the outward surface normal and its +Z follows the link's axis along the
    * surface when the two directions are independent. `rate` answers the root's
@@ -472,28 +432,27 @@ export namespace AutoMovieEngineEntity {
    * `AutoMovieEngineMotionFrame.sample` differentiates links and sites
    * centrally. The plan states no claims: `claims` is empty, and the
    * performance's ledger answers for occupancy. Rest is proven through any
-   * second before `from`, where the plan holds its first pose.
+   * time before its start, where the plan holds its first pose.
    *
    * @param plan The entity's planned movement.
    * @returns Its reader.
    * @throws {RangeError} When the plan's entity fails admission, as
    *   {@link prepare} does.
    */
-  export function reader<Link extends string>(
+  export function prepareReader<Link extends string>(
     plan: IAutoMovieMotionEntityPlan<Link>,
   ): IAutoMovieMotionEntityReader {
-    const prepared: IAutoMovieEntity.IPrepared<Link, string> = prepare(
-      plan.entity,
-    );
-    const links: readonly ILinkReading<Link>[] = plan.entity.rig.bones.map(
-      ({ bone }: IAutoMovieArticulatedRig.IBone<Link>): ILinkReading<Link> => {
-        const children: readonly Link[] = plan.entity.rig.bones
+    const placed: IPlacedEntity<Link, string> = preparePlaced(plan.entity);
+    const frames: IPlacedFrames<Link> = placed.demand();
+    const links: readonly ILinkReading[] = placed.links.map(
+      (bone: Link): ILinkReading => {
+        const children: readonly number[] = plan.entity.rig.bones
           .filter(
             (other: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
               other.parent === bone,
           )
-          .map(
-            (other: IAutoMovieArticulatedRig.IBone<Link>): Link => other.bone,
+          .map((other: IAutoMovieArticulatedRig.IBone<Link>): number =>
+            placed.links.indexOf(other.bone),
           );
         const body: IAutoMovieLinkBody<Link> | undefined =
           children.length === 1
@@ -502,7 +461,6 @@ export namespace AutoMovieEngineEntity {
               )
             : undefined;
         return {
-          link: bone,
           children,
           colliders:
             body === undefined
@@ -511,83 +469,84 @@ export namespace AutoMovieEngineEntity {
         };
       },
     );
-    function posed(seconds: number): IAutoMovieEntity.IPosed<Link, string> {
-      return prepared.pose(plan.pose(seconds));
-    }
     return {
       entity: plan.entity.id,
-      root: (seconds: number): IAutoMovieRigidTransform =>
-        plan.pose(seconds).root,
-      link: (link: string, seconds: number): IAutoMovieRigidTransform => {
-        const frame: IAutoMovieRigidTransform | undefined = (
-          posed(seconds).links as Readonly<
-            Record<string, IAutoMovieRigidTransform | undefined>
-          >
-        )[link];
-        if (frame === undefined)
+      root: (t: number): IAutoMovieRigidTransform => plan.pose(t).root,
+      link: (link: string): ((t: number) => IAutoMovieRigidTransform) => {
+        const at: number = placed.links.indexOf(link as Link);
+        if (at < 0)
           throw new RangeError(`Entity ${plan.entity.id} has no link ${link}`);
-        return frame;
+        return (t: number): IAutoMovieRigidTransform =>
+          frames(plan.pose(t))[at]!;
       },
-      site: (site: string, seconds: number): IAutoMovieRigidTransform => {
-        const frame: IAutoMovieRigidTransform | undefined = (
-          posed(seconds).sites as Readonly<
-            Record<string, IAutoMovieRigidTransform | undefined>
-          >
-        )[site];
-        if (frame === undefined)
+      site: (site: string): ((t: number) => IAutoMovieRigidTransform) => {
+        const found: IPlacedPart<string> | undefined = placed.sites.find(
+          (own: IPlacedPart<string>): boolean => own.id === site,
+        );
+        if (found === undefined)
           throw new RangeError(`Entity ${plan.entity.id} has no site ${site}`);
-        return frame;
+        return (t: number): IAutoMovieRigidTransform =>
+          found.compose(frames(plan.pose(t))[found.at]!);
       },
       segment: (
         link: string,
         share: number,
         face: IAutoMovieMotionFrameTargetSegment["face"],
-        seconds: number,
-      ): IAutoMovieRigidTransform => {
-        const reading: ILinkReading<Link> | undefined = links.find(
-          (own: ILinkReading<Link>): boolean => own.link === link,
-        );
-        const ownChildren: readonly Link[] = reading?.children ?? [];
-        if (ownChildren.length !== 1)
+      ): ((t: number) => IAutoMovieRigidTransform) => {
+        const at: number = placed.links.indexOf(link as Link);
+        const reading: ILinkReading | undefined = links[at];
+        const children: readonly number[] = reading?.children ?? [];
+        if (reading === undefined || children.length !== 1)
           throw new RangeError(
-            `Entity ${plan.entity.id}'s link ${link} has ${ownChildren.length} children, not one to run toward`,
+            `Entity ${plan.entity.id}'s link ${link} has ${children.length} children, not one to run toward`,
           );
-        const frames: Readonly<
-          Record<string, IAutoMovieRigidTransform | undefined>
-        > = posed(seconds).links;
-        const from: IAutoMovieRigidTransform | undefined = frames[link];
-        const to: IAutoMovieRigidTransform = frames[ownChildren[0]!]!;
-        if (from === undefined)
-          throw new RangeError(`Entity ${plan.entity.id} has no link ${link}`);
-        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          to.position,
-          from.position,
-        );
-        if (face !== undefined) {
-          const colliders: ISegmentColliders | undefined = reading?.colliders;
-          const surface: IAutoMovieRigidTransform | undefined =
-            colliders === undefined
-              ? undefined
-              : readSegmentFace(colliders, from, axis, share, face);
+        const child: number = children[0]!;
+        function ends(t: number): ISegmentEnds {
+          const world: readonly (IAutoMovieRigidTransform | undefined)[] =
+            frames(plan.pose(t));
+          const from: IAutoMovieRigidTransform = world[at]!;
+          return {
+            from,
+            axis: AutoMovieEngineVector3.subtract(
+              world[child]!.position,
+              from.position,
+            ),
+          };
+        }
+        if (face === undefined)
+          return (t: number): IAutoMovieRigidTransform => {
+            const { from, axis }: ISegmentEnds = ends(t);
+            return {
+              position: AutoMovieEngineVector3.add(
+                from.position,
+                AutoMovieEngineVector3.scale(axis, share),
+              ),
+              rotation: from.rotation,
+            };
+          };
+        const surfaceOf: ISegmentFace | undefined =
+          reading.colliders === undefined
+            ? undefined
+            : prepareReadSegmentFace(reading.colliders, share, face);
+        return (t: number): IAutoMovieRigidTransform => {
+          const { from, axis }: ISegmentEnds = ends(t);
+          const surface: IAutoMovieRigidTransform | undefined = surfaceOf?.(
+            from,
+            axis,
+          );
           if (surface === undefined)
             throw new RangeError(
               `Entity ${plan.entity.id} reads no ${face} collider surface on ${link} at ${share}`,
             );
           return surface;
-        }
-        return {
-          position: AutoMovieEngineVector3.add(
-            from.position,
-            AutoMovieEngineVector3.scale(axis, share),
-          ),
-          rotation: from.rotation,
         };
       },
       rate: (
         target: IAutoMovieMotionEntityReader.ITarget,
-        seconds: number,
-      ): IAutoMovieMotionFrameSample | null =>
-        target.type === "root" ? plan.rate(seconds) : null,
+      ): ((t: number) => IAutoMovieMotionFrameSample | null) =>
+        target.type === "root"
+          ? (t: number): IAutoMovieMotionFrameSample | null => plan.rate(t)
+          : (): null => null,
       cycle: (name: string): IAutoMovieMotionCycle | undefined =>
         plan.cycles.find(
           (cycle: IAutoMovieMotionCycle): boolean => cycle.name === name,
@@ -598,17 +557,149 @@ export namespace AutoMovieEngineEntity {
             candidate.name === name,
         )?.seconds,
       claims: (): readonly IAutoMovieMotionSlot.IClaim[] => [],
-      restsThrough: (seconds: number): boolean => seconds <= plan.from,
+      restsThrough: (t: number): boolean => t <= plan.from,
     };
   }
 }
 
+/* An entity admitted by places: its frames by link, its sites and effectors. */
+interface IPlacedEntity<Link extends string, Site extends string> {
+  /* Its links, parents first; a place is an index of this list. */
+  links: readonly Link[];
+  sites: readonly IPlacedPart<Site>[];
+  effectors: readonly IPlacedPart<string>[];
+
+  /* The frames of every link or, with `only`, of those links and their ancestors. */
+  demand(only?: readonly Link[]): IPlacedFrames<Link>;
+}
+
+/* A site or an effector on its link, by the link's place. */
+interface IPlacedPart<Id extends string> {
+  id: Id;
+  at: number;
+  compose: (base: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
+}
+
+/* The world frames of an entity's links at a pose, by the links' places. */
+type IPlacedFrames<Link extends string> = (
+  pose: IAutoMovieMotionPose<Link>,
+) => readonly (IAutoMovieRigidTransform | undefined)[];
+
+function preparePlaced<Link extends string, Site extends string>(
+  entity: IAutoMovieEntity<Link, Site>,
+): IPlacedEntity<Link, Site> {
+  const rig: IAutoMovieArticulatedRigReader<Link> =
+    AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+  const readers: readonly (
+    | ((q: IAutoMovieQuaternion) => Rotation)
+    | undefined
+  )[] = rig.bones.map(
+    (link: Link): ((q: IAutoMovieQuaternion) => Rotation) | undefined => {
+      const joint: IAutoMovieJoint = entity.rig.bones.find(
+        (bone: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
+          bone.bone === link,
+      )!.joint;
+      return joint.type === "spherical"
+        ? AutoMovieEngineKinematics.prepareDecomposeJointRotation(joint.axes)
+        : undefined;
+    },
+  );
+  admitBodies(entity.bodies, rig.bones);
+  const sites: IAutoMovieSite<Link, Site>[] = admitSites(
+    entity.sites,
+    rig.bones,
+  );
+  admitSlots(entity.slots, sites);
+  const effectors: IAutoMovieEffector<Link>[] = admitEffectors(
+    entity.effectors,
+    entity.rig.bones,
+  );
+  return {
+    links: rig.bones,
+    sites: sites.map(
+      (site: IAutoMovieSite<Link, Site>): IPlacedPart<Site> => ({
+        id: site.id,
+        at: rig.bones.indexOf(site.link),
+        compose: prepareCompose({
+          position: site.affordance.frame.translation,
+          rotation: site.affordance.frame.rotation,
+        }),
+      }),
+    ),
+    effectors: effectors.map(
+      (effector: IAutoMovieEffector<Link>): IPlacedPart<string> => ({
+        id: effector.id,
+        at: rig.bones.indexOf(effector.link),
+        compose: prepareCompose(effector.contact),
+      }),
+    ),
+    demand: (only?: readonly Link[]): IPlacedFrames<Link> => {
+      const demand: IAutoMovieArticulatedRigReader.IDemand = rig.demand(only);
+      return (
+        pose: IAutoMovieMotionPose<Link>,
+      ): readonly (IAutoMovieRigidTransform | undefined)[] => {
+        const angles: (Rotation | undefined)[] = [];
+        for (const [link, rotation] of Object.entries(pose.links) as [
+          Link,
+          IAutoMovieQuaternion | undefined,
+        ][]) {
+          const at: number = rig.bones.indexOf(link);
+          if (rotation === undefined) continue;
+          const read: ((q: IAutoMovieQuaternion) => Rotation) | undefined =
+            readers[at];
+          if (read === undefined)
+            throw new RangeError(`No spherical link ${link} to rotate`);
+          angles[at] = read(rotation);
+        }
+        const travels: (number | undefined)[] = [];
+        const order: number[] = [];
+        for (const [link, value] of Object.entries(pose.travels) as [
+          Link,
+          number | undefined,
+        ][]) {
+          if (value === undefined) continue;
+          const at: number = rig.bones.indexOf(link);
+          if (at < 0)
+            throw new RangeError(`No one-axis articulated bone ${link}`);
+          travels[at] = value;
+          order.push(at);
+        }
+        return demand
+          .read(
+            angles,
+            {
+              translation: pose.root.position,
+              rotation: pose.root.rotation,
+              scale: { x: 1, y: 1, z: 1 },
+            },
+            travels,
+            order,
+          )
+          .map(
+            (
+              frame: IAutoMovieTransform | undefined,
+            ): IAutoMovieRigidTransform | undefined =>
+              frame === undefined
+                ? undefined
+                : { position: frame.translation, rotation: frame.rotation },
+          );
+      };
+    },
+  };
+}
+
 type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;
 
+/* A segment's frame and the vector to its child, world metres. */
+interface ISegmentEnds {
+  from: IAutoMovieRigidTransform;
+  axis: IAutoMovieVector3;
+}
+
 /* A link with what its plan's reader reads of it. */
-interface ILinkReading<Link extends string> {
-  link: Link;
-  children: readonly Link[];
+interface ILinkReading {
+  /* Its children's places. */
+  children: readonly number[];
 
   /* The faces of its own body, when it has one child and a usable collider. */
   colliders: ISegmentColliders | undefined;
@@ -677,24 +768,35 @@ const FACE_DIRECTIONS: Record<
   right: { x: -1, y: 0, z: 0 },
 };
 
-/* Trace the station in link coordinates, then place its surface frame. */
-function readSegmentFace(
-  colliders: ISegmentColliders,
+/* A face's surface frame from its segment's frame and world axis. */
+type ISegmentFace = (
   frame: IAutoMovieRigidTransform,
   worldAxis: IAutoMovieVector3,
-  share: number,
+) => IAutoMovieRigidTransform | undefined;
+
+/*
+ * Prepare to trace the station in link coordinates, then place its surface
+ * frame.
+ */
+function prepareReadSegmentFace(
+  colliders: ISegmentColliders,
+  ratio: number,
   face: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,
-): IAutoMovieRigidTransform | undefined {
+): ISegmentFace {
+  const outward: IAutoMovieVector3 = FACE_DIRECTIONS[face];
+  const edge: IAutoMovieVector3 =
+    face === "front" || face === "left" ? colliders.max : colliders.min;
+  return (
+    frame: IAutoMovieRigidTransform,
+    worldAxis: IAutoMovieVector3,
+  ): IAutoMovieRigidTransform | undefined => {
   // GodotPhysicsDirectSpaceState3D::intersect_ray also finds the hit in the
   // collider's local coordinates before returning a world point and normal.
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(frame.rotation),
     worldAxis,
   );
-  const station: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, share);
-  const outward: IAutoMovieVector3 = FACE_DIRECTIONS[face];
-  const edge: IAutoMovieVector3 =
-    face === "front" || face === "left" ? colliders.max : colliders.min;
+  const station: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, ratio);
   const reach: number = AutoMovieEngineVector3.dot(
     outward,
     AutoMovieEngineVector3.subtract(edge, station),
@@ -729,14 +831,15 @@ function readSegmentFace(
     );
   }
   const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
-  return compose(frame, {
+  return prepareCompose({
     position: hit.point,
     rotation: AutoMovieEngineMath.quaternionFromBasis(
       AutoMovieEngineVector3.cross(y, z),
       y,
       z,
     ),
-  });
+  })(frame);
+  };
 }
 
 function admitBodies<Link extends string>(
@@ -856,17 +959,16 @@ function admitEffectors<Link extends string>(
   );
 }
 
-function compose(
-  base: IAutoMovieRigidTransform,
+function prepareCompose(
   local: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
-  return {
+): (base: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
+  return (base: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
     position: AutoMovieEngineVector3.add(
       base.position,
       AutoMovieEngineQuaternion.rotateVector(base.rotation, local.position),
     ),
     rotation: AutoMovieEngineQuaternion.multiply(base.rotation, local.rotation),
-  };
+  });
 }
 
 const IDENTITY: IAutoMovieTransform = {

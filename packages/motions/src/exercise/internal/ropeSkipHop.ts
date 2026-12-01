@@ -94,15 +94,18 @@ export function ropeSkipHop(
       { name: "ropeUnder", share: under / duration },
       { name: "landed", share: landed / duration },
     ],
-    lift: (seconds: number): number => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      if (t > takeoff && t < landed)
-        return (gravity * (t - takeoff) * (flight - (t - takeoff))) / 2;
+    lift: (t: number): number => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      if (takeoff <= clamped && clamped < landed)
+        return (
+          (gravity * (clamped - takeoff) * (flight - (clamped - takeoff))) / 2
+        );
       // The negative cubic has the launch speed at takeoff and none when
       // upright; read in reverse it is the matching landing absorption.
       const ground: number = Math.min(
         1,
-        (t <= takeoff ? takeoff - t : t - landed) / compression,
+        (clamped < takeoff ? takeoff - clamped : clamped - landed) /
+          compression,
       );
       return -launch * compression * ground * (1 - ground) ** 2;
     },
@@ -149,10 +152,10 @@ export namespace ropeSkipHop {
 
     /*
      * The root's rise above the stance at a second.
-     * Parameter seconds: Action seconds.
+     * Parameter t: Action seconds.
      * Returns: Metres; negative while the legs compress.
      */
-    lift(seconds: number): number;
+    lift(t: number): number;
   }
 }
 

@@ -88,16 +88,17 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const duration: number = flight + HumanBoardData.SETTLE;
   const hand: IAutoMovieMotionHumanBoard.IHand | undefined = params.hand;
-  // The partner a hand holds, read once.
-  const holding: IAutoMovieMotionHumanPerformerReader | undefined =
-    hand?.partner === undefined ? undefined : context.performer(hand.partner);
   function held(t: number): IAutoMovieVector3 | undefined {
     if (hand === undefined) return undefined;
     if (hand.contact !== undefined)
       return HumanMountedFrame.contact(support, hand.contact, t);
     // A partner's bone is held on the body's surface, not at its joint inside the body.
-    if (holding !== undefined && hand.bone !== undefined)
-      return HumanMountedFrame.partnerHold(holding, hand.bone, t);
+    if (hand.partner !== undefined && hand.bone !== undefined)
+      return HumanMountedFrame.partnerHold(
+        context.performer(hand.partner),
+        hand.bone,
+        t,
+      );
     return undefined;
   }
   // The body without its holding hand: the boarding root and shape in the
@@ -141,6 +142,9 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   // A hold on a partner the hand would carry behind the partner's back is
   // handed over to the other hand, which takes the partner's waist on its
   // own side before the first lets go (`HumanBoardHandover`).
+  // The partner a hand holds, read here where the hand-over reads it, once.
+  const holding: IAutoMovieMotionHumanPerformerReader | undefined =
+    hand?.partner === undefined ? undefined : context.performer(hand.partner);
   const handover: HumanBoardHandover.IHandover | undefined =
     hand?.partner === undefined
       ? undefined

@@ -15,8 +15,8 @@ export interface IHumanSweptWeapon extends IAutoMovieResolveContactEvents.IWeapo
   to: number;
 
   /* Its tip at a film second, world metres. */
-  position(seconds: number): IAutoMovieVector3;
+  position(t: number): IAutoMovieVector3;
 
   /* Its other end at a film second, world metres. */
-  tail(seconds: number): IAutoMovieVector3;
+  tail(t: number): IAutoMovieVector3;
 }

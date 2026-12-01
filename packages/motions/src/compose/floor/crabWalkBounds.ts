@@ -46,35 +46,34 @@ export interface ICrabWalkBoundsBones {
 /*
  * The pelvis's height over the floor.
  * Parameter measure: The body's stature and hip height.
- * Parameter share: The authored height, statures.
- * Returns: The height, metres.
- * On `height` below `LOWEST` statures or above
- * `HIGHEST` hip heights.
+ * Returns: The reader of the height, metres, at the authored height, statures.
+ * It refuses on `height` below `LOWEST` statures or above `HIGHEST` hip
+ * heights.
  */
-export function crabWalkBoundsHeight(
+export function prepareCrabWalkBoundsHeight(
   measure: Pick<IAutoMovieBodyMeasure, "stature" | "hipHeight">,
-  share: number,
-): number {
-  const metres: number = share * measure.stature;
-  if (
-    metres < CRAB_WALK_BOUNDS_LOWEST * measure.stature ||
-    metres > CRAB_WALK_BOUNDS_HIGHEST * measure.hipHeight
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "height",
-      value: share,
-      feasible: {
-        kind: "range",
-        unit: "stature",
-        minimum: CRAB_WALK_BOUNDS_LOWEST,
-        maximum:
-          (CRAB_WALK_BOUNDS_HIGHEST * measure.hipHeight) / measure.stature,
-      },
-      reason: "the bent arms and legs hold the pelvis only within this height",
-      fix: "give a pelvis height inside the range",
-    });
-  return metres;
+): (share: number) => number {
+  const lowest: number = CRAB_WALK_BOUNDS_LOWEST * measure.stature;
+  const highest: number = CRAB_WALK_BOUNDS_HIGHEST * measure.hipHeight;
+  return (share: number): number => {
+    const metres: number = share * measure.stature;
+    if (metres < lowest || metres > highest)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "height",
+        value: share,
+        feasible: {
+          kind: "range",
+          unit: "stature",
+          minimum: CRAB_WALK_BOUNDS_LOWEST,
+          maximum: highest / measure.stature,
+        },
+        reason:
+          "the bent arms and legs hold the pelvis only within this height",
+        fix: "give a pelvis height inside the range",
+      });
+    return metres;
+  };
 }
 
 /*
@@ -90,16 +89,12 @@ export function crabWalkBoundsArch(
   body: ICrabWalkBoundsBones,
   degrees: number,
 ): IAutoMovieMotionHumanPosture["joints"] {
-  const rooms: readonly number[] = CRAB_WALK_BOUNDS_TRUNK.map(
-    (bone: AutoMovieHumanoidBone): number => {
-      const flexion: IAutoMovieAngleRange | null | undefined =
-        body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint?.flexion;
-      return flexion === null || flexion === undefined
-        ? 0
-        : Math.max(0, -flexion.min);
-    },
+  const spine: number = extension(body.bones[AutoMovieEngineBoneIndex.spine]);
+  const chest: number = extension(body.bones[AutoMovieEngineBoneIndex.chest]);
+  const upperChest: number = extension(
+    body.bones[AutoMovieEngineBoneIndex.upperChest],
   );
-  const room: number = rooms.reduce((a: number, b: number): number => a + b, 0);
+  const room: number = spine + chest + upperChest;
   if (degrees > room)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -109,11 +104,24 @@ export function crabWalkBoundsArch(
       reason: `a full backbend arches the trunk by ${degrees} degrees; this body's spine and chest extend by ${room.toFixed(0)}`,
       fix: "crawl without the backbend",
     });
-  const arched: IAutoMovieMotionHumanPosture["joints"] = {};
-  CRAB_WALK_BOUNDS_TRUNK.forEach(
-    (bone: AutoMovieHumanoidBone, k: number): void => {
-      if (room > 0) arched[bone] = [(-degrees * rooms[k]!) / room, 0, 0];
-    },
-  );
-  return arched;
+  return room > 0
+    ? {
+        spine: [(-degrees * spine) / room, 0, 0],
+        chest: [(-degrees * chest) / room, 0, 0],
+        upperChest: [(-degrees * upperChest) / room, 0, 0],
+      }
+    : {};
+}
+
+/*
+ * How far a bone extends, degrees.
+ */
+function extension(
+  bone: ICrabWalkBoundsBones["bones"][number],
+): number {
+  const flexion: IAutoMovieAngleRange | null | undefined =
+    bone?.constraint?.flexion;
+  return flexion === null || flexion === undefined
+    ? 0
+    : Math.max(0, -flexion.min);
 }

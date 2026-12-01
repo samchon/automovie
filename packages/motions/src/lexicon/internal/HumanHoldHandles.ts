@@ -86,10 +86,6 @@ function act(
       ],
       names: { held: "handlesOn", letGo: "handlesOff" },
     });
-  const handles: Readonly<Record<AutoMovieHumanSide, string>> = {
-    left,
-    right,
-  };
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -97,7 +93,11 @@ function act(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
         AutoMovieMotionHumanGrip.on(context, {
           phases,
-          target: { type: "site", entity: on, site: handles[side] },
+          target: {
+            type: "site",
+            entity: on,
+            site: side === "left" ? left : right,
+          },
           side,
           at: "held",
           release: "letGo",

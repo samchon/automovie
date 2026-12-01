@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -111,14 +112,13 @@ export namespace AquaticCrew {
     function prepareGrip(
       name: string | undefined,
     ): (t: number) => IAutoMovieVector3 | undefined {
+      if (name === undefined) return (): undefined => undefined;
       return (t: number): IAutoMovieVector3 | undefined =>
-        name === undefined
-          ? undefined
-          : carrier.prop.point?.(
-              name,
-              start + t,
-              carrier.state?.(start + t) ?? {},
-            )?.point;
+        carrier.prop.point?.(
+          name,
+          start + t,
+          carrier.state?.(start + t) ?? {},
+        )?.point;
     }
     const grip: IHull["grip"] = {
       left: prepareGrip(params.leftGrip),
@@ -204,40 +204,50 @@ export namespace AquaticCrew {
         root,
         limbs: { ...shape.limbs },
       };
-      for (const side of ["left", "right"] as const) {
-        const foot: IAutoMovieVector3 | undefined =
-          side === "left" ? left : right;
-        if (foot !== undefined)
-          posture.limbs[`${side}Leg`] = {
-            ...AutoMovieMotionHumanLeg.goal(
-              body,
-              posture,
-              side,
-              {
-                ankle: world(foot),
-                rotation: AutoMovieEngineQuaternion.multiply(
-                  carrierTurn,
-                  entry.feet[side].rotation,
-                ),
-              },
-              false,
-            ),
-            planted: braced,
-          };
-        const grip: IAutoMovieVector3 | undefined = hull.grip[side](t);
-        if (grip !== undefined)
-          posture.limbs[`${side}Arm`] = {
-            point: grip,
-            bend: AutoMovieEngineVector3.add(
-              grip,
-              AutoMovieEngineQuaternion.rotateVector(rotation, {
-                x: side === "left" ? 0.24 : -0.24,
-                y: -0.18,
-                z: -0.1,
-              }),
-            ),
-          };
+      function leg(
+        side: AutoMovieHumanSide,
+        foot: IAutoMovieVector3,
+      ): IAutoMovieHumanLimbGoal {
+        return {
+          ...AutoMovieMotionHumanLeg.goal(
+            body,
+            posture,
+            side,
+            {
+              ankle: world(foot),
+              rotation: AutoMovieEngineQuaternion.multiply(
+                carrierTurn,
+                entry.feet[side].rotation,
+              ),
+            },
+            false,
+          ),
+          planted: braced,
+        };
       }
+      function arm(
+        side: AutoMovieHumanSide,
+        grip: IAutoMovieVector3,
+      ): IAutoMovieHumanLimbGoal {
+        return {
+          point: grip,
+          bend: AutoMovieEngineVector3.add(
+            grip,
+            AutoMovieEngineQuaternion.rotateVector(rotation, {
+              x: side === "left" ? 0.24 : -0.24,
+              y: -0.18,
+              z: -0.1,
+            }),
+          ),
+        };
+      }
+      if (left !== undefined) posture.limbs.leftLeg = leg("left", left);
+      const leftGrip: IAutoMovieVector3 | undefined = hull.grip.left(t);
+      if (leftGrip !== undefined) posture.limbs.leftArm = arm("left", leftGrip);
+      if (right !== undefined) posture.limbs.rightLeg = leg("right", right);
+      const rightGrip: IAutoMovieVector3 | undefined = hull.grip.right(t);
+      if (rightGrip !== undefined)
+        posture.limbs.rightArm = arm("right", rightGrip);
       return posture;
     };
   }

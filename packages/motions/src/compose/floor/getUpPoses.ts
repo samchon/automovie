@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLieDown,
@@ -53,25 +52,6 @@ export const GET_UP_POSES_POSES: Readonly<
 };
 
 /*
- * A posture with its left and right sides exchanged.
- */
-function mirrored(
-  pose: IAutoMovieMotionHumanLieDown.IPose,
-): IAutoMovieMotionHumanLieDown.IPose {
-  const joints: IAutoMovieMotionHumanJoints.Angles = {};
-  for (const [bone, angles] of Object.entries(pose.joints) as [
-    AutoMovieHumanoidBone,
-    readonly [number, number, number],
-  ][])
-    joints[
-      (bone.startsWith("left")
-        ? bone.replace(/^left/, "right")
-        : bone.replace(/^right/, "left")) as AutoMovieHumanoidBone
-    ] = angles;
-  return { ...pose, joints };
-}
-
-/*
  * Symmetric limb angles of a keyed floor posture, degrees.
  */
 interface IKeyedAngles {
@@ -92,14 +72,17 @@ function keyed(
   const joints: IAutoMovieMotionHumanJoints.Angles = {
     ...HumanHandShape("left", "relaxed"),
     ...HumanHandShape("right", "relaxed"),
+    leftUpperLeg: [a.hip, 8, 0],
+    leftLowerLeg: [a.knee, 0, 0],
+    leftFoot: [a.ankle, 0, 0],
+    leftUpperArm: [a.shoulder, 10, 0],
+    leftLowerArm: [10, 0, 0],
+    rightUpperLeg: [a.hip, 8, 0],
+    rightLowerLeg: [a.knee, 0, 0],
+    rightFoot: [a.ankle, 0, 0],
+    rightUpperArm: [a.shoulder, 10, 0],
+    rightLowerArm: [10, 0, 0],
   };
-  for (const side of ["left", "right"] as const) {
-    joints[`${side}UpperLeg`] = [a.hip, 8, 0];
-    joints[`${side}LowerLeg`] = [a.knee, 0, 0];
-    joints[`${side}Foot`] = [a.ankle, 0, 0];
-    joints[`${side}UpperArm`] = [a.shoulder, 10, 0];
-    joints[`${side}LowerArm`] = [10, 0, 0];
-  }
   return { pitch, roll: 0, joints };
 }
 
@@ -112,5 +95,22 @@ function keyed(
 export function getUpPosesHalfKneeling(
   lead: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanLieDown.IPose {
-  return lead === "left" ? mirrored(GET_UP_POSES_POSES.halfKneel) : GET_UP_POSES_POSES.halfKneel;
+  return lead === "left"
+    ? {
+        pitch: 5,
+        roll: 0,
+        joints: {
+          ...HumanHandShape("right", "relaxed"),
+          ...HumanHandShape("left", "relaxed"),
+          leftUpperLeg: [90, 5, 0],
+          leftLowerLeg: [90, 0, 0],
+          leftFoot: [0, 0, 0],
+          rightUpperLeg: [0, 5, 0],
+          rightLowerLeg: [95, 0, 0],
+          rightFoot: [-30, 0, 0],
+          rightUpperArm: [20, 10, 0],
+          leftUpperArm: [20, 10, 0],
+        },
+      }
+    : GET_UP_POSES_POSES.halfKneel;
 }

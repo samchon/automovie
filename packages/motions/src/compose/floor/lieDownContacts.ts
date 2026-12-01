@@ -16,20 +16,18 @@ import { humanMaterialContactPrepareFloor } from "../../posture/internal/humanMa
  *
  * Part of `lieDown.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
- * Returns: The plan's `contacts`.
+ * Returns: The reader of the plan's `contacts`, at the settled posture whose
+ * exterior receives support.
  */
-export function lieDownContacts(
+export function prepareLieDownContacts(
   prepared: ILieDownContactsPrepared,
-): IAutoMovieMotionHumanContactWindow[] {
-  const {
-    body,
-    posture,
-    position,
-    sitting,
-    settled,
-  }: ILieDownContactsPrepared = prepared;
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanContactWindow[] {
+  const { body, position, sitting, settled }: ILieDownContactsPrepared =
+    prepared;
   if (sitting)
-    return [
+    return (): IAutoMovieMotionHumanContactWindow[] => [
       {
         // Seated on the floor, the seat bears, and the base the next action is entered on is a seated one.
         part: "seat",
@@ -47,47 +45,56 @@ export function lieDownContacts(
         : position.endsWith("Right")
           ? "ribsRight"
           : "upperBack";
-  const torso: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPrepareFloor(body, ["hips", "spine", "chest"])(
-      posture,
-      0,
-    );
-  const head: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPrepareFloor(body, ["head"])(posture, 0);
-  function near(
-    data: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-  ): data is IAutoMovieMotionHumanContactWindow.IMaterial {
-    return data !== undefined && Math.abs(data.clearance) <= HUMAN_FOOT_BEARING;
-  }
-  return [
-    ...(near(torso)
-      ? [
-          {
-            part:
-              region === "upperBack" ? ("back" as const) : ("chest" as const),
-            kind: "lie" as const,
-            region,
-            from: settled,
-            to: 1,
-            support: { kind: "ground" as const },
-            material: torso,
-          },
-        ]
-      : []),
-    ...(near(head)
-      ? [
-          {
-            part: "head" as const,
-            kind: "bear" as const,
-            region: "headBack" as const,
-            from: settled,
-            to: 1,
-            support: { kind: "ground" as const },
-            material: head,
-          },
-        ]
-      : []),
-  ];
+  const torsoFloor: ReturnType<typeof humanMaterialContactPrepareFloor> =
+    humanMaterialContactPrepareFloor(body, ["hips", "spine", "chest"]);
+  const headFloor: ReturnType<typeof humanMaterialContactPrepareFloor> =
+    humanMaterialContactPrepareFloor(body, ["head"]);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanContactWindow[] => {
+    const torso: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
+      torsoFloor(posture, 0);
+    const head: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
+      headFloor(posture, 0);
+    return [
+      ...(near(torso)
+        ? [
+            {
+              part:
+                region === "upperBack" ? ("back" as const) : ("chest" as const),
+              kind: "lie" as const,
+              region,
+              from: settled,
+              to: 1,
+              support: { kind: "ground" as const },
+              material: torso,
+            },
+          ]
+        : []),
+      ...(near(head)
+        ? [
+            {
+              part: "head" as const,
+              kind: "bear" as const,
+              region: "headBack" as const,
+              from: settled,
+              to: 1,
+              support: { kind: "ground" as const },
+              material: head,
+            },
+          ]
+        : []),
+    ];
+  };
+}
+
+/*
+ * Whether a material bears.
+ */
+function near(
+  data: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
+): data is IAutoMovieMotionHumanContactWindow.IMaterial {
+  return data !== undefined && Math.abs(data.clearance) <= HUMAN_FOOT_BEARING;
 }
 
 /*
@@ -102,10 +109,6 @@ export interface ILieDownContactsPrepared {
    * Body carrying the displayed colliders.
    */
   body: IAutoMovieMotionHumanBody;
-  /*
-   * The settled posture whose exterior receives support.
-   */
-  posture: IAutoMovieMotionHumanPosture;
   /*
    * The intended lying position.
    */

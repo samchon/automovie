@@ -93,9 +93,9 @@ export function treeClimbDrop(
     function foot(side: AutoMovieHumanSide): IFoot {
       const { socket, point }: IAutoMovieMotionHumanFoot.ISocket = soles[side];
       const rotation: IAutoMovieQuaternion =
-        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldRotation;
+        bones[LEGS[side].foot]!.worldRotation;
       const knee: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
+        bones[LEGS[side].lower]!.worldPosition;
       const bend: IAutoMovieVector3 = { ...knee, y: knee.y - height };
       const remaining: number = Math.max(0, point.y - height - ground);
       return {
@@ -170,8 +170,8 @@ export function treeClimbDrop(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const side of SIDES) {
       const foot: IFoot = drop.feet[side];
-      const elapsed: number = clamped - touchdown;
-      const planted: boolean = elapsed + 1e-9 >= foot.after;
+      const sinceTouchdown: number = clamped - touchdown;
+      const planted: boolean = sinceTouchdown >= foot.after;
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
         foot.rotation,
         foot.flat,
@@ -181,7 +181,7 @@ export function treeClimbDrop(
         body,
         side,
         foot.socket,
-        joints[`${side}Toes`]?.[0] ?? 0,
+        joints[LEGS[side].toes]?.[0] ?? 0,
       );
       const goal: IAutoMovieHumanLimbGoal = {
         point: AutoMovieEngineVector3.subtract(
@@ -194,7 +194,7 @@ export function treeClimbDrop(
                 : foot.remaining *
                   (1 -
                     AutoMovieEngineMotionSampling.minimumJerkShare(
-                      elapsed / foot.after,
+                      sinceTouchdown / foot.after,
                     ))),
           },
           AutoMovieEngineQuaternion.rotateVector(rotation, offset),
@@ -203,7 +203,7 @@ export function treeClimbDrop(
         rotation,
         ...(planted ? { planted, contact: offset } : {}),
       };
-      limbs[`${side}Leg`] = goal;
+      limbs[LEGS[side].limb] = goal;
     }
     return {
       ...end,
@@ -227,7 +227,7 @@ export function treeClimbDrop(
       ),
       ...SIDES.map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-          part: `${side}Foot`,
+          part: LEGS[side].part,
           kind: "plant",
           socket: drop.feet[side].socket,
           support: { kind: "ground" },
@@ -280,6 +280,35 @@ const DIP: number = 0.18;
  * Time available for a higher foot to acquire the floor after touchdown.
  */
 const SECOND_FOOT: number = ABSORB / 2;
+
+/*
+ * Each leg's foot and shin bones, toes joint, limb and contact part.
+ */
+const LEGS: Record<
+  AutoMovieHumanSide,
+  {
+    foot: number;
+    lower: number;
+    toes: "leftToes" | "rightToes";
+    limb: "leftLeg" | "rightLeg";
+    part: "leftFoot" | "rightFoot";
+  }
+> = {
+  left: {
+    foot: AutoMovieEngineBoneIndex.leftFoot,
+    lower: AutoMovieEngineBoneIndex.leftLowerLeg,
+    toes: "leftToes",
+    limb: "leftLeg",
+    part: "leftFoot",
+  },
+  right: {
+    foot: AutoMovieEngineBoneIndex.rightFoot,
+    lower: AutoMovieEngineBoneIndex.rightLowerLeg,
+    toes: "rightToes",
+    limb: "rightLeg",
+    part: "rightFoot",
+  },
+};
 
 /*
  * The two independently observed floor sockets.

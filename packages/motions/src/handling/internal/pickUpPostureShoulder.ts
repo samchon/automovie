@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 
 /*
  * The shoulder joint of an arm in a posture, world metres.
@@ -18,9 +18,8 @@ export function preparePickUpPostureShoulder(
   context: IAutoMovieMotionHumanActionContext<object>,
   side: AutoMovieHumanSide,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
-  const bone: `${AutoMovieHumanSide}UpperArm` = `${side}UpperArm`;
-  const index: number = AutoMovieEngineBoneIndex[bone];
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    resolveHumanTrunk(context.body, posture, undefined, [bone])[index]!
-      .worldPosition;
+  return preparePickUpAdjustShoulder(
+    side,
+    prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]),
+  );
 }

@@ -77,6 +77,8 @@ export namespace HumanClaspClearance {
   export function bones(
     side: AutoMovieHumanSide,
   ): readonly AutoMovieHumanoidBone[] {
+    // No bone twice: `humanGripBones` names a digit's three bones by that
+    // digit's own name, and no digit is the forearm or the hand.
     return [
       `${side}LowerArm`,
       `${side}Hand`,

@@ -34,8 +34,28 @@ export function prepareReadHumanFrame(
   const { body } = person.performer;
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     preparePosedHumanFrame(body);
-  const entered: ReturnType<typeof prepareFindEnteredHumanSegment> =
+  const entered: (t: number) => prepareReadHumanFrame.ISegment | undefined =
     prepareFindEnteredHumanSegment(person.segments);
+  const standing: Pick<IHumanFrame, "posture" | "pose"> = {
+    posture: {
+      ...person.initial,
+      joints: Object.assign(
+        {},
+        ...person.standing.joints.map(
+          (
+            joint: IAutoMovieJointPose,
+          ): IAutoMovieMotionHumanPosture["joints"] => ({
+            [joint.bone]: [
+              joint.flexion ?? 0,
+              joint.abduction ?? 0,
+              joint.twist ?? 0,
+            ],
+          }),
+        ),
+      ),
+    },
+    pose: person.standing,
+  };
   return (
     t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
@@ -49,12 +69,7 @@ export function prepareReadHumanFrame(
     person.ready?.(shown);
     const segment: prepareReadHumanFrame.ISegment | undefined = entered(shown);
     if (segment === undefined)
-      return {
-        time: shown,
-        posture: person.initial,
-        pose: posed(person.initial),
-        fits: undefined,
-      };
+      return { time: shown, ...standing, fits: undefined };
     const time: number = Math.max(shown, segment.entryTime);
     const { posture, fits }: IAutoMovieMotionHumanComposed.IShown =
       segment.composed.read(time, channels, near, entering);
@@ -73,7 +88,7 @@ export namespace prepareReadHumanFrame {
   export interface IPerson
     extends Pick<
       IAutoMovieMotionHumanSegment.IPerson,
-      "performer" | "initial" | "ready"
+      "performer" | "initial" | "standing" | "ready"
     > {
     /* The placed actions. */
     segments: readonly ISegment[];

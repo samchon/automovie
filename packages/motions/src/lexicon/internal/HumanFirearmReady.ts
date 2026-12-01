@@ -141,7 +141,7 @@ export namespace HumanFirearmReady {
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const { tool, arm, chest, line, low, posture } = props;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const region: IReady = READY[low ? "lowReady" : "highReady"];
+    const region: IReady = low ? READY.lowReady : READY.highReady;
     const sights: IAutoMovieVector3 = low
       ? line
       : AutoMovieEngineVector3.scale(line, -1);

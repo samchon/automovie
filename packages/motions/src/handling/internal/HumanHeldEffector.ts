@@ -18,7 +18,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
- * Prepare the effector of a held prop's point (`HumanHeld.prepareEffector`): the point
+ * Prepare the effector of a held prop's point: the point
  * and its directions in the hand's frame, read once at the entry, and for an
  * upright vessel the ring of its rim, turned per call.
  * Parameter context: The body, the entry that holds the prop and the prop reader,
@@ -273,6 +273,7 @@ function turning(
   const weights: ReturnType<typeof prepareWeights> = prepareWeights(
     fixed.axes,
   );
+  const along: Record<WeightsEntryResult, number> = weights(fixed.along);
   return (turn: number = 0): IAutoMovieMotionHumanTouchEffector.IEffector => {
     let at: IAutoMovieVector3 = fixed.at;
     let facing: IAutoMovieVector3 = fixed.normal;
@@ -296,7 +297,7 @@ function turning(
       shape: fixed.shape,
       tool: weights(AutoMovieEngineVector3.scale(from, fixed.scale)),
       facing: weights(facing),
-      along: weights(fixed.along),
+      along: { ...along },
     };
   };
 }

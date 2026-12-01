@@ -45,33 +45,6 @@ import { humanHeldHold } from "../../compose/internal/humanHeldHold";
  */
 export namespace HumanHeld {
   /*
-   * The effector that lays a held prop's point on the act's region.
-   * Parameter context: The action's context; the prop is read in the hand at the
-   * action's entry (`motionHumanHeld`).
-   * Parameter row: The act's use of the prop.
-   * Parameter side: The holding hand.
-   * Parameter subject: The prop's subject id.
-   * Parameter point: The prop's point; the row's own when absent.
-   * Returns: From the turn, for an upright vessel, how far round its rim from
-   * the side the act's facing direction points to the region meets it, degrees
-   * about the vessel's axis (0 when absent; a round rim meets a mouth on any
-   * side, so a caller may try several and keep the one its arm holds upright
-   * best), the effector.
-   * When neither the parameters nor the row name a
-   * point, the prop has no such contact, or that hand does not hold the prop
-   * at the entry.
-   */
-  export function prepareEffector(
-    context: Pick<IAutoMovieMotionHumanActionContext, EffectorContext>,
-    row: IAutoMovieMotionHumanHeld.IUse,
-    side: AutoMovieHumanSide,
-    subject: string,
-    point?: string,
-  ): (turn?: number) => IAutoMovieMotionHumanTouchEffector.IEffector {
-    return HumanHeldEffector(context, row, side, subject, point);
-  }
-
-  /*
    * The most an upright vessel may tilt where it is brought, degrees (a held
    * container stays level within 10 degrees outside a sip, the acceptance of
    * the hand-to-face family).
@@ -299,7 +272,3 @@ type SteadiestContext = "body" | "entry" | "prop";
  */
 type SidesContext = "body" | "entry" | "prop";
 
-/*
- * The alternatives of `EffectorContext`'s site.
- */
-type EffectorContext = "body" | "entry" | "prop";

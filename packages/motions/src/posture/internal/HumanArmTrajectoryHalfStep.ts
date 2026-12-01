@@ -8,6 +8,7 @@ import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmSegment } from "./HumanArmSegment";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 
 /*
  * An arm's trajectory from a read waypoint to the next, as the swept readings take
@@ -77,35 +78,41 @@ export namespace HumanArmTrajectoryHalfStep {
    * A probe's world place in an arm placed at a frame: its placed place where
    * the collider probes are placed, carried by its segment otherwise.
    * Parameter frame: The frame.
-   * Parameter placed: The arm placed there.
-   * Parameter probe: The probe.
-   * Returns: World metres.
+   * Returns: The reader of the place, world metres, at the arm placed there and
+   * the probe.
    */
-  export function point(
+  export function preparePoint(
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     probe: number,
-  ): IAutoMovieVector3 {
-    const known: readonly [IAutoMovieVector3, number] | undefined =
-      placed.probes[probe];
-    if (known !== undefined) return known[0];
-    const i: number = probe - HUMAN_ARM_SURFACE_PROBE;
-    const owner: HumanArmSegment = frame.owners[i]!;
-    return AutoMovieEngineVector3.add(
-      owner === "upper"
-        ? placed.shoulder
-        : owner === "lower"
-          ? placed.elbow
-          : placed.wrist,
-      AutoMovieEngineQuaternion.rotateVector(
+  ) => IAutoMovieVector3 {
+    const { owners, surface }: IAutoMovieMotionHumanArmGeometry.IFrame = frame;
+    return (
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      probe: number,
+    ): IAutoMovieVector3 => {
+      const known: readonly [IAutoMovieVector3, number] | undefined =
+        placed.probes[probe];
+      if (known !== undefined) return known[0];
+      const i: number = probe - HUMAN_ARM_SURFACE_PROBE;
+      const owner: HumanArmSegment = owners[i]!;
+      return AutoMovieEngineVector3.add(
         owner === "upper"
-          ? placed.upper
+          ? placed.shoulder
           : owner === "lower"
-            ? placed.lower
-            : placed.hand,
-        frame.surface[i]!,
-      ),
-    );
+            ? placed.elbow
+            : placed.wrist,
+        AutoMovieEngineQuaternion.rotateVector(
+          owner === "upper"
+            ? placed.upper
+            : owner === "lower"
+              ? placed.lower
+              : placed.hand,
+          surface[i]!,
+        ),
+      );
+    };
   }
 
   /*
@@ -114,34 +121,37 @@ export namespace HumanArmTrajectoryHalfStep {
    * Parameter c: The context.
    * Parameter a: The arm.
    * Parameter k: The waypoint.
-   * Parameter placed: The arm placed at `k`.
-   * Parameter near: The arm on the way to the next read waypoint.
-   * Returns: The bounds.
+   * Parameter n: The next read waypoint.
+   * Returns: The reader of the bounds at the arm placed at `k` and on the way to
+   * the next read waypoint.
    */
-  export function travel(
+  export function prepareTravel(
     c: HumanArmTrajectoryModel.IContext,
     a: number,
     k: number,
+    n: number,
+  ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     near: INear,
-  ): ITravel {
-    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-    const probes: Float64Array = new Float64Array(placed.probes.length);
+  ) => ITravel {
+    const frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+      c.frames[a]!;
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[k]!;
+
+    // The probes' places at each frame on the way, and how far each shape gets
+    // on it, which no iterate moves.
+    const points: ReturnType<typeof preparePoint>[] = [];
     const shapes: Float64Array = new Float64Array(frame.shapes.length);
-    for (const step of near.path) {
-      const at: IAutoMovieMotionHumanArmGeometry.IFrame =
-        c.frames[a]![step.at]!;
-      for (let i: number = 0; i < placed.probes.length; ++i)
-        probes[i] = Math.max(
-          probes[i]!,
-          AutoMovieEngineVector3.distance(placed.probes[i]![0], point(at, step.placed, i)),
-        );
+    const step: number = n > k ? 1 : -1;
+    for (let g: number = k + step; ; g += step) {
+      const on: IAutoMovieMotionHumanArmGeometry.IFrame = frames[g]!;
+      points.push(preparePoint(on));
       frame.shapes.forEach(
         (now: IAutoMovieMotionHumanArmGeometry.IShape, s: number): void => {
           const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-            at.shapes[s];
+            on.shapes[s];
           // A shape that is not the same segment there is read as still,
-          // as `carry` carries it.
+          // as `prepareCarry` carries it.
           const moved: number =
             then === undefined ||
             then.bone !== now.bone ||
@@ -156,8 +166,26 @@ export namespace HumanArmTrajectoryHalfStep {
           shapes[s] = Math.max(shapes[s]!, moved);
         },
       );
+      if (g === n) break;
     }
-    return { probes, shapes };
+    return (
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      near: INear,
+    ): ITravel => ({
+      probes: Float64Array.from(
+        placed.probes,
+        ([from]: readonly [IAutoMovieVector3, number], i: number): number =>
+          near.path.reduce(
+            (most: number, on: IStep, s: number): number =>
+              Math.max(
+                most,
+                AutoMovieEngineVector3.distance(from, points[s]!(on.placed, i)),
+              ),
+            0,
+          ),
+      ),
+      shapes,
+    });
   }
 
   /*
@@ -168,52 +196,31 @@ export namespace HumanArmTrajectoryHalfStep {
    * centre less the radius, and the segment's, the least over its points, at
    * least this.
    * Parameter shape: The shape.
-   * Parameter a: The segment's one end, world metres.
-   * Parameter b: Its other end.
-   * Returns: Metres; negative where the segment enters the sphere.
+   * Returns: The reader of the distance at the segment's two ends, world metres;
+   * negative where the segment enters the sphere.
    */
-  export function sphere(
+  export function prepareSphere(
     shape: IAutoMovieMotionHumanArmGeometry.IShape,
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): number {
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-    const length: number = AutoMovieEngineVector3.dot(span, span);
-    const u: number =
-      length > 0
-        ? Math.min(
-            1,
-            Math.max(
-              0,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shape.centre, a), span) / length,
-            ),
-          )
-        : 0;
-    return (
-      AutoMovieEngineVector3.distance(shape.centre, AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(span, u))) -
-      shape.radius
-    );
-  }
-
-  /*
-   * A point at waypoint `from + 1` carried into a shape's frame at `from`, and
-   * the turn that carries a direction with it: the point itself and no turn
-   * where the shape is not the same segment at both.
-   * Parameter c: The context.
-   * Parameter a: The arm.
-   * Parameter from: The earlier waypoint.
-   * Parameter shape: The shape's index in the frames at `from` and `from + 1`.
-   * Parameter p: The point at `from + 1`, world metres.
-   * Returns: The point in the frame at `from`, and the turn.
-   */
-  export function relative(
-    c: HumanArmTrajectoryModel.IContext,
-    a: number,
-    from: number,
-    shape: number,
-    p: IAutoMovieVector3,
-  ): ReturnType<typeof HumanArmShapes.relative> {
-    return carry(c, a, from, from + 1, shape, p);
+  ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
+    const { centre, radius }: IAutoMovieMotionHumanArmGeometry.IShape = shape;
+    return (a: IAutoMovieVector3, b: IAutoMovieVector3): number => {
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
+      const length: number = AutoMovieEngineVector3.dot(span, span);
+      const u: number =
+        length > 0
+          ? Math.min(
+              1,
+              Math.max(
+                0,
+                AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(centre, a), span) / length,
+              ),
+            )
+          : 0;
+      return (
+        AutoMovieEngineVector3.distance(centre, AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(span, u))) -
+        radius
+      );
+    };
   }
 
   /*
@@ -225,17 +232,16 @@ export namespace HumanArmTrajectoryHalfStep {
    * Parameter here: The waypoint whose frame the point is carried into.
    * Parameter there: The waypoint the point is placed at.
    * Parameter shape: The shape's index in the frames at both.
-   * Parameter p: The point at `there`, world metres.
-   * Returns: The point in the frame at `here`, and the turn.
+   * Returns: The reader, at the point at `there`, world metres, of the point in
+   * the frame at `here`, and the turn.
    */
-  export function carry(
+  export function prepareCarry(
     c: HumanArmTrajectoryModel.IContext,
     a: number,
     here: number,
     there: number,
     shape: number,
-    p: IAutoMovieVector3,
-  ): ReturnType<typeof HumanArmShapes.relative> {
+  ): ReturnType<typeof HumanArmShapes.prepareRelative> {
     const now: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       c.frames[a]![here]!.shapes[shape];
     const next: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
@@ -247,8 +253,11 @@ export namespace HumanArmTrajectoryHalfStep {
       next.bone !== now.bone ||
       next.part !== now.part
     )
-      return { point: p, turn: AutoMovieEngineQuaternion.identity() };
-    return HumanArmShapes.relative(now, next, p);
+      return (p: IAutoMovieVector3): IHumanRelativePlace => ({
+        point: p,
+        turn: AutoMovieEngineQuaternion.identity(),
+      });
+    return HumanArmShapes.prepareRelative(now, next);
   }
 }
 

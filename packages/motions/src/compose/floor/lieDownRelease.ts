@@ -4,37 +4,26 @@ import type {
 } from "@automovie/interface";
 
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { floorEntryBetween } from "./floorEntry";
-import type { IFloorEntryStart } from "./floorEntry";
+import { prepareFloorEntryBetween } from "./floorEntry";
 
 /*
  * The release from a standing entry's first phase into the second
  * (`floorEntry.between`): from the frozen posture placed at the first phase's
- * end to the posture placed at the second's; none for an entry already down.
+ * end to the posture placed at the second's.
  *
  * Part of `lieDown.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `release`.
  */
-export function lieDownRelease(
+export function prepareLieDownRelease(
   prepared: ILieDownReleasePrepared,
-): LieDownReleaseRelease | undefined {
-  const {
-    entered,
+): LieDownReleaseRelease {
+  const { body, from, to }: ILieDownReleasePrepared = prepared;
+  return prepareFloorEntryBetween(
     body,
-    placed,
-    projectAtPlan,
-  }: ILieDownReleasePrepared = prepared;
-  return entered === null
-    ? floorEntryBetween(
-        body,
-        GymnasticsFlight.frozen(
-          body,
-          placed(0, 1, projectAtPlan),
-        ),
-        placed(1, 1, projectAtPlan),
-      )
-    : undefined;
+    GymnasticsFlight.frozen(body, from),
+    to,
+  );
 }
 
 /*
@@ -44,33 +33,26 @@ export function lieDownRelease(
 /*
  * The first unplanted phase begins at its actual released joints.
  */
-export type LieDownReleaseRelease = ((weight: number) => IAutoMovieMotionHumanPosture) | undefined;
+export type LieDownReleaseRelease = (
+  weight: number,
+) => IAutoMovieMotionHumanPosture;
 
 /*
  * What `lieDown.plan` prepared for its `release`.
  */
 export interface ILieDownReleasePrepared {
   /*
-   * The `entered` `lieDown.plan` prepared.
-   */
-  entered: IFloorEntryStart["entered"];
-
-  /*
    * The `body` `lieDown.plan` prepared.
    */
   body: IAutoMovieMotionHumanBody;
 
   /*
-   * The `placed` `lieDown.plan` prepared.
+   * The posture placed at the first phase's end.
    */
-  placed: (
-    index: number,
-    u: number,
-    project: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieMotionHumanPosture;
+  from: IAutoMovieMotionHumanPosture;
 
   /*
-   * The `projectAtPlan` `lieDown.plan` prepared.
+   * The posture placed at the second's.
    */
-  projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
+  to: IAutoMovieMotionHumanPosture;
 }

@@ -77,6 +77,9 @@ export function prepareHumanBoardHandoverStill(
           boarding(time),
         ),
       ).pose,
+      // The hand-over asks with the first hand alone or with both, the other
+      // on the opposite side (`HumanBoardHandover.plan`), so no two holds
+      // share a hand.
       holds.map(
         (held: HumanBoardHandover.IHold): AutoMovieHumanoidBone =>
           held.side === "left" ? "leftHand" : "rightHand",

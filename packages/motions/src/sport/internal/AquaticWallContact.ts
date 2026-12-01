@@ -171,10 +171,21 @@ export namespace AquaticWallContact {
         return {
           side: effector.side,
           bone: effector.bone,
+          index: AutoMovieEngineBoneIndex[effector.bone],
           offset: effector.offset,
           outline: effector.outline,
           rotation: effector.rotation,
           shape: arm ? HumanHandShape(effector.side, "flat") : undefined,
+          write: (
+            limbs: IAutoMovieMotionHumanPosture["limbs"],
+            goal: IAutoMovieHumanLimbGoal,
+          ): void => {
+            if (effector.side === "left") {
+              if (arm) limbs.leftArm = goal;
+              else limbs.leftLeg = goal;
+            } else if (arm) limbs.rightArm = goal;
+            else limbs.rightLeg = goal;
+          },
           anchor,
           wrist: preparePlace(
             AutoMovieEngineVector3.subtract(
@@ -202,14 +213,13 @@ export namespace AquaticWallContact {
         const rotation: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.multiply(wall.rotation, effector.rotation);
         const point: IAutoMovieVector3 = effector.wrist(wall);
-        const limb: AutoMovieHumanLimb = `${effector.side}${arm ? "Arm" : "Leg"}`;
         const goal: IAutoMovieHumanLimbGoal = {
           point,
           rotation,
           contact: effector.offset,
           bend: effector.bend(wall),
         };
-        limbs[limb] = goal;
+        effector.write(limbs, goal);
         if (effector.shape !== undefined)
           Object.assign(joints, effector.shape);
       }
@@ -222,7 +232,7 @@ export namespace AquaticWallContact {
       const shown: ReturnType<typeof read> = read(at);
       return planted.map((effector: IPlanted): number => {
         const bone: IAutoMovieResolvedBone =
-          shown[AutoMovieEngineBoneIndex[effector.bone]]!;
+          shown[effector.index]!;
         function local(point: IAutoMovieVector3): IAutoMovieVector3 {
           return HumanSupportStepPlants.local(
             wall,
@@ -262,7 +272,7 @@ export namespace AquaticWallContact {
       const shifts: IAutoMovieVector3[] = planted.map(
         (effector: IPlanted): IAutoMovieVector3 => {
           const bone: IAutoMovieResolvedBone =
-            posed[AutoMovieEngineBoneIndex[effector.bone]]!;
+            posed[effector.index]!;
           return AutoMovieEngineVector3.subtract(
             effector.wrist(wall),
             bone.worldPosition,
@@ -364,6 +374,7 @@ interface IEffector {
 interface IPlanted {
   side: AutoMovieHumanSide;
   bone: AutoMovieHumanoidBone;
+  index: number;
   offset: IAutoMovieVector3;
   outline: readonly IAutoMovieVector3[];
   rotation: IAutoMovieQuaternion;
@@ -373,6 +384,13 @@ interface IPlanted {
   shape:
     | Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
     | undefined;
+  /*
+   * Write the effector's goal on its limb.
+   */
+  write: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    goal: IAutoMovieHumanLimbGoal,
+  ) => void;
   anchor: IAutoMovieVector3;
   wrist: (wall: HumanSupportStepPlants.ISurface) => IAutoMovieVector3;
   bend: (wall: HumanSupportStepPlants.ISurface) => IAutoMovieVector3;

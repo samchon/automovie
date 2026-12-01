@@ -330,7 +330,7 @@ export namespace AquaticPool {
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.min(duration, Math.max(0, t));
-        if (t <= flight.entry) return flight.posture(t);
+        if (t < flight.entry) return flight.posture(t);
         if (t < tBreakout)
           return entering((t - flight.entry) / (tBreakout - flight.entry));
         if (t < tApproach) return swimIn(t - tBreakout);

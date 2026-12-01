@@ -173,7 +173,7 @@ export namespace HumanMount {
     side: AutoMovieHumanSide,
   ): IFoot {
     const limb: IAutoMovieHumanLimbGoal | undefined =
-      entry.posture.limbs[`${side}Leg`];
+      side === "left" ? entry.posture.limbs.leftLeg : entry.posture.limbs.rightLeg;
     const ankle: IAutoMovieVector3 = entry.feet[side].ankle;
     return {
       ankle,
@@ -192,23 +192,20 @@ export namespace HumanMount {
    * A leg goal on a foot's placement.
    * Parameter body: The body.
    * Parameter side: The leg.
-   * Parameter foot: The placement.
-   * Parameter planted: Whether the foot bears there.
-   * Returns: The goal.
+   * Returns: The goal on a placement, as the foot bears there or not.
    */
-  export function leg(
+  export function prepareLeg(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    foot: IFoot,
-    planted: boolean,
-  ): IAutoMovieHumanLimbGoal {
-    return {
+  ): (foot: IFoot, planted: boolean) => IAutoMovieHumanLimbGoal {
+    const ball: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    return (foot: IFoot, planted: boolean): IAutoMovieHumanLimbGoal => ({
       point: foot.ankle,
       bend: foot.bend,
       rotation: humanFrameTurn(foot.yaw),
       planted,
-      ...(planted ? { contact: humanFootOffset(body, side, "ball") } : {}),
-    };
+      ...(planted ? { contact: ball } : {}),
+    });
   }
 
   /*
@@ -224,40 +221,45 @@ export namespace HumanMount {
    * dragged along it.
    * Parameter from: Where it leaves.
    * Parameter to: Where it arrives.
-   * Parameter share: 0 at `from` to 1 at `to`.
    * Parameter lift: The clearance at the middle, metres.
    * Parameter over: A point the ankle passes at the middle, as a leg swung over a
    * saddle passes above it.
-   * Returns: The placement.
+   * Returns: The placement at a share, 0 at `from` to 1 at `to`.
    */
-  export function between(
+  export function prepareBetween(
     from: IFoot,
     to: IFoot,
-    share: number,
     lift: number,
     over?: IAutoMovieVector3,
-  ): IFoot {
-    const s: number = Math.min(1, Math.max(0, share));
-    const along: number = s - Math.sin(2 * Math.PI * s) / (2 * Math.PI);
-    const line: IAutoMovieVector3 = {
-      x: from.ankle.x + (to.ankle.x - from.ankle.x) * along,
-      y: from.ankle.y + (to.ankle.y - from.ankle.y) * s,
-      z: from.ankle.z + (to.ankle.z - from.ankle.z) * along,
-    };
-    const ankle: IAutoMovieVector3 =
+  ): (ratio: number) => IFoot {
+    // The way across the middle, which only the two placements fix.
+    const across: IAutoMovieVector3 | undefined =
       over === undefined
-        ? line
-        : AutoMovieEngineVector3.add(
-            line,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(over, AutoMovieEngineVector3.lerp(from.ankle, to.ankle, 0.5)),
-              4 * s * (1 - s),
-            ),
+        ? undefined
+        : AutoMovieEngineVector3.subtract(
+            over,
+            AutoMovieEngineVector3.lerp(from.ankle, to.ankle, 0.5),
           );
-    return {
-      ankle: { ...ankle, y: ankle.y + lift * Math.sin(Math.PI * s) },
-      bend: AutoMovieEngineVector3.lerp(from.bend, to.bend, s),
-      yaw: from.yaw + (to.yaw - from.yaw) * s,
+    return (ratio: number): IFoot => {
+      const s: number = Math.min(1, Math.max(0, ratio));
+      const along: number = s - Math.sin(2 * Math.PI * s) / (2 * Math.PI);
+      const line: IAutoMovieVector3 = {
+        x: from.ankle.x + (to.ankle.x - from.ankle.x) * along,
+        y: from.ankle.y + (to.ankle.y - from.ankle.y) * s,
+        z: from.ankle.z + (to.ankle.z - from.ankle.z) * along,
+      };
+      const ankle: IAutoMovieVector3 =
+        across === undefined
+          ? line
+          : AutoMovieEngineVector3.add(
+              line,
+              AutoMovieEngineVector3.scale(across, 4 * s * (1 - s)),
+            );
+      return {
+        ankle: { ...ankle, y: ankle.y + lift * Math.sin(Math.PI * s) },
+        bend: AutoMovieEngineVector3.lerp(from.bend, to.bend, s),
+        yaw: from.yaw + (to.yaw - from.yaw) * s,
+      };
     };
   }
 }

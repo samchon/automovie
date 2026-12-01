@@ -1,6 +1,8 @@
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanFollow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPosture,
@@ -14,7 +16,6 @@ import { assembleHumanPosture } from "../../posture/internal/assembleHumanPostur
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { humanMotionChannels } from "./humanMotionChannels";
-import { readHumanFrame } from "./readHumanFrame";
 
 /*
  * Solve what a placed action's limb goals are closed from, once, on the action
@@ -49,7 +50,7 @@ export function fitHumanSegment(
             duration: motion.duration,
             events: motion.events,
             contacts: motion.contacts,
-            posture: opened(person, segment, posture),
+            posture: prepareOpened(person, segment, posture),
             ...(posture.legsStill === undefined || moved(motion, posture)
               ? {}
               : { legsStill: posture.legsStill }),
@@ -61,14 +62,17 @@ export function fitHumanSegment(
 }
 
 /*
- * The action's posture at one of its own seconds with its goals open.
+ * The action's posture at one of its own seconds with its goals open, less an
+ * arm that follows a partner live then, whose follower plans it there.
  */
-function opened(
+function prepareOpened(
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
   posture: IAutoMovieMotionHumanPreparedPosture,
-): (seconds: number) => IAutoMovieMotionHumanPosture {
-  const trunk: IAutoMovieMotionHumanSegment = {
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const { body } = person.performer;
+  const { start }: IAutoMovieMotionHumanSegment = segment;
+  const trunk: composeHumanSegment.ISegment = {
     ...segment,
     entryTime: -Infinity,
     stops: [],
@@ -79,68 +83,73 @@ function opened(
           rankHumanTrack(track) < 2,
       ),
     },
-    ...(segment.transition === undefined
-      ? {}
-      : { transition: { ...segment.transition, offsets: [] } }),
   };
-  const acting: readHumanFrame.IPerson = {
-    performer: person.performer,
-    segments: [
-      {
-        ...trunk,
-        composed: composeHumanSegment(
-          {
-            performer: person.performer,
-            segments: [trunk],
-            overlays: [],
-            holds: [],
-            layers: [],
-          },
-          trunk,
-        ),
-      },
-    ],
-    initial: person.initial,
-  };
-  return (seconds: number): IAutoMovieMotionHumanPosture => {
-    const read: IAutoMovieMotionHumanPosture = posture.read(seconds);
+  const { leaf }: IAutoMovieMotionHumanComposed = composeHumanSegment(
+    {
+      performer: person.performer,
+      segments: [trunk],
+      overlays: [],
+      holds: [],
+      layers: [],
+    },
+    trunk,
+  );
+  const limbs: readonly IOpened[] = HUMAN_POSTURE_LIMBS.filter(
+    (limb: AutoMovieHumanLimb): boolean => posture.channels.includes(limb),
+  ).map(
+    (limb: AutoMovieHumanLimb): IOpened => ({
+      limb,
+      closed: prepareClosed(segment.motion, posture, limb),
+    }),
+  );
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const read: IAutoMovieMotionHumanPosture = posture.read(t);
     const goals: IAutoMovieMotionHumanPosture["limbs"] = assembleHumanPosture(
-      person.performer.body,
+      body,
       read,
     ).limbs;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const limb of HUMAN_POSTURE_LIMBS)
-      if (
-        goals[limb] !== undefined &&
-        posture.channels.includes(limb) &&
-        !closed(segment.motion, limb, seconds)
-      )
-        limbs[limb] = goals[limb];
+    const open: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const { limb, closed } of limbs)
+      if (goals[limb] !== undefined && !closed(t)) open[limb] = goals[limb];
     return {
-      ...readHumanFrame(acting, segment.start + seconds).posture,
+      ...leaf(start + t).posture,
       ...(read.digits === undefined ? {} : { digits: read.digits }),
-      limbs,
+      limbs: open,
     };
   };
 }
 
 /*
- * Whether a limb track of the action alone closes a limb at a second.
+ * Whether a limb track of the action alone closes a limb at a second, or the
+ * limb follows a partner live there.
  */
-function closed(
+function prepareClosed(
   motion: IAutoMovieMotionHumanPrepared,
+  posture: IAutoMovieMotionHumanPreparedPosture,
   limb: AutoMovieHumanLimb,
-  seconds: number,
-): boolean {
-  return motion.tracks.some(
-    (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-      track.type === "limb" &&
-      track.limb === limb &&
-      track.weight === undefined &&
-      track.mask === undefined &&
-      track.from <= seconds &&
-      seconds <= track.to,
+): (t: number) => boolean {
+  const windows: readonly IAutoMovieMotionHumanPreparedTrack[] =
+    motion.tracks.filter(
+      (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+        track.type === "limb" &&
+        track.limb === limb &&
+        track.weight === undefined &&
+        track.mask === undefined,
+    );
+  const follows: readonly IAutoMovieMotionHumanFollow[] = (
+    posture.follows ?? []
+  ).filter(
+    ({ channel }: IAutoMovieMotionHumanFollow): boolean => channel === limb,
   );
+  return (t: number): boolean =>
+    windows.some(
+      ({ from, to }: IAutoMovieMotionHumanPreparedTrack): boolean =>
+        from <= t && t <= to,
+    ) ||
+    follows.some(
+      ({ from, to }: IAutoMovieMotionHumanFollow): boolean =>
+        from - 1e-9 <= t && t <= to + 1e-9,
+    );
 }
 
 /*
@@ -150,13 +159,26 @@ function moved(
   motion: IAutoMovieMotionHumanPrepared,
   posture: IAutoMovieMotionHumanPreparedPosture,
 ): boolean {
-  const written: readonly AutoMovieMotionHumanChannel[] = humanMotionChannels({
+  return humanMotionChannels({
     tracks: motion.tracks.filter(
       (track: IAutoMovieMotionHumanPreparedTrack): boolean => track !== posture,
     ),
-  });
-  return (["root", "trunk", "leftLeg", "rightLeg"] as const).some(
+  }).some(
     (channel: AutoMovieMotionHumanChannel): boolean =>
-      written.includes(channel),
+      channel === "root" ||
+      channel === "trunk" ||
+      channel === "leftLeg" ||
+      channel === "rightLeg",
   );
+}
+
+/*
+ * A limb whose goal the posture may leave open.
+ */
+interface IOpened {
+  /* The limb. */
+  limb: AutoMovieHumanLimb;
+
+  /* Whether a track closes it at a second. */
+  closed: (t: number) => boolean;
 }

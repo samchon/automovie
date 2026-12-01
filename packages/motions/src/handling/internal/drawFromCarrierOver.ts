@@ -79,18 +79,27 @@ export function drawFromCarrierOver(
     duration,
   );
   const part: IAutoMovieMotionHumanContactWindow["part"] = `${side}Hand`;
-  function goal(
+  function prepareGoal(
     wrist: IAutoMovieMotionHumanPrehension.ITransport,
     elbow: IAutoMovieVector3,
-    t: number,
-  ): IAutoMovieHumanLimbGoal {
-    return {
+  ): (t: number) => IAutoMovieHumanLimbGoal {
+    const bend: IAutoMovieVector3 = local(elbow);
+    return (t: number): IAutoMovieHumanLimbGoal => ({
       point: local(wrist.wrist(t)),
       rotation: turn(wrist.turn(t)),
-      bend: local(elbow),
+      bend,
       on: frame,
-    };
+    });
   }
+  const drawing: (t: number) => IAutoMovieHumanLimbGoal = prepareGoal(
+    transport,
+    bend,
+  );
+  const pulling: ((t: number) => IAutoMovieHumanLimbGoal) | undefined =
+    pulled === null || retreat === null
+      ? undefined
+      : prepareGoal(retreat, pulled.bend);
+  const travelled: number = AutoMovieEngineVector3.length(line);
   return {
     duration,
     events: [
@@ -142,10 +151,10 @@ export function drawFromCarrierOver(
         articulation: from.slider,
         from: 0,
         to: 1,
-        travel: (seconds: number): number =>
-          AutoMovieEngineVector3.length(line) *
+        travel: (t: number): number =>
+          travelled *
           AutoMovieEngineMotionSampling.minimumJerk(
-            Math.min(1, Math.max(0, seconds / duration)),
+            Math.min(1, Math.max(0, t / duration)),
           ).s,
       },
     ],
@@ -169,16 +178,16 @@ export function drawFromCarrierOver(
         channels,
         projection,
       );
-      return {
-        ...posture,
-        limbs: {
-          ...posture.limbs,
-          [`${side}Arm`]: goal(transport, bend, t),
-          ...(pulled === null || retreat === null
-            ? {}
-            : { [`${pulled.side}Arm`]: goal(retreat, pulled.bend, t) }),
-        },
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+        ...posture.limbs,
       };
+      if (side === "left") limbs.leftArm = drawing(t);
+      else limbs.rightArm = drawing(t);
+      if (pulled !== null && pulling !== undefined) {
+        if (pulled.side === "left") limbs.leftArm = pulling(t);
+        else limbs.rightArm = pulling(t);
+      }
+      return { ...posture, limbs };
     },
   };
 }

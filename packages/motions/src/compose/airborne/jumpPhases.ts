@@ -20,20 +20,19 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../internal/motionManner";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { fitJumpAbsorption } from "./fitJumpAbsorption";
-import { jumpGroundPosture } from "./jumpGroundPosture";
-import { jumpPush } from "./jumpPush";
-import { jumpPushPosture } from "./jumpPushPosture";
-import { jumpTouchdownRotation } from "./jumpTouchdownRotation";
+import { prepareFitJumpAbsorption } from "./fitJumpAbsorption";
+import { prepareJumpGroundPosture } from "./jumpGroundPosture";
+import { prepareJumpPush } from "./jumpPush";
+import { prepareJumpPushPosture } from "./jumpPushPosture";
+import { prepareJumpTouchdownRotation } from "./jumpTouchdownRotation";
 import { prepareJumpPosture } from "./prepareJumpPosture";
 import { prepareJumpPath } from "./jumpPath";
 import { prepareJumpJoints } from "./jumpJoints";
 import { rangeSteppingFootPitch } from "../locomotion/rangeSteppingFoot";
-import { jumpGroundPostureTrajectory } from "./jumpGroundPosture";
+import { prepareJumpGroundPostureTrajectory } from "./jumpGroundPosture";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IJumpPushProps } from "./jumpPush";
-import type { IJumpPushPush } from "./jumpPush";
 import type { IJumpAirborneShape } from "./jumpAirborne";
 import { JUMP_JOINTS_LANDING } from "./jumpJoints";
 import type { IFitJumpAbsorptionPath } from "./fitJumpAbsorption";
@@ -168,31 +167,29 @@ export function jumpPhases(
     rootAt: pushRoot,
     knee,
   };
-  const push: IJumpPushPush = jumpPush(pushProps);
-  const writers: NonNullable<Parameters<typeof jumpPushPosture>[3]> = {
-    joints: prepareJumpJoints(body, upright.joints),
-    lower: prepareLowerHumanPosture(body),
-  };
+  const push: (t: number) => IAutoMovieMotionHumanPosture =
+    prepareJumpPushPosture(pushProps, prepareJumpPush(pushProps));
+  const joints: ReturnType<typeof prepareJumpJoints> = prepareJumpJoints(
+    body,
+    upright.joints,
+  );
+  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(body);
   // The reaching foot's heel rise over the push, the one search of a push
   // read, solved at knots AutoKnots places to the rise's tolerance
   // (`jumpPushRocker.TOLERANCE`) and read between them from a knot trajectory.
-  const reachingPitch: (seconds: number) => number[] = ((): ((
-    seconds: number,
-  ) => number[]) => {
-    return prepareHumanSampledTrajectory({
+  const reachingPitches: (t: number) => number[] =
+    prepareHumanSampledTrajectory({
       from: 0,
-      to: pushProps.push,
+      to: P,
       sample: (t: number): number[] => [
-        rangeSteppingFootPitch(
-          body,
-          jumpPushPosture(pushProps, push, t),
-          reaching,
-        ),
+        rangeSteppingFootPitch(body, push(t), reaching),
       ],
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
-  })();
+  const reachingPitch: (t: number) => number = (t: number): number =>
+    reachingPitches(t)[0]!;
   const shape: IJumpAirborneShape = {
     body,
     takeoff,
@@ -200,35 +197,53 @@ export function jumpPhases(
     start: caughtEnds.start,
     end: caughtEnds.end,
   };
+  const landingSpan: number = absorb + rising;
+  const leftKnee: ReturnType<typeof landingKnee> = landingKnee(
+    "left",
+    landingYaw.left,
+  );
+  const rightKnee: ReturnType<typeof landingKnee> = landingKnee(
+    "right",
+    landingYaw.right,
+  );
   /*
-   * The actual current landing demands before swing clearance.
+   * The actual current landing demands before swing clearance, at a time, of a
+   * root.
    */
-  function landingAtRoot(
-    root: IAutoMovieVector3,
+  function landingAt(
     t: number,
-  ): IAutoMovieMotionHumanPosture {
+  ): (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture {
     const arms: number =
       JUMP_JOINTS_LANDING *
       (1 -
         AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - touchdown) / (absorb + rising),
+          (t - touchdown) / landingSpan,
         ));
-    const joints: IAutoMovieMotionHumanPosture["joints"] = writers.joints(
-      arms,
-      arms,
-    );
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const side of ["left", "right"] as const)
-      limbs[`${side}Leg`] = {
-        point: landing[side].ankle,
-        rotation: landing[side].rotation,
-        bend: landingKnee(root, side, landingYaw[side]),
-        planted: true,
-        contact: { ...landingContact[side] },
-      };
-    return writers.lower(
-      { root, yaw: landingHeading, pitch: 0, roll: 0, joints, limbs },
-    );
+    const table: IAutoMovieMotionHumanPosture["joints"] = joints(arms, arms);
+    return (root: IAutoMovieVector3): IAutoMovieMotionHumanPosture =>
+      lower({
+        root,
+        yaw: landingHeading,
+        pitch: 0,
+        roll: 0,
+        joints: table,
+        limbs: {
+          leftLeg: {
+            point: landing.left.ankle,
+            rotation: landing.left.rotation,
+            bend: leftKnee(root),
+            planted: true,
+            contact: landingContact.left,
+          },
+          rightLeg: {
+            point: landing.right.ankle,
+            rotation: landing.right.rotation,
+            bend: rightKnee(root),
+            planted: true,
+            contact: landingContact.right,
+          },
+        },
+      });
   }
   const rotation: IAutoMovieMotionHumanJump.IParams["rotation"] =
     context.params.rotation;
@@ -236,8 +251,8 @@ export function jumpPhases(
     (rotation?.somersault ?? 0) !== 0 || (rotation?.twist ?? 0) !== 0;
   const absorption: IFitJumpAbsorptionPath =
     rotates && rise === 0
-      ? fitJumpAbsorption(body, caught, land, absorb, (root, elapsed) =>
-          landingAtRoot(root, touchdown + elapsed),
+      ? prepareFitJumpAbsorption(body, caught, land, absorb, (local: number) =>
+          landingAt(touchdown + local),
         )
       : { root: caught.absorbed, acceleration: 0 };
   const absorbRoot: (t: number) => IAutoMovieVector3 = prepareJumpPath(
@@ -255,72 +270,50 @@ export function jumpPhases(
     { x: 0, y: 0, z: 0 },
     rising,
   );
-  function rootAt(t: number): IAutoMovieVector3 {
-    return t <= settled ? absorbRoot(t - touchdown) : riseRoot(t - settled);
-  }
-
   /*
    * Read the current ground posture on the settled landing path.
    */
-  function landingAt(
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture {
-    return landingAtRoot(rootAt(seconds), seconds);
+  function landingDemand(t: number): IAutoMovieMotionHumanPosture {
+    return landingAt(t)(
+      t < settled ? absorbRoot(t - touchdown) : riseRoot(t - settled),
+    );
   }
-  const pushArms: (seconds: number) => HumanArmSwingAngles =
-    jumpGroundPostureTrajectory(
+  const pushArms: (t: number) => HumanArmSwingAngles =
+    prepareJumpGroundPostureTrajectory(
       body,
       0,
       P,
       reaching,
-      (seconds: number): IAutoMovieMotionHumanPosture =>
-        jumpPushPosture(
-          pushProps,
-          push,
-          seconds,
-        ),
-      (seconds: number): number => reachingPitch(seconds)[0]!,
+      push,
+      reachingPitch,
     );
-  const landingArms: (seconds: number) => HumanArmSwingAngles =
-    jumpGroundPostureTrajectory(
+  const landingArms: (t: number) => HumanArmSwingAngles =
+    prepareJumpGroundPostureTrajectory(
       body,
       touchdown,
       duration,
       "landing",
-      (seconds: number): IAutoMovieMotionHumanPosture =>
-        landingAt(seconds),
+      landingDemand,
     );
-  function pushing(
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture {
-    return jumpGroundPosture(
-      body,
-      jumpPushPosture(pushProps, push, seconds),
-      reaching,
-      reachingPitch(seconds)[0]!,
-      pushArms(seconds),
-    );
+  const pushGround: ReturnType<typeof prepareJumpGroundPosture> =
+    prepareJumpGroundPosture(body, reaching);
+  const landingGround: ReturnType<typeof prepareJumpGroundPosture> =
+    prepareJumpGroundPosture(body, "landing");
+  function pushing(t: number): IAutoMovieMotionHumanPosture {
+    return pushGround(push(t), reachingPitch(t), pushArms(t));
   }
-  function landed(
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture {
-    return jumpGroundPosture(
-      body,
-      landingAt(seconds),
-      "landing",
-      undefined,
-      landingArms(seconds),
-    );
+  function landed(t: number): IAutoMovieMotionHumanPosture {
+    return landingGround(landingDemand(t), undefined, landingArms(t));
   }
   const prepared: IPrepareJumpPostureConstruction = prepareJumpPosture(
     body,
     model,
     shape,
     {
-      from: P,
-      to: touchdown,
+      start: P,
+      end: touchdown,
       duration,
-      flightSeconds: T,
+      flightEnd: T,
       centre: comT,
       launch,
       settled,
@@ -328,7 +321,7 @@ export function jumpPhases(
     rotation,
     { pushing, landed },
     rotates
-      ? jumpTouchdownRotation(
+      ? prepareJumpTouchdownRotation(
           body,
           caught,
           caughtCentre,

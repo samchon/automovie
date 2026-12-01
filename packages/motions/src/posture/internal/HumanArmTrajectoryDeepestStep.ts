@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmShapeBox } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -30,109 +30,131 @@ import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLin
  * Parameter a: The arm.
  * Parameter k: The interval's first waypoint, whose frame of the shape the probes
  * are carried into.
- * Parameter placed: The arm placed at every waypoint, with its collider probes.
- * Parameter link: The part.
  * Parameter shape: The shape, by its index in the frame at `k`.
  * Parameter g0: The step's first waypoint.
  * Parameter g1: The step's last waypoint.
- * Returns: The deepest probe's sweep past its allowance, or none.
+ * Returns: The reader of the deepest probe's sweep past its allowance, or none,
+ * at the arm placed at every waypoint, with its collider probes, and the part.
  */
-export function HumanArmTrajectoryDeepestStep(
+export function prepareHumanArmTrajectoryDeepestStep(
   c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
-  placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
-  link: IHumanArmTrajectoryLinksLink,
   shape: number,
   g0: number,
   g1: number,
-): HumanArmTrajectorySweep.ISwept | undefined {
+): (
+  placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
+  link: IHumanArmTrajectoryLinksLink,
+) => HumanArmTrajectorySweep.ISwept | undefined {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
-  function carried(
-    g: number,
-    probe: number,
-  ): ReturnType<typeof HumanArmTrajectoryHalfStep.carry> {
-    return HumanArmTrajectoryHalfStep.carry(
-      c,
-      a,
-      k,
-      g,
-      shape,
-      HumanArmTrajectoryHalfStep.point(c.frames[a]![g]!, placed[g]!, probe),
-    );
-  }
-  let best: HumanArmTrajectorySweep.ISwept | undefined;
-  let deepest: number = 0;
-  for (const probe of link.probes) {
-    const r: number = placed[k]!.probes[probe]![1];
-    const lower: number = Math.min(
-      c.allowed(a, g0, probe, shape),
-      c.allowed(a, g1, probe, shape),
-    );
-    const start: ReturnType<typeof HumanArmTrajectoryHalfStep.carry> = carried(
-      g0,
-      probe,
-    );
-    const end: ReturnType<typeof HumanArmTrajectoryHalfStep.carry> = carried(
-      g1,
-      probe,
-    );
-
-    // The chord's least distance the bounding sphere allows: a probe it shows
-    // within its allowance, or no deeper than the deepest so far, is not read
-    // exactly.
-    const bound: number =
-      HumanArmTrajectoryHalfStep.sphere(s, start.point, end.point) - r;
-    if (bound >= lower || lower - bound <= deepest) continue;
-
-    // The same for a hull's box, tighter on a long hull than its sphere. The
-    // box's signed distance moves no faster than its point, so along a chord
-    // of length L with end values b0 and b1 it is nowhere below
-    // (b0 + b1 - L) / 2, and the hull lies inside the box. The exact reading
-    // is the distance at a point of the chord, never below that least, so a
-    // chord the box clears would read clear.
-    if (s.shape.kind === "hull") {
-      const boxed: number =
-        (HumanArmShapeBox(s, start.point) +
-          HumanArmShapeBox(s, end.point) -
-          AutoMovieEngineVector3.distance(start.point, end.point)) /
-          2 -
-        r;
-      if (boxed >= lower || lower - boxed <= deepest) continue;
-      if (s.shape.hull !== undefined) {
-        const faced: number =
-          planes(s, s.shape.hull, start.point, end.point) - r;
-        if (faced >= lower || lower - faced <= deepest) continue;
-      }
-    }
-    const reading: IAutoMoviePhysicalShapeNearest.IResult =
-      AutoMovieEnginePhysics.physicalShapeNearest(
-        s.pose,
-        s.shape,
-        start.point,
-        end.point,
+  const carry0: Carry = HumanArmTrajectoryHalfStep.prepareCarry(
+    c,
+    a,
+    k,
+    g0,
+    shape,
+  );
+  const carry1: Carry = HumanArmTrajectoryHalfStep.prepareCarry(
+    c,
+    a,
+    k,
+    g1,
+    shape,
+  );
+  const point0: Point = HumanArmTrajectoryHalfStep.preparePoint(
+    c.frames[a]![g0]!,
+  );
+  const point1: Point = HumanArmTrajectoryHalfStep.preparePoint(
+    c.frames[a]![g1]!,
+  );
+  const sphere: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareSphere> =
+    HumanArmTrajectoryHalfStep.prepareSphere(s);
+  const box: ReturnType<typeof prepareHumanArmShapeBox> | undefined =
+    s.shape.kind === "hull" ? prepareHumanArmShapeBox(s) : undefined;
+  const planes: ReturnType<typeof preparePlanes> | undefined =
+    s.shape.kind === "hull" && s.shape.hull !== undefined
+      ? preparePlanes(s, s.shape.hull)
+      : undefined;
+  return (
+    placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
+    link: IHumanArmTrajectoryLinksLink,
+  ): HumanArmTrajectorySweep.ISwept | undefined => {
+    let best: HumanArmTrajectorySweep.ISwept | undefined;
+    let deepest: number = 0;
+    for (const probe of link.probes) {
+      const r: number = placed[k]!.probes[probe]![1];
+      const lower: number = Math.min(
+        c.allowed(a, g0, probe, shape),
+        c.allowed(a, g1, probe, shape),
       );
+      const start: ReturnType<Carry> = carry0(point0(placed[g0]!, probe));
+      const end: ReturnType<Carry> = carry1(point1(placed[g1]!, probe));
 
-    const clear: number = reading.distance - r;
-    if (clear >= lower || lower - clear <= deepest) continue;
-    deepest = lower - clear;
-    best = {
-      probe,
-      shape,
-      from: g0,
-      start: start.point,
-      first: start.turn,
-      other: g1,
-      to: end.point,
-      turn: end.turn,
-      clear,
-      lower,
-      near: reading,
-    };
-  }
-  return best;
+      // The chord's least distance the bounding sphere allows: a probe it
+      // shows within its allowance, or no deeper than the deepest so far, is
+      // not read exactly.
+      const bound: number = sphere(start.point, end.point) - r;
+      if (bound >= lower || lower - bound <= deepest) continue;
+
+      // The same for a hull's box, tighter on a long hull than its sphere. The
+      // box's signed distance moves no faster than its point, so along a chord
+      // of length L with end values b0 and b1 it is nowhere below
+      // (b0 + b1 - L) / 2, and the hull lies inside the box. The exact reading
+      // is the distance at a point of the chord, never below that least, so a
+      // chord the box clears would read clear.
+      if (box !== undefined) {
+        const boxed: number =
+          (box(start.point) +
+            box(end.point) -
+            AutoMovieEngineVector3.distance(start.point, end.point)) /
+            2 -
+          r;
+        if (boxed >= lower || lower - boxed <= deepest) continue;
+        if (planes !== undefined) {
+          const faced: number = planes(start.point, end.point) - r;
+          if (faced >= lower || lower - faced <= deepest) continue;
+        }
+      }
+      const reading: IAutoMoviePhysicalShapeNearest.IResult =
+        AutoMovieEnginePhysics.physicalShapeNearest(
+          s.pose,
+          s.shape,
+          start.point,
+          end.point,
+        );
+
+      const clear: number = reading.distance - r;
+      if (clear >= lower || lower - clear <= deepest) continue;
+      deepest = lower - clear;
+      best = {
+        probe,
+        shape,
+        from: g0,
+        start: start.point,
+        first: start.turn,
+        other: g1,
+        to: end.point,
+        turn: end.turn,
+        clear,
+        lower,
+        near: reading,
+      };
+    }
+    return best;
+  };
 }
+
+/*
+ * A point carried from a waypoint's frame of the shape to the interval's first.
+ */
+type Carry = ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>;
+
+/*
+ * A probe's place in the arm placed at a waypoint.
+ */
+type Point = ReturnType<typeof HumanArmTrajectoryHalfStep.preparePoint>;
 
 /*
  * A lower bound on a chord's signed distance from a hull, metres: the greatest,
@@ -143,12 +165,10 @@ export function HumanArmTrajectoryDeepestStep(
  * carries them (`physicalShapeNearest`): through the segment's pose, then the
  * shape's transform.
  */
-function planes(
+function preparePlanes(
   s: IAutoMovieMotionHumanArmGeometry.IShape,
   hull: IAutoMoviePhysicalHullFaces.IHull,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number {
+): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     s.pose.position,
     AutoMovieEngineQuaternion.rotateVector(
@@ -162,23 +182,25 @@ function planes(
       s.shape.transform.rotation,
     ),
   );
-  const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    AutoMovieEngineVector3.subtract(a, centre),
-  );
-  const q: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    AutoMovieEngineVector3.subtract(b, centre),
-  );
-  let most: number = -Infinity;
-  for (const { normal: n, offset } of hull.faces) {
-    const nearer: number = Math.min(
-      n.x * p.x + n.y * p.y + n.z * p.z - offset,
-      n.x * q.x + n.y * q.y + n.z * q.z - offset,
+  return (a: IAutoMovieVector3, b: IAutoMovieVector3): number => {
+    const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(a, centre),
     );
-    if (nearer > most) most = nearer;
-  }
-  return most - ROUNDING;
+    const q: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(b, centre),
+    );
+    let most: number = -Infinity;
+    for (const { normal: n, offset } of hull.faces) {
+      const nearer: number = Math.min(
+        n.x * p.x + n.y * p.y + n.z * p.z - offset,
+        n.x * q.x + n.y * q.y + n.z * q.z - offset,
+      );
+      if (nearer > most) most = nearer;
+    }
+    return most - ROUNDING;
+  };
 }
 
 /*

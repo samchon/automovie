@@ -39,38 +39,46 @@ export namespace AquaticProp {
   }
 
   /*
-   * Prepare one required named affordance of a carrier, read on the carrier's
-   * clock. Its world placement composes the contact frame with the prop's
-   * current world frame. A planner that drives its own articulation supplies
-   * those same writer values explicitly at a read, so its endpoints also
-   * resolve while the plan is being placed.
+   * A named affordance a station requires.
    */
-  export function prepareContact(
+  export interface IWanted {
+    /*
+     * The affordance's id.
+     */
+    id: string;
+
+    /*
+     * The kind it must have.
+     */
+    kind: IAutoMovieAffordance["kind"];
+  }
+
+  /*
+   * Prepare the required named affordances of a carrier, read on the carrier's
+   * clock. Each world placement composes the contact frame with the prop's
+   * current world frame. The frame, the state and the articulation are read
+   * once for the moment and shared by every contact. A planner that drives its
+   * own articulation supplies those same writer values explicitly at a read, so
+   * its endpoints also resolve while the plan is being placed.
+   * Parameter carrier: The moving prop.
+   * Parameter wanted: The contacts, in the order the reader returns them.
+   * Returns: The contacts at a moment, in the order of `wanted`.
+   */
+  export function prepareContacts(
     carrier: IAutoMovieMotionHumanPropReader,
-    id: string,
-    kind: IAutoMovieAffordance["kind"],
-  ): (t: number, driven?: Readonly<Record<string, number>>) => IContact {
+    wanted: readonly IWanted[],
+  ): (t: number, driven?: Readonly<Record<string, number>>) => IContact[] {
     const site = AutoMovieMotionHumanObject.articulateSite(carrier.prop);
-    const resting: IAutoMovieAffordance | undefined = (
-      carrier.prop.affordances ?? []
-    ).find((candidate: IAutoMovieAffordance): boolean => candidate.id === id);
-    // A projected contact needs only its own moving frame. Read the full
-    // posed contacts for an opaque provider or to explain a refusal.
-    function all(
-      posed: Readonly<Record<string, number>> | undefined,
-    ): readonly IAutoMovieAffordance[] {
-      return (
-        (posed === undefined
-          ? undefined
-          : carrier.prop.articulate?.(posed).affordances) ??
-        carrier.prop.affordances ??
-        []
-      );
-    }
+    const resting: (IAutoMovieAffordance | undefined)[] = wanted.map(
+      ({ id }: IWanted): IAutoMovieAffordance | undefined =>
+        (carrier.prop.affordances ?? []).find(
+          (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
+        ),
+    );
     return (
       t: number,
       driven?: Readonly<Record<string, number>>,
-    ): IContact => {
+    ): IContact[] => {
       const frame: IAutoMovieRigidTransform = carrier.frame(t);
       const state: Readonly<Record<string, number>> = carrier.state?.(t) ?? {};
       const articulated: boolean =
@@ -78,54 +86,71 @@ export namespace AquaticProp {
       const posed: Readonly<Record<string, number>> | undefined = articulated
         ? { ...state, ...driven }
         : undefined;
-      const projected: IAutoMovieAffordance | undefined =
-        posed === undefined ? undefined : site?.call(carrier.prop, id, posed);
-      const affordance: IAutoMovieAffordance | undefined =
-        projected?.id === id && projected.kind === kind
-          ? projected
-          : posed === undefined
-            ? resting
-            : all(posed).find(
+      // A projected contact needs only its own moving frame.
+      const projected: (IAutoMovieAffordance | undefined)[] = wanted.map(
+        ({ id, kind }: IWanted): IAutoMovieAffordance | undefined => {
+          const found: IAutoMovieAffordance | undefined =
+            posed === undefined
+              ? undefined
+              : site?.call(carrier.prop, id, posed);
+          return found?.id === id && found.kind === kind ? found : undefined;
+        },
+      );
+      // Read the full posed contacts once for an opaque provider or to
+      // explain a refusal.
+      const all: readonly IAutoMovieAffordance[] =
+        (posed !== undefined && projected.includes(undefined)
+          ? carrier.prop.articulate?.(posed).affordances
+          : undefined) ??
+        carrier.prop.affordances ??
+        [];
+      return wanted.map(({ id, kind }: IWanted, i: number): IContact => {
+        const affordance: IAutoMovieAffordance | undefined =
+          projected[i] ??
+          (posed === undefined
+            ? resting[i]
+            : all.find(
                 (candidate: IAutoMovieAffordance): boolean =>
                   candidate.id === id,
-              );
-      if (affordance?.kind !== kind)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "support",
-          value: `${carrier.prop.subject}.${id}`,
-          feasible: {
-            kind: "alternatives",
-            values: all(posed)
-              .filter((a) => a.kind === kind)
-              .map((a) => a.id),
-          },
-          reason: `this crew station requires a ${kind} contact at ${id}`,
-          fix: "register a craft or prop with the named station contact",
-        });
-      const placed = articulated
-        ? undefined
-        : carrier.prop.point?.(id, t, state);
-      return {
-        affordance,
-        world: {
-          translation:
-            placed?.point ??
-            AutoMovieEngineVector3.add(
-              frame.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                frame.rotation,
-                affordance.frame.translation,
+              ));
+        if (affordance?.kind !== kind)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "support",
+            value: `${carrier.prop.subject}.${id}`,
+            feasible: {
+              kind: "alternatives",
+              values: all
+                .filter((a) => a.kind === kind)
+                .map((a) => a.id),
+            },
+            reason: `this crew station requires a ${kind} contact at ${id}`,
+            fix: "register a craft or prop with the named station contact",
+          });
+        const placed = articulated
+          ? undefined
+          : carrier.prop.point?.(id, t, state);
+        return {
+          affordance,
+          world: {
+            translation:
+              placed?.point ??
+              AutoMovieEngineVector3.add(
+                frame.position,
+                AutoMovieEngineQuaternion.rotateVector(
+                  frame.rotation,
+                  affordance.frame.translation,
+                ),
               ),
-            ),
-          rotation:
-            placed?.rotation ??
-            AutoMovieEngineQuaternion.multiply(
-              frame.rotation,
-              affordance.frame.rotation,
-            ),
-        },
-      };
+            rotation:
+              placed?.rotation ??
+              AutoMovieEngineQuaternion.multiply(
+                frame.rotation,
+                affordance.frame.rotation,
+              ),
+          },
+        };
+      });
     };
   }
 

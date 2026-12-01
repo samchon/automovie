@@ -1,6 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
+  IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluation,
@@ -13,7 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { jumpAirborneTurning } from "./jumpAirborneTurning";
+import { prepareJumpAirborneTurning } from "./jumpAirborneTurning";
+import type { IJumpAirborneTurningReaders } from "./jumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
 import type { IJumpAirborneShape } from "./jumpAirborne";
 import type { IJumpAirborneTurningTurning } from "./jumpAirborneTurning";
@@ -52,70 +54,57 @@ export function prepareJumpPosture(
     body,
     model,
     shape,
-    phase.flightSeconds,
+    phase.flightEnd,
   );
-  const turning: IJumpAirborneTurningTurning = jumpAirborneTurning(
+  const turning: IJumpAirborneTurningTurning = prepareJumpAirborneTurning(
     rotation,
-    phase.from,
-    phase.to,
+    phase.start,
+    phase.end,
     phase.duration,
     phase.settled,
     touchdownRequirement,
   );
-  const fixed: IPrepareJumpPosturePhase = {
-    from: turning.from,
-    to: turning.to,
-    duration: phase.duration,
-    flightSeconds: phase.flightSeconds,
-  };
+  const { start, end }: IJumpAirborneTurningTurning = turning;
+  const { duration, flightEnd }: IPrepareJumpPosturePhase = phase;
   const centre: IAutoMovieVector3 = { ...phase.centre };
   const launch: IAutoMovieVector3 = { ...phase.launch };
+  const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
   /*
-   * Preserve the exact touchdown evaluation and arithmetic of the native COM
-   * law: the flight's posture at a second and its solve.
+   * The arithmetic of the native COM law: the flight's posture at a time and
+   * its solve.
    */
-  const placedAt: (
-    ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-  ) => IHumanPosturePreparationPlaced = (
-    t: number,
-    _channels?: readonly AutoMovieMotionHumanChannel[],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IHumanPosturePreparationPlaced => {
-    const u: number = t === fixed.to ? fixed.flightSeconds : t - fixed.from;
-    const at: IAutoMovieVector3 = {
-      x: centre.x + launch.x * u,
-      y:
-        centre.y + launch.y * u - 0.5 * AutoMovieEngineGravity.STANDARD * u * u,
-      z: centre.z + launch.z * u,
+  function placed(t: number): IHumanPosturePreparationPlaced {
+    const flown: number = t - start;
+    return flight(flown / flightEnd, {
+      x: centre.x + launch.x * flown,
+      y: centre.y + launch.y * flown - fall * flown * flown,
+      z: centre.z + launch.z * flown,
+    });
+  }
+  /*
+   * The posture at a time with the flight's rotation. In flight it is the
+   * articulation its placed solve reached, so a reader of the plan evaluates
+   * it by forward kinematics alone.
+   */
+  function prepareTurned(
+    turn: ((t: number) => IAutoMovieHumanPostureRotation) | undefined,
+  ): (t: number) => IAutoMovieMotionHumanPosture {
+    const { flown, landed }: IJumpAirborneTurningReaders = turning.turned(turn);
+    return (t: number): IAutoMovieMotionHumanPosture => {
+      const held: number = Math.min(duration, Math.max(0, t));
+      if (held < start) return ground.pushing(held);
+      if (held < end)
+        return humanPosturePreparationArticulated(flown(placed(held), held));
+      return landed(ground.landed(held), held);
     };
-    return turning.turned(
-      flight(u / fixed.flightSeconds, at, projection),
-      t,
-    );
+  }
+  return {
+    posture: prepareTurned(undefined),
+    declared:
+      turning.flight === undefined
+        ? {}
+        : { flight: turning.flight, airborne: prepareTurned },
   };
-  /*
-   * The flight's posture at a second as the articulation its placed solve
-   * reached, so a reader of the plan evaluates it by forward kinematics alone.
-   */
-  const flying: IAutoMovieMotionHumanActionPlan["posture"] = (
-    ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-  ): IAutoMovieMotionHumanPosture =>
-    humanPosturePreparationArticulated(placedAt(...args));
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
-    _channels?: readonly AutoMovieMotionHumanChannel[],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture => {
-    const t: number = Math.min(fixed.duration, Math.max(0, seconds));
-    if (t <= fixed.from)
-      return ground.pushing(t);
-    if (t <= fixed.to) return flying(t, undefined, projection);
-    return turning.landed(
-      ground.landed(t),
-      t,
-    );
-  };
-  return { posture, declared: turning.declared };
 }
 
 /*
@@ -129,19 +118,19 @@ export interface IPrepareJumpPosturePhase {
   /*
    * Push endpoint, action-local seconds.
    */
-  from: number;
+  start: number;
   /*
    * Touchdown, action-local seconds.
    */
-  to: number;
+  end: number;
   /*
    * Complete action duration, seconds.
    */
   duration: number;
   /*
-   * Physical flight seconds dividing the local elapsed time into share.
+   * The physical flight's end, seconds since take-off.
    */
-  flightSeconds: number;
+  flightEnd: number;
 }
 
 /*
@@ -186,18 +175,14 @@ export interface IPrepareJumpPostureConstruction {
  */
 export interface IPrepareJumpPostureGround {
   /*
-   * The push's posture at an action second.
+   * The push's posture at the action's time.
    */
-  pushing(
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture;
+  pushing(t: number): IAutoMovieMotionHumanPosture;
 
   /*
-   * The landing's posture at an action second.
+   * The landing's posture at the action's time.
    */
-  landed(
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture;
+  landed(t: number): IAutoMovieMotionHumanPosture;
 }
 
 /*
@@ -207,8 +192,8 @@ export function prepareJumpPostureLocated(
   source: IAutoMovieMotionHumanActionPlan["posture"],
   where: IAutoMovieMotionHumanRefusal.IWhere,
 ): IAutoMovieMotionHumanActionPlan["posture"] {
-  const placed: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+  return (
+    t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
@@ -216,7 +201,6 @@ export function prepareJumpPostureLocated(
     AutoMovieMotionHumanRefusal.located(
       where,
       (): IAutoMovieMotionHumanPosture =>
-        source(seconds, channels, projection, evaluation),
+        source(t, channels, projection, evaluation),
     );
-  return placed;
 }

@@ -396,12 +396,12 @@ function plan(
     velocity: IAutoMovieVector3,
   ): (t: number) => IAutoMovieVector3 {
     return (t: number): IAutoMovieVector3 => {
-      const elapsed: number = t - reach;
-      const load: number = Math.min(loading, elapsed);
+      const sinceReach: number = t - reach;
+      const load: number = Math.min(loading, sinceReach);
       return AutoMovieEngineVector3.scale(
         velocity,
-        elapsed < 0
-          ? elapsed * motionIntervalProgress(peak, 1, t / reach)
+        sinceReach < 0
+          ? sinceReach * motionIntervalProgress(peak, 1, t / reach)
           : load * (1 - load / (2 * loading)),
       );
     };
@@ -496,33 +496,34 @@ function plan(
     ],
     contact: "gripClosed",
     posture: (
-      seconds: number,
+      t: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+      const clamped: number = Math.min(duration, Math.max(0, t));
 
       // The body at the second: the entry, lowered over the reach; over the
       // lift, inclined or straightened as far as the lift needs; and
       // straightened after it, back to the entry.
       let base: IAutoMovieMotionHumanPosture = held;
-      if (t < reach) {
+      if (clamped < reach) {
         if (lowered !== null)
           base = lowered.at(
-            AutoMovieEngineMotionSampling.minimumJerkShare(t / reach),
+            AutoMovieEngineMotionSampling.minimumJerkShare(clamped / reach),
             projection,
           );
-      } else if (t <= end) {
+      } else if (clamped <= end) {
         const k: number =
           rising && rise > 0
             ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, Math.max(0, (t - liftOff) / rise)),
+                Math.min(1, Math.max(0, (clamped - liftOff) / rise)),
               )
             : 0;
         if (k > 0) base = raisedAt(1 - (1 - raise.share) * k, k, projection);
       } else {
         const m: number =
-          1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / up);
+          1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare((clamped - end) / up);
         base = rising
           ? raisedAt(raise.share * m, m, projection)
           : way(m, projection);
@@ -530,16 +531,16 @@ function plan(
       /*
        * The wrist's transport, lift and optional conveyor displacement.
        */
-      function point(along: number): IAutoMovieVector3 {
-        if (carryWrist !== undefined && along > end)
+      function point(time: number): IAutoMovieVector3 {
+        if (carryWrist !== undefined && time > end)
           return AutoMovieEngineVector3.lerp(
             wristAtLift,
             carryWrist,
-            AutoMovieEngineMotionSampling.minimumJerkShare((along - end) / up),
+            AutoMovieEngineMotionSampling.minimumJerkShare((time - end) / up),
           );
         const wrist: IAutoMovieVector3 =
-          along < reach
-            ? transport.wrist(along)
+          time < reach
+            ? transport.wrist(time)
             : {
                 ...grasp.point,
                 y:
@@ -547,20 +548,21 @@ function plan(
                   (rise > 0
                     ? lift *
                       AutoMovieEngineMotionSampling.minimumJerkShare(
-                        Math.min(1, (along - liftOff) / rise),
+                        Math.min(1, (time - liftOff) / rise),
                       )
                     : 0),
               };
         return interceptionOffset === undefined
           ? wrist
-          : AutoMovieEngineVector3.add(wrist, interceptionOffset(along));
+          : AutoMovieEngineVector3.add(wrist, interceptionOffset(time));
       }
 
       // The posture with the fingers shaped as they are at the second, and
       // the arm's goal the transport's before the grip and the grip's after.
       const arm: IAutoMovieHumanLimbGoal = {
-        point: point(t),
-        rotation: t < reach ? transport.turn(t) : chosen.shown.rotation,
+        point: point(clamped),
+        rotation:
+          clamped < reach ? transport.turn(clamped) : chosen.shown.rotation,
         bend,
 
         // The grip's own arm solution anchors the whole action, at one
@@ -568,13 +570,13 @@ function plan(
         // fit change from one of its solutions to another at a single
         // instant, which showed as a step of the elbow.
         reference: chosen.reference,
-        ...(t >= reach ? { planted: true, ...bar } : {}),
+        ...(clamped >= reach ? { planted: true, ...bar } : {}),
       };
       return {
         ...base,
         joints: {
           ...base.joints,
-          ...shapeAt(t / reach),
+          ...shapeAt(clamped / reach),
         },
         limbs:
           side === "left"
@@ -619,6 +621,8 @@ function plan(
   const fit = preparedDigits;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
   const wristDemand: readonly AutoMovieHumanoidBone[] = [handBone];
+  // No bone twice: `humanGripBones` names a digit's three bones by that
+  // digit's own name, and no digit is the hand.
   const handDemand: readonly AutoMovieHumanoidBone[] = [
     handBone,
     ...(["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
@@ -633,12 +637,12 @@ function plan(
     digits:
       | ((ratio: number) => IAutoMovieMotionHumanPosture["joints"])
       | undefined,
-    ...[seconds, channels, projection, evaluation]: Parameters<
+    ...[t, channels, projection, evaluation]: Parameters<
       IAutoMovieMotionHumanActionPlan["posture"]
     >
   ): IAutoMovieMotionHumanPosture {
-    const laid = traced.posture(seconds, channels, projection, evaluation);
-    const fingers = digits?.(seconds / reach);
+    const laid = traced.posture(t, channels, projection, evaluation);
+    const fingers = digits?.(t / reach);
     return fingers === undefined
       ? laid
       : {
@@ -647,11 +651,11 @@ function plan(
         };
   }
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds,
+    t,
     channels,
     projection,
     evaluation,
-  ) => shaped(digitTrajectory, seconds, channels, projection, evaluation);
+  ) => shaped(digitTrajectory, t, channels, projection, evaluation);
   function cannotGrip(): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "reach",

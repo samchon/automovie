@@ -27,7 +27,6 @@ import { prepareHumanBaseAfter } from "../../law/internal/readHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { humanRig } from "../../posture/internal/humanRig";
 import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { continueHumanFrame } from "./prepareHumanInertialization";
@@ -63,7 +62,7 @@ export function prepareReadHumanEntry(
   const left: ReturnType<typeof prepareFoot> = prepareFoot("left", step);
   const right: ReturnType<typeof prepareFoot> = prepareFoot("right", step);
   if (previous === undefined) {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, person.initial).pose;
+    const pose: IAutoMoviePose = person.standing;
     const feet: IAutoMovieResolvedBones = poseBones(
       body,
       pose,
@@ -101,6 +100,7 @@ export function prepareReadHumanEntry(
     {
       performer: person.performer,
       initial: person.initial,
+      standing: person.standing,
       ready: person.ready,
       // The action left is read past its own end, as it goes on there.
       segments: [{ ...previous, end: Infinity }],

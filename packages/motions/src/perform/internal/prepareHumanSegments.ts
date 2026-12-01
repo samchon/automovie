@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { carryHumanHolds } from "./carryHumanHolds";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { findEnteredHumanSegment } from "./findEnteredHumanSegment";
+import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
 import { fitHumanSegment } from "./fitHumanSegment";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 
@@ -19,9 +19,12 @@ export function prepareHumanSegments(
   const begun: boolean[][] = people.map((): boolean[] => []);
   people.forEach(
     (person: IAutoMovieMotionHumanSegment.IPerson, p: number): void => {
-      person.ready = (seconds: number): void => {
-        const shown: IAutoMovieMotionHumanSegment | undefined =
-          findEnteredHumanSegment(person.segments, seconds);
+      const entered: (
+        t: number,
+      ) => IAutoMovieMotionHumanSegment | undefined =
+        prepareFindEnteredHumanSegment(person.segments);
+      person.ready = (t: number): void => {
+        const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
         if (shown !== undefined) solve(person, begun[p]!, shown.index);
       };
     },
@@ -35,7 +38,6 @@ export function prepareHumanSegments(
   );
   for (const person of people) {
     person.ready = undefined;
-    person.resolving = false;
     composeHumanPerson(person);
   }
 }
@@ -54,18 +56,20 @@ function solve(
   begun[index] = true;
   if (index > 0) solve(person, begun, index - 1);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
-  const until: number = person.segments[index + 1]?.entryTime ?? Infinity;
+  const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
   segment.motion = fitHumanSegment(person, segment);
   for (const overlay of person.overlays)
-    if (overlay.entryTime >= segment.entryTime && overlay.entryTime < until)
+    if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end)
       overlay.motion = fitHumanSegment(person, overlay);
-  if (segment.transition !== undefined)
+  segment.composed = composeHumanSegment(person, segment);
+  if (segment.transition !== undefined) {
     segment.transition = prepareHumanTransition(
       person,
       segment.transition.source,
       segment,
       segment.transition,
     );
-  segment.composed = composeHumanSegment(person, segment);
-  carryHumanHolds(person, segment, index);
+    segment.composed = composeHumanSegment(person, segment);
+  }
+  person.holds = carryHumanHolds(person, segment);
 }

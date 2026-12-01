@@ -13,26 +13,29 @@ export namespace HumanHandrimStrokeData {
   /*
    * Carry a sampled grip from one chair placement into another.
    */
-  export function carry(
-    grip: Grip,
+  export function prepareCarry(
     from: IAutoMovieRigidTransform,
-    to: IAutoMovieRigidTransform,
-  ): Grip {
-    const swing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      to.rotation,
-      AutoMovieEngineQuaternion.inverse(from.rotation),
+  ): (grip: Grip, to: IAutoMovieRigidTransform) => Grip {
+    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      from.rotation,
     );
-    return {
-      ...grip,
-      point: AutoMovieEngineVector3.add(
-        to.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          swing,
-          AutoMovieEngineVector3.subtract(grip.point, from.position),
+    return (grip: Grip, to: IAutoMovieRigidTransform): Grip => {
+      const swing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        to.rotation,
+        back,
+      );
+      return {
+        ...grip,
+        point: AutoMovieEngineVector3.add(
+          to.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            swing,
+            AutoMovieEngineVector3.subtract(grip.point, from.position),
+          ),
         ),
-      ),
-      normal: AutoMovieEngineQuaternion.rotateVector(swing, grip.normal),
-      axis: AutoMovieEngineQuaternion.rotateVector(swing, grip.axis!),
+        normal: AutoMovieEngineQuaternion.rotateVector(swing, grip.normal),
+        axis: AutoMovieEngineQuaternion.rotateVector(swing, grip.axis!),
+      };
     };
   }
 

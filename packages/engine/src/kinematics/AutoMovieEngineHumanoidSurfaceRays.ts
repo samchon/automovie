@@ -64,10 +64,11 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
       };
     }
     const rest: IAutoMovieResolvedBones = indexResolvedBones(
-      AutoMovieEngineKinematics.resolvePose(
-        { skeleton: skeleton.id, root: null, joints: [] },
-        skeleton,
-      ),
+      AutoMovieEngineKinematics.prepareResolvePose(skeleton)({
+        skeleton: skeleton.id,
+        root: null,
+        joints: [],
+      }),
     );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
       const r: IAutoMovieResolvedBone | undefined =

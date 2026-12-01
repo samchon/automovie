@@ -139,7 +139,11 @@ export namespace pickUpPosture {
     // sagittal trajectory.
     const lateral: number =
       humanFrameLocal({ origin: entry.root, yaw: entry.yaw }, grip).z <=
-      context.body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.z
+      context.body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ]!.z
         ? bendLowerLateralTilt(context.body, entry, grip, side)
         : 0;
     // The lowerings are the law's candidates in its order, the automatic

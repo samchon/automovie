@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
@@ -14,55 +13,41 @@ import { humanFootSockets } from "../../posture/internal/humanFootSockets";
  *
  * Part of `lieDown.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
- * Returns: The plan's `bearingOf`.
+ * Returns: The reader of each foot's bearing socket, by its place among the
+ * sole's sockets, at the feet's bones where the first phase ends.
  */
-export function lieDownBearing(
+export function prepareLieDownBearing(
   prepared: ILieDownBearingPrepared,
-): () => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> {
-  const { readFeet, posedAt, projectAtPlan, body }: ILieDownBearingPrepared =
-    prepared;
-  return (): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> => {
-    const end: IAutoMovieResolvedBones = readFeet(posedAt(0, 1), projectAtPlan);
-    function lowest(
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanFoot.Socket {
-      return humanFootSockets(body, end, side).reduce(
-        (
-          a: IAutoMovieMotionHumanFoot.ISocket,
-          b: IAutoMovieMotionHumanFoot.ISocket,
-        ): IAutoMovieMotionHumanFoot.ISocket => (b.point.y < a.point.y ? b : a),
-      ).socket;
-    }
-    return { left: lowest("left"), right: lowest("right") };
-  };
+): (end: IAutoMovieResolvedBones) => Record<AutoMovieHumanSide, number> {
+  const { body }: ILieDownBearingPrepared = prepared;
+  return (
+    end: IAutoMovieResolvedBones,
+  ): Record<AutoMovieHumanSide, number> => ({
+    left: lieDownBearingLowest(humanFootSockets(body, end, "left")),
+    right: lieDownBearingLowest(humanFootSockets(body, end, "right")),
+  });
 }
 
 /*
- * The `bearingOf` of `lieDown.plan`, built from what that plan prepared.
+ * The place of a sole's lowest socket, the first on a tie.
  */
+export function lieDownBearingLowest(
+  sole: readonly IAutoMovieMotionHumanFoot.ISocket[],
+): number {
+  return sole.reduce(
+    (
+      lowest: number,
+      socket: IAutoMovieMotionHumanFoot.ISocket,
+      k: number,
+    ): number => (socket.point.y < sole[lowest]!.point.y ? k : lowest),
+    0,
+  );
+}
 
 /*
- * What `lieDown.plan` prepared for its `bearingOf`.
+ * What `lieDown.plan` prepared for its bearing sockets.
  */
 export interface ILieDownBearingPrepared {
-  /*
-   * The `readFeet` `lieDown.plan` prepared.
-   */
-  readFeet: (
-    posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones;
-
-  /*
-   * The `posedAt` `lieDown.plan` prepared.
-   */
-  posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture;
-
-  /*
-   * The `projectAtPlan` `lieDown.plan` prepared.
-   */
-  projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
-
   /*
    * The `body` `lieDown.plan` prepared.
    */

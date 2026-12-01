@@ -86,11 +86,12 @@ export namespace exerciseLunge {
     const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
     const hip: IAutoMovieVector3 = humanFramePoint(
       { origin: entry.root, yaw: entry.yaw },
-      body.rest[AutoMovieEngineBoneIndex[`${lead}UpperLeg`]]!,
+      body.rest[LEGS[lead].upper]!,
     );
     const low: number = stance[lead].ankle.y + m.shank;
     const sink: number = Math.max(0, hip.y - low) * extent;
-    const heel: number = 90 - (humanRangeLimit(`${trail}Foot`, "flexion") ?? 0);
+    const heel: number =
+      90 - (humanRangeLimit(LEGS[trail].foot, "flexion") ?? 0);
     const pivot: ReturnType<typeof prepareHumanFootPivot> =
       prepareHumanFootPivot(
         body,
@@ -176,7 +177,7 @@ export namespace exerciseLunge {
       }),
       // The trailing foot turns about its toes' joint, the toes flat.
       {
-        channels: [`${trail}Leg`],
+        channels: [LEGS[trail].leg],
         from: 0,
         to: duration,
         write: (
@@ -188,11 +189,11 @@ export namespace exerciseLunge {
             ...posture,
             joints: {
               ...posture.joints,
-              [`${trail}Toes`]: [heel * ratio, 0, 0],
+              [LEGS[trail].toes]: [heel * ratio, 0, 0],
             },
             limbs: {
               ...posture.limbs,
-              [`${trail}Leg`]: humanLegGoal(
+              [LEGS[trail].leg]: humanLegGoal(
                 body,
                 posture,
                 trail,
@@ -208,7 +209,7 @@ export namespace exerciseLunge {
       primitives,
       contacts: [
         {
-          part: `${trail}Foot`,
+          part: LEGS[trail].foot,
           kind: "plant",
           from: 0,
           to: 1,
@@ -218,6 +219,32 @@ export namespace exerciseLunge {
     };
   }
 }
+
+/*
+ * Each side's upper-leg bone, foot, toes joint and leg limb.
+ */
+const LEGS: Record<
+  AutoMovieHumanSide,
+  {
+    upper: number;
+    foot: "leftFoot" | "rightFoot";
+    toes: "leftToes" | "rightToes";
+    leg: "leftLeg" | "rightLeg";
+  }
+> = {
+  left: {
+    upper: AutoMovieEngineBoneIndex.leftUpperLeg,
+    foot: "leftFoot",
+    toes: "leftToes",
+    leg: "leftLeg",
+  },
+  right: {
+    upper: AutoMovieEngineBoneIndex.rightUpperLeg,
+    foot: "rightFoot",
+    toes: "rightToes",
+    leg: "rightLeg",
+  },
+};
 
 /*
  * The record of `IPlanResult`'s site.

@@ -59,8 +59,9 @@ export namespace AquaticTeam {
     const lifted: boolean = params.role === "flyer";
     const bases: readonly [string, string] | undefined = schedule.bases;
     const base: boolean = params.role === "base";
-    const measured: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const measured: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         { pitch: -90 },
@@ -80,8 +81,7 @@ export namespace AquaticTeam {
           ]!.worldPosition.y,
       },
     };
-    const upright: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const upright: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {
@@ -103,8 +103,7 @@ export namespace AquaticTeam {
         y: water - body.measure.stature * 0.81,
       },
     );
-    const high: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
+    const high: IAutoMovieMotionHumanPosture = keyed(
       ExerciseKey.from(
         body,
         {
@@ -314,9 +313,17 @@ export namespace AquaticTeam {
             });
 
           const foot: IAutoMovieResolvedBone =
-            legs[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+            legs[
+              side === "left"
+                ? AutoMovieEngineBoneIndex.leftFoot
+                : AutoMovieEngineBoneIndex.rightFoot
+            ]!;
           const knee: IAutoMovieVector3 =
-            legs[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
+            legs[
+              side === "left"
+                ? AutoMovieEngineBoneIndex.leftLowerLeg
+                : AutoMovieEngineBoneIndex.rightLowerLeg
+            ]!.worldPosition;
           return transfers[side](foot, knee, palm.point, blendContact);
         }
         return {
@@ -336,6 +343,8 @@ export namespace AquaticTeam {
     };
     // The arm the figure's own key holds as the reach begins.
     const opening: IAutoMovieMotionHumanPosture = plan.posture(span.start);
+    const restOf: ReturnType<typeof AquaticPosture.prepareRest> =
+      AquaticPosture.prepareRest(body, opening);
     const sides: readonly AutoMovieHumanSide[] =
       params.side === undefined ? ["left", "right"] : [params.side];
     return sides.reduce(
@@ -347,7 +356,7 @@ export namespace AquaticTeam {
           context,
           plan: laid,
           side,
-          rest: AquaticPosture.rest(body, opening, side),
+          rest: restOf(side),
           span,
         }),
       plan,

@@ -114,6 +114,7 @@ export function createHumanPerformancePerson(
     overlays: [],
     intended: [],
     initial,
+    standing: resolveHumanPosture(body, initial).pose,
     holds: held.map(
       (
         h: prepareInitialPropHolds.IHeld,
@@ -127,7 +128,6 @@ export function createHumanPerformancePerson(
       }),
     ),
     layers: [],
-    resolving: true,
     layer: {
       subject: performer.subject,
       body,

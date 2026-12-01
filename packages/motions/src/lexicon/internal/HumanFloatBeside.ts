@@ -82,7 +82,7 @@ function planHumanFloatBeside(
     side,
     hold = "mane",
     water,
-    duration: seconds,
+    duration,
     transition,
   } = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
@@ -109,7 +109,11 @@ function planHumanFloatBeside(
   const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
-      params: { on, duration: seconds, hands: { [near]: hold } },
+      params: {
+        on,
+        duration,
+        hands: near === "left" ? { left: hold } : { right: hold },
+      },
     },
     on,
     support,
@@ -151,21 +155,30 @@ function planHumanFloatBeside(
     };
   }
   const still: IAutoMovieMotionHumanPosture = shape(0);
-  const arm: IAutoMovieResolvedBones = AquaticPosture.markers(body, [
-    `${near}UpperArm`,
-    `${near}LowerArm`,
-    `${near}Hand`,
-  ])(still);
-  const shoulder: IAutoMovieVector3 =
-    arm[AutoMovieEngineBoneIndex[`${near}UpperArm`]]!.worldPosition;
+  const arm: IAutoMovieResolvedBones = AquaticPosture.markers(
+    body,
+    near === "left"
+      ? ["leftUpperArm", "leftLowerArm", "leftHand"]
+      : ["rightUpperArm", "rightLowerArm", "rightHand"],
+  )(still);
+  const upper: number =
+    near === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm;
+  const lower: number =
+    near === "left"
+      ? AutoMovieEngineBoneIndex.leftLowerArm
+      : AutoMovieEngineBoneIndex.rightLowerArm;
+  const wrist: number =
+    near === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  const shoulder: IAutoMovieVector3 = arm[upper]!.worldPosition;
   const length: number =
+    AutoMovieEngineVector3.distance(shoulder, arm[lower]!.worldPosition) +
     AutoMovieEngineVector3.distance(
-      shoulder,
-      arm[AutoMovieEngineBoneIndex[`${near}LowerArm`]]!.worldPosition,
-    ) +
-    AutoMovieEngineVector3.distance(
-      arm[AutoMovieEngineBoneIndex[`${near}LowerArm`]]!.worldPosition,
-      arm[AutoMovieEngineBoneIndex[`${near}Hand`]]!.worldPosition,
+      arm[lower]!.worldPosition,
+      arm[wrist]!.worldPosition,
     ) +
     AutoMovieEngineVector3.length(HumanHand.offset(body, near, "palm").point);
   const trim: number | null = HumanWater.float(
@@ -274,7 +287,7 @@ function planHumanFloatBeside(
   // The law's goal: the near hand on the held part where the horse has it
   // at every second.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration: seconds,
+    duration,
     hands: [near],
     events,
     contacts: [
@@ -286,16 +299,16 @@ function planHumanFloatBeside(
         support: { kind: "prop", subject: on },
       },
     ],
-    posture(at, _channels): IAutoMovieMotionHumanPosture {
-      const time: number = Math.max(0, Math.min(seconds, at));
-      const film: number = context.start + time;
-      const frame: IAutoMovieRigidTransform = support.frame(film);
-      const grip: HumanRideHands.IMaterialGrip = gripsAt(film, frame)[near]!;
+    posture(t, _channels): IAutoMovieMotionHumanPosture {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const time: number = context.start + clamped;
+      const frame: IAutoMovieRigidTransform = support.frame(time);
+      const grip: HumanRideHands.IMaterialGrip = gripsAt(time, frame)[near]!;
       let torso: IAutoMovieMotionHumanPosture;
-      if (time < transition) {
+      if (clamped < transition) {
         // The seated entry is carried with the horse while it blends into the float, lifted over the saddle's side.
         const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          time / transition,
+          clamped / transition,
         );
         const to: IAutoMovieMotionHumanPosture = float(frame, grip.point, 0);
         const from: IAutoMovieMotionHumanPosture = AquaticPosture.translate(
@@ -337,7 +350,7 @@ function planHumanFloatBeside(
         };
       } else {
         // The flutter grows from rest over its first cycle, so the kick starts without a jump in speed.
-        const kicking: number = time - transition;
+        const kicking: number = clamped - transition;
         torso = float(
           frame,
           grip.point,
@@ -381,11 +394,14 @@ function planHumanFloatBeside(
           torso,
           seated,
           1,
-          closures[near] ?? {},
+          (near === "left" ? closures.left : closures.right) ?? {},
         );
       const shown: IAutoMovieMotionHumanPosture = {
         ...torso,
-        limbs: { ...torso.limbs, [`${near}Arm`]: hand.arm },
+        limbs:
+          near === "left"
+            ? { ...torso.limbs, leftArm: hand.arm }
+            : { ...torso.limbs, rightArm: hand.arm },
         joints: { ...torso.joints, ...hand.fingers },
       };
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
@@ -439,7 +455,7 @@ function planHumanFloatBeside(
             maximum: HumanFloatBesideForm.REACH,
             unit: "m",
           },
-          reason: `the displayed ${near} hand misses ${on}.${hold} by ${miss} m at film second ${film}`,
+          reason: `the displayed ${near} hand misses ${on}.${hold} by ${miss} m at film second ${time}`,
           fix: "Hold a part the floating arm reaches.",
         });
       return shown;
@@ -455,8 +471,8 @@ function planHumanFloatBeside(
     span: {
       start: 0,
       ready: transition,
-      relax: seconds,
-      end: seconds,
+      relax: duration,
+      end: duration,
     },
   });
 }

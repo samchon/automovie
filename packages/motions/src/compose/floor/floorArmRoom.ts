@@ -4,12 +4,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -57,30 +55,35 @@ const SCAN: number = 16;
  * most L/(2N) deeper than the shallower reading around it: N is the least count
  * that keeps that within the allowance.
  */
-function samples(
+function prepareSamples(
   reached: readonly IJointReach[],
+): (
   from: IAutoMovieMotionHumanPosture,
   to: IAutoMovieMotionHumanPosture,
-): number {
-  let rate: number = 0;
-  const fromAngles: Readonly<Record<string, JointAngles | undefined>> =
-    from.joints;
-  const toAngles: Readonly<Record<string, JointAngles | undefined>> = to.joints;
-  for (const { bone, reach } of reached) {
-    const a: JointAngles = fromAngles[bone] ?? ZERO;
-    const b: JointAngles = toAngles[bone] ?? ZERO;
-    rate +=
-      (((Math.abs(a[0] - b[0]) +
-        Math.abs(a[1] - b[1]) +
-        Math.abs(a[2] - b[2])) *
-        Math.PI) /
-        180) *
-      reach;
-  }
-  return Math.max(
-    SCAN,
-    Math.ceil(rate / (2 * AutoMovieMotionHumanAuditLimits.tangle)),
-  );
+) => number {
+  const allowance: number = 2 * AutoMovieMotionHumanAuditLimits.tangle;
+  return (
+    from: IAutoMovieMotionHumanPosture,
+    to: IAutoMovieMotionHumanPosture,
+  ): number => {
+    let rate: number = 0;
+    const fromAngles: Readonly<Record<string, JointAngles | undefined>> =
+      from.joints;
+    const toAngles: Readonly<Record<string, JointAngles | undefined>> =
+      to.joints;
+    for (const { bone, reach } of reached) {
+      const a: JointAngles = fromAngles[bone] ?? ZERO;
+      const b: JointAngles = toAngles[bone] ?? ZERO;
+      rate +=
+        (((Math.abs(a[0] - b[0]) +
+          Math.abs(a[1] - b[1]) +
+          Math.abs(a[2] - b[2])) *
+          Math.PI) /
+          180) *
+        reach;
+    }
+    return Math.max(SCAN, Math.ceil(rate / allowance));
+  };
 }
 
 /*
@@ -111,32 +114,45 @@ const READ: readonly string[] = [
 function reaches(
   body: Pick<IAutoMovieMotionHumanBody, "profile">,
 ): IJointReach[] {
-  const profile: IAutoMovieMotionHumanBody["profile"] = body.profile;
-  function pose(bone: string): IAutoMovieRigidTransform {
-    return profile.segments.find((segment): boolean => segment.bone === bone)!
-      .neutral;
-  }
-  function anchor(bone: string): IAutoMovieVector3 {
-    const joint = profile.joints.find(
-      (candidate): boolean => candidate.child === bone,
-    )!;
+  const { segments, joints }: IAutoMovieMotionHumanBody["profile"] =
+    body.profile;
+  // Each joint's child segment, whether its collider is read, and the joints
+  // its child carries: the profile's names resolved once.
+  const links: ILink[] = joints.map(
+    (joint): ILink => ({
+      joint,
+      segment: segments.find(
+        (segment): boolean => segment.bone === joint.child,
+      )!,
+      read: READ.includes(joint.child),
+      below: [],
+    }),
+  );
+  for (const link of links)
+    link.below.push(
+      ...links.filter(
+        (other: ILink): boolean => other.joint.parent === link.joint.child,
+      ),
+    );
+  function anchor({ joint, segment }: ILink): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      pose(bone).position,
+      segment.neutral.position,
       AutoMovieEngineQuaternion.rotateVector(
-        pose(bone).rotation,
+        segment.neutral.rotation,
         joint.childFrame.position,
       ),
     );
   }
   // A segment's own reach: the farthest corner of its colliders' bounds
   // from its joint.
-  function extent(bone: string): number {
-    const from: IAutoMovieVector3 = anchor(bone);
+  function extent(link: ILink): number {
+    const from: IAutoMovieVector3 = anchor(link);
     let out: number = 0;
-    for (const shape of profile.segments.find(
-      (segment): boolean => segment.bone === bone,
-    )!.shapes) {
-      const box = AutoMovieEnginePhysics.physicalShapeBounds(pose(bone), shape);
+    for (const shape of link.segment.shapes) {
+      const box = AutoMovieEnginePhysics.physicalShapeBounds(
+        link.segment.neutral,
+        shape,
+      );
       for (const x of [box.min.x, box.max.x])
         for (const y of [box.min.y, box.max.y])
           for (const z of [box.min.z, box.max.z])
@@ -147,136 +163,187 @@ function reaches(
     }
     return out;
   }
-  // The reach of the joint into `bone`: its read collider's extent and,
+  // The reach of the joint into a segment: its read collider's extent and,
   // through each child joint, the length to it plus that joint's reach.
-  function reach(bone: string): number {
-    let out: number = READ.includes(bone) ? extent(bone) : 0;
-    for (const joint of profile.joints) {
-      if (joint.parent !== bone) continue;
-      const below: number = reach(joint.child);
+  function reach(link: ILink): number {
+    let out: number = link.read ? extent(link) : 0;
+    for (const child of link.below) {
+      const below: number = reach(child);
       if (below > 0)
         out = Math.max(
           out,
-          AutoMovieEngineVector3.distance(anchor(bone), anchor(joint.child)) +
-            below,
+          AutoMovieEngineVector3.distance(anchor(link), anchor(child)) + below,
         );
     }
     return out;
   }
-  function carried(bone: string): number {
-    return [...READ].filter((read: string): boolean => {
-      for (let at: string | undefined = read; at !== undefined; )
-        if (at === bone) return true;
-        else
-          at = profile.joints.find(
-            (joint): boolean => joint.child === at,
-          )?.parent;
-      return false;
-    }).length;
+  function carried(link: ILink): number {
+    return link.below.reduce(
+      (count: number, child: ILink): number => count + carried(child),
+      link.read ? 1 : 0,
+    );
   }
   const out: IJointReach[] = [];
-  for (const joint of profile.joints) {
-    const count: number = carried(joint.child);
+  for (const link of links) {
+    const count: number = carried(link);
     if (count === 0 || count === READ.length) continue;
-    out.push({
-      bone: joint.child,
-      reach: reach(joint.child),
-    });
+    out.push({ bone: link.joint.child, reach: reach(link) });
   }
   return out;
 }
 
 /*
+ * A profile joint with its child segment.
+ */
+interface ILink {
+  /*
+   * The joint.
+   */
+  joint: IAutoMovieMotionHumanBody["profile"]["joints"][number];
+
+  /*
+   * The segment it carries.
+   */
+  segment: IAutoMovieMotionHumanBody["profile"]["segments"][number];
+
+  /*
+   * Whether the arm room reads that segment's colliders.
+   */
+  read: boolean;
+
+  /*
+   * The joints that segment carries.
+   */
+  below: ILink[];
+}
+
+/*
  * The posture with each arm kept within its allowed room.
  */
-function cleared(
+function prepareCleared(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   allowed: Readonly<Rooms>,
-): IAutoMovieMotionHumanPosture {
-  let pose: IAutoMoviePose = posed(body, posture);
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-  let turnedAny: boolean = false;
-  for (const side of ["left", "right"] as const) {
-    const blended: IAutoMovieMotionHumanArmClearance.IArm = arm(pose, side);
-    if (HumanArmClearance.room(body, pose, side, blended) <= allowed[side])
-      continue;
-    const turned: IAutoMovieMotionHumanArmClearance.IArm =
-      HumanArmClearance.cleared(body, pose, side, blended, allowed[side]);
-    joints[`${side}UpperArm`] = turned.upper;
-    joints[`${side}LowerArm`] = turned.lower;
-    turnedAny = true;
-    pose = HumanArmClearance.posed(pose, side, turned);
-  }
-  return turnedAny ? { ...posture, joints } : posture;
-}
-
-/*
- * The room each arm of a resolved pose lacks, degrees.
- */
-function rooms(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): Rooms {
-  return {
-    left: HumanArmClearance.room(body, pose, "left", arm(pose, "left")),
-    right: HumanArmClearance.room(body, pose, "right", arm(pose, "right")),
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    allowed: Readonly<Rooms>,
+  ): IAutoMovieMotionHumanPosture => {
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const leftArm: IAutoMovieMotionHumanArmClearance.IArm = armsOf(pose).left;
+    const left: IAutoMovieMotionHumanArmClearance.IArm | undefined =
+      HumanArmClearance.room(body, pose, "left", leftArm) <= allowed.left
+        ? undefined
+        : HumanArmClearance.cleared(body, pose, "left", leftArm, allowed.left);
+    // The right arm reads the pose the left one was written into.
+    const turned: IAutoMoviePose =
+      left === undefined ? pose : HumanArmClearance.posed(pose, "left", left);
+    const rightArm: IAutoMovieMotionHumanArmClearance.IArm =
+      armsOf(turned).right;
+    const right: IAutoMovieMotionHumanArmClearance.IArm | undefined =
+      HumanArmClearance.room(body, turned, "right", rightArm) <= allowed.right
+        ? undefined
+        : HumanArmClearance.cleared(
+            body,
+            turned,
+            "right",
+            rightArm,
+            allowed.right,
+          );
+    return left === undefined && right === undefined
+      ? posture
+      : {
+          ...posture,
+          joints: {
+            ...posture.joints,
+            ...(left === undefined
+              ? {}
+              : { leftUpperArm: left.upper, leftLowerArm: left.lower }),
+            ...(right === undefined
+              ? {}
+              : { rightUpperArm: right.upper, rightLowerArm: right.lower }),
+          },
+        };
   };
 }
 
 /*
- * The pose a posture resolves to.
+ * The room each arm of a posture lacks, degrees.
  */
-function posed(
+function prepareRooms(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMoviePose {
-  return resolveHumanPosture(body, posture).pose;
+): (posture: IAutoMovieMotionHumanPosture) => Rooms {
+  return (posture: IAutoMovieMotionHumanPosture): Rooms => {
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const { left, right }: IArms = armsOf(pose);
+    return {
+      left: HumanArmClearance.room(body, pose, "left", left),
+      right: HumanArmClearance.room(body, pose, "right", right),
+    };
+  };
 }
 
 /*
- * An arm's clinical angles as a resolved pose displays them.
+ * Both arms' clinical angles as a resolved pose displays them, in one pass over
+ * its joints.
  */
-function arm(
-  pose: IAutoMoviePose,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanArmClearance.IArm {
-  function angles(bone: string): readonly [number, number, number] {
-    const joint: IAutoMoviePose["joints"][number] | undefined =
-      pose.joints.find(
-        (candidate: IAutoMoviePose["joints"][number]): boolean =>
-          candidate.bone === bone,
-      );
-    return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
+function armsOf(pose: IAutoMoviePose): IArms {
+  let leftUpper: JointAngles = ZERO;
+  let leftLower: JointAngles = ZERO;
+  let leftHand: JointAngles = ZERO;
+  let rightUpper: JointAngles = ZERO;
+  let rightLower: JointAngles = ZERO;
+  let rightHand: JointAngles = ZERO;
+  for (const joint of pose.joints) {
+    const angles: JointAngles = [
+      joint.flexion ?? 0,
+      joint.abduction ?? 0,
+      joint.twist ?? 0,
+    ];
+    switch (joint.bone) {
+      case "leftUpperArm":
+        leftUpper = angles;
+        break;
+      case "leftLowerArm":
+        leftLower = angles;
+        break;
+      case "leftHand":
+        leftHand = angles;
+        break;
+      case "rightUpperArm":
+        rightUpper = angles;
+        break;
+      case "rightLowerArm":
+        rightLower = angles;
+        break;
+      case "rightHand":
+        rightHand = angles;
+        break;
+      default:
+        break;
+    }
   }
   return {
-    upper: angles(`${side}UpperArm`),
-    lower: angles(`${side}LowerArm`),
-    hand: angles(`${side}Hand`),
+    left: { upper: leftUpper, lower: leftLower, hand: leftHand },
+    right: { upper: rightUpper, lower: rightLower, hand: rightHand },
   };
+}
+
+/*
+ * Both arms' angles.
+ */
+interface IArms {
+  left: IAutoMovieMotionHumanArmClearance.IArm;
+  right: IAutoMovieMotionHumanArmClearance.IArm;
 }
 
 /*
  * Arm rooms by side, degrees.
  */
-type Rooms = Record<AutoMovieHumanSide, number>;
-
-interface IPrepareEnds {
-  from: Rooms;
-  to: Rooms;
-}
-
-interface IPrepareBlend {
-  from: Rooms;
-  to: Rooms;
-  flagged: boolean;
-}
-interface IPrepareAllowedEnds {
-  from: Rooms;
-  to: Rooms;
-}
-
-interface IPrepareBlendsItem {
-  from: Rooms;
-  to: Rooms;
-  flagged: boolean;
+interface Rooms {
+  left: number;
+  right: number;
 }
 
 /*
@@ -309,52 +376,53 @@ interface IJointReach {
  * that carries an arm through the body pays a posture resolve per query.
  * Parameter body: The body.
  * Parameter keys: Each blend's posture at a weight, in the law's key order.
- * Returns: The blend at a weight with its arms kept within the keys' blended
- * room.
+ * Returns: Each blend's reader at a weight, in the same order, with its arms
+ * kept within the keys' blended room.
  */
 export function prepareFloorArmRoom(
   body: IAutoMovieMotionHumanBody,
   keys: readonly ((weight: number) => IAutoMovieMotionHumanPosture)[],
-): (
-  index: number,
-  weight: number,
-  keyed: (weight: number) => IAutoMovieMotionHumanPosture,
-  project: IAutoMovieMotionHumanPosture.Projection,
-) => IAutoMovieMotionHumanPosture {
-  const reached: readonly IJointReach[] = reaches(body);
-  function allowed(ends: IPrepareAllowedEnds, w: number): Rooms {
-    return {
-      left: ends.from.left + (ends.to.left - ends.from.left) * w,
-      right: ends.from.right + (ends.to.right - ends.from.right) * w,
-    };
-  }
-  const blends: readonly IPrepareBlendsItem[] = keys.map(
+): ((weight: number) => IAutoMovieMotionHumanPosture)[] {
+  const samples: ReturnType<typeof prepareSamples> = prepareSamples(
+    reaches(body),
+  );
+  const rooms: (posture: IAutoMovieMotionHumanPosture) => Rooms =
+    prepareRooms(body);
+  const cleared: ReturnType<typeof prepareCleared> = prepareCleared(body);
+  return keys.map(
     (
       keyed: (weight: number) => IAutoMovieMotionHumanPosture,
-    ): IPrepareBlend => {
-      const ends: IPrepareEnds = {
-        from: rooms(body, posed(body, keyed(0))),
-        to: rooms(body, posed(body, keyed(1))),
-      };
-      const count: number = samples(reached, keyed(0), keyed(1));
+    ): ((weight: number) => IAutoMovieMotionHumanPosture) => {
+      const first: IAutoMovieMotionHumanPosture = keyed(0);
+      const last: IAutoMovieMotionHumanPosture = keyed(1);
+      const from: Rooms = rooms(first);
+      const to: Rooms = rooms(last);
+      const left: number = to.left - from.left;
+      const right: number = to.right - from.right;
+      function allowed(weight: number): Rooms {
+        return {
+          left: from.left + left * weight,
+          right: from.right + right * weight,
+        };
+      }
+      const count: number = samples(first, last);
       let flagged: boolean = false;
       for (let i: number = 1; i < count && !flagged; i++) {
-        const w: number = i / count;
-        const at: Rooms = rooms(body, posed(body, keyed(w)));
-        const limit: Rooms = allowed(ends, w);
-        flagged = at.left > limit.left || at.right > limit.right;
+        const weight: number = i / count;
+        const read: Rooms = rooms(keyed(weight));
+        const limit: Rooms = allowed(weight);
+        flagged = read.left > limit.left || read.right > limit.right;
       }
-      return { ...ends, flagged };
+      return flagged
+        ? (weight: number): IAutoMovieMotionHumanPosture => {
+            const posture: IAutoMovieMotionHumanPosture = keyed(weight);
+            return weight <= 0 || weight >= 1
+              ? posture
+              : cleared(posture, allowed(weight));
+          }
+        : keyed;
     },
   );
-  return (index, weight, keyed) => {
-    const posture: IAutoMovieMotionHumanPosture = keyed(weight);
-    if (weight <= 0 || weight >= 1) return posture;
-    const blend: IPrepareBlend = blends[index]!;
-    return blend.flagged
-      ? cleared(body, posture, allowed(blend, weight))
-      : posture;
-  };
 }
 
 /*
@@ -363,14 +431,14 @@ export function prepareFloorArmRoom(
  * (`samples`): never fewer than `SCAN`.
  * Parameter body: The body's physical profile, whose rest segments and joints
  * give each joint's reach.
- * Parameter from: The blend's first posture.
- * Parameter to: Its last.
- * Returns: The count of intervals.
+ * Returns: The reader of the count of intervals, at the blend's first posture
+ * and its last.
  */
-export function floorArmRoomCount(
+export function prepareFloorArmRoomCount(
   body: Pick<IAutoMovieMotionHumanBody, "profile">,
+): (
   from: IAutoMovieMotionHumanPosture,
   to: IAutoMovieMotionHumanPosture,
-): number {
-  return samples(reaches(body), from, to);
+) => number {
+  return prepareSamples(reaches(body));
 }

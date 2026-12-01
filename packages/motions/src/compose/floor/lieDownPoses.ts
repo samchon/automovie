@@ -153,21 +153,24 @@ function pose(
   down?: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanLieDown.IPose {
   // The hands at rest; every arm angle is the posture's own below.
+  const hip: number = down === undefined ? 5 : 0;
+  const stacked: number = down === undefined ? 5 : -LIE_DOWN_POSES_STACKED;
+  const ankle: number = a.ankle ?? 0;
+  const arm: number = down === undefined ? 10 : 0;
   const joints: IAutoMovieMotionHumanJoints.Angles = {
     ...HumanHandShape("left", "relaxed"),
     ...HumanHandShape("right", "relaxed"),
+    leftUpperLeg: [a.hip, down === "left" ? hip : stacked, 0],
+    leftLowerLeg: [a.knee, 0, 0],
+    leftFoot: [ankle, 0, 0],
+    leftUpperArm: [a.shoulder, arm, 0],
+    leftLowerArm: [a.elbow, 0, 0],
+    rightUpperLeg: [a.hip, down === "right" ? hip : stacked, 0],
+    rightLowerLeg: [a.knee, 0, 0],
+    rightFoot: [ankle, 0, 0],
+    rightUpperArm: [a.shoulder, arm, 0],
+    rightLowerArm: [a.elbow, 0, 0],
+    neck: [a.neck ?? 0, 0, 0],
   };
-  for (const side of ["left", "right"] as const) {
-    joints[`${side}UpperLeg`] = [
-      a.hip,
-      down === undefined ? 5 : side === down ? 0 : -LIE_DOWN_POSES_STACKED,
-      0,
-    ];
-    joints[`${side}LowerLeg`] = [a.knee, 0, 0];
-    joints[`${side}Foot`] = [a.ankle ?? 0, 0, 0];
-    joints[`${side}UpperArm`] = [a.shoulder, down === undefined ? 10 : 0, 0];
-    joints[`${side}LowerArm`] = [a.elbow, 0, 0];
-  }
-  joints.neck = [a.neck ?? 0, 0, 0];
   return { pitch, roll, joints };
 }

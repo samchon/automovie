@@ -19,9 +19,8 @@ import type { HumanArmPart } from "./HumanArmPart";
 
 /*
  * The shapes an arm placed by the trajectory's coordinates (`placeHumanArm`)
- * meets: the segment each of its probes lies on, the shapes a probe or a
- * segment may come within a reach of (screened by bounding spheres first, as
- * the tangle audit's own pose does), the arm's own colliders placed as shapes
+ * meets: the segment each of its probes lies on, the shapes any placement of
+ * the arm may come within a reach of, the arm's own colliders placed as shapes
  * another arm is read against, and one shape's outward normal and signed
  * distance.
  */
@@ -49,144 +48,77 @@ export namespace HumanArmShapes {
   }
 
   /*
-   * The shapes a placed arm's probe may come within a reach of; a collider
-   * probe's segment sphere is screened first, as the tangle audit's own pose
-   * does.
-   * Parameter at: The frame.
-   * Parameter placed: The arm placed.
-   * Parameter probe: The probe.
-   * Parameter reach: The reach, metres.
-   * Parameter screened: The placement's screen (`screen`), when it is read for many
-   * probes; taken here when absent.
-   * Parameter gaps: Optional caller-owned scratch indexed by shape, receiving the
-   * current sphere gap, metres, at every traversed index. Read only indices
-   * returned by this call; another probe overwrites its own traversed slots.
-   * Returns: The shapes' indices.
-   */
-  export function nearby(
-    at: IAutoMovieMotionHumanArmGeometry.IFrame,
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    probe: number,
-    reach: number,
-    screened?: IScreen,
-    gaps?: number[],
-  ): number[] {
-    const [p, r]: readonly [IAutoMovieVector3, number] = placed.probes[probe]!;
-    if (probe < HUMAN_ARM_SURFACE_PROBE) return near(at, p, r + reach, gaps);
-    const owner: HumanArmSegment = at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!;
-    const among: readonly number[] = (screened ?? screen(at, placed, reach))[
-      owner
-    ];
-    const out: number[] = [];
-    for (const i of among) {
-      const shape: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[i]!;
-      const gap: number =
-        AutoMovieEngineVector3.distance(p, shape.centre) - shape.radius;
-      if (gaps !== undefined) gaps[i] = gap;
-      if (gap < r + reach) out.push(i);
-    }
-    return out;
-  }
-
-  /*
-   * The shapes each of a placed arm's segments may come within a reach of, by
-   * their bounding spheres.
-   */
-  export type IScreen = Record<HumanArmSegment, number[]>;
-
-  /*
-   * The shapes each of a placed arm's segments may come within a reach of: the
-   * screen `nearby` reads a surface probe's shapes from, taken once for every
-   * probe of the same placement.
-   * Parameter at: The frame.
-   * Parameter placed: The arm placed.
-   * Parameter reach: The reach, metres.
-   * Parameter among: The frame's shapes any placement of the arm can come within
-   * the reach of (`reachable` at this reach), ascending; every shape when
-   * absent.
-   * Returns: The shapes' indices by segment.
-   */
-  export function screen(
-    at: IAutoMovieMotionHumanArmGeometry.IFrame,
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    reach: number,
-    among?: readonly number[],
-  ): IScreen {
-    function of(
-      owner: HumanArmSegment,
-      o: IAutoMovieVector3,
-      w: IAutoMovieQuaternion,
-    ): number[] {
-      return near(
-        at,
-        AutoMovieEngineVector3.add(
-          o,
-          AutoMovieEngineQuaternion.rotateVector(w, at.bounds[owner].centre),
-        ),
-        at.bounds[owner].radius + reach,
-        undefined,
-        among,
-      );
-    }
-    return {
-      upper: of("upper", placed.shoulder, placed.upper),
-      lower: of("lower", placed.elbow, placed.lower),
-      hand: of("hand", placed.wrist, placed.hand),
-    };
-  }
-
-  /*
    * The arm's own colliders placed where coordinates put it, as shapes another
    * arm is read against.
    * Parameter at: The frame.
-   * Parameter placed: The arm placed.
-   * Returns: The shapes, in the order of the frame's colliders.
+   * Returns: The reader of the shapes, in the order of the frame's colliders,
+   * at the arm placed.
    */
-  export function colliders(
+  export function prepareColliders(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
+  ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ): IAutoMovieMotionHumanArmGeometry.IShape[] {
-    const out: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
-    for (const c of at.colliders) {
-      const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = colliderPose(
-        c,
-        placed,
-      );
-      for (const shape of c.shapes)
-        out.push(bounded(c.bone, c.part, pose, shape));
-    }
-    return out;
+  ) => IAutoMovieMotionHumanArmGeometry.IShape[] {
+    const placers: readonly IColliderPlacer[] = at.colliders.map(
+      (
+        c: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
+      ): IColliderPlacer => ({
+        pose: prepareColliderPose(c),
+        shapes: c.shapes.map(
+          (
+            shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+          ): Bounded => prepareBounded(c.bone, c.part, shape),
+        ),
+      }),
+    );
+    return (
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    ): IAutoMovieMotionHumanArmGeometry.IShape[] => {
+      const out: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
+      for (const placer of placers) {
+        const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] =
+          placer.pose(placed);
+        for (const bounded of placer.shapes) out.push(bounded(pose));
+      }
+      return out;
+    };
   }
 
   /*
    * Place the collider in its carrying segment's world frame.
    * Parameter collider: The collider in segment-local coordinates.
-   * Parameter placed: The arm placed.
-   * Returns: The collider's world pose.
+   * Returns: The reader of the collider's world pose at the arm placed.
    */
-  export function colliderPose(
+  export function prepareColliderPose(
     collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
+  ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ): IAutoMovieMotionHumanColliders.IPlaced["pose"] {
-    const o: IAutoMovieVector3 =
-      collider.owner === "upper"
-        ? placed.shoulder
-        : collider.owner === "lower"
-          ? placed.elbow
-          : placed.wrist;
-    const w: IAutoMovieQuaternion =
-      collider.owner === "upper"
-        ? placed.upper
-        : collider.owner === "lower"
-          ? placed.lower
-          : placed.hand;
-    return {
-      ...collider.pose,
-      position: AutoMovieEngineVector3.add(
-        o,
-        AutoMovieEngineQuaternion.rotateVector(w, collider.pose.position),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(w, collider.pose.rotation),
+  ) => IAutoMovieMotionHumanColliders.IPlaced["pose"] {
+    const { owner, pose }: IAutoMovieMotionHumanArmGeometry.IFrameCollider =
+      collider;
+    return (
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    ): IAutoMovieMotionHumanColliders.IPlaced["pose"] => {
+      const o: IAutoMovieVector3 =
+        owner === "upper"
+          ? placed.shoulder
+          : owner === "lower"
+            ? placed.elbow
+            : placed.wrist;
+      const w: IAutoMovieQuaternion =
+        owner === "upper"
+          ? placed.upper
+          : owner === "lower"
+            ? placed.lower
+            : placed.hand;
+      return {
+        ...pose,
+        position: AutoMovieEngineVector3.add(
+          o,
+          AutoMovieEngineQuaternion.rotateVector(w, pose.position),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(w, pose.rotation),
+      };
     };
   }
 
@@ -194,68 +126,55 @@ export namespace HumanArmShapes {
    * A placed shape with its bounding sphere (`humanShapeFramingSphere`).
    * Parameter bone: The bone its segment rides on.
    * Parameter part: The audit's part, -1 for another body's.
-   * Parameter pose: The segment's world pose.
    * Parameter shape: The shape.
    * Parameter hullBox: The static hull's extrema, when prepared by its frame.
-   * Returns: The shape.
+   * Returns: The reader of the shape at the segment's world pose.
    */
-  export function bounded(
+  export function prepareBounded(
     bone: IAutoMovieMotionHumanArmGeometry.Segment,
     part: number,
-    pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
     shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
     hullBox?: IAutoMovieMotionHumanArmGeometry.IShape["hullBox"],
-  ): IAutoMovieMotionHumanArmGeometry.IShape {
+  ): Bounded {
     // Its bounding sphere is the clearance reading's own (`humanShapeFramingSphere`).
-    return {
+    return (
+      pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
+    ): IAutoMovieMotionHumanArmGeometry.IShape => ({
       bone,
       part,
       pose,
       shape,
       ...(hullBox === undefined ? {} : { hullBox }),
       ...humanShapeFramingSphere(pose, shape),
-    };
+    });
   }
 
   /*
-   * The shapes whose bounding sphere lies within a reach of a point.
-   * Parameter at: The frame.
-   * Parameter p: The point.
-   * Parameter reach: The reach, metres.
-   * Parameter gaps: Optional caller-owned scratch receiving each traversed shape's
-   * sphere gap, metres, by index; no scratch is retained here.
-   * Parameter among: The only shapes read, ascending indices (`reachable`, for a
-   * point of the arm it was taken for and a reach no greater than its own);
-   * every shape when absent.
-   * Returns: The shapes' indices, ascending.
+   * A shape with its bounding sphere at its segment's world pose.
    */
-  export function near(
-    at: IAutoMovieMotionHumanArmGeometry.IFrame,
-    p: IAutoMovieVector3,
-    reach: number,
-    gaps?: number[],
-    among?: readonly number[],
-  ): number[] {
-    const out: number[] = [];
-    function read(
-      shape: IAutoMovieMotionHumanArmGeometry.IShape,
-      i: number,
-    ): void {
-      const gap: number =
-        AutoMovieEngineVector3.distance(p, shape.centre) - shape.radius;
-      if (gaps !== undefined) gaps[i] = gap;
-      if (gap < reach) out.push(i);
-    }
-    if (among === undefined) at.shapes.forEach(read);
-    else for (const i of among) read(at.shapes[i]!, i);
-    return out;
+  export type Bounded = (
+    pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
+  ) => IAutoMovieMotionHumanArmGeometry.IShape;
+
+  /*
+   * A collider of the arm as its placements read it.
+   */
+  interface IColliderPlacer {
+    /*
+     * Its world pose.
+     */
+    pose: ReturnType<typeof prepareColliderPose>;
+
+    /*
+     * Its shapes.
+     */
+    shapes: readonly Bounded[];
   }
 
   /*
    * The frame's shapes some placement of the arm can bring a probe or a
-   * segment's bounding sphere within a reach of, whatever its coordinates: the
-   * shapes the sphere screens (`near`, `screen`) can ever return, so a screen
-   * reads only these.
+   * segment's bounding sphere within a reach of, whatever its coordinates, so
+   * no reading of the arm reads another.
    *
    * The shoulder's point is the frame's own and every link is rigid, so a probe
    * riding a segment lies no farther from the shoulder than the links before
@@ -264,70 +183,71 @@ export namespace HumanArmShapes {
    * than the links plus its centre's offset and its radius. With `far` the
    * greatest of those, each plus its probe's radius, a shape whose sphere
    * stands `far + reach` or more from the shoulder has a sphere gap of at least
-   * `radius + reach` to every probe, which `near` leaves out.
+   * `radius + reach` to every probe.
    * Parameter at: The frame.
-   * Parameter placed: The arm placed at any coordinates in this frame, with its
-   * collider probes; only its rigid distances are read.
    * Parameter reach: The greatest reach the screens are asked, metres, beyond a
    * probe's radius.
-   * Returns: The shapes' indices, ascending.
+   * Returns: The reader of the shapes' indices, ascending, at the arm placed at
+   * any coordinates in this frame, with its collider probes; only its rigid
+   * distances are read.
    */
-  export function reachable(
+  export function prepareReachable(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     reach: number,
-  ): number[] {
-    const upper: number = AutoMovieEngineVector3.distance(
-      placed.elbow,
-      placed.shoulder,
-    );
-    const before: Record<HumanArmSegment, number> = {
-      upper: 0,
-      lower: upper,
-      hand: upper + AutoMovieEngineVector3.distance(placed.wrist, placed.elbow),
-    };
-    const origin: Record<HumanArmSegment, IAutoMovieVector3> = {
-      upper: placed.shoulder,
-      lower: placed.elbow,
-      hand: placed.wrist,
-    };
-    let far: number = 0;
-    placed.probes.forEach(
-      ([p, r]: readonly [IAutoMovieVector3, number], probe: number): void => {
-        const owner: HumanArmSegment =
-          probe >= HUMAN_ARM_SURFACE_PROBE
-            ? at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!
-            : probe < 2
-              ? "upper"
-              : probe < 6
-                ? "lower"
-                : "hand";
-        far = Math.max(
-          far,
-          before[owner] + AutoMovieEngineVector3.distance(p, origin[owner]) + r,
-        );
-      },
-    );
-    const owners: readonly HumanArmSegment[] = ["upper", "lower", "hand"];
-    for (const owner of owners)
-      far = Math.max(
-        far,
-        before[owner] +
-          AutoMovieEngineVector3.length(at.bounds[owner].centre) +
-          at.bounds[owner].radius,
+  ): (placed: IAutoMovieMotionHumanArmGeometry.IPlaced) => number[] {
+    // How far each segment's bounding sphere extends from the segment's joint.
+    const { upper, lower, hand }: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] =
+      at.bounds;
+    const upperExtent: number =
+      AutoMovieEngineVector3.length(upper.centre);
+    const lowerExtent: number =
+      AutoMovieEngineVector3.length(lower.centre);
+    const handExtent: number = AutoMovieEngineVector3.length(hand.centre);
+    return (placed: IAutoMovieMotionHumanArmGeometry.IPlaced): number[] => {
+      // How far each segment's joint can stand from the shoulder.
+      const toElbow: number = AutoMovieEngineVector3.distance(
+        placed.elbow,
+        placed.shoulder,
       );
-    const out: number[] = [];
-    at.shapes.forEach(
-      (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
-        if (
-          AutoMovieEngineVector3.distance(shape.centre, placed.shoulder) -
-            shape.radius <
-          far + reach + ROUNDING
-        )
-          out.push(i);
-      },
-    );
-    return out;
+      const toWrist: number =
+        toElbow + AutoMovieEngineVector3.distance(placed.wrist, placed.elbow);
+      let far: number = 0;
+      placed.probes.forEach(
+        ([p, r]: readonly [IAutoMovieVector3, number], probe: number): void => {
+          const owner: HumanArmSegment =
+            probe >= HUMAN_ARM_SURFACE_PROBE
+              ? at.owners[probe - HUMAN_ARM_SURFACE_PROBE]!
+              : probe < 2
+                ? "upper"
+                : probe < 6
+                  ? "lower"
+                  : "hand";
+          far = Math.max(
+            far,
+            owner === "upper"
+              ? 0 + AutoMovieEngineVector3.distance(p, placed.shoulder) + r
+              : owner === "lower"
+                ? toElbow + AutoMovieEngineVector3.distance(p, placed.elbow) + r
+                : toWrist + AutoMovieEngineVector3.distance(p, placed.wrist) + r,
+          );
+        },
+      );
+      far = Math.max(far, 0 + upperExtent + upper.radius);
+      far = Math.max(far, toElbow + lowerExtent + lower.radius);
+      far = Math.max(far, toWrist + handExtent + hand.radius);
+      const out: number[] = [];
+      at.shapes.forEach(
+        (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
+          if (
+            AutoMovieEngineVector3.distance(shape.centre, placed.shoulder) -
+              shape.radius <
+            far + reach + ROUNDING
+          )
+            out.push(i);
+        },
+      );
+      return out;
+    };
   }
 
   /*
@@ -335,55 +255,31 @@ export namespace HumanArmShapes {
    * there (`physicalShapeNormal`).
    * Parameter at: The frame.
    * Parameter shape: The shape's index.
-   * Parameter p: The point.
-   * Returns: The unit normal.
+   * Returns: The reader of the unit normal at the point.
    */
-  export function normal(
+  export function prepareNormal(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
     shape: number,
-    p: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
+  ): (p: IAutoMovieVector3) => IAutoMovieVector3 {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
-    return AutoMovieEnginePhysics.physicalShapeNormal(
-      s.pose,
-      s.shape,
-      p,
-      AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(p, s.centre),
-      ),
-    );
+    const normal: ReturnType<
+      typeof AutoMovieEnginePhysics.physicalShapeNormalPrepare
+    > = AutoMovieEnginePhysics.physicalShapeNormalPrepare(s.pose, s.shape);
+    return (p: IAutoMovieVector3): IAutoMovieVector3 =>
+      normal(
+        p,
+        AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(p, s.centre),
+        ),
+      );
   }
 
   /*
-   * A segment's signed distance to one shape.
+   * A segment's signed distance to one shape of a frame, metres, negative
+   * inside; a point is a segment of one end twice.
    * Parameter at: The frame.
-   * Parameter shape: The shape's index.
-   * Parameter a: The segment's one end.
-   * Parameter b: Its other end; `a` for a point.
-   * Returns: Metres, negative inside.
-   */
-  export function gap(
-    at: IAutoMovieMotionHumanArmGeometry.IFrame,
-    shape: number,
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): number {
-    const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
-    return AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-      s.pose,
-      s.shape,
-      a,
-      b,
-    );
-  }
-
-  /*
-   * Read changing segment gaps against one fixed frame shape during one
-   * synchronous candidate evaluation; the first actual query prepares its
-   * geometry, and all later queries still read their actual signed distance.
-   * Parameter at: This candidate's unchanged frame.
-   * Parameter shape: Its fixed shape index, with unchanged pose and shape geometry.
-   * Returns: A world-metre distance reader, released with the candidate.
+   * Parameter shape: The shape's index, with unchanged pose and shape geometry.
+   * Returns: The reader of the distance at the segment's ends, world metres.
    */
   export function prepareGap(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
@@ -433,24 +329,28 @@ export namespace HumanArmShapes {
   /*
    * The arm's collider shapes and solids at a placement (`IPlacedColliders`).
    * Parameter frame: The frame.
-   * Parameter placed: The arm placed in it.
-   * Returns: The shapes and their solids.
+   * Returns: The reader of the shapes and their solids at the arm placed in it.
    */
-  export function placedColliders(
+  export function preparePlacedColliders(
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ): IPlacedColliders {
-    const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = colliders(
-      frame,
-      placed,
-    );
-    return {
-      shapes,
-      solid: (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-        AutoMovieEnginePhysics.physicalShapeGjkSolid(
-          shapes[index]!.pose,
-          shapes[index]!.shape,
-        ),
+  ) => IPlacedColliders {
+    const colliders: ReturnType<typeof prepareColliders> =
+      prepareColliders(frame);
+    return (
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    ): IPlacedColliders => {
+      const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] =
+        colliders(placed);
+      return {
+        shapes,
+        solid: (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid =>
+          AutoMovieEnginePhysics.physicalShapeGjkSolid(
+            shapes[index]!.pose,
+            shapes[index]!.shape,
+          ),
+      };
     };
   }
 
@@ -460,20 +360,18 @@ export namespace HumanArmShapes {
    * describe the same rigid collider.
    * Parameter now: The reference placement.
    * Parameter next: The placement the point is read against.
-   * Parameter point: The point at `next`, world metres.
-   * Returns: The point at `now`, world metres, and the rotation carrying a
-   * direction with it.
+   * Returns: The reader, at the point at `next`, world metres, of the point at
+   * `now`, world metres, and the rotation carrying a direction with it.
    */
-  export function relative(
+  export function prepareRelative(
     now: IAutoMovieMotionHumanArmGeometry.IShape,
     next: IAutoMovieMotionHumanArmGeometry.IShape,
-    point: IAutoMovieVector3,
-  ): IHumanRelativePlace {
+  ): (point: IAutoMovieVector3) => IHumanRelativePlace {
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       now.pose.rotation,
       AutoMovieEngineQuaternion.inverse(next.pose.rotation),
     );
-    return {
+    return (point: IAutoMovieVector3): IHumanRelativePlace => ({
       point: AutoMovieEngineVector3.add(
         now.pose.position,
         AutoMovieEngineQuaternion.rotateVector(
@@ -482,7 +380,7 @@ export namespace HumanArmShapes {
         ),
       ),
       turn,
-    };
+    });
   }
 }
 

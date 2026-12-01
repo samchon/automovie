@@ -648,7 +648,7 @@ interface ITwoBoneTarget {
   axis: IAutoMovieVector3;
 
   /*
-   * Original solveTwoBoneIK lift, degrees.
+   * Original two-bone lift, degrees.
    */
   lift: number;
 }

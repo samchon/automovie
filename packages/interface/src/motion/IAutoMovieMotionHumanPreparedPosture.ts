@@ -1,4 +1,5 @@
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 
@@ -39,6 +40,12 @@ export interface IAutoMovieMotionHumanPreparedPosture
    * absent.
    */
   legsStill?: readonly [number, number];
+
+  /**
+   * The channels that follow another performer live, each over its own action
+   * seconds; none when absent.
+   */
+  follows?: readonly IAutoMovieMotionHumanFollow[];
 
   /**
    * The posture, with its limbs' and digits' goals, at an action second: an

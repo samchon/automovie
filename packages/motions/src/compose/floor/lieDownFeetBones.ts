@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
 /*
@@ -15,18 +14,19 @@ import type {
 export function lieDownFeetBones(
   prepared: ILieDownFeetBonesPrepared,
 ): readonly AutoMovieHumanoidBone[] {
-  const { body }: ILieDownFeetBonesPrepared = prepared;
+  const { sockets }: IAutoMovieMotionHumanBody["surfaces"] =
+    prepared.body.surfaces;
   return [
     "leftFoot",
     "rightFoot",
     "leftLowerLeg",
     "rightLowerLeg",
-    ...(["heel", "ball", "toe"] as const).flatMap(
-      (socket: IAutoMovieMotionHumanFoot.Socket): AutoMovieHumanoidBone[] => [
-        body.surfaces.sockets[`${socket}Left`].bone,
-        body.surfaces.sockets[`${socket}Right`].bone,
-      ],
-    ),
+    sockets.heelLeft.bone,
+    sockets.heelRight.bone,
+    sockets.ballLeft.bone,
+    sockets.ballRight.bone,
+    sockets.toeLeft.bone,
+    sockets.toeRight.bone,
   ];
 }
 

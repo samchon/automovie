@@ -163,7 +163,7 @@ export namespace AquaticHeld {
 
     // One fit at a second, continuing the knot before it.
     function fit(
-      seconds: number,
+      t: number,
       before: ITrajectoryLimbSwivelKnotsSwivelKnot | undefined,
     ): { knot: ITrajectoryLimbSwivelKnotsSwivelKnot; reading: IReading } {
       const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
@@ -176,7 +176,7 @@ export namespace AquaticHeld {
           tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
         };
       }
-      const posture: IAutoMovieMotionHumanPosture = props.posture(seconds);
+      const posture: IAutoMovieMotionHumanPosture = props.posture(t);
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolveHumanPosture(body, posture, { near });
       const goal: IAutoMovieHumanLimbGoal | undefined =
@@ -209,28 +209,28 @@ export namespace AquaticHeld {
           solved.seeds[limb];
         if (seed === undefined || seed === null)
           throw new Error(
-            `The ${limb}'s fit on its control at ${seconds} s places no hinged chain`,
+            `The ${limb}'s fit on its control at ${t} s places no hinged chain`,
           );
         seeds[limb] = seed;
       }
       return {
         knot: {
-          seconds,
+          seconds: t,
           seeds,
           held: limbs,
         },
-        reading: { time: seconds, pose: solved.pose },
+        reading: { time: t, pose: solved.pose },
       };
     }
 
     const knots: ITrajectoryLimbSwivelKnotsSwivelKnot[] = [];
     const readings: IReading[] = [];
-    instants.forEach((seconds: number, i: number): void => {
+    instants.forEach((t: number, i: number): void => {
       if (loop === true && i === instants.length - 1 && i > 0) {
-        knots.push({ ...knots[0]!, seconds });
+        knots.push({ ...knots[0]!, seconds: t });
         return;
       }
-      const fitted = fit(seconds, knots.at(-1));
+      const fitted = fit(t, knots.at(-1));
       knots.push(fitted.knot);
       readings.push(fitted.reading);
     });
@@ -320,11 +320,10 @@ export namespace AquaticHeld {
     seeds: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>,
   ): IAutoMovieMotionHumanPosture {
     const goals: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const limb of Object.keys(seeds) as AutoMovieHumanLimb[]) {
-      const seed: IAutoMovieSwivelSeed = seeds[limb]!;
-      const goal: IAutoMovieHumanLimbGoal | undefined = goals[limb];
-      if (goal !== undefined) goals[limb] = { ...goal, seed };
-    }
+    if (seeds.leftArm !== undefined && goals.leftArm !== undefined)
+      goals.leftArm = { ...goals.leftArm, seed: seeds.leftArm };
+    if (seeds.rightArm !== undefined && goals.rightArm !== undefined)
+      goals.rightArm = { ...goals.rightArm, seed: seeds.rightArm };
     return { ...posture, limbs: goals };
   }
 

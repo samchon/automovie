@@ -116,10 +116,6 @@ export namespace groupDanceCircle {
         2
       );
     }
-    const heights: Record<AutoMovieHumanSide, number> = {
-      left: height(p.left),
-      right: height(p.right),
-    };
     const reach: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
     const chord: number = radius * Math.sin(gap / 2);
@@ -239,7 +235,7 @@ export namespace groupDanceCircle {
         y:
           floor -
           body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y +
-          heights[side],
+          height(side === "left" ? p.left : p.right),
         z: centre.z + radius * Math.cos(gap / 2) * Math.cos(mid),
       };
       const yaw: number =
@@ -255,11 +251,9 @@ export namespace groupDanceCircle {
         bend: { ...point, y: point.y - 0.3 },
       };
     }
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      {},
-    ).joints;
+    )({}, {}).joints;
     return {
       duration: end,
       left: keys.left,

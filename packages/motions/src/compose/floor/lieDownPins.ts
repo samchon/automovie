@@ -1,39 +1,24 @@
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { prepareLieDownFootPins } from "./prepareLieDownFootPins";
-import type { IFloorEntryStart } from "./floorEntry";
 
 /*
  * The feet's pins of a standing entry's first phase (`prepareLieDownFootPins`),
- * between the stand's feet and the feet where that phase ends; none for an
- * entry already down.
+ * between the stand's feet and the feet where that phase ends.
  *
  * Part of `lieDown.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `plants`.
  */
-export function lieDownPins(
-  prepared: ILieDownPinsPrepared,
-): LieDownPinsPins | undefined {
-  const {
-    entered,
-    body,
-    readFeet,
-    stoodPose,
-    projectAtPlan,
-    posedAt,
-  }: ILieDownPinsPrepared = prepared;
-  return entered === null
-    ? prepareLieDownFootPins(
-        body,
-        readFeet(stoodPose, projectAtPlan),
-        readFeet(posedAt(0, 1), projectAtPlan),
-      )
-    : undefined;
+export function lieDownPins(prepared: ILieDownPinsPrepared): LieDownPinsPins {
+  return prepareLieDownFootPins(
+    prepared.body,
+    prepared.standing,
+    prepared.landing,
+  );
 }
 
 /*
@@ -43,44 +28,24 @@ export function lieDownPins(
 /*
  * The pivot writer for the standing route.
  */
-export type LieDownPinsPins =
-  | ReturnType<typeof prepareLieDownFootPins>
-  | undefined;
+export type LieDownPinsPins = ReturnType<typeof prepareLieDownFootPins>;
 
 /*
  * What `lieDown.plan` prepared for its `plants`.
  */
 export interface ILieDownPinsPrepared {
   /*
-   * The `entered` `lieDown.plan` prepared.
-   */
-  entered: IFloorEntryStart["entered"];
-
-  /*
    * The `body` `lieDown.plan` prepared.
    */
   body: IAutoMovieMotionHumanBody;
 
   /*
-   * The `readFeet` `lieDown.plan` prepared.
+   * The stand's feet.
    */
-  readFeet: (
-    posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones;
+  standing: IAutoMovieResolvedBones;
 
   /*
-   * The `stoodPose` `lieDown.plan` prepared.
+   * The feet where the first phase ends.
    */
-  stoodPose: IAutoMovieMotionHumanPosture;
-
-  /*
-   * The `projectAtPlan` `lieDown.plan` prepared.
-   */
-  projectAtPlan: IAutoMovieMotionHumanPosture.Projection;
-
-  /*
-   * The `posedAt` `lieDown.plan` prepared.
-   */
-  posedAt: (index: number, u: number) => IAutoMovieMotionHumanPosture;
+  landing: IAutoMovieResolvedBones;
 }

@@ -191,11 +191,9 @@ export namespace groupDanceLine {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
     > = { left: sealed(asked.left), right: sealed(asked.right) };
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 10, raise: 15, elbow: 40 },
-    ).joints;
+    )({}, { shoulder: 10, raise: 15, elbow: 40 }).joints;
     return {
       duration: end,
       left: keys.left,

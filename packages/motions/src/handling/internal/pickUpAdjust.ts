@@ -195,30 +195,30 @@ export namespace pickUpAdjust {
     reach: number,
     end: number,
     up: number,
-    ratio: number,
+    lifted: number,
   ) => IAutoMovieMotionHumanContactWindow[] {
     const step: pickUpPosture.IStance["step"] = stance?.step;
     return (
       reach: number,
       end: number,
       up: number,
-      ratio: number,
+      lifted: number,
     ): IAutoMovieMotionHumanContactWindow[] => {
       const duration: number = end + up;
       // A share of the reach, and the second of the return at which the way
-      // back, from `ratio` down to none, passes the share of the way it had
+      // back, from `lifted` down to none, passes the share of the way it had
       // then.
-      function down(along: number): number {
-        return (reach * along) / duration;
+      function down(ratio: number): number {
+        return (reach * ratio) / duration;
       }
-      function back(along: number): number {
+      function back(ratio: number): number {
         return (
           (end +
             up *
               AutoMovieEngineMotionSampling.minimumJerkTime(
                 1 -
-                  AutoMovieEngineMotionSampling.minimumJerkShare(along) /
-                    ratio,
+                  AutoMovieEngineMotionSampling.minimumJerkShare(ratio) /
+                    lifted,
               )) /
           duration
         );

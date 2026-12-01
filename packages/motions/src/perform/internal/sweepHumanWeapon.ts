@@ -3,18 +3,21 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolveContactEvents,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
+import { prepareReadHumanFrame } from "./readHumanFrame";
 
 /*
  * A prepared weapon as the engine's contact search sweeps it: its capsule on
@@ -24,27 +27,25 @@ import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
  * Modeled on fcl's `ContinuousCollisionObject`, a shape on a motion with a
  * motion bound (`tbv_motion_bound_visitor-inl.h`).
  */
-export function sweepHumanWeapon(
+export function prepareSweepHumanWeapon(
   self: IAutoMovieMotionHumanPerformanceState,
-  subject: string,
+  person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
   weapon: IAutoMovieMotionHumanPreparedWeapon,
 ): IHumanSweptWeapon {
-  const from: number = Math.max(segment.start + weapon.from, segment.entryTime);
-  const to: number = Math.min(segment.start + weapon.to, segment.end);
-  function axis(seconds: number): IAutoMovieResolveContactEvents.IWeaponFrame {
-    if (seconds < from || seconds > to) return { position: FAR, tail: FAR };
-    const frame: IAutoMovieRigidTransform =
-      weapon.prop === undefined
-        ? carried(
-            HumanPerformanceRead.bones(
-              self,
-              subject,
-              seconds,
-              [weapon.bone],
-            )[AutoMovieEngineBoneIndex[weapon.bone]]!,
-          )
-        : HumanPerformanceRead.prop(self, weapon.prop, seconds);
+  const { subject, body } = person.performer;
+  const start: number = Math.max(
+    segment.start + weapon.from,
+    segment.entryTime,
+  );
+  const end: number = Math.min(segment.start + weapon.to, segment.end);
+  const carrier: (t: number) => IAutoMovieRigidTransform =
+    weapon.prop === undefined
+      ? prepareCarried(body, weapon.bone, prepareReadHumanFrame(person))
+      : preparePropped(self, weapon.prop);
+  function axis(t: number): IAutoMovieResolveContactEvents.IWeaponFrame {
+    if (t < start || end < t) return { position: FAR, tail: FAR };
+    const frame: IAutoMovieRigidTransform = carrier(t);
     return {
       position: AutoMovieEngineRigidTransform.point(frame, weapon.tip),
       tail: AutoMovieEngineRigidTransform.point(frame, weapon.tail),
@@ -60,23 +61,43 @@ export function sweepHumanWeapon(
     ...(weapon.tailRadius === undefined
       ? {}
       : { tailRadius: weapon.tailRadius }),
-    from,
-    to,
-    position: (seconds: number): IAutoMovieVector3 => axis(seconds).position,
+    from: start,
+    to: end,
+    position: (t: number): IAutoMovieVector3 => axis(t).position,
     sample: axis,
-    tail: (seconds: number): IAutoMovieVector3 => axis(seconds).tail!,
+    tail: (t: number): IAutoMovieVector3 => axis(t).tail!,
     speed:
       (): IAutoMovieResolveContactEvents.Speed =>
-      (at: number): number | undefined =>
-        at < from ? undefined : at >= to ? 0 : weapon.speed,
+      (t: number): number | undefined =>
+        t < start ? undefined : t >= end ? 0 : weapon.speed,
   };
 }
 
 /*
- * A bone's frame as a rigid transform.
+ * A displayed bone's frame.
  */
-function carried(bone: IAutoMovieResolvedBone): IAutoMovieRigidTransform {
-  return { position: bone.worldPosition, rotation: bone.worldRotation };
+function prepareCarried(
+  body: IAutoMovieMotionHumanBody,
+  bone: AutoMovieHumanoidBone,
+  frame: ReturnType<typeof prepareReadHumanFrame>,
+): (t: number) => IAutoMovieRigidTransform {
+  const requested: readonly AutoMovieHumanoidBone[] = [bone];
+  const index: number = AutoMovieEngineBoneIndex[bone];
+  return (t: number): IAutoMovieRigidTransform =>
+    AutoMovieEngineRigidTransform.bone(
+      poseBones(body, frame(t).pose, requested)[index]!,
+    );
+}
+
+/*
+ * A displayed prop's frame.
+ */
+function preparePropped(
+  self: IAutoMovieMotionHumanPerformanceState,
+  prop: string,
+): (t: number) => IAutoMovieRigidTransform {
+  return (t: number): IAutoMovieRigidTransform =>
+    HumanPerformanceRead.prop(self, prop, t);
 }
 
 /*

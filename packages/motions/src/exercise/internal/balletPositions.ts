@@ -229,13 +229,13 @@ export namespace balletPositions {
         beats.count,
         Math.floor((t - arrive) / beats.period) + 1,
       );
-      const start: number = k % 2 === 0 ? 1 : 0;
+      const from: number = k % 2 === 0 ? 1 : 0;
       const at: number = beats.at(k);
       const next: number = k + 1 <= beats.count ? beats.at(k + 1) : end;
       const to: number = k + 1 <= beats.count ? ((k + 1) % 2 === 0 ? 1 : 0) : 0;
       return (
-        start +
-        (to - start) *
+        from +
+        (to - from) *
           AutoMovieEngineMotionSampling.minimumJerkShare(
             Math.min(1, (t - at) / (next - at)),
           )
@@ -293,11 +293,9 @@ export namespace balletPositions {
       context.entry.feet.right.ankle,
       0.5,
     );
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 25, raise: 20, elbow: 35 },
-    ).joints;
+    )({}, { shoulder: 25, raise: 20, elbow: 35 }).joints;
     const frontKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       stood(front, 0.05 * arrive),
       key(front, 0.45 * arrive),

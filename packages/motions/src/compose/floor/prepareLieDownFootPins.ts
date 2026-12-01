@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -14,7 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { lieDownBearingLowest } from "./lieDownBearing";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
@@ -33,91 +35,124 @@ export function prepareLieDownFootPins(
   standing: Bones,
   landing: Bones,
 ): Write {
-  const feet: IPin[] = SIDES.map((side: AutoMovieHumanSide): IPin => {
-    const socket: IAutoMovieMotionHumanFoot.Socket = humanFootSockets(
-      body,
-      landing,
-      side,
-    ).reduce(
-      (
-        lowest: IAutoMovieMotionHumanFoot.ISocket,
-        other: IAutoMovieMotionHumanFoot.ISocket,
-      ): IAutoMovieMotionHumanFoot.ISocket =>
-        other.point.y < lowest.point.y ? other : lowest,
-    ).socket;
-    return {
-      side,
-      socket,
-      extension:
-        socket === "toe"
-          ? (AutoMovieEngineKinematics.getConstraint(
-              `${side}Toes`,
-              body.bones[AutoMovieEngineBoneIndex[`${side}Toes`]]?.constraint ??
-                null,
-            )?.flexion?.max ?? 0)
-          : 0,
-      point: humanFootSockets(body, standing, side).find(
-        (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === socket,
-      )!.point,
-    };
-  });
+  const left: Pin = preparePin(
+    body,
+    "left",
+    body.bones[AutoMovieEngineBoneIndex.leftToes]?.constraint ?? null,
+    humanFootSockets(body, standing, "left"),
+    humanFootSockets(body, landing, "left"),
+  );
+  const right: Pin = preparePin(
+    body,
+    "right",
+    body.bones[AutoMovieEngineBoneIndex.rightToes]?.constraint ?? null,
+    humanFootSockets(body, standing, "right"),
+    humanFootSockets(body, landing, "right"),
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     bones: Bones,
   ): IAutoMovieMotionHumanPosture => {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
+    const leftFoot: IPinned = left(
+      posture.root,
+      bones,
+      bones[AutoMovieEngineBoneIndex.leftFoot]!,
+      bones[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+    );
+    const rightFoot: IPinned = right(
+      posture.root,
+      bones,
+      bones[AutoMovieEngineBoneIndex.rightFoot]!,
+      bones[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+    );
+    return {
+      ...posture,
+      joints: {
+        ...posture.joints,
+        ...(leftFoot.toes === undefined ? {} : { leftToes: leftFoot.toes }),
+        ...(rightFoot.toes === undefined ? {} : { rightToes: rightFoot.toes }),
+      },
+      limbs: {
+        ...posture.limbs,
+        leftLeg: leftFoot.goal,
+        rightLeg: rightFoot.goal,
+      },
     };
-    for (const { side, socket, point, extension } of feet) {
-      const ankle: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-      const knee: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
-      if (socket === "toe") {
-        // The front of the forefoot stays level on its entry point while
-        // the heel rises, up to the toe hinge's admitted extension. The
-        // ankle retains its actual world rotation about the material toe.
-        const toes: number = Math.min(
-          extension,
-          Math.max(0, -humanFootPitch(ankle.worldRotation)),
-        );
-        const local: IAutoMovieVector3 = humanFootOffset(
-          body,
-          side,
-          socket,
-          toes,
-        );
-        joints[`${side}Toes`] = [toes, 0, 0];
-        limbs[`${side}Leg`] = {
-          point: AutoMovieEngineVector3.subtract(
-            point,
-            AutoMovieEngineQuaternion.rotateVector(ankle.worldRotation, local),
-          ),
-          rotation: ankle.worldRotation,
-          bend: AutoMovieEngineVector3.add(knee.worldPosition, posture.root),
-          planted: true,
-        };
-        continue;
-      }
-      const placed: IAutoMovieVector3 = humanFootSockets(
-        body,
-        bones,
-        side,
-      ).find(
-        (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === socket,
-      )!.point;
-      limbs[`${side}Leg`] = {
+  };
+}
+
+/*
+ * One foot's pin about the retained point of its sole, selected by the sole it
+ * lands on.
+ */
+function preparePin(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  constraint: Parameters<typeof AutoMovieEngineKinematics.getConstraint>[1],
+  standing: readonly IAutoMovieMotionHumanFoot.ISocket[],
+  landing: readonly IAutoMovieMotionHumanFoot.ISocket[],
+): Pin {
+  const k: number = lieDownBearingLowest(landing);
+  // The foot's point of contact at the standing key, world metres.
+  const point: IAutoMovieVector3 = standing[k]!.point;
+  if (landing[k]!.socket !== "toe")
+    return (
+      root: IAutoMovieVector3,
+      bones: Bones,
+      ankle: IAutoMovieResolvedBone,
+      knee: IAutoMovieResolvedBone,
+    ): IPinned => ({
+      toes: undefined,
+      goal: {
         point: AutoMovieEngineVector3.add(
           point,
-          AutoMovieEngineVector3.subtract(ankle.worldPosition, placed),
+          AutoMovieEngineVector3.subtract(
+            ankle.worldPosition,
+            humanFootSockets(body, bones, side)[k]!.point,
+          ),
         ),
         rotation: ankle.worldRotation,
-        bend: AutoMovieEngineVector3.add(knee.worldPosition, posture.root),
+        bend: AutoMovieEngineVector3.add(knee.worldPosition, root),
         planted: true,
-      };
-    }
-    return { ...posture, joints, limbs };
+      },
+    });
+  // The toe hinge's available extension, degrees, when its skin bears.
+  const extension: number =
+    AutoMovieEngineKinematics.getConstraint(`${side}Toes`, constraint)?.flexion
+      ?.max ?? 0;
+  const offset: (toes: number) => IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    side,
+    "toe",
+  );
+  return (
+    root: IAutoMovieVector3,
+    _bones: Bones,
+    ankle: IAutoMovieResolvedBone,
+    knee: IAutoMovieResolvedBone,
+  ): IPinned => {
+    // The front of the forefoot stays level on its entry point while
+    // the heel rises, up to the toe hinge's admitted extension. The
+    // ankle retains its actual world rotation about the material toe.
+    const toes: number = Math.min(
+      extension,
+      Math.max(0, -humanFootPitch(ankle.worldRotation)),
+    );
+    return {
+      toes: [toes, 0, 0],
+      goal: {
+        point: AutoMovieEngineVector3.subtract(
+          point,
+          AutoMovieEngineQuaternion.rotateVector(
+            ankle.worldRotation,
+            offset(toes),
+          ),
+        ),
+        rotation: ankle.worldRotation,
+        bend: AutoMovieEngineVector3.add(knee.worldPosition, root),
+        planted: true,
+      },
+    };
   };
 }
 
@@ -127,28 +162,21 @@ export function prepareLieDownFootPins(
 type Bones = IAutoMovieResolvedBones;
 
 /*
- * One retained point of a sole, selected by the posture it bears on.
+ * A foot's pin, at the posture's root, its bones, the foot and the lower leg.
  */
-interface IPin {
-  /*
-   * The leg keeping this plant.
-   */
-  side: AutoMovieHumanSide;
+type Pin = (
+  root: IAutoMovieVector3,
+  bones: Bones,
+  ankle: IAutoMovieResolvedBone,
+  knee: IAutoMovieResolvedBone,
+) => IPinned;
 
-  /*
-   * The point of the sole about which the foot rolls.
-   */
-  socket: IAutoMovieMotionHumanFoot.Socket;
-
-  /*
-   * The foot's point of contact at the standing key, world metres.
-   */
-  point: IAutoMovieVector3;
-
-  /*
-   * The toe hinge's available extension, degrees, when its skin bears.
-   */
-  extension: number;
+/*
+ * A pinned foot's goal, and its toes when they bear.
+ */
+interface IPinned {
+  toes: readonly [number, number, number] | undefined;
+  goal: IAutoMovieHumanLimbGoal;
 }
 
 /*
@@ -158,8 +186,3 @@ type Write = (
   posture: IAutoMovieMotionHumanPosture,
   bones: Bones,
 ) => IAutoMovieMotionHumanPosture;
-
-/*
- * Fixed order for the feet of a standing posture.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

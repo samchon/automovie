@@ -15,15 +15,14 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { jumpCapture } from "./jumpCapture";
-import { jumpEndpoints } from "./jumpEndpoints";
+import { prepareJumpEndpoints } from "./jumpEndpoints";
 import { jumpLanding } from "./jumpLanding";
 import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
-import { jumpTakeoff } from "./jumpTakeoff";
+import { prepareJumpTakeoff } from "./jumpTakeoff";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { jumpPathUnwrap } from "./jumpPath";
-import { jumpAirborneKnee } from "./jumpAirborne";
+import { prepareJumpAirborneKnee } from "./jumpAirborne";
 import { readUpright } from "../locomotion/standUpright";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpPushProps } from "./jumpPush";
@@ -35,7 +34,11 @@ import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { JUMP_BLEND } from "./JUMP_BLEND";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 
 /*
  * A jump's content is a take-off, a flight and a landing, so its balance is
@@ -82,8 +85,8 @@ export const JUMP_RISE: number = 0.45;
 
 export interface IJumpTakeoffSupportRefusalNearest {
   side: AutoMovieHumanSide;
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   distance: number;
 }
 
@@ -149,11 +152,12 @@ export function planJump(
       yaw: heading,
     };
   }
-  const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-    (s: AutoMovieHumanSide): boolean => entry.feet[s].planted,
-  );
-  if (planted.length === 0) throw takeoffSupportRefusal(entry);
-  if (supportFoot !== undefined && !entry.feet[supportFoot].planted)
+  if (!entry.feet.left.planted && !entry.feet.right.planted)
+    throw takeoffSupportRefusal(entry);
+  if (
+    supportFoot !== undefined &&
+    !(supportFoot === "left" ? entry.feet.left : entry.feet.right).planted
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "takeoffFoot",
@@ -162,21 +166,28 @@ export function planJump(
       fix: "end the approach on that foot or select the planted foot",
     });
   // A symmetric double support must choose the same foot after a rigid move.
-  const takeoff: AutoMovieHumanSide = supportFoot ?? jumpTakeoff(body, entry);
-  const reaching: AutoMovieHumanSide = takeoff === "left" ? "right" : "left";
+  const takeoff: AutoMovieHumanSide =
+    supportFoot ?? prepareJumpTakeoff(body)(entry);
+  const left: boolean = takeoff === "left";
+  const reaching: AutoMovieHumanSide = left ? "right" : "left";
+  const bearing: IAutoMovieMotionHumanEntryState["feet"]["left"] = left
+    ? entry.feet.left
+    : entry.feet.right;
   const support: IAutoMovieMotionHumanFoot.IPlacement = {
-    ankle: entry.feet[takeoff].ankle,
-    rotation: entry.feet[takeoff].rotation,
+    ankle: bearing.ankle,
+    rotation: bearing.rotation,
   };
   const supportHeading: number = humanFootHeading(support.rotation);
   const supportPitch: number = humanFootPitch(support.rotation);
   // A foot still in its heel rocker comes down about its heel first; the
   // push then rises about the toes' joint of the flat foot.
-  const heel: IAutoMovieVector3 = prepareHumanFootPoint(
-    body,
-    takeoff,
-    "heel",
-  )(support);
+  const heel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    support.ankle,
+    AutoMovieEngineQuaternion.rotateVector(
+      support.rotation,
+      humanFootOffset(body, takeoff, "heel"),
+    ),
+  );
   const flat: IAutoMovieMotionHumanFoot.IPlacement =
     supportPitch > 0
       ? humanFootPivot(
@@ -188,11 +199,13 @@ export function planJump(
           0,
         )
       : support;
-  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
-    body,
-    takeoff,
-    "mtp",
-  )(flat);
+  const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    flat.ankle,
+    AutoMovieEngineQuaternion.rotateVector(
+      flat.rotation,
+      humanFootOffset(body, takeoff, "mtp"),
+    ),
+  );
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
     readUpright(body);
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
@@ -239,25 +252,22 @@ export function planJump(
   // Body-frame placements at take-off and touchdown, for the flight.
   const tuck: IAutoMovieVector3 = {
     x:
-      (reaching === "left" ? 1 : -1) *
-      Math.abs(body.rest[AutoMovieEngineBoneIndex[`${reaching}Foot`]]!.x),
+      (left ? -1 : 1) *
+      Math.abs(
+        (left
+          ? body.rest[AutoMovieEngineBoneIndex.rightFoot]!
+          : body.rest[AutoMovieEngineBoneIndex.leftFoot]!
+        ).x,
+      ),
     y: TUCK_HEIGHT * l,
     z: TUCK_AHEAD * l,
   };
-  const knee: IJumpPushProps["knee"] = jumpAirborneKnee(body, heading, [
-    heading,
-    supportHeading,
-    landingYaw.left,
-    landingYaw.right,
-  ]);
+  const knee: IJumpPushProps["knee"] = prepareJumpAirborneKnee(body, heading);
 
   const landingKnee: IJumpPushProps["knee"] =
     headingChange === 0
       ? knee
-      : jumpAirborneKnee(body, landingHeading, [
-          landingYaw.left,
-          landingYaw.right,
-        ]);
+      : prepareJumpAirborneKnee(body, landingHeading);
 
   const endProps: Pick<
     IJumpPushProps,
@@ -283,14 +293,9 @@ export function planJump(
     tuck,
     knee,
   };
-  const ends: IJumpEndpointsEnds = jumpEndpoints(
-    endProps,
-    rootT,
-    rootL,
-    landing,
-    landingHeading,
-    landingKnee,
-  );
+  const endpoints: (rootL: IAutoMovieVector3) => IJumpEndpointsEnds =
+    prepareJumpEndpoints(endProps, rootT, landing, landingHeading, landingKnee);
+  const ends: IJumpEndpointsEnds = endpoints(rootL);
   const startState: IJumpStateState = ends.start;
   const endState: IJumpStateState = ends.end;
 
@@ -313,10 +318,7 @@ export function planJump(
     landingHeading,
     upright,
     headingChange,
-    endProps,
-    rootT,
-    landing,
-    landingKnee,
+    endpoints,
     startState,
     endState,
   });
@@ -371,7 +373,7 @@ function takeoffSupportRefusal(
 ): AutoMovieMotionHumanRefusal {
   const previous = entry.from;
   if (previous !== undefined) {
-    const elapsed = previous.share * previous.plan.duration;
+    const t = previous.share * previous.plan.duration;
     let nearest: IJumpTakeoffSupportRefusalNearest | undefined;
     for (const window of previous.plan.contacts) {
       if (
@@ -380,19 +382,19 @@ function takeoffSupportRefusal(
         window.support.kind !== "ground"
       )
         continue;
-      const from = window.from * previous.plan.duration;
-      const to = window.to * previous.plan.duration;
-      if (from >= to) continue;
-      const distance = Math.max(from - elapsed, elapsed - to, 0);
+      const start = window.from * previous.plan.duration;
+      const end = window.to * previous.plan.duration;
+      if (start >= end) continue;
+      const distance = Math.max(start - t, t - end, 0);
       if (
         nearest === undefined ||
         distance < nearest.distance ||
-        (distance === nearest.distance && from < nearest.from)
+        (distance === nearest.distance && start < nearest.start)
       )
         nearest = {
           side: window.part === "leftFoot" ? "left" : "right",
-          from,
-          to,
+          start,
+          end,
           distance,
         };
     }
@@ -400,14 +402,14 @@ function takeoffSupportRefusal(
       return new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis: "base",
-        value: elapsed,
+        value: t,
         feasible: {
           kind: "range",
-          minimum: nearest.from,
-          maximum: nearest.to,
+          minimum: nearest.start,
+          maximum: nearest.end,
           unit: "s",
         },
-        reason: `a jump takes off from a planted foot, and neither is planted at ${elapsed.toFixed(3)} s of ${previous.name}. Its nearest declared ground support is the ${nearest.side} foot`,
+        reason: `a jump takes off from a planted foot, and neither is planted at ${t.toFixed(3)} s of ${previous.name}. Its nearest declared ground support is the ${nearest.side} foot`,
         fix: `move the ${previous.name} cut into that support interval and re-evaluate the jump`,
       });
   }

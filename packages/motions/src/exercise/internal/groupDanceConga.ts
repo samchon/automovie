@@ -191,10 +191,11 @@ export namespace groupDanceConga {
     const ahead: string | undefined = p.ahead;
     const reach: number =
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
+    // The member ahead, read at the plan where the refusal below reads it.
+    const partner: ReturnType<typeof context.performer> | undefined =
+      ahead === undefined ? undefined : context.performer(ahead);
     function shoulders(t: number): IAutoMovieResolvedBones {
-      return context
-        .performer(ahead!)
-        .bones(context.start + t, HUMAN_BONES_SHOULDERS);
+      return partner!.bones(context.start + t, HUMAN_BONES_SHOULDERS);
     }
     function shoulder(
       bones: IAutoMovieResolvedBones,
@@ -254,11 +255,9 @@ export namespace groupDanceConga {
         bend: { ...point, y: point.y - 0.3 },
       };
     }
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 30, raise: 20, elbow: 70 },
-    ).joints;
+    )({}, { shoulder: 30, raise: 20, elbow: 70 }).joints;
     return {
       duration: end,
       left: keys.left,

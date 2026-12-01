@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -202,20 +203,20 @@ export namespace handOver {
       },
       shoulder,
       shared.giverAt.point,
-      handshake.arm(body, side, shoulder).limit,
+      handshake.prepareArm(body, side)(shoulder).limit,
     );
-    function leaned(share: number): IAutoMovieMotionHumanPosture {
+    function leaned(ratio: number): IAutoMovieMotionHumanPosture {
       return HumanSeatedReach.posed(
         body,
         held,
         lean.joints,
-        lean.share * share,
+        lean.share * ratio,
       );
     }
 
     // The giver's path: out to the offer, a hold, then home or back.
     const out: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         shared.giverFrom.point,
         shared.giverAt.point,
         { x: 0, y: 0, z: 0 },
@@ -229,7 +230,7 @@ export namespace handOver {
         : shared.release;
     const back: number = shared.offer;
     const home: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         shared.giverAt.point,
         shared.giverFrom.point,
         { x: 0, y: 0, z: 0 },
@@ -253,9 +254,7 @@ export namespace handOver {
     // with its gripper's own release posture before the retreat (moveit2
     // 5399d29 `AttachedBody` `detach_posture`).
     const released: IAutoMovieMotionHumanPosture["joints"] = opens
-      ? HumanPreshape.open(
-          body,
-          side,
+      ? HumanPreshape.prepareOpen(body, side)(
           closed,
           humanGripAperture(body, side, closed),
         ).joints
@@ -279,17 +278,18 @@ export namespace handOver {
       context.entry.pose,
       limb,
     );
+    const giverGoal: IAutoMovieHumanLimbGoal = {
+      point: shared.giverAt.point,
+      rotation: shared.giverAt.rotation,
+      bend,
+    };
     const offered: IAutoMovieHumanLimbReference = humanLimbReference(
       resolveHumanPosture(body, {
         ...leaned(1),
-        limbs: {
-          ...held.limbs,
-          [limb]: {
-            point: shared.giverAt.point,
-            rotation: shared.giverAt.rotation,
-            bend,
-          },
-        },
+        limbs:
+          side === "left"
+            ? { ...held.limbs, leftArm: giverGoal }
+            : { ...held.limbs, rightArm: giverGoal },
       }).pose,
       limb,
     );
@@ -309,10 +309,10 @@ export namespace handOver {
         carried.lower,
         offered.lower,
       );
-    function between(share: number): IAutoMovieHumanLimbReference {
+    function between(ratio: number): IAutoMovieHumanLimbReference {
       return {
-        upper: upper(share),
-        lower: lower(share),
+        upper: upper(ratio),
+        lower: lower(ratio),
       };
     }
     const openAt: ReturnType<typeof HumanPrehension.prepareShape> | undefined =
@@ -337,35 +337,40 @@ export namespace handOver {
     // turn between them its arm meets with the prop upright
     // (`HumanHandoverUpright`). The search shares the transport and pose at
     // each time across its wrist rotations.
-    function frameAt(seconds: number): HumanHandoverUpright.IFrame {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+    const aboutUp: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    function frameAt(t: number): HumanHandoverUpright.IFrame {
+      const clamped: number = Math.min(duration, Math.max(0, t));
       let wrist: IAutoMovieVector3;
       let rotation: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"] = closed;
-      let share: number = 1;
-      if (t <= shared.offer) {
-        wrist = out.wrist(t);
-        rotation = out.turn(t);
-        share = AutoMovieEngineMotionSampling.minimumJerkShare(
-          t / shared.offer,
+      let ratio: number = 1;
+      if (clamped <= shared.offer) {
+        wrist = out.wrist(clamped);
+        rotation = out.turn(clamped);
+        ratio = AutoMovieEngineMotionSampling.minimumJerkShare(
+          clamped / shared.offer,
         );
-      } else if (t <= pullback) {
+      } else if (clamped <= pullback) {
         wrist = shared.giverAt.point;
         rotation = shared.giverAt.rotation;
-      } else if (opens && t <= pullback + OPEN) {
+      } else if (opens && clamped <= pullback + OPEN) {
         wrist = shared.giverAt.point;
         rotation = shared.giverAt.rotation;
         digits = openAt!(
-          AutoMovieEngineMotionSampling.minimumJerkShare((t - pullback) / OPEN),
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (clamped - pullback) / OPEN,
+          ),
         );
       } else {
-        const r: number = t - pullback - (opens ? OPEN : 0);
-        wrist = home.wrist(r);
-        rotation = home.turn(r);
-        share = 1 - AutoMovieEngineMotionSampling.minimumJerkShare(r / back);
-        if (opens) digits = returnShape!(r / back);
+        const sinceHold: number = clamped - pullback - (opens ? OPEN : 0);
+        wrist = home.wrist(sinceHold);
+        rotation = home.turn(sinceHold);
+        ratio =
+          1 - AutoMovieEngineMotionSampling.minimumJerkShare(sinceHold / back);
+        if (opens) digits = returnShape!(sinceHold / back);
       }
-      const base: IAutoMovieMotionHumanPosture = leaned(share);
+      const base: IAutoMovieMotionHumanPosture = leaned(ratio);
       return {
         posture: { ...base, joints: { ...base.joints, ...digits } },
         goal: {
@@ -376,24 +381,20 @@ export namespace handOver {
           // there, so it only keeps the arm on its side and gives way to
           // the hand's rotation, which holds the prop upright.
           reference: {
-            ...between(share),
-            weight: (2 * share - 1) ** 2,
+            ...between(ratio),
+            weight: (2 * ratio - 1) ** 2,
           },
-          ...(t >= shared.offer && t <= pullback ? { planted: true } : {}),
+          ...(clamped >= shared.offer && clamped <= pullback
+            ? { planted: true }
+            : {}),
         },
         rotation: (yaw: number): IAutoMovieQuaternion =>
-          t <= shared.offer
-            ? AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle(
-                  { x: 0, y: 1, z: 0 },
-                  yaw,
-                ),
-                rotation,
-              )
+          clamped <= shared.offer
+            ? AutoMovieEngineQuaternion.multiply(aboutUp(yaw), rotation)
             : rotation,
       };
     }
-    const turn: (seconds: number) => number = HumanHandoverUpright.prepared(
+    const turn: (t: number) => number = HumanHandoverUpright.prepared(
       body,
       side,
       frameAt,
@@ -401,6 +402,8 @@ export namespace handOver {
       shared.offer,
       [0, 0],
     );
+    const placed: ReturnType<typeof HumanHandoverUpright.preparePosed> =
+      HumanHandoverUpright.preparePosed(side);
     const part: IAutoMovieMotionHumanContactWindow["part"] =
       side === "left" ? "leftHand" : "rightHand";
     // Custody, holds and events agree: the giver lets go and signals it only
@@ -452,7 +455,7 @@ export namespace handOver {
           }),
       contact: "offered",
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
+        placed(frameAt(seconds), turn(seconds)),
     };
     // Keep the fitted offer and the shared custody window. Once the fingers
     // open, lay the empty return on a continuous arm branch clear of the body.

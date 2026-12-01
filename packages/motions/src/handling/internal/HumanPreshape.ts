@@ -73,10 +73,6 @@ export namespace HumanPreshape {
         [thumb]: [0, end * x, 0] as const,
       });
     }
-    const forward: ReturnType<typeof prepareAbducted> = prepareAbducted(1);
-    const backward: ReturnType<typeof prepareAbducted> = prepareAbducted(-1);
-    const abducted: ReturnType<typeof prepareAbducted> =
-      aperture(forward(0.5)) >= aperture(backward(0.5)) ? forward : backward;
     return (
       closed: IAutoMovieMotionHumanPosture["joints"],
       width: number,
@@ -106,7 +102,12 @@ export namespace HumanPreshape {
       }
       if (flatApertured >= want)
         return solve(prepareHumanShapeBlend(closed, flat));
-      return solve(abducted);
+      // Only a width the flat hand cannot span asks which sense widens it.
+      const forward: ReturnType<typeof prepareAbducted> = prepareAbducted(1);
+      const backward: ReturnType<typeof prepareAbducted> = prepareAbducted(-1);
+      return solve(
+        aperture(forward(0.5)) >= aperture(backward(0.5)) ? forward : backward,
+      );
     };
   }
 }

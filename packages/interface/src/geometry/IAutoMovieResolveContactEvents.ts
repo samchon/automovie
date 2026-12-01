@@ -176,6 +176,18 @@ export namespace IAutoMovieResolveContactEvents {
     id: string;
 
     /**
+     * The body as the stops of one search leave it, prepared where the stops
+     * change and read in the body's place until they change again; absent, the
+     * body itself.
+     *
+     * @param stops The stops of the search.
+     * @returns The body's readers under those stops.
+     */
+    stopped?(
+      stops: IAutoMovieResolveContactEvents.IStops,
+    ): Omit<IAutoMovieResolveContactEvents.IBody, "id" | "stopped">;
+
+    /**
      * The body's speed bound on one search's grid (`Speed`), prepared once a
      * search under that search's stops and read with a weapon's own
      * (`IWeapon.speed`), over the same doubling window from a grid second the

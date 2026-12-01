@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
@@ -12,7 +11,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanGrasp,
-  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
@@ -29,9 +27,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanClaspCandidateFrames } from "./HumanClaspCandidateFrames";
 import { HumanClaspClearance } from "./HumanClaspClearance";
 import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { HUMAN_GRIP_CLOSING } from "../../compose/internal/HUMAN_GRIP_CLOSING";
 import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
@@ -296,45 +292,48 @@ export namespace HumanClasp {
     return (meet: IAutoMovieVector3, amplitude: number): IChoice => {
       const a: IAutoMovieMotionHumanGrasp.IReach[] = fitsOne(meet, amplitude);
       const b: IAutoMovieMotionHumanGrasp.IReach[] = fitsTwo(meet, amplitude);
-      const aFrames: ReturnType<typeof framesOne> = framesOne(a);
-      const bFrames: ReturnType<typeof framesTwo> = framesTwo(b);
-      const aAdmitted: number[] = aFrames.indices;
-      const bAdmitted: number[] = bFrames.indices;
-      const aDigits: (readonly HumanClaspClearance.IPhalanx[])[] =
-        aFrames.bones.map(digitsOne);
-      const bDigits: (readonly HumanClaspClearance.IPhalanx[])[] =
-        bFrames.bones.map(digitsTwo);
-      const aForearms: ReturnType<
-        ReturnType<typeof HumanClaspClearance.prepareForearm>
-      >[] = aFrames.bones.map(forearmOne);
-      const bForearms: ReturnType<
-        ReturnType<typeof HumanClaspClearance.prepareForearm>
-      >[] = bFrames.bones.map(forearmTwo);
+      // Each admitted fit with its digits and its forearm placed.
+      function admitted(
+        reaches: readonly IAutoMovieMotionHumanGrasp.IReach[],
+        frames: ReturnType<typeof framesOne>,
+        digits: ReturnType<typeof HumanClaspClearance.prepareDigits>,
+        forearm: ReturnType<typeof HumanClaspClearance.prepareForearm>,
+      ): IAdmitted[] {
+        return frames.indices.map(
+          (index: number, position: number): IAdmitted => ({
+            reach: reaches[index]!,
+            digits: digits(frames.bones[position]!),
+            forearm: forearm(frames.bones[position]!),
+          }),
+        );
+      }
+      const aAdmitted: IAdmitted[] = admitted(a, framesOne(a), digitsOne, forearmOne);
+      const bAdmitted: IAdmitted[] = admitted(b, framesTwo(b), digitsTwo, forearmTwo);
       let best: IChooseBest | undefined;
-      for (const [u, i] of aAdmitted.entries())
-        for (const [v, j] of bAdmitted.entries()) {
+      for (const x of aAdmitted)
+        for (const y of bAdmitted) {
           const clear: number = Math.min(
-            HumanClaspClearance.between(aDigits[u]!, bForearms[v]!),
-            HumanClaspClearance.between(bDigits[v]!, aForearms[u]!),
+            HumanClaspClearance.between(x.digits, y.forearm),
+            HumanClaspClearance.between(y.digits, x.forearm),
           );
           // Each hand's miss, millimetres of the hand, with its elbow's
           // departure from the hint carried the same way, as the arc the elbow
           // swings on its upper arm; the turns break ties.
           const cost: number =
             Math.max(
-              a[i]!.miss + arc(a[i]!.departure, one.body.measure.upperArm),
-              b[j]!.miss + arc(b[j]!.departure, two.body.measure.upperArm),
+              x.reach.miss + arc(x.reach.departure, one.body.measure.upperArm),
+              y.reach.miss + arc(y.reach.departure, two.body.measure.upperArm),
             ) +
-            0.01 * (Math.abs(a[i]!.turn) + Math.abs(b[j]!.turn));
+            0.01 * (Math.abs(x.reach.turn) + Math.abs(y.reach.turn));
           const better: boolean =
             best === undefined ||
             (clear >= 0 && best.clear < 0) ||
             (clear >= 0 && best.clear >= 0 && cost < best.cost) ||
             (clear < 0 && best.clear < 0 && clear > best.clear);
-          if (better) best = { i, j, clear, cost };
+          if (better) best = { first: x.reach, second: y.reach, clear, cost };
         }
-      const first: IAutoMovieMotionHumanGrasp.IReach = a[best!.i]!;
-      const second: IAutoMovieMotionHumanGrasp.IReach = b[best!.j]!;
+      const first: IAutoMovieMotionHumanGrasp.IReach = best!.first;
+      const second: IAutoMovieMotionHumanGrasp.IReach = best!.second;
       return {
         mine: swapped ? second : first,
         theirs: swapped ? first : second,
@@ -369,11 +368,9 @@ export namespace HumanClasp {
       HumanClaspClearance.bones(side);
     const collidersOne: ReturnType<typeof prepareColliders> = prepareColliders(
       one.body,
-      side,
     );
     const collidersTwo: ReturnType<typeof prepareColliders> = prepareColliders(
       two.body,
-      side,
     );
     const openOne: IAutoMovieMotionHumanPosture["joints"] = open(
       one.body,
@@ -433,31 +430,20 @@ export namespace HumanClasp {
    * A person's hand as the colliders another hand closes on: the hand, the
    * forearm and every digit on one side, placed by their posed bones.
    * Parameter body: The person.
-   * Parameter side: The hand.
-   * Returns: From their posed bones, world frame, the placed colliders.
+   * Returns: From their posed bones, world frame, those of the hand, the
+   * forearm and every digit on one side (`HumanClaspClearance.bones`, which
+   * is all the caller poses: the placement skips an absent bone), the placed
+   * colliders.
    */
   export function prepareColliders(
     body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
   ): (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieCurlChainUntilContact.ICollider[] {
-    // The bones that lie on the hand's side, by bone index.
-    const held: boolean[] = [];
-    held[AutoMovieEngineBoneIndex[`${side}Hand`]] = true;
-    held[AutoMovieEngineBoneIndex[`${side}LowerArm`]] = true;
-    for (const digit of HUMAN_GRIP_CLOSING.power)
-      for (const bone of humanGripBones(side, digit))
-        held[AutoMovieEngineBoneIndex[bone]] = true;
     return (
       bones: IAutoMovieResolvedBones,
     ): IAutoMovieCurlChainUntilContact.ICollider[] =>
-      HumanColliderPlacement(body, bones)
-      .filter(
-        (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          held[AutoMovieEngineBoneIndex[p.bone]] === true,
-      )
-      .flatMap(
+      HumanColliderPlacement(body, bones).flatMap(
         (
           p: IAutoMovieMotionHumanColliders.IPlaced,
         ): IAutoMovieCurlChainUntilContact.ICollider[] =>
@@ -476,7 +462,21 @@ export namespace HumanClasp {
 /*
  * The record of `IChooseBest`'s site.
  */
-type IChooseBest = { i: number; j: number; clear: number; cost: number };
+type IChooseBest = {
+  first: IAutoMovieMotionHumanGrasp.IReach;
+  second: IAutoMovieMotionHumanGrasp.IReach;
+  clear: number;
+  cost: number;
+};
+
+/*
+ * An admitted fit with its digits' phalanges and its forearm's collider.
+ */
+type IAdmitted = {
+  reach: IAutoMovieMotionHumanGrasp.IReach;
+  digits: readonly HumanClaspClearance.IPhalanx[];
+  forearm: ReturnType<ReturnType<typeof HumanClaspClearance.prepareForearm>>;
+};
 
 /*
  * An angle in degrees carried as the arc it swings at a length in metres,

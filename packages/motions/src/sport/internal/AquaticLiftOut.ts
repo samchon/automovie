@@ -28,7 +28,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
@@ -287,61 +287,72 @@ export namespace AquaticLiftOut {
         fix: "stand the rescuer at the edge beside the victim's line",
       });
 
-    const gripFrames: Readonly<
-      Record<AutoMovieHumanSide, ReturnType<typeof HumanHand.offset>>
-    > = {
-      left: HumanHand.offset(body, "left", "grip"),
-      right: HumanHand.offset(body, "right", "grip"),
-    };
-    function grip(
+    // Each hand's grip on the victim's wrist it takes.
+    function prepareGrip(
       side: AutoMovieHumanSide,
+    ): (
       posture: IAutoMovieMotionHumanPosture,
       bones: IAutoMovieResolvedBones,
-    ): IAutoMovieHumanLimbGoal {
-      const wrist: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[wrists[side]]]!.worldPosition;
-      const elbow: IAutoMovieVector3 =
-        bones[
-          AutoMovieEngineBoneIndex[
-            wrists[side] === "leftHand" ? "leftLowerArm" : "rightLowerArm"
-          ]
-        ]!.worldPosition;
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(wrist, elbow),
+    ) => IAutoMovieHumanLimbGoal {
+      const wristIndex: number = AutoMovieEngineBoneIndex[wrists[side]];
+      const elbowIndex: number =
+        wrists[side] === "leftHand"
+          ? AutoMovieEngineBoneIndex.leftLowerArm
+          : AutoMovieEngineBoneIndex.rightLowerArm;
+      const frame: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
+        body,
+        side,
+        "grip",
       );
-      // The palm closes on the wrist from the rescuer's side of it.
-      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        wrist,
-        posture.root,
-      );
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(
-          toward,
-          AutoMovieEngineVector3.scale(
-            axis,
-            AutoMovieEngineVector3.dot(toward, axis),
+      const align: ReturnType<typeof prepareHumanHandAlignment> =
+        prepareHumanHandAlignment(frame);
+      const bend: IAutoMovieVector3 = {
+        ...AutoMovieEngineVector3.scale(left, side === "left" ? 0.25 : -0.25),
+        y: -0.2,
+      };
+      return (
+        posture: IAutoMovieMotionHumanPosture,
+        bones: IAutoMovieResolvedBones,
+      ): IAutoMovieHumanLimbGoal => {
+        const wrist: IAutoMovieVector3 = bones[wristIndex]!.worldPosition;
+        const elbow: IAutoMovieVector3 = bones[elbowIndex]!.worldPosition;
+        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(wrist, elbow),
+        );
+        // The palm closes on the wrist from the rescuer's side of it.
+        const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          wrist,
+          posture.root,
+        );
+        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.subtract(
+            toward,
+            AutoMovieEngineVector3.scale(
+              axis,
+              AutoMovieEngineVector3.dot(toward, axis),
+            ),
           ),
-        ),
-      );
-      const frame: ReturnType<typeof HumanHand.offset> = gripFrames[side];
-      const rotation: IAutoMovieQuaternion = alignHumanHandSurface(frame, {
-        normal,
-        forward: axis,
-      });
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        wrist,
-        AutoMovieEngineQuaternion.rotateVector(rotation, frame.point),
-      );
-      return {
-        point,
-        rotation,
-        contact: frame.point,
-        bend: AutoMovieEngineVector3.add(point, {
-          ...AutoMovieEngineVector3.scale(left, side === "left" ? 0.25 : -0.25),
-          y: -0.2,
-        }),
+        );
+        const rotation: IAutoMovieQuaternion = align({
+          normal,
+          forward: axis,
+        });
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          wrist,
+          AutoMovieEngineQuaternion.rotateVector(rotation, frame.point),
+        );
+        return {
+          point,
+          rotation,
+          contact: frame.point,
+          bend: AutoMovieEngineVector3.add(point, bend),
+        };
       };
     }
+    const grips: Readonly<Record<AutoMovieHumanSide, ReturnType<typeof prepareGrip>>> = {
+      left: prepareGrip("left"),
+      right: prepareGrip("right"),
+    };
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
@@ -415,21 +426,21 @@ export namespace AquaticLiftOut {
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...placed.limbs,
         };
-        for (const side of ["left", "right"] as const)
-          limbs[`${side}Leg`] = humanLegGoal(
-            body,
-            placed,
-            side,
-            entry.feet[side],
-            true,
-          );
+        limbs.leftLeg = humanLegGoal(body, placed, "left", entry.feet.left, true);
+        limbs.rightLeg = humanLegGoal(
+          body,
+          placed,
+          "right",
+          entry.feet.right,
+          true,
+        );
         if (u <= (RELEASE + 1) / 2) {
           const bones: IAutoMovieResolvedBones = victim.bones(
             start + t,
             hands,
           );
-          for (const side of ["left", "right"] as const)
-            limbs[`${side}Arm`] = grip(side, placed, bones);
+          limbs.leftArm = grips.left(placed, bones);
+          limbs.rightArm = grips.right(placed, bones);
         }
         return { ...placed, limbs };
       },

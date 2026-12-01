@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanPostureRotation,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
@@ -42,116 +41,131 @@ export function prepareJumpAirborneTurning(
   const twist: number = rotation?.twist ?? 0;
   const sideways: boolean =
     rotation?.way === "left" || rotation?.way === "right";
-  let rotated: ((seconds: number) => IAutoMovieHumanPostureRotation) | null =
-    null;
-  let offset: ITouchdown = STILL;
-  const declared: Pick<IAutoMovieMotionHumanActionPlan, FlightMember> =
+  const flight: IAutoMovieMotionHumanFlight | undefined =
     somersault === 0 && twist === 0
-      ? {}
+      ? undefined
       : {
-          flight: {
-            from: takeoff / duration,
-            to: touchdown / duration,
-            momentum: {
-              kind: "turns",
-              somersault,
-              twist,
-              ...(sideways
-                ? {
-                    frame: AutoMovieEngineQuaternion.fromAxisAngle(
-                      { x: 0, y: 1, z: 0 },
-                      rotation?.way === "left" ? 90 : -90,
-                    ),
-                  }
-                : {}),
-            },
-            ...(touchdownRequirement === undefined
-              ? {}
-              : { touchdown: touchdownRequirement }),
+          from: takeoff / duration,
+          to: touchdown / duration,
+          momentum: {
+            kind: "turns",
+            somersault,
+            twist,
+            ...(sideways
+              ? {
+                  frame: AutoMovieEngineQuaternion.fromAxisAngle(
+                    { x: 0, y: 1, z: 0 },
+                    rotation?.way === "left" ? 90 : -90,
+                  ),
+                }
+              : {}),
           },
-          airborne: (
-            handed: (seconds: number) => IAutoMovieHumanPostureRotation,
-          ): void => {
-            if (touchdownRequirement?.turnedLanding === true)
-              touchdownRequirement.check(handed(to));
-            rotated = handed;
-            // The touchdown attitude the landing settles, read once as the
-            // flight's rotation is handed over.
-            offset =
-              touchdownRequirement?.turnedLanding !== true && settled > to
-                ? touchdownOf(handed(to))
-                : STILL;
-          },
+          ...(touchdownRequirement === undefined
+            ? {}
+            : { touchdown: touchdownRequirement }),
         };
   // Every reader reconstructs seconds from the public shares. Use those
   // same representable boundaries for both phase selection and handback.
-  const from: number =
-    declared.flight === undefined ? takeoff : declared.flight.from * duration;
-  const to: number =
-    declared.flight === undefined ? touchdown : declared.flight.to * duration;
-  // The actual touchdown attitude: the planted ground phase absorbs the
-  // landing and settles this pose offset after contact.
-  function touchdownOf(at: IAutoMovieHumanPostureRotation): ITouchdown {
-    const turn: IAutoMovieQuaternion =
-      at.turn.w < 0
-        ? { x: -at.turn.x, y: -at.turn.y, z: -at.turn.z, w: -at.turn.w }
-        : at.turn;
-    const sine: number = Math.hypot(turn.x, turn.y, turn.z);
-    if (sine <= 0) return STILL;
-    const axis: IAutoMovieVector3 = {
-      x: turn.x / sine,
-      y: turn.y / sine,
-      z: turn.z / sine,
-    };
-    const angle: number = (2 * Math.atan2(sine, turn.w) * 180) / Math.PI;
-    return { about: at.about, axis, angle };
-  }
+  const start: number =
+    flight === undefined ? takeoff : flight.from * duration;
+  const end: number = flight === undefined ? touchdown : flight.to * duration;
+  // Turned footprints already place the body in the admitted terminal stance.
+  const settles: boolean =
+    touchdownRequirement?.turnedLanding !== true && settled > end;
   return {
-    from,
-    to,
-    declared,
+    start,
+    end,
+    flight,
     turned: (
-      placed: IHumanPosturePreparationPlaced,
-      t: number,
-    ): IHumanPosturePreparationPlaced =>
-      // At touchdown itself the flight's turn still holds, so the landing's
-      // decaying offset starts from exactly the pose the flight ends on.
-      rotated === null || t <= from || t > to
-        ? placed
-        : humanPosturePreparationTurned(placed, rotated(t)),
-    landed: (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-    ): IAutoMovieMotionHumanPosture => {
-      // Turned footprints already place the body in the admitted terminal stance.
-      if (
-        touchdownRequirement?.turnedLanding === true ||
-        rotated === null ||
-        t <= to ||
-        t >= settled ||
-        settled <= to
-      )
-        return posture;
-      const touch: ITouchdown = offset;
-      const decayed: number = AutoMovieEngineMotionSampling.inertializeOffset(
-        touch.angle,
-        0,
-        settled - to,
-        t - to,
-      ).value;
-      return decayed === 0
-        ? posture
-        : {
-            ...posture,
-            rotation: {
-              ...createHumanPostureRotation(
-                touch.about,
-                AutoMovieEngineQuaternion.fromAxisAngle(touch.axis, decayed),
-              ),
-              planted: true,
-            },
-          };
+      turn: ((t: number) => IAutoMovieHumanPostureRotation) | undefined,
+    ): IJumpAirborneTurningReaders => {
+      if (turn === undefined)
+        return {
+          flown: (
+            placed: IHumanPosturePreparationPlaced,
+          ): IHumanPosturePreparationPlaced => placed,
+          landed: (
+            posture: IAutoMovieMotionHumanPosture,
+          ): IAutoMovieMotionHumanPosture => posture,
+        };
+      if (touchdownRequirement?.turnedLanding === true)
+        touchdownRequirement.check(turn(end));
+      return {
+        flown: (
+          placed: IHumanPosturePreparationPlaced,
+          t: number,
+        ): IHumanPosturePreparationPlaced =>
+          // At touchdown itself the landing's offset is the flight's whole
+          // turn there, so the landing starts from the attitude flight ends on.
+          start <= t && t < end
+            ? humanPosturePreparationTurned(placed, turn(t))
+            : placed,
+        landed: settles
+          ? prepareLanded(touchdownOf(turn(end)), end, settled)
+          : (
+              posture: IAutoMovieMotionHumanPosture,
+            ): IAutoMovieMotionHumanPosture => posture,
+      };
     },
+  };
+}
+
+/*
+ * The actual touchdown attitude: the planted ground phase absorbs the
+ * landing and settles this pose offset after contact.
+ */
+function touchdownOf(touch: IAutoMovieHumanPostureRotation): ITouchdown {
+  const turn: IAutoMovieQuaternion =
+    touch.turn.w < 0
+      ? { x: -touch.turn.x, y: -touch.turn.y, z: -touch.turn.z, w: -touch.turn.w }
+      : touch.turn;
+  const sine: number = Math.hypot(turn.x, turn.y, turn.z);
+  if (sine <= 0) return STILL;
+  const axis: IAutoMovieVector3 = {
+    x: turn.x / sine,
+    y: turn.y / sine,
+    z: turn.z / sine,
+  };
+  const angle: number = (2 * Math.atan2(sine, turn.w) * 180) / Math.PI;
+  return { about: touch.about, axis, angle };
+}
+
+/*
+ * A landing posture's reader carrying the touchdown attitude away between
+ * touchdown and settled.
+ */
+function prepareLanded(
+  touch: ITouchdown,
+  start: number,
+  end: number,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  t: number,
+) => IAutoMovieMotionHumanPosture {
+  const span: number = end - start;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieMotionHumanPosture => {
+    if (t < start || t >= end) return posture;
+    const decayed: number = AutoMovieEngineMotionSampling.inertializeOffset(
+      touch.angle,
+      0,
+      span,
+      t - start,
+    ).value;
+    return decayed === 0
+      ? posture
+      : {
+          ...posture,
+          rotation: {
+            ...createHumanPostureRotation(
+              touch.about,
+              AutoMovieEngineQuaternion.fromAxisAngle(touch.axis, decayed),
+            ),
+            planted: true,
+          },
+        };
   };
 }
 
@@ -167,30 +181,43 @@ export interface IJumpAirborneTurningTurning {
    * Takeoff in action-local seconds, reconstructed from the authored flight
    * share and duration.
    */
-  from: number;
+  start: number;
   /*
    * Touchdown in action-local seconds, reconstructed from the authored flight
    * share and duration.
    */
-  to: number;
+  end: number;
 
   /*
-   * The plan's flight members, none for a flight with no turns.
+   * The plan's flight, none for a flight with no turns.
    */
-  declared: Pick<IAutoMovieMotionHumanActionPlan, FlightMember>;
+  flight: IAutoMovieMotionHumanFlight | undefined;
 
   /*
-   * A posture in flight with the rotation handed back, unchanged before it
-   * arrives and outside the flight; at touchdown itself the turn still holds,
-   * so the landing's offset (`landed`) starts from it.
+   * The readers with the rotation the flight pass hands back, unchanged
+   * postures without one. The turned landing's check runs as it is handed
+   * over.
+   */
+  turned: (
+    turn: ((t: number) => IAutoMovieHumanPostureRotation) | undefined,
+  ) => IJumpAirborneTurningReaders;
+}
+
+/*
+ * The readers of postures with a flight's rotation.
+ */
+export interface IJumpAirborneTurningReaders {
+  /*
+   * A posture in flight with the rotation handed back, unchanged outside the
+   * flight; from touchdown the landing's offset (`landed`) carries it.
    * Parameter placed: The posture placed in flight, with its solve.
-   * Parameter seconds: Seconds of the jump.
+   * Parameter t: The jump's time.
    * Returns: The posture and its solve, turned.
    */
-  turned(
+  flown: (
     placed: IHumanPosturePreparationPlaced,
-    seconds: number,
-  ): IHumanPosturePreparationPlaced;
+    t: number,
+  ) => IHumanPosturePreparationPlaced;
 
   /*
    * A landing posture carrying the flight's touchdown attitude away: the
@@ -203,15 +230,15 @@ export interface IJumpAirborneTurningTurning {
    * free goals only, so the planted feet keep their places and the legs are
    * re-solved onto them.
    * Parameter posture: The landing posture.
-   * Parameter seconds: Seconds of the jump.
+   * Parameter t: The jump's time.
    * Returns: The posture, turned by the decaying offset, or unchanged outside
    * the absorption, without a handed-back turn or with an admitted turned
    * stance.
    */
-  landed(
+  landed: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture;
+    t: number,
+  ) => IAutoMovieMotionHumanPosture;
 }
 
 /*
@@ -222,11 +249,6 @@ const STILL: ITouchdown = {
   axis: { x: 0, y: 1, z: 0 },
   angle: 0,
 };
-
-/*
- * Action-plan members supplied for an authored turning flight.
- */
-type FlightMember = "flight" | "airborne";
 
 /*
  * The flight's actual touchdown attitude: centre, world axis and angle in

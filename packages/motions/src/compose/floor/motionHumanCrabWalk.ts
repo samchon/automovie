@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -19,10 +18,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { crabWalkClock } from "./crabWalkClock";
-import { crabWalkBoundsHeight } from "./crabWalkBounds";
+import { prepareCrabWalkClock } from "./crabWalkClock";
+import { prepareCrabWalkBoundsHeight } from "./crabWalkBounds";
 import { crabWalkBoundsArch } from "./crabWalkBounds";
-import { crabWalkClockStep } from "./crabWalkClock";
+import { prepareCrabWalkClockStep } from "./crabWalkClock";
 import { crabWalkClockContacts } from "./crabWalkClock";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { ICrabWalkClockClock } from "./crabWalkClock";
@@ -65,15 +64,10 @@ export const HUMAN_CRAB_WALK_SHAPES: Readonly<Record<Variant, IShape>> = {
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
 /*
- * One limb of the crawl: its channel, its contact part, its diagonal group and
- * where it stands from the pelvis.
+ * One limb of the crawl: its contact part, its diagonal group and where it
+ * stands from the pelvis.
  */
 interface ILimb {
-  /*
-   * The limb's channel.
-   */
-  limb: AutoMovieHumanLimb;
-
   /*
    * The contact part at its end.
    */
@@ -136,10 +130,10 @@ export function planHumanCrabWalk<Instant extends string>(
   params: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
 ): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const from: number = params.phases.at(params.from);
+  const start: number = params.phases.at(params.from);
   const settled: number = params.phases.at(params.settled);
   const arrived: number = params.phases.at(params.arrived);
-  if (!(from < settled && settled < arrived))
+  if (!(start < settled && settled < arrived))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "arrived",
@@ -148,13 +142,14 @@ export function planHumanCrabWalk<Instant extends string>(
       fix: "name distinct opening, settled and arrival instants in order",
     });
   const stature: number = body.measure.stature;
-  const height: number = crabWalkBoundsHeight(
-    body.measure,
+  const height: number = prepareCrabWalkBoundsHeight(body.measure)(
     params.height ?? 0.22,
   );
   const to: IAutoMovieVector3 = params.to;
   const shape: IShape =
-    HUMAN_CRAB_WALK_SHAPES[params.backbend === true ? "backbend" : "plain"];
+    params.backbend === true
+      ? HUMAN_CRAB_WALK_SHAPES.backbend
+      : HUMAN_CRAB_WALK_SHAPES.plain;
   const arched: IAutoMovieMotionHumanPosture["joints"] = crabWalkBoundsArch(
     body,
     shape.arch,
@@ -200,12 +195,12 @@ export function planHumanCrabWalk<Instant extends string>(
     y: height,
     z: entry.root.z,
   };
-  function root(at: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      { x: at.x, y: height - hip * Math.cos(radians), z: at.z },
-      frame({ x: 0, y: 0, z: -hip * Math.sin(radians) }),
-    );
-  }
+  const rootHeight: number = height - hip * Math.cos(radians);
+  const rootOffset: IAutoMovieVector3 = frame({
+    x: 0,
+    y: 0,
+    z: -hip * Math.sin(radians),
+  });
 
   // The four ends' stances: the feet ahead of the hips, the hands behind
   // the shoulders, each a little wider than its girdle.
@@ -220,57 +215,59 @@ export function planHumanCrabWalk<Instant extends string>(
   // the wrists extend within their range to lay the palms flat.
   const shoulderBack: number = trunk * Math.sin(-radians) + 0.15 * stature;
   const feetAhead: number = 0.32 * stature;
-  const limbs: readonly ILimb[] = [
-    {
-      limb: "rightArm",
-      part: "rightHand",
-      phase: 0,
-      stance: {
-        x: -1.2 * body.measure.shoulderHalfWidth,
-        y: palm,
-        z: -shoulderBack,
-      },
-      bend: { x: -0.1, y: 0.25, z: -0.15 },
+  const rightHandLimb: ILimb = {
+    part: "rightHand",
+    phase: 0,
+    stance: {
+      x: -1.2 * body.measure.shoulderHalfWidth,
+      y: palm,
+      z: -shoulderBack,
     },
-    {
-      limb: "leftLeg",
-      part: "leftFoot",
-      phase: 0,
-      stance: { x: 1.3 * body.measure.hipHalfWidth, y: ankle, z: feetAhead },
-      bend: { x: 0.05, y: 0.5, z: -0.1 },
+    bend: { x: -0.1, y: 0.25, z: -0.15 },
+  };
+  const leftFootLimb: ILimb = {
+    part: "leftFoot",
+    phase: 0,
+    stance: { x: 1.3 * body.measure.hipHalfWidth, y: ankle, z: feetAhead },
+    bend: { x: 0.05, y: 0.5, z: -0.1 },
+  };
+  const leftHandLimb: ILimb = {
+    part: "leftHand",
+    phase: 0.5,
+    stance: {
+      x: 1.2 * body.measure.shoulderHalfWidth,
+      y: palm,
+      z: -shoulderBack,
     },
-    {
-      limb: "leftArm",
-      part: "leftHand",
-      phase: 0.5,
-      stance: {
-        x: 1.2 * body.measure.shoulderHalfWidth,
-        y: palm,
-        z: -shoulderBack,
-      },
-      bend: { x: 0.1, y: 0.25, z: -0.15 },
-    },
-    {
-      limb: "rightLeg",
-      part: "rightFoot",
-      phase: 0.5,
-      stance: { x: -1.3 * body.measure.hipHalfWidth, y: ankle, z: feetAhead },
-      bend: { x: -0.05, y: 0.5, z: -0.1 },
-    },
-  ];
+    bend: { x: 0.1, y: 0.25, z: -0.15 },
+  };
+  const rightFootLimb: ILimb = {
+    part: "rightFoot",
+    phase: 0.5,
+    stance: { x: -1.3 * body.measure.hipHalfWidth, y: ankle, z: feetAhead },
+    bend: { x: -0.05, y: 0.5, z: -0.1 },
+  };
 
   // The strides and the clock.
-  const clock: ICrabWalkClockClock = crabWalkClock(distance, stature, {
+  const clock: ICrabWalkClockClock = prepareCrabWalkClock(distance, stature, {
     settled,
     arrived,
     duration: params.phases.duration,
-    progress: (seconds: number): number =>
-      params.phases.share(params.settled, params.arrived, seconds),
+    ratio: (t: number): number =>
+      params.phases.share(params.settled, params.arrived, t),
   });
   const cycles: number = clock.cycles;
   const stride: number = clock.stride;
-  const duration: number = clock.duration;
-  const prepared = limbs.map((limb: ILimb) => {
+  const end: number = clock.duration;
+  const floor: IAutoMovieVector3 = { x: pelvis.x, y: 0, z: pelvis.z };
+  // One limb's goal at the time and the travel's progress, cycles.
+  function prepareLimb(
+    limb: ILimb,
+  ): (t: number, progress: number) => IAutoMovieHumanLimbGoal {
+    const step: ReturnType<typeof prepareCrabWalkClockStep> =
+      prepareCrabWalkClockStep(clock, limb.phase);
+    const stance: IAutoMovieVector3 = frame(limb.stance);
+    const bend: IAutoMovieVector3 = frame(limb.bend);
     const hand =
       limb.part === "leftHand"
         ? "left"
@@ -288,75 +285,80 @@ export function planHumanCrabWalk<Instant extends string>(
             HumanHand.rotation(hand, { fingers: ahead, palm: DOWN }),
             "flat",
           );
-    return {
-      ...limb,
-      stance: frame(limb.stance),
-      bend: frame(limb.bend),
-      wrist,
+    const rotation: IAutoMovieQuaternion = wrist?.rotation ?? facing;
+    return (t: number, progress: number): IAutoMovieHumanLimbGoal => {
+      const [walked, lift] = step(progress);
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          floor,
+          AutoMovieEngineVector3.scale(along, walked * stride),
+        ),
+        AutoMovieEngineVector3.add(stance, { x: 0, y: lift, z: 0 }),
+      );
+      const endpoint: IAutoMovieVector3 =
+        wrist === undefined
+          ? point
+          : AutoMovieEngineVector3.add(point, wrist.point);
+      return {
+        point: endpoint,
+        rotation,
+        bend: AutoMovieEngineVector3.add(endpoint, bend),
+        // An end bears only once the body has settled onto its supports.
+        planted: lift === 0 && t >= settled,
+      };
     };
-  });
+  }
+  const rightArm: ReturnType<typeof prepareLimb> = prepareLimb(rightHandLimb);
+  const leftLeg: ReturnType<typeof prepareLimb> = prepareLimb(leftFootLimb);
+  const leftArm: ReturnType<typeof prepareLimb> = prepareLimb(leftHandLimb);
+  const rightLeg: ReturnType<typeof prepareLimb> = prepareLimb(rightFootLimb);
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...HumanHandShape("left", "flat"),
     ...HumanHandShape("right", "flat"),
     ...arched,
     neck: [shape.neck, 0, 0],
   };
-  function crawl(seconds: number): IAutoMovieMotionHumanPosture {
-    const u: number = clock.progress(seconds);
+  function crawl(t: number): IAutoMovieMotionHumanPosture {
+    const progress: number = clock.progress(t);
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pelvis,
-      AutoMovieEngineVector3.scale(along, (u / cycles) * distance),
+      AutoMovieEngineVector3.scale(along, (progress / cycles) * distance),
     );
-    const goals: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const l of prepared) {
-      const [walked, lift] = crabWalkClockStep(clock, l.phase, u);
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          { x: pelvis.x, y: 0, z: pelvis.z },
-          AutoMovieEngineVector3.scale(along, walked * stride),
-        ),
-        AutoMovieEngineVector3.add(l.stance, { x: 0, y: lift, z: 0 }),
-      );
-      // An end bears only once the body has settled onto its supports.
-      const planted: boolean = lift === 0 && seconds >= settled;
-      const endpoint: IAutoMovieVector3 =
-        l.wrist === undefined
-          ? point
-          : AutoMovieEngineVector3.add(point, l.wrist.point);
-      goals[l.limb] = {
-        point: endpoint,
-        rotation: l.wrist?.rotation ?? facing,
-        bend: AutoMovieEngineVector3.add(endpoint, l.bend),
-        planted,
-      } satisfies IAutoMovieHumanLimbGoal;
-    }
     return {
-      root: root(centre),
+      root: AutoMovieEngineVector3.add(
+        { x: centre.x, y: rootHeight, z: centre.z },
+        rootOffset,
+      ),
       yaw,
       pitch: shape.pitch,
       roll: 0,
       joints: { ...joints },
-      limbs: goals,
+      limbs: {
+        rightArm: rightArm(t, progress),
+        leftLeg: leftLeg(t, progress),
+        leftArm: leftArm(t, progress),
+        rightLeg: rightLeg(t, progress),
+      },
     };
   }
 
   // The contacts: each end bears between its swings.
   const contacts: IAutoMovieMotionHumanContactWindow[] = crabWalkClockContacts(
     clock,
-    limbs,
+    [rightHandLimb, leftFootLimb, leftHandLimb, rightFootLimb],
   );
   const ready: IAutoMovieMotionHumanPosture = crawl(settled);
   return {
-    duration,
+    duration: end,
     events: [],
     contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      if (t >= settled) return crawl(t);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const held: number = Math.min(end, Math.max(0, t));
+      if (held >= settled) return crawl(held);
       return mixHumanPosture(
         entry,
         ready,
-        params.phases.share(params.from, params.settled, t),
+        params.phases.share(params.from, params.settled, held),
       );
     },
   };

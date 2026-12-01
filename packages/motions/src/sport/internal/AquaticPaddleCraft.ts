@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -70,17 +71,22 @@ export namespace AquaticPaddleCraft {
         ? { left: "shaftGrip", right: "topGrip" }
         : { left: "topGrip", right: "shaftGrip" }
       : { left: "leftGrip", right: "rightGrip" };
-    const handles: Readonly<
-      Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
-    > = {
-      left: AquaticProp.prepareContact(tool, names.left, "handle"),
-      right: AquaticProp.prepareContact(tool, names.right, "handle"),
-    };
-    for (const hand of SIDES) handles[hand](start);
-    if (canoe) AquaticProp.prepareContact(tool, "bladeTip", "surface")(start);
-    else
-      for (const hand of SIDES)
-        AquaticProp.prepareContact(tool, `${hand}Tip`, "surface")(start);
+    // Both grips at a moment, read from one placement of the paddle.
+    const handlesAt: ReturnType<typeof AquaticProp.prepareContacts> =
+      AquaticProp.prepareContacts(tool, [
+        { id: names.left, kind: "handle" },
+        { id: names.right, kind: "handle" },
+      ]);
+    handlesAt(start);
+    AquaticProp.prepareContacts(
+      tool,
+      canoe
+        ? [{ id: "bladeTip", kind: "surface" }]
+        : [
+            { id: "leftTip", kind: "surface" },
+            { id: "rightTip", kind: "surface" },
+          ],
+    )(start);
     const grips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
       left: AquaticProp.prepareGrip(body, "left"),
       right: AquaticProp.prepareGrip(body, "right"),
@@ -99,11 +105,9 @@ export namespace AquaticPaddleCraft {
       ),
       posture(shape, t) {
         const posture: IAutoMovieMotionHumanPosture = pose(shape, t);
-        for (const hand of SIDES)
-          posture.limbs[`${hand}Arm`] = grips[hand].hold(
-            posture,
-            handles[hand](start + t).world,
-          );
+        const held: AquaticProp.IContact[] = handlesAt(start + t);
+        posture.limbs.leftArm = grips.left.hold(posture, held[0]!.world);
+        posture.limbs.rightArm = grips.right.hold(posture, held[1]!.world);
         return posture;
       },
     };
@@ -123,11 +127,9 @@ function kneel(
   hull: IAutoMovieMotionHumanPropReader,
   side: AutoMovieHumanSide,
 ): IStrokePose {
-  const floor: AquaticProp.IContact = AquaticProp.prepareContact(
-    hull,
-    "floor",
-    "surface",
-  )(start);
+  const floor: AquaticProp.IContact = AquaticProp.prepareContacts(hull, [
+    { id: "floor", kind: "surface" },
+  ])(start)[0]!;
   const region =
     body.surfaces.regions[side === "left" ? "kneeLeft" : "kneeRight"];
   const front = side === "left" ? "right" : "left";
@@ -198,22 +200,44 @@ function sit(
   { body, start }: AquaticPosture.Context,
   hull: IAutoMovieMotionHumanPropReader,
 ): IStrokePose {
-  const seatAt = AquaticProp.prepareContact(hull, "seat", "seat");
-  const plateAt: Readonly<
-    Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
-  > = {
-    left: AquaticProp.prepareContact(hull, "leftFoot", "surface"),
-    right: AquaticProp.prepareContact(hull, "rightFoot", "surface"),
-  };
-  seatAt(start);
-  for (const foot of SIDES) plateAt[foot](start);
+  // The seat and both foot plates at a moment, read from one placement.
+  const seatedAt: ReturnType<typeof AquaticProp.prepareContacts> =
+    AquaticProp.prepareContacts(hull, [
+      { id: "seat", kind: "seat" },
+      { id: "leftFoot", kind: "surface" },
+      { id: "rightFoot", kind: "surface" },
+    ]);
+  seatedAt(start);
   const quarter = AutoMovieEngineQuaternion.fromAxisAngle(UP, 90);
   const balls: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
     left: humanFootOffset(body, "left", "ball"),
     right: humanFootOffset(body, "right", "ball"),
   };
+  function leg(
+    posture: IAutoMovieMotionHumanPosture,
+    side: AutoMovieHumanSide,
+    plate: AquaticProp.IContact["world"],
+  ): IAutoMovieHumanLimbGoal {
+    const rotation = AutoMovieEngineQuaternion.multiply(plate.rotation, quarter);
+    const contact: IAutoMovieVector3 = balls[side];
+    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      plate.translation,
+      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+    );
+    return {
+      ...AutoMovieMotionHumanLeg.goal(
+        body,
+        posture,
+        side,
+        { ankle, rotation },
+        false,
+      ),
+      contact,
+    };
+  }
   return (shape, t): IAutoMovieMotionHumanPosture => {
-    const seat: AquaticProp.IContact = seatAt(start + t);
+    const live: AquaticProp.IContact[] = seatedAt(start + t);
+    const seat: AquaticProp.IContact = live[0]!;
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       seat.world.translation,
       AutoMovieEngineQuaternion.rotateVector(seat.world.rotation, {
@@ -228,28 +252,8 @@ function sit(
       limbs: {},
     };
     posture.root = seated.root(body, center, posture);
-    for (const side of SIDES) {
-      const plate = plateAt[side](start + t).world;
-      const rotation = AutoMovieEngineQuaternion.multiply(
-        plate.rotation,
-        quarter,
-      );
-      const contact: IAutoMovieVector3 = { ...balls[side] };
-      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        plate.translation,
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-      );
-      posture.limbs[`${side}Leg`] = {
-        ...AutoMovieMotionHumanLeg.goal(
-          body,
-          posture,
-          side,
-          { ankle, rotation },
-          false,
-        ),
-        contact,
-      };
-    }
+    posture.limbs.leftLeg = leg(posture, "left", live[1]!.world);
+    posture.limbs.rightLeg = leg(posture, "right", live[2]!.world);
     return posture;
   };
 }

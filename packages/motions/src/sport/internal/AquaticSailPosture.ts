@@ -70,11 +70,29 @@ export function AquaticSailPosture(
     carrier,
     shouldersAt,
   }: AquaticSailPosture.IPrepared = prepared;
-  const grips = controls.map((control) => ({
+  // Each control's grip, its place in the handles read together and the index
+  // of the shoulder that holds it.
+  const grips = controls.map((control, index: number) => ({
     ...control,
     grip: AquaticProp.prepareGrip(body, control.side),
-    placed: AquaticProp.prepareContact(carrier, control.handle, "handle"),
+    index,
+    shoulder:
+      control.side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm,
   }));
+  const controlsAt: ReturnType<typeof AquaticProp.prepareContacts> =
+    AquaticProp.prepareContacts(
+      carrier,
+      controls.map(
+        (control: AquaticSailBounds.IControl): AquaticProp.IWanted => ({
+          id: control.handle,
+          kind: "handle",
+        }),
+      ),
+    );
+  const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+    AquaticPosture.prepareKey(upright);
   const apply: ReturnType<typeof AquaticCrew.prepareApply> =
     AquaticCrew.prepareApply(context, hull);
   const gathering: ReturnType<typeof AquaticCrew.prepareSpan> =
@@ -140,8 +158,7 @@ export function AquaticSailPosture(
       // across it, under a shoulder above the hip. A crouch that leans the
       // trunk forward leaves the hand behind the shoulder, where the wrist
       // cannot turn onto the line.
-      const trunk: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-        upright,
+      const trunk: IAutoMovieMotionHumanPosture = keyed(
         ExerciseKey.from(
           body,
           {
@@ -204,7 +221,6 @@ export function AquaticSailPosture(
         // On a deck the forefoot bears, as on a crouched dinghy stance;
         // a foot is planted while its bearing window is open.
         for (const side of ["left", "right"] as const) {
-          const leg: AquaticCrew.Leg = `${side}Leg`;
           const window: IAutoMovieMotionHumanContactWindow | undefined =
             bearing[side].find(
               (contact: IAutoMovieMotionHumanContactWindow): boolean =>
@@ -224,20 +240,24 @@ export function AquaticSailPosture(
                   window.to < 1 ? near((window.to - u) * duration) : 0,
                   window.from > 0 ? near((u - window.from) * duration) : 0,
                 );
-          const mtp: IAutoMovieVector3 = { ...mtps[side] };
+          const mtp: IAutoMovieVector3 = mtps[side];
           const goal: IAutoMovieHumanLimbGoal = {
-            ...posture.limbs[leg]!,
-            contact: { ...balls[side] },
+            ...(side === "left" ? posture.limbs.leftLeg : posture.limbs.rightLeg)!,
+            contact: balls[side],
             planted: window !== undefined,
           };
           if (weight === 0 || goal.rotation === undefined) {
-            posture.limbs[leg] = goal;
+            if (side === "left") posture.limbs.leftLeg = goal;
+            else posture.limbs.rightLeg = goal;
             continue;
           }
           const turned: IAutoMovieHumanLimbGoal = unloadedFoot(
             body,
-            legsAt(posture)[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!
-              .worldPosition,
+            legsAt(posture)[
+              side === "left"
+                ? AutoMovieEngineBoneIndex.leftUpperLeg
+                : AutoMovieEngineBoneIndex.rightUpperLeg
+            ]!.worldPosition,
             goal,
             weight,
           );
@@ -250,25 +270,27 @@ export function AquaticSailPosture(
             AutoMovieEngineQuaternion.rotateVector(goal.rotation, mtp),
             AutoMovieEngineQuaternion.rotateVector(turned.rotation!, mtp),
           );
-          posture.joints = {
-            ...posture.joints,
-            [`${side}Toes`]: [
-              Math.max(
-                0,
-                humanFootPitch(goal.rotation) -
-                  humanFootPitch(turned.rotation!),
-              ),
+          const toes: readonly [number, number, number] = [
+            Math.max(
               0,
-              0,
-            ],
-          };
-          posture.limbs[leg] = {
+              humanFootPitch(goal.rotation) - humanFootPitch(turned.rotation!),
+            ),
+            0,
+            0,
+          ];
+          posture.joints =
+            side === "left"
+              ? { ...posture.joints, leftToes: toes }
+              : { ...posture.joints, rightToes: toes };
+          const rocked: IAutoMovieHumanLimbGoal = {
             ...turned,
             point: AutoMovieEngineVector3.add(turned.point, shift),
             ...(turned.bend === undefined
               ? {}
               : { bend: AutoMovieEngineVector3.add(turned.bend, shift) }),
           };
+          if (side === "left") posture.limbs.leftLeg = rocked;
+          else posture.limbs.rightLeg = rocked;
         }
         posture = lowerHumanPosture(body, posture);
       }
@@ -289,22 +311,23 @@ export function AquaticSailPosture(
         }
         // Each hand's goal is the handle where the drives put it; the arm's
         // trajectory to it and along it is planned once (`trajectoryArmGoal`).
+        const live: AquaticProp.IContact[] = controlsAt(
+          context.start + t,
+          travels,
+        );
         for (const control of asked) {
-          const placed: AquaticProp.IContact = control.placed(
-            context.start + t,
-            travels,
-          );
-          posture.limbs[`${control.side}Arm`] = control.grip.hold(
+          const placed: AquaticProp.IContact = live[control.index]!;
+          const goal: IAutoMovieHumanLimbGoal = control.grip.hold(
             posture,
             placed.world,
             {
               shoulder:
-                shouldersAt(posture)[
-                  AutoMovieEngineBoneIndex[`${control.side}UpperArm`]
-                ]!.worldPosition,
+                shouldersAt(posture)[control.shoulder]!.worldPosition,
               length: placed.affordance.length ?? 0,
             },
           );
+          if (control.side === "left") posture.limbs.leftArm = goal;
+          else posture.limbs.rightArm = goal;
         }
       }
       return posture;

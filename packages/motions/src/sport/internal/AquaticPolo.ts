@@ -42,7 +42,7 @@ export namespace AquaticPolo {
     const attack: boolean =
       params.role !== "defend" && params.role !== "keeper";
     const keeper: boolean = params.role === "keeper";
-    const performanceSeconds: number = 2.3;
+    const minimum: number = 2.3;
     const release: number = 1.28;
     const draw: number = 0.94;
     const relax: number = 1.57;
@@ -201,7 +201,7 @@ export namespace AquaticPolo {
             attack
               ? 0.24 *
                   AutoMovieEngineMotionSampling.minimumJerkShare(
-                    Math.min(1, t / performanceSeconds),
+                    Math.min(1, t / minimum),
                   )
               : 0,
             water +
@@ -226,7 +226,7 @@ export namespace AquaticPolo {
     // The ball's flight from the release, and the action's duration it sets.
     function flight(prop: string): IFlight {
       const preview: ReturnType<typeof preparePosture> =
-        preparePosture(performanceSeconds);
+        preparePosture(minimum);
       function grip(t: number): IAutoMovieRigidTransform {
         return HumanPropHold.frame(
           body,
@@ -280,7 +280,7 @@ export namespace AquaticPolo {
       // from that authoritative origin instead of mixing two release frames.
       return {
         duration: Math.max(
-          performanceSeconds,
+          minimum,
           release + flightSeconds + 0.12,
         ),
         launches: [
@@ -307,7 +307,7 @@ export namespace AquaticPolo {
     const { duration, launches }: IFlight =
       attack && params.prop !== undefined
         ? flight(params.prop)
-        : { duration: performanceSeconds, launches: [] };
+        : { duration: minimum, launches: [] };
     const posture: ReturnType<typeof preparePosture> =
       preparePosture(duration);
     const contacts: IAutoMovieMotionHumanContactWindow[] = attack

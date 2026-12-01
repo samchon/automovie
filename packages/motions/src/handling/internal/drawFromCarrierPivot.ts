@@ -141,8 +141,8 @@ export function drawFromCarrierPivot(
     most,
     least === null ? most : Math.max(0, least.low),
   );
-  function slide(share: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(along, -back * share);
+  function slide(ratio: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.scale(along, -back * ratio);
   }
 
   // Then the least turn about the slid hanger toward the drawing shoulder
@@ -172,20 +172,19 @@ export function drawFromCarrierPivot(
     angle === 0
       ? { x: 1, y: 0, z: 0 }
       : AutoMovieEngineVector3.normalize(across);
-  function turn(share: number): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
-      (angle * share * 180) / Math.PI,
-    );
+  const rotated: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  function turn(ratio: number): IAutoMovieQuaternion {
+    return rotated((angle * ratio * 180) / Math.PI);
   }
   // A frame carried with the carrier: slid back, then turned about the
   // slid hanger.
   function carry(
     frame: IAutoMovieRigidTransform,
-    share: number,
+    ratio: number,
   ): IAutoMovieRigidTransform {
-    const q: IAutoMovieQuaternion = turn(share);
-    const moved: IAutoMovieVector3 = slide(share);
+    const q: IAutoMovieQuaternion = turn(ratio);
+    const moved: IAutoMovieVector3 = slide(ratio);
     const about: IAutoMovieVector3 = AutoMovieEngineVector3.add(hanger, moved);
     return {
       position: AutoMovieEngineVector3.add(
@@ -205,8 +204,8 @@ export function drawFromCarrierPivot(
   }
   return {
     carry,
-    blade: (share: number, distance: number): IAutoMovieRigidTransform =>
-      carry(slid(distance), share),
+    blade: (ratio: number, distance: number): IAutoMovieRigidTransform =>
+      carry(slid(distance), ratio),
   };
 }
 
@@ -239,14 +238,14 @@ export namespace drawFromCarrierPivot {
      * The drawn object's world frame at a share of the pivot and a slider
      * travel, metres.
      */
-    blade(share: number, travel: number): IAutoMovieRigidTransform;
+    blade(ratio: number, travel: number): IAutoMovieRigidTransform;
     /*
      * A frame carried rigidly with the carrier by a share of the pivot: the
      * pulling hand's wrist.
      */
     carry(
       frame: IAutoMovieRigidTransform,
-      share: number,
+      ratio: number,
     ): IAutoMovieRigidTransform;
   }
 }

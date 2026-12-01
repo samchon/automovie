@@ -25,14 +25,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * On `target` when no elbow one upper arm from the
  * shoulder lays the forearm at the grasp's angle to the shaft.
  */
-export function HumanLanceCouchCarriage(
+export function prepareHumanLanceCouchCarriage(
   arm: HumanLanceCouchCarriage.IArm,
   shoulder: IAutoMovieVector3,
   tool: IAutoMovieMotionHumanStrikingHeld.ITool,
+): (
   grip: IAutoMovieVector3,
   along: IAutoMovieVector3,
-): HumanLanceCouchCarriage.ICarriage {
-  const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
+) => HumanLanceCouchCarriage.ICarriage {
   const shaft: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(tool.axis);
   const alpha: number = Math.acos(
     Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(arm.line, shaft))),
@@ -40,6 +40,11 @@ export function HumanLanceCouchCarriage(
   // The forearm from the elbow to the grip socket, the hand's half included.
   const fore: number = arm.fore;
   const upper: number = arm.upperArm;
+  return (
+    grip: IAutoMovieVector3,
+    along: IAutoMovieVector3,
+  ): HumanLanceCouchCarriage.ICarriage => {
+  const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
   // An orthonormal pair square to the shaft.
   const seed: IAutoMovieVector3 =
     Math.abs(d.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
@@ -134,6 +139,7 @@ export function HumanLanceCouchCarriage(
       ),
     },
     elbow,
+  };
   };
 }
 

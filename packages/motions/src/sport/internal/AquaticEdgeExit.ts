@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -268,18 +267,10 @@ export namespace AquaticEdgeExit {
             ),
         );
         AquaticEdge.admit(edge, opening, palm, `${side} palm`);
-        const ankle: IAutoMovieResolvedBone =
-          nominal[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
         AquaticEdge.admit(
           edge,
           end,
-          prepareHumanFootSole(
-            body,
-            side,
-          )({
-            ankle: ankle.worldPosition,
-            rotation: ankle.worldRotation,
-          }),
+          prepareHumanFootSole(body, side)(finishes[side]),
           `${side} sole`,
         );
       }
@@ -289,12 +280,12 @@ export namespace AquaticEdgeExit {
     // retain those places as the hips finish rising.
     function landFeet(
       posture: IAutoMovieMotionHumanPosture,
-      progress: number,
+      ratio: number,
     ): IAutoMovieMotionHumanPosture {
       const shown = feet(posture);
-      const settled: boolean = progress >= 1;
+      const settled: boolean = ratio >= 1;
       const transfer: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(progress);
+        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
       const limbs = { ...posture.limbs };
       for (const side of HumanHand.SIDES) {
         const name = side === "left" ? "leftFoot" : "rightFoot";
@@ -304,10 +295,10 @@ export namespace AquaticEdgeExit {
           posture,
           side,
           settled
-            ? { ...finishes[side] }
+            ? finishes[side]
             : humanLegArc(
                 { ankle: from.worldPosition, rotation: from.worldRotation },
-                { ...finishes[side] },
+                finishes[side],
                 body.measure.footLength * 0.2,
                 transfer,
               ),
@@ -335,7 +326,7 @@ export namespace AquaticEdgeExit {
               posture,
               side,
               frame,
-              (): IAutoMovieVector3 => ({ ...elbows[side] }),
+              (): IAutoMovieVector3 => elbows[side],
             );
       }
       return {

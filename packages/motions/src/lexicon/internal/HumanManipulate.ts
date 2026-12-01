@@ -21,12 +21,6 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
  */
 export namespace HumanManipulate {
   /*
-   * The keyed contact sequence itself, for a production that names its own
-   * contacts.
-   */
-  export const sequence = manipulate;
-
-  /*
    * Touch typing: a text on a keyboard, both hands, each letter by the digit
    * the home-row chart assigns; one letter every 0.5 s at novice skill to 0.15
    * s at elite (manipulate, Salthouse 1986).

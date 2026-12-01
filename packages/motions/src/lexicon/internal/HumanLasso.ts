@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -54,13 +55,6 @@ export const HumanLasso: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLas
  * Admit the throw, lay the swing and the launch, then sample.
  */
 function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
-  return plan(context);
-}
-
-/*
- * Admit, lay the circle and the launch, and sample.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanLasso = context.params;
   const entered: IAutoMovieMotionHumanBase = context.entry.base;
   if (entered.kind !== "seated")
@@ -184,8 +178,13 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       period) /
     (2 * Math.PI * HumanLassoData.SWING.radius);
   const phase0: number =
-    instants.find((t: number): boolean => t >= raise) ??
-    instants[0]! + Math.ceil((raise - instants[0]!) / period) * period;
+    instants[
+      AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+        instants.length,
+        (i: number): number => instants[i]!,
+        raise,
+      )
+    ] ?? instants[0]! + Math.ceil((raise - instants[0]!) / period) * period;
   const release: number = phase0 + params.swings * period;
   const reach: number = release - HumanLassoData.SWING.throw;
   const caught: number = release + flight;
@@ -269,9 +268,9 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     );
   }
   function wrist(t: number): IAutoMovieVector3 {
-    return t <= phase0
+    return t < phase0
       ? arrival
-      : t <= reach
+      : t < reach
         ? circled(t)
         : AutoMovieEngineVector3.lerp(
             circled(reach),
@@ -335,40 +334,43 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         velocity,
       },
     ],
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const film: number = context.start + t;
-      const placed: IAutoMovieRigidTransform = carrier(film);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const time: number = context.start + clamped;
+      const placed: IAutoMovieRigidTransform = carrier(time);
       // The wrist on its circle, then out to the throw; after the release it
       // comes back to the horn while the loop flies and dallies round it, or
       // without a dally stays where the throw left it, so the arm runs on
       // from the throw with no seam. The hand's turn is left to the arm and
       // the elbow hung from the body; laid in the carrier's frame.
-      let point: IAutoMovieVector3 = t <= release ? wrist(t) : thrown;
-      if (t > release && params.dally !== undefined) {
+      let point: IAutoMovieVector3 = clamped < release ? wrist(clamped) : thrown;
+      if (clamped >= release && params.dally !== undefined) {
         const horn: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(placed.rotation),
           AutoMovieEngineVector3.subtract(
-            HumanMountedFrame.contact(support, params.dally.horn, film),
+            HumanMountedFrame.contact(support, params.dally.horn, time),
             placed.position,
           ),
         );
         const angle: number =
           2 *
           Math.PI *
-          Math.min(turns, Math.max(0, t - caught) / HumanLassoData.SWING.turn);
+          Math.min(
+            turns,
+            Math.max(0, clamped - caught) / HumanLassoData.SWING.turn,
+          );
         const wrap: IAutoMovieVector3 = AutoMovieEngineVector3.add(horn, {
           x: HumanLassoData.SWING.wrap * Math.cos(angle),
           y: 0.02,
           z: HumanLassoData.SWING.wrap * Math.sin(angle),
         });
         point =
-          t < caught
+          clamped < caught
             ? AutoMovieEngineVector3.lerp(
                 thrown,
                 wrap,
                 AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - release) / flight,
+                  (clamped - release) / flight,
                 ),
               )
             : wrap;

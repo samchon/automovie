@@ -111,6 +111,8 @@ export function hangRings(
       hand,
       lower,
       bonesOf: preparePoseBones(context.body, [hand, lower]),
+      handAt: AutoMovieEngineBoneIndex[hand],
+      lowerAt: AutoMovieEngineBoneIndex[lower],
       grip: grips[side],
       weight: (t: number): number => {
         let w: number = 0;
@@ -151,13 +153,16 @@ export function hangRings(
       // decides where the fist is.
       const free: IAutoMovieMotionHumanPosture = {
         ...keyed,
-        limbs: { ...keyed.limbs, [fist.limb]: undefined },
+        limbs:
+          fist.side === "left"
+            ? { ...keyed.limbs, leftArm: undefined }
+            : { ...keyed.limbs, rightArm: undefined },
       };
       const bones: IAutoMovieResolvedBones = fist.bonesOf(
         resolveHumanPosture(context.body, free).pose,
       );
       const from: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[fist.hand]]!;
+        bones[fist.handAt]!;
       const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
         context.body,
         fist.side,
@@ -172,24 +177,25 @@ export function hangRings(
             fist.lower,
             fist.hand,
             from.worldPosition,
-            bones[AutoMovieEngineBoneIndex[fist.lower]]!.worldPosition,
+            bones[fist.lowerAt]!.worldPosition,
           ),
         },
       );
-      limbs = {
-        ...limbs,
-        [fist.limb]:
-          w >= 1
-            ? goal
-            : {
-                ...goal,
-                point: AutoMovieEngineVector3.lerp(
-                  from.worldPosition,
-                  goal.point,
-                  w,
-                ),
-              },
-      };
+      const laid: IAutoMovieHumanLimbGoal =
+        w >= 1
+          ? goal
+          : {
+              ...goal,
+              point: AutoMovieEngineVector3.lerp(
+                from.worldPosition,
+                goal.point,
+                w,
+              ),
+            };
+      limbs =
+        fist.side === "left"
+          ? { ...limbs, leftArm: laid }
+          : { ...limbs, rightArm: laid };
     }
     return limbs === keyed.limbs ? keyed : { ...keyed, limbs };
   };
@@ -229,6 +235,8 @@ interface IFist {
    * The two bones of a pose, prepared once.
    */
   bonesOf: ReturnType<typeof preparePoseBones>;
+  handAt: number;
+  lowerAt: number;
 
   /*
    * The grip's world point.

@@ -368,11 +368,9 @@ export namespace balletPirouette {
         ),
       };
     }
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 60, raise: 15, elbow: 50 },
-    ).joints;
+    )({}, { shoulder: 60, raise: 15, elbow: 50 }).joints;
     const clearance: number = 0.03 * body.measure.stature;
     function stood(
       side: AutoMovieHumanSide,

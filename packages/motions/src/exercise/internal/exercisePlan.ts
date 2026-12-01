@@ -154,7 +154,7 @@ export function exercisePlan(
   // A foot's plant windows between the spans it travels in, as ratios of
   // the duration: it bears from the start, between its moves and to the
   // end, a window of no length left out.
-  function ratio(instant: string): number {
+  function ratioOf(instant: string): number {
     return clock.at(instant) / clock.duration;
   }
   function plant(
@@ -286,7 +286,11 @@ export function exercisePlan(
       ): IAutoMovieMotionHumanFoot.IPlacement {
         const hip: IAutoMovieVector3 = humanFramePoint(
           { origin: entry.root, yaw: entry.yaw },
-          body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
+          body.rest[
+            side === "left"
+              ? AutoMovieEngineBoneIndex.leftUpperLeg
+              : AutoMovieEngineBoneIndex.rightUpperLeg
+          ]!,
         );
         return {
           ankle: AutoMovieEngineVector3.add(
@@ -354,8 +358,10 @@ export function exercisePlan(
         const moves: [number, number][] = [];
         for (let i: number = 1; i <= reps; i++)
           if (sideOf(i) === side)
-            moves.push([ratio(`eccentricStart${i}`), ratio(`top${i}`)]);
-        contacts.push(...plant(`${side}Foot`, moves));
+            moves.push([ratioOf(`eccentricStart${i}`), ratioOf(`top${i}`)]);
+        contacts.push(
+          ...plant(side === "left" ? "leftFoot" : "rightFoot", moves),
+        );
       }
       break;
     }
@@ -444,8 +450,8 @@ export function exercisePlan(
       const moves: [number, number][] = [];
       for (let i: number = 1; i <= reps; i++)
         moves.push(
-          [ratio(`eccentricStart${i}`), ratio(`bottom${i}`)],
-          [ratio(`concentricStart${i}`), ratio(`top${i}`)],
+          [ratioOf(`eccentricStart${i}`), ratioOf(`bottom${i}`)],
+          [ratioOf(`concentricStart${i}`), ratioOf(`top${i}`)],
         );
       contacts.push(...plant("leftFoot", moves), ...plant("rightFoot", moves));
       break;

@@ -22,7 +22,6 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 
 /*
@@ -56,7 +55,7 @@ export function carryHumanHolds(
                 body,
                 held.side,
                 CARRIED,
-                resolveHumanPosture(body, person.initial).pose,
+                person.standing,
               ),
             }
           : held;

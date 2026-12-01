@@ -311,8 +311,9 @@ export namespace balletJete {
       };
     }
     const blend: number = 0.15 * flight;
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
+    )(
       { pitch: -5 },
       {},
       leading === "left"

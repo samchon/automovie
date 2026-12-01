@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 import type { IFloorEntryStart } from "./floorEntry";
 
 /*
@@ -25,9 +24,7 @@ export function lieDownKeys(
           joints: stoodPose.joints,
         }
       : { pitch: entered.pitch, roll: entered.roll, joints: entered.joints },
-    ...route.map(
-      ([key]) => LIE_DOWN_POSES_POSES[key as keyof typeof LIE_DOWN_POSES_POSES],
-    ),
+    ...route,
   ];
 }
 
@@ -50,7 +47,7 @@ export interface ILieDownKeysPrepared {
   stoodPose: IAutoMovieMotionHumanPosture;
 
   /*
-   * The `route` `lieDown.plan` prepared.
+   * The authored pose of each of the route's stages.
    */
-  route: readonly [string, string][];
+  route: readonly IAutoMovieMotionHumanLieDown.IPose[];
 }

@@ -48,10 +48,10 @@ function planHumanLeadHorse(
     on,
     hand: side,
     point = "lead",
-    duration: seconds,
+    duration,
     transition,
   } = context.params;
-  if (transition <= 0 || 2 * transition >= seconds)
+  if (transition <= 0 || 2 * transition >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -84,13 +84,17 @@ function planHumanLeadHorse(
     });
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    seconds,
+    duration,
   );
   const first: IAutoMovieRigidTransform = support.frame(context.start);
   const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
-      params: { on, duration: seconds, hands: { [side]: point } },
+      params: {
+        on,
+        duration,
+        hands: side === "left" ? { left: point } : { right: point },
+      },
     },
     on,
     support,
@@ -103,14 +107,14 @@ function planHumanLeadHorse(
   const requested: readonly AutoMovieHumanoidBone[] = [wrist];
   const timing: humanRideGripTiming.ITiming = humanRideGripTiming(
     transition,
-    seconds,
+    duration,
   );
   const onShare: number = timing.on;
   const offShare: number = timing.off;
   // The law's goal: the hand on the lead where the horse has it at every
   // second, the fingers closing and opening over the transitions.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration: seconds,
+    duration,
     channels,
     enteredChannels: channels,
     hands: [side],
@@ -127,18 +131,18 @@ function planHumanLeadHorse(
         support: { kind: "prop", subject: on },
       },
     ],
-    posture(at, _channels, projection): IAutoMovieMotionHumanPosture {
-      const time: number = Math.max(0, Math.min(seconds, at));
+    posture(t, _channels, projection): IAutoMovieMotionHumanPosture {
+      const clamped: number = Math.max(0, Math.min(duration, t));
       const torso: IAutoMovieMotionHumanPosture = base.posture(
-        time,
+        clamped,
         undefined,
         projection,
       );
-      const share: number = timing.closure(time);
-      const film: number = context.start + time;
+      const weight: number = timing.closure(clamped);
+      const time: number = context.start + clamped;
       const grip: HumanRideHands.IMaterialGrip = gripsAt(
-        film,
-        support.frame(film),
+        time,
+        support.frame(time),
       )[side]!;
       const hand: ReturnType<typeof HumanMountRider.hold> =
         HumanMountRider.hold(
@@ -147,7 +151,7 @@ function planHumanLeadHorse(
           torso,
           grip,
           1,
-          closures[side] ?? {},
+          (side === "left" ? closures.left : closures.right) ?? {},
         );
       const fingers: IAutoMovieMotionHumanPosture["joints"] = {};
       for (const [bone, closed] of Object.entries(hand.fingers)) {
@@ -156,17 +160,20 @@ function planHumanLeadHorse(
           bone as AutoMovieHumanoidBone
         ] ?? [0, 0, 0];
         fingers[bone as AutoMovieHumanoidBone] = [
-          open[0] + (closed[0] - open[0]) * share,
-          open[1] + (closed[1] - open[1]) * share,
-          open[2] + (closed[2] - open[2]) * share,
+          open[0] + (closed[0] - open[0]) * weight,
+          open[1] + (closed[1] - open[1]) * weight,
+          open[2] + (closed[2] - open[2]) * weight,
         ];
       }
       const shown: IAutoMovieMotionHumanPosture = {
         ...torso,
-        limbs: { ...torso.limbs, [`${side}Arm`]: hand.arm },
+        limbs:
+          side === "left"
+            ? { ...torso.limbs, leftArm: hand.arm }
+            : { ...torso.limbs, rightArm: hand.arm },
         joints: { ...torso.joints, ...fingers },
       };
-      if (share === 1) {
+      if (weight === 1) {
         const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
           resolveHumanPosture(
             context.body,
@@ -181,7 +188,7 @@ function planHumanLeadHorse(
           side,
           subject: on,
           point,
-          film,
+          film: time,
         });
       }
       return shown;
@@ -197,8 +204,8 @@ function planHumanLeadHorse(
     span: {
       start: 0,
       ready: transition,
-      relax: seconds - transition,
-      end: seconds,
+      relax: duration - transition,
+      end: duration,
     },
   });
 }

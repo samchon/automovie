@@ -19,7 +19,7 @@ import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSh
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
 import type { IAutoMovieMotionJointTiming } from "./IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
-import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
+import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 import type { IAutoMovieSchedule } from "./IAutoMovieSchedule";
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
@@ -368,7 +368,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     from: number;
 
     /** The flight the prop was caught from; taken at rest when absent. */
-    caught?: IAutoMovieMotionPropLaunch;
+    caught?: IAutoMovieMotionPropHold.ICapture;
 
     /** The span's last film second. */
     to: number;
@@ -385,6 +385,15 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * prepared; none for any other span.
      */
     arrives?: IAutoMovieRigidTransform;
+
+    /**
+     * The holding hand's frame over the span, solved once the performance's
+     * actions are prepared; read on the holder's displayed hand when absent.
+     *
+     * @param seconds Film seconds.
+     * @returns The hand's frame.
+     */
+    hand?: (seconds: number) => IAutoMovieRigidTransform;
   }
 
   /** The mount object of {@link IGrip}. */

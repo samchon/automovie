@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -22,42 +21,32 @@ import { humanFootSockets } from "../../posture/internal/humanFootSockets";
  *
  * Part of `lieDown.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
- * Returns: The plan's `pelvisOf`.
+ * Returns: The reader of the pelvis's place, at a posture and its feet's bones.
  */
-export function lieDownPelvis(
+export function prepareLieDownPelvis(
   prepared: ILieDownPelvisPrepared,
 ): (
   posed: IAutoMovieMotionHumanPosture,
-  project: IAutoMovieMotionHumanPosture.Projection,
-  current?: IAutoMovieResolvedBones,
+  bones: IAutoMovieResolvedBones,
 ) => IAutoMovieVector3 {
-  const { bearing, readFeet, body }: ILieDownPelvisPrepared = prepared;
+  const { left, right }: Record<AutoMovieHumanSide, number> = prepared.bearing;
+  const body: IAutoMovieMotionHumanBody = prepared.body;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   return (
     posed: IAutoMovieMotionHumanPosture,
-    project: IAutoMovieMotionHumanPosture.Projection,
-    current?: IAutoMovieResolvedBones,
+    bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 => {
-    // Read only for a standing entry, which prepared `bearing`.
-    const bearer: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> =
-      bearing!;
-    const bones: IAutoMovieResolvedBones = current ?? readFeet(posed, project);
-    function socket(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return humanFootSockets(body, bones, side).find(
-        (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-          s.socket === bearer[side],
-      )!.point;
-    }
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(socket("left"), socket("right")),
+      AutoMovieEngineVector3.add(
+        humanFootSockets(body, bones, "left")[left]!.point,
+        humanFootSockets(body, bones, "right")[right]!.point,
+      ),
       0.5,
     );
     // The bearing sockets' mean less the pelvis's offset, both at root zero.
     return AutoMovieEngineVector3.subtract(
       contact,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(posed),
-        body.rest[AutoMovieEngineBoneIndex.hips]!,
-      ),
+      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posed), rest),
     );
   };
 }
@@ -71,19 +60,9 @@ export function lieDownPelvis(
  */
 export interface ILieDownPelvisPrepared {
   /*
-   * The `bearing` `lieDown.plan` prepared.
+   * Each foot's bearing socket, by its place among the sole's sockets.
    */
-  bearing:
-    | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket>
-    | undefined;
-
-  /*
-   * The `readFeet` `lieDown.plan` prepared.
-   */
-  readFeet: (
-    posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones;
+  bearing: Record<AutoMovieHumanSide, number>;
 
   /*
    * The `body` `lieDown.plan` prepared.

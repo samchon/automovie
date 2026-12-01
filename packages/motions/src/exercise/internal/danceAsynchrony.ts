@@ -1,4 +1,3 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDanceBeats,
@@ -80,17 +79,8 @@ export function danceAsynchrony(
       .slice(1)
       .map((end: number, k: number): number => end - to[k]!);
     return (t: number): number => {
-      const i: number = Math.min(
-        from.length - 1,
-        Math.max(
-          1,
-          AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-            from.length,
-            (k: number): number => from[k]!,
-            t,
-          ),
-        ),
-      );
+      let i: number = 1;
+      while (i < from.length - 1 && t > from[i]!) ++i;
       const span: number = spans[i - 1]!;
       return span > 0
         ? to[i - 1]! + (rises[i - 1]! * (t - from[i - 1]!)) / span

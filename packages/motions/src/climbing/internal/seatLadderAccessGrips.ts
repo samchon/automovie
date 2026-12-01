@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -87,16 +86,14 @@ export function seatLadderAccessGrips(
       );
     }
     const first: IAutoMovieQuaternion =
-      bonesAt(start)[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
+      bonesAt(start)[ARMS[side].hand]!.worldRotation;
     return prepareHumanSampledTrajectory({
       from: start,
       to: end,
       sample: (t: number): number[] => {
         const bones: IAutoMovieResolvedBones = bonesAt(t);
-        const wrist: IAutoMovieResolvedBone =
-          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-        const elbow: IAutoMovieResolvedBone =
-          bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!;
+        const wrist: IAutoMovieResolvedBone = bones[ARMS[side].hand]!;
+        const elbow: IAutoMovieResolvedBone = bones[ARMS[side].lower]!;
         const q: IAutoMovieQuaternion = wrist.worldRotation;
         const sign: number =
           q.x * first.x + q.y * first.y + q.z * first.z + q.w * first.w < 0
@@ -142,7 +139,7 @@ export function seatLadderAccessGrips(
       );
       const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
         resolveHumanPosture(body, middle).pose,
-      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      )[ARMS[side].upper]!.worldPosition;
       const behind: boolean =
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(grip.point, shoulder),
@@ -174,17 +171,13 @@ export function seatLadderAccessGrips(
     left: schedule("left"),
     right: schedule("right"),
   };
+  // A seat holds the hand from `start - prepare` to `end + leave`, the end out.
   function index(side: AutoMovieHumanSide): (t: number) => ISeat | undefined {
-    const lookup = AutoMovieEngineKeyframeSearch.firstContaining(
-      tracks[side].map(
-        (seat: ISeat): { from: number; to: number; seat: ISeat } => ({
-          from: seat.start - seat.prepare,
-          to: seat.end + seat.leave,
-          seat,
-        }),
-      ),
-    );
-    return (t: number): ISeat | undefined => lookup(t)?.seat;
+    return (t: number): ISeat | undefined =>
+      tracks[side].find(
+        (seat: ISeat): boolean =>
+          seat.start - seat.prepare <= t && t < seat.end + seat.leave,
+      );
   }
   const activeTrack: Record<AutoMovieHumanSide, ReturnType<typeof index>> = {
     left: index("left"),
@@ -196,7 +189,7 @@ export function seatLadderAccessGrips(
     const posture: IAutoMovieMotionHumanPosture = plan.posture(t, ...rest);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const side of ["left", "right"] as const) {
-      const arm: AutoMovieHumanLimb = `${side}Arm`;
+      const arm: AutoMovieHumanLimb = ARMS[side].limb;
       if (channels !== undefined && !channels.includes(arm)) continue;
       const active: ISeat | undefined = activeTrack[side](t);
       if (active === undefined || active.behind) continue;
@@ -207,7 +200,7 @@ export function seatLadderAccessGrips(
             offsets[side],
           )
         : active.target(side, posture, active.grip.point);
-      if (t >= active.start && t <= active.end) {
+      if (active.start <= t && t < active.end) {
         limbs[arm] = { ...target, planted: true };
         continue;
       }
@@ -240,6 +233,27 @@ export function seatLadderAccessGrips(
     return { ...posture, limbs };
   };
 }
+
+/*
+ * Each arm's hand, forearm and upper-arm bones and its limb.
+ */
+const ARMS: Record<
+  AutoMovieHumanSide,
+  { hand: number; lower: number; upper: number; limb: AutoMovieHumanLimb }
+> = {
+  left: {
+    hand: AutoMovieEngineBoneIndex.leftHand,
+    lower: AutoMovieEngineBoneIndex.leftLowerArm,
+    upper: AutoMovieEngineBoneIndex.leftUpperArm,
+    limb: "leftArm",
+  },
+  right: {
+    hand: AutoMovieEngineBoneIndex.rightHand,
+    lower: AutoMovieEngineBoneIndex.rightLowerArm,
+    upper: AutoMovieEngineBoneIndex.rightUpperArm,
+    limb: "rightArm",
+  },
+};
 
 /*
  * The longest easing onto or off a grip outside its window, seconds

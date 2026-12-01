@@ -319,7 +319,11 @@ export namespace AquaticPaddle {
     let distance: number = body.measure.stature * 0.18;
     for (const side of ["left", "right"] as const) {
       const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        nominal[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
+        nominal[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftUpperLeg
+            : AutoMovieEngineBoneIndex.rightUpperLeg
+        ]!.worldPosition,
         offset,
       );
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

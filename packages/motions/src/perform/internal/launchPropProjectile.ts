@@ -58,41 +58,46 @@ export function launchPropProjectile(
       fix: "fix the flight time and target or give an explicit release velocity",
     });
 
-  const centre: IAutoMovieVector3 =
-    sphere === undefined
-      ? origin
-      : AutoMovieEngineVector3.add(
-          origin,
-          AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre),
-        );
-  const projectile: IAutoMovieProjectile = {
-    origin: centre,
-    velocity:
-      aim === undefined
-        ? launch.velocity
-        : AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(aim.point, centre),
-              1 / aim.seconds,
+  return (
+    origin: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieProjectile => {
+    const centre: IAutoMovieVector3 =
+      sphere === undefined
+        ? origin
+        : AutoMovieEngineVector3.add(
+            origin,
+            AutoMovieEngineQuaternion.rotateVector(rotation, sphere.centre),
+          );
+    const projectile: IAutoMovieProjectile = {
+      origin: centre,
+      velocity:
+        aim === undefined
+          ? launch.velocity
+          : AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.subtract(aim.point, centre),
+                1 / aim.seconds,
+              ),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineGravity.DOWN,
+                aim.seconds / 2,
+              ),
             ),
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineGravity.DOWN,
-              aim.seconds / 2,
-            ),
-          ),
-    gravity: AutoMovieEngineGravity.DOWN,
-    ...(drag === undefined ? {} : { drag }),
-    attitude:
-      launch.attitude === undefined
-        ? { kind: "fixed", rotation }
-        : launch.attitude.kind === "velocity"
-          ? launch.attitude
-          : { ...launch.attitude, rotation },
+      gravity: AutoMovieEngineGravity.DOWN,
+      ...(drag === undefined ? {} : { drag }),
+      attitude:
+        launch.attitude === undefined
+          ? { kind: "fixed", rotation }
+          : launch.attitude.kind === "velocity"
+            ? launch.attitude
+            : { ...launch.attitude, rotation },
+    };
+    return drag === undefined
+      ? projectile
+      : {
+          ...projectile,
+          flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile),
+        };
   };
-  return drag === undefined
-    ? projectile
-    : {
-        ...projectile,
-        flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile),
-      };
 }

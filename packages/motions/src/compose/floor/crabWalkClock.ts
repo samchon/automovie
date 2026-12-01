@@ -11,15 +11,14 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
  * Parameter timing: The act's clock from the settled pose to the arrival.
  * Returns: The clock.
  */
-export function crabWalkClock(
+export function prepareCrabWalkClock(
   distance: number,
   stature: number,
   timing: ICrabWalkClockTiming,
 ): ICrabWalkClockClock {
   const cycles: number = crabWalkClockCycles(distance, stature);
-  function progress(seconds: number): number {
-    return cycles * timing.progress(seconds);
-  }
+  const progress: (t: number) => number = (t: number): number =>
+    cycles * timing.ratio(t);
   return {
     cycles,
     stride: distance / cycles,
@@ -30,14 +29,14 @@ export function crabWalkClock(
       if (cycle === 0) return timing.settled;
       if (cycle === cycles) return timing.arrived;
       // Invert the advancing phase only when placing the contact windows.
-      let lo: number = timing.settled;
-      let hi: number = timing.arrived;
+      let start: number = timing.settled;
+      let end: number = timing.arrived;
       for (let k: number = 0; k < CRAB_WALK_CLOCK_HALVINGS; ++k) {
-        const mid: number = (lo + hi) / 2;
-        if (progress(mid) < cycle) lo = mid;
-        else hi = mid;
+        const t: number = (start + end) / 2;
+        if (progress(t) < cycle) start = t;
+        else end = t;
       }
-      return hi;
+      return end;
     },
   };
 }
@@ -76,7 +75,10 @@ export interface ICrabWalkClockTiming {
   settled: number;
   arrived: number;
   duration: number;
-  progress: (seconds: number) => number;
+  /*
+   * The travel's ratio at a time.
+   */
+  ratio: (t: number) => number;
 }
 
 /*
@@ -102,12 +104,12 @@ export interface ICrabWalkClockClock {
   settled: number;
 
   /*
-   * The travel's progress at a second, in cycles.
+   * The travel's progress at a time, in cycles.
    */
-  progress: (seconds: number) => number;
+  progress: (t: number) => number;
 
   /*
-   * The second the progress reaches a cycle count.
+   * The time the progress reaches a cycle count.
    */
   at: (cycle: number) => number;
 }
@@ -139,22 +141,26 @@ export function crabWalkClockCycles(distance: number, stature: number): number {
  * minimum-jerk trajectory lifted on a half sine, and stands over the second.
  * Parameter clock: The crawl's clock.
  * Parameter phase: The end's phase.
- * Parameter u: The progress, cycles.
- * Returns: The strides walked and the lift, metres.
+ * Returns: The reader of the strides walked and the lift, metres, at the
+ * progress, cycles.
  */
-export function crabWalkClockStep(
+export function prepareCrabWalkClockStep(
   clock: Pick<ICrabWalkClockClock, "cycles">,
   phase: number,
-  u: number,
-): readonly [number, number] {
-  const c: number = u - phase;
-  if (c <= 0) return [0, 0];
-  const k: number = Math.floor(c);
-  const f: number = c - k;
-  if (k >= clock.cycles) return [clock.cycles, 0];
-  if (f >= 0.5) return [k + 1, 0];
-  const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(f / 0.5);
-  return [k + s, Math.sin(Math.PI * s) * CRAB_WALK_CLOCK_LIFT];
+): (progress: number) => readonly [number, number] {
+  const { cycles }: Pick<ICrabWalkClockClock, "cycles"> = clock;
+  return (progress: number): readonly [number, number] => {
+    const c: number = progress - phase;
+    if (c <= 0) return [0, 0];
+    const k: number = Math.floor(c);
+    const f: number = c - k;
+    if (k >= cycles) return [cycles, 0];
+    if (f >= 0.5) return [k + 1, 0];
+    const eased: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      f / 0.5,
+    );
+    return [k + eased, Math.sin(Math.PI * eased) * CRAB_WALK_CLOCK_LIFT];
+  };
 }
 
 /*
@@ -170,24 +176,24 @@ export function crabWalkClockContacts(
 ): IAutoMovieMotionHumanContactWindow[] {
   const out: IAutoMovieMotionHumanContactWindow[] = [];
   for (const end of ends) {
-    let from: number = clock.settled;
+    let start: number = clock.settled;
     for (let k: number = 0; k < clock.cycles; ++k) {
       const lift: number = clock.at(k + end.phase);
       const land: number = clock.at(k + end.phase + 0.5);
-      if (lift > from)
+      if (lift > start)
         out.push({
           part: end.part,
           kind: "plant",
-          from: from / clock.duration,
+          from: start / clock.duration,
           to: lift / clock.duration,
           support: { kind: "ground" },
         });
-      from = land;
+      start = land;
     }
     out.push({
       part: end.part,
       kind: "plant",
-      from: from / clock.duration,
+      from: start / clock.duration,
       to: 1,
       support: { kind: "ground" },
     });

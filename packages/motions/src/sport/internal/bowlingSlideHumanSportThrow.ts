@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -69,7 +70,7 @@ function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowlingSlide.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, params } = context;
-  const { distance, duration: seconds, from, to } = params;
+  const { distance, duration, from, to } = params;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const leg: number = body.measure.thigh + body.measure.shank;
   const schedule: bowlingSlideSchedule.ISchedule = bowlingSlideSchedule(
@@ -114,6 +115,7 @@ function plan(
   const stoppedHeight: number =
     feet[trail].ankle.y +
     0.07 * leg * Math.sin((Math.PI * (to - from)) / (settle - from)) ** 2;
+  const heading: ReturnType<typeof humanFrameTurn> = humanFrameTurn(entry.yaw);
   // The trailing hip where the slide stops it.
   const stopped: IAutoMovieVector3 = hipJoints(
     body,
@@ -124,13 +126,9 @@ function plan(
       ),
       y: entry.root.y - 0.11 * leg,
     },
-    humanFrameTurn(entry.yaw),
+    heading,
   )[trail];
-  const rest: IAutoMovieVector3 = hipJoints(
-    body,
-    entry.root,
-    humanFrameTurn(entry.yaw),
-  )[trail];
+  const rest: IAutoMovieVector3 = hipJoints(body, entry.root, heading)[trail];
   // How far the line from an ankle up to the root leans forward along the
   // delivery, degrees.
   function lean(top: IAutoMovieVector3, ankle: IAutoMovieVector3): number {
@@ -147,27 +145,41 @@ function plan(
     );
   }
   // The lowest point of the trailing sole.
+  const soles: ReturnType<typeof prepareHumanFootPoint>[] =
+    HUMAN_FOOT_SOCKETS.map(
+      (point: IAutoMovieMotionHumanFoot.Socket) =>
+        prepareHumanFootPoint(body, trail, point),
+    );
   function lowest(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
     return Math.min(
-      ...HUMAN_FOOT_SOCKETS.map(
-        (point: IAutoMovieMotionHumanFoot.Socket): number =>
-          prepareHumanFootPoint(body, trail, point)(foot).y,
+      ...soles.map(
+        (sole: ReturnType<typeof prepareHumanFootPoint>): number =>
+          sole(foot).y,
       ),
     );
   }
+  const toeAt: ReturnType<typeof prepareHumanFootPoint> =
+    prepareHumanFootPoint(body, trail, "toe");
+  // What the foot stood with: its heading, its pitch and the lean and tilt of
+  // its leg at the entry; and the lowest point of its sole there.
+  const heading0: number = humanFootHeading(feet[trail].rotation);
+  const pitch0: number = humanFootPitch(feet[trail].rotation);
+  const stood: number =
+    lean(rest, feet[trail].ankle) + tilt(rest, feet[trail].ankle);
+  const floor: number = lowest(feet[trail]);
   return {
-    duration: seconds,
+    duration,
     events: schedule.events,
     contacts: schedule.contacts,
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      if (time <= from) return entry;
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      if (t <= from) return entry;
       const travel: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, (time - from) / (to - from)),
+        Math.min(1, (t - from) / (to - from)),
       );
       const recovery: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, (time - to) / (settle - to))),
+        Math.min(1, Math.max(0, (t - to) / (settle - to))),
       );
-      const trailing: number = Math.min(1, (time - from) / (settle - from));
+      const trailing: number = Math.min(1, (t - from) / (settle - from));
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         entry.root,
         AutoMovieEngineVector3.scale(shift, 0.65 * travel),
@@ -185,7 +197,7 @@ function plan(
           1,
           Math.max(
             0,
-            ((time - to) / (settle - to) - bowlingSlideSchedule.TERMINAL) /
+            ((t - to) / (settle - to) - bowlingSlideSchedule.TERMINAL) /
               (1 - 2 * bowlingSlideSchedule.TERMINAL),
           ),
         ),
@@ -198,21 +210,17 @@ function plan(
       // As the body glides and lowers the trailing leg sweeps out behind,
       // nearly straight (`REACH`), rather than folding over a foot left in
       // place; the recovery brings it back to its step.
-      const hip: IAutoMovieVector3 = hipJoints(
-        body,
-        root,
-        humanFrameTurn(entry.yaw),
-      )[trail];
+      const hip: IAutoMovieVector3 = hipJoints(body, root, heading)[trail];
       const height: number = feet[trail].ankle.y + 0.07 * leg * swing;
       // Once the slide stops the leg's place behind is the one it reached
       // there, at the slide's last height, so the foot leaves the floor
       // before it travels.
-      const reached: IAutoMovieVector3 = time <= to ? hip : stopped;
+      const reached: IAutoMovieVector3 = t <= to ? hip : stopped;
       const back: number = Math.sqrt(
         Math.max(
           0,
           (BowlingSlideData.REACH * leg) ** 2 -
-            (reached.y - (time <= to ? height : stoppedHeight)) ** 2,
+            (reached.y - (t <= to ? height : stoppedHeight)) ** 2,
         ),
       );
       const behind: IAutoMovieVector3 = {
@@ -241,18 +249,12 @@ function plan(
       // its toe, which stays where it is over the floor while the heel comes
       // down, and the foot is raised until its toe clears the floor while it
       // swings.
-      function turn(share: number): IAutoMovieMotionHumanFoot.IPlacement {
+      const leaned: number =
+        lean(reached, trailingAnkle) + tilt(reached, trailingAnkle) - stood;
+      function turn(ratio: number): IAutoMovieMotionHumanFoot.IPlacement {
         return {
           ankle: trailingAnkle,
-          rotation: HumanFootRotation(
-            humanFootHeading(feet[trail].rotation),
-            humanFootPitch(feet[trail].rotation) -
-              (lean(reached, trailingAnkle) +
-                tilt(reached, trailingAnkle) -
-                lean(rest, feet[trail].ankle) -
-                tilt(rest, feet[trail].ankle)) *
-                share,
-          ),
+          rotation: HumanFootRotation(heading0, pitch0 - leaned * ratio),
         };
       }
       const landing: number = AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -260,7 +262,7 @@ function plan(
           1,
           Math.max(
             0,
-            ((time - to) / (settle - to) -
+            ((t - to) / (settle - to) -
               (1 - bowlingSlideSchedule.TERMINAL)) /
               bowlingSlideSchedule.TERMINAL,
           ),
@@ -271,8 +273,8 @@ function plan(
       const flat: IAutoMovieMotionHumanFoot.IPlacement = turn(0);
       const flattened: IAutoMovieMotionHumanFoot.IPlacement = turn(1 - landing);
       const toe: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        prepareHumanFootPoint(body, trail, "toe")(flat),
-        prepareHumanFootPoint(body, trail, "toe")(flattened),
+        toeAt(flat),
+        toeAt(flattened),
       );
       const pitched: IAutoMovieMotionHumanFoot.IPlacement = {
         ankle: AutoMovieEngineVector3.add(trailingAnkle, {
@@ -286,12 +288,10 @@ function plan(
       // swings clear of it.
       const lifted: number =
         Math.sin(
-          Math.PI * Math.min(1, Math.max(0, (time - to) / (settle - to))),
+          Math.PI * Math.min(1, Math.max(0, (t - to) / (settle - to))),
         ) ** 2;
       const under: number =
-        lowest(feet[trail]) +
-        BowlingSlideData.TOE_CLEARANCE * lifted -
-        lowest(pitched);
+        floor + BowlingSlideData.TOE_CLEARANCE * lifted - lowest(pitched);
       const trailingFoot: IAutoMovieMotionHumanFoot.IPlacement =
         under <= 0
           ? pitched
@@ -299,24 +299,27 @@ function plan(
               ankle: { ...pitched.ankle, y: pitched.ankle.y + under },
               rotation: pitched.rotation,
             };
+      const sliding: IAutoMovieHumanLimbGoal = humanLegGoal(
+        body,
+        posture,
+        lead,
+        { ...feet[lead], ankle: slidingAnkle },
+        t >= to,
+      );
+      const trailed: IAutoMovieHumanLimbGoal = humanLegGoal(
+        body,
+        posture,
+        trail,
+        trailingFoot,
+        t >= settle,
+      );
       return {
         ...posture,
         limbs: {
           ...posture.limbs,
-          [`${lead}Leg`]: humanLegGoal(
-            body,
-            posture,
-            lead,
-            { ...feet[lead], ankle: slidingAnkle },
-            time >= to,
-          ),
-          [`${trail}Leg`]: humanLegGoal(
-            body,
-            posture,
-            trail,
-            trailingFoot,
-            time >= settle,
-          ),
+          ...(lead === "left"
+            ? { leftLeg: sliding, rightLeg: trailed }
+            : { rightLeg: sliding, leftLeg: trailed }),
         },
       };
     },

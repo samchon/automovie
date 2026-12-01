@@ -133,21 +133,34 @@ export namespace AquaticExit {
           ...shaped,
           limbs: { ...shaped.limbs },
         };
-        for (const side of ["left", "right"] as const)
-          posture.limbs[`${side}Leg`] = humanLegGoal(
-            body,
-            posture,
-            side,
-            {
-              ankle: AutoMovieEngineVector3.lerp(
-                plants[side].from,
-                plants[side].ankle,
-                settle,
-              ),
-              rotation: plants[side].rotation,
-            },
-            u >= PLANT,
-          );
+        posture.limbs.leftLeg = humanLegGoal(
+          body,
+          posture,
+          "left",
+          {
+            ankle: AutoMovieEngineVector3.lerp(
+              plants.left.from,
+              plants.left.ankle,
+              settle,
+            ),
+            rotation: plants.left.rotation,
+          },
+          u >= PLANT,
+        );
+        posture.limbs.rightLeg = humanLegGoal(
+          body,
+          posture,
+          "right",
+          {
+            ankle: AutoMovieEngineVector3.lerp(
+              plants.right.from,
+              plants.right.ankle,
+              settle,
+            ),
+            rotation: plants.right.rotation,
+          },
+          u >= PLANT,
+        );
         return posture;
       },
     };

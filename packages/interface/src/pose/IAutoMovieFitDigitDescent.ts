@@ -6,24 +6,15 @@ export namespace IAutoMovieFitDigitDescent {
     start: readonly number[];
 
     /**
-     * The primary residual, metres.
+     * Both residuals at `x`, metres.
      *
-     * Synchronously return a nonempty finite metre residual vector of fixed
-     * length for borrowed coordinate values. The solver evaluates
-     * finite-difference probes as well as trials; leave coordinates unchanged
-     * and propagate failures. No callback is retained after descent.
+     * Synchronously return finite metre residual vectors of fixed lengths for
+     * borrowed coordinate values: a nonempty primary, and a secondary that an
+     * empty vector disables. The solver evaluates finite-difference probes as
+     * well as trials; leave coordinates unchanged and propagate failures. No
+     * callback is retained after descent.
      */
-    primary: (x: readonly number[]) => number[];
-
-    /**
-     * The secondary residual, metres; empty when there is none.
-     *
-     * Synchronously return a fixed-length finite metre residual vector; an
-     * empty vector disables the secondary task. Trial/probe coordinates are
-     * borrowed and must not be mutated. Exceptions abort descent and the
-     * callback is not retained.
-     */
-    secondary: (x: readonly number[]) => number[];
+    read: (x: readonly number[]) => IReading;
 
     /**
      * The variables projected into their range.
@@ -66,5 +57,14 @@ export namespace IAutoMovieFitDigitDescent {
      * residual reads, `2n` forward passes an iteration.
      */
     jacobian?: (x: readonly number[]) => number[][];
+  }
+
+  /** Both residuals of one candidate, metres. */
+  export interface IReading {
+    /** The primary residual. */
+    primary: number[];
+
+    /** The secondary residual; empty when there is none. */
+    secondary: number[];
   }
 }

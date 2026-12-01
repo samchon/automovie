@@ -22,7 +22,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanLungeChange } from "./HumanLungeChange";
 import { HumanLungeHands } from "./HumanLungeHands";
 import { HumanLungePivot } from "./HumanLungePivot";
-import { HumanLungeStance } from "./HumanLungeStance";
+import {
+  HumanLungeStance,
+  prepareHumanLungeStance,
+} from "./HumanLungeStance";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
@@ -62,6 +65,37 @@ export const HumanLunge: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLun
 type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLunge>;
 
 /*
+ * What one hand reads of the timeline, the whip's aim and the line check at a
+ * second, each prepared for the hand.
+ */
+interface IHandReaders {
+  /*
+   * The hand's target.
+   */
+  target: ReturnType<typeof HumanLungeChange.prepareTarget>;
+
+  /*
+   * How far its fingers have closed.
+   */
+  closing: ReturnType<typeof HumanLungeChange.prepareClosing>;
+
+  /*
+   * Whether its line window is open.
+   */
+  holds: ReturnType<typeof HumanLungeChange.prepareHolds>;
+
+  /*
+   * The whip's grip for it.
+   */
+  whip: ReturnType<typeof HumanLungeHands.prepareWhip>;
+
+  /*
+   * The line check of the displayed hand.
+   */
+  verify: ReturnType<typeof HumanLungeHands.prepareVerify>;
+}
+
+/*
  * Admit the lunge, plan the pivot steps on the horse's bearing, and sample.
  */
 function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
@@ -71,10 +105,10 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     point = "lead",
     whip,
     change,
-    duration: seconds,
+    duration,
     transition,
   } = context.params;
-  if (transition <= 0 || 2 * transition >= seconds)
+  if (transition <= 0 || 2 * transition >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -96,7 +130,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
       reason: `${on}.${point} does not describe a round line with an actual aperture`,
       fix: "Name the horse's lunge line contact.",
     });
-  HumanLungeChange.admit(change, whip !== undefined, transition, seconds);
+  HumanLungeChange.admit(change, whip !== undefined, transition, duration);
   const other: AutoMovieHumanSide = line === "left" ? "right" : "left";
   if (whip !== undefined) context.prop(whip);
   const body: Context["body"] = context.body;
@@ -104,10 +138,10 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     centre,
     schedule,
     at: stance,
-  }: HumanLungeStance.IStance = HumanLungeStance(
+  }: HumanLungeStance.IStance = prepareHumanLungeStance(
     context,
     support,
-    seconds,
+    duration,
     transition,
   );
 
@@ -115,15 +149,33 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     line,
     other,
     transition,
-    seconds,
+    duration,
     ...(change === undefined ? {} : { change }),
   };
   const hands: readonly AutoMovieHumanSide[] =
     whip === undefined ? [line] : [line, other];
+  // What each hand's timeline, whip grip and line check read, prepared once.
+  function prepareHand(side: AutoMovieHumanSide): IHandReaders {
+    return {
+      target: HumanLungeChange.prepareTarget(timeline, side),
+      closing: HumanLungeChange.prepareClosing(timeline, side),
+      holds: HumanLungeChange.prepareHolds(timeline, side),
+      whip: HumanLungeHands.prepareWhip(body, side),
+      verify: HumanLungeHands.prepareVerify(body, side, `${on}.${point}`),
+    };
+  }
+  const readers: Record<AutoMovieHumanSide, IHandReaders> = {
+    left: prepareHand("left"),
+    right: prepareHand("right"),
+  };
   const first: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
-      params: { on, duration: seconds, hands: { [line]: point } },
+      params: {
+        on,
+        duration,
+        hands: line === "left" ? { left: point } : { right: point },
+      },
     },
     on,
     support,
@@ -143,8 +195,8 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
             start: context.start + taking,
             params: {
               on,
-              duration: seconds - taking,
-              hands: { [other]: point },
+              duration: duration - taking,
+              hands: other === "left" ? { left: point } : { right: point },
             },
           },
           on,
@@ -154,24 +206,30 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
           transition,
         );
   function gripsAt(
-    film: number,
+    t: number,
     frame: IAutoMovieRigidTransform,
   ): ReturnType<IHumanRideHandsHands["gripsAt"]> {
     return {
-      ...first.gripsAt(film, frame),
-      ...(second?.gripsAt(film, frame) ?? {}),
+      ...first.gripsAt(t, frame),
+      ...(second?.gripsAt(t, frame) ?? {}),
     };
   }
   const closures: IHumanRideHandsHands["closures"] = {
     ...first.closures,
     ...(second?.closures ?? {}),
   };
+  // A hand's closed fingers, none while it has none.
+  function closed(
+    side: AutoMovieHumanSide,
+  ): NonNullable<IHumanRideHandsHands["closures"][AutoMovieHumanSide]> {
+    return (side === "left" ? closures.left : closures.right) ?? {};
+  }
   const windows: HumanLungeChange.IWindows = HumanLungeChange.windows(
     timeline,
     on,
     whip,
   );
-  const onShare: number = transition / seconds;
+  const onShare: number = transition / duration;
   const offShare: number = 1 - onShare;
   const events: IAutoMovieMotionEvent[] = [
     { name: "lineOn", share: onShare },
@@ -179,26 +237,26 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     ...(change === undefined
       ? []
       : [
-          { name: "changeHands", share: change / seconds },
+          { name: "changeHands", share: change / duration },
           {
             name: "whipPassed",
-            share: (change + 2 * transition) / seconds,
+            share: (change + 2 * transition) / duration,
           },
         ]),
     ...schedule.steps.map(
       (pivot: HumanLungePivot.IStep, k: number): IAutoMovieMotionEvent => ({
         name: `pivot${k + 1}`,
-        share: pivot.start / seconds,
+        share: pivot.start / duration,
       }),
     ),
   ];
   // The law's goals: each hand on the line or aiming the whip as the timeline has it, the fingers closing on the line and opening over the transitions.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration: seconds,
+    duration,
     events,
     contacts: [
       ...windows.contacts,
-      ...HumanLungeHands.plants(schedule, seconds),
+      ...HumanLungeHands.plants(schedule, duration),
     ],
     hands,
     holds: windows.holds.map(
@@ -210,18 +268,15 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
                 ? {}
                 : { use: context.entry.uses[other] }),
             }
-          : { ...hold, fingers: closures[line] ?? {} },
+          : { ...hold, fingers: closed(line) },
     ),
-    posture(
-      at,
-      _channels,
-    ): IAutoMovieMotionHumanPosture {
-      const time: number = Math.max(0, Math.min(seconds, at));
-      const shown: IAutoMovieMotionHumanPosture = stance(time);
-      const film: number = context.start + time;
-      const horse: IAutoMovieRigidTransform = support.frame(film);
+    posture(t, _channels): IAutoMovieMotionHumanPosture {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const shown: IAutoMovieMotionHumanPosture = stance(clamped);
+      const time: number = context.start + clamped;
+      const horse: IAutoMovieRigidTransform = support.frame(time);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
-        film,
+        time,
         horse,
       );
       const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -234,16 +289,8 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
       };
       const fingers: IAutoMovieMotionHumanPosture["joints"] = {};
       for (const side of hands) {
-        const target: HumanLungeChange.ITarget = HumanLungeChange.target(
-          timeline,
-          side,
-          time,
-        );
-        const aim: HumanRideHands.IMaterialGrip = HumanLungeHands.whip(
-          body,
-          shown,
-          side,
-        );
+        const target: HumanLungeChange.ITarget = readers[side].target(clamped);
+        const aim: HumanRideHands.IMaterialGrip = readers[side].whip(shown);
         const onLine: HumanRideHands.IMaterialGrip | undefined = grips[side];
         const grip: HumanRideHands.IMaterialGrip =
           onLine === undefined
@@ -258,18 +305,19 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
             1,
             {},
           );
-        limbs[`${side}Arm`] = held.arm;
-        const share: number = HumanLungeChange.closing(timeline, side, time);
-        for (const [bone, closed] of Object.entries(closures[side] ?? {})) {
+        if (side === "left") limbs.leftArm = held.arm;
+        else limbs.rightArm = held.arm;
+        const closing: number = readers[side].closing(clamped);
+        for (const [bone, shut] of Object.entries(closed(side))) {
           const open: readonly [number, number, number] = shown.joints[
             bone as AutoMovieHumanoidBone
           ] ?? [0, 0, 0];
           // The whip hand's own closure is the one it entered with; the first hand keeps the line's on the whip.
-          const weight: number = (side === line ? 1 : target.line) * share;
+          const weight: number = (side === line ? 1 : target.line) * closing;
           fingers[bone as AutoMovieHumanoidBone] = [
-            open[0] + (closed[0] - open[0]) * weight,
-            open[1] + (closed[1] - open[1]) * weight,
-            open[2] + (closed[2] - open[2]) * weight,
+            open[0] + (shut[0] - open[0]) * weight,
+            open[1] + (shut[1] - open[1]) * weight,
+            open[2] + (shut[2] - open[2]) * weight,
           ];
         }
       }
@@ -290,8 +338,8 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     span: {
       start: 0,
       ready: transition,
-      relax: seconds - transition,
-      end: seconds,
+      relax: duration - transition,
+      end: duration,
     },
     ...(whip === undefined
       ? {}
@@ -309,21 +357,17 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   const shown: IAutoMovieMotionHumanActionPlan = {
     ...traced,
     goals,
-    posture(
-      at,
-      channels,
-      projection,
-    ): IAutoMovieMotionHumanPosture {
+    posture(t, channels, projection): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = traced.posture(
-        at,
+        t,
         channels,
         projection,
       );
-      const time: number = Math.max(0, Math.min(seconds, at));
-      const film: number = context.start + time;
-      const horse: IAutoMovieRigidTransform = support.frame(film);
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const time: number = context.start + clamped;
+      const horse: IAutoMovieRigidTransform = support.frame(time);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
-        film,
+        time,
         horse,
       );
       const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -332,26 +376,19 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
         z: horse.position.z - centre.z,
       });
       for (const side of hands) {
-        const target: HumanLungeChange.ITarget = HumanLungeChange.target(
-          timeline,
-          side,
-          time,
-        );
+        const target: HumanLungeChange.ITarget = readers[side].target(clamped);
         const onLine: HumanRideHands.IMaterialGrip | undefined = grips[side];
         if (
           onLine === undefined ||
           target.line < 1 ||
-          HumanLungeChange.closing(timeline, side, time) < 1 ||
-          !HumanLungeChange.holds(timeline, side, time)
+          readers[side].closing(clamped) < 1 ||
+          !readers[side].holds(clamped)
         )
           continue;
-        HumanLungeHands.verify(
-          body,
-          side,
+        readers[side].verify(
           posture,
           HumanLungeChange.grip(onLine, onLine, target, out),
-          `${on}.${point}`,
-          film,
+          time,
         );
       }
       return posture;

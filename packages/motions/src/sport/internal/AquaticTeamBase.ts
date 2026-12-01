@@ -79,7 +79,11 @@ export namespace AquaticTeamBase {
     const arm: number = body.measure.upperArm + body.measure.forearm;
     function offer(side: AutoMovieHumanSide): IAutoMovieVector3 {
       const shoulder: IAutoMovieVector3 =
-        shoulders[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+        shoulders[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftUpperArm
+            : AutoMovieEngineBoneIndex.rightUpperArm
+        ]!.worldPosition;
       const out: number = OUTSIDE * body.measure.shoulderHalfWidth;
       const up: number = water - body.measure.stature * DEPTH - shoulder.y;
       const ahead: number = Math.sqrt(
@@ -122,9 +126,15 @@ export namespace AquaticTeamBase {
         });
         return {
           side,
-          contact,
+          hand:
+            side === "left"
+              ? AutoMovieEngineBoneIndex.leftHand
+              : AutoMovieEngineBoneIndex.rightHand,
+          lower:
+            side === "left"
+              ? AutoMovieEngineBoneIndex.leftLowerArm
+              : AutoMovieEngineBoneIndex.rightLowerArm,
           at: offer(side),
-          rotation,
           transfer: prepareTransfer(contact, rotation),
           // The elbow bends out, down and back of the offered palm.
           elbow: humanFramePoint(
@@ -160,25 +170,21 @@ export namespace AquaticTeamBase {
       );
       const y: number =
         water - body.measure.stature * (DEPTH + RISE * (1 - near));
-      for (const { side, at, transfer, elbow: offset } of palms) {
+      for (const { side, hand, lower, at, transfer, elbow: offset } of palms) {
         // The elbow bends out, down and back of the offered palm, not toward
         // wherever the figure key holds the sculling arm.
         const palm: IAutoMovieVector3 = { x: at.x, y, z: at.z };
-        const elbow: IAutoMovieVector3 =
-          bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
-        limbs[`${side}Arm`] = {
-          ...transfer(
-            bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
-            elbow,
-            palm,
-            weight,
-          ),
+        const elbow: IAutoMovieVector3 = bones[lower]!.worldPosition;
+        const goal: IAutoMovieHumanLimbGoal = {
+          ...transfer(bones[hand]!, elbow, palm, weight),
           bend: AutoMovieEngineVector3.lerp(
             elbow,
             AutoMovieEngineVector3.add(palm, offset),
             weight,
           ),
         };
+        if (side === "left") limbs.leftArm = goal;
+        else limbs.rightArm = goal;
       }
       return { ...lowered, limbs };
     };
@@ -261,19 +267,19 @@ interface IPalmOffer {
   side: AutoMovieHumanSide;
 
   /*
-   * Its bearing palm offset in hand coordinates, metres.
+   * The index of its hand bone.
    */
-  contact: IAutoMovieVector3;
+  hand: number;
+
+  /*
+   * The index of its lower arm bone.
+   */
+  lower: number;
 
   /*
    * Its horizontal set position on the beat, world metres.
    */
   at: IAutoMovieVector3;
-
-  /*
-   * Its bearing orientation, with the palm facing up.
-   */
-  rotation: IAutoMovieQuaternion;
 
   /*
    * Its turn onto the offered palm, by the palm's offset and facing.

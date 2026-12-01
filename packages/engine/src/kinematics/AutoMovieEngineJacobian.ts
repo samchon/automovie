@@ -9,7 +9,7 @@ import { pendingKernel } from "../internal/pendingKernel";
  * Use it in a fit whose goal is a point or a direction, such as a fingertip on
  * a key. A coupled joint, such as a distal phalanx, adds to its driver's
  * column. To run the fit itself on a digit use
- * `AutoMovieEngineKinematics.fitDigitToTarget`.
+ * `AutoMovieEngineKinematics.prepareFitDigitToTarget`.
  *
  * Skill and seed change nothing here.
  */

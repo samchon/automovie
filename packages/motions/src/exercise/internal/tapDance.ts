@@ -141,7 +141,9 @@ export namespace tapDance {
     const reach: number = REACH * body.measure.footLength;
 
     // Each foot's keys: the entry stance, then every strike in turn.
-    const keys: Record<
+    // Each side's keys as asked: a key leaves its place `travel` before the
+    // next one lands, but no later than it asked.
+    const asked: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
     > = {
@@ -152,8 +154,8 @@ export namespace tapDance {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = {
-      left: keys.left[0]!.place,
-      right: keys.right[0]!.place,
+      left: asked.left[0]!.place,
+      right: asked.right[0]!.place,
     };
     const instants: IAutoMovieMotionClockInstant[] = [];
     const flats: IFlat[] = [];
@@ -171,10 +173,6 @@ export namespace tapDance {
         const side: AutoMovieHumanSide =
           strike.foot === "lead" ? lead : lead === "left" ? "right" : "left";
         const at: number = quarter(4 * step.beats * r + strike.at);
-        const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-        const before: IAutoMovieMotionHumanDanceFootKey =
-          list[list.length - 1]!;
-        before.leave = Math.max(before.at, Math.min(before.leave, at - travel));
         const shift: number =
           strike.where === "front"
             ? reach
@@ -191,7 +189,7 @@ export namespace tapDance {
         if (strike.bears) ground[side] = target;
         if (strike.bears && strike.mode === "flat")
           flats.push({ at, ankle: target.ankle });
-        list.push({
+        asked[side].push({
           at,
           leave: strike.bears ? Infinity : at,
           place: set(body, side, target, strike.mode),
@@ -206,11 +204,26 @@ export namespace tapDance {
       }
     }
     const end: number = beats.at(beats.count) + beats.period;
-    for (const side of ["left", "right"] as const) {
-      const final: IAutoMovieMotionHumanDanceFootKey =
-        keys[side][keys[side].length - 1]!;
-      final.leave = Math.max(final.at, end);
+    function sealed(
+      list: readonly IAutoMovieMotionHumanDanceFootKey[],
+    ): IAutoMovieMotionHumanDanceFootKey[] {
+      return list.map(
+        (
+          key: IAutoMovieMotionHumanDanceFootKey,
+          i: number,
+        ): IAutoMovieMotionHumanDanceFootKey => ({
+          ...key,
+          leave:
+            i + 1 < list.length
+              ? Math.max(key.at, Math.min(key.leave, list[i + 1]!.at - travel))
+              : Math.max(key.at, end),
+        }),
+      );
     }
+    const keys: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanDanceFootKey[]
+    > = { left: sealed(asked.left), right: sealed(asked.right) };
 
     // The feet, and the spans where neither bears: the hop's flights.
     const support: IAutoMovieMotionHumanContactWindow["support"] = {
@@ -262,11 +275,10 @@ export namespace tapDance {
     const floor: number =
       (context.entry.feet.left.ankle.y + context.entry.feet.right.ankle.y) / 2 -
       ankle;
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 10, raise: 25, elbow: 35 },
-    ).joints;
+    )({}, { shoulder: 10, raise: 25, elbow: 35 }).joints;
+    const hop: (t: number) => number = tapDanceFlights.prepareHop(flights);
     for (let k: number = 1; k <= beats.count; k++)
       instants.push({ name: `beat${k}`, seconds: beats.at(k) });
     instants.push({ name: "relax", seconds: beats.at(beats.count) });
@@ -285,7 +297,7 @@ export namespace tapDance {
           );
           return {
             x: mid.x,
-            y: floor + rest.y - crouch + tapDanceFlights.hop(flights, t),
+            y: floor + rest.y - crouch + hop(t),
             z: mid.z,
           };
         },

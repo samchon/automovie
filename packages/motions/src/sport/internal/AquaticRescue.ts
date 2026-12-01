@@ -310,13 +310,14 @@ export namespace AquaticRescue {
     // as the victim reclines. The near elbow bends back toward the rescuer.
     const sternum: IAutoMovieHumanoidSurfaces.IFrame =
       victim.body.surfaces.regions.sternum;
-    const requested: AutoMovieHumanoidBone[] = [];
-    const listed: boolean[] = [];
-    for (const bone of [...humanColliderBones(victim.body), sternum.bone]) {
-      if (listed[AutoMovieEngineBoneIndex[bone]] === true) continue;
-      listed[AutoMovieEngineBoneIndex[bone]] = true;
-      requested.push(bone);
-    }
+    const colliders: readonly AutoMovieHumanoidBone[] = humanColliderBones(
+      victim.body,
+    );
+    const requested: readonly AutoMovieHumanoidBone[] = colliders.includes(
+      sternum.bone,
+    )
+      ? colliders
+      : [...colliders, sternum.bone];
     const sternumOnly: readonly AutoMovieHumanoidBone[] = [sternum.bone];
     const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
       body,

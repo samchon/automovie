@@ -6,9 +6,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanClasp,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -68,18 +66,20 @@ function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieVector3 {
     const hold: IAutoMovieMotionHumanClasp.IHold = params[side]!;
+    // The prop or the partner is read at the first read of the hold, where
+    // the refusal of an unknown subject falls.
     if (hold.contact !== undefined) {
       const contact: string = hold.contact;
-      const prop: IAutoMovieMotionHumanPropReader = context.prop(hold.subject);
       return (t: number): IAutoMovieVector3 =>
-        HumanMountedFrame.contact(prop, contact, t);
+        HumanMountedFrame.contact(context.prop(hold.subject), contact, t);
     }
     // A partner's bone is held on the body's surface (`HumanMountedFrame.partnerHold`).
-    const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
-      hold.subject,
-    );
     return (t: number): IAutoMovieVector3 =>
-      HumanMountedFrame.partnerHold(partner, hold.bone, t);
+      HumanMountedFrame.partnerHold(
+        context.performer(hold.subject),
+        hold.bone,
+        t,
+      );
   }
   const points: ((t: number) => IAutoMovieVector3)[] = sides.map(prepareHold);
   const duration: number = params.duration;

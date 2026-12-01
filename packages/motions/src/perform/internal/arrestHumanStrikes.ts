@@ -1,36 +1,47 @@
-import { AutoMovieEngineCompositionContact } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineCompositionContact,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
-  IAutoMovieBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePlantChain,
   IAutoMovieResolveContactEvents,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanSegmentClock } from "./HumanSegmentClock";
-import { composeHumanPerson } from "./composeHumanPerson";
-import { humanMotionChannels } from "./humanMotionChannels";
-import { readHumanFrame } from "./readHumanFrame";
-import { sweepHumanWeapon } from "./sweepHumanWeapon";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { humanLimbChain } from "../../posture/internal/humanLimbChain";
+import { poseBones } from "../../posture/internal/poseBones";
+import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
+import { composeHumanPerson } from "./composeHumanPerson";
+import { composeHumanSegment } from "./composeHumanSegment";
+import { humanMotionChannels } from "./humanMotionChannels";
+import { prepareReadHumanFrame } from "./readHumanFrame";
+import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
 
 /*
  * Where each striking limb first meets another body, and its arrest there as
- * data: the limb holds the joints it met the contact with. Found once on the
- * placed motions, whose paths an arrest only shortens, so no motion is prepared
- * again.
+ * data: the limb holds the place its end met the contact at. Each search reads
+ * the bodies as the stops found before it leave them, whose readers are
+ * prepared where the stops change.
+ * Parameter self: The performance, every action placed.
+ * Returns: The contacts, in time order.
  */
 export function arrestHumanStrikes(
   self: IAutoMovieMotionHumanPerformanceState,
-): void {
+): IAutoMovieMotionHumanPerformanceState.IStrike[] {
   const strikes: readonly IStriking[] = self.people.flatMap(
     (person: IAutoMovieMotionHumanSegment.IPerson): IStriking[] =>
       person.segments.flatMap(
@@ -40,153 +51,347 @@ export function arrestHumanStrikes(
               person,
               segment,
               weapon,
-              swept: sweepHumanWeapon(
-                self,
-                person.performer.subject,
-                segment,
-                weapon,
-              ),
+              limb: limbOf(weapon.bone),
+              swept: prepareSweepHumanWeapon(self, person, segment, weapon),
             }),
           ),
       ),
   );
-  if (strikes.length === 0) return;
-  const bodies: readonly IAutoMovieResolveContactEvents.IBody[] = [
-    ...self.people,
-  ].map(
-    (
-      person: IAutoMovieMotionHumanSegment.IPerson,
-    ): IAutoMovieResolveContactEvents.IBody => body(self, person),
-  );
+  if (strikes.length === 0) return [];
   const events: readonly IAutoMovieResolveContactEvents.IEvent[] =
     AutoMovieEngineCompositionContact.resolveEvents({
       weapons: strikes.map(
-        (strike: IStriking): IHumanSweptWeapon =>
-          strike.swept,
+        (strike: IStriking): IHumanSweptWeapon => strike.swept,
       ),
-      bodies: [...bodies],
+      bodies: self.people.map(
+        (
+          person: IAutoMovieMotionHumanSegment.IPerson,
+        ): IAutoMovieResolveContactEvents.IBody => prepareBody(person, strikes),
+      ),
       from: Math.min(...strikes.map((s: IStriking): number => s.swept.from)),
       to: Math.max(...strikes.map((s: IStriking): number => s.swept.to)),
       step: HumanSegmentClock.CONTACT,
     });
-  for (const event of events) {
-    const strike: IStriking = strikes.find(
-      (each: IStriking): boolean => each.swept.id === event.weapon,
-    )!;
-    strike.segment.stops = [
-      ...strike.segment.stops,
-      {
-        weapon: strike.weapon.id,
+  for (const person of self.people) {
+    if (!strikes.some((strike: IStriking): boolean => strike.person === person))
+      continue;
+    stopped(person, strikes, events).forEach(
+      (segment: IAutoMovieMotionHumanSegment, i: number): void => {
+        person.segments[i]!.stops = segment.stops;
+      },
+    );
+    composeHumanPerson(person);
+  }
+  return events.map(
+    (
+      event: IAutoMovieResolveContactEvents.IEvent,
+    ): IAutoMovieMotionHumanPerformanceState.IStrike => {
+      const strike: IStriking = struck(strikes, event);
+      return {
+        subject: strike.person.performer.subject,
+        segment: strike.segment,
+        weapon: strike.weapon,
         against: event.against,
         seconds: event.seconds,
-        joints: limb(strike, event.seconds),
-      },
-    ];
-    self.strikes.push({
-      subject: strike.person.performer.subject,
-      segment: strike.segment,
-      weapon: strike.weapon,
-      against: event.against,
-      seconds: event.seconds,
-    });
-  }
-  for (const person of self.people)
-    if (strikes.some((strike: IStriking): boolean => strike.person === person))
-      composeHumanPerson(person);
+      };
+    },
+  );
 }
 
 /*
  * One weapon of one placed action.
  */
 interface IStriking {
+  /* Its person. */
   person: IAutoMovieMotionHumanSegment.IPerson;
+
+  /* Its action. */
   segment: IAutoMovieMotionHumanSegment;
+
+  /* The weapon. */
   weapon: IAutoMovieMotionHumanPreparedWeapon;
+
+  /* The limb it strikes with; none for a weapon on the head or the trunk. */
+  limb: AutoMovieHumanLimb | undefined;
+
+  /* The weapon as the search sweeps it. */
   swept: IHumanSweptWeapon;
 }
 
 /*
- * A person's body as the contact search measures it. A body that shows no
- * motion between two seconds holds still there.
+ * The limb a bone belongs to, a hand's digits among its arm.
  */
-function body(
-  self: IAutoMovieMotionHumanPerformanceState,
-  person: IAutoMovieMotionHumanSegment.IPerson,
-): IAutoMovieResolveContactEvents.IBody {
-  const requested: readonly AutoMovieHumanoidBone[] =
-    person.performer.body.skeleton.bones.map(
-      ({ bone }: IAutoMovieBone): AutoMovieHumanoidBone => bone,
-    );
-  function bones(
-    seconds: number,
-  ): IAutoMovieResolvedBones {
-    return HumanPerformanceRead.bones(
-      self,
-      person.performer.subject,
-      seconds,
-      requested,
-    );
+function limbOf(bone: AutoMovieHumanoidBone): AutoMovieHumanLimb | undefined {
+  const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+  switch (channel) {
+    case "leftArm":
+    case "leftHand":
+      return "leftArm";
+    case "rightArm":
+    case "rightHand":
+      return "rightArm";
+    case "leftLeg":
+    case "rightLeg":
+      return channel;
+    default:
+      return undefined;
   }
+}
+
+/*
+ * The weapon a contact is of.
+ */
+function struck(
+  strikes: readonly IStriking[],
+  { weapon }: IAutoMovieResolveContactEvents.IEvent,
+): IStriking {
+  return strikes.find(
+    ({ swept }: IStriking): boolean => swept.id === weapon,
+  )!;
+}
+
+/*
+ * A person's actions with the stops of their weapons, each composed again where
+ * a stop changes it. A stop's goal is read on the action as the stops before it
+ * leave it.
+ */
+function stopped(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  strikes: readonly IStriking[],
+  stops: IAutoMovieResolveContactEvents.IStops,
+): readonly IAutoMovieMotionHumanSegment[] {
+  return stops.reduce<readonly IAutoMovieMotionHumanSegment[]>(
+    (
+      segments: readonly IAutoMovieMotionHumanSegment[],
+      event: IAutoMovieResolveContactEvents.IEvent,
+    ): readonly IAutoMovieMotionHumanSegment[] => {
+      const strike: IStriking = struck(strikes, event);
+      const { limb, weapon }: IStriking = strike;
+      if (strike.person !== person || limb === undefined) return segments;
+      return segments.map(
+        (
+          segment: IAutoMovieMotionHumanSegment,
+        ): IAutoMovieMotionHumanSegment => {
+          if (segment.index !== strike.segment.index) return segment;
+          const halted: IAutoMovieMotionHumanSegment = {
+            ...segment,
+            stops: [
+              ...segment.stops,
+              {
+                weapon: weapon.id,
+                against: event.against,
+                seconds: event.seconds,
+                limb,
+                goal: goal(person, segments, limb, event.seconds),
+              },
+            ],
+          };
+          return {
+            ...halted,
+            composed: composeHumanSegment({ ...person, segments }, halted),
+          };
+        },
+      );
+    },
+    person.segments,
+  );
+}
+
+/*
+ * A stopped limb's planted goal: its end joint and middle joint as its action
+ * displays them at the stop.
+ */
+function goal(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segments: readonly IAutoMovieMotionHumanSegment[],
+  limb: AutoMovieHumanLimb,
+  time: number,
+): IAutoMovieHumanLimbGoal {
+  const chain: IAutoMoviePlantChain = humanLimbChain(limb);
+  const bones: IAutoMovieResolvedBones = poseBones(
+    person.performer.body,
+    prepareReadHumanFrame({
+      performer: person.performer,
+      initial: person.initial,
+      standing: person.standing,
+      ready: person.ready,
+      segments,
+    })(time).pose,
+    [chain.effector, chain.lower],
+  );
+  const end: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[chain.effector]]!;
+  return {
+    point: end.worldPosition,
+    rotation: end.worldRotation,
+    bend: bones[AutoMovieEngineBoneIndex[chain.lower]]!.worldPosition,
+    planted: true,
+  };
+}
+
+/*
+ * A person's body as the contact search measures it.
+ */
+function prepareBody(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  strikes: readonly IStriking[],
+): IAutoMovieResolveContactEvents.IBody {
+  const measured: (
+    stops: IAutoMovieResolveContactEvents.IStops,
+  ) => Measured = prepareMeasured(person, strikes);
   return {
     id: person.performer.subject,
-    distance: (point: IAutoMovieVector3, seconds: number): number =>
-      humanCollidersDistance(person.performer.body, bones(seconds), point)
-        .distance,
-    axis: (
-      a: IAutoMovieVector3,
-      b: IAutoMovieVector3,
-      seconds: number,
-      _stops: IAutoMovieResolveContactEvents.IStops,
-      taper?: readonly [number, number],
-    ): number =>
-      humanCollidersDistanceToSegment(
-        person.performer.body,
-        bones(seconds),
-        a,
-        b,
-        taper,
-      ).distance,
-    speed:
-      (): IAutoMovieResolveContactEvents.Speed =>
-      (from: number, to: number): number | undefined =>
-        still(person, from, to) ? 0 : undefined,
+    stopped: measured,
+    ...measured([]),
   };
+}
+
+/*
+ * A body's measures under the stops of a search.
+ */
+type Measured = Omit<IAutoMovieResolveContactEvents.IBody, "id" | "stopped">;
+
+/*
+ * A body's readers under stops. A body that shows no motion between two seconds
+ * holds still there.
+ *
+ * The limb a weapon met may be striking too. Its capsule and the collider the
+ * striker measured are two measures of that one limb, so the capsule nearest
+ * the striker's axis stops with it.
+ */
+function prepareMeasured(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  strikes: readonly IStriking[],
+): (stops: IAutoMovieResolveContactEvents.IStops) => Measured {
+  const { body } = person.performer;
+  const own: readonly IStriking[] = strikes.filter(
+    (strike: IStriking): boolean => strike.person === person,
+  );
+  return (stops: IAutoMovieResolveContactEvents.IStops): Measured => {
+    const segments: readonly IAutoMovieMotionHumanSegment[] = stopped(
+      person,
+      strikes,
+      stops,
+    );
+    const frame: ReturnType<typeof prepareReadHumanFrame> =
+      prepareReadHumanFrame({
+        performer: person.performer,
+        initial: person.initial,
+        standing: person.standing,
+        ready: person.ready,
+        segments,
+      });
+    const still: (from: number, to: number) => boolean = prepareStill(
+      person,
+      segments,
+    );
+    const free: readonly IStriking[] = own.filter(
+      ({ swept }: IStriking): boolean =>
+        !stops.some(
+          ({ weapon }: IAutoMovieResolveContactEvents.IEvent): boolean =>
+            weapon === swept.id,
+        ),
+    );
+    function bones(t: number): IAutoMovieResolvedBones {
+      return poseBones(body, frame(t).pose);
+    }
+    return {
+      distance: (point: IAutoMovieVector3, t: number): number =>
+        humanCollidersDistance(body, bones(t), point).distance,
+      axis: (
+        a: IAutoMovieVector3,
+        b: IAutoMovieVector3,
+        t: number,
+        _stops: IAutoMovieResolveContactEvents.IStops,
+        taper?: readonly [number, number],
+      ): number =>
+        humanCollidersDistanceToSegment(body, bones(t), a, b, taper).distance,
+      speed:
+        (): IAutoMovieResolveContactEvents.Speed =>
+        (from: number, to: number): number | undefined =>
+          still(from, to) ? 0 : undefined,
+      carried: (
+        a: IAutoMovieVector3,
+        b: IAutoMovieVector3,
+        t: number,
+      ): string | undefined => {
+        const limb: AutoMovieHumanLimb | undefined = limbOf(
+          humanCollidersDistanceToSegment(body, bones(t), a, b).bone,
+        );
+        if (limb === undefined) return undefined;
+        return free
+          .filter(
+            (strike: IStriking): boolean =>
+              strike.limb === limb &&
+              strike.swept.from <= t &&
+              t <= strike.swept.to,
+          )
+          .reduce<INearest | undefined>(
+            (
+              best: INearest | undefined,
+              { swept }: IStriking,
+            ): INearest | undefined => {
+              const distance: number =
+                AutoMovieEngineMath.segmentSegmentDistance(
+                  a,
+                  b,
+                  swept.position(t),
+                  swept.tail(t),
+                );
+              return best === undefined || distance < best.distance
+                ? { id: swept.id, distance }
+                : best;
+            },
+            undefined,
+          )?.id;
+      },
+    };
+  };
+}
+
+/*
+ * A weapon and its distance from a striking one.
+ */
+interface INearest {
+  /* The weapon's id. */
+  id: string;
+
+  /* The distance, metres. */
+  distance: number;
 }
 
 /*
  * Whether a person's composed motion has no key between two seconds and no
  * live input, so their pose holds.
  */
-function still(
+function prepareStill(
   person: IAutoMovieMotionHumanSegment.IPerson,
-  from: number,
-  to: number,
-): boolean {
-  return (
-    person.segments.every(
-      (segment: IAutoMovieMotionHumanSegment): boolean =>
-        segment.entryTime > to ||
-        (segment.start + segment.motion.duration < from &&
-          segment.motion.inputs.length === 0 &&
-          humanMotionChannels(segment.composed.motion).length === 0),
-    ) && person.layers.length === 0
+  segments: readonly IAutoMovieMotionHumanSegment[],
+): (from: number, to: number) => boolean {
+  const moving: readonly IMoving[] = segments.map(
+    (segment: IAutoMovieMotionHumanSegment): IMoving => ({
+      start: segment.entryTime,
+      end:
+        segment.motion.inputs.length === 0 &&
+        humanMotionChannels(segment.composed.motion).length === 0
+          ? segment.start + segment.motion.duration
+          : Infinity,
+    }),
   );
+  const layered: boolean = person.layers.length !== 0;
+  return (from: number, to: number): boolean =>
+    moving.every(
+      ({ start, end }: IMoving): boolean => start > to || end < from,
+    ) && !layered;
 }
 
 /*
- * A striking limb's joints at a film second.
+ * The film seconds an action may move the body in.
  */
-function limb(
-  strike: IStriking,
-  seconds: number,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const shown: IAutoMovieMotionHumanPosture["joints"] = readHumanFrame(
-    strike.person,
-    seconds,
-  ).posture.joints;
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of Object.keys(shown) as AutoMovieHumanoidBone[])
-    if (motionHumanChannel(bone) === motionHumanChannel(strike.weapon.bone))
-      joints[bone] = shown[bone]!;
-  return joints;
+interface IMoving {
+  /* The first. */
+  start: number;
+
+  /* The last. */
+  end: number;
 }

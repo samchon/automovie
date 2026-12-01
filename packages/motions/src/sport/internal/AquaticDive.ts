@@ -112,7 +112,7 @@ export namespace AquaticDive {
         }),
       ),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
-        if (t <= flight.entry) return flight.posture(t);
+        if (t < flight.entry) return flight.posture(t);
         const u: number = Math.min(1, (t - flight.entry) / immersion);
         const shape: IAutoMovieMotionHumanPosture = recover(u);
         const travel: number = immersion * (u - (u * u) / 2);

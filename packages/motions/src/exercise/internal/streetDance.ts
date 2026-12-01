@@ -266,18 +266,18 @@ export namespace streetDance {
         }
         return best;
       }
-      const mixed: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
-        prepareBlend(loose, hit);
-      const loose: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
-        body,
+      const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+        ExerciseKey.prepareFrom(body);
+      const loose: IAutoMovieMotionHumanPosture["joints"] = keyed(
         {},
         { shoulder: 15, raise: 20, elbow: 60 },
       ).joints;
-      const hit: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
-        body,
+      const hit: IAutoMovieMotionHumanPosture["joints"] = keyed(
         {},
         { shoulder: 45, raise: 40, elbow: 95 },
       ).joints;
+      const mixed: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
+        prepareBlend(loose, hit);
       return compose({
         duration: end,
         left: [stood("left")],
@@ -296,7 +296,7 @@ export namespace streetDance {
           const s: number = side(t);
           const h: number = struck(t);
           return {
-            ...blend(loose, hit, h),
+            ...mixed(h),
             chest: [0, CHEST * s, 0],
             neck: [0, -HEAD * s, 0],
           };
@@ -352,14 +352,7 @@ export namespace streetDance {
       left: shift(stood("left").place, first === "left" ? -step : 0),
       right: shift(stood("right").place, first === "right" ? -step : 0),
     };
-    const keys: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanDanceFootKey[]
-    > = {
-      left: [],
-      right: [],
-    };
-    keys[first].push(
+    const firstKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       { ...stood(first), leave: 0.1 * lead },
       {
         at: 0.5 * lead,
@@ -368,8 +361,8 @@ export namespace streetDance {
         bears: true,
         clearance,
       },
-    );
-    keys[second].push(
+    ];
+    const secondKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       { ...stood(second), leave: 0.6 * lead },
       {
         at: 0.9 * lead,
@@ -378,64 +371,78 @@ export namespace streetDance {
         bears: true,
         clearance: 0,
       },
-    );
+    ];
+    let keys: Record<AutoMovieHumanSide, IAutoMovieMotionHumanDanceFootKey[]> =
+      {
+        left: first === "left" ? firstKeys : secondKeys,
+        right: first === "left" ? secondKeys : firstKeys,
+      };
 
     // Each beat: the slider's heel drops, it slides back flat past the
     // standing ball, and it rises onto its own ball by the next beat.
     for (let k: number = 1; k <= beats.count; k++) {
       const slider: AutoMovieHumanSide = k % 2 === 1 ? first : second;
       const last: boolean = k === beats.count;
-      const from: number = k === 1 ? lead : beats.at(k);
-      const to: number = last ? end - 0.3 * beats.period : beats.at(k + 1);
+      const start: number = k === 1 ? lead : beats.at(k);
+      const stop: number = last ? end - 0.3 * beats.period : beats.at(k + 1);
       const roll: number = Math.min(
         0.15 * (beats.at(k + 1) - beats.at(k)),
-        (to - from) / 3,
+        (stop - start) / 3,
       );
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[slider];
-      list[list.length - 1]!.leave = from;
       const behind: IAutoMovieMotionHumanFoot.IPlacement = shift(
         ground[slider],
         2 * step,
       );
-      list.push(
-        {
-          at: from + roll,
-          leave: from + roll,
-          place: ground[slider],
-          bears: false,
-          clearance: 0,
-        },
-        {
-          at: to - roll,
-          leave: last ? end : to - roll,
-          place: behind,
-          bears: last,
-          clearance: 0,
-        },
-      );
-      if (!last)
-        list.push({
-          at: to,
-          leave: Infinity,
-          place: ball(slider, behind),
-          bears: true,
-          clearance: 0,
-        });
+      keys = {
+        ...keys,
+        [slider]: [
+          ...closed(keys[slider], start),
+          {
+            at: start + roll,
+            leave: start + roll,
+            place: ground[slider],
+            bears: false,
+            clearance: 0,
+          },
+          {
+            at: stop - roll,
+            leave: last ? end : stop - roll,
+            place: behind,
+            bears: last,
+            clearance: 0,
+          },
+          ...(last
+            ? []
+            : [
+                {
+                  at: stop,
+                  leave: Infinity,
+                  place: ball(slider, behind),
+                  bears: true,
+                  clearance: 0,
+                },
+              ]),
+        ],
+      };
       ground[slider] = behind;
-      instants.push({ name: `slide${k}`, seconds: from + roll });
+      instants.push({ name: `slide${k}`, seconds: start + roll });
     }
     // The last standing foot lowers its heel.
     const standingLast: AutoMovieHumanSide =
       beats.count % 2 === 1 ? second : first;
-    const held: IAutoMovieMotionHumanDanceFootKey[] = keys[standingLast];
-    held[held.length - 1]!.leave = end - 0.3 * beats.period;
-    held.push({
-      at: end - 0.1 * beats.period,
-      leave: end,
-      place: ground[standingLast],
-      bears: true,
-      clearance: 0,
-    });
+    keys = {
+      ...keys,
+      [standingLast]: [
+        ...closed(keys[standingLast], end - 0.3 * beats.period),
+        {
+          at: end - 0.1 * beats.period,
+          leave: end,
+          place: ground[standingLast],
+          bears: true,
+          clearance: 0,
+        },
+      ],
+    };
     const left: DanceFootwork.IFoot = DanceFootwork.foot(
       body,
       "left",
@@ -450,11 +457,9 @@ export namespace streetDance {
       end,
       { kind: "ground" },
     );
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 10, raise: 15, elbow: 50 },
-    ).joints;
+    )({}, { shoulder: 10, raise: 15, elbow: 50 }).joints;
     return compose({
       duration: end,
       left: keys.left,
@@ -486,29 +491,54 @@ export namespace streetDance {
   }
 
   /*
-   * Two joint sets mixed by a share.
+   * The keys with the last one leaving at a second.
    */
-  function blend(
+  function closed(
+    list: readonly IAutoMovieMotionHumanDanceFootKey[],
+    leave: number,
+  ): IAutoMovieMotionHumanDanceFootKey[] {
+    return [...list.slice(0, -1), { ...list[list.length - 1]!, leave }];
+  }
+
+  /*
+   * Prepare two joint sets mixed by a weight.
+   */
+  function prepareBlend(
     a: IAutoMovieMotionHumanPosture["joints"],
     b: IAutoMovieMotionHumanPosture["joints"],
-    share: number,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    const out: Record<string, readonly [number, number, number]> = {};
-    for (const bone of Object.keys(a) as (keyof typeof a)[]) {
-      const x: readonly [number, number, number] = a[bone]!;
-      const y: readonly [number, number, number] = b[bone] ?? x;
-      out[bone] = [
-        x[0] + (y[0] - x[0]) * share,
-        x[1] + (y[1] - x[1]) * share,
-        x[2] + (y[2] - x[2]) * share,
-      ];
-    }
-    return out;
+  ): (weight: number) => IAutoMovieMotionHumanPosture["joints"] {
+    const pairs: {
+      bone: keyof typeof a;
+      x: readonly [number, number, number];
+      y: readonly [number, number, number];
+    }[] = (Object.keys(a) as (keyof typeof a)[]).map(
+      (
+        bone: keyof typeof a,
+      ): {
+        bone: keyof typeof a;
+        x: readonly [number, number, number];
+        y: readonly [number, number, number];
+      } => {
+        const x: readonly [number, number, number] = a[bone]!;
+        return { bone, x, y: b[bone] ?? x };
+      },
+    );
+    return (weight: number): IAutoMovieMotionHumanPosture["joints"] => {
+      const out: Record<string, readonly [number, number, number]> = {};
+      for (const { bone, x, y } of pairs)
+        out[bone] = [
+          x[0] + (y[0] - x[0]) * weight,
+          x[1] + (y[1] - x[1]) * weight,
+          x[2] + (y[2] - x[2]) * weight,
+        ];
+      return out;
+    };
   }
 }
 
-/* A rock's prescribed strike peak and its surrounding beat interval. */
+/* A rock's prescribed strike peak and the rise and fall around it. */
 interface IRockHit {
-  at: number;
-  period: number;
+  time: number;
+  rise: number;
+  fall: number;
 }

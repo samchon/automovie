@@ -20,7 +20,7 @@ import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHum
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { floorArmRoomCount } from "./floorArmRoom";
+import { prepareFloorArmRoomCount } from "./floorArmRoom";
 import { standPosture } from "../locomotion/stand";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
@@ -67,26 +67,26 @@ export interface IFloorEntryStart {
 
 /*
  * Require both feet to bear before a law whose first phase crouches on them.
- * Parameter left: Whether the left foot is planted in the entry.
- * Parameter right: Whether the right foot is planted in the entry.
  * Parameter reason: The law's explanation of its entry demand.
  * Parameter fix: The law's correction for an unsupported entry.
+ * Returns: The check, at whether the left and the right foot are planted in the
+ * entry.
  */
-export function floorEntryBothFeet(
-  left: boolean,
-  right: boolean,
+export function prepareFloorEntryBothFeet(
   reason: string,
   fix: string,
-): void {
-  if (left && right) return;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "base",
-    axis: "base",
-    value: "not on both feet",
-    feasible: { kind: "alternatives", values: ["standing"] },
-    reason,
-    fix,
-  });
+): (left: boolean, right: boolean) => void {
+  return (left: boolean, right: boolean): void => {
+    if (left && right) return;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "base",
+      value: "not on both feet",
+      feasible: { kind: "alternatives", values: ["standing"] },
+      reason,
+      fix,
+    });
+  };
 }
 
 /*
@@ -104,7 +104,7 @@ export function floorEntryStanding(
 ): boolean {
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (kind === "standing") return true;
-  if (FLOOR_ENTRY_BASES.includes(kind)) return false;
+  if (kind === "kneeling" || kind === "crouched") return false;
   throw new AutoMovieMotionHumanRefusal({
     kind: "base",
     axis: "base",
@@ -147,17 +147,17 @@ export function floorEntryStart(
  * written over.
  * Parameter body: The body.
  * Parameter entered: The displayed entry; null when the law was entered standing.
- * Parameter at: The law's second at the end of its way down.
- * Parameter weight: How far down the body is at a second, in [0, 1].
- * Parameter posture: The law's posture at a second over a base posture.
- * Parameter base: The base posture the law is written over at `at`.
- * Returns: The posture at a second over a base posture.
+ * Parameter end: The end of the law's way down, seconds.
+ * Parameter weight: How far down the body is at a time, in [0, 1].
+ * Parameter posture: The law's posture at a time over a base posture.
+ * Parameter base: The base posture the law is written over at `end`.
+ * Returns: The posture at a time over a base posture.
  */
-export function floorEntryDown(
+export function prepareFloorEntryDown(
   body: IAutoMovieMotionHumanBody,
   entered: IAutoMovieMotionHumanPosture | null,
-  at: number,
-  weight: (seconds: number) => number,
+  end: number,
+  weight: (t: number) => number,
   posture: IAutoMovieMotionHumanPrimitive["write"],
   base: IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPrimitive["write"] {
@@ -165,18 +165,18 @@ export function floorEntryDown(
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const arrived: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
     body,
-    posture(base, at, undefined, project),
+    posture(base, end, undefined, project),
   );
   const transition: (weight: number) => IAutoMovieMotionHumanPosture =
-    floorEntryBetween(body, entered, arrived);
+    prepareFloorEntryBetween(body, entered, arrived);
   return (
     over: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     before?: IAutoMovieMotionHumanPrimitive.Reader,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture => {
-    const w: number = weight(seconds);
-    return w >= 1 ? posture(over, seconds, before, projection) : transition(w);
+    const w: number = weight(t);
+    return w >= 1 ? posture(over, t, before, projection) : transition(w);
   };
 }
 
@@ -215,7 +215,7 @@ export function floorEntryDisplayed(
  * (`prepareHumanKnotTrajectory`, Flash and Hogan's minimum-jerk path), so a read
  * evaluates closed forms only.
  */
-export function floorEntryBetween(
+export function prepareFloorEntryBetween(
   body: IAutoMovieMotionHumanBody,
   from: IAutoMovieMotionHumanPosture,
   to: IAutoMovieMotionHumanPosture,
@@ -227,19 +227,21 @@ export function floorEntryBetween(
     to.joints,
   );
   const turn: number = AutoMovieEngineMath.wrapDegrees(to.yaw - from.yaw);
+  const hips: ReturnType<typeof prepareHips> = prepareHips(body);
   const hipsAt: (weight: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(hips(body, from), hips(body, to));
+    AutoMovieEngineVector3.prepareLerp(hips(from), hips(to));
+  const pitching: number = to.pitch - from.pitch;
+  const rolling: number = to.roll - from.roll;
+  const hipsRest: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.hips]!;
   function carried(weight: number): IAutoMovieMotionHumanPosture {
-    function lerp(a: number, b: number): number {
-      return a + (b - a) * weight;
-    }
     const heading: Pick<
       IAutoMovieMotionHumanPosture,
       "yaw" | "pitch" | "roll"
     > = {
       yaw: from.yaw + turn * weight,
-      pitch: lerp(from.pitch, to.pitch),
-      roll: lerp(from.roll, to.roll),
+      pitch: from.pitch + pitching * weight,
+      roll: from.roll + rolling * weight,
     };
     return {
       ...heading,
@@ -247,7 +249,7 @@ export function floorEntryBetween(
         hipsAt(weight),
         AutoMovieEngineQuaternion.rotateVector(
           humanPostureHeading(heading),
-          body.rest[AutoMovieEngineBoneIndex.hips]!,
+          hipsRest,
         ),
       ),
       joints: interpolate(weight),
@@ -270,24 +272,24 @@ export function floorEntryBetween(
     );
   }
   const sunkFrom: number = sunk(from);
-  const sunkTo: number = sunk(to);
+  const sinking: number = sunk(to) - sunkFrom;
   // The rise at knots AutoKnots places over the blend's weight (Vitenti et
   // al. 2024, arXiv:2412.13423) to the limb solver's millimetre
   // (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), no finer than the blend's
   // clearance readings (`floorArmRoom.count`) space them.
-  const rising: (seconds: number) => number[] = prepareHumanSampledTrajectory({
+  const rising: (weight: number) => number[] = prepareHumanSampledTrajectory({
     from: 0,
     to: 1,
     sample: (w: number): number[] => [
       w <= 0 || w >= 1
         ? 0
-        : Math.max(0, sunk(carried(w)) - (sunkFrom + (sunkTo - sunkFrom) * w)),
+        : Math.max(0, sunk(carried(w)) - (sunkFrom + sinking * w)),
     ],
     tolerance: {
       kind: "absolute",
       absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
     },
-    step: 1 / floorArmRoomCount(body, from, to),
+    step: 1 / prepareFloorArmRoomCount(body)(from, to),
   });
   return (weight: number): IAutoMovieMotionHumanPosture => {
     if (weight <= 0) return from;
@@ -314,7 +316,7 @@ function referenceFrom(
 ): IAutoMovieMotionHumanPosture {
   const at: IAutoMovieVector3 =
     over === "hips"
-      ? hips(context.body, entered)
+      ? prepareHips(context.body)(entered)
       : AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.add(
             context.entry.feet.left.ankle,
@@ -355,18 +357,26 @@ function displayedFrame(
  * Where a posture's hips joint is: its root plus the hips' rest place turned
  * by its heading.
  */
-function hips(
+function prepareHips(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: Pick<
     IAutoMovieMotionHumanPosture,
     "root" | "yaw" | "pitch" | "roll"
   >,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    posture.root,
-    AutoMovieEngineQuaternion.rotateVector(
-      humanPostureHeading(posture),
-      body.rest[AutoMovieEngineBoneIndex.hips]!,
-    ),
-  );
+) => IAutoMovieVector3 {
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  return (
+    posture: Pick<
+      IAutoMovieMotionHumanPosture,
+      "root" | "yaw" | "pitch" | "roll"
+    >,
+  ): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      posture.root,
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(posture),
+        rest,
+      ),
+    );
 }

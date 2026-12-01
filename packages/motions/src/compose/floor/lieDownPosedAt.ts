@@ -6,47 +6,56 @@ import type {
 import type { IFloorEntryStart } from "./floorEntry";
 
 /*
- * The route's posture at key `index` and share `u` toward the next key: the
- * keys' pitch and roll interpolated and the joints from the prepared blend, the
- * root at the origin, and on the last key turned about the body's long axis
- * toward the roll side.
+ * A route stage's posture at a ratio toward its next key: the keys' pitch and
+ * roll interpolated and the joints from the prepared blend, the root at the
+ * origin, and on a stage with a roll side turned about the body's long axis
+ * toward it.
  *
- * Part of `lieDown.plan`, which prepares it once per plan.
+ * Part of `lieDown.plan`, which prepares it once per stage.
  * Parameter prepared: What the plan prepared for it.
- * Returns: The plan's `posedAt`.
+ * Returns: The stage's posed reader, at its ratio.
  */
-export function lieDownPosedAt(
+export function prepareLieDownPosedAt(
   prepared: ILieDownPosedAtPrepared,
-): (index: number, u: number) => IAutoMovieMotionHumanPosture {
-  const { standing, keys, rollSide, route, blend }: ILieDownPosedAtPrepared =
+): (ratio: number) => IAutoMovieMotionHumanPosture {
+  const { standing, from, to, rollSide, blend }: ILieDownPosedAtPrepared =
     prepared;
-  return (index: number, u: number): IAutoMovieMotionHumanPosture => ({
-    root: { x: 0, y: 0, z: 0 },
-    yaw: standing.yaw,
-    pitch:
-      keys[index]!.pitch + (keys[index + 1]!.pitch - keys[index]!.pitch) * u,
-    roll: keys[index]!.roll + (keys[index + 1]!.roll - keys[index]!.roll) * u,
-    // From supine, turn around the body's longitudinal axis. In the
-    // Ry Rx Rz chart this is Rx(-90) Ry(turn), with the horizontal
-    // projection of the chest normal pointing left or right throughout.
-    ...(rollSide !== undefined && index === route.length - 1 && u > 0
+  const yaw: number = standing.yaw;
+  const { pitch, roll }: IAutoMovieMotionHumanLieDown.IPose = from;
+  const pitching: number = to.pitch - pitch;
+  const rolling: number = to.roll - roll;
+  function keyed(ratio: number): IAutoMovieMotionHumanPosture {
+    return {
+      root: { x: 0, y: 0, z: 0 },
+      yaw,
+      pitch: pitch + pitching * ratio,
+      roll: roll + rolling * ratio,
+      joints: blend(ratio),
+      limbs: {},
+    };
+  }
+  if (rollSide === undefined) return keyed;
+  // From supine, turn around the body's longitudinal axis. In the
+  // Ry Rx Rz chart this is Rx(-90) Ry(turn), with the horizontal
+  // projection of the chest normal pointing left or right throughout.
+  const turnedYaw: number = yaw + (rollSide === "left" ? 90 : -90);
+  const turnedRoll: number = rollSide === "left" ? -90 : 90;
+  const tipping: number = Math.abs(to.roll);
+  return (ratio: number): IAutoMovieMotionHumanPosture =>
+    ratio > 0
       ? {
-          yaw: standing.yaw + (rollSide === "left" ? 90 : -90),
-          pitch: -90 + Math.abs(keys[index + 1]!.roll) * u,
-          roll: rollSide === "left" ? -90 : 90,
+          root: { x: 0, y: 0, z: 0 },
+          yaw: turnedYaw,
+          pitch: -90 + tipping * ratio,
+          roll: turnedRoll,
+          joints: blend(ratio),
+          limbs: {},
         }
-      : {}),
-    joints: blend[index]!(u),
-    limbs: {},
-  });
+      : keyed(ratio);
 }
 
 /*
- * The `posedAt` of `lieDown.plan`, built from what that plan prepared.
- */
-
-/*
- * What `lieDown.plan` prepared for its `posedAt`.
+ * What `lieDown.plan` prepared for a stage's posed reader.
  */
 export interface ILieDownPosedAtPrepared {
   /*
@@ -55,22 +64,22 @@ export interface ILieDownPosedAtPrepared {
   standing: IFloorEntryStart["standing"];
 
   /*
-   * The `keys` `lieDown.plan` prepared.
+   * The stage's first key.
    */
-  keys: IAutoMovieMotionHumanLieDown.IPose[];
+  from: IAutoMovieMotionHumanLieDown.IPose;
 
   /*
-   * The `rollSide` `lieDown.plan` prepared.
+   * The stage's next key.
+   */
+  to: IAutoMovieMotionHumanLieDown.IPose;
+
+  /*
+   * The side the stage rolls to: the last stage of a lateral lie's.
    */
   rollSide: AutoMovieHumanSide | undefined;
 
   /*
-   * The `route` `lieDown.plan` prepared.
+   * The stage's joint blend.
    */
-  route: readonly [string, string][];
-
-  /*
-   * The `blend` `lieDown.plan` prepared.
-   */
-  blend: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[];
+  blend: (weight: number) => IAutoMovieMotionHumanPosture["joints"];
 }

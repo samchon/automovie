@@ -19,7 +19,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
-import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
+import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 
 /**
  * One scheduled and planned human action with its law, context, film placement
@@ -126,6 +126,9 @@ export namespace IAutoMovieMotionHumanSegment {
     /** The standing posture before the first action. */
     initial: IAutoMovieMotionHumanPosture;
 
+    /** The pose that posture resolves to, shown before the first action. */
+    standing: IAutoMoviePose;
+
     /**
      * Additive layers over the person's actions, in order, each inside its
      * window.
@@ -199,7 +202,7 @@ export namespace IAutoMovieMotionHumanSegment {
     from: number;
 
     /** The flight the prop was caught from; taken at rest when absent. */
-    caught?: IAutoMovieMotionPropLaunch;
+    caught?: IAutoMovieMotionPropHold.ICapture;
 
     /** Film second a later action takes the hand over; infinite while none has. */
     until: number;

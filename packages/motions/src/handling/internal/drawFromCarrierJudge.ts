@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
@@ -45,27 +45,29 @@ export function drawFromCarrierJudge(
   aperture: string,
 ): void {
   const duration: number = transport.duration;
+  const drawing: number = AutoMovieEngineBoneIndex[bone];
+  const pulling: number | undefined =
+    pulled === null ? undefined : AutoMovieEngineBoneIndex[`${pulled.side}Hand`];
+  const readHands: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    pulled === null ? [bone] : [bone, `${pulled.side}Hand`],
+  );
   for (let k: number = 0; k <= drawFromCarrierJudge.JUDGED; ++k) {
     const t: number = (duration * k) / drawFromCarrierJudge.JUDGED;
     const pose: IAutoMoviePose = resolveHumanPosture(
       context.body,
       plan.posture(t), { base: context.entry.pose },
     ).pose;
-    const hands: IAutoMovieResolvedBones = poseBones(
-      context.body,
-      pose,
-      (pulled === null ? [bone] : [bone, `${pulled.side}Hand`]),
-    );
+    const hands: IAutoMovieResolvedBones = readHands(pose);
     const off: number = Math.max(
       AutoMovieEngineVector3.distance(
-        hands[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+        hands[drawing]!.worldPosition,
         transport.wrist(t),
       ),
-      pulled === null || retreat === null
+      pulling === undefined || retreat === null
         ? 0
         : AutoMovieEngineVector3.distance(
-            hands[AutoMovieEngineBoneIndex[`${pulled.side}Hand`]]!
-              .worldPosition,
+            hands[pulling]!.worldPosition,
             retreat.wrist(t),
           ),
     );

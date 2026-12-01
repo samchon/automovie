@@ -4,7 +4,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieAffordance, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAquatic, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionPropDrive, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAquatic, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionPropDrive, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
 
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -69,57 +69,59 @@ export namespace AquaticScull {
     const seatName: string = `${station}Seat`;
     const slideName: string = `${station}Slide`;
     const entered: Readonly<Record<string, number>> = { [slideName]: 0 };
-    const seatAt: ReturnType<typeof AquaticProp.prepareContact> =
-      AquaticProp.prepareContact(prop, seatName, "seat");
-    const slideAt: ReturnType<typeof AquaticProp.prepareContact> =
-      AquaticProp.prepareContact(prop, slideName, "slider");
-    const plateAt: Readonly<
-      Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
-    > = {
-      left: AquaticProp.prepareContact(prop, `${station}LeftFoot`, "surface"),
-      right: AquaticProp.prepareContact(prop, `${station}RightFoot`, "surface"),
-    };
-    const handleAt: Readonly<
-      Record<AutoMovieHumanSide, ReturnType<typeof AquaticProp.prepareContact>>
-    > = {
-      left: AquaticProp.prepareContact(prop, `${station}LeftHandle`, "handle"),
-      right: AquaticProp.prepareContact(
-        prop,
-        `${station}RightHandle`,
-        "handle",
-      ),
-    };
+    // The station's contacts at a moment: the seat, both foot plates and both
+    // handles, read from one placement of the shell.
+    const stationAt: ReturnType<typeof AquaticProp.prepareContacts> =
+      AquaticProp.prepareContacts(prop, [
+        { id: seatName, kind: "seat" },
+        { id: `${station}LeftFoot`, kind: "surface" },
+        { id: `${station}RightFoot`, kind: "surface" },
+        { id: `${station}LeftHandle`, kind: "handle" },
+        { id: `${station}RightHandle`, kind: "handle" },
+      ]);
+    // One named contact of the entered shell, for the checks made once.
+    function enteredAt(
+      id: string,
+      kind: IAutoMovieAffordance["kind"],
+    ): AquaticProp.IContact {
+      return AquaticProp.prepareContacts(prop, [{ id, kind }])(
+        start,
+        entered,
+      )[0]!;
+    }
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
     const stretchers: Readonly<
       Record<AutoMovieHumanSide, ReturnType<typeof prepareStretcher>>
     > = {
       left: prepareStretcher(context, "left"),
       right: prepareStretcher(context, "right"),
     };
-    const seat: AquaticProp.IContact = seatAt(start, entered);
-    const slide: AquaticProp.IContact = slideAt(start, entered);
+    const seat: AquaticProp.IContact = enteredAt(seatName, "seat");
+    const slide: AquaticProp.IContact = enteredAt(slideName, "slider");
     const travel: number = admitRail(
       context,
       station,
       seat,
       slide,
       (side: AutoMovieHumanSide): IStretcherGoal =>
-        stretchers[side](plateAt[side](start, entered).world),
+        stretchers[side](
+          enteredAt(
+            side === "left" ? `${station}LeftFoot` : `${station}RightFoot`,
+            "surface",
+          ).world,
+        ),
     );
-    const oars = SIDES.flatMap(([side, title]) => {
+    const oars = SIDES.flatMap(([, title]) => {
       const sweep: string = `${station}${title}Sweep`;
       const dip: string = `${station}${title}Dip`;
-      const lock: IAutoMovieAffordance = AquaticProp.prepareContact(
-        prop,
-        sweep,
-        "wheel",
-      )(start, entered).affordance;
-      const tip: IAutoMovieAffordance = AquaticProp.prepareContact(
-        prop,
+      const lock: IAutoMovieAffordance = enteredAt(sweep, "wheel").affordance;
+      const tip: IAutoMovieAffordance = enteredAt(
         `${station}${title}BladeTip`,
         "surface",
-      )(start, entered).affordance;
-      AquaticProp.prepareContact(prop, dip, "hinge")(start, entered);
-      handleAt[side](start, entered);
+      ).affordance;
+      enteredAt(dip, "hinge");
+      enteredAt(`${station}${title}Handle`, "handle");
       // Start at the hull's reference waterline. Derive each angle from its
       // own lock elevation so the two visible blades can work at equal depth.
       const arm: number = AutoMovieEngineVector3.distance(
@@ -215,9 +217,9 @@ export namespace AquaticScull {
         ["extract", EXTRACTION],
         ["clear", EXTRACTION + 0.11],
       ] as const) {
-        const share: number = (cycle + mark - offset) / 3;
-        if (share >= 0 && share < 1)
-          events.push({ name: `${name}${cycle + 1}`, share });
+        const ratio: number = (cycle + mark - offset) / 3;
+        if (ratio >= 0 && ratio < 1)
+          events.push({ name: `${name}${cycle + 1}`, share: ratio });
       }
     events.push({ name: "relax", share: 1 });
     // The articulations the stroke's phase drives, by their ids.
@@ -251,14 +253,17 @@ export namespace AquaticScull {
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture {
       const { legs, trunk, arms, lift }: IStroke = phase;
-      const articulation: Record<string, number> = driven(phase);
-      const seat: AquaticProp.IContact = seatAt(start + t, articulation);
+      const live: AquaticProp.IContact[] = stationAt(start + t, driven(phase));
+      const seat: AquaticProp.IContact = live[0]!;
+      const plateLeft: AquaticProp.IContact = live[1]!;
+      const plateRight: AquaticProp.IContact = live[2]!;
+      const handleLeft: AquaticProp.IContact = live[3]!;
+      const handleRight: AquaticProp.IContact = live[4]!;
       // The trunk swings from its catch lean forward through vertical to its
       // layback at the finish, where a sculler sits back past the drawn-in
       // hands (`LAYBACK`; Kleshnev, The Biomechanics of Rowing, 2016).
       const lean: number = 29 - (29 + LAYBACK) * trunk + 4 * lift;
-      const shape: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-        entry.posture,
+      const shape: IAutoMovieMotionHumanPosture = keyed(
         ExerciseKey.from(
           body,
           {
@@ -293,42 +298,49 @@ export namespace AquaticScull {
         channels.includes("rightArm")
           ? prepareHumanBendTrunk(body, trunkOnly)
           : undefined;
-      for (const [side] of SIDES) {
-        if (channels === undefined || channels.includes(`${side}Leg`)) {
-          const foot = stretchers[side](
-            plateAt[side](start + t, articulation).world,
-          );
-          posture.limbs[`${side}Leg`] = {
-            ...AutoMovieMotionHumanLeg.goal(body, posture, side, foot, false),
-            contact: foot.contact,
-          };
-        }
-        if (channels === undefined || channels.includes(`${side}Arm`)) {
-          const grip: AquaticProp.IContact["world"] = handleAt[side](
-            start + t,
-            articulation,
-          ).world;
-          const held = handGrips[side].wrist({
-            translation: grip.translation,
-            rotation: AutoMovieEngineQuaternion.multiply(
-              grip.rotation,
-              handTurns[side],
-            ),
-          });
-          posture.limbs[`${side}Arm`] = {
-            ...held,
-            bend: AutoMovieMotionHumanBend.solve({
-              body,
-              posture: trunkOnly,
-              trunk: shoulders,
-              side,
-              point: held.point,
-              rotation: held.rotation,
-            }),
-            elbow: "placed",
-          };
-        }
+      function leg(
+        side: AutoMovieHumanSide,
+        plate: AquaticProp.IContact,
+      ): IAutoMovieHumanLimbGoal {
+        const foot = stretchers[side](plate.world);
+        return {
+          ...AutoMovieMotionHumanLeg.goal(body, posture, side, foot, false),
+          contact: foot.contact,
+        };
       }
+      function arm(
+        side: AutoMovieHumanSide,
+        handle: AquaticProp.IContact,
+      ): IAutoMovieHumanLimbGoal {
+        const grip: AquaticProp.IContact["world"] = handle.world;
+        const held = handGrips[side].wrist({
+          translation: grip.translation,
+          rotation: AutoMovieEngineQuaternion.multiply(
+            grip.rotation,
+            handTurns[side],
+          ),
+        });
+        return {
+          ...held,
+          bend: AutoMovieMotionHumanBend.solve({
+            body,
+            posture: trunkOnly,
+            trunk: shoulders,
+            side,
+            point: held.point,
+            rotation: held.rotation,
+          }),
+          elbow: "placed",
+        };
+      }
+      if (channels === undefined || channels.includes("leftLeg"))
+        posture.limbs.leftLeg = leg("left", plateLeft);
+      if (channels === undefined || channels.includes("leftArm"))
+        posture.limbs.leftArm = arm("left", handleLeft);
+      if (channels === undefined || channels.includes("rightLeg"))
+        posture.limbs.rightLeg = leg("right", plateRight);
+      if (channels === undefined || channels.includes("rightArm"))
+        posture.limbs.rightArm = arm("right", handleRight);
       return posture;
     }
 
@@ -339,12 +351,13 @@ export namespace AquaticScull {
       return { drive, legs, trunk, arms: 0, lift: 0 };
     }
     function grips(drive: number): IAutoMovieVector3 {
-      const articulation: Record<string, number> = driven(
-        still(drive, 0, 0),
+      const live: AquaticProp.IContact[] = stationAt(
+        start,
+        driven(still(drive, 0, 0)),
       );
       return AutoMovieEngineVector3.lerp(
-        handleAt.left(start, articulation).world.translation,
-        handleAt.right(start, articulation).world.translation,
+        live[3]!.world.translation,
+        live[4]!.world.translation,
         0.5,
       );
     }
@@ -396,7 +409,7 @@ export namespace AquaticScull {
     // linear share of the sweep: the stroke's share of that way is turned
     // back into the sweep on the shell's own handle, read on a table of it.
     const origin: IAutoMovieVector3 = grips(0);
-    const sweepOf: (share: number) => number = prepareSweep(
+    const sweepOf: (ratio: number) => number = prepareSweep(
       Array.from({ length: ARC + 1 }, (_: unknown, i: number): number =>
         carried(origin, grips(i / ARC)),
       ),
@@ -425,12 +438,13 @@ export namespace AquaticScull {
     // (precisionStrokePeak), which the arms' one admitted trajectory over the
     // handles (`plan`) is held to.
     const fastest: number = precisionStrokePeak.paired(duration, (t) => {
-      const articulation: Record<string, number> = driven(phaseAt(t));
+      const live: AquaticProp.IContact[] = stationAt(
+        start + t,
+        driven(phaseAt(t)),
+      );
       return [
-        handGrips.left.wrist(handleAt.left(start + t, articulation).world)
-          .point,
-        handGrips.right.wrist(handleAt.right(start + t, articulation).world)
-          .point,
+        handGrips.left.wrist(live[3]!.world).point,
+        handGrips.right.wrist(live[4]!.world).point,
       ];
     });
     return { plan: written, pace: fastest };
@@ -468,9 +482,9 @@ export namespace AquaticScull {
       duration: PERIOD,
       events: laid.events.flatMap(
         (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent[] => {
-          const seconds: number = event.share * laid.duration;
-          return seconds <= PERIOD
-            ? [{ ...event, share: seconds / PERIOD }]
+          const time: number = event.share * laid.duration;
+          return time <= PERIOD
+            ? [{ ...event, share: time / PERIOD }]
             : [];
         },
       ),
@@ -507,6 +521,10 @@ export namespace AquaticScull {
         (channel: AutoMovieMotionHumanChannel): boolean =>
           channel !== "leftArm" && channel !== "rightArm",
       );
+    // The joints a traced arm writes, by bone.
+    const armBones: readonly AutoMovieHumanoidBone[] = (
+      Object.keys(AutoMovieEngineBoneIndex) as AutoMovieHumanoidBone[]
+    ).filter((bone: AutoMovieHumanoidBone): boolean => ARM_BONE.test(bone));
     return {
       ...laid,
       ...(traced.follows === undefined ? {} : { follows: traced.follows }),
@@ -542,8 +560,11 @@ export namespace AquaticScull {
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...shown.joints,
         };
-        for (const [bone, angles] of Object.entries(played.joints))
-          if (ARM_BONE.test(bone)) joints[bone as keyof typeof joints] = angles;
+        for (const bone of armBones) {
+          const angles: readonly [number, number, number] | undefined =
+            played.joints[bone];
+          if (angles !== undefined) joints[bone] = angles;
+        }
         const {
           leftArm: _leftArm,
           rightArm: _rightArm,
@@ -590,7 +611,7 @@ const ARM_BONE: RegExp =
  * maximum can be that crossing, so search the increasing maxima and interpolate
  * from the previous sample on the original arc, even when it doubles back.
  */
-function prepareSweep(along: readonly number[]): (share: number) => number {
+function prepareSweep(along: readonly number[]): (ratio: number) => number {
   const segments: number = along.length - 1;
   const indices: number[] = [];
   let highest: number = 0;
@@ -601,20 +622,20 @@ function prepareSweep(along: readonly number[]): (share: number) => number {
       indices.push(i);
     }
   }
-  return (share: number): number => {
-    if (share <= 0) return 0;
-    if (!(share <= highest)) return 1;
+  return (ratio: number): number => {
+    if (ratio <= 0) return 0;
+    if (!(ratio <= highest)) return 1;
     let first: number = 0;
     let last: number = indices.length - 1;
     while (first < last) {
       const middle: number = (first + last) >>> 1;
-      if (along[indices[middle]!]! >= share) last = middle;
+      if (along[indices[middle]!]! >= ratio) last = middle;
       else first = middle + 1;
     }
     const i: number = indices[first]!;
     const low: number = along[i - 1]!;
     const span: number = along[i]! - low;
-    return (i - 1 + (span > 0 ? (share - low) / span : 1)) / segments;
+    return (i - 1 + (span > 0 ? (ratio - low) / span : 1)) / segments;
   };
 }
 
@@ -665,28 +686,28 @@ function prepareStroke(
   shares: Readonly<Record<Segment, number>>,
 ): (total: number) => IStroke {
   const blend: ReturnType<typeof prepareBlend> = prepareBlend(shares);
-  const driving: Readonly<Record<Segment, (share: number) => number>> = {
+  const driving: Readonly<Record<Segment, (ratio: number) => number>> = {
     legs: prepareProgress(DRIVE.legs),
     trunk: prepareProgress(DRIVE.trunk),
     arms: prepareProgress(DRIVE.arms),
   };
-  const recovering: Readonly<Record<Segment, (share: number) => number>> = {
+  const recovering: Readonly<Record<Segment, (ratio: number) => number>> = {
     legs: prepareProgress(RECOVERY.legs),
     trunk: prepareProgress(RECOVERY.trunk),
     arms: prepareProgress(RECOVERY.arms),
   };
   return (total: number): IStroke => {
-    const at: number = total - Math.floor(total);
-    if (at <= EXTRACTION) {
-      const share: number = at / EXTRACTION;
+    const cycle: number = total - Math.floor(total);
+    if (cycle <= EXTRACTION) {
+      const drive: number = cycle / EXTRACTION;
       return blend(
-        driving.legs(share),
-        driving.trunk(share),
-        driving.arms(share),
+        driving.legs(drive),
+        driving.trunk(drive),
+        driving.arms(drive),
         0,
       );
     }
-    const recovery: number = (at - EXTRACTION) / (1 - EXTRACTION);
+    const recovery: number = (cycle - EXTRACTION) / (1 - EXTRACTION);
     // The blade is lifted clear as the hands go away and comes down to the
     // water with the slide, so the hands rise again over the rising knees.
     return blend(
@@ -701,14 +722,22 @@ function prepareStroke(
 /*
  * A segment's minimum-jerk progress over its window of a phase.
  */
-function prepareProgress(
-  window: readonly [number, number],
-): (share: number) => number {
-  const [start, end] = window;
-  return (share: number): number =>
+function prepareProgress({
+  start,
+  end,
+}: IWindow): (ratio: number) => number {
+  return (ratio: number): number =>
     AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (share - start) / (end - start))),
+      Math.min(1, Math.max(0, (ratio - start) / (end - start))),
     );
+}
+
+/*
+ * A segment's window of a phase, ratios of it, `start` in and `end` out.
+ */
+interface IWindow {
+  start: number;
+  end: number;
 }
 
 /*
@@ -732,19 +761,19 @@ function prepareBlend(
  * nearly down, drawing only through the drive's last two-fifths
  * (provisional).
  */
-const DRIVE: Readonly<Record<Segment, readonly [number, number]>> = {
-  legs: [0, 0.75],
-  trunk: [0.2, 0.9],
-  arms: [0.6, 1],
+const DRIVE: Readonly<Record<Segment, IWindow>> = {
+  legs: { start: 0, end: 0.75 },
+  trunk: { start: 0.2, end: 0.9 },
+  arms: { start: 0.6, end: 1 },
 };
 
 /*
  * Each segment's window of the recovery, shares of it (provisional).
  */
-const RECOVERY: Readonly<Record<Segment, readonly [number, number]>> = {
-  arms: [0, 0.4],
-  trunk: [0.1, 0.6],
-  legs: [0.43, 1],
+const RECOVERY: Readonly<Record<Segment, IWindow>> = {
+  arms: { start: 0, end: 0.4 },
+  trunk: { start: 0.1, end: 0.6 },
+  legs: { start: 0.43, end: 1 },
 };
 
 /*
@@ -782,7 +811,7 @@ function prepareStretcher(
   return (plate: AquaticProp.IContact["world"]): IStretcherGoal => {
     const rotation: IAutoMovieTransform["rotation"] =
       AutoMovieEngineQuaternion.multiply(plate.rotation, quarter);
-    const contact: IAutoMovieVector3 = { ...ball };
+    const contact: IAutoMovieVector3 = ball;
     return {
       rotation,
       contact,
@@ -823,7 +852,11 @@ function admitRail(
       root,
       AutoMovieEngineQuaternion.rotateVector(
         seat.world.rotation,
-        body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
+        body.rest[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftUpperLeg
+            : AutoMovieEngineBoneIndex.rightUpperLeg
+        ]!,
       ),
     );
     const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

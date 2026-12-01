@@ -149,7 +149,7 @@ export class HumanPerformanceState {
    * The resolved first contacts of every person's striking weapons, in time
    * order, kept for the hit record (`HumanPerformanceHits`).
    */
-  public readonly strikes: IAutoMovieMotionHumanPerformanceState.IStrike[] = [];
+  public readonly strikes: IAutoMovieMotionHumanPerformanceState.IStrike[];
 
   /*
    * Whether the schedule is still being resolved: until every action is placed,
@@ -360,7 +360,7 @@ export class HumanPerformanceState {
     }
     // A linked wear binds its wearer's limbs from where the schedule puts it.
     HumanPerformanceBonds.attach(this);
-    arrestHumanStrikes(this);
+    this.strikes = arrestHumanStrikes(this);
     this.resolving = false;
     for (const entry of this.schedule.entries) {
       const person: IAutoMovieMotionHumanSegment.IPerson =

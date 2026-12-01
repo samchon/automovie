@@ -48,7 +48,10 @@ export const ropeSkip = {
       SIDES.some(
         (side: "left" | "right"): boolean =>
           !context.entry.feet[side].planted ||
-          HumanSupportFrame.contact(context, `${side}Foot`).kind !== "ground",
+          HumanSupportFrame.contact(
+            context,
+            side === "left" ? "leftFoot" : "rightFoot",
+          ).kind !== "ground",
       )
     )
       throw new AutoMovieMotionHumanRefusal({
@@ -79,11 +82,16 @@ export const ropeSkip = {
     const stance: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: takeoff, sway: 0 } })
       .posture(takeoff);
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...stance.joints };
-    for (const side of SIDES) {
-      joints[`${side}UpperArm`] = [0, 15, 0];
-      joints[`${side}LowerArm`] = [80, 0, 0];
-      Object.assign(joints, HumanHandShape(side, "fist"));
-    }
+    joints.leftUpperArm = [0, 15, 0];
+    joints.leftLowerArm = [80, 0, 0];
+    Object.assign(joints, HumanHandShape("left", "fist"));
+    joints.rightUpperArm = [0, 15, 0];
+    joints.rightLowerArm = [80, 0, 0];
+    Object.assign(joints, HumanHandShape("right", "fist"));
+    const grounded: Record<"left" | "right", IAutoMovieHumanLimbGoal> = {
+      left: stance.limbs.leftLeg!,
+      right: stance.limbs.rightLeg!,
+    };
 
     return {
       duration,
@@ -92,14 +100,14 @@ export const ropeSkip = {
       contacts: SIDES.flatMap(
         (side: "left" | "right"): IAutoMovieMotionHumanContactWindow[] => [
           {
-            part: `${side}Foot`,
+            part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
             support: { kind: "ground" },
             from: 0,
             to: takeoffShare,
           },
           {
-            part: `${side}Foot`,
+            part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
             support: { kind: "ground" },
             from: landedShare,
@@ -107,17 +115,16 @@ export const ropeSkip = {
           },
         ],
       ),
-      posture(seconds: number): IAutoMovieMotionHumanPosture {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        const airborne: boolean = t > takeoff && t < landed;
-        const lift: number = hop.lift(t);
-        const offset: IAutoMovieVector3 = { x: 0, y: lift, z: 0 };
-        const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-          ...stance.limbs,
+      posture(t: number): IAutoMovieMotionHumanPosture {
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        const airborne: boolean = takeoff <= clamped && clamped < landed;
+        const offset: IAutoMovieVector3 = {
+          x: 0,
+          y: hop.lift(clamped),
+          z: 0,
         };
-        for (const side of SIDES) {
-          const goal: IAutoMovieHumanLimbGoal = stance.limbs[`${side}Leg`]!;
-          limbs[`${side}Leg`] = airborne
+        function lifted(goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal {
+          return airborne
             ? {
                 point: AutoMovieEngineVector3.add(goal.point, offset),
                 bend: AutoMovieEngineVector3.add(goal.bend, offset),
@@ -129,7 +136,11 @@ export const ropeSkip = {
           ...stance,
           root: AutoMovieEngineVector3.add(stance.root, offset),
           joints,
-          limbs,
+          limbs: {
+            ...stance.limbs,
+            leftLeg: lifted(grounded.left),
+            rightLeg: lifted(grounded.right),
+          },
         };
       },
     };

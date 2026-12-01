@@ -24,7 +24,7 @@ import {
   humanGraspAt,
   humanGraspSpan,
 } from "../../compose/internal/HumanGrasp";
-import { HumanPrehension } from "./HumanPrehension";
+import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { handshake } from "./handshake";
 
 /*
@@ -74,74 +74,79 @@ export namespace HumanHandoverMeeting {
 
   /*
    * The mutual goal's inputs from both partners as they stand.
-   * Parameter input: Both partners, the prop, its frame and the receiving grip.
    * Parameter exchange: The object's middle's height as a share of the partners'
    * mean sternum height (`HumanHandover.EXCHANGE`).
-   * Returns: The height and both arms.
+   * Returns: From both partners, the prop, its frame and the receiving grip,
+   * the height and both arms.
    */
-  export function goal(
-    input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
+  export function prepareGoal(
     exchange: number,
-  ): IGoal {
-    const atStart: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
-      input.prop,
-      input.handle,
-      input.frame,
-    );
-    function sternum(person: IAutoMovieMotionHumanHandover.IPerson): number {
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        person.body.surfaces.regions.sternum,
-        person.bones[
-          AutoMovieEngineBoneIndex[person.body.surfaces.regions.sternum.bone]
-        ]!,
-      ).point.y;
-    }
-    const [bottom, top]: readonly [number, number] = humanGraspSpan(
-      atStart.colliders,
-      { x: 0, y: 1, z: 0 },
-    );
-    // An object offered by a hook grip hangs from the hooked fingers (a
-    // tote by its strap, Napier 1956's hook grip, which carries a hanging
-    // load): the hands meet at the exchange height and the object hangs
-    // below them. Any other is handed with its middle there.
-    const exchanged: number =
-      (exchange * (sternum(input.giver) + sternum(input.receiver))) / 2;
-    // The receiver's palm comes to the receiving grip, but the giver's holds
-    // the prop elsewhere and goes with it, the prop offered unturned
-    // (`HumanHandover.plan` moves the giver's hand by the grip's shift). So the
-    // giver's reach bounds that palm, a fixed offset from the grip: the
-    // mutual goal reads the giver's shoulder moved back by it.
-    const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      HumanHand.frame(
-        input.giver.body,
-        input.giver.bones,
-        input.giver.side,
-        "palm",
-      ).point,
-      atStart.point,
-    );
-    return {
-      height:
-        atStart.grip === "hook"
-          ? exchanged
-          : exchanged - ((bottom + top) / 2 - atStart.point.y),
-      a: handshake.arm(
-        input.giver.body,
-        input.giver.side,
-        AutoMovieEngineVector3.subtract(
-          input.giver.bones[
-            AutoMovieEngineBoneIndex[`${input.giver.side}UpperArm`]
-          ]!.worldPosition,
-          held,
+  ): (input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>) => IGoal {
+    return (
+      input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
+    ): IGoal => {
+      const atStart: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
+        input.prop,
+        input.handle,
+        input.frame,
+      );
+      function sternum(person: IAutoMovieMotionHumanHandover.IPerson): number {
+        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          person.body.surfaces.regions.sternum,
+          person.bones[
+            AutoMovieEngineBoneIndex[person.body.surfaces.regions.sternum.bone]
+          ]!,
+        ).point.y;
+      }
+      const [bottom, top]: readonly [number, number] = humanGraspSpan(
+        atStart.colliders,
+        { x: 0, y: 1, z: 0 },
+      );
+      // An object offered by a hook grip hangs from the hooked fingers (a
+      // tote by its strap, Napier 1956's hook grip, which carries a hanging
+      // load): the hands meet at the exchange height and the object hangs
+      // below them. Any other is handed with its middle there.
+      const exchanged: number =
+        (exchange * (sternum(input.giver) + sternum(input.receiver))) / 2;
+      // The receiver's palm comes to the receiving grip, but the giver's holds
+      // the prop elsewhere and goes with it, the prop offered unturned
+      // (`HumanHandover.plan` moves the giver's hand by the grip's shift). So
+      // the giver's reach bounds that palm, a fixed offset from the grip: the
+      // mutual goal reads the giver's shoulder moved back by it.
+      const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        HumanHand.frame(
+          input.giver.body,
+          input.giver.bones,
+          input.giver.side,
+          "palm",
+        ).point,
+        atStart.point,
+      );
+      return {
+        height:
+          atStart.grip === "hook"
+            ? exchanged
+            : exchanged - ((bottom + top) / 2 - atStart.point.y),
+        a: handshake.prepareArm(
+          input.giver.body,
+          input.giver.side,
+        )(
+          AutoMovieEngineVector3.subtract(
+            input.giver.bones[
+              AutoMovieEngineBoneIndex[`${input.giver.side}UpperArm`]
+            ]!.worldPosition,
+            held,
+          ),
         ),
-      ),
-      b: handshake.arm(
-        input.receiver.body,
-        input.receiver.side,
-        input.receiver.bones[
-          AutoMovieEngineBoneIndex[`${input.receiver.side}UpperArm`]
-        ]!.worldPosition,
-      ),
+        b: handshake.prepareArm(
+          input.receiver.body,
+          input.receiver.side,
+        )(
+          input.receiver.bones[
+            AutoMovieEngineBoneIndex[`${input.receiver.side}UpperArm`]
+          ]!.worldPosition,
+        ),
+      };
     };
   }
 
@@ -175,16 +180,13 @@ export namespace HumanHandoverMeeting {
         const receiver: IAutoMovieMotionMeetingRole = roles.find(
           (r: IAutoMovieMotionMeetingRole): boolean => r.name === RECEIVER,
         )!;
-        const inputs: IGoal = goal(
-          {
-            giver: person(giver),
-            receiver: person(receiver),
-            prop: props.prop,
-            frame: props.frame,
-            handle: props.handle,
-          },
-          props.exchange,
-        );
+        const inputs: IGoal = prepareGoal(props.exchange)({
+          giver: person(giver),
+          receiver: person(receiver),
+          prop: props.prop,
+          frame: props.frame,
+          handle: props.handle,
+        });
         return {
           meet: HumanSeatedReach.goal(
             [giver, receiver],
@@ -206,10 +208,11 @@ export namespace HumanHandoverMeeting {
       ): IAutoMovieMotionMeetingTiming => {
         const side: AutoMovieHumanSide =
           role.name === GIVER ? props.giver : props.receiver;
-        const reach: number = HumanPrehension.nominal(
-          handshake.arm(
+        const reach: number = humanTimingAimed(
+          handshake.prepareArm(
             role.body,
             side,
+          )(
             role.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
               .worldPosition,
           ).reach,

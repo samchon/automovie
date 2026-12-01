@@ -235,11 +235,9 @@ export namespace stiltWalk {
     > = { left: sealed(asked.left), right: sealed(asked.right) };
     instants.push({ name: "relax", seconds: duration - PERIOD / 2 });
 
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 15, raise: 35, elbow: 30 },
-    ).joints;
+    )({}, { shoulder: 15, raise: 35, elbow: 30 }).joints;
     const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
       duration,
       left: keys.left,

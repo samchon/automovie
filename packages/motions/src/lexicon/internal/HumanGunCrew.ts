@@ -195,14 +195,9 @@ export namespace HumanGunCrew {
           "hookPrimer",
         )
         .sync({ of: "layGun", event: "end" }).node,
-      ...(["n1", "n2", "n3"] as const).map(
-        (role) =>
-          AutoMovieMotionHumanChain.subject(roles[role])
-            .registered(HumanGunDrill.standClear.name, {
-              to: scene.clear[role],
-            })
-            .sync({ of: "hookPrimer", event: "end" }).node,
-      ),
+      standClear(roles.n1, scene.clear.n1),
+      standClear(roles.n2, scene.clear.n2),
+      standClear(roles.n3, scene.clear.n3),
       AutoMovieMotionHumanChain.subject(roles.n4)
         .registered(HumanGunDrill.pullLanyard.name, {
           kind: {
@@ -214,6 +209,18 @@ export namespace HumanGunCrew {
         .sync({ of: scene.command.of, event: scene.command.event }).node,
     );
   }
+}
+
+/*
+ * A crew member's standing clear of the gun once the primer is hooked.
+ */
+function standClear(
+  subject: string,
+  to: IAutoMovieVector3,
+): IAutoMovieComposition {
+  return AutoMovieMotionHumanChain.subject(subject)
+    .registered(HumanGunDrill.standClear.name, { to })
+    .sync({ of: "hookPrimer", event: "end" }).node;
 }
 
 /*

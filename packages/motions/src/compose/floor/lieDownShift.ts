@@ -1,70 +1,31 @@
-import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import type { IFloorEntryStart } from "./floorEntry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * The root's floor shift that keeps a standing entry's feet in place: the stood
- * pelvis less the pelvis at this posture through the first phase, and less the
- * landed pelvis after it; none for an entry already down.
+ * pelvis less a pelvis, the one at the posture through the first phase and the
+ * landed one after it.
  *
  * Part of `lieDown.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
- * Returns: The plan's `shift`.
+ * Returns: The shift's reader, at a pelvis's place.
  */
-export function lieDownShift(
+export function prepareLieDownShift(
   prepared: ILieDownShiftPrepared,
-): (
-  index: number,
-  posed: IAutoMovieMotionHumanPosture,
-  project: IAutoMovieMotionHumanPosture.Projection,
-  current?: IAutoMovieResolvedBones,
-) => IAutoMovieVector3 {
-  const { entered, pelvisOf, landed, stood }: ILieDownShiftPrepared = prepared;
-  return (
-    index: number,
-    posed: IAutoMovieMotionHumanPosture,
-    project: IAutoMovieMotionHumanPosture.Projection,
-    current?: IAutoMovieResolvedBones,
-  ): IAutoMovieVector3 => {
-    if (entered !== null) return { x: 0, y: 0, z: 0 };
-    const now: IAutoMovieVector3 =
-      index === 0 ? pelvisOf(posed, project, current) : landed!;
-    return { x: stood!.x - now.x, y: 0, z: stood!.z - now.z };
-  };
+): (pelvis: IAutoMovieVector3) => IAutoMovieVector3 {
+  const { x, z }: IAutoMovieVector3 = prepared.stood;
+  return (pelvis: IAutoMovieVector3): IAutoMovieVector3 => ({
+    x: x - pelvis.x,
+    y: 0,
+    z: z - pelvis.z,
+  });
 }
 
 /*
- * The `shift` of `lieDown.plan`, built from what that plan prepared.
- */
-
-/*
- * What `lieDown.plan` prepared for its `shift`.
+ * What `lieDown.plan` prepared for its shift.
  */
 export interface ILieDownShiftPrepared {
   /*
-   * The `entered` `lieDown.plan` prepared.
+   * The pelvis where the body stood.
    */
-  entered: IFloorEntryStart["entered"];
-
-  /*
-   * The `pelvisOf` `lieDown.plan` prepared.
-   */
-  pelvisOf: (
-    posed: IAutoMovieMotionHumanPosture,
-    project: IAutoMovieMotionHumanPosture.Projection,
-    current?: IAutoMovieResolvedBones,
-  ) => IAutoMovieVector3;
-
-  /*
-   * The `landed` `lieDown.plan` prepared.
-   */
-  landed: IAutoMovieVector3 | undefined;
-
-  /*
-   * The `stood` `lieDown.plan` prepared.
-   */
-  stood: IAutoMovieVector3 | undefined;
+  stood: IAutoMovieVector3;
 }

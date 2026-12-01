@@ -17,7 +17,7 @@ import { prepareHingedArmSpan } from "./internal/prepareHingedArmSpan";
 
 /**
  * The geometry of a two-bone chain whose mid joint bends only about its own
- * hinge, as `hingedArmArticulation` poses it: the hinge angles that reach a
+ * hinge, as `prepareHingedArmArticulation` poses it: the hinge angles that reach a
  * target's distance (the chain's bend branches, each stopped inside the mid
  * joint's range), and the root rotation that aims the chain at the target and
  * then turns it by a swivel about its own root-to-effector line, which leaves
@@ -28,7 +28,7 @@ import { prepareHingedArmSpan } from "./internal/prepareHingedArmSpan";
  */
 export namespace AutoMovieEngineHingedArmSwivel {
   /**
-   * Swivel resolution of `hingedArmArticulation`'s candidate sweep, in degrees.
+   * Swivel resolution of `prepareHingedArmArticulation`'s candidate sweep, in degrees.
    *
    * Every candidate lands the effector on the same point, so the step decides
    * only which of the equally exact poses is chosen, never how close the hand

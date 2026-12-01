@@ -30,14 +30,16 @@ export function drawFromCarrierPulling(
   if (pull === undefined) return null;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const carrier: string = context.params.from.prop;
-  if (context.entry.holds[other] !== carrier)
+  const held: string | undefined =
+    other === "left" ? context.entry.holds.left : context.entry.holds.right;
+  if (held !== carrier)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "pull.handle",
       value: pull.handle,
       feasible: {
         kind: "alternatives",
-        values: [context.entry.holds[other] ?? "none"],
+        values: [held ?? "none"],
       },
       reason: `the ${other} hand does not hold ${carrier} to pull it back`,
       fix: `take ${carrier} at ${pull.handle} with the ${other} hand, a pickup of no lift, before the draw`,

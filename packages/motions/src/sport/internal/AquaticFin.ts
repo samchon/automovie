@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAquatic,
@@ -61,26 +60,28 @@ export namespace AquaticFin {
       t: number,
       k: number = 1,
     ): IAutoMovieMotionHumanPosture {
-      const kicked: IAutoMovieMotionHumanPosture["joints"] = legs(
-        2 * Math.PI * KICK * t,
-      );
+      const kicked: Readonly<Record<Kicked, readonly [number, number, number]>> =
+        legs(2 * Math.PI * KICK * t);
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
       };
-      for (const [bone, angles] of Object.entries(kicked) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][]) {
-        const from: readonly [number, number, number] = posture.joints[
-          bone
-        ] ?? [0, 0, 0];
-        joints[bone] = [
-          from[0] + (angles[0] - from[0]) * k,
-          from[1] + (angles[1] - from[1]) * k,
-          from[2] + (angles[2] - from[2]) * k,
-        ];
-      }
+      joints.leftUpperLeg = mix(posture.joints.leftUpperLeg, kicked.leftUpperLeg, k);
+      joints.rightUpperLeg = mix(posture.joints.rightUpperLeg, kicked.rightUpperLeg, k);
+      joints.leftLowerLeg = mix(posture.joints.leftLowerLeg, kicked.leftLowerLeg, k);
+      joints.rightLowerLeg = mix(posture.joints.rightLowerLeg, kicked.rightLowerLeg, k);
       return { ...posture, joints };
+    }
+    function mix(
+      from: readonly [number, number, number] | undefined,
+      to: readonly [number, number, number],
+      k: number,
+    ): readonly [number, number, number] {
+      const at: readonly [number, number, number] = from ?? [0, 0, 0];
+      return [
+        at[0] + (to[0] - at[0]) * k,
+        at[1] + (to[1] - at[1]) * k,
+        at[2] + (to[2] - at[2]) * k,
+      ];
     }
     function place(
       posture: IAutoMovieMotionHumanPosture,
@@ -101,7 +102,7 @@ export namespace AquaticFin {
     ]!.worldPosition;
 
     if (kind !== "duckDive") {
-      const seconds: number = params.duration ?? 4;
+      const duration: number = params.duration ?? 4;
       const depth: number = kind === "snorkel" ? 0 : (params.depth ?? 2);
       const hips: IAutoMovieVector3 =
         hipsAt(prone)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
@@ -151,7 +152,7 @@ export namespace AquaticFin {
               hips.y)
           : water - depth;
       return {
-        duration: seconds,
+        duration,
         contacts: [],
         yields: ["leftArm", "leftHand", "rightArm", "rightHand"],
         events: [
@@ -159,7 +160,7 @@ export namespace AquaticFin {
           { name: "relax", share: 1 },
         ],
         posture: (t: number): IAutoMovieMotionHumanPosture => {
-          t = Math.max(0, Math.min(seconds, t));
+          t = Math.max(0, Math.min(duration, t));
           const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(
             Math.min(1, t),
           );
@@ -317,7 +318,9 @@ export namespace AquaticFin {
   /*
    * Alternating flutter-kick hip and knee joints at a kick phase.
    */
-  function legs(phase: number): IAutoMovieMotionHumanPosture["joints"] {
+  function legs(
+    phase: number,
+  ): Readonly<Record<Kicked, readonly [number, number, number]>> {
     const hip: number = 10 * Math.sin(phase);
     const knee: number = 15 * Math.sin(phase + 0.6);
     return {
@@ -328,6 +331,11 @@ export namespace AquaticFin {
     };
   }
 }
+
+/*
+ * The joints of the flutter kick.
+ */
+type Kicked = "leftUpperLeg" | "rightUpperLeg" | "leftLowerLeg" | "rightLowerLeg";
 
 /*
  * Fin kick frequency, hertz: provisional until a measured fin-swimming study is

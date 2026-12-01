@@ -1,9 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHingedArmArticulation,
   IAutoMovieHingedArmSwivel,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
   IAutoMovieQuaternion,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
@@ -13,38 +10,15 @@ import type { AutoMovieEngineHingedArmSwivel } from "./AutoMovieEngineHingedArmS
 
 /** Independent, type-only contracts for AutoMovieEngineKinematics operations. */
 export namespace AutoMovieEngineKinematicsTypes {
-  /** Current axes and limits already selected by the ordinary arm scorer. */
-  export interface IReadPreparedBendClinicalInput {
-    /** Bone identifier for the upper arm. */
-    upperBone: AutoMovieHumanoidBone;
-    /** Bone identifier for the lower arm. */
-    lowerBone: AutoMovieHumanoidBone;
-    /** Bone identifier for the hand. */
-    handBone: AutoMovieHumanoidBone;
-    /** Joint basis used to read the upper arm bend. */
-    upperBasis: IAutoMovieJointAxes;
-    /** Joint basis used to read the lower arm bend. */
-    lowerBasis: IAutoMovieJointAxes;
-    /** Prepared angular axes for the lower arm. */
-    lowerAxes: IAutoMovieJointAxes;
-    /** Prepared angular axes for the hand. */
-    handAxes: IAutoMovieJointAxes;
-    /** Upper arm joint constraint, or null when absent. */
-    upperRange: IAutoMovieJointConstraint | null;
-    /** Lower arm joint constraint, or null when absent. */
-    lowerRange: IAutoMovieJointConstraint | null;
-    /** Hand joint constraint, or null when absent. */
-    handRange: IAutoMovieJointConstraint | null;
-  }
   /**
    * Inputs for the hinged two-bone articulation solver.
    *
    * The solver's props: the interface chain and target with the engine's
    * certificates and prepared geometry.
    */
-  export interface IAutoMovieEngineKinematicsHingedArmArticulationProps extends Omit<
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationProps extends Pick<
     IAutoMovieHingedArmArticulation.IProps,
-    "score" | "tie"
+    "excluded" | "near"
   > {
     /**
      * A seed the caller holds for a cold fit, a branch and swivel it chose for
@@ -115,7 +89,7 @@ export namespace AutoMovieEngineKinematicsTypes {
 
     /**
      * Given a branch's poser, every swivel on it, degrees, at which a requested
-     * term that only isolated swivels can meet is met (`immobileAxisSwivels`),
+     * term that only isolated swivels can meet is met (`AutoMovieEngineKinematics.prepareImmobileAxisSwivels`),
      * in closed form; null or none when the analysis does not apply. A cold fit
      * with no `tie` or `minimum` scores those candidates alone and returns the
      * best when it is legal and `met` accepts it; otherwise the pole start and
@@ -157,7 +131,7 @@ export namespace AutoMovieEngineKinematicsTypes {
     /**
      * Given a branch's root rotation by swivel, degrees, the swivels at which
      * each of the root joint's limits is least violated, in closed form
-     * (`boxLeastSwivels`); null where the analysis does not apply. Read only by
+     * (`AutoMovieEngineKinematics.prepareBoxLeastSwivels`); null where the analysis does not apply. Read only by
      * a cold fit whose certified refusal (`excluded`) refuses every swivel of
      * every swept branch: no candidate is legal, and the least overshoot is
      * searched for locally from the best of these swivels instead of by the
@@ -179,6 +153,15 @@ export namespace AutoMovieEngineKinematicsTypes {
       swivel: number,
     ) => void;
 
+    /**
+     * Exact source/target geometry of the chain, point and hinge range
+     * (`AutoMovieEngineHingedArmSwivel.prepare`).
+     */
+    prepared: IAutoMovieHingedArmSwivel.IPreparedTarget;
+  }
+
+  /** What a hinged two-bone solver is fixed to, at every target. */
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationFixed {
     /**
      * Whether `pole` is a place the law's own elbow search chose
      * (`IAutoMovieFitChainToTargetProps.placed`), authoritative as a hint is
@@ -211,12 +194,6 @@ export namespace AutoMovieEngineKinematicsTypes {
      * mathematical certificate, not a reach or convergence tolerance.
      */
     minimum?: IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum;
-
-    /**
-     * Exact source/target geometry of this same unchanged chain, point and
-     * hinge range.
-     */
-    prepared?: IAutoMovieHingedArmSwivel.IPreparedTarget;
   }
 
   /**

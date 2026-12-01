@@ -100,7 +100,9 @@ export namespace HumanGraspDemand {
    * below a stray the demand proved before any search, within the action's own
    * bound.
    * Parameter body: The body.
-   * Parameter side: The hand of every demand's tool.
+   * Parameter side: The hand of every demand's tool: a law reads its tool from
+   * the grip it is given (`prepareGrip`'s `tool`), which holds that grip's
+   * hand, and a use's tool is read in the use's own hand.
    * Returns: For a demanded pose, the key.
    */
   export function prepareKey(

@@ -6,8 +6,8 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -147,50 +147,56 @@ export const FLOOR_SEAT_SIDE_BONES: readonly AutoMovieHumanoidBone[] = [
   "leftHand",
 ];
 
-interface IPrepareTargetsEntry {
-  ankle: IAutoMovieVector3;
-  knee: IAutoMovieVector3;
-}
-
 /*
- * A posture's legs moved a share of the way from where its joints hold them
- * to a folded sitting, and for side sitting its left hand to the floor.
- * Parameter body: The body.
- * Parameter posture: The posture, its root placed and its legs set by joints.
- * Parameter kind: The sitting.
- * Parameter share: 0 where the joints hold the legs to 1 folded.
- * Parameter projection: Optional genuine same-body ROM metadata from the current
- * query.
- * Returns: The posture with the leg goals, and the hand's for side sitting;
- * the posture itself at no share. The hand bears (`planted`) once it is
- * down.
+ * A folded leg's goal, of its ankle's and knee's places on the floor, at the
+ * floor's frame, the leg's foot and lower leg as its joints hold them and the
+ * ratio folded.
  */
-export function placeFloorSeat(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  kind: FloorSeatKind,
-  share: number,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-): IAutoMovieMotionHumanPosture {
-  if (share <= 0) return posture;
-  return prepareFloorSeat(body, kind)(posture, share, projection);
+function prepareLeg(
+  ankle: IAutoMovieVector3,
+  knee: IAutoMovieVector3,
+): (
+  floor: IHumanFramePrepared,
+  foot: IAutoMovieResolvedBone,
+  lower: IAutoMovieResolvedBone,
+  ratio: number,
+) => IAutoMovieHumanLimbGoal {
+  return (
+    floor: IHumanFramePrepared,
+    foot: IAutoMovieResolvedBone,
+    lower: IAutoMovieResolvedBone,
+    ratio: number,
+  ): IAutoMovieHumanLimbGoal => ({
+    point: AutoMovieEngineVector3.lerp(
+      foot.worldPosition,
+      floor.point(ankle),
+      ratio,
+    ),
+    bend: AutoMovieEngineVector3.lerp(
+      lower.worldPosition,
+      floor.point(knee),
+      ratio,
+    ),
+  });
 }
 
 /*
- * Prepare a fixed body's folded-sitting targets and actual FK demand. Each
+ * A posture's legs moved a ratio of the way from where its joints hold them
+ * to a folded sitting, and for side sitting its left hand to the floor. Each
  * changing posture still supplies its own hips, limbs and heading.
  * Parameter body: The unchanged body/rest/surface geometry of this floor plan.
  * Parameter kind: The unchanged authored crossed or side sitting.
- * Returns: A current posture/share writer with optional nonescaping
- * same-query FK/ROM loans; nonpositive share returns its input unchanged.
+ * Returns: The reader, at a posture, its root placed and its legs set by joints,
+ * and a ratio from 0 where the joints hold the legs to 1 folded, of the posture
+ * with the leg goals, and the hand's for side sitting; the posture itself at no
+ * ratio. The hand bears (`planted`) once it is down.
  */
 export function prepareFloorSeat(
   body: IAutoMovieMotionHumanBody,
   kind: FloorSeatKind,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
+  ratio: number,
 ) => IAutoMovieMotionHumanPosture {
   const frames: IHumanPoseBones = preparePoseBones(
     body,
@@ -205,77 +211,68 @@ export function prepareFloorSeat(
       z: point.ahead * body.measure.thigh,
     };
   }
-  const targets: Record<AutoMovieHumanSide, IPrepareTargetsEntry> = {
-    left: {
-      ankle: local(
-        table.left.ankle,
-        FLOOR_SEAT_ANKLE * body.measure.ankleHeight,
-      ),
-      knee: local(table.left.knee, 0),
-    },
-    right: {
-      ankle: local(
-        table.right.ankle,
-        FLOOR_SEAT_ANKLE * body.measure.ankleHeight,
-      ),
-      knee: local(table.right.knee, 0),
-    },
-  };
+  const ankleUp: number = FLOOR_SEAT_ANKLE * body.measure.ankleHeight;
+  const leftLeg: ReturnType<typeof prepareLeg> = prepareLeg(
+    local(table.left.ankle, ankleUp),
+    local(table.left.knee, 0),
+  );
+  const rightLeg: ReturnType<typeof prepareLeg> = prepareLeg(
+    local(table.right.ankle, ankleUp),
+    local(table.right.knee, 0),
+  );
+  const side: boolean = kind === "side";
+  const wrist: number = 0.2 * body.measure.hand;
   return (
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
+    ratio: number,
   ): IAutoMovieMotionHumanPosture => {
-    if (share <= 0) return posture;
-    const s: number = Math.min(1, share);
+    if (ratio <= 0) return posture;
+    const s: number = Math.min(1, ratio);
     const bones: IAutoMovieResolvedBones = frames(
       resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
     );
-    function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-    }
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: at("leftUpperLeg"),
-      right: at("rightUpperLeg"),
-    };
-    const frame: IAutoMovieMotionHumanFrame = {
+    const leftHip: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
+    const rightHip: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+    const floor: IHumanFramePrepared = humanFramePrepare({
       origin: {
-        x: (hips.left.x + hips.right.x) / 2,
+        x: (leftHip.x + rightHip.x) / 2,
         y: 0,
-        z: (hips.left.z + hips.right.z) / 2,
+        z: (leftHip.z + rightHip.z) / 2,
       },
       yaw: posture.yaw,
+    });
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+      ...posture.limbs,
+      leftLeg: leftLeg(
+        floor,
+        bones[AutoMovieEngineBoneIndex.leftFoot]!,
+        bones[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+        s,
+      ),
+      rightLeg: rightLeg(
+        floor,
+        bones[AutoMovieEngineBoneIndex.rightFoot]!,
+        bones[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+        s,
+      ),
     };
-    const floor: IHumanFramePrepared = humanFramePrepare(frame);
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const side of ["left", "right"] as const)
-      limbs[`${side}Leg`] = {
-        point: AutoMovieEngineVector3.lerp(
-          at(`${side}Foot`),
-          floor.point(targets[side].ankle),
-          s,
-        ),
-        bend: AutoMovieEngineVector3.lerp(
-          at(`${side}LowerLeg`),
-          floor.point(targets[side].knee),
-          s,
-        ),
-      };
-    if (kind === "side") {
+    if (side) {
       const hand: IAutoMovieResolvedBone =
         bones[AutoMovieEngineBoneIndex.leftHand]!;
       // The hand goes down beside the body where the arm, `REACH` of its length out, meets the floor from the shoulder; straight under the shoulder when even that is short.
-      const shoulder: IAutoMovieVector3 = at("leftUpperArm");
+      const shoulder: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+      const elbow: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
       const arm: number =
         AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(at("leftLowerArm"), shoulder),
+          AutoMovieEngineVector3.subtract(elbow, shoulder),
         ) +
         AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            hand.worldPosition,
-            at("leftLowerArm"),
-          ),
+          AutoMovieEngineVector3.subtract(hand.worldPosition, elbow),
         );
-      const wrist: number = 0.2 * body.measure.hand;
       const out: number = Math.sqrt(
         Math.max(0, (FLOOR_SEAT_REACH * arm) ** 2 - (shoulder.y - wrist) ** 2),
       );

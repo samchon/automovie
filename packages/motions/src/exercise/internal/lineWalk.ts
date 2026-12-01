@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -198,7 +199,13 @@ export namespace lineWalk {
         off > ON ||
         across >
           ON +
-            Math.abs(body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.x)
+            Math.abs(
+              body.rest[
+                side === "left"
+                  ? AutoMovieEngineBoneIndex.leftUpperLeg
+                  : AutoMovieEngineBoneIndex.rightUpperLeg
+              ]!.x,
+            )
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "base",
@@ -271,7 +278,7 @@ export namespace lineWalk {
     const falls: Record<AutoMovieHumanSide, ILineWalkFall[]> = {
       left: [
         {
-          at: 0,
+          time: 0,
           place: {
             ankle: context.entry.feet.left.ankle,
             rotation: context.entry.feet.left.rotation,
@@ -280,7 +287,7 @@ export namespace lineWalk {
       ],
       right: [
         {
-          at: 0,
+          time: 0,
           place: {
             ankle: context.entry.feet.right.ankle,
             rotation: context.entry.feet.right.rotation,
@@ -291,7 +298,7 @@ export namespace lineWalk {
     for (let k: number = 1; k <= steps; k++) {
       const side: AutoMovieHumanSide = k % 2 === 1 ? first : other(first);
       const lands: number = (k - 1) * PERIOD + SWING * PERIOD;
-      falls[side].push({ at: lands, place: print(side, start + k * step) });
+      falls[side].push({ time: lands, place: print(side, start + k * step) });
       events.push({ name: `step${k}`, share: lands / duration });
     }
     // The foot that does not step last closes beside the other.
@@ -313,15 +320,34 @@ export namespace lineWalk {
     const passing: number = 2 * body.measure.shankRadius;
     for (const side of ["left", "right"] as const) {
       const list: ILineWalkFall[] = falls[side];
-      function placementAt(t: number): IAutoMovieMotionHumanFoot.IPlacement {
-        // The last footfall landed by now, and the next one it swings to.
-        let i: number = 0;
-        while (i + 1 < list.length && list[i + 1]!.at <= t) i++;
+      const swing: number = SWING * PERIOD;
+      // The last footfall landed by now: the footfalls rise from the entry's
+      // at 0, a step pair apart.
+      function landed(t: number): number {
+        return Math.max(
+          0,
+          AutoMovieEngineKeyframeSearch.firstAfter(
+            list.length,
+            (k: number): number => list[k]!.time,
+            t,
+          ) - 1,
+        );
+      }
+      // The foot bears from a footfall up to the lift of the next one.
+      function bearing(i: number, t: number): boolean {
+        const next: ILineWalkFall | undefined = list[i + 1];
+        return next === undefined || t < next.time - swing;
+      }
+      function placementAt(
+        i: number,
+        t: number,
+      ): IAutoMovieMotionHumanFoot.IPlacement {
+        // The next footfall the last landed one swings to.
         const next: ILineWalkFall | undefined = list[i + 1];
         if (next === undefined) return list[i]!.place;
-        const lift: number = next.at - SWING * PERIOD;
+        const lift: number = next.time - swing;
         if (t <= lift) return list[i]!.place;
-        const time: number = (t - lift) / (SWING * PERIOD);
+        const u: number = (t - lift) / swing;
         const swung: IAutoMovieMotionHumanFoot.IPlacement =
           motionHumanFootSwing(
             body,
@@ -329,7 +355,7 @@ export namespace lineWalk {
             list[i]!.place,
             next.place,
             0.03 * body.measure.stature,
-            time,
+            u,
           );
         // Heel to toe on one line, a swinging foot passes the bearing shank on
         // its own side (`passing`), back on the line at each end.
@@ -339,29 +365,10 @@ export namespace lineWalk {
             swung.ankle,
             AutoMovieEngineVector3.scale(
               outward[side],
-              passing * Math.sin(Math.PI * Math.min(1, Math.max(0, time))),
+              passing * Math.sin(Math.PI * Math.min(1, Math.max(0, u))),
             ),
           ),
         };
-      }
-      // The second the foot last landed, or the start.
-      function lands(t: number): number {
-        let at: number = -Infinity;
-        for (const f of list) if (f.at > 0 && f.at <= t) at = f.at;
-        return at;
-      }
-      // The second the foot next lifts, or never.
-      function lifts(t: number): number {
-        for (const f of list)
-          if (f.at > 0 && f.at - SWING * PERIOD >= t)
-            return f.at - SWING * PERIOD;
-        return Infinity;
-      }
-      function planted(t: number): boolean {
-        return list.every(
-          (f: ILineWalkFall): boolean =>
-            t <= f.at - SWING * PERIOD || t >= f.at || f.at === 0,
-        );
       }
       const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
         body,
@@ -371,17 +378,26 @@ export namespace lineWalk {
         placement: (
           posture: IAutoMovieMotionHumanPosture,
           t: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement =>
-          motionHumanFootRelax(
+        ): IAutoMovieMotionHumanFoot.IPlacement => {
+          const i: number = landed(t);
+          const next: ILineWalkFall | undefined = list[i + 1];
+          return motionHumanFootRelax(
             body,
             posture,
             side,
-            placementAt(t),
-            planted(t) ? humanFootRelaxLoad(t, lifts(t), lands(t)) : 0,
+            placementAt(i, t),
+            bearing(i, t)
+              ? humanFootRelaxLoad(
+                  t,
+                  next === undefined ? Infinity : next.time - swing,
+                  i === 0 ? -Infinity : list[i]!.time,
+                )
+              : 0,
             true,
             true,
-          ),
-        planted,
+          );
+        },
+        planted: (t: number): boolean => bearing(landed(t), t),
       });
       // A foot risen on its ball bends its toes back onto the line, so their
       // tips never pass under it and slide as the heel rises.
@@ -394,15 +410,15 @@ export namespace lineWalk {
         ),
       );
       for (let i: number = 0; i < list.length; i++) {
-        const from: number = list[i]!.at;
-        const to: number =
-          i + 1 < list.length ? list[i + 1]!.at - SWING * PERIOD : duration;
-        if (to > from)
+        const start: number = list[i]!.time;
+        const end: number =
+          i + 1 < list.length ? list[i + 1]!.time - swing : duration;
+        if (end > start)
           contacts.push({
-            part: `${side}Foot`,
+            part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
-            from: from / duration,
-            to: to / duration,
+            from: start / duration,
+            to: end / duration,
             support,
             socket: "ball",
           });
@@ -414,7 +430,8 @@ export namespace lineWalk {
       body.rest[AutoMovieEngineBoneIndex.hips]!;
     const across: IAutoMovieVector3 = { x: along.z, y: 0, z: -along.x };
     const arms: IAutoMovieMotionHumanExerciseKey.IKey["joints"] =
-      ExerciseKey.from(body, {}, { shoulder: 0, raise: 80, elbow: 10 }).joints;
+      ExerciseKey.prepareFrom(body)({}, { shoulder: 0, raise: 80, elbow: 10 })
+        .joints;
     function hipsAt(t: number): IAutoMovieVector3 {
       // Step k carries the hips one step on along the line.
       const k: number = Math.min(steps - 1, Math.floor(t / PERIOD));
@@ -427,10 +444,11 @@ export namespace lineWalk {
             ));
       const sway: number =
         SWAY * body.measure.stature * Math.sin((Math.PI * t) / PERIOD);
+      const on: IAutoMovieVector3 = point(s);
       return AutoMovieEngineVector3.add(
         {
-          ...point(s),
-          y: point(s).y - ankle + hipsRest.y - CROUCH * body.measure.stature,
+          ...on,
+          y: on.y - ankle + hipsRest.y - CROUCH * body.measure.stature,
         },
         AutoMovieEngineVector3.scale(across, sway),
       );

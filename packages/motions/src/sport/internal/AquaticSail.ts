@@ -297,20 +297,28 @@ export namespace AquaticSail {
         y: AquaticSailBounds.HAND_UP * size,
         z: AquaticSailBounds.HAND_FORE * size,
       });
-      function posed(
-        state: Readonly<Record<string, number>>,
+      // An affordance's frame in the model, posed by an articulation state.
+      function preparePosed(
         id: string,
-      ): IAutoMovieTransform {
-        const projected: IAutoMovieAffordance | undefined = site?.call(
-          carrier.prop,
-          id,
-          state,
-        );
-        if (projected?.id === id) return projected.frame;
-        return carrier.prop.articulate!(state).affordances.find(
-          (a: IAutoMovieAffordance): boolean => a.id === id,
-        )!.frame;
+      ): (state: Readonly<Record<string, number>>) => IAutoMovieTransform {
+        return (state: Readonly<Record<string, number>>): IAutoMovieTransform => {
+          const projected: IAutoMovieAffordance | undefined = site?.call(
+            carrier.prop,
+            id,
+            state,
+          );
+          if (projected?.id === id) return projected.frame;
+          return carrier.prop.articulate!(state).affordances.find(
+            (a: IAutoMovieAffordance): boolean => a.id === id,
+          )!.frame;
+        };
       }
+      const handlePosed: ReturnType<typeof preparePosed> = preparePosed(
+        control.handle,
+      );
+      const swingPosed: ReturnType<typeof preparePosed> = preparePosed(
+        swing.id,
+      );
       function heading(d: IAutoMovieVector3): number {
         return (Math.atan2(d.x, d.z) * 180) / Math.PI;
       }
@@ -321,8 +329,8 @@ export namespace AquaticSail {
         state: Readonly<Record<string, number>>,
       ): IAutoMovieVector3 {
         return AutoMovieEngineVector3.subtract(
-          posed(state, control.handle).translation,
-          posed(state, swing.id).translation,
+          handlePosed(state).translation,
+          swingPosed(state).translation,
         );
       }
 
@@ -334,7 +342,7 @@ export namespace AquaticSail {
         Math.sign(heading(from({ [swing.id]: 10 })) - heading(rest)) || 1;
       const liftSign: number =
         Math.sign(elevation(from({ [lift.id]: 10 })) - elevation(rest)) || 1;
-      const restSwing: IAutoMovieTransform = posed({}, swing.id);
+      const restSwing: IAutoMovieTransform = swingPosed({});
       function aim(t: number): IAutoMovieVector3 {
         const u: number = t / duration;
         const stride: number = aborted
@@ -353,7 +361,7 @@ export namespace AquaticSail {
         const joint: IAutoMovieTransform =
           parent === undefined
             ? restSwing
-            : posed({ [parent.articulation]: parent.travel(t) }, swing.id);
+            : swingPosed({ [parent.articulation]: parent.travel(t) });
         const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.multiply(
             restSwing.rotation,
@@ -479,33 +487,14 @@ export namespace AquaticSail {
       body,
       AquaticHeld.seeded(plan.posture(ready), hold.seeds(ready)),
     ).pose;
-    const reaches: Partial<Record<AutoMovieHumanSide, IReach>> = {};
-    for (const side of sides) {
-      const from: IAutoMovieMotionHumanArmAngles.IAngles = AquaticPosture.rest(
-        body,
-        opening,
-        side,
-      );
-      const to: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
-        arrived,
-        side,
-      );
-      reaches[side] = {
-        upper: blendHumanJointBetween(
-          body,
-          `${side}UpperArm`,
-          from.upper,
-          to.upper,
-        ),
-        lower: blendHumanJointBetween(
-          body,
-          `${side}LowerArm`,
-          from.lower,
-          to.lower,
-        ),
-        hand: blendHumanJointBetween(body, `${side}Hand`, from.hand, to.hand),
-      };
-    }
+    const restOf: ReturnType<typeof AquaticPosture.prepareRest> =
+      AquaticPosture.prepareRest(body, opening);
+    const left: IReach | undefined = sides.includes("left")
+      ? prepareReach(body, "left", restOf("left"), humanArmAnglesAngles(arrived, "left"))
+      : undefined;
+    const right: IReach | undefined = sides.includes("right")
+      ? prepareReach(body, "right", restOf("right"), humanArmAnglesAngles(arrived, "right"))
+      : undefined;
     const reaching: ReturnType<typeof AquaticCrew.prepareSpan> =
       AquaticCrew.prepareSpan(0, ready);
     const out: IAutoMovieMotionHumanActionPlan = {
@@ -515,28 +504,35 @@ export namespace AquaticSail {
       ): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = plan.posture(...read);
         const t: number = Math.max(0, Math.min(plan.duration, read[0]));
-        if (t >= ready - 1e-9)
-          return AquaticHeld.seeded(posture, hold.seeds(t));
-        const share: number = reaching(t);
+        if (t >= ready) return AquaticHeld.seeded(posture, hold.seeds(t));
+        const ratio: number = reaching(t);
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...posture.joints,
         };
-        const { leftArm, rightArm, ...goals }: IAutoMovieMotionHumanPosture["limbs"] =
-          posture.limbs;
-        let keepLeft: boolean = leftArm !== undefined;
-        let keepRight: boolean = rightArm !== undefined;
-        for (const side of sides) {
-          if (read[1] !== undefined && !read[1].includes(`${side}Arm`))
-            continue;
-          const reach: IReach = reaches[side]!;
-          joints[`${side}UpperArm`] = [...reach.upper(share)];
-          joints[`${side}LowerArm`] = [...reach.lower(share)];
-          joints[`${side}Hand`] = [...reach.hand(share)];
-          if (side === "left") keepLeft = false;
-          else keepRight = false;
-        }
-        if (keepLeft) goals.leftArm = leftArm;
-        if (keepRight) goals.rightArm = rightArm;
+        const reachLeft: boolean =
+          left !== undefined &&
+          (read[1] === undefined || read[1].includes("leftArm"));
+        const reachRight: boolean =
+          right !== undefined &&
+          (read[1] === undefined || read[1].includes("rightArm"));
+        if (reachLeft) left!.write(joints, ratio);
+        if (reachRight) right!.write(joints, ratio);
+        // The reaching arms' goals leave the others in their order.
+        const goals: IAutoMovieMotionHumanPosture["limbs"] = (() => {
+          if (reachLeft && reachRight) {
+            const { leftArm: _l, rightArm: _r, ...kept } = posture.limbs;
+            return kept;
+          }
+          if (reachLeft) {
+            const { leftArm: _l, ...kept } = posture.limbs;
+            return kept;
+          }
+          if (reachRight) {
+            const { rightArm: _r, ...kept } = posture.limbs;
+            return kept;
+          }
+          return { ...posture.limbs };
+        })();
         return { ...posture, joints, limbs: goals };
       },
     };
@@ -562,9 +558,54 @@ export namespace AquaticSail {
    * first seed places.
    */
   interface IReach {
-    upper: (share: number) => readonly [number, number, number];
-    lower: (share: number) => readonly [number, number, number];
-    hand: (share: number) => readonly [number, number, number];
+    /*
+     * Write the arm's joints at a ratio of the reach.
+     */
+    write(joints: IAutoMovieMotionHumanPosture["joints"], ratio: number): void;
+  }
+
+  /*
+   * Prepare one arm's reach from the arm the key holds to the arm the first
+   * seed places.
+   */
+  function prepareReach(
+    body: AquaticPosture.Context["body"],
+    side: AutoMovieHumanSide,
+    from: IAutoMovieMotionHumanArmAngles.IAngles,
+    to: IAutoMovieMotionHumanArmAngles.IAngles,
+  ): IReach {
+    const left: boolean = side === "left";
+    const upper = blendHumanJointBetween(
+      body,
+      left ? "leftUpperArm" : "rightUpperArm",
+      from.upper,
+      to.upper,
+    );
+    const lower = blendHumanJointBetween(
+      body,
+      left ? "leftLowerArm" : "rightLowerArm",
+      from.lower,
+      to.lower,
+    );
+    const hand = blendHumanJointBetween(
+      body,
+      left ? "leftHand" : "rightHand",
+      from.hand,
+      to.hand,
+    );
+    return {
+      write: (joints, ratio): void => {
+        if (left) {
+          joints.leftUpperArm = [...upper(ratio)];
+          joints.leftLowerArm = [...lower(ratio)];
+          joints.leftHand = [...hand(ratio)];
+        } else {
+          joints.rightUpperArm = [...upper(ratio)];
+          joints.rightLowerArm = [...lower(ratio)];
+          joints.rightHand = [...hand(ratio)];
+        }
+      },
+    };
   }
 
   /*

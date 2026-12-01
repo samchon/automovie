@@ -43,6 +43,8 @@ export function preparePickUpDigitTrajectory(
   const others = (["Middle", "Ring", "Little"] as const).map((d) =>
     humanGripBones(side, d),
   );
+  // No bone twice: `humanGripBones` names a digit's three bones by that
+  // digit's own name, and no digit is the hand.
   const bones = [hand, ...thumb, ...index, ...others.flat()];
   const bind = body.poseResolution.prepareTuples(bones);
   // The closed-hand check measures every pose against the collider as it
@@ -492,18 +494,18 @@ function interpolate(
       return a * b > 0 ? (2 * a * b) / (a + b) : 0;
     }),
   );
-  return (t: number): number[] => {
-    if (t <= 0) return samples[0]!;
-    if (t >= 1) return samples.at(-1)!;
+  return (ratio: number): number[] => {
+    if (ratio <= 0) return samples[0]!;
+    if (ratio >= 1) return samples.at(-1)!;
     const lo = AutoMovieEngineKeyframeSearch.segment(
       times.length,
       (index: number): number => times[index]!,
-      t,
+      ratio,
       "next",
     );
     const hi = lo + 1;
     const span = times[hi]! - times[lo]!;
-    const u = (t - times[lo]!) / span;
+    const u = (ratio - times[lo]!) / span;
     const v = u * u;
     const w = v * u;
     return samples[lo]!.map(

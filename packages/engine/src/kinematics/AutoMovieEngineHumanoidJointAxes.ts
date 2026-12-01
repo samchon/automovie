@@ -60,7 +60,7 @@ import { HumanoidJointAxesData } from "./internal/HumanoidJointAxesData";
  * pose with no twist is the same rotation in both orders. Every other bone
  * keeps the proximal default.
  *
- * Opt in by passing this to {@link resolvePose} / `applyPose`; a bone that
+ * Opt in by passing this to {@link prepareResolvePose} / `applyPose`; a bone that
  * declares its own `axes` keeps them, and a bone absent from both uses
  * {@link AutoMovieEngineDefaultJointAxes}. The canonical rest pose itself is stated on
  * `AutoMovieEngineHumanoidRestFrame`.

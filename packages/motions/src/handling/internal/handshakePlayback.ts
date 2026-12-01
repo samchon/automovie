@@ -78,14 +78,14 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   };
   const returning: HandAt = (t: number): IHandMotion => {
     const sinceShake: number = t - reach - shake;
-    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       sinceShake / back,
     );
     return {
       wrist: home.wrist(sinceShake),
       rotation: home.turn(sinceShake),
-      digits: returnShape(ratio),
-      weight: Math.max(0, 1 - ratio),
+      digits: returnShape(weight),
+      weight: Math.max(0, 1 - weight),
     };
   };
   /*

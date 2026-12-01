@@ -68,54 +68,62 @@ export namespace ExerciseKey {
   }
 
   /*
-   * A key from the whole body's part and the limbs' angles, on a body: an arm's
-   * unstated abduction and elbow are the body's relaxed ones
+   * Prepare a key from the whole body's part and the limbs' angles, on a body:
+   * an arm's unstated abduction and elbow are the body's relaxed ones
    * (`stand.relaxed`).
    * Parameter body: The body.
-   * Parameter trunk: The tilt, the turn, the lift and the spine.
-   * Parameter both: The angles both sides share.
-   * Parameter left: What the left side has instead.
-   * Parameter right: What the right side has instead.
-   * Returns: The key.
+   * Returns: The key of a trunk (the tilt, the turn, the lift and the spine),
+   * the angles both sides share, and what the left and the right side have
+   * instead.
    */
-  export function from(
+  export function prepareFrom(
     body: IAutoMovieMotionHumanBody,
+  ): (
     trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
     both: IAutoMovieMotionHumanExerciseKey.ILimb,
-    left: IAutoMovieMotionHumanExerciseKey.ILimb = {},
-    right: IAutoMovieMotionHumanExerciseKey.ILimb = {},
-  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    left?: IAutoMovieMotionHumanExerciseKey.ILimb,
+    right?: IAutoMovieMotionHumanExerciseKey.ILimb,
+  ) => IAutoMovieMotionHumanExerciseKey.IKey {
     const rest: IAutoMovieMotionHumanJoints.Angles = standing(body).joints;
-    const joints: IAutoMovieMotionHumanJoints.Angles = { ...rest };
-    for (const side of ["left", "right"] as const) {
-      const a: IAutoMovieMotionHumanExerciseKey.ILimb = {
-        ...both,
-        ...(side === "left" ? left : right),
+    const leftArm: readonly [number, number, number] = rest.leftUpperArm!;
+    const leftElbow: readonly [number, number, number] = rest.leftLowerArm!;
+    const rightArm: readonly [number, number, number] = rest.rightUpperArm!;
+    const rightElbow: readonly [number, number, number] = rest.rightLowerArm!;
+    return (
+      trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
+      both: IAutoMovieMotionHumanExerciseKey.ILimb,
+      left: IAutoMovieMotionHumanExerciseKey.ILimb = {},
+      right: IAutoMovieMotionHumanExerciseKey.ILimb = {},
+    ): IAutoMovieMotionHumanExerciseKey.IKey => {
+      const joints: IAutoMovieMotionHumanJoints.Angles = { ...rest };
+      const a: IAutoMovieMotionHumanExerciseKey.ILimb = { ...both, ...left };
+      joints.leftUpperLeg = [a.hip ?? 0, a.spread ?? 0, a.turn ?? 0];
+      joints.leftLowerLeg = [a.knee ?? 0, 0, 0];
+      joints.leftFoot = [a.ankle ?? 0, 0, 0];
+      joints.leftToes = [a.toes ?? 0, 0, 0];
+      joints.leftUpperArm = [a.shoulder ?? 0, a.raise ?? leftArm[1], a.twist ?? 0];
+      joints.leftLowerArm = [a.elbow ?? leftElbow[0], 0, 0];
+      joints.leftHand = [a.wrist ?? 0, 0, 0];
+      joints.leftShoulder = [0, a.shrug ?? 0, 0];
+      const b: IAutoMovieMotionHumanExerciseKey.ILimb = { ...both, ...right };
+      joints.rightUpperLeg = [b.hip ?? 0, b.spread ?? 0, b.turn ?? 0];
+      joints.rightLowerLeg = [b.knee ?? 0, 0, 0];
+      joints.rightFoot = [b.ankle ?? 0, 0, 0];
+      joints.rightToes = [b.toes ?? 0, 0, 0];
+      joints.rightUpperArm = [b.shoulder ?? 0, b.raise ?? rightArm[1], b.twist ?? 0];
+      joints.rightLowerArm = [b.elbow ?? rightElbow[0], 0, 0];
+      joints.rightHand = [b.wrist ?? 0, 0, 0];
+      joints.rightShoulder = [0, b.shrug ?? 0, 0];
+      joints.spine = trunk.spine ?? [0, 0, 0];
+      joints.chest = trunk.chest ?? [0, 0, 0];
+      joints.neck = [trunk.neck ?? 0, 0, 0];
+      return {
+        pitch: trunk.pitch ?? 0,
+        roll: trunk.roll ?? 0,
+        yaw: trunk.yaw ?? 0,
+        lift: trunk.lift ?? 0,
+        joints,
       };
-      const arm: readonly [number, number, number] = rest[`${side}UpperArm`]!;
-      const elbow: readonly [number, number, number] = rest[`${side}LowerArm`]!;
-      joints[`${side}UpperLeg`] = [a.hip ?? 0, a.spread ?? 0, a.turn ?? 0];
-      joints[`${side}LowerLeg`] = [a.knee ?? 0, 0, 0];
-      joints[`${side}Foot`] = [a.ankle ?? 0, 0, 0];
-      joints[`${side}Toes`] = [a.toes ?? 0, 0, 0];
-      joints[`${side}UpperArm`] = [
-        a.shoulder ?? 0,
-        a.raise ?? arm[1],
-        a.twist ?? 0,
-      ];
-      joints[`${side}LowerArm`] = [a.elbow ?? elbow[0], 0, 0];
-      joints[`${side}Hand`] = [a.wrist ?? 0, 0, 0];
-      joints[`${side}Shoulder`] = [0, a.shrug ?? 0, 0];
-    }
-    joints.spine = trunk.spine ?? [0, 0, 0];
-    joints.chest = trunk.chest ?? [0, 0, 0];
-    joints.neck = [trunk.neck ?? 0, 0, 0];
-    return {
-      pitch: trunk.pitch ?? 0,
-      roll: trunk.roll ?? 0,
-      yaw: trunk.yaw ?? 0,
-      lift: trunk.lift ?? 0,
-      joints,
     };
   }
 
@@ -179,7 +187,7 @@ export namespace ExerciseKey {
         ): ((resolved: IAutoMovieResolvedBones) => IAutoMovieVector3) =>
           prepareAt(body, bone),
       );
-    const share: number = 1 / bones.length;
+    const each: number = 1 / bones.length;
     return (
       posture: IAutoMovieMotionHumanPosture,
       resolved?: IAutoMovieResolvedBones,
@@ -189,7 +197,7 @@ export namespace ExerciseKey {
       let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const read of reads)
         sum = AutoMovieEngineVector3.add(sum, read(placed));
-      return AutoMovieEngineVector3.scale(sum, share);
+      return AutoMovieEngineVector3.scale(sum, each);
     };
   }
 

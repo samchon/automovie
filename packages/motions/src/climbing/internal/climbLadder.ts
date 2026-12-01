@@ -109,7 +109,7 @@ export namespace climbLadder {
     // the last arrival is the end.
     const moves: IMove[] = [];
     for (let n: number = 1; n <= count; ++n)
-      for (const limb of ORDER) moves.push({ limb, n });
+      for (const [i, limb] of ORDER.entries()) moves.push({ limb, n, i });
     const arrivals: string[] = [
       "handsOn",
       ...moves.map((move: IMove): string => `${move.limb}Contact${move.n}`),
@@ -173,50 +173,48 @@ export namespace climbLadder {
 
     // Each stance holds every limb where its moves have brought it: a hand on
     // its rung, a foot on the floor until its first move and on its rung after.
-    type Level = Record<IAutoMovieMotionHumanClimbLadder.Limb, number>;
-    const levels: Level[] = moves.reduce(
-      (all: Level[], move: IMove): Level[] => [
-        ...all,
-        {
-          ...all.at(-1)!,
-          [move.limb]: move.limb.endsWith("Hand")
-            ? admitted.hands + move.n
-            : move.n,
-        },
-      ],
-      [
-        {
-          rightHand: admitted.hands,
-          leftHand: admitted.hands,
-          rightFoot: 0,
-          leftFoot: 0,
-        },
-      ],
-    );
+    // A level is the rung of each limb, in the order of `ORDER`.
+    const levels: number[][] = [
+      ORDER.map(
+        (limb: IAutoMovieMotionHumanClimbLadder.Limb): number =>
+          PARTS[limb].hand ? admitted.hands : 0,
+      ),
+    ];
+    for (const move of moves)
+      levels.push(
+        levels
+          .at(-1)!
+          .map((rung: number, i: number): number =>
+            i !== move.i
+              ? rung
+              : PARTS[move.limb].hand
+                ? admitted.hands + move.n
+                : move.n,
+          ),
+      );
     function stance(
       arrival: string,
-      level: Level,
+      level: readonly number[],
     ): IAutoMovieMotionHumanBase.IHangStance<string> {
       return {
         at: arrival === arrivals.at(-1) ? "end" : arrival,
         holds: ORDER.map(
           (
             limb: IAutoMovieMotionHumanClimbLadder.Limb,
+            i: number,
           ): IAutoMovieMotionHumanBase.IHold => {
-            const side: AutoMovieHumanSide = limb.startsWith("left")
-              ? "left"
-              : "right";
-            if (limb.endsWith("Hand"))
+            const { side, hand }: IPart = PARTS[limb];
+            if (hand)
               return {
                 effector: { type: "hand", side },
-                target: onRung(level[limb], admitted.lane[side], "center"),
+                target: onRung(level[i]!, admitted.lane[side], "center"),
               };
             return {
               effector: { type: "foot", side },
               target:
-                level[limb] === 0
+                level[i] === 0
                   ? { type: "surface", under: admitted.toes[side] }
-                  : onRung(level[limb], admitted.feet[side], "crown"),
+                  : onRung(level[i]!, admitted.feet[side], "crown"),
             };
           },
         ),
@@ -242,7 +240,7 @@ export namespace climbLadder {
     }
     const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = levels.map(
       (
-        level: Level,
+        level: number[],
         j: number,
       ): IAutoMovieMotionHumanBase.IHangStance<string> =>
         stance(arrivals[j]!, level),
@@ -271,7 +269,30 @@ export namespace climbLadder {
 interface IMove {
   limb: IAutoMovieMotionHumanClimbLadder.Limb;
   n: number;
+
+  /*
+   * The limb's place in `climbLadder.ORDER`.
+   */
+  i: number;
 }
+
+/*
+ * A limb's side, and whether it is a hand.
+ */
+interface IPart {
+  side: AutoMovieHumanSide;
+  hand: boolean;
+}
+
+/*
+ * Each limb's part.
+ */
+const PARTS: Record<IAutoMovieMotionHumanClimbLadder.Limb, IPart> = {
+  rightHand: { side: "right", hand: true },
+  rightFoot: { side: "right", hand: false },
+  leftHand: { side: "left", hand: true },
+  leftFoot: { side: "left", hand: false },
+};
 
 /*
  * The slowest and the fastest climbing cadences measured on short fixed

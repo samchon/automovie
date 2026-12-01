@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
   IAutoMovieMotionHumanResolveHumanPosture,
@@ -32,12 +33,12 @@ export namespace HumanLungeHands {
    * The feet's plant windows: each foot on the ground from the action's start
    * to its first swing, between its swings, and from its last to the end.
    * Parameter schedule: The pivot steps.
-   * Parameter seconds: The action's length.
+   * Parameter duration: The action's length.
    * Returns: The windows, shares of the action.
    */
   export function plants(
     schedule: HumanLungePivot.ISchedule,
-    seconds: number,
+    duration: number,
   ): IAutoMovieMotionHumanContactWindow[] {
     const windows: IAutoMovieMotionHumanContactWindow[] = [];
     for (const side of SIDES) {
@@ -45,10 +46,10 @@ export namespace HumanLungeHands {
       for (const pivot of schedule.steps) {
         const lift: number =
           pivot.start + (side === pivot.lead ? 0 : schedule.swing);
-        windows.push(plant(side, from / seconds, lift / seconds));
+        windows.push(plant(side, from / duration, lift / duration));
         from = lift + schedule.swing;
       }
-      windows.push(plant(side, from / seconds, 1));
+      windows.push(plant(side, from / duration, 1));
     }
     return windows;
   }
@@ -57,53 +58,61 @@ export namespace HumanLungeHands {
    * The whip hand's grip: at the hips' side and front, its shaft aimed down
    * toward the quarters.
    * Parameter body: The body.
-   * Parameter posture: The stance, facing the horse.
    * Parameter side: The whip hand.
-   * Returns: The grip the hand closes on.
+   * Returns: The grip the hand closes on, by the stance, facing the horse.
    */
-  export function whip(
+  export function prepareWhip(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanMountRider.IHoldGrip {
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanMountRider.IHoldGrip {
     const sign: number = side === "left" ? 1 : -1;
-    const yaw: number = (posture.yaw * Math.PI) / 180;
-    const forward: IAutoMovieVector3 = {
-      x: Math.sin(yaw),
-      y: 0,
-      z: Math.cos(yaw),
-    };
-    const out: IAutoMovieVector3 = {
-      x: sign * forward.z,
-      y: 0,
-      z: -sign * forward.x,
-    };
     const hip: number = body.measure.hipHeight;
-    const point: IAutoMovieVector3 = {
-      x: posture.root.x + (forward.x * WHIP.forward + out.x * WHIP.out) * hip,
-      y: WHIP.height * hip,
-      z: posture.root.z + (forward.z * WHIP.forward + out.z * WHIP.out) * hip,
-    };
-    const level: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(UP, sign * WHIP.turn),
-      forward,
-    );
     const down: number = (WHIP.down * Math.PI) / 180;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(level, Math.cos(down)),
-      AutoMovieEngineVector3.scale(UP, -Math.sin(down)),
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      UP,
+      sign * WHIP.turn,
     );
-    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(out, -1);
-    return {
-      point,
-      axis,
-      normal: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.addScaled(
-          inward,
-          axis,
-          -AutoMovieEngineVector3.dot(inward, axis),
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanMountRider.IHoldGrip => {
+      const yaw: number = (posture.yaw * Math.PI) / 180;
+      const forward: IAutoMovieVector3 = {
+        x: Math.sin(yaw),
+        y: 0,
+        z: Math.cos(yaw),
+      };
+      const out: IAutoMovieVector3 = {
+        x: sign * forward.z,
+        y: 0,
+        z: -sign * forward.x,
+      };
+      const point: IAutoMovieVector3 = {
+        x: posture.root.x + (forward.x * WHIP.forward + out.x * WHIP.out) * hip,
+        y: WHIP.height * hip,
+        z: posture.root.z + (forward.z * WHIP.forward + out.z * WHIP.out) * hip,
+      };
+      const level: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        forward,
+      );
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(level, Math.cos(down)),
+        AutoMovieEngineVector3.scale(UP, -Math.sin(down)),
+      );
+      const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(out, -1);
+      return {
+        point,
+        axis,
+        normal: AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.addScaled(
+            inward,
+            axis,
+            -AutoMovieEngineVector3.dot(inward, axis),
+          ),
         ),
-      ),
+      };
     };
   }
 
@@ -111,53 +120,61 @@ export namespace HumanLungeHands {
    * Refuse a fully held line hand that misses the line.
    * Parameter body: The body.
    * Parameter side: The line hand.
-   * Parameter posture: The displayed posture.
-   * Parameter grip: The line's grip.
    * Parameter name: The line's name for the refusal.
-   * Parameter film: The film second.
-   * Parameter projection: The borrowed range-of-motion projector, if any.
+   * Returns: The check of the displayed posture against the line's grip at a
+   * film second.
    * When the displayed palm lies more than `CONTACT`
    * from the line's surface.
    */
-  export function verify(
+  export function prepareVerify(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+    name: string,
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     grip: HumanRideHands.IMaterialGrip,
-    name: string,
-    film: number,
-  ): void {
-    const wrist: AutoMovieHumanoidBone = `${side}Hand`;
+    t: number,
+  ) => void {
+    const wrist: AutoMovieHumanoidBone =
+      side === "left" ? "leftHand" : "rightHand";
+    const bone: number =
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftHand
+        : AutoMovieEngineBoneIndex.rightHand;
     const requested: readonly AutoMovieHumanoidBone[] = [wrist];
-    const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, posture, { requested });
-    const actual: IAutoMovieResolvedBone = poseBones(
-      body,
-      pose.pose,
-      requested,
-    )[AutoMovieEngineBoneIndex[wrist]]!;
-    const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      actual.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        actual.worldRotation,
-        HumanHand.offset(body, side, "palm").point,
-      ),
-    );
-    const skin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      grip.point,
-      grip.normal,
-      grip.radius ?? 0,
-    );
-    const distance: number = AutoMovieEngineVector3.distance(effector, skin);
-    if (distance > CONTACT)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "lineReach",
-        value: distance,
-        feasible: { kind: "range", minimum: 0, maximum: CONTACT, unit: "m" },
-        reason: `the displayed ${side} hand misses ${name} by ${distance} m at film second ${film}`,
-        fix: "Lay the line's held run within the handler's reach from the circle's centre.",
-      });
+    const palm: IAutoMovieVector3 = HumanHand.offset(body, side, "palm").point;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      grip: HumanRideHands.IMaterialGrip,
+      t: number,
+    ): void => {
+      const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+        resolveHumanPosture(body, posture, { requested });
+      const actual: IAutoMovieResolvedBone = poseBones(
+        body,
+        pose.pose,
+        requested,
+      )[bone]!;
+      const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        actual.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(actual.worldRotation, palm),
+      );
+      const skin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        grip.point,
+        grip.normal,
+        grip.radius ?? 0,
+      );
+      const distance: number = AutoMovieEngineVector3.distance(effector, skin);
+      if (distance > CONTACT)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: "lineReach",
+          value: distance,
+          feasible: { kind: "range", minimum: 0, maximum: CONTACT, unit: "m" },
+          reason: `the displayed ${side} hand misses ${name} by ${distance} m at film second ${t}`,
+          fix: "Lay the line's held run within the handler's reach from the circle's centre.",
+        });
+    };
   }
 
   /*
