@@ -1,5 +1,6 @@
 import type { IAutoMovieRootSearchBracket } from "./IAutoMovieRootSearchBracket";
 import type { IAutoMovieRootSearchEvaluation } from "./IAutoMovieRootSearchEvaluation";
+import type { IAutoMovieRootSearchLimit } from "./IAutoMovieRootSearchLimit";
 import type { IAutoMovieRootSearchSuccess } from "./IAutoMovieRootSearchSuccess";
 
 /**
@@ -12,4 +13,5 @@ import type { IAutoMovieRootSearchSuccess } from "./IAutoMovieRootSearchSuccess"
 export type IAutoMovieRootSearch =
   | IAutoMovieRootSearchSuccess
   | IAutoMovieRootSearchBracket
-  | IAutoMovieRootSearchEvaluation;
+  | IAutoMovieRootSearchEvaluation
+  | IAutoMovieRootSearchLimit;

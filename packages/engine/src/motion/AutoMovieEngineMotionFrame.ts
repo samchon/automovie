@@ -7,9 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
  * Frames named by what carries them, read at film seconds with their motion:
@@ -116,6 +119,64 @@ export namespace AutoMovieEngineMotionFrame {
     return (
       analytic(scope, target, seconds) ?? difference(scope, target, seconds)
     );
+  }
+
+  /** One frame a child may follow. */
+  export interface IParent {
+    /** The parent's world frame at a film second. */
+    frame: (seconds: number) => IAutoMovieRigidTransform;
+
+    /** Its weight at a film second, not negative; weights are normalised. */
+    weight: (seconds: number) => number;
+
+    /** The child's place in this parent's frame; read at `second` when absent. */
+    offset?: IAutoMovieRigidTransform;
+  }
+
+  /** A child held by weighted parents. */
+  export interface IAttachment {
+    /** The child's world frame where every weight is 0. */
+    child: (seconds: number) => IAutoMovieRigidTransform;
+
+    /** The film second the offsets are read at where a parent gives none. */
+    second: number;
+
+    /** The parents, at least one. */
+    parents: readonly IParent[];
+  }
+
+  /** A child's frame by time. */
+  export interface IAttached {
+    /** The child's world frame at a film second. */
+    transform: (seconds: number) => IAutoMovieRigidTransform;
+
+    /** The frame with its rates at a film second. */
+    sample: (seconds: number) => IAutoMovieMotionFrameSample;
+
+    /** Each parent's offset, in the parents' order. */
+    offsets: readonly IAutoMovieRigidTransform[];
+  }
+
+  /** Why an attachment is refused. */
+  export type AttachRefusal = "parents" | "opposed";
+
+  /**
+   * Attaches a frame to parents whose weights change over time, each with a
+   * fixed offset (Blender 93044e1, `blenkernel/intern/constraint.cc`, Child
+   * Of, for its behaviour only; MoveIt 2 5399d29,
+   * `moveit_core/robot_state/src/attached_body.cpp`, BSD-3).
+   *
+   * @param attachment The child, the second and the parents.
+   * @returns The attached frame, or a refusal: `parents` for none; `opposed`
+   *   for parents half a turn apart at equal weight.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function attach(
+    attachment: IAttachment,
+  ):
+    | IAutoMovieEnginePrepared<IAttached>
+    | IAutoMovieEngineRefusal<AttachRefusal> {
+    return pendingKernel("AutoMovieEngineMotionFrame.attach", [attachment]);
   }
 }
 
@@ -310,7 +371,11 @@ function turnRate(
  */
 function facing(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
   return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }),
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    }),
   );
 }
 
@@ -336,7 +401,10 @@ function reflect(
     ),
     rotation: AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply({ x: n.x, y: n.y, z: n.z, w: 0 }, frame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          { x: n.x, y: n.y, z: n.z, w: 0 },
+          frame.rotation,
+        ),
         { x: 1, y: 0, z: 0, w: 0 },
       ),
     ),

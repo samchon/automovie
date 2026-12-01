@@ -58,6 +58,7 @@ export type * from "./IAutoMovieRigidTransformVelocity";
 export type * from "./IAutoMovieRootSearch";
 export type * from "./IAutoMovieRootSearchBracket";
 export type * from "./IAutoMovieRootSearchEvaluation";
+export type * from "./IAutoMovieRootSearchLimit";
 export type * from "./IAutoMovieRootSearchSuccess";
 export type * from "./IAutoMovieSimplexAtom";
 export type * from "./IAutoMovieSimplexBudget";

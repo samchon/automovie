@@ -25,6 +25,7 @@ import type {
   IAutoMovieResolvedPhysicalVertices,
   IAutoMovieRigidTransformVelocity,
   IAutoMovieRootSearchEvaluation,
+  IAutoMovieRootSearchLimit,
   IAutoMovieRootSearchSuccess,
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexBudget,
@@ -42,6 +43,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
+import { pendingKernel } from "../internal/pendingKernel";
 
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
 import { AutoMovieEngineMathLinearSystem } from "./internal/AutoMovieEngineMathLinearSystem";
@@ -250,20 +252,39 @@ export namespace AutoMovieEngineMath {
    *   program.
    */
   export function assembleQuadraticProgram(
-    input: [IAutoMovieSolveQuadraticProgram.IInput][0],
-  ): [
-    {
-      diagonal: readonly number[];
-      linear: readonly number[];
-      columns: readonly number[];
-      rowIndices: readonly number[];
-      values: readonly number[];
-      lower: readonly number[];
-      upper: readonly number[];
-      initial?: readonly number[];
-    },
-  ][0] {
+    input: IAutoMovieSolveQuadraticProgram.IInput,
+  ): ISparseQuadraticProgram {
     return assembleQuadraticProgramImplementation(input);
+  }
+
+  /**
+   * A quadratic program in compressed sparse column form: minimise
+   * 1/2 x' diag(d) x + c' x subject to lower <= A x <= upper.
+   */
+  export interface ISparseQuadraticProgram {
+    /** The objective's diagonal d. */
+    diagonal: readonly number[];
+
+    /** The objective's linear term c. */
+    linear: readonly number[];
+
+    /** Each column's start offset into rowIndices and values, then the end. */
+    columns: readonly number[];
+
+    /** Each stored entry's row of A. */
+    rowIndices: readonly number[];
+
+    /** Each stored entry's value of A. */
+    values: readonly number[];
+
+    /** Each row's lower bound. */
+    lower: readonly number[];
+
+    /** Each row's upper bound. */
+    upper: readonly number[];
+
+    /** A warm-start point x; absent, the solver starts cold. */
+    initial?: readonly number[];
   }
 
   /**
@@ -440,7 +461,10 @@ export namespace AutoMovieEngineMath {
     high: number,
     tolerance: number,
     limit?: number,
-  ): IAutoMovieRootSearchSuccess | IAutoMovieRootSearchEvaluation {
+  ):
+    | IAutoMovieRootSearchSuccess
+    | IAutoMovieRootSearchEvaluation
+    | IAutoMovieRootSearchLimit {
     return bracketedRootSearchImplementation(f, low, high, tolerance, limit);
   }
 
@@ -552,18 +576,7 @@ export namespace AutoMovieEngineMath {
    * ignored.
    */
   export function createQuadraticConicProgram(
-    input: [
-      {
-        diagonal: readonly number[];
-        linear: readonly number[];
-        columns: readonly number[];
-        rowIndices: readonly number[];
-        values: readonly number[];
-        lower: readonly number[];
-        upper: readonly number[];
-        initial?: readonly number[];
-      },
-    ][0],
+    input: ISparseQuadraticProgram,
   ): IAutoMovieQuadraticConicProgram {
     return createQuadraticConicProgramImplementation(input);
   }
@@ -1319,6 +1332,53 @@ export namespace AutoMovieEngineMath {
     d: IAutoMovieVector3,
   ): number {
     return segmentSegmentDistanceImplementation(a, b, c, d);
+  }
+
+  /**
+   * The square of `segmentSegmentDistance`, square metres, without its root
+   * (fcl ae86ecd, `capsule_capsule-inl.h`, `closestPtSegmentSegment`, BSD-3).
+   *
+   * @param a The first segment's start, metres.
+   * @param b Its end.
+   * @param c The second segment's start, metres.
+   * @param d Its end.
+   * @returns Square metres.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function segmentSegmentDistanceSquared(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    c: IAutoMovieVector3,
+    d: IAutoMovieVector3,
+  ): number {
+    return pendingKernel("AutoMovieEngineMath.segmentSegmentDistanceSquared", [
+      a,
+      b,
+      c,
+      d,
+    ]);
+  }
+
+  /**
+   * The square of `pointSegmentDistance`, square metres, without its root (fcl
+   * ae86ecd, `capsule_capsule-inl.h`, BSD-3).
+   *
+   * @param point The point, metres.
+   * @param start The segment's start.
+   * @param end Its end.
+   * @returns Square metres.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function pointSegmentDistanceSquared(
+    point: IAutoMovieVector3,
+    start: IAutoMovieVector3,
+    end: IAutoMovieVector3,
+  ): number {
+    return pendingKernel("AutoMovieEngineMath.pointSegmentDistanceSquared", [
+      point,
+      start,
+      end,
+    ]);
   }
 
   /**

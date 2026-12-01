@@ -14,6 +14,8 @@ import {
   type IAutoMovieRandom,
   type IAutoMovieTransform,
   type IAutoMovieVector3,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { blendPoses as blendPosesImplementation } from "../perform/internal/blendPoses";
@@ -34,6 +36,7 @@ import { sampleTimes as sampleTimesImplementation } from "./internal/sampleTimes
 import { seededSmoothNoise as seededSmoothNoiseImplementation } from "./internal/seededSmoothNoise";
 import { seededSmoothNoisePrepare as seededSmoothNoisePrepareImplementation } from "./internal/seededSmoothNoisePrepare";
 import { smoothMinimum as smoothMinimumImplementation } from "./internal/smoothMinimum";
+import { pendingKernel } from "../internal/pendingKernel";
 import { windowSampleTimes as windowSampleTimesImplementation } from "./internal/windowSampleTimes";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
@@ -542,5 +545,68 @@ export namespace AutoMovieEngineMotionSampling {
    */
   export function mergePoses(poses: IAutoMoviePose[]): IAutoMoviePose {
     return mergePosesImplementation(poses);
+  }
+
+  /** A pose cut into a motion whose rate is unknown. */
+  export interface IDeadBlend {
+    /** The displayed pose and its velocity at the cut. */
+    source: IAutoMoviePoseState;
+
+    /** Seconds the incoming motion takes to fade in, positive. */
+    duration: number;
+
+    /** Seconds the outgoing velocity takes to halve, positive. */
+    halflife: number;
+
+    /** The rig the joints are read through; rest-relative when absent. */
+    rig?: IAutoMoviePoseRig;
+  }
+
+  /** A frame cut into a motion whose rate is unknown. */
+  export interface IDeadTransform {
+    /** The displayed frame and its rates at the cut. */
+    source: IAutoMovieMotionFrameSample;
+
+    /** Seconds the incoming motion takes to fade in, positive. */
+    duration: number;
+
+    /** Seconds the outgoing velocity takes to halve, positive. */
+    halflife: number;
+  }
+
+  /**
+   * Smooths a cut by carrying the outgoing pose on at a decaying rate and
+   * fading it into the incoming one (Holden 2023, "Dead Blending").
+   *
+   * @param props The outgoing state, the fade and the halflife.
+   * @returns The pose for the seconds since the cut and the incoming pose then.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function prepareDeadBlend(
+    props: IDeadBlend,
+  ): (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose {
+    return pendingKernel("AutoMovieEngineMotionSampling.prepareDeadBlend", [
+      props,
+    ]);
+  }
+
+  /**
+   * Smooths one rigid frame's cut as `prepareDeadBlend` does a pose's (Holden
+   * 2023, "Dead Blending").
+   *
+   * @param props The outgoing state, the fade and the halflife.
+   * @returns The frame for the seconds since the cut and the incoming frame
+   *   then, metres.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function prepareDeadTransform(
+    props: IDeadTransform,
+  ): (
+    elapsed: number,
+    frame: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform {
+    return pendingKernel("AutoMovieEngineMotionSampling.prepareDeadTransform", [
+      props,
+    ]);
   }
 }

@@ -56,7 +56,8 @@ export namespace IAutoMovieMotionModifier {
    * The stages, in run order: align the root (`warp`), shift the body over
    * its support (`balance`), turn eyes, head and trunk (`aim`), correct limbs
    * toward goals (`reach`), push parts out of colliders (`clear`), add free
-   * layers (`layer`), and re-assert plants, grips and gives (`contact`).
+   * layers (`layer`), cap joint speeds (`limit`), and re-assert plants, grips
+   * and gives (`contact`).
    * Contact runs last, so no earlier stage leaves a held hand or a planted
    * foot off its site.
    */
@@ -67,6 +68,7 @@ export namespace IAutoMovieMotionModifier {
     | "reach"
     | "clear"
     | "layer"
+    | "limit"
     | "contact";
 
   /**

@@ -9,6 +9,9 @@ import type {
   IAutoMovieMotionProfileTrapezoid,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { minimumJerk } from "./internal/minimumJerk";
 import { motionProfilePendulum } from "./internal/motionProfilePendulum";
 import { motionProfileRest } from "./internal/motionProfileRest";
@@ -89,6 +92,104 @@ export namespace AutoMovieEngineMotionProfile {
     const prepared: motionProfilePendulum.IPrepared =
       motionProfilePendulum.prepare(profile);
     return (4 * prepared.quarter) / prepared.omega;
+  }
+
+  /** A joint's state at one end of a transfer. */
+  export interface ITransferState {
+    /** The value, in the joint's unit. */
+    value: number;
+
+    /** Its rate, the joint's unit per second. */
+    rate: number;
+
+    /** Its acceleration, the joint's unit per second squared. */
+    acceleration: number;
+  }
+
+  /** One joint taken from a state to another within its limits. */
+  export interface ITransferJoint {
+    /** The state at the start. */
+    from: ITransferState;
+
+    /** The state at the end. */
+    to: ITransferState;
+
+    /** The greatest speed, the joint's unit per second, positive. */
+    rate: number;
+
+    /** The greatest acceleration, that unit per second squared, positive. */
+    acceleration: number;
+
+    /** The greatest jerk, that unit per second cubed, positive. */
+    jerk: number;
+
+    /** The least value the joint may pass through; none when absent. */
+    minimum?: number;
+
+    /** The greatest value the joint may pass through; none when absent. */
+    maximum?: number;
+  }
+
+  /** Joints taken together from one set of states to another. */
+  export interface ITransfer {
+    /** The joints, at least one. */
+    joints: readonly ITransferJoint[];
+
+    /** The film second the transfer begins. */
+    start: number;
+
+    /** The least duration, seconds; the quickest possible when absent. */
+    duration?: number;
+
+    /**
+     * `time` ends every joint together, `phase` also keeps the joints on a
+     * straight line, and `none` lets each end alone; `time` when absent.
+     */
+    synchronize?: "time" | "phase" | "none";
+  }
+
+  /** A planned transfer. */
+  export interface ITransferPlan {
+    /** The film second the transfer begins. */
+    start: number;
+
+    /** The film second the last joint arrives. */
+    end: number;
+
+    /** The film second each joint arrives, in the joints' order. */
+    arrivals: readonly number[];
+
+    /** One joint's state at a film second, its end states held outside. */
+    at: (joint: number, seconds: number) => IAutoMovieMotionProfile.IState;
+  }
+
+  /** Why a transfer is refused. */
+  export type TransferRefusal =
+    | "joints"
+    | "state"
+    | "bounds"
+    | "duration"
+    | "phase";
+
+  /**
+   * Takes joints between any two states within speed, acceleration and jerk
+   * limits (ruckig 14c9814, `src/ruckig/position_third_step1.cpp`,
+   * `position_third_step2.cpp` and `include/ruckig/calculator_target.hpp`,
+   * MIT).
+   *
+   * @param transfer The joints, start, duration and synchronization.
+   * @returns The plan, or a refusal: `joints` for none; `state` for an end
+   *   state past its limits; `bounds` for a position range the move leaves;
+   *   `duration` for one no joint profile meets; `phase` for joints that share
+   *   no straight line.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function transfer(
+    transfer: ITransfer,
+  ):
+    | IAutoMovieEnginePrepared<ITransferPlan>
+    | IAutoMovieEngineRefusal<TransferRefusal> {
+    return pendingKernel("AutoMovieEngineMotionProfile.transfer", [transfer]);
   }
 }
 

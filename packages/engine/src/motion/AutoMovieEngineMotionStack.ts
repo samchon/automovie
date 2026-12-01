@@ -25,6 +25,7 @@ export namespace AutoMovieEngineMotionStack {
     "reach",
     "clear",
     "layer",
+    "limit",
     "contact",
   ];
 

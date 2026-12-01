@@ -3,6 +3,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { pendingKernel } from "../internal/pendingKernel";
 
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { quaternionNormalizationDivisor as normalizationDivisor } from "./internal/quaternionNormalizationDivisor";
@@ -148,6 +149,29 @@ export namespace AutoMovieEngineQuaternion {
     v: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     return readRotatedVector(q, v, rotatedRecord, undefined);
+  }
+
+  /**
+   * Rotates a vector by a unit quaternion into a caller's record, allocating
+   * nothing (ozz-animation 744eb9d,
+   * `include/ozz/animation/runtime/local_to_model_job.h`, MIT).
+   *
+   * @param q The unit quaternion.
+   * @param v The vector.
+   * @param out The record written; it may be `v`.
+   * @returns `out`, equal bit for bit to `rotateVector`.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function rotateVectorInto(
+    q: IAutoMovieQuaternion,
+    v: IAutoMovieVector3,
+    out: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return pendingKernel("AutoMovieEngineQuaternion.rotateVectorInto", [
+      q,
+      v,
+      out,
+    ]);
   }
 
   /** Read only the Y coordinate of a vector rotated by a unit quaternion. */

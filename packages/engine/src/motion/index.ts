@@ -63,3 +63,8 @@ export * from "./AutoMovieEngineMotionAttitude";
 export type * from "./IAutoMovieEngineMotionPlan";
 export type * from "./IAutoMovieEnginePrepared";
 export type * from "./IAutoMovieEngineRefusal";
+export * from "./AutoMovieEngineMotionTwoBone";
+export * from "./AutoMovieEngineMotionKeyChannels";
+export type * from "./IAutoMovieEngineMotionKeyChannelScalar";
+export type * from "./IAutoMovieEngineMotionKeyChannelVector";
+export type * from "./IAutoMovieEngineMotionKeyChannelRotation";
