@@ -52,6 +52,7 @@ import { AutoMovieHumanF1FingerRing } from "./f1/AutoMovieHumanF1FingerRing";
 import { AutoMovieHumanF1FingerThumb } from "./f1/AutoMovieHumanF1FingerThumb";
 import { AutoMovieHumanF1Hand } from "./f1/AutoMovieHumanF1Hand";
 import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
+import { AutoMovieHumanTipDome } from "./AutoMovieHumanTipDome";
 import { AutoMovieHumanF1Eye } from "./f1/AutoMovieHumanF1Eye";
 import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
 import { AutoMovieHumanF1ToeBig } from "./f1/AutoMovieHumanF1ToeBig";
@@ -140,6 +141,14 @@ export namespace AutoMovieHumanF1 {
   const TOE_DOME: number = 0.8;
 
   /**
+   * A finger's and the thumb's dome over the mean reach of the section it
+   * starts from, read on f1's reference as half ellipsoids: index, middle, ring
+   * and little finger 1.78, 1.39, 1.36 and 1.45; thumb 1.09.
+   */
+  const FINGER_DOME: number = 1.5;
+  const THUMB_DOME: number = 1.1;
+
+  /**
    * The largest turn of a toe's ring between two neighbouring phases, radians
    * (`AutoMovieHumanConicLoft.IFamily.turn`), the arm's. On the uniform 48
    * phases a toe takes by its girth, the big toe's medial side, where its
@@ -191,24 +200,6 @@ export namespace AutoMovieHumanF1 {
       ...family.layout,
       least: TOE_LEAST,
     };
-    const end: IAutoMovieHumanConicLoft.ITip = family.tips![1]!;
-    const read: (s: number) => number[] =
-      AutoMovieHumanConicLoft.reader(family);
-    const resolve = AutoMovieHumanConicSection.prepare(layout);
-    function reach(s: number): number {
-      const chain: IAutoMovieHumanConicSection.IChain = resolve(read(s));
-      return (
-        chain.guides.reduce(
-          (sum: number, g: number, q: number): number =>
-            sum + Math.abs(chain.input.points[g]![q % 2]!),
-          0,
-        ) / 4
-      );
-    }
-    let from: number = end.from;
-    for (let k: number = 0; k < 16; ++k)
-      from = Math.max(family.knots[1]!, end.tip - TOE_DOME * reach(from));
-
     // Only a toe whose fit held an arc under the bound has a corner to space its phases about.
     const { shoulders }: { shoulders: number } =
       AutoMovieHumanConicSection.offsets(family.layout);
@@ -221,10 +212,43 @@ export namespace AutoMovieHumanF1 {
       ...family,
       layout,
       ...(cornered ? { turn: TOE_TURN } : {}),
-      tips: [
-        family.tips![0],
-        { ...end, from: Math.round(from * 100) / 100, rings: TOE_CAP_RINGS },
-      ],
+      tips: domed(family, TOE_DOME).tips,
+    };
+  }
+
+  /**
+   * A digit whose closed end is a half ellipsoid a share of its own reach long
+   * (`AutoMovieHumanTipDome`), where the stored cap closed from the last
+   * section the reference was cut at, as a flat lid.
+   */
+  function domed(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    share: number,
+  ): IAutoMovieHumanConicLoft.IFamily {
+    const end: IAutoMovieHumanConicLoft.ITip = family.tips![1]!;
+    const last: number = family.knots.at(-1)!;
+    const read: (s: number) => number[] =
+      AutoMovieHumanConicLoft.reader(family);
+    const resolve = AutoMovieHumanConicSection.prepare(family.layout);
+    const reach = (s: number): number => {
+      const chain: IAutoMovieHumanConicSection.IChain = resolve(
+        read(Math.min(s, last)),
+      );
+      return (
+        chain.guides.reduce(
+          (sum: number, g: number, q: number): number =>
+            sum + Math.abs(chain.input.points[g]![q % 2]!),
+          0,
+        ) / 4
+      );
+    };
+    const from: number = Math.min(
+      AutoMovieHumanTipDome.start(reach, end.tip, share, family.knots[1]!).from,
+      last,
+    );
+    return {
+      ...family,
+      tips: [family.tips![0], { ...end, from, rings: TOE_CAP_RINGS }],
     };
   }
 
@@ -246,11 +270,11 @@ export namespace AutoMovieHumanF1 {
    * (`AutoMovieHumanF1DigitRoots`). A toe's end is a round dome (`rounded`).
    */
   export const DIGITS: readonly IAutoMovieHumanF1.IDigit[] = [
-    { family: rooted(AutoMovieHumanF1FingerMiddle), limb: "arm", knuckle: true },
-    { family: rooted(AutoMovieHumanF1FingerRing), limb: "arm", knuckle: true },
-    { family: rooted(AutoMovieHumanF1FingerIndex), limb: "arm", knuckle: true },
-    { family: rooted(AutoMovieHumanF1FingerPinky), limb: "arm", knuckle: true },
-    { family: rooted(AutoMovieHumanF1FingerThumb), limb: "arm", knuckle: false },
+    { family: rooted(domed(AutoMovieHumanF1FingerMiddle, FINGER_DOME)), limb: "arm", knuckle: true },
+    { family: rooted(domed(AutoMovieHumanF1FingerRing, FINGER_DOME)), limb: "arm", knuckle: true },
+    { family: rooted(domed(AutoMovieHumanF1FingerIndex, FINGER_DOME)), limb: "arm", knuckle: true },
+    { family: rooted(domed(AutoMovieHumanF1FingerPinky, FINGER_DOME)), limb: "arm", knuckle: true },
+    { family: rooted(domed(AutoMovieHumanF1FingerThumb, THUMB_DOME)), limb: "arm", knuckle: false },
     { family: rooted(rounded(AutoMovieHumanF1ToeBig)), limb: "leg", knuckle: true },
     { family: rooted(rounded(AutoMovieHumanF1ToeIndex)), limb: "leg", knuckle: true },
     { family: rooted(rounded(AutoMovieHumanF1ToeMiddle)), limb: "leg", knuckle: true },
