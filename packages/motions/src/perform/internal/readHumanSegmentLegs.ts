@@ -199,7 +199,14 @@ export namespace readHumanSegmentLegs {
         // one-frame stride is the dense chain's fit.
         const knot: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
           fitted(j, knots.at(-1), m);
-        const error: number = miss(predicted, knot, knots.at(-1)!, m);
+        const error: number = miss(
+          predicted,
+          knot,
+          knots.at(-1)!,
+          m,
+          postureAt(i),
+          postureAt(j),
+        );
         if (m === 1 || error <= courseSwivelStrides.ACCEPT) {
           for (let f: number = i; f < j; ++f) read.delete(f);
           frames.push(j);
@@ -347,37 +354,71 @@ export namespace readHumanSegmentLegs {
   }
 
   /*
-   * How far a knot's swivels lie from their prediction, degrees: the largest
-   * of its legs'; infinite where a leg appears, vanishes or changes branch, or
-   * lands near the edge of the bracket its fit, continued from the last knot
-   * across `steps` frames, refines within
-   * (`AutoMovieEngineHingedArmSwivel.reach`), where the optimum may lie
-   * further off.
+   * How far a knot's swivels lie from their prediction, in degrees of
+   * `courseSwivelStrides.ACCEPT`: each leg's miss scaled by that bound over
+   * its own (`ROOTED` for a leg whose goal turns the foot at both ends of the
+   * stride, `courseSwivelStrides.ACCEPT` otherwise), the largest of the legs';
+   * infinite where a leg appears, vanishes or changes branch, or lands near
+   * the edge of the bracket its fit, continued from the last knot across
+   * `steps` frames, refines within (`AutoMovieEngineHingedArmSwivel.reach`),
+   * where the optimum may lie further off.
    */
   function miss(
     predicted: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
     knot: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
     last: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
     steps: number,
+    from: IAutoMovieMotionHumanPosture,
+    to: IAutoMovieMotionHumanPosture,
   ): number {
     if (predicted.size !== knot.size) return Infinity;
     let worst: number = 0;
     for (const [limb, seed] of knot) {
       const expected: IAutoMovieSwivelSeed | undefined = predicted.get(limb);
-      const from: IAutoMovieSwivelSeed | undefined = last.get(limb);
+      const before: IAutoMovieSwivelSeed | undefined = last.get(limb);
       if (
         expected === undefined ||
         expected.branch !== seed.branch ||
-        from === undefined ||
-        Math.abs(turn(seed.swivel - from.swivel)) >=
+        before === undefined ||
+        Math.abs(turn(seed.swivel - before.swivel)) >=
           AutoMovieEngineHingedArmSwivel.reach({ steps }) -
             2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
       )
         return Infinity;
-      worst = Math.max(worst, Math.abs(turn(seed.swivel - expected.swivel)));
+      const bound: number =
+        from.limbs[limb]?.rotation !== undefined &&
+        to.limbs[limb]?.rotation !== undefined
+          ? ROOTED
+          : courseSwivelStrides.ACCEPT;
+      worst = Math.max(
+        worst,
+        (Math.abs(turn(seed.swivel - expected.swivel)) *
+          courseSwivelStrides.ACCEPT) /
+          bound,
+      );
     }
     return worst;
   }
+
+  /*
+   * The largest miss of a kept stride for a leg whose goal turns the foot,
+   * degrees. Such a leg's display fit takes the closed-form root of its
+   * ankle's immobile axis nearest its seed, among the roots inside the
+   * bracket its continuation refines within (`fitHingedClosedRoots`,
+   * `AutoMovieEngineHingedArmSwivel.reach`, one `STEP` either way): the seed
+   * selects the root and does not place the leg. So a seed read between two
+   * knots need only stay inside that bracket around the root, clear of its
+   * edge by the refinement's resolution; under the locally quadratic swivel a
+   * reading between a stride's ends misses the path by under a quarter of the
+   * far knot's miss (`courseSwivelStrides`), so the far miss may reach four
+   * times that clearance. Where the roots' order is uncertain the fit
+   * searches from its seed instead; the sail's measured poses bound that
+   * case.
+   */
+  const ROOTED: number =
+    4 *
+    (AutoMovieEngineHingedArmSwivel.STEP -
+      2 * AutoMovieEngineHingedArmSwivel.RESOLUTION);
 
   /*
    * A knot's swivel rates on its own branch, from its neighbours on the same
