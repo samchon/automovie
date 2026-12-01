@@ -29,7 +29,10 @@ import type {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import {
+  humanPostureHeading,
+  humanPostureHeadingAngles,
+} from "../../posture/internal/humanPostureHeading";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
 import { clampPreparedJoint } from "./clampPreparedJoint";
 import { closePreparedLimb } from "./closePreparedLimb";
@@ -38,22 +41,16 @@ import {
   readPreparedScalar,
   readPreparedVector,
 } from "./readPreparedCurve";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 
 /*
  * Lay a motion's tracks over a posture at one second, in their order
- * (`AutoMovieMotionHumanEvaluator.sample`). The posture given is left as it is.
+ * (`AutoMovieMotionHumanEvaluator.sample`): each track returns the next posture.
  * A joint is clamped into the ranges the motion's limits narrow at the second.
  */
 export function evaluatePreparedTracks(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   beneath: IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPosture {
-  const posture: IAutoMovieMotionHumanPosture = {
-    ...beneath,
-    joints: { ...beneath.joints },
-    limbs: {},
-  };
   const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
     props.motion.tracks.filter(
       (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
@@ -62,35 +59,50 @@ export function evaluatePreparedTracks(
         (props.channels === undefined || reads(props.channels, track)),
     );
   // No track from the first limb's on moves a bone above a limb, so the frames
-  // the limbs hang from are placed once, below them all.
+  // the limbs hang from are placed once, between the two passes.
   const first: number = tracks.findIndex(
     (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
       track.type === "limb",
   );
-  if (first === -1) {
-    for (const track of tracks) lay(props, posture, track);
-    return posture;
-  }
-  for (const track of tracks.slice(0, first)) lay(props, posture, track);
+  const body: readonly IAutoMovieMotionHumanPreparedTrack[] =
+    first === -1 ? tracks : tracks.slice(0, first);
+  const limbs: readonly IAutoMovieMotionHumanPreparedTrack[] =
+    first === -1 ? [] : tracks.slice(first);
+  const stood: IAutoMovieMotionHumanPosture = body.reduce(
+    (
+      posture: IAutoMovieMotionHumanPosture,
+      track: IAutoMovieMotionHumanPreparedTrack,
+    ): IAutoMovieMotionHumanPosture => lay(props, posture, track),
+    { ...beneath, limbs: {} },
+  );
   const parents: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    placed(props.body, posture, PARENTS);
-  for (const track of tracks.slice(first))
-    if (track.type === "limb") close(props, posture, parents, track);
-    else lay(props, posture, track);
-  return posture;
+    limbs.length === 0
+      ? new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>()
+      : placed(props.body, stood, PARENTS);
+  return limbs.reduce(
+    (
+      posture: IAutoMovieMotionHumanPosture,
+      track: IAutoMovieMotionHumanPreparedTrack,
+    ): IAutoMovieMotionHumanPosture =>
+      track.type === "limb"
+        ? close(props, posture, parents, track)
+        : lay(props, posture, track),
+    stood,
+  );
 }
 
 /*
- * Lay one track that closes no limb.
+ * The posture with one track that closes no limb laid over it.
  */
 function lay(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
   track: IAutoMovieMotionHumanPreparedTrack,
-): void {
-  if (track.type === "root") place(props, posture, track);
-  else if (track.type === "joint") turn(props, posture, track);
-  else if (track.type === "aim") aim(props, posture, track);
+): IAutoMovieMotionHumanPosture {
+  if (track.type === "root") return place(props, posture, track);
+  if (track.type === "joint") return turn(props, posture, track);
+  if (track.type === "aim") return aim(props, posture, track);
+  return posture;
 }
 
 /*
@@ -159,60 +171,58 @@ function carried(
 }
 
 /*
- * Place the body's root.
+ * The posture with the body's root placed, or moved and turned about its own
+ * place by an adding track.
  */
 function place(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
   track: IAutoMovieMotionHumanPreparedRoot,
-): void {
-  const at: IAutoMovieRigidTransform = carried(props, track.input, {
+): IAutoMovieMotionHumanPosture {
+  const read: IAutoMovieRigidTransform = {
     position: readPreparedVector(track.position, props.seconds),
     rotation: readPreparedRotation(track.rotation, props.seconds),
-  });
+  };
+  const beneath: IAutoMovieQuaternion = humanPostureHeading(posture);
+  const at: IAutoMovieRigidTransform =
+    track.blend === "add"
+      ? {
+          position: AutoMovieEngineVector3.add(posture.root, read.position),
+          rotation: AutoMovieEngineQuaternion.multiply(read.rotation, beneath),
+        }
+      : carried(props, track.input, read);
   const share: number = weight(track, props.seconds);
-  const position: IAutoMovieVector3 =
-    share === 1
-      ? at.position
-      : AutoMovieEngineVector3.lerp(posture.root, at.position, share);
-  const heading: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> =
-    humanPostureHeadingAngles(
-      share === 1
-        ? at.rotation
-        : AutoMovieEngineQuaternion.slerp(
-            humanPostureHeading(posture),
-            at.rotation,
-            share,
-          ),
-    );
-  posture.root = position;
-  posture.yaw = heading.yaw;
-  posture.pitch = heading.pitch;
-  posture.roll = heading.roll;
+  return share === 1
+    ? { ...posture, root: at.position, ...humanPostureHeadingAngles(at.rotation) }
+    : {
+        ...posture,
+        root: AutoMovieEngineVector3.lerp(posture.root, at.position, share),
+        ...humanPostureHeadingAngles(
+          AutoMovieEngineQuaternion.slerp(beneath, at.rotation, share),
+        ),
+      };
 }
 
 /*
- * Write or add a joint's angles.
+ * The posture with a joint's angles written or added.
  */
 function turn(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
   track: IAutoMovieMotionHumanPreparedJoint,
-): void {
+): IAutoMovieMotionHumanPosture {
   const read: IAutoMovieVector3 = readPreparedVector(
     track.angles,
     props.seconds,
   );
   const share: number = weight(track, props.seconds);
-  if (track.blend === "replace" && share === 1) {
-    write(props, posture, {
+  if (track.blend === "replace" && share === 1)
+    return write(props, posture, {
       bone: track.bone,
       flexion: read.x,
       abduction: read.y,
       twist: read.z,
     });
-    return;
-  }
   const beneath: readonly [number, number, number] = anglesOf(
     posture,
     track.bone,
@@ -231,7 +241,7 @@ function turn(
           [read.x, read.y, read.z],
           share,
         );
-  write(
+  return write(
     props,
     posture,
     props.body.projection.values(track.bone, mixed[0], mixed[1], mixed[2]),
@@ -239,14 +249,14 @@ function turn(
 }
 
 /*
- * Close a limb on its goal.
+ * The posture with a limb closed on its goal.
  */
 function close(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
   parents: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   track: IAutoMovieMotionHumanPreparedLimb,
-): void {
+): IAutoMovieMotionHumanPosture {
   const chain: IAutoMoviePlantChain = props.body.chains[track.limb]!.chain;
   const parent: IAutoMovieResolvedBone = parents.get(
     props.body.bones.get(chain.upper)!.parent!,
@@ -274,8 +284,18 @@ function close(
     },
   );
   const share: number = weight(track, props.seconds);
-  for (const joint of [closed.upper, closed.lower, closed.end])
-    write(props, posture, share === 1 ? joint : blended(props.body, posture, joint, share));
+  return [closed.upper, closed.lower, closed.end].reduce(
+    (
+      next: IAutoMovieMotionHumanPosture,
+      joint: IAutoMovieJointPose,
+    ): IAutoMovieMotionHumanPosture =>
+      write(
+        props,
+        next,
+        share === 1 ? joint : blended(props.body, next, joint, share),
+      ),
+    posture,
+  );
 }
 
 /*
@@ -298,19 +318,24 @@ function blended(
 }
 
 /*
- * Turn a chain toward its live input, from its root to its last bone.
+ * The posture with a chain turned toward its live input, from its root to its
+ * last bone.
  */
 function aim(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
   track: IAutoMovieMotionHumanPreparedAim,
-): void {
+): IAutoMovieMotionHumanPosture {
   const target: IAutoMovieVector3 = props.inputs[track.input]!.transform.position;
   const share: number = weight(track, props.seconds);
   const last: AutoMovieHumanoidBone = track.bones[track.bones.length - 1]!;
-  track.bones.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
+  return track.bones.reduce((
+    next: IAutoMovieMotionHumanPosture,
+    bone: AutoMovieHumanoidBone,
+    i: number,
+  ): IAutoMovieMotionHumanPosture => {
     const frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      placed(props.body, posture, new Set([bone, last]));
+      placed(props.body, next, new Set([bone, last]));
     const end: IAutoMovieResolvedBone = frames.get(last)!;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       target,
@@ -327,7 +352,7 @@ function aim(
     // The bone's own rotation J turns to J W^-1 R W, so its world rotation W
     // becomes R W.
     const world: IAutoMovieQuaternion = frames.get(bone)!.worldRotation;
-    const [flexion, abduction, twist] = anglesOf(posture, bone);
+    const [flexion, abduction, twist] = anglesOf(next, bone);
     const own: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       props.body.poseResolution.joint({ bone, flexion, abduction, twist }),
       AutoMovieEngineQuaternion.multiply(
@@ -335,8 +360,8 @@ function aim(
         AutoMovieEngineQuaternion.multiply(rotation, world),
       ),
     );
-    write(props, posture, clampPreparedJoint(props.body, bone, own));
-  });
+    return write(props, next, clampPreparedJoint(props.body, bone, own));
+  }, posture);
 }
 
 /*
@@ -350,14 +375,14 @@ function anglesOf(
 }
 
 /*
- * Write a joint's record into the posture, inside the ranges the motion's
+ * The posture with a joint's record, inside the ranges the motion's
  * limits narrow at the second.
  */
 function write(
   props: IAutoMovieMotionHumanEvaluator.ISample,
   posture: IAutoMovieMotionHumanPosture,
   joint: IAutoMovieJointPose,
-): void {
+): IAutoMovieMotionHumanPosture {
   const ranges: readonly IAutoMovieMotionHumanLimits.IJoint[] =
     props.motion.limits.flatMap(
       (
@@ -388,11 +413,17 @@ function write(
       value ?? 0,
     );
   }
-  posture.joints[joint.bone] = [
-    held("flexion", joint.flexion),
-    held("abduction", joint.abduction),
-    held("twist", joint.twist),
-  ];
+  return {
+    ...posture,
+    joints: {
+      ...posture.joints,
+      [joint.bone]: [
+        held("flexion", joint.flexion),
+        held("abduction", joint.abduction),
+        held("twist", joint.twist),
+      ],
+    },
+  };
 }
 
 /*
@@ -419,11 +450,12 @@ function placed(
   posture: IAutoMovieMotionHumanPosture,
   bones: ReadonlySet<AutoMovieHumanoidBone>,
 ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  const joints: IAutoMovieJointPose[] = [];
-  for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) {
-    const [flexion, abduction, twist] = posture.joints[bone]!;
-    joints.push({ bone, flexion, abduction, twist });
-  }
+  const joints: IAutoMovieJointPose[] = (
+    Object.keys(posture.joints) as AutoMovieHumanoidBone[]
+  ).map((bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
+    const [flexion, abduction, twist] = anglesOf(posture, bone);
+    return { bone, flexion, abduction, twist };
+  });
   const pose: IAutoMoviePose = {
     skeleton: body.skeleton.id,
     root: AutoMovieEngineTransform.of(
