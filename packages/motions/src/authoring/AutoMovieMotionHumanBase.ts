@@ -198,7 +198,57 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return holdEntry(context, props.phases.duration);
+    if (context.carrier !== undefined) return prepareHumanPart({});
+    const duration: number = props.phases.duration;
+    const pose: IAutoMoviePose = context.entry.pose;
+    // A displayed pose with no root stands at the entry posture's root and
+    // heading, the frame the evaluator places a posture in.
+    const root: IAutoMovieRigidTransform =
+      pose.root === null
+        ? {
+            position: context.entry.posture.root,
+            rotation: humanPostureHeading(context.entry.posture),
+          }
+        : { position: pose.root.translation, rotation: pose.root.rotation };
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          from: 0,
+          to: duration,
+          position: [{ type: "stop", time: 0, value: root.position }],
+          rotation: [{ type: "stop", time: 0, value: root.rotation }],
+        }),
+        ...pose.joints.map(
+          (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint =>
+            prepareHumanJointTrack({
+              from: 0,
+              to: duration,
+              bone: joint.bone,
+              angles: [
+                {
+                  type: "stop",
+                  time: 0,
+                  value: {
+                    x: joint.flexion ?? 0,
+                    y: joint.abduction ?? 0,
+                    z: joint.twist ?? 0,
+                  },
+                },
+              ],
+              blend: "replace",
+            }),
+        ),
+      ],
+      contacts: context.entry.supports.map(
+        (
+          support: IAutoMovieMotionHumanEntryState.ISupport,
+        ): IAutoMovieMotionHumanPreparedContact => ({
+          ...support,
+          from: 0,
+          to: 1,
+        }),
+      ),
+    });
   }
 
   /**
@@ -733,7 +783,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "seated");
-    return holdEntry(context, props.phases.duration);
+    return entered(context, props);
   }
 
   /**
@@ -767,7 +817,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "kneeling");
-    return holdEntry(context, props.phases.duration);
+    return entered(context, props);
   }
 
   /**
@@ -802,7 +852,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
     expect(context, "lying");
-    return holdEntry(context, props.phases.duration);
+    return entered(context, props);
   }
 
   /**
@@ -2752,67 +2802,6 @@ function expect(
     feasible: { kind: "alternatives", values: [kind] },
     reason: `the act needs a ${kind} base, but the body was entered ${entered}`,
     fix: `perform ${ENTERED_BY[kind]} before this act, or build the act on AutoMovieMotionHumanBase.entered`,
-  });
-}
-
-/*
- * The entry held over a duration as data: the displayed pose's root and each
- * of its joints as one key at 0 s, and every entry support open throughout.
- * Under an overlay it holds nothing, so the carrier's motion beneath keeps
- * every channel. A displayed pose with no root stands at the entry posture's
- * root and heading, the frame the evaluator places a posture in.
- */
-function holdEntry(
-  context: IAutoMovieMotionHumanActionContext,
-  duration: number,
-): IAutoMovieMotionHumanPreparedPart {
-  if (context.carrier !== undefined) return prepareHumanPart({});
-  const pose: IAutoMoviePose = context.entry.pose;
-  const root: IAutoMovieRigidTransform =
-    pose.root === null
-      ? {
-          position: context.entry.posture.root,
-          rotation: humanPostureHeading(context.entry.posture),
-        }
-      : { position: pose.root.translation, rotation: pose.root.rotation };
-  return prepareHumanPart({
-    tracks: [
-      prepareHumanRootTrack({
-        from: 0,
-        to: duration,
-        position: [{ type: "stop", time: 0, value: root.position }],
-        rotation: [{ type: "stop", time: 0, value: root.rotation }],
-      }),
-      ...pose.joints.map(
-        (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint =>
-          prepareHumanJointTrack({
-            from: 0,
-            to: duration,
-            bone: joint.bone,
-            angles: [
-              {
-                type: "stop",
-                time: 0,
-                value: {
-                  x: joint.flexion ?? 0,
-                  y: joint.abduction ?? 0,
-                  z: joint.twist ?? 0,
-                },
-              },
-            ],
-            blend: "replace",
-          }),
-      ),
-    ],
-    contacts: context.entry.supports.map(
-      (
-        support: IAutoMovieMotionHumanEntryState.ISupport,
-      ): IAutoMovieMotionHumanPreparedContact => ({
-        ...support,
-        from: 0,
-        to: 1,
-      }),
-    ),
   });
 }
 
