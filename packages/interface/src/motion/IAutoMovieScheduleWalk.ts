@@ -1,8 +1,6 @@
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
-import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
 import type { IAutoMovieScheduleLaws } from "./IAutoMovieScheduleLaws";
-import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /** Data and callback contracts shared by the ScheduleWalk operations. */
 export namespace IAutoMovieScheduleWalk {
@@ -15,19 +13,16 @@ export namespace IAutoMovieScheduleWalk {
     entries: IAutoMovieScheduleEntry[];
 
     /**
-     * Each anchor's contact instant, or its start when it has none, film
-     * seconds.
+     * The index an entry's cut is followed by, by the cut entry's index;
+     * absent where nothing follows a cut.
      */
-    anchors: IAutoMovieEntry<string, number>[];
+    interrupted: (number | undefined)[];
 
-    /** The index an entry's cut is followed by, by the cut entry's index. */
-    interrupted: IAutoMovieEntry<number, number>[];
-
-    /** The entry each anchor names. */
-    anchored: IAutoMovieEntry<string, IAutoMovieScheduleEntry>[];
-
-    /** The cue tracks of the laws. */
-    tracks: IAutoMovieEntry<string, readonly IAutoMovieScheduleCue[]>[];
+    /**
+     * The placed entries whose intent names an anchor, in walk order. An
+     * anchor's instant is its entry's contact, or its start when it has none.
+     */
+    anchored: IAutoMovieScheduleEntry[];
 
     /**
      * Places a subject's waiting parallel part on a law's read
