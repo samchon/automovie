@@ -150,30 +150,35 @@ export namespace AutoMovieEngineScheduleCut {
   }
 
   /**
-   * Resolve an intent's cut.
+   * Prepare an intent's cut.
    *
    * @param walk The walk.
    * @param intent The intent.
-   * @param timing Its timing.
-   * @param start Where it starts, film seconds.
-   * @param context What the laws see while it is placed.
-   * @returns The cut, or undefined when nothing cuts it.
+   * @returns The reader of its timing, where it starts, film seconds, and what
+   *   the laws see while it is placed: the cut, or undefined when nothing cuts
+   *   it.
    * @throws {AutoMovieEngineScheduleError} When the law, anchor, event or share
    *   is invalid.
    */
-  export function of(
+  export function prepareOf(
     walk: IAutoMovieScheduleWalk.IWalk,
     intent: IAutoMovieIntent,
+  ): (
     timing: IAutoMovieIntentTiming,
     start: number,
     context: IAutoMovieScheduleContext,
-  ): IAutoMovieScheduleCut.ICut | undefined {
+  ) => IAutoMovieScheduleCut.ICut | undefined {
     const until: IAutoMovieIntent.IUntil | undefined = intent.until;
-    if (until === undefined) return undefined;
+    if (until === undefined) return (): undefined => undefined;
     const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> = {
       subject: intent.subject,
       capability: intent.capability,
     };
+    return (
+      timing: IAutoMovieIntentTiming,
+      start: number,
+      context: IAutoMovieScheduleContext,
+    ): IAutoMovieScheduleCut.ICut | undefined => {
     let cut: IAutoMovieScheduleCut.ICut | undefined;
     switch (until.type) {
       case "proximity": {
@@ -251,5 +256,6 @@ export namespace AutoMovieEngineScheduleCut {
         },
       );
     return cut;
+    };
   }
 }

@@ -11,23 +11,30 @@ import {
 
 /*
  * A pair's gap at a posture.
- * Parameter bones: The posed bones.
  * Parameter pair: The pair.
- * Returns: The gap and the closest points.
+ * Returns: The reader of the gap and the closest points from the posed bones.
  */
-export function humanFitPairGap(
-  bones: IAutoMovieResolvedBones,
+export function prepareHumanFitPairGap(
   pair: IHumanFitPairsPair,
-): IHumanFitPairsGap {
-  const w: IAutoMovieClosestSegmentPoints = AutoMovieEngineMath.closestPointsBetweenSegments(
-    bones[AutoMovieEngineBoneIndex[pair.a.bone]]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex[pair.a.end]]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex[pair.b.bone]]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex[pair.b.end]]!.worldPosition,
-  );
-  return {
-    distance: w.distance - pair.a.radius - pair.b.radius,
-    a: w.pointA,
-    b: w.pointB,
+): (bones: IAutoMovieResolvedBones) => IHumanFitPairsGap {
+  const aBone: number = AutoMovieEngineBoneIndex[pair.a.bone];
+  const aEnd: number = AutoMovieEngineBoneIndex[pair.a.end];
+  const bBone: number = AutoMovieEngineBoneIndex[pair.b.bone];
+  const bEnd: number = AutoMovieEngineBoneIndex[pair.b.end];
+  const aRadius: number = pair.a.radius;
+  const bRadius: number = pair.b.radius;
+  return (bones: IAutoMovieResolvedBones): IHumanFitPairsGap => {
+    const w: IAutoMovieClosestSegmentPoints =
+      AutoMovieEngineMath.closestPointsBetweenSegments(
+        bones[aBone]!.worldPosition,
+        bones[aEnd]!.worldPosition,
+        bones[bBone]!.worldPosition,
+        bones[bEnd]!.worldPosition,
+      );
+    return {
+      distance: w.distance - aRadius - bRadius,
+      a: w.pointA,
+      b: w.pointB,
+    };
   };
 }

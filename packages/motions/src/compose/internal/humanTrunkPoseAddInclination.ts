@@ -1,21 +1,24 @@
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 
 /*
  * Add a share of the spine's flexion to one bone, keeping its abduction
- * and twist (incline); a bone the record holds none for starts from zero.
- * Parameter joints: The record, written in place.
- * Parameter bone: The lumbar or thoracic bone.
- * Parameter part: Its share of the spine's flexion, 0 to 1.
- * Parameter spine: The spine's flexion, degrees.
+ * and twist (incline).
+ * Parameter part: The bone's share of the spine's flexion, 0 to 1.
+ * Returns: The reader of the bone's joint from the joint it had, zero where
+ * absent, and the spine's flexion, degrees.
  */
-export function humanTrunkPoseAddInclination(
-  joints: IAutoMovieMotionHumanPosture["joints"],
-  bone: "spine" | "chest",
+export function prepareHumanTrunkPoseAddInclination(
   part: number,
+): (
+  was: readonly [number, number, number] | undefined,
   spine: number,
-): void {
-  const was: readonly [number, number, number] = joints[bone] ?? HUMAN_TRUNK_POSE_ZERO;
-  joints[bone] = [was[0] + part * spine, was[1], was[2]];
+) => readonly [number, number, number] {
+  return (
+    was: readonly [number, number, number] = HUMAN_TRUNK_POSE_ZERO,
+    spine: number,
+  ): readonly [number, number, number] => [
+    was[0] + part * spine,
+    was[1],
+    was[2],
+  ];
 }

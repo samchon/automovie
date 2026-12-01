@@ -6,7 +6,7 @@ import type {
 
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
-import { staggerCapture } from "./staggerCapture";
+import { prepareStaggerCapture } from "./staggerCapture";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerRecover } from "./staggerRecover";
 
@@ -35,9 +35,10 @@ export function staggerLimit(
   entry: IAutoMovieMotionHumanActionContext["entry"],
   push: IAutoMovieVector3,
   above: number,
-  fixed: ReturnType<
-    typeof staggerPendulumEntry.prepare
-  > = staggerPendulumEntry.prepare(body, entry),
+  fixed: staggerPendulumEntry.IFixed = staggerPendulumEntry.prepare(
+    body,
+    entry,
+  ),
 ): number {
   // The search runs on the fixed grid of `RESOLUTION` multiples, so the
   // limit does not depend on the refused speed that asked for it: index
@@ -48,11 +49,10 @@ export function staggerLimit(
   // extrapolated centre of mass lies at least v / omega0 less the centre's
   // distance from its nearer ankle from that ankle, so no push over
   // omega0 (d_STEPS + that distance) is caught (`staggerCapture`).
-  const still: StaggerPendulum = new StaggerPendulum(
+  const still: StaggerPendulum = StaggerPendulum.prepare(
     body,
     entry,
     push,
-    0,
     fixed,
   );
   const near: number = Math.min(
@@ -64,7 +64,8 @@ export function staggerLimit(
     ),
   );
   const screened: number =
-    fixed.w * (staggerCapture(still).distance(staggerBounds.STEPS) + near);
+    fixed.w *
+    (prepareStaggerCapture(still).distance(staggerBounds.STEPS) + near);
   const top: number =
     Math.ceil(Math.min(above, screened) / R - 1e-9) +
     (screened < above ? 1 : 0);
@@ -87,14 +88,15 @@ export function staggerLimit(
     }
     return lo;
   }
+  const pendulumRecover: ReturnType<typeof staggerRecover.prepareRecover> =
+    staggerRecover.prepareRecover(body, entry, push, 1, false, fixed);
+  const wholeRecover: ReturnType<typeof staggerRecover.prepareRecover> =
+    staggerRecover.prepareRecover(body, entry, push, 1, true, fixed);
   const pendulum: (k: number) => boolean = probe(
-    (speed: number): boolean =>
-      staggerRecover.recover(body, entry, push, speed, 1, false, fixed) !==
-      null,
+    (speed: number): boolean => pendulumRecover(speed) !== null,
   );
   const whole: (k: number) => boolean = probe(
-    (speed: number): boolean =>
-      staggerRecover.recover(body, entry, push, speed, 1, true, fixed) !== null,
+    (speed: number): boolean => wholeRecover(speed) !== null,
   );
   const bound: number = bisect(0, top, pendulum);
 

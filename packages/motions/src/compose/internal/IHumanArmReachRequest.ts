@@ -51,24 +51,34 @@ import type {
  */
 
 /*
- * What a law asks of the hand: its attitude, the axis it leaves the turn
- * about free, and where the wrist goes for a candidate attitude.
+ * What an attitude's choice is prepared of.
  */
-export interface IHumanArmReachRequest {
+export interface IHumanArmReachRequestFixed {
   /*
    * The body.
    */
   body: IAutoMovieMotionHumanBody;
 
   /*
-   * The posture the arm is fitted on; its own goal for the arm is replaced.
-   */
-  posture: IAutoMovieMotionHumanPosture;
-
-  /*
    * The arm.
    */
   side: AutoMovieHumanSide;
+
+  /*
+   * What the refusal names as the action's axis.
+   */
+  name: string;
+}
+
+/*
+ * What a law asks of the hand: its attitude, the axis it leaves the turn
+ * about free, and where the wrist goes for a candidate attitude.
+ */
+export interface IHumanArmReachRequest {
+  /*
+   * The posture the arm is fitted on; its own goal for the arm is replaced.
+   */
+  posture: IAutoMovieMotionHumanPosture;
 
   /*
    * The elbow's hint, world metres.
@@ -90,9 +100,4 @@ export interface IHumanArmReachRequest {
    * offset turns with the hand).
    */
   wrist: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3;
-
-  /*
-   * What the refusal names as the action's axis.
-   */
-  name: string;
 }

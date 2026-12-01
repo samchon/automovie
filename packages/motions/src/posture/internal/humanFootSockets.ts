@@ -15,30 +15,31 @@ import {
  * the bone it rides: the toe socket of a profile with jointed toes moves with
  * the toes bone, not with the foot.
  * Parameter body: The body.
- * Parameter bones: The displayed bones.
  * Parameter side: The foot.
- * Returns: The heel, the ball and the toe.
+ * Returns: The reader of the heel, the ball and the toe from the displayed
+ * bones.
  */
-export function humanFootSockets(
+export function prepareHumanFootSockets(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanFoot.ISocket[] {
-  return (["heel", "ball", "toe"] as const).map(
-    (
-      socket: IAutoMovieMotionHumanFoot.Socket,
-    ): IAutoMovieMotionHumanFoot.ISocket => {
+): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanFoot.ISocket[] {
+  const sockets = (["heel", "ball", "toe"] as const).map(
+    (socket: IAutoMovieMotionHumanFoot.Socket) => {
       const frame: IAutoMovieHumanoidSurfaces.IFrame =
         body.surfaces.sockets[
           `${socket}${side === "left" ? "Left" : "Right"}`
         ];
-      return {
+      return { socket, frame, index: AutoMovieEngineBoneIndex[frame.bone] };
+    },
+  );
+  return (bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanFoot.ISocket[] =>
+    sockets.map(
+      ({ socket, frame, index }): IAutoMovieMotionHumanFoot.ISocket => ({
         socket,
         point: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
           frame,
-          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+          bones[index]!,
         ),
-      };
-    },
-  );
+      }),
+    );
 }

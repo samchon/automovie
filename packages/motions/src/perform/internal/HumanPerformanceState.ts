@@ -383,6 +383,6 @@ export class HumanPerformanceState {
 
     // Everything is resolved: every record a read evaluates is solved once
     // here, so every later read is a pure function of its film second.
-    prepareHumanPerformance(this);
+    this.hits = prepareHumanPerformance(this);
   }
 }

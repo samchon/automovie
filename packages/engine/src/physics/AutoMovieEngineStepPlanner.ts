@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
+import { AutoMovieEngineKeyframeSearch } from "../motion/AutoMovieEngineKeyframeSearch";
 
 /**
  * Deterministic drift-triggered support placement, precomputed at a fixed rate.
@@ -39,7 +40,7 @@ export class AutoMovieEngineStepPlanner {
   /*
    * Owned initial support placements.
    */
-  private readonly initial: Record<string, IAutoMovieStepPlanner.IPlacement>;
+  private readonly initial: readonly IAutoMovieStepPlanner.IPlacement[];
 
   /**
    * Compute a complete schedule from pure desired-placement inputs, sampled
@@ -58,8 +59,9 @@ export class AutoMovieEngineStepPlanner {
       limbs.length === 0 ||
       limbs.some(
         (limb: (typeof limbs)[number], index: number): boolean =>
-          limbs.findIndex((other): boolean => other.bone === limb.bone) !==
-          index,
+          limbs
+            .slice(0, index)
+            .some((other): boolean => other.bone === limb.bone),
       ) ||
       input.pattern.minimumSupports < 0 ||
       input.pattern.minimumSupports >= limbs.length
@@ -92,15 +94,20 @@ export class AutoMovieEngineStepPlanner {
       (limb: (typeof limbs)[number]): string => limb.bone,
     );
     this.segments = limbs.map((): IAutoMovieStepPlanner.IStep[] => []);
-    this.initial = structuredClone(input.desired(input.start));
+    const first: Record<string, IAutoMovieStepPlanner.IPlacement> =
+      structuredClone(input.desired(input.start));
+    this.initial = this.bones.map(
+      (bone): IAutoMovieStepPlanner.IPlacement => first[bone]!,
+    );
     if (
       input.swingRetargeting !== undefined &&
       input.swingRetargeting !== "after-landing" &&
       input.swingRetargeting !== "from-scheduled-landing"
     )
       throw new Error("Invalid swing retargeting policy");
-    const planted: Record<string, IAutoMovieStepPlanner.IPlacement> =
-      structuredClone(this.initial);
+    const planted: IAutoMovieStepPlanner.IPlacement[] = structuredClone([
+      ...this.initial,
+    ]);
     const busy: IAutoMovieStepPlanner.IReservation[] = [
       ...input.reservations,
     ].sort(
@@ -109,9 +116,10 @@ export class AutoMovieEngineStepPlanner {
         b: IAutoMovieStepPlanner.IReservation,
       ): number => a.start - b.start,
     );
-    for (const [i, reservation] of busy.entries()) {
+    const reserved: readonly number[] = busy.map((reservation, i): number => {
+      const limb: number = this.bones.indexOf(reservation.bone);
       if (
-        !this.bones.includes(reservation.bone) ||
+        limb < 0 ||
         reservation.end <= reservation.start ||
         busy
           .slice(0, i)
@@ -121,31 +129,34 @@ export class AutoMovieEngineStepPlanner {
           )
       )
         throw new Error("Invalid or overlapping support reservation");
-    }
+      return limb;
+    });
+    const period: number = 1 / input.rate;
     let free: number = input.start;
     let next: number = 0;
-    let last: string | undefined;
+    let last: number | undefined;
     let lastEnd: number = -Infinity;
     const available: number[] = limbs.map((): number => -Infinity);
-    for (let t: number = input.start; t < input.end; t += 1 / input.rate) {
+    for (let t: number = input.start; t < input.end; t += period) {
       // A sample period under half the spacing of doubles at `t` leaves the
       // clock where it is, and the schedule would never reach its end.
-      if (t + 1 / input.rate <= t)
+      if (t + period <= t)
         throw new Error(
           `The step planner's rate ${input.rate} is finer than the resolution of second ${t}`,
         );
       while (next < busy.length && busy[next]!.start <= t) {
+        const limb: number = reserved[next]!;
         const reservation: IAutoMovieStepPlanner.IReservation = busy[next++]!;
         const to: IAutoMovieStepPlanner.IPlacement = structuredClone(
           input.desired(reservation.end)[reservation.bone]!,
         );
-        this.add({
+        this.add(limb, {
           ...reservation,
           kind: "reserved",
-          from: planted[reservation.bone]!,
+          from: planted[limb]!,
           to,
         });
-        planted[reservation.bone] = to;
+        planted[limb] = to;
         free = Math.max(free, reservation.end + input.reservationMargin);
       }
       if (
@@ -153,19 +164,22 @@ export class AutoMovieEngineStepPlanner {
         t + input.duration + input.margin > (busy[next]?.start ?? Infinity)
       )
         continue;
-      const targets: Record<string, IAutoMovieStepPlanner.IPlacement> =
+      const wanted: Record<string, IAutoMovieStepPlanner.IPlacement> =
         structuredClone(input.desired(t + input.duration));
+      const targets: readonly (IAutoMovieStepPlanner.IPlacement | undefined)[] =
+        limbs.map((limb) => wanted[limb.bone]);
       const active: boolean[] = this.segments.map(
         (steps: readonly IAutoMovieStepPlanner.IStep[]): boolean =>
           (steps.at(-1)?.end ?? -Infinity) > t,
       );
       const swinging: number = active.filter((busy): boolean => busy).length;
-      const over: IAutoMovieFootfallPattern["limbs"] = limbs.filter(
-        (limb: (typeof limbs)[number], index: number): boolean => {
+      const over: number[] = [...limbs.keys()].filter(
+        (index: number): boolean => {
+          const limb: (typeof limbs)[number] = limbs[index]!;
           const to: IAutoMovieStepPlanner.IPlacement | undefined =
-            targets[limb.bone];
+            targets[index];
           const from: IAutoMovieStepPlanner.IPlacement | undefined =
-            planted[limb.bone];
+            planted[index];
           if (to === undefined || from === undefined)
             throw new Error(`Invalid support placement ${limb.bone}`);
           const retarget: boolean =
@@ -197,27 +211,28 @@ export class AutoMovieEngineStepPlanner {
         limbs.reduce(
           (
             sum: number,
-            limb: IAutoMovieFootfallPattern["limbs"][number],
+            _limb: IAutoMovieFootfallPattern["limbs"][number],
+            index: number,
           ): number =>
-            sum + targets[limb.bone]!.point[0] - planted[limb.bone]!.point[0],
+            sum + targets[index]!.point[0] - planted[index]!.point[0],
           0,
         ) / limbs.length;
       const dz: number =
         limbs.reduce(
           (
             sum: number,
-            limb: IAutoMovieFootfallPattern["limbs"][number],
+            _limb: IAutoMovieFootfallPattern["limbs"][number],
+            index: number,
           ): number =>
-            sum + targets[limb.bone]!.point[1] - planted[limb.bone]!.point[1],
+            sum + targets[index]!.point[1] - planted[index]!.point[1],
           0,
         ) / limbs.length;
       const forward: number = dx * Math.cos(heading) - dz * Math.sin(heading);
       const left: number = -dx * Math.sin(heading) - dz * Math.cos(heading);
       over.sort(
-        (
-          a: (typeof over)[number],
-          b: IAutoMovieFootfallPattern["limbs"][number],
-        ): number => {
+        (first: number, second: number): number => {
+          const a: (typeof limbs)[number] = limbs[first]!;
+          const b: (typeof limbs)[number] = limbs[second]!;
           const direction: number =
             Math.abs(forward) >= Math.abs(left)
               ? Math.sign(forward) * (b.offset.forward - a.offset.forward)
@@ -225,15 +240,16 @@ export class AutoMovieEngineStepPlanner {
           return direction || a.phase - b.phase;
         },
       );
-      let chosen: IAutoMovieFootfallPattern["limbs"][number] = over[0]!;
+      let index: number = over[0]!;
       if (
-        chosen.bone === last &&
+        index === last &&
         t - lastEnd < input.alternationWindow &&
         over.length > 1
       )
-        chosen = over[1]!;
-      const from: IAutoMovieStepPlanner.IPlacement = planted[chosen.bone]!;
-      const to: IAutoMovieStepPlanner.IPlacement = targets[chosen.bone]!;
+        index = over[1]!;
+      const chosen: IAutoMovieFootfallPattern["limbs"][number] = limbs[index]!;
+      const from: IAutoMovieStepPlanner.IPlacement = planted[index]!;
+      const to: IAutoMovieStepPlanner.IPlacement = targets[index]!;
       const reach: number = Math.hypot(
         to.point[0] - from.point[0],
         to.point[1] - from.point[1],
@@ -268,12 +284,12 @@ export class AutoMovieEngineStepPlanner {
         from,
         to,
       };
-      this.add(step);
-      planted[chosen.bone] = structuredClone(to);
-      available[limbs.indexOf(chosen)] =
+      this.add(index, step);
+      planted[index] = structuredClone(to);
+      available[index] =
         step.end + (input.duration * chosen.duty) / (1 - chosen.duty);
       free = step.end - input.overlap;
-      last = chosen.bone;
+      last = index;
       lastEnd = step.end;
     }
     this.schedule.sort(
@@ -284,55 +300,64 @@ export class AutoMovieEngineStepPlanner {
     );
   }
 
-  /** Binary search returns a new placement; callers cannot mutate the cache. */
-  public at(bone: string, seconds: number): IAutoMovieStepPlanner.IState {
-    const list: IAutoMovieStepPlanner.IStep[] | undefined =
-      this.segments[this.bones.indexOf(bone)];
-    if (!list) throw new Error("Unknown support");
-    let low: number = 0;
-    let high: number = list.length - 1;
-    while (low <= high) {
-      const middle: number = (low + high) >>> 1;
-      if (list[middle]!.start <= seconds) low = middle + 1;
-      else high = middle - 1;
-    }
-    const step: IAutoMovieStepPlanner.IStep | undefined = list[high];
-    if (!step)
+  /**
+   * Prepare the reader of one support's placement at a second. Each read
+   * returns a new placement; callers cannot mutate the schedule.
+   */
+  public prepareAt(bone: string): (t: number) => IAutoMovieStepPlanner.IState {
+    const limb: number = this.bones.indexOf(bone);
+    if (limb < 0) throw new Error("Unknown support");
+    const list: readonly IAutoMovieStepPlanner.IStep[] = this.segments[limb]!;
+    const initial: IAutoMovieStepPlanner.IPlacement = this.initial[limb]!;
+    const started: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        list.length,
+        (index): number => list[index]!.start,
+      );
+    const swings: readonly ((
+      ratio: number,
+    ) => IAutoMovieStepPlanner.IPlacement)[] = list.map((step) =>
+      AutoMovieEngineStepPlanner.prepareSwing(
+        step.from,
+        step.to,
+        this.height,
+        this.peakPitch,
+      ),
+    );
+    return (t) => {
+      const index: number = started(t) - 1;
+      const step: IAutoMovieStepPlanner.IStep | undefined = list[index];
+      if (!step)
+        return {
+          phase: "planted",
+          placement: structuredClone(initial),
+          progress: 0,
+        };
+      if (t >= step.end)
+        return {
+          phase: "planted",
+          placement: structuredClone(step.to),
+          progress: 1,
+        };
+      const ratio: number = (t - step.start) / (step.end - step.start);
       return {
-        phase: "planted",
-        placement: structuredClone(this.initial[bone]!),
-        progress: 0,
+        phase: step.kind,
+        placement:
+          step.kind === "reserved"
+            ? structuredClone(step.from)
+            : swings[index]!(ratio),
+        progress: ratio,
+        step: structuredClone(step),
       };
-    if (seconds >= step.end)
-      return {
-        phase: "planted",
-        placement: structuredClone(step.to),
-        progress: 1,
-      };
-    const progress: number = (seconds - step.start) / (step.end - step.start);
-    return {
-      phase: step.kind,
-      placement:
-        step.kind === "reserved"
-          ? structuredClone(step.from)
-          : AutoMovieEngineStepPlanner.swing(
-              step.from,
-              step.to,
-              progress,
-              this.height,
-              this.peakPitch,
-            ),
-      progress,
-      step: structuredClone(step),
     };
   }
 
   /*
    * One schedule owns both the global and indexed view of each segment.
    */
-  private add(step: IAutoMovieStepPlanner.IStep): void {
+  private add(limb: number, step: IAutoMovieStepPlanner.IStep): void {
     this.schedule.push(step);
-    this.segments[this.bones.indexOf(step.bone)]!.push(step);
+    this.segments[limb]!.push(step);
   }
 }
 
@@ -346,28 +371,31 @@ export namespace AutoMovieEngineStepPlanner {
    * Quintic endpoint interpolation and a lifted sine arc, as in supported
    * stepping.
    */
-  export function swing(
+  export function prepareSwing(
     from: IAutoMovieStepPlanner.IPlacement,
     to: IAutoMovieStepPlanner.IPlacement,
-    progress: number,
     height: number,
     peakPitch: number = 0,
-  ): IAutoMovieStepPlanner.IPlacement {
+  ): (ratio: number) => IAutoMovieStepPlanner.IPlacement {
     if (height < 0)
       throw new Error("Invalid support swing placement or declared policy");
-    const t: number = Math.max(0, Math.min(1, progress));
-    const u: number = AutoMovieEngineEnvelope.smoother(t);
-    return {
-      point: [
-        from.point[0] + (to.point[0] - from.point[0]) * u,
-        from.point[1] + (to.point[1] - from.point[1]) * u,
-      ],
-      yaw: from.yaw + angle(to.yaw - from.yaw) * u,
-      pitch:
-        from.pitch +
-        (to.pitch - from.pitch) * u +
-        peakPitch * Math.sin(Math.PI * t),
-      clearance: height * Math.sin(Math.PI * t),
+    const across: number = to.point[0] - from.point[0];
+    const along: number = to.point[1] - from.point[1];
+    const turn: number = angle(to.yaw - from.yaw);
+    const tilt: number = to.pitch - from.pitch;
+    return (ratio) => {
+      const u: number = Math.max(0, Math.min(1, ratio));
+      const weight: number = AutoMovieEngineEnvelope.smoother(u);
+      const lift: number = Math.sin(Math.PI * u);
+      return {
+        point: [
+          from.point[0] + across * weight,
+          from.point[1] + along * weight,
+        ],
+        yaw: from.yaw + turn * weight,
+        pitch: from.pitch + tilt * weight + peakPitch * lift,
+        clearance: height * lift,
+      };
     };
   }
 }

@@ -46,11 +46,13 @@ export function operateCorrection(
 ): IAutoMovieMotionHumanPrimitive {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
+  const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
+    HumanPhysics.prepareWeightAt(window);
   function exact(
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture {
-    const weight: number = HumanPhysics.weightAt(window, seconds);
+    const weight: number = weightAt(t);
     if (weight === 0) return posture;
     if (trunk !== undefined) return trunk(posture, weight);
     const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
@@ -71,9 +73,9 @@ export function operateCorrection(
   }
   const trajectory: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(
-      (seconds: number): IAutoMovieMotionHumanPosture => {
-        const below: IAutoMovieMotionHumanPosture = base.posture(seconds);
-        return reachLean?.write(below, seconds) ?? below;
+      (t: number): IAutoMovieMotionHumanPosture => {
+        const below: IAutoMovieMotionHumanPosture = base.posture(t);
+        return reachLean?.write(below, t) ?? below;
       },
       window,
       clock.instants.map(
@@ -94,14 +96,13 @@ export function operateCorrection(
     to: reachLean?.to ?? Math.min(duration, window.to),
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       before?: IAutoMovieMotionHumanPrimitive.Reader,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       trajectory(
-        reachLean?.write(posture, seconds, before, projection) ??
-          posture,
-        seconds,
+        reachLean?.write(posture, t, before, projection) ?? posture,
+        t,
       ),
   };
 }

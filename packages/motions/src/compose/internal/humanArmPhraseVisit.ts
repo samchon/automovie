@@ -5,8 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { humanArmTargetPoint } from "./humanArmTargetPoint";
-import { extendHumanArmPhrase } from "./extendHumanArmPhrase";
+import { prepareHumanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
+import { prepareHumanArmTargetPoint } from "./humanArmTargetPoint";
+import { prepareExtendHumanArmPhrase } from "./extendHumanArmPhrase";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 
 /*
@@ -20,8 +21,12 @@ import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 export function humanArmPhraseVisit(
   props: IAutoMovieMotionHumanArmPhrase.IVisitProps,
 ): IAutoMovieMotionHumanPrimitive {
+  const extended: ReturnType<typeof prepareExtendHumanArmPhrase> =
+    prepareExtendHumanArmPhrase(props);
+  const about: ReturnType<typeof prepareHumanArmTargetPoint> =
+    prepareHumanArmTargetPoint(props.origin);
   return {
-    ...AutoMovieMotionHumanArmMove.move({
+    ...prepareHumanArmMoveMove({
       body: props.body,
       side: props.side,
       from: 0,
@@ -29,17 +34,16 @@ export function humanArmPhraseVisit(
       origin: props.origin,
       target: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
         projection?: IAutoMovieMotionHumanPosture.Projection,
         evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanArmTarget.ITarget =>
-        extendHumanArmPhrase(
-          props,
-          humanArmTargetPoint(posture, props.origin),
-          props.target(posture, seconds, projection, evaluation),
+        extended(
+          about(posture),
+          props.target(posture, t, projection, evaluation),
         ),
-      weight: (seconds: number): number =>
-        props.clock.envelope(["start", "stroke"], ["relax", "end"], seconds),
+      weight: (t: number): number =>
+        props.clock.envelope(["start", "stroke"], ["relax", "end"], t),
       curvature: props.manner?.curvature ?? 0,
     }),
     contacts: humanArmPhraseBearing(props, "stroke", "relax"),

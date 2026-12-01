@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -17,53 +16,66 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 /*
  * A limb's reach toward a point on a posture.
  * Parameter body: The body.
- * Parameter posture: The posture; its limb goals are not read.
  * Parameter limb: The limb.
- * Parameter point: The point the limb's end (the wrist or the ankle) is asked to
- * take, world metres.
- * Returns: The check.
+ * Returns: The check's reader, at the posture, whose limb goals are not read,
+ * and the point the limb's end (the wrist or the ankle) is asked to take, world
+ * metres.
  */
-export function checkHumanReach(
+export function prepareCheckHumanReach(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   limb: IAutoMovieMotionHumanReach.Limb,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   point: IAutoMovieVector3,
-): IAutoMovieMotionHumanReach.ICheck {
-  const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
-  if (limb.endsWith("Leg"))
-    return measureHumanReach(
-      hipJoints(
+) => IAutoMovieMotionHumanReach.ICheck {
+  const left: boolean = limb.startsWith("left");
+  if (limb.endsWith("Leg")) {
+    const leg: number = body.measure.thigh + body.measure.shank;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      point: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanReach.ICheck => {
+      const hips: ReturnType<typeof hipJoints> = hipJoints(
         body,
         posture.root,
         humanPostureHeading(posture),
         posture.joints.hips,
-      )[side],
-      body.measure.thigh + body.measure.shank,
-      point,
+      );
+      return measureHumanReach(left ? hips.left : hips.right, leg, point);
+    };
+  }
+  const arm: number = body.measure.upperArm + body.measure.forearm;
+  const requested: readonly AutoMovieHumanoidBone[] = left
+    ? LEFT_SHOULDER
+    : RIGHT_SHOULDER;
+  const upper: number = left
+    ? AutoMovieEngineBoneIndex.leftUpperArm
+    : AutoMovieEngineBoneIndex.rightUpperArm;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    point: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanReach.ICheck => {
+    const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
+      body,
+      posture,
+      undefined,
+      requested,
     );
-  const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
-    body,
-    posture,
-    undefined,
-    SHOULDERS[side],
-  );
-  const shoulder: IAutoMovieResolvedBone | undefined =
-    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]];
-  if (shoulder === undefined)
-    throw new Error(`The rig lacks ${side}UpperArm, so it has no shoulder`);
-  return measureHumanReach(
-    shoulder.worldPosition,
-    body.measure.upperArm + body.measure.forearm,
-    point,
-  );
+    const shoulder: IAutoMovieResolvedBone | undefined = bones[upper];
+    if (shoulder === undefined)
+      throw new Error(
+        `The rig lacks ${left ? "left" : "right"}UpperArm, so it has no shoulder`,
+      );
+    return measureHumanReach(shoulder.worldPosition, arm, point);
+  };
 }
 
 /*
- * Actual goal-independent arm roots, with canonical FK owning their ancestry.
+ * The left arm's goal-independent root, with canonical FK owning its ancestry.
  */
-const SHOULDERS: Readonly<
-  Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
-> = {
-  left: ["leftUpperArm"],
-  right: ["rightUpperArm"],
-};
+const LEFT_SHOULDER: readonly AutoMovieHumanoidBone[] = ["leftUpperArm"];
+
+/*
+ * The right arm's.
+ */
+const RIGHT_SHOULDER: readonly AutoMovieHumanoidBone[] = ["rightUpperArm"];

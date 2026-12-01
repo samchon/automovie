@@ -17,28 +17,29 @@ import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
  * The hip joints' axis of a posture: their midpoint and the unit direction
  * from the right joint to the left.
  */
-export function humanTrunkPoseAxis(
+export function prepareHumanTrunkPoseAxis(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): IHumanTrunkPoseAxis {
-  const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
+): (posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseAxis {
   const left: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
   const right: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
-  return {
-    point: AutoMovieEngineVector3.add(
-      posture.root,
-      AutoMovieEngineQuaternion.rotateVector(
-        heading,
-        AutoMovieEngineVector3.lerp(left, right, 0.5),
+  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    left,
+    right,
+    0.5,
+  );
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(left, right),
+  );
+  return (posture: IAutoMovieMotionHumanPosture): IHumanTrunkPoseAxis => {
+    const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
+    return {
+      point: AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineQuaternion.rotateVector(heading, middle),
       ),
-    ),
-    axis: AutoMovieEngineQuaternion.rotateVector(
-      heading,
-      AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(left, right),
-      ),
-    ),
+      axis: AutoMovieEngineQuaternion.rotateVector(heading, across),
+    };
   };
 }

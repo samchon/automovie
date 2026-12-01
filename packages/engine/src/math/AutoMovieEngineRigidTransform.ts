@@ -21,14 +21,14 @@ import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
  * `AutoMovieEngineTransform` and `AutoMovieEngineMatrix4`.
  *
  * The operations follow Drake's `math::RigidTransform` (BSD-3-Clause,
- * `math/rigid_transform.h`): {@link compose} is its `operator*`,
- * {@link inverse} its `inverse()`, {@link relative} its `InvertAndCompose`,
- * and {@link parent} is `X_WC * X_PC.inverse()` in its frame notation.
+ * `math/rigid_transform.h`): {@link prepareCompose} is its `operator*`,
+ * {@link inverse} its `inverse()`, {@link prepareRelative} its
+ * `InvertAndCompose`, and {@link prepareParent} is `X_WC * X_PC.inverse()` in its frame notation.
  */
 export namespace AutoMovieEngineRigidTransform {
   /**
    * Invert a frame: the frame of the parent read in this one, so
-   * `compose(frame, inverse(frame))` is the identity.
+   * `prepareCompose(frame)(inverse(frame))` is the identity.
    *
    * @param frame The frame.
    * @returns The inverse frame, its rotation renormalised.
@@ -49,17 +49,17 @@ export namespace AutoMovieEngineRigidTransform {
   }
 
   /**
-   * Place a frame given in a parent's frame in the world: `parent · local`.
+   * Prepare the placement in the world of frames given in a parent's frame:
+   * `parent · local`.
    *
    * @param parent The parent's world frame.
-   * @param local The frame in the parent's frame.
-   * @returns The world frame, its rotation renormalised.
+   * @returns A reader of the world frame of a frame `local` of the parent, its
+   *   rotation renormalised.
    */
-  export function compose(
+  export function prepareCompose(
     parent: IAutoMovieRigidTransform,
-    local: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform {
-    return {
+  ): (local: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
+    return (local: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
       position: AutoMovieEngineVector3.add(
         parent.position,
         AutoMovieEngineQuaternion.rotateVector(parent.rotation, local.position),
@@ -67,25 +67,25 @@ export namespace AutoMovieEngineRigidTransform {
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(parent.rotation, local.rotation),
       ),
-    };
+    });
   }
 
   /**
-   * Read a world frame in a parent's frame: `parent⁻¹ · world`, the inverse of
-   * {@link compose}, so `compose(parent, relative(parent, world))` is `world`.
+   * Prepare the reading of world frames in a parent's frame: `parent⁻¹ ·
+   * world`, the inverse of {@link prepareCompose}, so
+   * `prepareCompose(parent)(prepareRelative(parent)(world))` is `world`.
    *
    * @param parent The parent's world frame.
-   * @param world The world frame.
-   * @returns The frame in the parent's frame, its rotation renormalised.
+   * @returns A reader of a frame `world` in the parent's frame, its rotation
+   *   renormalised.
    */
-  export function relative(
+  export function prepareRelative(
     parent: IAutoMovieRigidTransform,
-    world: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform {
+  ): (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       parent.rotation,
     );
-    return {
+    return (world: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
       position: AutoMovieEngineQuaternion.rotateVector(
         inverse,
         AutoMovieEngineVector3.subtract(world.position, parent.position),
@@ -93,104 +93,109 @@ export namespace AutoMovieEngineRigidTransform {
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
       ),
-    };
+    });
   }
 
   /**
-   * Place a point given in a frame in the frame's parent: `position + rotation
-   * p`, Drake's `X * p`.
+   * Prepare the placement of points given in a frame in the frame's parent:
+   * `position + rotation p`, Drake's `X * p`.
    *
    * @param frame The frame.
-   * @param local The point in the frame, metres.
-   * @returns The point in the frame's parent, metres.
+   * @returns A reader of the place in the frame's parent of a point `local` of
+   *   the frame, metres.
    */
-  export function point(
+  export function preparePoint(
     frame: IAutoMovieRigidTransform,
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+  ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
+    return (local: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+      );
+  }
+
+  /**
+   * Prepare the reading of points of a frame's parent in the frame, the inverse
+   * of {@link preparePoint}.
+   *
+   * @param frame The frame.
+   * @returns A reader of a point `world` of the frame's parent in the frame,
+   *   metres.
+   */
+  export function prepareLocalPoint(
+    frame: IAutoMovieRigidTransform,
+  ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
     );
+    return (world: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(world, frame.position),
+      );
   }
 
   /**
-   * Read a point of a frame's parent in the frame, the inverse of
-   * {@link point}.
+   * Prepare the turn of directions given in a frame into the frame's parent;
+   * the frame's position does not move them.
    *
    * @param frame The frame.
-   * @param world The point in the frame's parent, metres.
-   * @returns The point in the frame, metres.
+   * @returns A reader of a direction `local` of the frame in the frame's
+   *   parent, of the same length.
    */
-  export function localPoint(
+  export function prepareDirection(
     frame: IAutoMovieRigidTransform,
-    world: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(world, frame.position),
+  ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
+    return (local: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
+  }
+
+  /**
+   * Prepare the reading of directions of a frame's parent in the frame, the
+   * inverse of {@link prepareDirection}.
+   *
+   * @param frame The frame.
+   * @returns A reader of a direction `world` of the frame's parent in the
+   *   frame, of the same length.
+   */
+  export function prepareLocalDirection(
+    frame: IAutoMovieRigidTransform,
+  ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
     );
+    return (world: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(inverse, world);
   }
 
   /**
-   * Turn a direction given in a frame into the frame's parent; the frame's
-   * position does not move it.
-   *
-   * @param frame The frame.
-   * @param local The direction in the frame.
-   * @returns The direction in the frame's parent, of the same length.
-   */
-  export function direction(
-    frame: IAutoMovieRigidTransform,
-    local: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
-  }
-
-  /**
-   * Read a direction of a frame's parent in the frame, the inverse of
-   * {@link direction}.
-   *
-   * @param frame The frame.
-   * @param world The direction in the frame's parent.
-   * @returns The direction in the frame, of the same length.
-   */
-  export function localDirection(
-    frame: IAutoMovieRigidTransform,
-    world: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      world,
-    );
-  }
-
-  /**
-   * Find the parent frame that puts a child, held at a frame in its parent, at
-   * a world frame: `world · local⁻¹`, so `compose(parent(world, local), local)`
-   * is `world`. Use it to place a carrier (a hand, a holster) so the thing it
+   * Prepare the parent frame that puts a child, held at a frame in its parent,
+   * at a world frame: `world · local⁻¹`, so
+   * `prepareCompose(prepareParent(local)(world))(local)` is `world`. Use it to place a carrier (a hand, a holster) so the thing it
    * holds lands where it must.
    *
-   * @param world The child's destination in the world.
    * @param local The child's frame in its parent's frame.
-   * @returns The parent's world frame, its rotation renormalised.
+   * @returns A reader of the parent's world frame for the child's destination
+   *   `world`, its rotation renormalised.
    */
-  export function parent(
-    world: IAutoMovieRigidTransform,
+  export function prepareParent(
     local: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        world.rotation,
-        AutoMovieEngineQuaternion.inverse(local.rotation),
-      ),
+  ): (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      local.rotation,
     );
-    return {
-      position: AutoMovieEngineVector3.subtract(
-        world.position,
-        AutoMovieEngineQuaternion.rotateVector(rotation, local.position),
-      ),
-      rotation,
+    return (world: IAutoMovieRigidTransform): IAutoMovieRigidTransform => {
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(world.rotation, inverse),
+        );
+      return {
+        position: AutoMovieEngineVector3.subtract(
+          world.position,
+          AutoMovieEngineQuaternion.rotateVector(rotation, local.position),
+        ),
+        rotation,
+      };
     };
   }
 

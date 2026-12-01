@@ -3,23 +3,28 @@ import type { IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/i
 
 /*
  * The reach from a root joint to a point.
- * Parameter root: The limb's root joint, world metres.
  * Parameter length: The limb's two segments laid straight, metres.
- * Parameter point: The point the limb's end is asked to take, world metres.
- * Returns: The check.
+ * Returns: The check of a limb's root joint and the point its end is asked to
+ * take, world metres.
  */
-export function measureHumanReach(
-  root: IAutoMovieVector3,
+export function prepareMeasureHumanReach(
   length: number,
+): (
+  root: IAutoMovieVector3,
   point: IAutoMovieVector3,
-): IAutoMovieMotionHumanReach.ICheck {
-  const distance: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(point, root),
-  );
-  return {
-    root,
-    length,
-    distance,
-    shortfall: Math.max(0, distance - length),
+) => IAutoMovieMotionHumanReach.ICheck {
+  return (
+    root: IAutoMovieVector3,
+    point: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanReach.ICheck => {
+    const distance: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(point, root),
+    );
+    return {
+      root,
+      length,
+      distance,
+      shortfall: Math.max(0, distance - length),
+    };
   };
 }

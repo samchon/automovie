@@ -17,7 +17,7 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 /*
  * The posture on hands and knees with each limb at a place and the hips' middle
  * `level` metres along, each hip joint a thigh from its knee
- * (`crawlFrame.over`): on the way down the hips sit `back` behind and the trunk
+ * (`crawlFrame.prepareOver`): on the way down the hips sit `back` behind and the trunk
  * leans by `lean` of its pitch, each tucked foot follows its knee on its toes,
  * and the palms are laid on their places unless `palms` is false.
  *
@@ -50,6 +50,14 @@ export function crawlKneeling(
     footContacts,
     laid,
   }: crawlKneeling.IPrepared = prepared;
+  const over: ReturnType<typeof crawlFrame.prepareOver> =
+    crawlFrame.prepareOver(
+      m.thigh,
+      forward,
+      { left: nominal.leftKnee.z, right: nominal.rightKnee.z },
+      separation,
+    );
+  const posedAt: ReturnType<typeof posed> = posed(pitch);
   return (
     posture: IAutoMovieMotionHumanPosture,
     at: (limb: IAutoMovieMotionHumanCrawl.Limb) => IAutoMovieVector3,
@@ -62,16 +70,12 @@ export function crawlKneeling(
       left: at("leftKnee"),
       right: at("rightKnee"),
     };
-    const hips: ReturnType<typeof crawlFrame.over> = crawlFrame.over(
-      m.thigh,
+    const hips: ReturnType<ReturnType<typeof crawlFrame.prepareOver>> = over(
       humanFramePoint(frame, { x: 0, y: 0, z: level - back }),
-      forward,
       knees,
-      { left: nominal.leftKnee.z, right: nominal.rightKnee.z },
-      separation,
       lean * pitch,
     );
-    const target: IAutoMovieMotionHumanPosture = posed(lean, pitch, hips.hike);
+    const target: IAutoMovieMotionHumanPosture = posedAt(lean, hips.hike);
     const legged: IAutoMovieMotionHumanPosture = {
       ...target,
       root: rootFor(target, hips.point),
@@ -142,10 +146,8 @@ export namespace crawlKneeling {
      * The `posed` `crawl.plan` prepared.
      */
     posed: (
-      share: number,
       degrees: number,
-      hike?: number,
-    ) => IAutoMovieMotionHumanPosture;
+    ) => (ratio: number, hike?: number) => IAutoMovieMotionHumanPosture;
 
     /*
      * The `rootFor` `crawl.plan` prepared.

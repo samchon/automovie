@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmObservationReachingPose } from "./humanArmObservationReachingPose";
+import { prepareHumanArmObservationReachingPose } from "./humanArmObservationReachingPose";
 
 /*
  * Physical observations used by arm planning and target feedback: travel
@@ -22,24 +21,54 @@ import { humanArmObservationReachingPose } from "./humanArmObservationReachingPo
  * minimum-jerk peak, `HumanArmTrajectoryModel.UNIT`), so a detour takes
  * proportionally longer.
  * Parameter body: The body.
- * Parameter posture: The posture the arm moves in.
  * Parameter side: The arm.
- * Parameter from: The arm at the start.
- * Parameter to: The arm at the end.
- * Returns: Seconds.
+ * Returns: The reader of seconds, at the posture the arm moves in and the arm at
+ * the start and at the end.
  */
-export function humanArmObservationReaching(
+export function prepareHumanArmObservationReaching(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-): number {
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  delete limbs[`${side}Arm`];
-  const base: IAutoMoviePose = resolveHumanPosture(body, {
-      ...posture,
-      limbs,
-    }).pose;
-  return humanArmObservationReachingPose(body, base, side, from, to);
+) => number {
+  const without: ReturnType<typeof prepareHumanArmObservationLimbs> =
+    prepareHumanArmObservationLimbs(side);
+  const reaching: ReturnType<typeof prepareHumanArmObservationReachingPose> =
+    prepareHumanArmObservationReachingPose(body, side);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    from: IAutoMovieMotionHumanArmClearance.IArm,
+    to: IAutoMovieMotionHumanArmClearance.IArm,
+  ): number =>
+    reaching(
+      resolveHumanPosture(body, { ...posture, limbs: without(posture.limbs) })
+        .pose,
+      from,
+      to,
+    );
+}
+
+/*
+ * A posture's limb goals without one arm's.
+ * Parameter side: The arm.
+ * Returns: The reader, at the goals.
+ */
+export function prepareHumanArmObservationLimbs(
+  side: AutoMovieHumanSide,
+): (
+  limbs: IAutoMovieMotionHumanPosture["limbs"],
+) => IAutoMovieMotionHumanPosture["limbs"] {
+  return side === "left"
+    ? ({
+        leftArm: _,
+        ...others
+      }: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanPosture["limbs"] =>
+        others
+    : ({
+        rightArm: _,
+        ...others
+      }: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanPosture["limbs"] =>
+        others;
 }

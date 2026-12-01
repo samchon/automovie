@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 
@@ -224,18 +225,14 @@ export namespace AutoMovieEngineMotionKeyCurve {
     // its sign differs, and a segment's tangent pair (alpha, beta) is scaled
     // into alpha^2 + beta^2 <= 9, inside the monotone region, so no segment
     // between monotone keys overshoots. Stops and declared rates are kept.
-    // A pass key's one tangent, arriving and leaving alike.
-    function settle(k: number, tangent: number): void {
-      leaving[k] = tangent;
-      arriving[k] = tangent;
-    }
     for (let i: number = 0; i < n - 1; ++i) {
       const free0: boolean = keys[i]!.type === "pass";
       const free1: boolean = keys[i + 1]!.type === "pass";
       const delta: number = slopes[i]!;
+      // A pass key's one tangent, arriving and leaving alike.
       if (delta === 0) {
-        if (free0) settle(i, 0);
-        if (free1) settle(i + 1, 0);
+        if (free0) leaving[i] = arriving[i] = 0;
+        if (free1) leaving[i + 1] = arriving[i + 1] = 0;
         continue;
       }
       let alpha: number = leaving[i]! / delta;
@@ -251,8 +248,8 @@ export namespace AutoMovieEngineMotionKeyCurve {
         } else if (free0) alpha = Math.sqrt(Math.max(0, 9 - beta * beta));
         else if (free1) beta = Math.sqrt(Math.max(0, 9 - alpha * alpha));
       }
-      if (free0) settle(i, alpha * delta);
-      if (free1) settle(i + 1, beta * delta);
+      if (free0) leaving[i] = arriving[i] = alpha * delta;
+      if (free1) leaving[i + 1] = arriving[i + 1] = beta * delta;
     }
 
     // A declared rate that leaves an adjacent segment out of the monotone
@@ -277,67 +274,114 @@ export namespace AutoMovieEngineMotionKeyCurve {
           throw new VelocityRefusal(k, min, max);
         }
     }
-    const stops: boolean[] = keys.map(
-      (key: IKey): boolean => key.type === "stop",
+    const segments: IPrepared[] = slopes.map((_: number, k: number): IPrepared =>
+      keys[k]!.type === "stop" && keys[k + 1]!.type === "stop"
+        ? prepareRest(
+            times[k]!,
+            times[k + 1]! - times[k]!,
+            values[k]!,
+            values[k + 1]!,
+          )
+        : prepareHermite(
+            times[k]!,
+            times[k + 1]! - times[k]!,
+            values[k]!,
+            values[k + 1]!,
+            leaving[k]!,
+            arriving[k + 1]!,
+          ),
     );
-
-    // The segment holding a second, by binary search over the key times, and
-    // its parameter; -1 outside the keys.
-    function segment(time: number): number {
-      if (!(time > times[0]!) || !(time < times[n - 1]!)) return -1;
-      let low: number = 0;
-      let high: number = n - 1;
-      while (high - low > 1) {
-        const middle: number = (low + high) >> 1;
-        if (times[middle]! <= time) low = middle;
-        else high = middle;
-      }
-      return low;
+    const start: number = times[0]!;
+    const end: number = times[n - 1]!;
+    const firstValue: number = values[0]!;
+    const lastValue: number = values[n - 1]!;
+    function timeAt(index: number): number {
+      return times[index]!;
     }
-    const read: IPrepared = (time: number): number => {
-      if (!(time > times[0]!)) return values[0]!;
-      if (!(time < times[n - 1]!)) return values[n - 1]!;
-      const low: number = segment(time);
-      const high: number = low + 1;
-      const h: number = times[high]! - times[low]!;
-      const s: number = (time - times[low]!) / h;
-      const from: number = values[low]!;
-      const to: number = values[high]!;
-      if (stops[low]! && stops[high]!) {
-        const s3: number = s * s * s;
-        return from + (to - from) * (s3 * (10 + s * (-15 + 6 * s)));
-      }
-      const s2: number = s * s;
-      const s3: number = s2 * s;
-      return (
-        (2 * s3 - 3 * s2 + 1) * from +
-        (s3 - 2 * s2 + s) * h * leaving[low]! +
-        (-2 * s3 + 3 * s2) * to +
-        (s3 - s2) * h * arriving[high]!
-      );
-    };
-    read.rate = (time: number): number => {
-      const low: number = segment(time);
-      if (low < 0) return 0;
-      const high: number = low + 1;
-      const h: number = times[high]! - times[low]!;
-      const s: number = (time - times[low]!) / h;
-      const from: number = values[low]!;
-      const to: number = values[high]!;
-      if (stops[low]! && stops[high]!) {
-        const u: number = s * (1 - s);
-        return ((to - from) * 30 * u * u) / h;
-      }
-      const s2: number = s * s;
-      return (
-        ((6 * s2 - 6 * s) * from +
-          (3 * s2 - 4 * s + 1) * h * leaving[low]! +
-          (-6 * s2 + 6 * s) * to +
-          (3 * s2 - 2 * s) * h * arriving[high]!) /
-        h
-      );
-    };
-    return read;
+    // The segment holding a second inside the keys.
+    function segment(t: number): IPrepared {
+      return segments[
+        AutoMovieEngineKeyframeSearch.segment(n, timeAt, t, "next")
+      ]!;
+    }
+    return Object.assign(
+      (t: number): number => {
+        if (!(t > start)) return firstValue;
+        if (!(t < end)) return lastValue;
+        return segment(t)(t);
+      },
+      {
+        rate: (t: number): number =>
+          t > start && t < end ? segment(t).rate(t) : 0,
+      },
+    );
+  }
+
+  /*
+   * A segment between two stops: the minimum-jerk quintic from the second
+   * `start` over `h` seconds.
+   */
+  function prepareRest(
+    start: number,
+    h: number,
+    from: number,
+    to: number,
+  ): IPrepared {
+    const travel: number = to - from;
+    return Object.assign(
+      (t: number): number => {
+        const u: number = (t - start) / h;
+        const u3: number = u * u * u;
+        return from + travel * (u3 * (10 + u * (-15 + 6 * u)));
+      },
+      {
+        rate: (t: number): number => {
+          const u: number = (t - start) / h;
+          const w: number = u * (1 - u);
+          return (travel * 30 * w * w) / h;
+        },
+      },
+    );
+  }
+
+  /*
+   * The cubic Hermite from the second `start` over `h` seconds, its tangents
+   * per second.
+   */
+  function prepareHermite(
+    start: number,
+    h: number,
+    from: number,
+    to: number,
+    leaving: number,
+    arriving: number,
+  ): IPrepared {
+    return Object.assign(
+      (t: number): number => {
+        const u: number = (t - start) / h;
+        const u2: number = u * u;
+        const u3: number = u2 * u;
+        return (
+          (2 * u3 - 3 * u2 + 1) * from +
+          (u3 - 2 * u2 + u) * h * leaving +
+          (-2 * u3 + 3 * u2) * to +
+          (u3 - u2) * h * arriving
+        );
+      },
+      {
+        rate: (t: number): number => {
+          const u: number = (t - start) / h;
+          const u2: number = u * u;
+          return (
+            ((6 * u2 - 6 * u) * from +
+              (3 * u2 - 4 * u + 1) * h * leaving +
+              (-6 * u2 + 6 * u) * to +
+              (3 * u2 - 2 * u) * h * arriving) /
+            h
+          );
+        },
+      },
+    );
   }
 
   /**
@@ -349,19 +393,19 @@ export namespace AutoMovieEngineMotionKeyCurve {
     /**
      * Read the channel's value.
      *
-     * @param time The second, finite.
+     * @param t The second, finite.
      * @returns The value: the first key's before it, the last key's after it.
      */
-    (time: number): number;
+    (t: number): number;
 
     /**
      * Read the channel's rate.
      *
-     * @param time The second, finite.
+     * @param t The second, finite.
      * @returns The rate in the channel's unit per second: zero outside the
      *   keys; at a key's own second, the rate leaving it.
      */
-    rate: (time: number) => number;
+    rate: (t: number) => number;
   }
 
   /**
@@ -414,20 +458,20 @@ export namespace AutoMovieEngineMotionKeyCurve {
     /**
      * Read the channel's value.
      *
-     * @param time The second, finite.
+     * @param t The second, finite.
      * @returns A fresh vector: the first key's before it, the last key's after
      *   it.
      */
-    (time: number): IAutoMovieVector3;
+    (t: number): IAutoMovieVector3;
 
     /**
      * Read the channel's rate.
      *
-     * @param time The second, finite.
+     * @param t The second, finite.
      * @returns A fresh vector in the channel's unit per second: zero outside
      *   the keys; at a key's own second, the rate leaving it.
      */
-    rate: (time: number) => IAutoMovieVector3;
+    rate: (t: number) => IAutoMovieVector3;
   }
 
   /**
@@ -459,12 +503,12 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * segment by binary search and keeps no state.
    *
    * @param keys The keys, at least one, their times strictly increasing.
-   * @returns The rotation at a second, a fresh unit quaternion: the first
-   *   key's before it, the last key's after it.
+   * @returns The rotation at a second, a unit quaternion: the first key's before
+   *   it, the last key's after it.
    */
   export function prepareRotation(
     keys: readonly IRotationKey[],
-  ): (time: number) => IAutoMovieQuaternion {
+  ): (t: number) => IAutoMovieQuaternion {
     if (keys.length === 0) throw new Error("a key curve needs a key");
     for (let k: number = 1; k < keys.length; ++k)
       if (!(keys[k]!.time > keys[k - 1]!.time))
@@ -483,91 +527,155 @@ export namespace AutoMovieEngineMotionKeyCurve {
           : q,
       );
     }
-    return (time: number): IAutoMovieQuaternion => {
-      if (n === 1 || !(time > keys[0]!.time)) return { ...values[0]! };
-      if (!(time < keys[n - 1]!.time)) return { ...values[n - 1]! };
-      let low: number = 0;
-      let high: number = n - 1;
-      while (high - low > 1) {
-        const middle: number = (low + high) >> 1;
-        if (keys[middle]!.time <= time) low = middle;
-        else high = middle;
-      }
-      const t0: number = keys[low]!.time;
-      const span: number = keys[high]!.time - t0;
-      const s: number = (time - t0) / span;
-      const from: IAutoMovieQuaternion = values[low]!;
-      const to: IAutoMovieQuaternion = values[high]!;
-      if (keys[low]!.type === "stop" && keys[high]!.type === "stop") {
-        const s3: number = s * s * s;
-        return AutoMovieEngineQuaternion.slerp(
-          from,
-          to,
-          s3 * (10 + s * (-15 + 6 * s)),
-        );
-      }
-      const pre: IAutoMovieQuaternion = low > 0 ? values[low - 1]! : from;
-      const post: IAutoMovieQuaternion = high < n - 1 ? values[high + 1]! : to;
-      const preT: number = low > 0 ? keys[low - 1]!.time - t0 : 0;
-      const postT: number = high < n - 1 ? keys[high + 1]!.time - t0 : span;
-      const blend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+    const firstValue: IAutoMovieQuaternion = values[0]!;
+    if (n === 1) return (): IAutoMovieQuaternion => firstValue;
+    const lastValue: IAutoMovieQuaternion = values[n - 1]!;
+    const segments: ((t: number) => IAutoMovieQuaternion)[] = [];
+    for (let k: number = 0; k < n - 1; ++k) {
+      const start: number = keys[k]!.time;
+      const span: number = keys[k + 1]!.time - start;
+      segments.push(
+        keys[k]!.type === "stop" && keys[k + 1]!.type === "stop"
+          ? prepareTurn(start, span, values[k]!, values[k + 1]!)
+          : prepareSpherical(
+              start,
+              span,
+              k > 0 ? keys[k - 1]!.time - start : 0,
+              k + 1 < n - 1 ? keys[k + 2]!.time - start : span,
+              k > 0 ? values[k - 1]! : values[k]!,
+              values[k]!,
+              values[k + 1]!,
+              k + 1 < n - 1 ? values[k + 2]! : values[k + 1]!,
+            ),
+      );
+    }
+    const start: number = keys[0]!.time;
+    const end: number = keys[n - 1]!.time;
+    function timeAt(index: number): number {
+      return keys[index]!.time;
+    }
+    return (t: number): IAutoMovieQuaternion => {
+      if (!(t > start)) return firstValue;
+      if (!(t < end)) return lastValue;
+      return segments[
+        AutoMovieEngineKeyframeSearch.segment(n, timeAt, t, "next")
+      ]!(t);
+    };
+  }
+
+  /*
+   * A rotation segment between two stops: the shortest arc on the minimum-jerk
+   * share, from the second `start` over `span` seconds.
+   */
+  function prepareTurn(
+    start: number,
+    span: number,
+    from: IAutoMovieQuaternion,
+    to: IAutoMovieQuaternion,
+  ): (t: number) => IAutoMovieQuaternion {
+    return (t: number): IAutoMovieQuaternion => {
+      const u: number = (t - start) / span;
+      const u3: number = u * u * u;
+      return AutoMovieEngineQuaternion.slerp(
         from,
         to,
-        s,
-      );
-      const inverse: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.inverse(blend);
-      function ln(q: IAutoMovieQuaternion): IAutoMovieVector3 {
-        return quaternionLog(AutoMovieEngineQuaternion.multiply(inverse, q));
-      }
-      const a: IAutoMovieVector3 = ln(from);
-      const b: IAutoMovieVector3 = ln(to);
-      const p: IAutoMovieVector3 = ln(pre);
-      const q: IAutoMovieVector3 = ln(post);
-      const at: number = s * span;
-      const v: IAutoMovieVector3 = {
-        x: barryGoldman(a.x, b.x, p.x, q.x, at, span, preT, postT),
-        y: barryGoldman(a.y, b.y, p.y, q.y, at, span, preT, postT),
-        z: barryGoldman(a.z, b.z, p.z, q.z, at, span, preT, postT),
-      };
-      return AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(blend, quaternionExp(v)),
+        u3 * (10 + u * (-15 + 6 * u)),
       );
     };
   }
+
+  /*
+   * A rotation segment through a pass key: Godot's spherical cubic in time, its
+   * neighbours `preT` seconds before the segment's start and `postT` after it.
+   */
+  function prepareSpherical(
+    start: number,
+    span: number,
+    preT: number,
+    postT: number,
+    pre: IAutoMovieQuaternion,
+    from: IAutoMovieQuaternion,
+    to: IAutoMovieQuaternion,
+    post: IAutoMovieQuaternion,
+  ): (t: number) => IAutoMovieQuaternion {
+    const cubic: IBarryGoldman = prepareBarryGoldman(span, preT, postT);
+    return (t: number): IAutoMovieQuaternion => {
+      const u: number = (t - start) / span;
+      const blend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        from,
+        to,
+        u,
+      );
+      const inverse: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.inverse(blend);
+      const a: IAutoMovieVector3 = quaternionLog(
+        AutoMovieEngineQuaternion.multiply(inverse, from),
+      );
+      const b: IAutoMovieVector3 = quaternionLog(
+        AutoMovieEngineQuaternion.multiply(inverse, to),
+      );
+      const p: IAutoMovieVector3 = quaternionLog(
+        AutoMovieEngineQuaternion.multiply(inverse, pre),
+      );
+      const q: IAutoMovieVector3 = quaternionLog(
+        AutoMovieEngineQuaternion.multiply(inverse, post),
+      );
+      const local: number = u * span;
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          blend,
+          quaternionExp({
+            x: cubic(a.x, b.x, p.x, q.x, local),
+            y: cubic(a.y, b.y, p.y, q.y, local),
+            z: cubic(a.z, b.z, p.z, q.z, local),
+          }),
+        ),
+      );
+    };
+  }
+
+  /*
+   * A prepared `cubic_interpolate_in_time`, read at the segment's own second.
+   */
+  type IBarryGoldman = (
+    from: number,
+    to: number,
+    pre: number,
+    post: number,
+    t: number,
+  ) => number;
 
   /*
    * Godot's `cubic_interpolate_in_time` (Barry-Goldman), at second `t` of a
    * segment from 0 to `toT` with its neighbours at `preT` (not positive) and
    * `postT` (not less than `toT`).
    */
-  function barryGoldman(
-    from: number,
-    to: number,
-    pre: number,
-    post: number,
-    t: number,
+  function prepareBarryGoldman(
     toT: number,
     preT: number,
     postT: number,
-  ): number {
-    function lerp(a: number, b: number, w: number): number {
-      return a + (b - a) * w;
-    }
-    const a1: number = lerp(pre, from, preT === 0 ? 0 : (t - preT) / -preT);
-    const a2: number = lerp(from, to, toT === 0 ? 0.5 : t / toT);
-    const a3: number = lerp(
-      to,
-      post,
-      postT - toT === 0 ? 1 : (t - toT) / (postT - toT),
-    );
-    const b1: number = lerp(
-      a1,
-      a2,
-      toT - preT === 0 ? 0 : (t - preT) / (toT - preT),
-    );
-    const b2: number = lerp(a2, a3, postT === 0 ? 1 : t / postT);
-    return lerp(b1, b2, toT === 0 ? 0.5 : t / toT);
+  ): IBarryGoldman {
+    const beyond: number = postT - toT;
+    const behind: number = toT - preT;
+    return (
+      from: number,
+      to: number,
+      pre: number,
+      post: number,
+      t: number,
+    ): number => {
+      const u: number = toT === 0 ? 0.5 : t / toT;
+      const a1: number = lerp(pre, from, preT === 0 ? 0 : (t - preT) / -preT);
+      const a2: number = lerp(from, to, u);
+      const a3: number = lerp(to, post, beyond === 0 ? 1 : (t - toT) / beyond);
+      const b1: number = lerp(a1, a2, behind === 0 ? 0 : (t - preT) / behind);
+      const b2: number = lerp(a2, a3, postT === 0 ? 1 : t / postT);
+      return lerp(b1, b2, u);
+    };
+  }
+
+  function lerp(a: number, b: number, w: number): number {
+    return a + (b - a) * w;
   }
 
   /*
@@ -620,7 +728,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
    * @returns The value at a second and its rate, per axis as `prepare` reads.
    */
   export function prepareVector(keys: readonly IVectorKey[]): IPreparedVector {
-    const axes: IPrepared[] = (["x", "y", "z"] as const).map(
+    const [x, y, z]: IPrepared[] = (["x", "y", "z"] as const).map(
       (axis: "x" | "y" | "z"): IPrepared =>
         prepare(
           keys.map(
@@ -639,18 +747,16 @@ export namespace AutoMovieEngineMotionKeyCurve {
           ),
         ),
     );
-    const [x, y, z] = axes as [IPrepared, IPrepared, IPrepared];
-    const read: IPreparedVector = (time: number): IAutoMovieVector3 => ({
-      x: x(time),
-      y: y(time),
-      z: z(time),
-    });
-    read.rate = (time: number): IAutoMovieVector3 => ({
-      x: x.rate(time),
-      y: y.rate(time),
-      z: z.rate(time),
-    });
-    return read;
+    return Object.assign(
+      (t: number): IAutoMovieVector3 => ({ x: x!(t), y: y!(t), z: z!(t) }),
+      {
+        rate: (t: number): IAutoMovieVector3 => ({
+          x: x!.rate(t),
+          y: y!.rate(t),
+          z: z!.rate(t),
+        }),
+      },
+    );
   }
 
   /**

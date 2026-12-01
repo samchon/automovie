@@ -2,6 +2,7 @@ import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCut,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
 
@@ -41,7 +42,11 @@ export namespace AutoMovieMotionHumanCut {
    * @returns Its seconds.
    */
   export function blend(name: IAutoMovieMotionHumanCut.Blend): number {
-    return AutoMovieMotionHumanDefaults.ENTRIES[`cut.${name}`].value as number;
+    const key: IAutoMovieMotionHumanDefault.Key = `cut.${name}`;
+    return AutoMovieMotionHumanDefaults.ENTRIES.find(
+      (candidate: IAutoMovieMotionHumanDefault.IEntry): boolean =>
+        candidate.key === key,
+    )!.value as number;
   }
 
   /**
@@ -68,7 +73,7 @@ export namespace AutoMovieMotionHumanCut {
     props: IAutoMovieMotionHumanCut.IRow,
   ): IAutoMovieMotionHumanInterruptRow {
     const window: IAutoMovieMotionHumanInterruptRow.IWindow =
-      typeof props.window === "string" ? WINDOWS[props.window] : props.window;
+      typeof props.window === "string" ? named(props.window) : props.window;
     const entry: number | string = props.entry ?? 0;
     share("window.start", window.start);
     share("window.end", window.end);
@@ -137,7 +142,8 @@ export namespace AutoMovieMotionHumanCut {
     > = {};
     props.rows.forEach((cut: IAutoMovieMotionHumanCut.IRow, i: number): void => {
       const read: IAutoMovieMotionHumanInterruptRow = row(cut);
-      const earlier: IAutoMovieMotionHumanInterruptRow[] = rows[cut.target] ?? [];
+      const earlier: IAutoMovieMotionHumanInterruptRow[] =
+        rows[cut.target] ?? [];
       if (
         earlier.some((other: IAutoMovieMotionHumanInterruptRow): boolean =>
           overlap(other.window, read.window),
@@ -191,14 +197,24 @@ export namespace AutoMovieMotionHumanCut {
  * The named windows: from the source's start or one of its phrase instants to
  * its end.
  */
-const WINDOWS: Readonly<
-  Record<IAutoMovieMotionHumanCut.Window, IAutoMovieMotionHumanInterruptRow.IWindow>
-> = {
-  anytime: { start: 0, end: 1 },
-  fromStroke: { start: "stroke", end: 1 },
-  fromStrokeEnd: { start: "strokeEnd", end: 1 },
-  fromRelax: { start: "relax", end: 1 },
-};
+const WINDOWS: readonly {
+  name: IAutoMovieMotionHumanCut.Window;
+  window: IAutoMovieMotionHumanInterruptRow.IWindow;
+}[] = [
+  { name: "anytime", window: { start: 0, end: 1 } },
+  { name: "fromStroke", window: { start: "stroke", end: 1 } },
+  { name: "fromStrokeEnd", window: { start: "strokeEnd", end: 1 } },
+  { name: "fromRelax", window: { start: "relax", end: 1 } },
+];
+
+/*
+ * The window of an authored name.
+ */
+function named(
+  name: IAutoMovieMotionHumanCut.Window,
+): IAutoMovieMotionHumanInterruptRow.IWindow {
+  return WINDOWS.find((candidate): boolean => candidate.name === name)!.window;
+}
 
 /*
  * Refuses a share outside [0, 1] on its axis; an event name passes.

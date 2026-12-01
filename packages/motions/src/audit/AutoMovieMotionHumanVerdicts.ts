@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanAuditRange } from "./internal/AutoMovieMotionHumanA
 import { AutoMovieMotionHumanAuditSpin } from "./internal/AutoMovieMotionHumanAuditSpin";
 import { AutoMovieMotionHumanAuditStatics } from "./internal/AutoMovieMotionHumanAuditStatics";
 import { AutoMovieMotionHumanAuditTiming } from "./internal/AutoMovieMotionHumanAuditTiming";
-import { HumanVerdictsSpan } from "./internal/HumanVerdictsSpan";
+import { prepareHumanVerdictsSpan } from "./internal/HumanVerdictsSpan";
 import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";
@@ -116,78 +116,71 @@ export namespace AutoMovieMotionHumanVerdicts {
     rate: number = 24,
     span?: IAutoMovieMotionHumanVerdicts.IOfSpan,
   ): IAutoMovieMotionHumanVerdicts.IReport {
-    const from: number = span?.from ?? 0;
-    const to: number = span?.to ?? performance.duration;
+    const start: number = span?.from ?? 0;
+    const end: number = span?.to ?? performance.duration;
     AutoMovieMotionHumanRefusal.Bound.within(
       "span.from",
-      from,
+      start,
       0,
       performance.duration,
       "s",
     );
     AutoMovieMotionHumanRefusal.Bound.within(
       "span.to",
-      to,
-      from,
+      end,
+      start,
       performance.duration,
       "s",
     );
-    const remembered: IAutoMovieMotionHumanAuditMotion = remember(performance);
-    const motion: IAutoMovieMotionHumanAuditMotion = HumanVerdictsSpan(
-      remembered,
-      from,
-      to,
+    const film: IAutoMovieMotionHumanAuditMotion = prepareMotion(performance);
+    const motion: IAutoMovieMotionHumanAuditMotion = prepareHumanVerdictsSpan(
+      film,
+      start,
+      end,
     );
     // Range and unloaded read the canonical pose.
     const posed: IAutoMovieMotionHumanAuditRange.IPosed = {
-      duration: to - from,
+      duration: end - start,
       pose: (
         subject: string,
-        seconds: number,
+        t: number,
       ): ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]> =>
-        performance.pose(subject, from + seconds),
+        performance.pose(subject, start + t),
     };
     const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
       performance.performers;
     const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
-    function place(
-      subject: string,
-      seconds: number,
-    ): Pick<IAutoMovieMotionHumanVerdicts.IFinding, OfPlaceResult> {
-      const spans = performance.segments(subject);
-      const span = [...spans]
-        .reverse()
-        .find((s): boolean => s.entryTime <= seconds + 1e-9);
-      if (span === undefined) return { act: "", instance: 0 };
-      return {
-        act: span.name,
-        instance: spans.filter(
-          (s): boolean => s.id === span.id && s.index <= span.index,
-        ).length,
-      };
-    }
     function measured(
       subject: string,
-      owner: string,
+      place: (t: number) => Place,
       check: string,
       measure: IAutoMovieMotionHumanAuditMeasure,
       limit: number,
-    ): void {
-      if (measure.value > limit + 1e-9)
-        findings.push({
-          check,
-          subject,
-          ...place(owner, from + measure.seconds),
-          value: measure.value,
-          limit,
-          seconds: from + measure.seconds,
-          where: measure.where,
-        });
+    ): IAutoMovieMotionHumanVerdicts.IFinding[] {
+      return measure.value > limit + 1e-9
+        ? [
+            {
+              check,
+              subject,
+              ...place(start + measure.seconds),
+              value: measure.value,
+              limit,
+              seconds: start + measure.seconds,
+              where: measure.where,
+            },
+          ]
+        : [];
     }
 
-    for (const person of people) {
+    // Each person's actions, and the reader of the one a second lies in.
+    const played: readonly (readonly IAutoMovieMotionHumanVerdicts.ISegment[])[] =
+      people.map((person) => performance.segments(person.subject));
+    const places: readonly ((t: number) => Place)[] = played.map(preparePlace);
+    for (let p: number = 0; p < people.length; ++p) {
+      const person = people[p]!;
       const who: string = person.subject;
-      const spans = performance.segments(who);
+      const spans = played[p]!;
+      const place: (t: number) => Place = places[p]!;
       const airborne: boolean = isAirborne(spans);
       for (const fault of AutoMovieMotionHumanAuditTiming.faults(spans))
         findings.push({
@@ -208,29 +201,27 @@ export namespace AutoMovieMotionHumanVerdicts {
             : {},
         });
       for (const finding of report.findings)
-        measured(who, who, finding.check, finding, finding.limit);
+        findings.push(
+          ...measured(who, place, finding.check, finding, finding.limit),
+        );
       if (!airborne) {
         // A foot the solver owns is judged by the solver's contacts: the
         // plant, skate and unloaded readings run outside those spans only.
-        for (const [a, b] of solvedHumanAuditSpans.unsolved(
+        for (const unsolved of solvedHumanAuditSpans.unsolved(
           performance.simulations?.() ?? [],
           who,
-          solvedHumanAuditSpans.FEET,
-          from,
-          to,
+          start,
+          end,
         )) {
-          const piece: IAutoMovieMotionHumanAuditMotion = HumanVerdictsSpan(
-            remembered,
-            a,
-            b,
-          );
+          const piece: IAutoMovieMotionHumanAuditMotion =
+            prepareHumanVerdictsSpan(film, unsolved.start, unsolved.end);
           const contact: IAutoMovieMotionHumanAuditContact.IResult =
             AutoMovieMotionHumanAuditContact.measure(piece, who, person.body);
           const pose: IAutoMovieMotionHumanAuditRange.IPosed["pose"] = (
             subject: string,
-            seconds: number,
+            t: number,
           ): ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]> =>
-            posed.pose(subject, a - from + seconds);
+            posed.pose(subject, unsolved.start - start + t);
           for (const [check, reading, limit] of [
             ["skate", contact.skate, AutoMovieMotionHumanAuditContact.SPEED],
             ["loose", contact.loose, AutoMovieMotionHumanAuditContact.SPEED],
@@ -239,68 +230,80 @@ export namespace AutoMovieMotionHumanVerdicts {
               "unloaded",
               AutoMovieMotionHumanAuditRange.unloaded(
                 piece,
-                { duration: b - a, pose },
+                { duration: unsolved.end - unsolved.start, pose },
                 who,
                 rate,
               ).overshoot,
               AutoMovieEngineFilmTolerance.RANGE,
             ],
           ] as const)
-            measured(
-              who,
-              who,
-              check,
-              { ...reading, seconds: a - from + reading.seconds },
-              limit,
+            findings.push(
+              ...measured(
+                who,
+                place,
+                check,
+                {
+                  ...reading,
+                  seconds: unsolved.start - start + reading.seconds,
+                },
+                limit,
+              ),
             );
         }
-        measured(
-          who,
-          who,
-          "statics",
-          AutoMovieMotionHumanAuditStatics.measure(
-            motion,
+        findings.push(
+          ...measured(
             who,
-            person.body,
-            rate,
+            place,
+            "statics",
+            AutoMovieMotionHumanAuditStatics.measure(
+              motion,
+              who,
+              person.body,
+              rate,
+            ),
+            AutoMovieMotionHumanAuditStatics.SHARE *
+              person.body.measure.stature,
           ),
-          AutoMovieMotionHumanAuditStatics.SHARE * person.body.measure.stature,
         );
       }
-      measured(
-        who,
-        who,
-        "range",
-        AutoMovieMotionHumanAuditRange.measure(posed, who, rate).overshoot,
-        AutoMovieEngineFilmTolerance.RANGE,
-      );
-      measured(
-        who,
-        who,
-        "turn",
-        AutoMovieMotionHumanAuditSpin.measure(motion, who).turn,
-        AutoMovieMotionHumanAuditSpin.SNAP,
+      findings.push(
+        ...measured(
+          who,
+          place,
+          "range",
+          AutoMovieMotionHumanAuditRange.measure(posed, who, rate).overshoot,
+          AutoMovieEngineFilmTolerance.RANGE,
+        ),
+        ...measured(
+          who,
+          place,
+          "turn",
+          AutoMovieMotionHumanAuditSpin.measure(motion, who).turn,
+          AutoMovieMotionHumanAuditSpin.SNAP,
+        ),
       );
     }
     for (let i: number = 0; i < people.length; i++)
       for (let j: number = i + 1; j < people.length; j++)
-        measured(
-          `${people[i]!.subject}+${people[j]!.subject}`,
-          people[i]!.subject,
-          "partner",
-          AutoMovieMotionHumanAuditPartner.measure(
-            motion,
-            people[i]!,
-            people[j]!,
-            rate,
-          ).worst,
-          AutoMovieEngineFilmTolerance.SELF,
+        findings.push(
+          ...measured(
+            `${people[i]!.subject}+${people[j]!.subject}`,
+            places[i]!,
+            "partner",
+            AutoMovieMotionHumanAuditPartner.measure(
+              motion,
+              people[i]!,
+              people[j]!,
+              rate,
+            ).worst,
+            AutoMovieEngineFilmTolerance.SELF,
+          ),
         );
 
     // Every launched prop's flights, those still airborne at the end apart.
     const launched: string[] = [];
-    for (const person of people)
-      for (const s of performance.segments(person.subject))
+    for (const spans of played)
+      for (const s of spans)
         for (const l of s.plan.launches ?? [])
           if (!launched.includes(l.prop)) launched.push(l.prop);
     const unended: string[] = [];
@@ -360,9 +363,31 @@ export namespace AutoMovieMotionHumanVerdicts {
 }
 
 /*
- * The alternatives of `OfPlaceResult`'s site.
+ * The action a finding lies in.
  */
-type OfPlaceResult = "act" | "instance";
+type Place = Pick<IAutoMovieMotionHumanVerdicts.IFinding, "act" | "instance">;
+
+/*
+ * The action that has taken a person over at a film second, and which of its
+ * name it is.
+ */
+function preparePlace(
+  spans: readonly IAutoMovieMotionHumanVerdicts.ISegment[],
+): (t: number) => Place {
+  const places: readonly Place[] = spans.map(
+    (span): Place => ({
+      act: span.name,
+      instance: spans.filter(
+        (s): boolean => s.id === span.id && s.index <= span.index,
+      ).length,
+    }),
+  );
+  return (t: number): Place => {
+    for (let i: number = spans.length - 1; i >= 0; --i)
+      if (spans[i]!.entryTime <= t) return places[i]!;
+    return { act: "", instance: 0 };
+  };
+}
 
 /*
  * Whether any action of a chain is one the floor does not carry.
@@ -382,15 +407,17 @@ function isAirborne(
  * (`IAutoMovieMotionHumanSwimImmersed.IParams.water`), so the water, not a
  * floor, bears the body.
  */
-function inWater(
-  performance: IAutoMovieMotionHumanVerdicts.IPerformance,
-  subject: string,
-  seconds: number,
-): boolean {
-  const active = [...performance.segments(subject)]
-    .reverse()
-    .find((s): boolean => s.entryTime <= seconds + 1e-9);
-  return active !== undefined && surface((active.params as IWatered).water);
+function prepareInWater(
+  spans: readonly IAutoMovieMotionHumanVerdicts.ISegment[],
+): (t: number) => boolean {
+  const watered: readonly boolean[] = spans.map((span): boolean =>
+    surface((span.params as IWatered).water),
+  );
+  return (t: number): boolean => {
+    for (let i: number = spans.length - 1; i >= 0; --i)
+      if (spans[i]!.entryTime <= t) return watered[i]!;
+    return false;
+  };
 }
 
 /*
@@ -421,15 +448,9 @@ type WaterParam = number | Partial<IAutoMovieMotionHumanWater>;
 /*
  * The performance as the motion the audits read.
  */
-function remember(
+function prepareMotion(
   performance: IAutoMovieMotionHumanVerdicts.IPerformance,
 ): IAutoMovieMotionHumanAuditMotion {
-  function bones(
-    subject: string,
-    seconds: number,
-  ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> {
-    return performance.bones(subject, seconds);
-  }
   const simulations: readonly IAutoMovieMotionHumanSimulation[] =
     performance.simulations?.() ?? [];
   return {
@@ -451,7 +472,7 @@ function remember(
           ),
     support: (
       support: IAutoMovieMotionHumanContactWindow.ISupport,
-      seconds: number,
+      t: number,
     ): IAutoMovieRigidTransform => {
       if (support.kind === "ground")
         return {
@@ -461,8 +482,8 @@ function remember(
       // A contact on a moving part rides the part's frame, not the prop's.
       if (support.kind === "prop")
         return support.point !== undefined && performance.site !== undefined
-          ? performance.site(support.subject, support.point, seconds)
-          : performance.prop(support.subject, seconds);
+          ? performance.site(support.subject, support.point, t)
+          : performance.prop(support.subject, t);
       const destination: ReturnType<typeof personContactSupport> =
         personContactSupport(support);
       const bone: AutoMovieHumanoidBone =
@@ -474,11 +495,15 @@ function remember(
               ): boolean => p.subject === support.subject,
             )!.body.surfaces.regions[destination.region].bone;
       return AutoMovieEngineRigidTransform.bone(
-        bones(support.subject, seconds)[AutoMovieEngineBoneIndex[bone]]!,
+        performance.bones(support.subject, t)[AutoMovieEngineBoneIndex[bone]]!,
       );
     },
-    water: (subject: string, seconds: number): boolean =>
-      inWater(performance, subject, seconds),
-    bones,
+    water: (subject: string, t: number): boolean =>
+      prepareInWater(performance.segments(subject))(t),
+    bones: (
+      subject: string,
+      t: number,
+    ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =>
+      performance.bones(subject, t),
   };
 }

@@ -2,25 +2,30 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { AutoMovieHumanoidBone, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
+import type { IHumanFitTargetsFrameAnchor } from "./IHumanFitTargetsFrameAnchor";
 
 /*
- * Express the effector and its turn in the supplied goal frame.
+ * Express the effector and its turn in the supplied goal frame: the target's
+ * index and anchor, then the frame, then the reading.
  */
-export function humanFitTargetsExpressed(
-  r: IHumanFitTargetsReading,
+export function prepareHumanFitTargetsExpressed(
   k: number,
+  bone?: AutoMovieHumanoidBone,
+): (
   position: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  bone?: AutoMovieHumanoidBone,
-): IHumanFitTargetsFrame {
-  const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(rotation);
-  return {
-    point: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(r.points[k]!, position),
-    ),
-    turn: AutoMovieEngineQuaternion.multiply(inverse, r.turns[k]!),
-    anchor: { bone, inverse },
+) => (r: IHumanFitTargetsReading) => IHumanFitTargetsFrame {
+  return (position: IAutoMovieVector3, rotation: IAutoMovieQuaternion) => {
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(rotation);
+    const anchor: IHumanFitTargetsFrameAnchor = { bone, inverse };
+    return (r: IHumanFitTargetsReading): IHumanFitTargetsFrame => ({
+      point: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(r.points[k]!, position),
+      ),
+      turn: AutoMovieEngineQuaternion.multiply(inverse, r.turns[k]!),
+      anchor,
+    });
   };
 }

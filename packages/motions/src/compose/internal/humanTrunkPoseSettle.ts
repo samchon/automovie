@@ -13,31 +13,37 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * both planted legs reach their feet: the end of every lean that keeps the
  * feet where they are.
  * Parameter body: The body.
- * Parameter posture: The leaned posture.
- * Parameter shift: The hips' travel in the performer's floor frame, metres
- * (`x` left, `z` forward; `y` is not read); none when absent.
- * Parameter legs: The leg goals the root is lowered against; the posture's own
- * when absent.
- * Returns: The posture with the travelled and lowered root; its legs as given.
+ * Returns: The reader of the posture with the travelled and lowered root, its
+ * legs as given, from the leaned posture, the hips' travel in the performer's
+ * floor frame, metres (`x` left, `z` forward; `y` is not read; none when
+ * absent), and the leg goals the root is lowered against (the posture's own
+ * when absent).
  */
-export function humanTrunkPoseSettle(
+export function prepareHumanTrunkPoseSettle(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   shift?: IAutoMovieVector3,
   legs?: Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">,
-): IAutoMovieMotionHumanPosture {
-  const travel: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-    { ...(shift ?? { x: 0, y: 0, z: 0 }), y: 0 },
-  );
-  const moved: IAutoMovieMotionHumanPosture = {
-    ...posture,
-    root: AutoMovieEngineVector3.add(posture.root, travel),
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    shift?: IAutoMovieVector3,
+    legs?: Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">,
+  ): IAutoMovieMotionHumanPosture => {
+    const travel: IAutoMovieVector3 = humanFramePoint(
+      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+      { ...(shift ?? { x: 0, y: 0, z: 0 }), y: 0 },
+    );
+    const moved: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      root: AutoMovieEngineVector3.add(posture.root, travel),
+    };
+    const lowered: IAutoMovieMotionHumanPosture = lowerHumanPosture(
+      body,
+      { ...moved, limbs: { ...moved.limbs, ...legs } },
+      undefined,
+    );
+    return { ...moved, root: lowered.root };
   };
-  const lowered: IAutoMovieMotionHumanPosture = lowerHumanPosture(
-    body,
-    { ...moved, limbs: { ...moved.limbs, ...legs } },
-    undefined,
-  );
-  return { ...moved, root: lowered.root };
 }

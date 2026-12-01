@@ -59,15 +59,15 @@ export function HumanMountedFrame(
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     contact.frame.rotation,
   );
-  return (film: number): IAutoMovieRigidTransform => {
+  return (t: number): IAutoMovieRigidTransform => {
     const read: ReturnType<NonNullable<typeof support.prop.point>> =
-      support.prop.point?.(id, film, support.state?.(film) ?? {});
+      support.prop.point?.(id, t, support.state?.(t) ?? {});
     if (read?.rotation !== undefined)
       return {
         position: read.point,
         rotation: AutoMovieEngineQuaternion.multiply(read.rotation, back),
       };
-    const frame: IAutoMovieRigidTransform = support.frame(film);
+    const frame: IAutoMovieRigidTransform = support.frame(t);
     return {
       position: carryHumanPoint(frame, contact.frame.translation),
       rotation: frame.rotation,
@@ -87,7 +87,7 @@ export namespace HumanMountedFrame {
   /*
    * A carrier frame at a film second.
    */
-  export type Reader = (film: number) => IAutoMovieRigidTransform;
+  export type Reader = (t: number) => IAutoMovieRigidTransform;
 
   /*
    * A carrier contact's world point at a film second: the carrier's own moving
@@ -95,21 +95,22 @@ export namespace HumanMountedFrame {
    * publishes none.
    * Parameter support: The carrier.
    * Parameter id: The contact's id, which the carrier declares.
-   * Parameter film: Film seconds.
-   * Returns: World metres.
+   * Returns: A reader of film seconds, giving world metres.
    */
-  export function contact(
+  export function prepareContact(
     support: IAutoMovieMotionHumanPropReader,
     id: string,
-    film: number,
-  ): IAutoMovieVector3 {
-    const read: ReturnType<NonNullable<typeof support.prop.point>> =
-      support.prop.point?.(id, film, support.state?.(film) ?? {});
-    if (read !== undefined) return read.point;
-    const declared: IAutoMovieAffordance = support.prop.affordances!.find(
-      (a: IAutoMovieAffordance): boolean => a.id === id,
-    )!;
-    return carryHumanPoint(support.frame(film), declared.frame.translation);
+  ): (t: number) => IAutoMovieVector3 {
+    const declared: IAutoMovieAffordance | undefined =
+      support.prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === id,
+      );
+    return (t: number): IAutoMovieVector3 => {
+      const read: ReturnType<NonNullable<typeof support.prop.point>> =
+        support.prop.point?.(id, t, support.state?.(t) ?? {});
+      if (read !== undefined) return read.point;
+      return carryHumanPoint(support.frame(t), declared!.frame.translation);
+    };
   }
 
   /*
@@ -120,7 +121,7 @@ export namespace HumanMountedFrame {
    * Parameter entry: The entered posture, in the world.
    * Parameter support: The carrier.
    * Parameter first: The first figure.
-   * Parameter film: The performance's start, film seconds.
+   * Parameter start: The performance's start, film seconds.
    * Returns: The hands held from the start.
    */
   export function held(
@@ -128,22 +129,22 @@ export namespace HumanMountedFrame {
     entry: IAutoMovieMotionHumanPosture,
     support: IAutoMovieMotionHumanPropReader,
     first: IAutoMovieMotionHumanMounted.IFigure,
-    film: number,
+    start: number,
   ): AutoMovieHumanSide[] {
     const out: AutoMovieHumanSide[] = [];
     for (const side of ["left", "right"] as const) {
-      const id: string | undefined = first.supports?.[`${side}Hand`];
+      const id: string | undefined =
+        side === "left" ? first.supports?.leftHand : first.supports?.rightHand;
       const arm: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
-        entry.limbs[`${side}Arm`];
+        side === "left" ? entry.limbs.leftArm : entry.limbs.rightArm;
       if (
         id !== undefined &&
         arm !== undefined &&
         arm.on === undefined &&
         AutoMovieEngineVector3.distance(
           arm.point,
-          contact(support, id, film),
-        ) <= body.measure.hand &&
-        !out.includes(side)
+          prepareContact(support, id)(start),
+        ) <= body.measure.hand
       )
         out.push(side);
     }
@@ -168,43 +169,44 @@ export namespace HumanMountedFrame {
    * its trajectory's surge, as when a horse bolts or pulls up, without its strides'
    * own fore-and-aft pulses.
    * Parameter carrier: The frame reader.
-   * Parameter film: Film seconds.
    * Parameter stride: The carrier's stride period, seconds; `SURGE` either side
    * when absent.
-   * Returns: The acceleration along the carrier's level forward, positive when
-   * it speeds up.
+   * Returns: A reader of film seconds, giving the acceleration along the
+   * carrier's level forward, positive when it speeds up.
    */
-  export function surge(
+  export function prepareSurge(
     carrier: Reader,
-    film: number,
     stride: number | undefined,
-  ): number {
+  ): (t: number) => number {
     const h: number = stride ?? SURGE;
-    const now: IAutoMovieRigidTransform = carrier(film);
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      now.rotation,
-      {
-        x: 0,
-        y: 0,
-        z: 1,
-      },
-    );
-    const level: number = Math.hypot(ahead.x, ahead.z);
-    if (level < 1e-9) return 0;
-    const second: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.subtract(
-          carrier(film + h).position,
-          now.position,
+    const scale: number = 1 / (h * h);
+    return (t: number): number => {
+      const now: IAutoMovieRigidTransform = carrier(t);
+      const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        now.rotation,
+        {
+          x: 0,
+          y: 0,
+          z: 1,
+        },
+      );
+      const level: number = Math.hypot(ahead.x, ahead.z);
+      if (level < 1e-9) return 0;
+      const second: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.subtract(
+            carrier(t + h).position,
+            now.position,
+          ),
+          AutoMovieEngineVector3.subtract(
+            carrier(t - h).position,
+            now.position,
+          ),
         ),
-        AutoMovieEngineVector3.subtract(
-          carrier(film - h).position,
-          now.position,
-        ),
-      ),
-      1 / (h * h),
-    );
-    return (second.x * ahead.x + second.z * ahead.z) / level;
+        scale,
+      );
+      return (second.x * ahead.x + second.z * ahead.z) / level;
+    };
   }
 
   /*
@@ -268,13 +270,13 @@ export namespace HumanMountedFrame {
     const local: IAutoMovieMotionHumanActionPlan = {
       ...plan,
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
       ): IAutoMovieMotionHumanPosture =>
         move(
-          plan.posture(seconds, channels, projection),
-          carrier(start + seconds),
+          plan.posture(t, channels, projection),
+          carrier(start + t),
           LOCAL,
         ),
     };
@@ -282,14 +284,14 @@ export namespace HumanMountedFrame {
     return {
       ...laid,
       posture: (
-        seconds: number,
+        t: number,
         channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
       ): IAutoMovieMotionHumanPosture =>
         move(
-          laid.posture(seconds, channels, projection),
+          laid.posture(t, channels, projection),
           LOCAL,
-          carrier(start + seconds),
+          carrier(start + t),
         ),
     };
   }
@@ -307,34 +309,36 @@ export namespace HumanMountedFrame {
    * hips.
    * Parameter partner: The partner as the performance reads it.
    * Parameter bone: The bone held.
-   * Parameter film: Film seconds.
-   * Returns: World metres.
+   * Returns: A reader of film seconds, giving world metres.
    */
-  export function partnerHold(
+  export function preparePartnerHold(
     partner: IAutoMovieMotionHumanPerformerReader,
     bone: AutoMovieHumanoidBone,
-    film: number,
-  ): IAutoMovieVector3 {
-    const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-      partner.bones(film, [bone, "hips"]);
-    const at: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-    const out: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.subtract(
-        at,
-        bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
-      ),
-      y: 0,
+  ): (t: number) => IAutoMovieVector3 {
+    const held: number = AutoMovieEngineBoneIndex[bone];
+    const wanted: readonly AutoMovieHumanoidBone[] = [bone, "hips"];
+    const clearance: number = partner.body.measure.thighRadius + SKIN;
+    return (t: number): IAutoMovieVector3 => {
+      const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
+        partner.bones(t, wanted);
+      const point: IAutoMovieVector3 = bones[held]!.worldPosition;
+      const out: IAutoMovieVector3 = {
+        ...AutoMovieEngineVector3.subtract(
+          point,
+          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+        ),
+        y: 0,
+      };
+      return AutoMovieEngineVector3.length(out) < 1e-6
+        ? point
+        : AutoMovieEngineVector3.add(
+            point,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.normalize(out),
+              clearance,
+            ),
+          );
     };
-    return AutoMovieEngineVector3.length(out) < 1e-6
-      ? at
-      : AutoMovieEngineVector3.add(
-          at,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.normalize(out),
-            partner.body.measure.thighRadius + SKIN,
-          ),
-        );
   }
 }
 

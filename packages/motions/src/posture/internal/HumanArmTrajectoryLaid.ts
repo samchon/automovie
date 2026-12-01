@@ -11,7 +11,10 @@ import { placeHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryLay } from "./HumanArmTrajectoryLay";
+import {
+  type IHumanArmTrajectoryLayTransport,
+  prepareHumanArmTrajectoryLay,
+} from "./HumanArmTrajectoryLay";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -20,9 +23,7 @@ import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
-import type { IHumanArmTrajectoryLayLaid } from "./IHumanArmTrajectoryLayLaid";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -204,12 +205,9 @@ export namespace HumanArmTrajectoryLaid {
     inheritedPace: HumanArmTrajectoryModel.IContext["speed"] | undefined,
     earlier?: IRead,
   ): IAdmitted {
-    const { problem: read, of } = prepared;
-    // A trajectory owns only its pace and candidate coordinates. Its geometry,
-    // sites and pair readers are fixed by the canonical problem.
-    const context: HumanArmTrajectoryModel.IContext = { ...prepared.context };
-    const n: number = context.n;
-    const times: readonly number[] = context.times;
+    const { problem: read, of, context: canonical } = prepared;
+    const n: number = canonical.n;
+    const times: readonly number[] = canonical.times;
     const hold: number[] = [];
     for (let k: number = 0; k < n; ++k)
       if (
@@ -225,34 +223,28 @@ export namespace HumanArmTrajectoryLaid {
         hold.push(k);
     const first: number = hold.length === 0 ? n - 1 : hold[0]!;
     const last: number = hold.length === 0 ? n - 1 : hold[hold.length - 1]!;
-    const x: number[][][] = held.map(
+    const start: number[][][] = held.map(
       (
         trajectory: readonly (IAutoMovieMotionHumanArmClearance.IArm | undefined)[],
         a: number,
-      ): number[][] =>
-        trajectory.map(
+      ): number[][] => {
+        const ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =
+          HumanArmTrajectoryModel.prepareRanged(canonical, a);
+        return trajectory.map(
           (
             arm: IAutoMovieMotionHumanArmClearance.IArm | undefined,
             k: number,
           ): number[] =>
             k === 0
-              ? [...context.rest[a]!]
-              : k === n - 1 && !context.open
-                ? [...context.back[a]!]
+              ? [...canonical.rest[a]!]
+              : k === n - 1 && !canonical.open
+                ? [...canonical.back[a]!]
                 : arm === undefined || k < first || k > last
                   ? []
-                  : HumanArmTrajectoryModel.ranged(context, a, encodeHumanArm(context.setups[a]!, arm)),
-        ),
+                  : ranged(encodeHumanArm(canonical.setups[a]!, arm)),
+        );
+      },
     );
-    const scope: IHumanArmTrajectoryLayScope = { context, read, x, times };
-    function lay(
-      from: number,
-      to: number,
-      detours: readonly HumanArmTrajectoryClear.IDetour[],
-      known?: number,
-    ): IHumanArmTrajectoryLayLaid {
-      return HumanArmTrajectoryLay(scope, from, to, detours, known);
-    }
 
     // The reach and the return laid on their blends, then each laid again
     // round the deepest waypoint the reading finds inside a shape past what
@@ -262,30 +254,34 @@ export namespace HumanArmTrajectoryLaid {
     // detour that made the transport shallower, and a detour that did not is
     // taken back and ends that transport's detours: the trust region's rule
     // (Nocedal and Wright, Algorithm 4.1) on the detour's own steps.
-    type ITransport = {
-      from: number;
-      to: number;
-      detours: HumanArmTrajectoryClear.IDetour[];
-      laid: IHumanArmTrajectoryLayLaid;
-      region: number;
-      depth?: number;
-      last: number;
-      done: boolean;
-    };
-    const transports: ITransport[] = [
-      [0, first],
-      [last, n - 1],
-    ].map(
-      ([from, to]: number[]): ITransport => ({
-        from: from!,
-        to: to!,
+    function transport(
+      from: number,
+      to: number,
+      coordinates: readonly (readonly (readonly number[])[])[],
+    ): ITransport {
+      const lay: ReturnType<typeof prepareHumanArmTrajectoryLay> =
+        prepareHumanArmTrajectoryLay(
+          { context: canonical, read, times },
+          from,
+          to,
+        );
+      return {
+        from,
+        to,
+        lay,
+        detour: HumanArmTrajectoryClear.prepareDetour(canonical, from, to),
         detours: [],
-        laid: lay(from!, to!, []),
+        laid: lay(coordinates, []),
         region: HumanArmTrajectoryClear.REGION,
         last: 0,
         done: false,
-      }),
-    );
+      };
+    }
+    const reach: ITransport = transport(0, first, start);
+    const reaching: number[][][] = laidInto(start, reach);
+    const back: ITransport = transport(last, n - 1, reaching);
+    const transports: ITransport[] = [reach, back];
+    let x: number[][][] = laidInto(reaching, back);
 
     // The law's own pace at every second (`HumanArmTrajectoryModel.IContext.speed`): each
     // transport's, read on its straight trajectory above, and on the hold the
@@ -294,77 +290,38 @@ export namespace HumanArmTrajectoryLaid {
     // takes the fastest of the others; an arm the law moves nowhere has no
     // pace to keep and none bounds it.
     const holding: number =
-      inheritedPace === undefined
-        ? ((): number => {
-            let most: number = 0;
-            x.forEach((arm: number[][], a: number): void => {
-              let previous:
-                | IAutoMovieMotionHumanArmGeometry.IPlaced
-                | undefined;
-              for (let k: number = first; first < last && k <= last; ++k) {
-                const before:
-                  | IAutoMovieMotionHumanArmGeometry.IPlaced
-                  | undefined = previous;
-                previous =
-                  arm[k]!.length === 0
-                    ? undefined
-                    : placeHumanArm(
-                        context.setups[a]!,
-                        context.frames[a]![k]!,
-                        arm[k]!,
-                        false,
-                      );
-                if (before === undefined || previous === undefined) continue;
-                for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
-                  most = Math.max(
-                    most,
-                    AutoMovieEngineVector3.length(
-                      readHumanArmTravelStep(
-                        context.frames[a]![k - 1]!,
-                        context.frames[a]![k]!,
-                        before.probes[p]![0],
-                        previous.probes[p]![0],
-                      ),
-                    ) /
-                      (times[k]! - times[k - 1]!),
-                  );
-              }
-            });
-            return most;
-          })()
-        : 0;
-    const reach: ITransport = transports[0]!;
-    const back: ITransport = transports[1]!;
+      inheritedPace === undefined ? holdPace(canonical, x, first, last) : 0;
     const widest: number = Math.max(reach.laid.pace, back.laid.pace, holding);
     // The trajectory may move as fast as a daily reach's fastest hand
     // (`HumanArmTrajectoryModel.ENVELOPE`) where the law's own pace is slower, whether or not its
     // span stretches: stretching decides only what a refusal for speed
     // does (`HumanArmTrajectory.solve`), never what is fast enough.
-    function paced(pace: number): number {
-      const own: number = pace > 0 ? pace : widest > 0 ? widest : Infinity;
-      // Replanning gives this path more seconds, so the law's pace continues
-      // to read the original seconds (current seconds / tempo).
-      return Math.max(own * tempo, HumanArmTrajectoryModel.ENVELOPE);
-    }
-    const onHold: number = paced(widest);
-    const reachPace: number = paced(reach.laid.pace);
-    const backPace: number = paced(back.laid.pace);
-    context.speed =
-      inheritedPace ??
-      ((seconds: number): number =>
-        seconds <= times[first]!
-          ? reachPace
-          : seconds >= times[last]!
-            ? backPace
-            : onHold);
+    const paced: ReturnType<typeof preparePaced> = preparePaced(widest, tempo);
+    // A trajectory owns only its pace and candidate coordinates. Its geometry,
+    // sites and pair readers are fixed by the canonical problem.
+    const context: HumanArmTrajectoryModel.IContext = {
+      ...canonical,
+      speed:
+        inheritedPace ??
+        prepareSpeed(
+          times[first]!,
+          times[last]!,
+          paced(reach.laid.pace),
+          paced(widest),
+          paced(back.laid.pace),
+        ),
+    };
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      prepareHumanArmTrajectoryEvaluate(context);
 
     // The earlier reading shares this exact clock, pace and geometry. Mark
     // any changed coordinate so evaluation also rereads the adjacent sweep
     // windows that use it.
-    let kept: Parameters<typeof HumanArmTrajectoryEvaluate>[2] = undefined;
+    let kept: Parameters<typeof evaluate>[1] = undefined;
     if (earlier?.evaluation !== undefined) {
+      const coordinates: number[][][] = x;
       const laid: boolean[] = times.map((_: number, k: number): boolean =>
-        x.some((arm: number[][], a: number): boolean => {
+        coordinates.some((arm: number[][], a: number): boolean => {
           const before: number[] = earlier.x[a]![k]!;
           const after: number[] = arm[k]!;
           return (
@@ -379,19 +336,21 @@ export namespace HumanArmTrajectoryLaid {
       if (laid.some((changed: boolean): boolean => !changed))
         kept = { reading: earlier.evaluation, laid };
     }
-    let reading: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(context, x, kept);
+    let reading: HumanArmTrajectoryModel.IEvaluation = evaluate(x, kept);
     const relaid: boolean[] = new Array<boolean>(n).fill(false);
-    for (const t of transports) {
+    for (let i: number = 0; i < transports.length; ++i) {
+      const t: ITransport = transports[i]!;
       if (
         !t.laid.effector ||
         !reading.failing.slice(t.from + 1, t.to).some(Boolean)
       )
         continue;
-      t.laid = lay(t.from, t.to, [], t.laid.pace);
-      for (let k: number = t.from + 1; k < t.to; ++k) relaid[k] = true;
+      const again: ITransport = { ...t, laid: t.lay(x, [], t.laid.pace) };
+      transports[i] = again;
+      x = laidInto(x, again);
+      if (t.from + 1 < t.to) relaid.fill(true, t.from + 1, t.to);
     }
-    if (relaid.some(Boolean))
-      reading = HumanArmTrajectoryEvaluate(context, x, { reading, laid: relaid });
+    if (relaid.some(Boolean)) reading = evaluate(x, { reading, laid: relaid });
     for (
       let round: number = 0;
       round < DETOURS && reading.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE;
@@ -403,51 +362,59 @@ export namespace HumanArmTrajectoryLaid {
       // other waypoint keeps its coordinates, so the round's reading reads
       // only these (`HumanArmTrajectoryModel.evaluate`'s `kept`).
       const laid: boolean[] = new Array<boolean>(n).fill(false);
-      function relay(t: ITransport): void {
-        t.laid = lay(t.from, t.to, t.detours, t.laid.pace);
-        for (let k: number = t.from + 1; k < t.to; ++k) laid[k] = true;
-      }
-      for (const t of transports) {
+      for (let i: number = 0; i < transports.length; ++i) {
+        const t: ITransport = transports[i]!;
         if (t.done) continue;
         // One detour per arm still inside; the transport's depth is the
         // deepest of them, the progress the rule below reads.
-        const found: HumanArmTrajectoryClear.IDetour[] = HumanArmTrajectoryClear.detour(
-          context,
+        const found: HumanArmTrajectoryClear.IDetour[] = t.detour(
           x,
           reading,
-          t.from,
-          t.to,
           t.laid.shares,
           t.region,
         );
+        if (found.length === 0) {
+          transports[i] = { ...t, done: true };
+          continue;
+        }
         const depth: number = Math.max(
           0,
           ...found.map((d: HumanArmTrajectoryClear.IDetour): number => d.depth),
         );
-        if (found.length > 0 && t.depth !== undefined && depth >= t.depth) {
-          t.detours.splice(t.detours.length - t.last, t.last);
-          relay(t);
-          t.done = true;
-          moved = true;
-          continue;
-        }
-        if (found.length === 0) {
-          t.done = true;
-          continue;
-        }
-        if (t.depth !== undefined)
-          t.region = Math.min(HumanArmTrajectoryClear.WIDEST, t.region * HumanArmTrajectoryClear.EXPAND);
-        t.depth = depth;
-        t.last = found.length;
-        t.detours.push(...found);
-        relay(t);
+        const taken: boolean = t.depth === undefined || depth < t.depth;
+        const detours: readonly HumanArmTrajectoryClear.IDetour[] = taken
+          ? [...t.detours, ...found]
+          : t.detours.slice(0, t.detours.length - t.last);
+        const again: ITransport = {
+          ...t,
+          detours,
+          laid: t.lay(x, detours, t.laid.pace),
+          ...(taken
+            ? {
+                region:
+                  t.depth === undefined
+                    ? t.region
+                    : Math.min(
+                        HumanArmTrajectoryClear.WIDEST,
+                        t.region * HumanArmTrajectoryClear.EXPAND,
+                      ),
+                depth,
+                last: found.length,
+              }
+            : { done: true }),
+        };
+        transports[i] = again;
+        x = laidInto(x, again);
+        if (t.from + 1 < t.to) laid.fill(true, t.from + 1, t.to);
         moved = true;
       }
       if (!moved) break;
-      reading = HumanArmTrajectoryEvaluate(context, x, { reading, laid });
+      reading = evaluate(x, { reading, laid });
     }
     const worst: HumanArmTrajectoryModel.IEvaluation["worst"] = reading.worst;
-    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(context, x);
+    const rates: HumanArmTrajectoryKnots.IRates =
+      HumanArmTrajectoryKnots.prepareBounded(context)(x);
+    const played: number[][][] = x;
     return {
       trajectories: read.arms.map(
         (
@@ -457,7 +424,7 @@ export namespace HumanArmTrajectoryLaid {
           HumanArmTrajectoryPlayback(
             context.setups,
             context.times,
-            x,
+            played,
             a,
             rates,
           ),
@@ -467,6 +434,165 @@ export namespace HumanArmTrajectoryLaid {
       read: { problem: read, of, context, x, rates, evaluation: reading },
     };
   }
+}
+
+/*
+ * A transport of the trajectory, the reach or the return, as it is laid.
+ */
+interface ITransport {
+  /*
+   * Its first waypoint.
+   */
+  from: number;
+
+  /*
+   * Its last waypoint.
+   */
+  to: number;
+
+  /*
+   * Lays it.
+   */
+  lay: ReturnType<typeof prepareHumanArmTrajectoryLay>;
+
+  /*
+   * Finds the detours of its deepest waypoints.
+   */
+  detour: ReturnType<typeof HumanArmTrajectoryClear.prepareDetour>;
+
+  /*
+   * The detours laid on it.
+   */
+  detours: readonly HumanArmTrajectoryClear.IDetour[];
+
+  /*
+   * How it is laid.
+   */
+  laid: IHumanArmTrajectoryLayTransport;
+
+  /*
+   * The largest change of any coordinate its next detour may make.
+   */
+  region: number;
+
+  /*
+   * How deep it lay before its last detours; none before the first.
+   */
+  depth?: number;
+
+  /*
+   * How many of its detours its last round laid.
+   */
+  last: number;
+
+  /*
+   * Whether its detours are over.
+   */
+  done: boolean;
+}
+
+/*
+ * The trajectory's coordinates with a transport's own waypoints as it lays
+ * them.
+ */
+function laidInto(
+  x: readonly (readonly (readonly number[])[])[],
+  { from, to, laid: { poses } }: ITransport,
+): number[][][] {
+  return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
+    arm.map((row: readonly number[], k: number): number[] =>
+      poses !== undefined && k > from && k < to
+        ? poses[a]![k - from - 1]!
+        : [...row],
+    ),
+  );
+}
+
+/*
+ * The fastest of a hold's own motion, metres a second: the bounded probes of the
+ * arm on its sites, waypoint by waypoint.
+ */
+function holdPace(
+  context: HumanArmTrajectoryModel.IContext,
+  x: readonly (readonly (readonly number[])[])[],
+  first: number,
+  last: number,
+): number {
+  let most: number = 0;
+  if (first >= last) return most;
+  for (let a: number = 0; a < x.length; ++a) {
+    const placed: (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[] = x[
+      a
+    ]!
+      .slice(first, last + 1)
+      .map(
+        (
+          v: readonly number[],
+          i: number,
+        ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
+          v.length === 0
+            ? undefined
+            : placeHumanArm(
+                context.setups[a]!,
+                context.frames[a]![first + i]!,
+                v,
+                false,
+              ),
+      );
+    for (let k: number = first + 1; k <= last; ++k) {
+      const before: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
+        placed[k - 1 - first];
+      const after: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
+        placed[k - first];
+      if (before === undefined || after === undefined) continue;
+      for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
+        most = Math.max(
+          most,
+          AutoMovieEngineVector3.length(
+            readHumanArmTravelStep(
+              context.frames[a]![k - 1]!,
+              context.frames[a]![k]!,
+              before.probes[p]![0],
+              after.probes[p]![0],
+            ),
+          ) /
+            (context.times[k]! - context.times[k - 1]!),
+        );
+    }
+  }
+  return most;
+}
+
+/*
+ * The speed a stretch of the trajectory may move at, metres a second, from its
+ * law's own pace.
+ */
+function preparePaced(
+  widest: number,
+  tempo: number,
+): (pace: number) => number {
+  const otherwise: number = widest > 0 ? widest : Infinity;
+  // Replanning gives this path more seconds, so the law's pace continues
+  // to read the original seconds (current seconds / tempo).
+  return (pace: number): number =>
+    Math.max(
+      (pace > 0 ? pace : otherwise) * tempo,
+      HumanArmTrajectoryModel.ENVELOPE,
+    );
+}
+
+/*
+ * The speed bound at a second: the reach's before the hold, the hold's on it and
+ * the return's from its end.
+ */
+function prepareSpeed(
+  start: number,
+  end: number,
+  reach: number,
+  hold: number,
+  back: number,
+): (t: number) => number {
+  return (t: number): number => (t < start ? reach : t < end ? hold : back);
 }
 
 /*

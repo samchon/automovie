@@ -18,7 +18,6 @@ import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTar
  * Returns: A current-posture/palm-point writer preserving left-then-right order
  * for actual native callbacks that keep current root/trunk/forward unchanged
  * within the call, borrowing optional parent FK only during that call.
- * Generic callbacks use crawlFrame.laid.
  */
 export function prepareCrawlPalms(
   body: IAutoMovieMotionHumanBody,

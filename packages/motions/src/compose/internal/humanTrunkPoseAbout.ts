@@ -12,34 +12,39 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * added and the root is moved so the point keeps its place in the body's own
  * frame. A body tipped about its ankles (a broken base, a lean against a
  * pull) turns so, its planted legs then solved again at the ankles.
- * Parameter posture: The posture.
  * Parameter point: The point turned about, world metres.
- * Parameter more: The pitch and the roll added, degrees.
- * Returns: The turned posture; the posture's own root and heading when
- * nothing is added.
+ * Returns: The reader of the turned posture from a posture and the pitch and
+ * the roll added, degrees; the posture's own root and heading when nothing is
+ * added.
  */
-export function humanTrunkPoseAbout(
-  posture: IAutoMovieMotionHumanPosture,
+export function prepareHumanTrunkPoseAbout(
   point: IAutoMovieVector3,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   more: IAutoMovieMotionHumanLean.IAngles,
-): IAutoMovieMotionHumanPosture {
-  const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
-    AutoMovieEngineVector3.subtract(point, posture.root),
-  );
-  const tilted: IAutoMovieMotionHumanPosture = {
-    ...posture,
-    pitch: posture.pitch + more.pitch,
-    roll: posture.roll + more.roll,
-  };
-  return {
-    ...tilted,
-    root: AutoMovieEngineVector3.subtract(
-      point,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(tilted),
-        own,
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    more: IAutoMovieMotionHumanLean.IAngles,
+  ): IAutoMovieMotionHumanPosture => {
+    const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
+      AutoMovieEngineVector3.subtract(point, posture.root),
+    );
+    const tilted: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      pitch: posture.pitch + more.pitch,
+      roll: posture.roll + more.roll,
+    };
+    return {
+      ...tilted,
+      root: AutoMovieEngineVector3.subtract(
+        point,
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(tilted),
+          own,
+        ),
       ),
-    ),
+    };
   };
 }

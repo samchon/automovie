@@ -175,11 +175,11 @@ export namespace HumanMountedSeats {
       ) *
         180) /
       Math.PI;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-      ...context.entry.limbs,
-    };
-    delete limbs.leftArm;
-    delete limbs.rightArm;
+    const {
+      leftArm: _leftArm,
+      rightArm: _rightArm,
+      ...limbs
+    }: IAutoMovieMotionHumanPosture["limbs"] = context.entry.limbs;
     return {
       ...context.entry,
       limbs,
@@ -413,7 +413,8 @@ export namespace HumanMountedSeats {
     );
     const legs: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const side of ["left", "right"] as const) {
-      const id: string = supports[`${side}Knee`]!;
+      const id: string =
+        side === "left" ? supports.leftKnee! : supports.rightKnee!;
       const surface: IAutoMovieAffordance = context.contact(id);
       const centre: IAutoMovieVector3 = context.point(id);
       const knee: IAutoMovieVector3 = { ...hips[side], y: kneeY };
@@ -450,7 +451,7 @@ export namespace HumanMountedSeats {
         foot.heading,
         foot.pitch,
       );
-      legs[`${side}Leg`] = {
+      const leg: IAutoMovieHumanLimbGoal = {
         point: placed.ankle,
         rotation: placed.rotation,
         bend: AutoMovieEngineVector3.add(
@@ -461,6 +462,8 @@ export namespace HumanMountedSeats {
         // The toes may reach past the pad, where the guideline lets the foot leave the back, so they bear nothing.
         planted: false,
       };
+      if (side === "left") legs.leftLeg = leg;
+      else legs.rightLeg = leg;
     }
 
     // The inclined trunk carries the shoulders forward over the handles; each handle must lie within the arm's reach.

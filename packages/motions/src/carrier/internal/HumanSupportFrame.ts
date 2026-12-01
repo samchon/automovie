@@ -30,26 +30,6 @@ import { personContactSupport } from "../../law/internal/personContactSupport";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
- * The support the action is entered on: the first bearing contact on a prop or
- * a person, else the ground.
- * Parameter context: The action's context.
- * Returns: The support.
- */
-function enteredSupport(
-  context: HumanSupportFrame.IOfContext,
-): IAutoMovieMotionHumanContactWindow.ISupport {
-  // An overlay rides what its carrier stands on, even where its entry
-  // still stood on the ground before the carrier began.
-  if (context.carrier?.support !== undefined) return context.carrier.support;
-  const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-    context.entry.supports.find(
-      (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-        s.kind !== "grip" && s.support.kind !== "ground",
-    );
-  return bearing?.support ?? { kind: "ground" };
-}
-
-/*
  * The one reader of the frame a body's base rests on: the ground, a prop it
  * sits or stands on (a saddle, a cart's bed, a deck), or a performer's region
  * it is borne on, with that frame's velocity and acceleration at a second.
@@ -67,8 +47,25 @@ function enteredSupport(
  * over the same step.
  */
 export namespace HumanSupportFrame {
-  /* The support the action is entered on (`enteredSupport`). */
-  export const entered: typeof enteredSupport = enteredSupport;
+  /*
+   * The support the action is entered on: the first bearing contact on a prop or
+   * a person, else the ground.
+   * Parameter context: The action's context.
+   * Returns: The support.
+   */
+  export function entered(
+    context: IOfContext,
+  ): IAutoMovieMotionHumanContactWindow.ISupport {
+    // An overlay rides what its carrier stands on, even where its entry
+    // still stood on the ground before the carrier began.
+    if (context.carrier?.support !== undefined) return context.carrier.support;
+    const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+      context.entry.supports.find(
+        (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          s.kind !== "grip" && s.support.kind !== "ground",
+      );
+    return bearing?.support ?? { kind: "ground" };
+  }
 
   /*
    * What `HumanSupportFrame` reads of an action's context: its entry's supports
@@ -191,7 +188,8 @@ export namespace HumanSupportFrame {
       HumanSupportFrame.entered(context);
     if (current.kind === "prop" && current.subject === prop) return;
     const moving: number = AutoMovieEngineVector3.length(
-      at(context, context.start, { kind: "prop", subject: prop }).velocity,
+      prepareAt(context, { kind: "prop", subject: prop })(context.start)
+        .velocity,
     );
     if (moving > speed)
       throw new AutoMovieMotionHumanRefusal({

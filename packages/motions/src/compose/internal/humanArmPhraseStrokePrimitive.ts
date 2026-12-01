@@ -4,8 +4,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { humanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
-import { extendHumanArmPhrase } from "./extendHumanArmPhrase";
+import { prepareHumanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
+import { prepareExtendHumanArmPhrase } from "./extendHumanArmPhrase";
+import type { IMotionIntervalPrepared } from "./IMotionIntervalPrepared";
+import { prepareMotionClock } from "./prepareMotionClock";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 
 /*
@@ -14,47 +16,46 @@ import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 export function humanArmPhraseStrokePrimitive(
   props: IAutoMovieMotionHumanArmPhrase.IStrokeProps,
   validateOnset:
-    | ((posture: IAutoMovieMotionHumanPosture, seconds: number) => void)
+    | ((posture: IAutoMovieMotionHumanPosture, t: number) => void)
     | undefined,
   prepared: boolean,
 ): IAutoMovieMotionHumanPrimitive {
+  const interval: IMotionIntervalPrepared = prepareMotionClock(
+    props.clock,
+    "strokeStart",
+    "strokeEnd",
+  );
+  const extended: ReturnType<typeof prepareExtendHumanArmPhrase> =
+    prepareExtendHumanArmPhrase(props);
   function target(
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanArmTarget.ITarget {
-    const progress: number = props.clock.progress(
-      "strokeStart",
-      "strokeEnd",
-      seconds,
-    );
-    const at: IAutoMovieMotionHumanArmTarget.ITarget = props.path(
+    const ratio: number = interval.progress(t);
+    const placed: IAutoMovieMotionHumanArmTarget.ITarget = props.path(
       posture,
-      seconds,
-      progress,
+      t,
+      ratio,
       projection,
     );
-    if (progress <= 0) return at;
+    if (ratio <= 0) return placed;
     if (prepared) {
-      validateOnset?.(posture, seconds);
-      return at;
+      validateOnset?.(posture, t);
+      return placed;
     }
-    return extendHumanArmPhrase(
-      props,
-      props.path(posture, seconds, 0, projection).point,
-      at,
-    );
+    return extended(props.path(posture, t, 0, projection).point, placed);
   }
   const move: IAutoMovieMotionHumanPrimitive =
-    humanArmMoveMove({
+    prepareHumanArmMoveMove({
       body: props.body,
       side: props.side,
       from: 0,
       to: props.clock.duration,
       origin: props.origin,
       target,
-      weight: (seconds: number): number =>
-        props.clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+      weight: (t: number): number =>
+        props.clock.envelope(["start", "ready"], ["relax", "end"], t),
       curvature: props.manner?.curvature ?? 0,
     });
   return {

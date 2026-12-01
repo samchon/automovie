@@ -79,9 +79,58 @@ export namespace multiplyQuaternionInto {
   ): IQuaternionProductReader {
     const index: number | undefined = cardinal(axis);
     if (index === undefined) return read;
-    const active: Component = COMPONENTS[index]!;
-    const second: Component = COMPONENTS[(index + 1) % 3]!;
-    const third: Component = COMPONENTS[(index + 2) % 3]!;
+    if (index === 0)
+      return <Result, Context>(
+        a: IAutoMovieQuaternion,
+        b: IAutoMovieQuaternion,
+        visit: (
+          x: number,
+          y: number,
+          z: number,
+          w: number,
+          context: Context,
+        ) => Result,
+        context: Context,
+      ): Result => {
+        if (a.y !== 0 || a.z !== 0) return read(a, b, visit, context);
+        const x: number = a.w * b.x + a.x * b.w;
+        const y: number = a.w * b.y - a.x * b.z;
+        const z: number = a.w * b.z + a.x * b.y;
+        const w: number = a.w * b.w - a.x * b.x;
+        return visit(
+          x !== 0 ? x : productX(a, b),
+          y !== 0 ? y : productY(a, b),
+          z !== 0 ? z : productZ(a, b),
+          w !== 0 ? w : productW(a, b),
+          context,
+        );
+      };
+    if (index === 1)
+      return <Result, Context>(
+        a: IAutoMovieQuaternion,
+        b: IAutoMovieQuaternion,
+        visit: (
+          x: number,
+          y: number,
+          z: number,
+          w: number,
+          context: Context,
+        ) => Result,
+        context: Context,
+      ): Result => {
+        if (a.z !== 0 || a.x !== 0) return read(a, b, visit, context);
+        const x: number = a.w * b.x + a.y * b.z;
+        const y: number = a.w * b.y + a.y * b.w;
+        const z: number = a.w * b.z - a.y * b.x;
+        const w: number = a.w * b.w - a.y * b.y;
+        return visit(
+          x !== 0 ? x : productX(a, b),
+          y !== 0 ? y : productY(a, b),
+          z !== 0 ? z : productZ(a, b),
+          w !== 0 ? w : productW(a, b),
+          context,
+        );
+      };
     return <Result, Context>(
       a: IAutoMovieQuaternion,
       b: IAutoMovieQuaternion,
@@ -94,27 +143,18 @@ export namespace multiplyQuaternionInto {
       ) => Result,
       context: Context,
     ): Result => {
-      const av: number = a[active];
-      const aw: number = a.w;
-      if (a[second] !== 0 || a[third] !== 0) return read(a, b, visit, context);
-      const wx: number = aw * b.x;
-      const wy: number = aw * b.y;
-      const wz: number = aw * b.z;
-      const ww: number = aw * b.w;
-      const sx: number = av * b.x;
-      const sy: number = av * b.y;
-      const sz: number = av * b.z;
-      const sw: number = av * b.w;
-      const x: number = index === 0 ? wx + sw : index === 1 ? wx + sz : wx - sy;
-      const y: number = index === 0 ? wy - sz : index === 1 ? wy + sw : wy + sx;
-      const z: number = index === 0 ? wz + sy : index === 1 ? wz - sx : wz + sw;
-      const w: number = ww - (index === 0 ? sx : index === 1 ? sy : sz);
-      const rx: number = x !== 0 ? x : vectorComponent("x", a, b);
-      const ry: number = y !== 0 ? y : vectorComponent("y", a, b);
-      const rz: number = z !== 0 ? z : vectorComponent("z", a, b);
-      const rw: number =
-        w !== 0 ? w : a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z;
-      return visit(rx, ry, rz, rw, context);
+      if (a.x !== 0 || a.y !== 0) return read(a, b, visit, context);
+      const x: number = a.w * b.x - a.z * b.y;
+      const y: number = a.w * b.y + a.z * b.x;
+      const z: number = a.w * b.z + a.z * b.w;
+      const w: number = a.w * b.w - a.z * b.z;
+      return visit(
+        x !== 0 ? x : productX(a, b),
+        y !== 0 ? y : productY(a, b),
+        z !== 0 ? z : productZ(a, b),
+        w !== 0 ? w : productW(a, b),
+        context,
+      );
     };
   }
 
@@ -140,7 +180,10 @@ export namespace multiplyQuaternionInto {
     const ak: Component = COMPONENTS[ai]!;
     const bk: Component = COMPONENTS[bi]!;
     const ck: Component = COMPONENTS[3 - ai - bi]!;
-    const positive: boolean = (ai + 1) % 3 === bi;
+    const sign: number = (ai + 1) % 3 === bi ? 1 : -1;
+    const first: IComponentReader = PRODUCTS[ai]!;
+    const second: IComponentReader = PRODUCTS[bi]!;
+    const third: IComponentReader = PRODUCTS[3 - ai - bi]!;
     return (
       target: IAutoMovieQuaternion,
       a: IAutoMovieQuaternion,
@@ -156,15 +199,13 @@ export namespace multiplyQuaternionInto {
       }
       const pa: number = av * bw;
       const pb: number = aw * bv;
-      const cross: number = av * bv;
-      const pc: number = positive ? cross : -cross;
+      const pc: number = sign * (av * bv);
       const pw: number = aw * bw;
 
-      const ra: number = pa !== 0 ? pa : vectorComponent(ak, a, b);
-      const rb: number = pb !== 0 ? pb : vectorComponent(bk, a, b);
-      const rc: number = pc !== 0 ? pc : vectorComponent(ck, a, b);
-      const rw: number =
-        pw !== 0 ? pw : a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z;
+      const ra: number = pa !== 0 ? pa : first(a, b);
+      const rb: number = pb !== 0 ? pb : second(a, b);
+      const rc: number = pc !== 0 ? pc : third(a, b);
+      const rw: number = pw !== 0 ? pw : productW(a, b);
       target[ak] = ra;
       target[bk] = rb;
       target[ck] = rc;
@@ -193,18 +234,37 @@ function cardinal(axis: IAutoMovieVector3): number | undefined {
 }
 
 /*
- * The original complete vector expression, used whenever its sole product is
- * zero.
+ * One component of the original complete product.
  */
-function vectorComponent(
-  axis: Component,
+type IComponentReader = (
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
-): number {
-  if (axis === "x") return a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y;
-  if (axis === "y") return a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x;
+) => number;
+
+/*
+ * The original complete expressions, used whenever the sole product of their
+ * component is zero.
+ */
+function productX(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  return a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y;
+}
+
+function productY(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  return a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x;
+}
+
+function productZ(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
   return a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w;
 }
+
+function productW(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  return a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z;
+}
+
+/*
+ * The vector expressions by the index of their component.
+ */
+const PRODUCTS: readonly IComponentReader[] = [productX, productY, productZ];
 
 /*
  * One Cartesian vector component, distinct from the quaternion scalar

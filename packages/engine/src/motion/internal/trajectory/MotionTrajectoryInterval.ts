@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 
 /*
@@ -5,36 +6,37 @@ import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
  * Parameter t0: The held left endpoint, seconds.
  * Parameter t1: The held right endpoint, seconds.
  * Parameter steps: Completed forward steps, sorted by their actual start times.
- * Returns: An integration-free reader of raw requested seconds. A held right
+ * Returns: An integration-free reader of `t` seconds. A held right
  * end or NaN returns undefined.
  */
-export function MotionTrajectoryInterval(
+export function prepareMotionTrajectoryInterval(
   t0: number,
   t1: number,
   steps: readonly MotionTrajectoryRead.IDenseStep[],
-): (time: number) => IMotionTrajectoryIntervalResult | undefined {
-  return (time: number): IMotionTrajectoryIntervalResult | undefined => {
-    if (!(time < t1)) return undefined;
-      const at: number = Math.max(t0, time);
-      let lo: number = 0;
-      let hi: number = steps.length - 1;
-      while (lo < hi) {
-        const mid: number = (lo + hi + 1) >> 1;
-        if (steps[mid]!.t <= at) lo = mid;
-        else hi = mid - 1;
-      }
-      const step: MotionTrajectoryRead.IDenseStep = steps[lo]!;
-    return { step, u: (at - step.t) / step.h };
+): (t: number) => IMotionTrajectoryIntervalResult | undefined {
+  // A segment per step: the last key is only its end.
+  const locate: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      steps.length + 1,
+      (index: number): number => steps[index]!.time,
+      "next",
+    );
+  return (t: number): IMotionTrajectoryIntervalResult | undefined => {
+    if (!(t < t1)) return undefined;
+    const held: number = Math.max(t0, t);
+    const index: number = locate(held);
+    const step: MotionTrajectoryRead.IDenseStep = steps[index]!;
+    return { index, u: (held - step.time) / step.h };
   };
 }
 
 export interface IMotionTrajectoryIntervalResult {
   /*
-   * The internally borrowed accepted step.
+   * The index of the accepted step.
    */
-  step: MotionTrajectoryRead.IDenseStep;
+  index: number;
   /*
-   * The requested time's dimensionless share of that step.
+   * The requested time inside that step, from 0 at its start to 1 at its end.
    */
   u: number;
 }

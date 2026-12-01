@@ -39,7 +39,10 @@ export function HumanMountedMembers(
     seat,
     ...gripped.map(
       (side: AutoMovieHumanSide): HumanMountedMembers.ISupport => {
-        const point: string | undefined = figures[0]!.supports![`${side}Hand`];
+        const point: string | undefined =
+          side === "left"
+            ? figures[0]!.supports!.leftHand
+            : figures[0]!.supports!.rightHand;
         return {
           part: `${side}Hand`,
           point,
@@ -51,7 +54,10 @@ export function HumanMountedMembers(
   const kept: HumanMountedMembers.ISupport[] = [];
   for (const side of ["left", "right"] as const)
     if (context.entry.feet[side].planted) {
-      const named: string | undefined = figures[0]!.supports?.[`${side}Foot`];
+      const named: string | undefined =
+        side === "left"
+          ? figures[0]!.supports?.leftFoot
+          : figures[0]!.supports?.rightFoot;
       kept.push({
         part: `${side}Foot`,
         point: named ?? "entry",

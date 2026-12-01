@@ -7,76 +7,98 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
 } from "@automovie/interface";
+
+import { readHumanBone } from "../../body/internal/readHumanBone";
 
 /*
  * Project the desired world hand rotation across native forearm pronation and
- * wrist axes, writing their clinical coordinates into the trial arm.
+ * wrist axes.
+ * Parameter setup: The arm.
+ * Returns: The reader, at the upper arm's and the hand's world rotations and the
+ * trial arm's coordinates, of the trial arm with its forearm's twist and its
+ * wrist's clinical coordinates.
  */
-export function HumanArmTrajectoryDistal(
-  fixed: IHumanArmDistal,
+export function prepareHumanArmTrajectoryDistal(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+): (
   upper: IAutoMovieQuaternion,
   hand: IAutoMovieQuaternion,
-  c: number[],
-): void {
-  // Pronation belongs to the forearm. Assigning all the axial turn
-  // to the wrist would reject even the first small approach step.
-  const split: ReturnType<
-    typeof AutoMovieEngineMotionDistalTwist.withProjection
-  > = AutoMovieEngineMotionDistalTwist.withProjection({
-    joint: {
-      bone: setup.bones.lower,
-      flexion: c[3]!,
-      abduction: c[4]!,
-      twist: c[5]!,
-    },
-    effector: {
-      bone: setup.bones.hand,
-      flexion: c[6]!,
-      abduction: c[7]!,
-      twist: c[8]!,
-    },
-    above: AutoMovieEngineQuaternion.multiply(upper, setup.rest.lower.rotation),
-    lowerBasis: fixed.lowerBasis,
-    lowerFrame: AutoMovieEngineHumanoidRestFrame[setup.bones.lower],
-    effectorRest: setup.rest.hand.rotation,
-    effectorRestInverse: fixed.effectorRestInverse,
-    effectorBasis: fixed.effectorBasis,
-    effectorFrame: AutoMovieEngineHumanoidRestFrame[setup.bones.hand],
-    rotation: hand,
-    skeleton: setup.body.skeleton,
-    clamps: fixed.clamps,
-    projectEffector: fixed.project,
-    projectEffectorWithQuaternion: fixed.project.withQuaternion,
-    composeLower: fixed.composeLower,
-    preparedEffector: fixed.effector,
-  });
+  c: readonly number[],
+) => number[] {
+  const fixed: IHumanArmDistal = prepareHumanArmDistal(setup);
+  const { lower: lowerBone, hand: handBone }: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] =
+    setup.bones;
+  const lowerFrame: IAutoMovieRestFrame | undefined =
+    AutoMovieEngineHumanoidRestFrame[lowerBone];
+  const effectorFrame: IAutoMovieRestFrame | undefined =
+    AutoMovieEngineHumanoidRestFrame[handBone];
   // A null clinical axis contributes the rest rotation in
   // AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis. The arm chart stores clinical degrees,
   // so its representation of that same rotation is the frame neutral.
-  c[5] =
-    split.joint.twist ??
-    AutoMovieEngineHumanoidRestFrame[setup.bones.lower]?.twist?.neutral ??
-    0;
-  c[6] =
-    split.projection.joint.flexion ??
-    AutoMovieEngineHumanoidRestFrame[setup.bones.hand]?.flexion?.neutral ??
-    0;
-  c[7] =
-    split.projection.joint.abduction ??
-    AutoMovieEngineHumanoidRestFrame[setup.bones.hand]?.abduction?.neutral ??
-    0;
-  c[8] =
-    split.projection.joint.twist ??
-    AutoMovieEngineHumanoidRestFrame[setup.bones.hand]?.twist?.neutral ??
-    0;
+  const pronation: number = lowerFrame?.twist?.neutral ?? 0;
+  const flexion: number = effectorFrame?.flexion?.neutral ?? 0;
+  const abduction: number = effectorFrame?.abduction?.neutral ?? 0;
+  const twist: number = effectorFrame?.twist?.neutral ?? 0;
+  return (
+    upper: IAutoMovieQuaternion,
+    hand: IAutoMovieQuaternion,
+    c: readonly number[],
+  ): number[] => {
+    // Pronation belongs to the forearm. Assigning all the axial turn
+    // to the wrist would reject even the first small approach step.
+    const split: ReturnType<
+      typeof AutoMovieEngineMotionDistalTwist.withProjection
+    > = AutoMovieEngineMotionDistalTwist.withProjection({
+      joint: {
+        bone: lowerBone,
+        flexion: c[3]!,
+        abduction: c[4]!,
+        twist: c[5]!,
+      },
+      effector: {
+        bone: handBone,
+        flexion: c[6]!,
+        abduction: c[7]!,
+        twist: c[8]!,
+      },
+      above: AutoMovieEngineQuaternion.multiply(
+        upper,
+        setup.rest.lower.rotation,
+      ),
+      lowerBasis: fixed.lowerBasis,
+      lowerFrame,
+      effectorRest: setup.rest.hand.rotation,
+      effectorRestInverse: fixed.effectorRestInverse,
+      effectorBasis: fixed.effectorBasis,
+      effectorFrame,
+      rotation: hand,
+      skeleton: setup.body.skeleton,
+      clamps: fixed.clamps,
+      projectEffector: fixed.project,
+      projectEffectorWithQuaternion: fixed.project.withQuaternion,
+      composeLower: fixed.composeLower,
+      preparedEffector: fixed.effector,
+    });
+    const { joint }: typeof split.projection = split.projection;
+    return [
+      c[0]!,
+      c[1]!,
+      c[2]!,
+      c[3]!,
+      c[4]!,
+      split.joint.twist ?? pronation,
+      joint.flexion ?? flexion,
+      joint.abduction ?? abduction,
+      joint.twist ?? twist,
+    ];
+  };
 }
 
 /*
@@ -86,7 +108,7 @@ export function HumanArmTrajectoryDistal(
  * each call from the same setup (`AutoMovieEngineMotionDistalTwist.IProps`),
  * so sharing them across a contact circle's candidates changes no reading.
  */
-export interface IHumanArmDistal {
+interface IHumanArmDistal {
   /*
    * The forearm's admitted basis.
    */
@@ -128,7 +150,7 @@ export interface IHumanArmDistal {
 /*
  * The setup's fixed readings, as the solve prepares them when none is given.
  */
-export function prepareHumanArmDistal(
+function prepareHumanArmDistal(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
 ): IHumanArmDistal {
   const lowerBasis: IAutoMovieJointAxes = setup.basis(
@@ -164,9 +186,7 @@ export function prepareHumanArmDistal(
         bone: setup.bones.hand,
         constraint: AutoMovieEngineKinematics.getConstraint(
           setup.bones.hand,
-          skeleton.bones.find(
-            (bone: IAutoMovieBone): boolean => bone.bone === setup.bones.hand,
-          )?.constraint ?? null,
+          readHumanBone(setup.body, setup.bones.hand)?.constraint ?? null,
         ),
       },
       basis: effectorBasis,

@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_TARGET_TRUNK } from "../../compose/internal/HUMAN_TARGET_TRUNK";
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -49,7 +50,7 @@ import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHuman
  * Returns: For a hand's side and the region it aims at (null for the sheet),
  * the place at a posture and a second of the action.
  */
-export function handToFaceRegion(
+export function prepareHandToFaceRegion(
   context: IAutoMovieMotionHumanActionContext,
   row: IAutoMovieMotionHumanHandToFaceRows.IRow,
   bones: IAutoMovieResolvedBones,
@@ -64,9 +65,7 @@ export function handToFaceRegion(
     side: AutoMovieHumanSide,
     name: AutoMovieHumanoidRegion | null,
   ): ReadPlace => {
-    if (name === null)
-      return (posture: IAutoMovieMotionHumanPosture): Place =>
-        handToFaceSheet.place(context, posture, side);
+    if (name === null) return handToFaceSheet.preparePlace(context, side);
 
     // Bind the target and its fixed collider demand before sampling. Godot's
     // AnimationMixer resolves its track cache before _blend_process reads it
@@ -79,35 +78,38 @@ export function handToFaceRegion(
       | ReturnType<typeof prepareHumanCollidersPlaced>
       | undefined =
       flat === side ? prepareHumanCollidersPlaced(body, asked) : undefined;
+    // The bones are read off the posture of the moment only where a region off
+    // the trunk or a collider asks for them (`touchRegionFrame`).
+    const posed: boolean =
+      moving &&
+      (placeCollider !== undefined || !HUMAN_TARGET_TRUNK.includes(bone));
 
-    return (posture: IAutoMovieMotionHumanPosture, seconds: number): Place => {
-      let shown: IAutoMovieResolvedBones | undefined;
-      function read(): IAutoMovieResolvedBones {
-        if (!moving) return bones;
-        // Resolve only the requested world's bone on this instant's posture.
-        return (shown ??= poseBones(
-          body,
-          resolveHumanPosture(
+    return (posture: IAutoMovieMotionHumanPosture, t: number): Place => {
+      // Resolve only the requested world's bone on this instant's posture.
+      const shown: IAutoMovieResolvedBones = posed
+        ? poseBones(
             body,
-            lateral ? posture : { ...posture, limbs: {} }, { requested: asked },
-          ).pose,
-          asked,
-        ));
-      }
+            resolveHumanPosture(
+              body,
+              lateral ? posture : { ...posture, limbs: {} },
+              { requested: asked },
+            ).pose,
+            asked,
+          )
+        : bones;
       const touched: Place = touchRegionFrame(
         context,
         target,
-        context.start + seconds,
+        context.start + t,
         posture,
-        read,
+        (): IAutoMovieResolvedBones => shown,
       );
       const place: Place =
         placeCollider === undefined
           ? touched
           : {
               ...touched,
-              normal:
-                seated(name, touched, placeCollider(read())[0]),
+              normal: seated(touched, placeCollider(shown)[0]),
             };
       const level: number = Math.hypot(place.normal.x, place.normal.z);
       return row.level === true && level > 1e-6
@@ -129,7 +131,6 @@ export function handToFaceRegion(
   // on the collider only where it leaves every shape of it behind; the
   // region's own normal is kept where none does, or the bone carries none.
   function seated(
-    _name: AutoMovieHumanoidRegion,
     place: Place,
     part: IAutoMovieMotionHumanColliders.IPlaced | undefined,
   ): IAutoMovieVector3 {
@@ -180,5 +181,5 @@ type Place = Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 
 type ReadPlace = (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
 ) => Place;

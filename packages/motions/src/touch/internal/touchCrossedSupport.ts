@@ -106,8 +106,8 @@ export namespace touchCrossedSupport {
       "rightHand",
       "leftHand",
     ];
-    function wrists(seconds: number): Wrists {
-      const posture: IAutoMovieMotionHumanPosture = first.posture(seconds);
+    function wrists(t: number): Wrists {
+      const posture: IAutoMovieMotionHumanPosture = first.posture(t);
       const placed: IAutoMovieResolvedBones =
         poseBones(
           context.body,
@@ -163,13 +163,13 @@ export namespace touchCrossedSupport {
     const right: Angles = bounds("right");
     return (
       posture: IAutoMovieMotionHumanPosture,
-      share: number,
+      ratio: number,
     ): IAutoMovieMotionHumanPosture => {
       function at(bone: GirdlesAtBone, end: Angles): Angles {
         const was: Angles = posture.joints[bone] ?? [0, 0, 0];
         return [
-          was[0] + share * (end[0] - was[0]),
-          was[1] + share * (end[1] - was[1]),
+          was[0] + ratio * (end[0] - was[0]),
+          was[1] + ratio * (end[1] - was[1]),
           was[2],
         ];
       }

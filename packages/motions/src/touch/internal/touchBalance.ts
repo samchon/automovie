@@ -49,12 +49,13 @@ export function touchBalance(
   written: () => IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanTouchStance.ICorrection | undefined {
   if (window === null) return undefined;
+  const key: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
   function weighed(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
     return {
       ...posture,
-      limbs: { ...posture.limbs, [`${side}Arm`]: arm(posture) },
+      limbs: { ...posture.limbs, [key]: arm(posture) },
     };
   }
   function moved(
@@ -74,8 +75,7 @@ export function touchBalance(
     const stance: IAutoMovieMotionHumanActionPlan = written();
     const trajectory: ReturnType<typeof prepareHumanPostureCorrection> =
       prepareHumanPostureCorrection(
-        (seconds: number): IAutoMovieMotionHumanPosture =>
-          stance.posture(seconds),
+        (t: number): IAutoMovieMotionHumanPosture => stance.posture(t),
         window,
         clock.instants.map(
           (instant: IAutoMovieMotionClock["instants"][number]): number =>
@@ -83,9 +83,9 @@ export function touchBalance(
         ),
         (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const weight: number = HumanPhysics.weightAt(window, seconds);
+          const weight: number = HumanPhysics.weightAt(window, t);
           return weight === 0
             ? posture
             : {
@@ -103,8 +103,8 @@ export function touchBalance(
       channel: "trunk",
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => trajectory(posture, seconds),
+        t: number,
+      ): IAutoMovieMotionHumanPosture => trajectory(posture, t),
     };
   }
   // The hip shift, on the stance as written there, at knots AutoKnots
@@ -112,7 +112,7 @@ export function touchBalance(
   // balance search's own resolution (`HUMAN_BALANCE_TOLERANCE`), a knot at
   // each of the clock's instants, where the touch's phase changes.
   const stance: IAutoMovieMotionHumanActionPlan = written();
-  const shift: (seconds: number) => number[] = prepareHumanSampledTrajectory({
+  const shift: (t: number) => number[] = prepareHumanSampledTrajectory({
     from: window.from,
     to: window.to,
     marks: clock.instants.map(
@@ -135,10 +135,9 @@ export function touchBalance(
     channel: "root",
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture => {
-      const back: number =
-        shift(seconds)[0]! * HumanPhysics.weightAt(window, seconds);
+      const back: number = shift(t)[0]! * HumanPhysics.weightAt(window, t);
       return back === 0
         ? posture
         : { ...posture, root: moved(weighed(posture), back).root };

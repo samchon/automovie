@@ -3,20 +3,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameRelative } from "./humanFrameRelative";
+import { prepareHumanFrameRelative } from "./humanFrameRelative";
 
 /*
  * A world point in the frame's local coordinates.
  * Parameter frame: The frame.
- * Parameter world: The world point.
- * Returns: `x` left, `y` up, `z` forward, metres.
+ * Returns: The reader of `x` left, `y` up, `z` forward, metres, from the world
+ * point.
  */
-export function humanFrameLocal(
+export function prepareHumanFrameLocal(
   frame: IAutoMovieMotionHumanFrame,
-  world: IAutoMovieVector3,
-): IAutoMovieVector3 {
+): (world: IAutoMovieVector3) => IAutoMovieVector3 {
   const r: number = (frame.yaw * Math.PI) / 180;
-  const c: number = Math.cos(r);
-  const s: number = Math.sin(r);
-  return humanFrameRelative(frame.origin, c, s, world);
+  return prepareHumanFrameRelative(frame.origin, Math.cos(r), Math.sin(r));
 }

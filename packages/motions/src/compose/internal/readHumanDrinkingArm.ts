@@ -1,4 +1,4 @@
-import { measureDrinkingShoulder } from "./measureDrinkingShoulder";
+import { prepareDrinkingShoulder } from "./measureDrinkingShoulder";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
@@ -33,142 +33,150 @@ import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservatio
 /*
  * The arm the resolver fits for a goal, read on its displayed bones.
  * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on.
  * Parameter side: The hand.
- * Parameter goal: The arm's goal, whose rotation lays the vessel's axis.
- * Parameter referred: Whether the fit is held to the goal's own reference
- * (`humanTouchArmReference`), as a touch stroke holds it,
- * or fitted on the posture alone.
- * Parameter axis: The vessel's axis in the hand's frame, whose reached direction
- * the tilt measures against the asked one; without it the tilt is how far
- * the reached hand carries the direction the goal stands on the world's
- * up.
- * Parameter projection: Optional genuine same-body ROM projector borrowed by both
- * actual fits.
- * Parameter base: Optional pose of the posture with this arm's goal left out,
- * lent by a search over one posture (`prepareRead`); read only when this
- * arm is the last limb the posture's solve fits and fits alone, and then
- * only the arm is fitted on it.
- * Returns: The readings.
+ * Returns: The stage of the posture the arm is solved on, with the pose of that
+ * posture with this arm's goal left out where a search lends it
+ * (`prepareHumanDrinkingArmRead`): then only the arm is fitted on it. Its
+ * reader takes the arm's goal, whose rotation lays the vessel's axis; whether
+ * the fit is held to the goal's own reference (`humanTouchArmReference`), as a
+ * touch stroke holds it, or fitted on the posture alone; and the vessel's axis
+ * in the hand's frame, whose reached direction the tilt measures against the
+ * asked one, without which the tilt is how far the reached hand carries the
+ * direction the goal stands on the world's up.
  */
-export function readHumanDrinkingArm(
+export function prepareHumanDrinkingArm(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  base?: IAutoMoviePose,
+) => (
   goal: IAutoMovieHumanLimbGoal,
   referred: boolean,
   axis?: IAutoMovieVector3,
-  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-  base?: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   select?: HumanDrinkingArmSelectReference,
-): IHumanDrinkingArmObservation {
-  const limb: "leftArm" | "rightArm" = `${side}Arm`;
-  const requested: readonly AutoMovieHumanoidBone[] = [
-    `${side}UpperArm`,
-    `${side}LowerArm`,
-    `${side}Hand`,
-    `${side}UpperLeg`,
-  ];
-  // The posture's limbs are fitted legs first and this arm last when the
-  // other arm has no goal and no other limb's goal rides this arm; the
-  // rest of the body is then the same for every goal tried on one
-  // posture, so a search lends it posed once (`base`) and only the arm is
-  // fitted on it, as the posture solve fits it. The referred fit's
-  // reference is the same posture's solve of the unreferred goal, so it
-  // is that one arm fit on the same base too.
-  const lent:
-    | ((posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose)
-    | undefined = isHumanArmAlone(posture.limbs, side) ? base : undefined;
-  const only:
-    | ((fitted: IAutoMovieHumanLimbGoal) => IAutoMoviePose)
-    | undefined =
-    lent === undefined
-      ? undefined
-      : (fitted: IAutoMovieHumanLimbGoal): IAutoMoviePose =>
-          fitHumanLimb(
-            body,
-            lent(posture),
-            limb,
-            fitted,
-            ["left", "right"],
-            undefined,
-            undefined,
-          ).pose;
-  const attached: IAutoMovieHumanLimbGoal = referred
-    ? {
-        ...goal,
-        reference: humanTouchArmReference(
-          body,
-          posture,
-          side,
-          goal,
-          projection,
-          only,
-        ),
-      }
-    : goal;
-  const pose: IAutoMoviePose =
-    only !== undefined
-      ? only(attached)
-      : resolveHumanPosture(
-          body,
-          {
-            ...posture,
-            limbs: { ...posture.limbs, [limb]: attached },
-          }, { requested },
-        ).pose;
-  const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
-  const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult = measureDrinkingShoulder(
-    bones,
-    side,
-    posture.yaw,
-  );
-  const twist: number =
-    pose.joints.find(
-      (j: IAutoMovieJointPose): boolean => j.bone === `${side}LowerArm`,
-    )?.twist ?? 0;
+) => IHumanDrinkingArmObservation {
+  const left: boolean = side === "left";
+  const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
+  const forearm: "leftLowerArm" | "rightLowerArm" = left
+    ? "leftLowerArm"
+    : "rightLowerArm";
+  const hand: number = left
+    ? AutoMovieEngineBoneIndex.leftHand
+    : AutoMovieEngineBoneIndex.rightHand;
+  const requested: readonly AutoMovieHumanoidBone[] = left
+    ? ["leftUpperArm", "leftLowerArm", "leftHand", "leftUpperLeg"]
+    : ["rightUpperArm", "rightLowerArm", "rightHand", "rightUpperLeg"];
+  const frames: IHumanPoseBones = preparePoseBones(body, requested);
+  const measured: ReturnType<typeof prepareDrinkingShoulder> =
+    prepareDrinkingShoulder(side);
   const range: IAutoMovieAngleRange | null =
     AutoMovieEngineKinematics.getConstraint(
-      `${side}LowerArm`,
-      readHumanBone(body, `${side}LowerArm`)?.constraint ?? null,
+      forearm,
+      readHumanBone(body, forearm)?.constraint ?? null,
     )?.twist ?? null;
-  const arm: IHumanDrinkingArmObservation = {
-    tilt:
-      axis === undefined
-        ? angle(
-            bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
-            goal,
-          )
-        : degrees(
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.normalize(
-                AutoMovieEngineQuaternion.rotateVector(
-                  bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
-                  axis,
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    base?: IAutoMoviePose,
+  ): ((
+    goal: IAutoMovieHumanLimbGoal,
+    referred: boolean,
+    axis?: IAutoMovieVector3,
+    select?: HumanDrinkingArmSelectReference,
+  ) => IHumanDrinkingArmObservation) => {
+    const only:
+      | ((fitted: IAutoMovieHumanLimbGoal) => IAutoMoviePose)
+      | undefined =
+      base === undefined
+        ? undefined
+        : (fitted: IAutoMovieHumanLimbGoal): IAutoMoviePose =>
+            fitHumanLimb(
+              body,
+              base,
+              limb,
+              fitted,
+              ["left", "right"],
+              undefined,
+              undefined,
+            ).pose;
+    return (
+      goal: IAutoMovieHumanLimbGoal,
+      referred: boolean,
+      axis?: IAutoMovieVector3,
+      select?: HumanDrinkingArmSelectReference,
+    ): IHumanDrinkingArmObservation => {
+      const attached: IAutoMovieHumanLimbGoal = referred
+        ? {
+            ...goal,
+            reference: humanTouchArmReference(
+              body,
+              posture,
+              side,
+              goal,
+              undefined,
+              only,
+            ),
+          }
+        : goal;
+      const pose: IAutoMoviePose =
+        only !== undefined
+          ? only(attached)
+          : resolveHumanPosture(
+              body,
+              {
+                ...posture,
+                limbs: left
+                  ? { ...posture.limbs, leftArm: attached }
+                  : { ...posture.limbs, rightArm: attached },
+              },
+              { requested },
+            ).pose;
+      const bones: IAutoMovieResolvedBones = frames(pose);
+      const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult =
+        measured(bones, posture.yaw);
+      const twist: number =
+        pose.joints.find(
+          (j: IAutoMovieJointPose): boolean => j.bone === forearm,
+        )?.twist ?? 0;
+      const arm: IHumanDrinkingArmObservation = {
+        tilt:
+          axis === undefined
+            ? angle(bones[hand]!.worldRotation, goal)
+            : degrees(
+                AutoMovieEngineVector3.dot(
+                  AutoMovieEngineVector3.normalize(
+                    AutoMovieEngineQuaternion.rotateVector(
+                      bones[hand]!.worldRotation,
+                      axis,
+                    ),
+                  ),
+                  AutoMovieEngineVector3.normalize(
+                    AutoMovieEngineQuaternion.rotateVector(
+                      goal.rotation!,
+                      axis,
+                    ),
+                  ),
                 ),
               ),
-              AutoMovieEngineVector3.normalize(
-                AutoMovieEngineQuaternion.rotateVector(goal.rotation!, axis),
-              ),
-            ),
-          ),
-    flexion: shoulder.flexion,
-    abduction: shoulder.abduction,
-    room:
-      range === null
-        ? Infinity
-        : Math.min(twist - range.min, range.max - twist),
-    twist,
+        flexion: shoulder.flexion,
+        abduction: shoulder.abduction,
+        room:
+          range === null
+            ? Infinity
+            : Math.min(twist - range.min, range.max - twist),
+        twist,
+      };
+      // Only the independent-arm solve has the exact same dependency set as
+      // the reference fit. Other postures keep their full reference solve.
+      if (only !== undefined && !referred && select?.(arm))
+        arm.reference = humanTouchArmReferenceBoundedReference(
+          body,
+          side,
+          humanLimbReference(pose, limb),
+        );
+      return arm;
+    };
   };
-  // Only the independent-arm solve has the exact same dependency set as
-  // the reference fit. Other postures keep their full reference solve.
-  if (only !== undefined && !referred && select?.(arm))
-    arm.reference = humanTouchArmReferenceBoundedReference(
-      body,
-      side,
-      humanLimbReference(pose, limb),
-    );
-  return arm;
 }
 
 /*

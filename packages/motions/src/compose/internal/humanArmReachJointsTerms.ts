@@ -10,20 +10,41 @@ import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
  * F's terms (section 3.3): the shoulder's three angles, the hand's flexion
  * and abduction and the distal twist against the forearm's twist range; an
  * axis with no range (an immobile one) is no term.
- * Parameter free: The free angles.
  * Parameter ranges: The joints' ranges.
- * Returns: Each term's angle and range.
+ * Returns: The terms, each the reader of its angle and range, at the free angles.
  */
-export function humanArmReachJointsTerms(free: IHumanArmReachJointsFreeAngles, ranges: IHumanArmReachJointsRanges): (readonly [number, IAutoMovieAngleRange])[] {
-  const out: (readonly [number, IAutoMovieAngleRange])[] = [];
-  function add(value: IAutoMovieJointPose["flexion"] | undefined, range: IAutoMovieJointConstraint["flexion"] | undefined): void {
-    if (range !== null && range !== undefined) out.push([value ?? 0, range]);
-  }
-  add(free.upper.flexion, ranges.upper?.flexion);
-  add(free.upper.abduction, ranges.upper?.abduction);
-  add(free.upper.twist, ranges.upper?.twist);
-  add(free.effector.flexion, ranges.hand?.flexion);
-  add(free.effector.abduction, ranges.hand?.abduction);
-  add(free.effector.twist, ranges.lower?.twist);
-  return out;
+export function prepareHumanArmReachJointsTerms(
+  ranges: IHumanArmReachJointsRanges,
+): ((
+  free: IHumanArmReachJointsFreeAngles,
+) => readonly [number, IAutoMovieAngleRange])[] {
+  const { upper, lower, hand }: IHumanArmReachJointsRanges = ranges;
+  return [
+    ...term(upper?.flexion, (free) => free.upper.flexion),
+    ...term(upper?.abduction, (free) => free.upper.abduction),
+    ...term(upper?.twist, (free) => free.upper.twist),
+    ...term(hand?.flexion, (free) => free.effector.flexion),
+    ...term(hand?.abduction, (free) => free.effector.abduction),
+    ...term(lower?.twist, (free) => free.effector.twist),
+  ];
+}
+
+/*
+ * One axis's term: its angle beside its range; none for an axis with no range.
+ */
+function term(
+  range: IAutoMovieJointConstraint["flexion"] | undefined,
+  angle: (
+    free: IHumanArmReachJointsFreeAngles,
+  ) => IAutoMovieJointPose["flexion"] | undefined,
+): ((
+  free: IHumanArmReachJointsFreeAngles,
+) => readonly [number, IAutoMovieAngleRange])[] {
+  return range === null || range === undefined
+    ? []
+    : [
+        (
+          free: IHumanArmReachJointsFreeAngles,
+        ): readonly [number, IAutoMovieAngleRange] => [angle(free) ?? 0, range],
+      ];
 }

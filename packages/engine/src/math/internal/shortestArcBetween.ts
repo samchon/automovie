@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
-import { shortestArcTurn } from "./shortestArcTurn";
+import { prepareShortestArcTurn } from "./shortestArcTurn";
 
 /*
  * Shortest-arc rotation from finite vector `a` to finite vector `b`, using
@@ -32,5 +32,5 @@ export function shortestArcBetween(
 ): IAutoMovieQuaternion {
   const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(a);
   const to: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(b);
-  return shortestArcTurn(from, to);
+  return prepareShortestArcTurn(from)(to);
 }

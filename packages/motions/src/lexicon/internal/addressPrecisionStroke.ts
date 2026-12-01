@@ -41,10 +41,10 @@ import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncl
  * bed; 0 for none.
  * Parameter pelvisLimit: The pelvis's share limit passed to the trunk incline;
  * Infinity lets the pelvis tilt.
- * Returns: The address applied to a posture at a share from 0 to 1 of its full
+ * Returns: The address applied to a posture at a ratio from 0 to 1 of its full
  * depth.
  */
-export function addressPrecisionStroke(
+export function prepareAddressPrecisionStroke(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanPosture,
   feet: Readonly<
@@ -57,7 +57,7 @@ export function addressPrecisionStroke(
   pelvisLimit: number,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
+  ratio: number,
 ) => IAutoMovieMotionHumanPosture {
   // The incline bends the spine in the joints and returns the pelvis's
   // share as a pitch the posture carries.
@@ -191,17 +191,17 @@ export function addressPrecisionStroke(
   const move: IAutoMovieVector3 = { ...shift, y: -drop };
   return (
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
+    ratio: number,
   ): IAutoMovieMotionHumanPosture =>
     tip(
       {
         ...posture,
         root: AutoMovieEngineVector3.add(
           posture.root,
-          AutoMovieEngineVector3.scale(move, share),
+          AutoMovieEngineVector3.scale(move, ratio),
         ),
       },
-      hinge * share,
+      hinge * ratio,
     );
 }
 

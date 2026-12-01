@@ -1,43 +1,57 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
-import { humanFitTargetsTilt } from "./humanFitTargetsTilt";
+import { prepareHumanFitTargetsTilt } from "./humanFitTargetsTilt";
 import { humanFitTargetsAcross } from "./humanFitTargetsAcross";
-import { humanFitTargetsTurn } from "./humanFitTargetsTurn";
+import { prepareHumanFitTargetsTurn } from "./humanFitTargetsTurn";
 import type { IHumanFitTargetsFrame } from "./IHumanFitTargetsFrame";
-import { humanFitTargetsFrame } from "./humanFitTargetsFrame";
-import { humanFitTargetsError } from "./humanFitTargetsError";
+import { prepareHumanFitTargetsFrame } from "./humanFitTargetsFrame";
+import { prepareHumanFitTargetsError } from "./humanFitTargetsError";
 
 /*
  * Signed exact-point errors or excess outside the point bound, then turns.
  * Parameter target: The goal and physical radius, if any.
- * Parameter r: The current body reading.
  * Parameter k: Its target index.
- * Returns: Metres and radians in row order.
+ * Returns: The reader of the metres and radians in row order from the current
+ * body reading.
  */
-export function humanFitTargetsMisses(
+export function prepareHumanFitTargetsMisses(
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
-  r: IHumanFitTargetsReading,
   k: number,
-): number[] {
-  const at: IHumanFitTargetsFrame = humanFitTargetsFrame(target, r, k);
-  const delta: IAutoMovieVector3 = humanFitTargetsError(target, at.point);
-  const out: number[] =
-    target.bound === undefined
-      ? (target.axes ?? (["x", "y", "z"] as const)).map(
-          (axis: MissesOutAxis): number => delta[axis],
-        )
-      : [Math.max(0, AutoMovieEngineVector3.length(delta) - target.bound)];
-  if (target.rotation !== undefined) {
-    const e: IAutoMovieVector3 = humanFitTargetsTurn(target.rotation, at.turn);
-    out.push(e.x, e.y, e.z);
-  }
-  if (target.normal !== undefined) {
-    const e: IAutoMovieVector3 = humanFitTargetsTilt(target, at.turn);
-    for (const axis of humanFitTargetsAcross(target.normal.world))
-      out.push(AutoMovieEngineVector3.dot(e, axis));
-  }
-  return out;
+): (r: IHumanFitTargetsReading) => number[] {
+  const frame = prepareHumanFitTargetsFrame(target, k);
+  const error = prepareHumanFitTargetsError(target);
+  const bound: number | undefined = target.bound;
+  const axes: readonly MissesOutAxis[] = target.axes ?? ["x", "y", "z"];
+  const turn =
+    target.rotation === undefined
+      ? undefined
+      : prepareHumanFitTargetsTurn(target.rotation);
+  const normal =
+    target.normal === undefined
+      ? undefined
+      : {
+          tilt: prepareHumanFitTargetsTilt(target),
+          across: humanFitTargetsAcross(target.normal.world),
+        };
+  return (r: IHumanFitTargetsReading): number[] => {
+    const at: IHumanFitTargetsFrame = frame(r);
+    const delta: IAutoMovieVector3 = error(at.point);
+    const out: number[] =
+      bound === undefined
+        ? axes.map((axis: MissesOutAxis): number => delta[axis])
+        : [Math.max(0, AutoMovieEngineVector3.length(delta) - bound)];
+    if (turn !== undefined) {
+      const e: IAutoMovieVector3 = turn(at.turn);
+      out.push(e.x, e.y, e.z);
+    }
+    if (normal !== undefined) {
+      const e: IAutoMovieVector3 = normal.tilt(at.turn);
+      for (const axis of normal.across)
+        out.push(AutoMovieEngineVector3.dot(e, axis));
+    }
+    return out;
+  };
 }
 
 type MissesOutAxis = "x" | "y" | "z";

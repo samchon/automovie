@@ -58,7 +58,7 @@ export function staggerLean(
   entry: IAutoMovieMotionHumanActionContext["entry"],
   walk: IStaggerLeanWalk,
   bend: Record<StaggerLeanBendEntry, IAutoMovieVector3>,
-): (seconds: number) => IStaggerLeanResult2 {
+): (t: number) => IStaggerLeanResult2 {
   const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
     { x: 0, y: 0, z: 1 },
@@ -70,9 +70,9 @@ export function staggerLean(
   const rolling: number =
     AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;
-  return (seconds: number): IStaggerLeanResult2 => {
-    const travel: IAutoMovieVector3 = walk.trajectory(seconds);
-    const xi: IAutoMovieVector3 = walk.extrapolated(seconds);
+  return (t: number): IStaggerLeanResult2 => {
+    const travel: IAutoMovieVector3 = walk.trajectory(t);
+    const xi: IAutoMovieVector3 = walk.extrapolated(t);
 
     // The lead v / omega0 of the extrapolated centre of mass over the centre.
     const lead: IAutoMovieVector3 = {
@@ -82,7 +82,7 @@ export function staggerLean(
     };
     const size: number = AutoMovieEngineVector3.length(lead);
     const ease: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - onset) / rise)),
+      Math.min(1, Math.max(0, (t - onset) / rise)),
     );
     const angle: number =
       size > 0
@@ -141,7 +141,7 @@ type StaggerLeanBendEntry = "pitch" | "roll";
  * The record of `IStaggerLeanWalk`'s site.
  */
 type IStaggerLeanWalk = {
-  trajectory: (seconds: number) => IAutoMovieVector3;
-  extrapolated: (seconds: number) => IAutoMovieVector3;
+  trajectory: (t: number) => IAutoMovieVector3;
+  extrapolated: (t: number) => IAutoMovieVector3;
   centre: IAutoMovieVector3;
 };

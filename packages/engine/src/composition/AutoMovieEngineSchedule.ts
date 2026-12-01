@@ -17,7 +17,7 @@ import { AutoMovieEngineSchedulePlace } from "./AutoMovieEngineSchedulePlace";
 /** Public operations for Auto Movie Engine Schedule. */
 export namespace AutoMovieEngineSchedule {
   /**
-   * The first grid instant after a read one that a measured margin does not
+   * Prepare the first grid instant after a read one that a measured margin does not
    * certify, by conservative advancement (Mirtich 1996, Impulse-based Dynamic
    * Simulation of Rigid Body Systems, ch. 3): a check reads a margin `d` at an
    * instant, how far its value may still move before it can violate, and a
@@ -38,23 +38,20 @@ export namespace AutoMovieEngineSchedule {
    * margin, so a scan that reads only the returned instants finds the same
    * first violation as a scan of every instant.
    *
-   * @param at The index of the instant read.
    * @param end The index of the grid's last instant, at least `at`.
-   * @param margin How far the checked value may move from its reading at `at`
-   *   before it can violate, in the unit `travel` gives; zero or negative
-   *   certifies nothing.
    * @param travel The bound on the value's movement from `at` to a later index,
    *   or undefined where none is certified.
-   * @returns The least index in `(at, end]` that is not certified, or `end + 1`
+   * @returns The reader of the index of the instant read, `at`, and how far the
+   *   checked value may move from its reading there before it can violate, in
+   *   the unit `travel` gives, zero or negative certifying nothing: the least index in `(at, end]` that is not certified, or `end + 1`
    *   when every instant to the end is.
    * @throws {RangeError} When the bound is negative or not a number.
    */
-  export function advanceGrid(
-    at: number,
+  export function prepareAdvanceGrid(
     end: number,
-    margin: number,
     travel: (from: number, to: number) => number | undefined,
-  ): number {
+  ): (at: number, margin: number) => number {
+    return (at: number, margin: number): number => {
     if (margin <= 0 || at >= end) return at + 1;
     function certified(j: number): boolean {
       const moved: number | undefined = travel(at, j);
@@ -84,6 +81,7 @@ export namespace AutoMovieEngineSchedule {
       else hi = mid;
     }
     return hi;
+    };
   }
 
   /**
@@ -110,43 +108,64 @@ export namespace AutoMovieEngineSchedule {
   }
 
   /**
-   * The schedule at one instant, pure and seekable: the entries active then
+   * Prepare the schedule at one time, pure and seekable: the entries active then
    * with their phase, and each subject's latest state snapshot from an entry
-   * already ended. Reading any instant in any order gives the same answer.
+   * already ended. Reading any time in any order gives the same answer.
    *
    * @param schedule The resolved schedule.
-   * @param seconds Film seconds.
-   * @returns The active entries and the subjects' states.
+   * @returns The reader of a film time, seconds: the active entries and the
+   *   subjects' states.
    */
-  export function evaluate(
+  export function prepareEvaluate(
     schedule: IAutoMovieSchedule,
-    seconds: number,
-  ): IAutoMovieEvaluateSchedule.IInstant {
-    const active: IAutoMovieEvaluateSchedule.IActive[] = [];
-    const states: Record<string, unknown> = {};
-    const ended: IAutoMovieScheduleEntry[] = [];
-    for (const entry of schedule.entries) {
-      if (entry.start <= seconds && seconds < entry.end)
-        active.push({
+  ): (t: number) => IAutoMovieEvaluateSchedule.IInstant {
+    // Each entry with its subject's place among the subjects.
+    const named: string[] = [];
+    const entries: readonly ISubjectEntry[] = schedule.entries.map(
+      (entry: IAutoMovieScheduleEntry): ISubjectEntry => {
+        const known: number = named.indexOf(entry.subject);
+        return {
           entry,
-          local: seconds - entry.start,
-          phase: (seconds - entry.start) / (entry.end - entry.start),
-        });
-      if (entry.end <= seconds && entry.state !== undefined) {
-        const at: number = ended.findIndex(
-          (other): boolean => other.subject === entry.subject,
-        );
-        const previous: IAutoMovieScheduleEntry | undefined = ended[at];
-        if (previous === undefined) ended.push(entry);
-        else if (
-          entry.end > previous.end ||
-          (entry.end === previous.end && entry.index > previous.index)
-        )
-          ended[at] = entry;
+          subject: known < 0 ? named.push(entry.subject) - 1 : known,
+        };
+      },
+    );
+    return (t: number): IAutoMovieEvaluateSchedule.IInstant => {
+      const active: IAutoMovieEvaluateSchedule.IActive[] = [];
+
+      // Each subject's latest ended entry, by the subject's place, and the
+      // places in the order their first entries ended.
+      const latest: (IAutoMovieScheduleEntry | undefined)[] = [];
+      const order: number[] = [];
+      for (const { entry, subject } of entries) {
+        if (entry.start <= t && t < entry.end)
+          active.push({
+            entry,
+            local: t - entry.start,
+            phase: (t - entry.start) / (entry.end - entry.start),
+          });
+        if (entry.end <= t && entry.state !== undefined) {
+          const previous: IAutoMovieScheduleEntry | undefined = latest[subject];
+          if (previous === undefined) order.push(subject);
+          if (
+            previous === undefined ||
+            entry.end > previous.end ||
+            (entry.end === previous.end && entry.index > previous.index)
+          )
+            latest[subject] = entry;
+        }
       }
-    }
-    for (const entry of ended) states[entry.subject] = entry.state;
-    return { seconds, active, states };
+      const states: Record<string, unknown> = {};
+      for (const subject of order)
+        states[named[subject]!] = latest[subject]!.state;
+      return { seconds: t, active, states };
+    };
+  }
+
+  /** A schedule's entry with its subject's place among the subjects. */
+  interface ISubjectEntry {
+    entry: IAutoMovieScheduleEntry;
+    subject: number;
   }
 
   /**
@@ -268,231 +287,21 @@ export namespace AutoMovieEngineSchedule {
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
   ): IAutoMovieSchedule {
-    const walk: IAutoMovieScheduleWalk.IWalk =
-      AutoMovieEngineScheduleWalk.create(laws);
-    // A parallel group's parts are placed in declaration order. A law reading
-    // a subject another part of its own group holds reads them as placed at
-    // the group's start (`IAutoMovieScheduleContext.meeting`); a law reading a
-    // subject whose actions a waiting part of another group holds places that
-    // part first (`IAutoMovieScheduleContext.demand`): a topological order over
-    // the reads, so a production need not declare the read subject's chain
-    // before the reader's. A part already being placed when a demand asks for
-    // it is a cycle of reads, and so is a part that names an anchor a part
-    // being placed has not yet placed, past its leading actions that do not.
-    const waiting: IAutoMovieSchedulePart[] = [];
-    // The parts being placed, outermost first.
-    const placing: IAutoMovieSchedulePart[] = [];
-    let demanding: number = 0;
-    // A sequence part is placed from where a demand's prefix left it
-    // (`IAutoMovieScheduleProgress`), any other part whole.
-    function placePart(part: IAutoMovieSchedulePart): number {
-      part.status = "placing";
-      placing.push(part);
-      try {
-        if (part.node.type === "sequence") {
-          const progress: IAutoMovieScheduleProgress =
-            part.progress ?? fresh(part.start);
-          part.progress = progress;
-          advance(part.node.parts, progress);
-          part.end = progress.at;
-        } else part.end = place(part.node, part.start);
-      } finally {
-        placing.pop();
-      }
-      part.status = "placed";
-      waiting.splice(waiting.indexOf(part), 1);
-      return part.end;
-    }
-    // A sequence part waiting on an anchor a part being placed declares has
-    // its leading actions that do not wait on it placed now, up to the first
-    // that does: a person's actions before the one that answers the anchored
-    // action are read as placed (a pick-up before the disarm that answers the
-    // take), never as the entry they started from. Returns whether any action
-    // was placed.
-    function placePrefix(
-      part: IAutoMovieSchedulePart,
-      readers: readonly IAutoMovieSchedulePart[],
-    ): boolean {
-      if (part.node.type !== "sequence") return false;
-      const progress: IAutoMovieScheduleProgress =
-        part.progress ?? fresh(part.start);
-      part.progress = progress;
-      const from: number = progress.next;
-      part.status = "placing";
-      placing.push(part);
-      ++demanding;
-      try {
-        advance(
-          part.node.parts,
-          progress,
-          (child: IAutoMovieComposition): boolean =>
-            waits(references(child), readers),
-        );
-      } finally {
-        --demanding;
-        placing.pop();
-        part.status = "pending";
-      }
-      if (progress.next >= part.node.parts.length) {
-        part.status = "placed";
-        part.end = progress.at;
-        waiting.splice(waiting.indexOf(part), 1);
-      }
-      return progress.next > from;
-    }
-    // Whether a composition names an anchor a part being placed declares and
-    // has not yet placed (in an `at`, a cut's `of` or its intents' parameters,
-    // where a law names the action it answers): placing it now would read an
-    // anchor not yet there.
-    function waits(
-      named: readonly string[],
-      readers: readonly IAutoMovieSchedulePart[],
-    ): boolean {
-      return readers.some((reader: IAutoMovieSchedulePart): boolean =>
-        reader.anchors.some(
-          (anchor: string): boolean =>
-            AutoMovieEngineScheduleWalk.anchored(walk, anchor) === undefined &&
-            named.includes(anchor),
-        ),
-      );
-    }
-    // Within one parallel group each actor reads the other as placed at the
-    // group's start, for both roles alike: the innermost part being placed
-    // whose group has another part holding the subject names that start.
-    walk.meeting = (subject: string): number | undefined => {
-      for (let i: number = placing.length - 1; i >= 0; --i) {
-        const reader: IAutoMovieSchedulePart = placing[i]!;
-        if (
-          reader.siblings.some(
-            (part: IAutoMovieSchedulePart): boolean =>
-              part !== reader && part.subjects.includes(subject),
-          )
-        )
-          return reader.start;
-      }
-      return undefined;
+    const walk: IWalking = {
+      ...AutoMovieEngineScheduleWalk.create(laws),
+      waiting: [],
+      placing: [],
+      demanding: 0,
     };
-    // Up to the start of the part that holds a subject's next actions, the
-    // subject holds the pose its placed actions end on; a part being placed
-    // answers where no waiting one holds the subject (a cycle's partner).
+    walk.meeting = (subject: string): number | undefined =>
+      meeting(walk, subject);
     walk.horizon = (subject: string): number | undefined =>
-      (
-        waiting.find(
-          (part: IAutoMovieSchedulePart): boolean =>
-            part.status === "pending" && part.subjects.includes(subject),
-        ) ??
-        waiting.find(
-          (part: IAutoMovieSchedulePart): boolean =>
-            part.status === "placing" && part.subjects.includes(subject),
-        )
-      )?.start;
-    // An anchor's own action is placed before the action that reads it.
-    walk.demandAnchor = (anchor: string): IAutoMovieScheduleContext.Demand => {
-      const next: IAutoMovieSchedulePart | undefined = waiting.find(
-        (part: IAutoMovieSchedulePart): boolean =>
-          part.status === "pending" && part.anchors.includes(anchor),
-      );
-      if (next === undefined) return "none";
-      ++demanding;
-      try {
-        placePart(next);
-      } finally {
-        --demanding;
-      }
-      return "placed";
-    };
-    walk.demand = (subject: string): IAutoMovieScheduleContext.Demand => {
-      const next: IAutoMovieSchedulePart | undefined = waiting.find(
-        (part: IAutoMovieSchedulePart): boolean =>
-          part.status === "pending" && part.subjects.includes(subject),
-      );
-      // A part that waits on an anchor a part being placed declares (`waits`)
-      // has only its leading actions that do not wait placed (`placePrefix`);
-      // past them the two read each other.
-      if (next !== undefined && waits(next.references, placing))
-        return placePrefix(next, [...placing]) ? "placed" : "cycle";
-      if (next !== undefined) {
-        ++demanding;
-        try {
-          placePart(next);
-        } finally {
-          --demanding;
-        }
-        return "placed";
-      }
-      return demanding > 0 &&
-        waiting.some(
-          (part: IAutoMovieSchedulePart): boolean =>
-            part.status === "placing" && part.subjects.includes(subject),
-        )
-        ? "cycle"
-        : "none";
-    };
-    // A sequence's parts placed in order from its progress, each from the
-    // previous one's end, until one the caller holds back (`until`). The entry
-    // an intent's cut interrupts is the first one the next part places, found
-    // by that part's leading intent: a demand may place another part's entries
-    // among them.
-    function advance(
-      parts: readonly IAutoMovieComposition[],
-      progress: IAutoMovieScheduleProgress,
-      until?: (part: IAutoMovieComposition) => boolean,
-    ): void {
-      for (; progress.next < parts.length; ++progress.next) {
-        const part: IAutoMovieComposition = parts[progress.next]!;
-        if (until !== undefined && until(part)) return;
-        const first: number = walk.entries.length;
-        progress.at = place(part, progress.at);
-        const leading: IAutoMovieIntent | undefined =
-          AutoMovieEngineScheduleWalk.leading(part);
-        const own: number = walk.entries.findIndex(
-          (e: IAutoMovieScheduleEntry, i: number): boolean =>
-            i >= first && e.intent === leading,
-        );
-        if (progress.cut !== undefined && own >= 0)
-          walk.interrupted[progress.cut] = own;
-        progress.cut =
-          part.type === "intent" &&
-          walk.last !== undefined &&
-          walk.entries[walk.last]!.intent === part.intent &&
-          walk.entries[walk.last]!.cut !== undefined
-            ? walk.last
-            : undefined;
-      }
-    }
-    function place(node: IAutoMovieComposition, start: number): number {
-      if (node.type === "intent")
-        return AutoMovieEngineSchedulePlace.intent(walk, node.intent, start);
-      if (node.type === "sequence") {
-        const progress: IAutoMovieScheduleProgress = fresh(start);
-        advance(node.parts, progress);
-        return progress.at;
-      }
-      if (node.type === "parallel") {
-        const group: IAutoMovieSchedulePart[] = [];
-        for (const part of node.parts) {
-          const record: IAutoMovieSchedulePart = {
-            node: part,
-            start,
-            end: start,
-            status: "pending",
-            subjects: subjects(part),
-            anchors: anchors(part),
-            references: references(part),
-            siblings: group,
-          };
-          group.push(record);
-          waiting.push(record);
-        }
-        return group.reduce(
-          (end: number, part: IAutoMovieSchedulePart): number =>
-            Math.max(end, part.status === "placed" ? part.end : placePart(part)),
-          start,
-        );
-      }
-      return AutoMovieEngineSchedulePlace.at(walk, node, start, place);
-    }
-    const end: number = place(composition, 0);
+      horizon(walk, subject);
+    walk.demandAnchor = (anchor: string): IAutoMovieScheduleContext.Demand =>
+      demandAnchor(walk, anchor);
+    walk.demand = (subject: string): IAutoMovieScheduleContext.Demand =>
+      demand(walk, subject);
+    const end: number = preparePlace(walk, composition)(0);
     const sorted: IAutoMovieScheduleEntry[] = [...walk.entries].sort(
       (a: IAutoMovieScheduleEntry, b: IAutoMovieScheduleEntry): number =>
         a.start - b.start || a.index - b.index,
@@ -508,6 +317,336 @@ export namespace AutoMovieEngineSchedule {
       ),
       duration,
     };
+  }
+
+  /*
+   * A walk with what its parallel groups have open, passed to every placement.
+   *
+   * A parallel group's parts are placed in declaration order. A law reading
+   * a subject another part of its own group holds reads them as placed at
+   * the group's start (`IAutoMovieScheduleContext.meeting`); a law reading a
+   * subject whose actions a waiting part of another group holds places that
+   * part first (`IAutoMovieScheduleContext.demand`): a topological order over
+   * the reads, so a production need not declare the read subject's chain
+   * before the reader's. A part already being placed when a demand asks for
+   * it is a cycle of reads, and so is a part that names an anchor a part
+   * being placed has not yet placed, past its leading actions that do not.
+   */
+  interface IWalking extends IAutoMovieScheduleWalk.IWalk {
+    /*
+     * The parts not yet placed.
+     */
+    waiting: IAutoMovieSchedulePart[];
+
+    /*
+     * The parts being placed, outermost first.
+     */
+    placing: IAutoMovieSchedulePart[];
+
+    /*
+     * How many demands are being answered.
+     */
+    demanding: number;
+  }
+
+  /*
+   * A sequence part is placed from where a demand's prefix left it
+   * (`IAutoMovieScheduleProgress`), any other part whole.
+   */
+  function placePart(walk: IWalking, part: IAutoMovieSchedulePart): number {
+    part.status = "placing";
+    walk.placing.push(part);
+    try {
+      if (part.node.type === "sequence") {
+        const progress: IAutoMovieScheduleProgress =
+          part.progress ?? fresh(part.start);
+        part.progress = progress;
+        part.advance!(progress);
+        part.end = progress.at;
+      } else part.end = part.place(part.start);
+    } finally {
+      walk.placing.pop();
+    }
+    part.status = "placed";
+    walk.waiting.splice(walk.waiting.indexOf(part), 1);
+    return part.end;
+  }
+
+  /*
+   * A sequence part waiting on an anchor a part being placed declares has
+   * its leading actions that do not wait on it placed now, up to the first
+   * that does: a person's actions before the one that answers the anchored
+   * action are read as placed (a pick-up before the disarm that answers the
+   * take), never as the entry they started from. Returns whether any action
+   * was placed.
+   */
+  function placePrefix(
+    walk: IWalking,
+    part: IAutoMovieSchedulePart,
+    readers: readonly IAutoMovieSchedulePart[],
+  ): boolean {
+    if (part.node.type !== "sequence") return false;
+    const progress: IAutoMovieScheduleProgress =
+      part.progress ?? fresh(part.start);
+    part.progress = progress;
+    const first: number = progress.next;
+    part.status = "placing";
+    walk.placing.push(part);
+    ++walk.demanding;
+    try {
+      part.advance!(progress, (named: readonly string[]): boolean =>
+        waits(walk, named, readers),
+      );
+    } finally {
+      --walk.demanding;
+      walk.placing.pop();
+      part.status = "pending";
+    }
+    if (progress.next >= part.node.parts.length) {
+      part.status = "placed";
+      part.end = progress.at;
+      walk.waiting.splice(walk.waiting.indexOf(part), 1);
+    }
+    return progress.next > first;
+  }
+
+  /*
+   * Whether a composition names an anchor a part being placed declares and
+   * has not yet placed (in an `at`, a cut's `of` or its intents' parameters,
+   * where a law names the action it answers): placing it now would read an
+   * anchor not yet there.
+   */
+  function waits(
+    walk: IWalking,
+    named: readonly string[],
+    readers: readonly IAutoMovieSchedulePart[],
+  ): boolean {
+    return readers.some((reader: IAutoMovieSchedulePart): boolean =>
+      reader.anchors.some(
+        (anchor: string): boolean =>
+          AutoMovieEngineScheduleWalk.anchored(walk, anchor) === undefined &&
+          named.includes(anchor),
+      ),
+    );
+  }
+
+  /*
+   * Within one parallel group each actor reads the other as placed at the
+   * group's start, for both roles alike: the innermost part being placed
+   * whose group has another part holding the subject names that start.
+   */
+  function meeting(walk: IWalking, subject: string): number | undefined {
+    for (let i: number = walk.placing.length - 1; i >= 0; --i) {
+      const reader: IAutoMovieSchedulePart = walk.placing[i]!;
+      if (
+        reader.siblings.some(
+          (part: IAutoMovieSchedulePart): boolean =>
+            part !== reader && part.subjects.includes(subject),
+        )
+      )
+        return reader.start;
+    }
+    return undefined;
+  }
+
+  /*
+   * Up to the start of the part that holds a subject's next actions, the
+   * subject holds the pose its placed actions end on; a part being placed
+   * answers where no waiting one holds the subject (a cycle's partner).
+   */
+  function horizon(walk: IWalking, subject: string): number | undefined {
+    return (
+      walk.waiting.find(
+        (part: IAutoMovieSchedulePart): boolean =>
+          part.status === "pending" && part.subjects.includes(subject),
+      ) ??
+      walk.waiting.find(
+        (part: IAutoMovieSchedulePart): boolean =>
+          part.status === "placing" && part.subjects.includes(subject),
+      )
+    )?.start;
+  }
+
+  /*
+   * An anchor's own action is placed before the action that reads it.
+   */
+  function demandAnchor(
+    walk: IWalking,
+    anchor: string,
+  ): IAutoMovieScheduleContext.Demand {
+    const next: IAutoMovieSchedulePart | undefined = walk.waiting.find(
+      (part: IAutoMovieSchedulePart): boolean =>
+        part.status === "pending" && part.anchors.includes(anchor),
+    );
+    if (next === undefined) return "none";
+    ++walk.demanding;
+    try {
+      placePart(walk, next);
+    } finally {
+      --walk.demanding;
+    }
+    return "placed";
+  }
+
+  /*
+   * A subject's waiting part is placed before the action that reads it.
+   */
+  function demand(
+    walk: IWalking,
+    subject: string,
+  ): IAutoMovieScheduleContext.Demand {
+    const next: IAutoMovieSchedulePart | undefined = walk.waiting.find(
+      (part: IAutoMovieSchedulePart): boolean =>
+        part.status === "pending" && part.subjects.includes(subject),
+    );
+    // A part that waits on an anchor a part being placed declares (`waits`)
+    // has only its leading actions that do not wait placed (`placePrefix`);
+    // past them the two read each other.
+    if (next !== undefined && waits(walk, next.references, walk.placing))
+      return placePrefix(walk, next, [...walk.placing]) ? "placed" : "cycle";
+    if (next !== undefined) {
+      ++walk.demanding;
+      try {
+        placePart(walk, next);
+      } finally {
+        --walk.demanding;
+      }
+      return "placed";
+    }
+    return walk.demanding > 0 &&
+      walk.waiting.some(
+        (part: IAutoMovieSchedulePart): boolean =>
+          part.status === "placing" && part.subjects.includes(subject),
+      )
+      ? "cycle"
+      : "none";
+  }
+
+  /*
+   * Prepare a sequence's parts, placed in order from its progress, each from the
+   * previous one's end, until one the caller holds back (`until`). The entry
+   * an intent's cut interrupts is the first one the next part places, found
+   * by that part's leading intent: a demand may place another part's entries
+   * among them.
+   */
+  function prepareAdvance(
+    walk: IWalking,
+    parts: readonly IAutoMovieComposition[],
+  ): IAdvance {
+    const links: readonly ISequenceLink[] = parts.map(
+      (part: IAutoMovieComposition): ISequenceLink => ({
+        part,
+        place: preparePlace(walk, part),
+        leading: AutoMovieEngineScheduleWalk.leading(part),
+        references: references(part),
+      }),
+    );
+    return (
+      progress: IAutoMovieScheduleProgress,
+      until?: (references: readonly string[]) => boolean,
+    ): void => {
+      for (; progress.next < links.length; ++progress.next) {
+        const { part, place, leading, references }: ISequenceLink =
+          links[progress.next]!;
+        if (until !== undefined && until(references)) return;
+        const first: number = walk.entries.length;
+        progress.at = place(progress.at);
+        const own: number = walk.entries.findIndex(
+          (e: IAutoMovieScheduleEntry, i: number): boolean =>
+            i >= first && e.intent === leading,
+        );
+        if (progress.cut !== undefined && own >= 0)
+          walk.interrupted[progress.cut] = own;
+        progress.cut =
+          part.type === "intent" &&
+          walk.last !== undefined &&
+          walk.entries[walk.last]!.intent === part.intent &&
+          walk.entries[walk.last]!.cut !== undefined
+            ? walk.last
+            : undefined;
+      }
+    };
+  }
+
+  /*
+   * A sequence's placing from its progress, until a part whose references the
+   * caller holds back.
+   */
+  type IAdvance = (
+    progress: IAutoMovieScheduleProgress,
+    until?: (references: readonly string[]) => boolean,
+  ) => void;
+
+  /*
+   * One part of a sequence, its placement, the intent it begins with and the
+   * names it may refer an anchor by.
+   */
+  interface ISequenceLink {
+    part: IAutoMovieComposition;
+    place: (start: number) => number;
+    leading: IAutoMovieIntent | undefined;
+    references: readonly string[];
+  }
+
+  /*
+   * Prepare a node's placement at its start, film seconds, which gives its end.
+   */
+  function preparePlace(
+    walk: IWalking,
+    node: IAutoMovieComposition,
+  ): (start: number) => number {
+    if (node.type === "intent")
+      return AutoMovieEngineSchedulePlace.prepareIntent(walk, node.intent);
+    if (node.type === "sequence") {
+      const advance: IAdvance = prepareAdvance(walk, node.parts);
+      return (start: number): number => {
+        const progress: IAutoMovieScheduleProgress = fresh(start);
+        advance(progress);
+        return progress.at;
+      };
+    }
+    if (node.type === "parallel") {
+      const held: readonly IHeldPart[] = node.parts.map(
+        (part: IAutoMovieComposition): IHeldPart => ({
+          node: part,
+          ...(part.type === "sequence"
+            ? { advance: prepareAdvance(walk, part.parts) }
+            : {}),
+          place: preparePlace(walk, part),
+          subjects: subjects(part),
+          anchors: anchors(part),
+          references: references(part),
+        }),
+      );
+      return (start: number): number => {
+        const group: IAutoMovieSchedulePart[] = [];
+        for (const part of held) {
+          const record: IAutoMovieSchedulePart = {
+            ...part,
+            start,
+            end: start,
+            status: "pending",
+            siblings: group,
+          };
+          group.push(record);
+          walk.waiting.push(record);
+        }
+        return group.reduce(
+          (end: number, part: IAutoMovieSchedulePart): number =>
+            Math.max(
+              end,
+              part.status === "placed" ? part.end : placePart(walk, part),
+            ),
+          start,
+        );
+      };
+    }
+    return AutoMovieEngineSchedulePlace.prepareAt(
+      walk,
+      node,
+      (part: IAutoMovieComposition): ((start: number) => number) =>
+        preparePlace(walk, part),
+    );
   }
 
   /*
@@ -528,6 +667,14 @@ export namespace AutoMovieEngineSchedule {
   }
 
   /*
+   * A part of a parallel group before its group starts.
+   */
+  type IHeldPart = Omit<
+    IAutoMovieSchedulePart,
+    "start" | "end" | "status" | "siblings" | "progress"
+  >;
+
+  /*
    * A part of a parallel group: where it starts, its placing state and end, and
    * the subjects whose actions it holds.
    */
@@ -536,6 +683,12 @@ export namespace AutoMovieEngineSchedule {
      * The part.
      */
     node: IAutoMovieComposition;
+
+    /*
+     * Its placement, and a sequence's placing from its progress.
+     */
+    place: (start: number) => number;
+    advance?: IAdvance;
 
     /*
      * Its group's start, film seconds.

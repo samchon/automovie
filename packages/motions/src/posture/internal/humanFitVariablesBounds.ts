@@ -8,34 +8,45 @@ import { humanFitVariablesUnit } from "./humanFitVariablesUnit";
  * the trust region. An axis the table locks, or one set outside its range
  * (which the resolver clamps), does not move.
  * Parameter variables: The variables.
- * Parameter x: The values the step starts from.
- * Parameter radius: The trust region's share of its widest.
- * Returns: One row per variable.
+ * Returns: The reader of one row per variable, from the values the step starts
+ * from and the trust region's share of its widest.
  */
-export function humanFitVariablesBounds(
+export function prepareHumanFitVariablesBounds(
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
+): (
   x: Float64Array,
   radius: number,
-): IAutoMovieMotionHumanQuadraticProgram.IRow[] {
-  return variables.map(
-    (
-      v: IAutoMovieMotionHumanJacobian.IVariable,
-      i: number,
-    ): IAutoMovieMotionHumanQuadraticProgram.IRow => {
-      const span: Readonly<IAutoMovieAngleRange> | null = range(v);
-      const step: number = humanFitVariablesReach(v) * radius;
-      const lo: number =
-        span === null ? 0 : Math.max(-step, span.min - x[i]!);
-      const hi: number = span === null ? 0 : Math.min(step, span.max - x[i]!);
-      return {
-        key: `bound:${i}`,
-        index: [i],
-        coef: [1],
-        l: lo <= hi ? lo / humanFitVariablesUnit(v) : 0,
-        u: lo <= hi ? hi / humanFitVariablesUnit(v) : 0,
-      };
-    },
+) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
+  const bounds = variables.map(
+    (v: IAutoMovieMotionHumanJacobian.IVariable, i: number) => ({
+      key: `bound:${i}`,
+      span: range(v),
+      reach: humanFitVariablesReach(v),
+      unit: humanFitVariablesUnit(v),
+    }),
   );
+  return (
+    x: Float64Array,
+    radius: number,
+  ): IAutoMovieMotionHumanQuadraticProgram.IRow[] =>
+    bounds.map(
+      (
+        { key, span, reach, unit },
+        i: number,
+      ): IAutoMovieMotionHumanQuadraticProgram.IRow => {
+        const step: number = reach * radius;
+        const lo: number =
+          span === null ? 0 : Math.max(-step, span.min - x[i]!);
+        const hi: number = span === null ? 0 : Math.min(step, span.max - x[i]!);
+        return {
+          key,
+          index: [i],
+          coef: [1],
+          l: lo <= hi ? lo / unit : 0,
+          u: lo <= hi ? hi / unit : 0,
+        };
+      },
+    );
 }
 
 /*

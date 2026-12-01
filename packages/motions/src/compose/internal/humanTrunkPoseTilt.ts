@@ -25,9 +25,9 @@ export function humanTrunkPoseTilt(
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture => {
-      const more: IAutoMovieMotionHumanLean.IAngles = props.angles(seconds);
+      const more: IAutoMovieMotionHumanLean.IAngles = props.angles(t);
       return {
         ...posture,
         pitch: posture.pitch + more.pitch,

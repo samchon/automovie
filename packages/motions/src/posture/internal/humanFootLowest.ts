@@ -7,17 +7,16 @@ import { prepareHumanFootSole } from "./prepareHumanFootSole";
  * foot's clearance at its lowest point (Winter 1992).
  * Parameter body: The body.
  * Parameter side: The foot.
- * Parameter foot: The foot's placement.
- * Returns: The least height of its sole's points, world metres.
+ * Returns: The reader of the least height of its sole's points, world metres,
+ * from the foot's placement.
  */
-export function humanFootLowest(
+export function prepareHumanFootLowest(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  foot: IAutoMovieMotionHumanFoot.IPlacement,
-): number {
-  return Math.min(
-    ...prepareHumanFootSole(body, side)(foot).map(
-      (point: IAutoMovieVector3): number => point.y,
-    ),
-  );
+): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
+  const sole = prepareHumanFootSole(body, side);
+  return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
+    Math.min(
+      ...sole(foot).map((point: IAutoMovieVector3): number => point.y),
+    );
 }

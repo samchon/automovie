@@ -18,67 +18,71 @@ import type { IHumanDrinkingPool } from "../../compose/internal/IHumanDrinkingPo
 /*
  * The first side whose drink is admitted.
  * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on at the region.
  * Parameter side: The hand.
  * Parameter sides: The effectors of the rim's sides, in the order tried
  * (`HumanHeld.sides`).
- * Parameter place: The region.
- * Parameter hint: The elbow's hint each candidate starts from, world.
- * Parameter after: Where the vessel is held while the drinker drinks.
- * Returns: The side and its drink.
+ * Returns: For the posture the arm is solved on at the region, the region,
+ * the elbow's hint each candidate starts from (world) and where the vessel is
+ * held while the drinker drinks, the side and its drink.
  * When no side admits a drink: the first side's reach
  * refusal, naming every other side's after it; any other refusal at once.
  */
-export function handToFaceVessel(
+export function prepareHandToFaceVessel(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   sides: readonly IAutoMovieMotionHumanTouchEffector.IEffector[],
+): (
+  posture: IAutoMovieMotionHumanPosture,
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, OfPlace>,
   hint: IAutoMovieVector3,
   after: IAutoMovieMotionHumanTouchDrink.IAfter,
-): handToFaceVessel.IVessel {
+) => handToFaceVessel.IVessel {
   // The hand's turn at the lips is the facing less the side, so with the
   // sides spaced evenly round the rim (`HumanHeld.SIDES`) the facings need
   // cover only half the turn between two neighbouring sides, rounded up to
   // the facings' step; head on stays the first tried.
   const span: number =
     HUMAN_TOUCH_UPRIGHT_STEP *
-    Math.ceil(
-      180 / sides.length / HUMAN_TOUCH_UPRIGHT_STEP - 1e-9,
-    );
-  const pool: IHumanDrinkingPool =
-    motionHumanDrinkingPool(
+    Math.ceil(180 / sides.length / HUMAN_TOUCH_UPRIGHT_STEP - 1e-9);
+  const facings: number = Math.min(span, HUMAN_TOUCH_UPRIGHT_SPAN);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    place: Pick<IAutoMovieMotionHumanTarget.IPlace, OfPlace>,
+    hint: IAutoMovieVector3,
+    after: IAutoMovieMotionHumanTouchDrink.IAfter,
+  ): handToFaceVessel.IVessel => {
+    const pool: IHumanDrinkingPool = motionHumanDrinkingPool(
       body,
       posture,
       side,
       sides.length,
-      Math.min(span, HUMAN_TOUCH_UPRIGHT_SPAN),
+      facings,
     );
-  // The rim's sides are the law's candidates in their order; the first one
-  // the drinking arm reaches is drunk from
-  // (`chooseHumanTouchStance`).
-  return chooseHumanTouchStance<
-    IAutoMovieMotionHumanTouchEffector.IEffector,
-    handToFaceVessel.IVessel
-  >({
-    candidates: sides,
-    reach: (
-      effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-    ): handToFaceVessel.IVessel => ({
-      effector,
-      drink: humanTouchDrinkDrinking(
-        body,
-        posture,
-        side,
+    // The rim's sides are the law's candidates in their order; the first one
+    // the drinking arm reaches is drunk from
+    // (`chooseHumanTouchStance`).
+    return chooseHumanTouchStance<
+      IAutoMovieMotionHumanTouchEffector.IEffector,
+      handToFaceVessel.IVessel
+    >({
+      candidates: sides,
+      reach: (
+        effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+      ): handToFaceVessel.IVessel => ({
         effector,
-        place,
-        hint,
-        after,
-        pool,
-      ),
-    }),
-  });
+        drink: humanTouchDrinkDrinking(
+          body,
+          posture,
+          side,
+          effector,
+          place,
+          hint,
+          after,
+          pool,
+        ),
+      }),
+    });
+  };
 }
 
 /*

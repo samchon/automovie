@@ -8,9 +8,10 @@ import type {
 } from "@automovie/interface";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { humanArmObservationReachingPose } from "./humanArmObservationReachingPose";
+import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareHumanArmObservationReachingPose } from "./humanArmObservationReachingPose";
 
 /*
  * reaching from an arm at rest to the arm a posture's solve fits for a
@@ -19,56 +20,55 @@ import { humanArmObservationReachingPose } from "./humanArmObservationReachingPo
  * fits and fits alone (`isHumanArmAlone`), the pose the goal's arm is fitted
  * on.
  * Parameter body: The body.
- * Parameter posture: The posture the arm moves in; its own goal for this arm is
- * not read.
  * Parameter side: The arm.
- * Parameter from: The arm at the start.
- * Parameter goal: The arm's goal at the end, world or attached.
  * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
  * second during transport.
- * Returns: Seconds.
+ * Returns: The reader of seconds, at the posture the arm moves in, whose own goal
+ * for this arm is not read, the arm at the start and the arm's goal at the end,
+ * world or attached.
  */
-export function humanArmObservationReachingGoal(
+export function prepareHumanArmObservationReachingGoal(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
+  maximumSpeed?: number,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   goal: IAutoMovieHumanLimbGoal,
-  maximumSpeed?: number,
-): number {
-  const limb: "leftArm" | "rightArm" = `${side}Arm`;
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  delete limbs[limb];
-  const base: IAutoMoviePose = resolveHumanPosture(
-    body,
-    {
+) => number {
+  const left: boolean = side === "left";
+  const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
+  const without: ReturnType<typeof prepareHumanArmObservationLimbs> =
+    prepareHumanArmObservationLimbs(side);
+  const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles(side);
+  const reaching: ReturnType<typeof prepareHumanArmObservationReachingPose> =
+    prepareHumanArmObservationReachingPose(body, side, maximumSpeed);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    from: IAutoMovieMotionHumanArmClearance.IArm,
+    goal: IAutoMovieHumanLimbGoal,
+  ): number => {
+    const base: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
-      limbs,
-    },
-  ).pose;
-  const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
-    ? fitHumanLimb(
-        body,
-        base,
-        limb,
-        goal,
-        ["left", "right"],
-        undefined,
-        undefined,
-      ).pose
-    : resolveHumanPosture(
-        body,
-        {
+      limbs: without(posture.limbs),
+    }).pose;
+    const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
+      ? fitHumanLimb(
+          body,
+          base,
+          limb,
+          goal,
+          ["left", "right"],
+          undefined,
+          undefined,
+        ).pose
+      : resolveHumanPosture(body, {
           ...posture,
-          limbs: { ...posture.limbs, [limb]: goal },
-        },
-      ).pose;
-  return humanArmObservationReachingPose(
-    body,
-    base,
-    side,
-    from,
-    humanArmAnglesAngles(fitted, side),
-    maximumSpeed,
-  );
+          limbs: left
+            ? { ...posture.limbs, leftArm: goal }
+            : { ...posture.limbs, rightArm: goal },
+        }).pose;
+    return reaching(base, from, angles(fitted));
+  };
 }

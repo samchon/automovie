@@ -5,10 +5,16 @@ import { HUMAN_FOOT_OFFSET_FLEXION } from "./HUMAN_FOOT_OFFSET_FLEXION";
 /*
  * The unchanged joint translation after the socket's actual toe rotation.
  */
-export function humanFootOffsetArticulated(
+export function prepareHumanFootOffsetArticulated(
   joint: IAutoMovieVector3,
   point: IAutoMovieVector3,
-  toes: number,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(joint, AutoMovieEngineQuaternion.rotateVector(HUMAN_FOOT_OFFSET_FLEXION(toes), point));
+): (toes: number) => IAutoMovieVector3 {
+  return (toes: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      joint,
+      AutoMovieEngineQuaternion.rotateVector(
+        HUMAN_FOOT_OFFSET_FLEXION(toes),
+        point,
+      ),
+    );
 }

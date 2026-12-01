@@ -28,80 +28,88 @@ import { findHumanProp } from "./findHumanProp";
  * Parameter self: The performance.
  * Parameter subject: The prop.
  * Parameter id: The point's name.
- * Parameter seconds: Film seconds.
  * Parameter frame: The action's displayed prop reader when it has a carrier view.
- * Returns: The point's world frame, metres.
+ * Returns: At film seconds, the point's world frame, metres.
  * When the prop or its point is unknown.
  */
-export function HumanPerformanceSite(
+export function prepareHumanPerformanceSite(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
   id: string,
-  seconds: number,
-  frame?: (seconds: number) => IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
-  const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
+  frame?: (t: number) => IAutoMovieRigidTransform,
+): (t: number) => IAutoMovieRigidTransform {
+  const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(
+    self,
+    subject,
+  )?.prop;
   if (prop === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "support",
-      value: subject,
-      reason: `no prop ${subject} is in the performance`,
-      fix: "name a prop of the performance",
-    });
-  const world: IAutoMovieRigidTransform =
-    frame?.(seconds) ?? HumanPerformanceRead.prop(self, subject, seconds);
-  // A part the prop itself moves (a pedal on its crank, a stirrup on a
-  // trotting horse) is where the prop places it, in the world, with the
-  // articulations the performance has moved composed on it.
-  const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-    prop.point?.(
-      id,
-      seconds,
-      HumanPerformanceObject.state(self, prop, seconds),
-    );
-  if (placed !== undefined)
+    return (): never => {
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "support",
+        value: subject,
+        reason: `no prop ${subject} is in the performance`,
+        fix: "name a prop of the performance",
+      });
+    };
+  const rest: IAutoMovieAffordance | undefined = named(prop.affordances, id);
+  const stated: IAutoMovieVector3 | undefined = prop.points[id]?.point;
+  return (t: number): IAutoMovieRigidTransform => {
+    const world: IAutoMovieRigidTransform =
+      frame?.(t) ?? HumanPerformanceRead.prop(self, subject, t);
+    // A part the prop itself moves (a pedal on its crank, a stirrup on a
+    // trotting horse) is where the prop places it, in the world, with the
+    // articulations the performance has moved composed on it.
+    const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
+      prop.point?.(id, t, HumanPerformanceObject.state(self, prop, t));
+    if (placed !== undefined)
+      return {
+        position: placed.point,
+        rotation: AutoMovieEngineQuaternion.normalize(
+          placed.rotation ?? world.rotation,
+        ),
+      };
+    const external: IAutoMovieMotionHumanProp.IPosed | undefined =
+      prop.poseAt?.(t, HumanPerformanceObject.state(self, prop, t));
+    const posed: readonly IAutoMovieAffordance[] | undefined =
+      external?.affordances ??
+      HumanPerformanceObject.driven(self, prop, t)?.affordances;
+    const site: IAutoMovieAffordance | undefined =
+      posed === undefined ? rest : named(posed, id);
+    const translation: IAutoMovieVector3 | undefined =
+      site?.frame.translation ?? (external === undefined ? stated : undefined);
+    if (translation === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "point",
+        value: id,
+        reason: `the prop ${subject} names no point ${id}`,
+        fix: "name one of the prop's own points",
+      });
+    const turn: IAutoMovieQuaternion = site?.frame.rotation ?? {
+      x: 0,
+      y: 0,
+      z: 0,
+      w: 1,
+    };
     return {
-      position: placed.point,
+      position: AutoMovieEngineVector3.add(
+        world.position,
+        AutoMovieEngineQuaternion.rotateVector(world.rotation, translation),
+      ),
       rotation: AutoMovieEngineQuaternion.normalize(
-        placed.rotation ?? world.rotation,
+        AutoMovieEngineQuaternion.multiply(world.rotation, turn),
       ),
     };
-  const external: IAutoMovieMotionHumanProp.IPosed | undefined = prop.poseAt?.(
-    seconds,
-    HumanPerformanceObject.state(self, prop, seconds),
-  );
-  const posed: readonly IAutoMovieAffordance[] | undefined =
-    external?.affordances ??
-    HumanPerformanceObject.driven(self, prop, seconds)?.affordances ??
-    prop.affordances;
-  const site: IAutoMovieAffordance | undefined = posed?.find(
-    (a: IAutoMovieAffordance): boolean => a.id === id,
-  );
-  const translation: IAutoMovieVector3 | undefined =
-    site?.frame.translation ??
-    (external === undefined ? prop.points[id]?.point : undefined);
-  if (translation === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "point",
-      value: id,
-      reason: `the prop ${subject} names no point ${id}`,
-      fix: "name one of the prop's own points",
-    });
-  const turn: IAutoMovieQuaternion = site?.frame.rotation ?? {
-    x: 0,
-    y: 0,
-    z: 0,
-    w: 1,
   };
-  return {
-    position: AutoMovieEngineVector3.add(
-      world.position,
-      AutoMovieEngineQuaternion.rotateVector(world.rotation, translation),
-    ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(world.rotation, turn),
-    ),
-  };
+}
+
+/*
+ * The affordance a point names.
+ */
+function named(
+  affordances: readonly IAutoMovieAffordance[] | undefined,
+  id: string,
+): IAutoMovieAffordance | undefined {
+  return affordances?.find((a: IAutoMovieAffordance): boolean => a.id === id);
 }

@@ -17,7 +17,7 @@ import { humanGap } from "../../authoring/internal/humanGap";
 import { humanStandoff } from "../../authoring/internal/humanGap";
 import { solveHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { approachAbeam } from "./approachAbeam";
+import { prepareApproachAbeam } from "./approachAbeam";
 import { planWalk } from "./walk";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
@@ -103,7 +103,13 @@ export function planWalkApproach(
     context.start,
   );
   if (context.params.track === undefined || context.params.track === false)
-    return to(context, aimed);
+    return to(
+      context,
+      target.kind === "person"
+        ? context.performer(target.subject).body.measure
+        : context.body.measure,
+      aimed,
+    );
   if (target.kind !== "person")
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -123,9 +129,8 @@ export function planWalkApproach(
   let rests: number = context.start;
   let last: IAutoMovieMotionHumanActionContext.IRoot = began;
   for (let ahead: number = WALK_APPROACH_REST_STEP; ahead <= WALK_APPROACH_HORIZON; ahead += WALK_APPROACH_REST_STEP) {
-    const next: IAutoMovieMotionHumanActionContext.IRoot = leader.root(
-      context.start + ahead,
-    );
+    const t: number = context.start + ahead;
+    const next: IAutoMovieMotionHumanActionContext.IRoot = leader.root(t);
     if (
       Math.hypot(
         next.position.x - last.position.x,
@@ -133,7 +138,7 @@ export function planWalkApproach(
       ) > WALK_APPROACH_REST_MOVE ||
       Math.abs(turnBetween(last.yaw, next.yaw)) > WALK_APPROACH_REST_TURN
     )
-      rests = context.start + ahead;
+      rests = t;
     last = next;
   }
 
@@ -193,11 +198,16 @@ export function planWalkApproach(
         .map((p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, y: 0 }));
 
   // The walk there, begun late enough to arrive `LAG` after the person has stopped, so it never gets ahead of them on their own line.
-  const walked: IAutoMovieMotionHumanActionPlan = to(context, there, path);
+  const walked: IAutoMovieMotionHumanActionPlan = to(
+    context,
+    leader.body.measure,
+    there,
+    path,
+  );
   if (context.params.track === "pace")
     return walkStation(
       walked,
-      (seconds: number): IAutoMovieVector3 => leader.root(seconds).position,
+      (t: number): IAutoMovieVector3 => leader.root(t).position,
       context.start,
       rests,
     );
@@ -245,6 +255,7 @@ function turnBetween(from: number, to: number): number {
  */
 function to(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
+  other: IAutoMovieBodyMeasure,
   aimed: IAutoMovieMotionHumanApproach.IAim,
   path: readonly IAutoMovieVector3[] = [],
 ): IAutoMovieMotionHumanActionPlan {
@@ -252,10 +263,6 @@ function to(
   const p: IAutoMovieMotionHumanApproach.IParams = context.params;
   const target: IAutoMovieMotionTarget = p.target;
   const point: IAutoMovieVector3 = aimed.point;
-  const other: IAutoMovieBodyMeasure =
-    target.kind === "person"
-      ? context.performer(target.subject).body.measure
-      : body.measure;
   const gap: number = humanGap(
     p.at ?? "personal",
     body.measure,
@@ -297,9 +304,14 @@ function to(
       });
     const facing: number =
       (Math.atan2(aimed.normal.x, aimed.normal.z) * 180) / Math.PI;
-    const turn: number = { front: 0, left: 90, right: -90, behind: 180 }[
-      p.from
-    ];
+    const turn: number =
+      p.from === "front"
+        ? 0
+        : p.from === "left"
+          ? 90
+          : p.from === "right"
+            ? -90
+            : 180;
     const out: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: facing + turn },
       { x: 0, y: 0, z: 1 },
@@ -326,19 +338,16 @@ function to(
   )
     round.push(target.subject);
   const via: IAutoMovieVector3[] = [...path];
+  const abeam: ReturnType<typeof prepareApproachAbeam> = prepareApproachAbeam(
+    WALK_APPROACH_CLEARANCE + body.measure.chestBreadth / 2,
+  );
   for (const subject of round) {
     const at: IAutoMovieVector3 = context.aim(
       { kind: "person", subject, region: "sternum" },
       context.start,
     ).point;
     const from: IAutoMovieVector3 = via.at(-1) ?? feet;
-    const pass: number = WALK_APPROACH_CLEARANCE + body.measure.chestBreadth / 2;
-    const waypoint: IAutoMovieVector3 | undefined = approachAbeam(
-      from,
-      stop.at,
-      at,
-      pass,
-    );
+    const waypoint: IAutoMovieVector3 | undefined = abeam(from, stop.at, at);
     if (waypoint !== undefined) via.push(waypoint);
   }
 

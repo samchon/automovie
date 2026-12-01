@@ -10,24 +10,27 @@ import { humanFootPitch } from "./humanFootPitch";
  * the ankle's dorsal range, this is the heel-off of the terminal stance
  * rocker (Perry and Burnfield): the heel rises about the ball and the toes
  * dorsiflex at the metatarsophalangeal joints.
- * Parameter asked: The rotation the goal asked for.
- * Parameter reached: The rotation the limb reached.
- * Parameter anchor: The contact's world point under the asked rotation.
  * Parameter contact: The contact in the foot's rest frame, relative to the ankle.
- * Returns: The ankle point and the toes' added flexion, degrees, positive
- * lifting them.
+ * Returns: The reader of the ankle point and the toes' added flexion, degrees,
+ * positive lifting them, from the rotation the goal asked for, the rotation
+ * the limb reached and the contact's world point under the asked rotation.
  */
-export function humanFootHeelOff(
+export function prepareHumanFootHeelOff(
+  contact: IAutoMovieVector3,
+): (
   asked: IAutoMovieQuaternion,
   reached: IAutoMovieQuaternion,
   anchor: IAutoMovieVector3,
-  contact: IAutoMovieVector3,
-): IAutoMovieMotionHumanFoot.IHeelOffResult {
-  return {
+) => IAutoMovieMotionHumanFoot.IHeelOffResult {
+  return (
+    asked: IAutoMovieQuaternion,
+    reached: IAutoMovieQuaternion,
+    anchor: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanFoot.IHeelOffResult => ({
     ankle: AutoMovieEngineVector3.subtract(
       anchor,
       AutoMovieEngineQuaternion.rotateVector(reached, contact),
     ),
     toes: Math.max(0, humanFootPitch(asked) - humanFootPitch(reached)),
-  };
+  });
 }

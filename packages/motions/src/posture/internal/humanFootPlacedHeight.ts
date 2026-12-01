@@ -4,9 +4,9 @@ import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/in
 /*
  * The exact original rigid point height, omitting only unread X/Z outputs.
  */
-export function humanFootPlacedHeight(
+export function prepareHumanFootPlacedHeight(
   local: IAutoMovieVector3,
-  foot: IAutoMovieMotionHumanFoot.IPlacement,
-): number {
-  return foot.ankle.y + AutoMovieEngineQuaternion.rotateVectorY(foot.rotation, local);
+): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
+  return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
+    foot.ankle.y + AutoMovieEngineQuaternion.rotateVectorY(foot.rotation, local);
 }

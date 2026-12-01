@@ -2,30 +2,35 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@a
 
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
-import { humanTrunkPoseRoom } from "./humanTrunkPoseRoom";
-import type { HumanTrunkPoseSpinalBone } from "./HumanTrunkPoseSpinalBone";
-import { HUMAN_TRUNK_POSE_SEGMENT } from "./HUMAN_TRUNK_POSE_SEGMENT";
+import { prepareHumanTrunkPoseRoom } from "./humanTrunkPoseRoom";
 
 /*
  * The most a twist may turn the lumbar and thoracic joints from a posture
  * toward one side: their summed room, degrees.
  * Parameter body: The body.
- * Parameter posture: The posture.
- * Parameter sign: +1 toward the performer's left, -1 toward the right.
  * Parameter weights: The lumbar and thoracic weights.
- * Returns: Degrees.
+ * Returns: The reader of the degrees from a posture and the side: +1 toward
+ * the performer's left, -1 toward the right.
  */
-export function humanTrunkPoseTwistRoom(
+export function prepareHumanTrunkPoseTwistRoom(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  sign: number,
   weights: Readonly<IHumanTrunkPoseSpinal>,
-): number {
-  return (["spine", "chest"] as const).reduce(
-    (sum: number, bone: HumanTrunkPoseSpinalBone): number =>
-      weights[HUMAN_TRUNK_POSE_SEGMENT[bone]] > 0
-        ? sum + humanTrunkPoseRoom(body, bone, 2, (posture.joints[bone] ?? HUMAN_TRUNK_POSE_ZERO)[2], sign)
-        : sum,
-    0,
-  );
+): (posture: IAutoMovieMotionHumanPosture, sign: number) => number {
+  const spine: ((present: number, sign: number) => number) | undefined =
+    weights.lumbar > 0 ? prepareHumanTrunkPoseRoom(body, "spine", 2) : undefined;
+  const chest: ((present: number, sign: number) => number) | undefined =
+    weights.thoracic > 0
+      ? prepareHumanTrunkPoseRoom(body, "chest", 2)
+      : undefined;
+  return (
+    { joints }: IAutoMovieMotionHumanPosture,
+    sign: number,
+  ): number => {
+    let sum: number = 0;
+    if (spine !== undefined)
+      sum += spine((joints.spine ?? HUMAN_TRUNK_POSE_ZERO)[2], sign);
+    if (chest !== undefined)
+      sum += chest((joints.chest ?? HUMAN_TRUNK_POSE_ZERO)[2], sign);
+    return sum;
+  };
 }

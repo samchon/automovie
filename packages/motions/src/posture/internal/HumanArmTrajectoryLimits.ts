@@ -133,8 +133,6 @@ export function prepareHumanArmTrajectoryLimitRows(
     return (): IAutoMovieMotionHumanQuadraticProgram.IRow[] => [];
   const limits: ReturnType<typeof prepareHumanArmTrajectoryLimits> =
     prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!);
-  const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
-    prepareHumanArmCarriedJacobian(a, k);
   const variables: readonly number[] = c.free[a]!.map(
     (_: number, f: number): number => index(a, k, f),
   );
@@ -145,8 +143,8 @@ export function prepareHumanArmTrajectoryLimitRows(
     on === undefined
       ? undefined
       : {
+          arm: on.arm,
           owner: on.owner,
-          carried: prepareHumanArmCarriedJacobian(on.arm, k),
           variables: c.free[on.arm]!.map((_: number, f: number): number =>
             index(on.arm, k, f),
           ),
@@ -165,6 +163,15 @@ export function prepareHumanArmTrajectoryLimitRows(
         k,
         site,
       );
+    const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
+      prepareHumanArmCarriedJacobian(at.placed[a]![k]!, jac[a]![k]!);
+    const ridden: ReturnType<typeof prepareHumanArmCarriedJacobian> | undefined =
+      parent === undefined
+        ? undefined
+        : prepareHumanArmCarriedJacobian(
+            at.placed[parent.arm]![k]!,
+            jac[parent.arm]![k]!,
+          );
     return limits(located, at.placed[a]![k]!).flatMap(
       (
         limit: IHumanArmTrajectoryLimitsRead,
@@ -180,18 +187,16 @@ export function prepareHumanArmTrajectoryLimitRows(
             key: `t|${a}|${k}|${i}`,
             index: [...variables, ...(parent?.variables ?? [])],
             coef: [
-              ...carried(at, jac, "hand", limit.contact).map(
+              ...carried("hand", limit.contact).map(
                 (column: IAutoMovieVector3): number =>
                   AutoMovieEngineVector3.dot(column, dir),
               ),
-              ...(parent === undefined
+              ...(parent === undefined || ridden === undefined
                 ? []
-                : parent
-                    .carried(at, jac, parent.owner, limit.point)
-                    .map(
-                      (column: IAutoMovieVector3): number =>
-                        -AutoMovieEngineVector3.dot(column, dir),
-                    )),
+                : ridden(parent.owner, limit.point).map(
+                    (column: IAutoMovieVector3): number =>
+                      -AutoMovieEngineVector3.dot(column, dir),
+                  )),
             ],
             l: -Infinity,
             u: limit.allowance - limit.distance,
@@ -208,14 +213,14 @@ export function prepareHumanArmTrajectoryLimitRows(
  */
 interface IParent {
   /*
+   * The arm.
+   */
+  arm: number;
+
+  /*
    * The segment the site rides.
    */
   owner: HumanArmSegment;
-
-  /*
-   * The motion of a point riding one of its segments.
-   */
-  carried: ReturnType<typeof prepareHumanArmCarriedJacobian>;
 
   /*
    * Its variables at the waypoint.

@@ -130,17 +130,22 @@ export namespace AutoMovieMotionHumanAudit {
         rate,
       );
     const findings: IAutoMovieMotionHumanAudit.IFinding[] = [];
-    for (const check of CHECKS) {
-      const measure: IAutoMovieMotionHumanAuditMeasure | undefined =
-        measures[check];
-      const limit: number | null = limits[check];
+    for (const [check, measure, limit] of [
+      ["tangle", measures.tangle, limits.tangle],
+      ["floor", measures.floor, limits.floor],
+      ["slip", measures.slip, limits.slip],
+      ["lift", measures.lift, limits.lift],
+      ["jump", measures.jump, limits.jump],
+      ["reversal", measures.reversal, limits.reversal],
+      ["speed", measures.speed, limits.speed],
+      ["balance", measures.balance, limits.balance],
+    ] as const)
       if (
         measure !== undefined &&
         limit !== null &&
         measure.value > limit + 1e-9
       )
         findings.push({ check, limit, ...measure });
-    }
     return { measures, pairs, findings };
   }
 
@@ -178,21 +183,21 @@ function prepareFrames(
     rate,
   );
   const frames: readonly IAutoMovieResolvedBones[] = times.map(
-    (seconds: number): IAutoMovieResolvedBones => source.bones(subject, seconds),
+    (t: number): IAutoMovieResolvedBones => source.bones(subject, t),
   );
   return {
     duration: source.duration,
-    segments: (who: string) => source.segments(who),
+    segments: source.segments.bind(source),
     ...(source.support === undefined
       ? {}
       : { support: source.support.bind(source) }),
     ...(source.water === undefined ? {} : { water: source.water.bind(source) }),
-    bones: (who: string, seconds: number): IAutoMovieResolvedBones => {
+    bones: (who: string, t: number): IAutoMovieResolvedBones => {
       // An instant of the grid is its place in it.
-      const at: number = Math.round(seconds * rate);
-      return who === subject && times[at] === seconds
-        ? frames[at]!
-        : source.bones(who, seconds);
+      const place: number = Math.round(t * rate);
+      return who === subject && times[place] === t
+        ? frames[place]!
+        : source.bones(who, t);
     },
   };
 }

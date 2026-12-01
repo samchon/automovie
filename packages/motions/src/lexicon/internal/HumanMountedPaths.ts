@@ -41,20 +41,20 @@ export namespace HumanMountedPaths {
   /*
    * The middle of a posture's hip joints.
    * Parameter body: The body.
-   * Parameter posture: The posture.
-   * Returns: The point, in the posture's frame.
+   * Returns: A reader of the posture, giving the point in the posture's frame.
    */
-  export function hips(
+  export function prepareHips(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 {
-    const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
-      posture.root,
-      humanPostureHeading(posture),
-      posture.joints.hips,
-    );
-    return AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5);
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+      const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
+        body,
+        posture.root,
+        humanPostureHeading(posture),
+        posture.joints.hips,
+      );
+      return AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5);
+    };
   }
 
   /*
@@ -71,8 +71,10 @@ export namespace HumanMountedPaths {
   ): IAutoMovieVector3 | undefined {
     const ankles: IAutoMovieVector3[] = [];
     for (const side of ["left", "right"] as const) {
-      const a: IAutoMovieHumanLimbGoal | undefined = from.limbs[`${side}Leg`];
-      const b: IAutoMovieHumanLimbGoal | undefined = to.limbs[`${side}Leg`];
+      const a: IAutoMovieHumanLimbGoal | undefined =
+        side === "left" ? from.limbs.leftLeg : from.limbs.rightLeg;
+      const b: IAutoMovieHumanLimbGoal | undefined =
+        side === "left" ? to.limbs.leftLeg : to.limbs.rightLeg;
       if (
         a?.planted !== true ||
         b?.planted !== true ||
@@ -91,58 +93,73 @@ export namespace HumanMountedPaths {
    * Parameter from: The earlier hips.
    * Parameter to: The later hips.
    * Parameter about: The pivot, or none for a straight way.
-   * Parameter share: 0 to 1.
-   * Returns: The hips.
+   * Returns: A reader of the ratio, 0 to 1, giving the hips.
    */
-  export function swing(
+  export function prepareSwing(
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
     about: IAutoMovieVector3 | undefined,
-    share: number,
-  ): IAutoMovieVector3 {
+  ): (ratio: number) => IAutoMovieVector3 {
     if (about === undefined)
-      return AutoMovieEngineVector3.lerp(from, to, share);
+      return (ratio: number): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.lerp(from, to, ratio);
     const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(from, about);
     const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, about);
     const ra: number = AutoMovieEngineVector3.length(a);
     const rb: number = AutoMovieEngineVector3.length(b);
-    const turned: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      AutoMovieEngineVector3.scale(a, 1 / ra),
-      AutoMovieEngineVector3.scale(b, 1 / rb),
-      share,
-    );
-    const length: number = AutoMovieEngineVector3.length(turned);
-    if (length < 1e-6) return AutoMovieEngineVector3.lerp(from, to, share);
-    return AutoMovieEngineVector3.add(
-      about,
-      AutoMovieEngineVector3.scale(turned, (ra + (rb - ra) * share) / length),
-    );
+    const unitA: IAutoMovieVector3 = AutoMovieEngineVector3.scale(a, 1 / ra);
+    const unitB: IAutoMovieVector3 = AutoMovieEngineVector3.scale(b, 1 / rb);
+    return (ratio: number): IAutoMovieVector3 => {
+      const turned: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        unitA,
+        unitB,
+        ratio,
+      );
+      const length: number = AutoMovieEngineVector3.length(turned);
+      if (length < 1e-6) return AutoMovieEngineVector3.lerp(from, to, ratio);
+      return AutoMovieEngineVector3.add(
+        about,
+        AutoMovieEngineVector3.scale(turned, (ra + (rb - ra) * ratio) / length),
+      );
+    };
   }
 
   /*
    * A posture whose planted feet bearing on their balls are turned toes-down
    * where the shank would lean past the ankle's range (`heelMountedFoot`).
    * Parameter body: The body.
-   * Parameter posture: The posture, in any frame.
-   * Returns: The posture, its planted leg goals turned where needed.
+   * Returns: A reader of the posture, in any frame, giving the posture with its
+   * planted leg goals turned where needed.
    */
-  export function heels(
+  export function prepareHeels(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture {
-    const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
-      posture.root,
-      humanPostureHeading(posture),
-      posture.joints.hips,
-    );
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const side of ["left", "right"] as const) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[`${side}Leg`];
-      if (goal?.planted === true && goal.on === undefined)
-        limbs[`${side}Leg`] = heelMountedFoot(body, side, goal, joints[side]);
-    }
-    return { ...posture, limbs };
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => {
+      const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
+        body,
+        posture.root,
+        humanPostureHeading(posture),
+        posture.joints.hips,
+      );
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+      for (const side of ["left", "right"] as const) {
+        const goal: IAutoMovieHumanLimbGoal | undefined =
+          side === "left" ? limbs.leftLeg : limbs.rightLeg;
+        if (goal?.planted === true && goal.on === undefined) {
+          const heeled: IAutoMovieHumanLimbGoal = heelMountedFoot(
+            body,
+            side,
+            goal,
+            joints[side],
+          );
+          if (side === "left") limbs.leftLeg = heeled;
+          else limbs.rightLeg = heeled;
+        }
+      }
+      return { ...posture, limbs };
+    };
   }
 
   /*
@@ -154,9 +171,11 @@ export namespace HumanMountedPaths {
   export function unarmed(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    delete limbs.leftArm;
-    delete limbs.rightArm;
+    const {
+      leftArm: _leftArm,
+      rightArm: _rightArm,
+      ...limbs
+    }: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
     return { ...posture, limbs };
   }
 
@@ -165,29 +184,42 @@ export namespace HumanMountedPaths {
    * then: the points the hands must keep in reach.
    * Parameter support: The carrier.
    * Parameter figure: The figure.
-   * Parameter now: The carrier frame at the second.
-   * Parameter film: Film seconds.
-   * Returns: Each holding hand's contact point, in the carrier frame.
+   * Returns: A reader of the carrier frame at the second and film seconds,
+   * giving each holding hand's contact point, in the carrier frame.
    */
-  export function grips(
+  export function prepareGrips(
     support: IAutoMovieMotionHumanPropReader,
     figure: IAutoMovieMotionHumanMounted.IFigure,
+  ): (
     now: IAutoMovieRigidTransform,
-    film: number,
-  ): Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> {
-    const out: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
-    for (const side of ["left", "right"] as const) {
-      const id: string | undefined = figure.supports?.[`${side}Hand`];
-      if (id !== undefined)
-        out[side] = AutoMovieEngineQuaternion.rotateVector(
+    t: number,
+  ) => Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> {
+    const left: string | undefined = figure.supports?.leftHand;
+    const right: string | undefined = figure.supports?.rightHand;
+    const leftContact =
+      left === undefined
+        ? undefined
+        : HumanMountedFrame.prepareContact(support, left);
+    const rightContact =
+      right === undefined
+        ? undefined
+        : HumanMountedFrame.prepareContact(support, right);
+    return (
+      now: IAutoMovieRigidTransform,
+      t: number,
+    ): Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> => {
+      const out: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
+      const back = (
+        contact: (t: number) => IAutoMovieVector3,
+      ): IAutoMovieVector3 =>
+        AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(now.rotation),
-          AutoMovieEngineVector3.subtract(
-            HumanMountedFrame.contact(support, id, film),
-            now.position,
-          ),
+          AutoMovieEngineVector3.subtract(contact(t), now.position),
         );
-    }
-    return out;
+      if (leftContact !== undefined) out.left = back(leftContact);
+      if (rightContact !== undefined) out.right = back(rightContact);
+      return out;
+    };
   }
 
   /*
@@ -222,9 +254,17 @@ export namespace HumanMountedPaths {
   ): IAutoMovieMotionHumanPosture {
     if (!names(figure)) return entry;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...entry.limbs };
-    for (const side of ["left", "right"] as const)
-      if (planted[side] && figure.supports?.[`${side}Foot`] === undefined)
-        limbs[`${side}Leg`] = hangMountedLeg(body, entry, side);
+    for (const side of ["left", "right"] as const) {
+      const named: string | undefined =
+        side === "left"
+          ? figure.supports?.leftFoot
+          : figure.supports?.rightFoot;
+      if (planted[side] && named === undefined) {
+        const hung: IAutoMovieHumanLimbGoal = hangMountedLeg(body, entry, side);
+        if (side === "left") limbs.leftLeg = hung;
+        else limbs.rightLeg = hung;
+      }
+    }
     return { ...entry, limbs };
   }
 
@@ -304,24 +344,20 @@ export namespace HumanMountedPaths {
   ): number {
     let most: number = 0;
     if (stride === undefined) return most;
+    const level = HumanMountedStride.prepareLevel(carrier, stride);
     figures.forEach(
       (figure: IAutoMovieMotionHumanMounted.IFigure, i: number): void => {
         if (!HumanMountedStirrups.free(figure.seat)) return;
-        const from: number = start + clock.starts[i]!;
+        const figureStart: number = start + clock.starts[i]!;
         const span: number =
           clock.arrivals[i]! - clock.starts[i]! + figure.hold;
         const count: number = Math.ceil(
           (2 * HumanMountedStride.SAMPLES * span) / stride,
         );
         for (let k: number = 0; k <= count; ++k) {
-          const at: number = from + (k / count) * span;
-          const level: IAutoMovieVector3 = HumanMountedStride.level(
-            carrier,
-            at,
-            { x: 0, y: 0, z: 0 },
-            stride,
-          );
-          most = Math.max(most, Math.abs(carrier(at).position.y - level.y));
+          const t: number = figureStart + (k / count) * span;
+          const averaged: IAutoMovieVector3 = level(t, { x: 0, y: 0, z: 0 });
+          most = Math.max(most, Math.abs(carrier(t).position.y - averaged.y));
         }
       },
     );
@@ -356,8 +392,12 @@ export namespace HumanMountedPaths {
           )
         : undefined;
     }
-    const a: IAutoMovieVector3 | undefined = ball(from.limbs[`${side}Leg`]);
-    const b: IAutoMovieVector3 | undefined = ball(to.limbs[`${side}Leg`]);
+    const a: IAutoMovieVector3 | undefined = ball(
+      side === "left" ? from.limbs.leftLeg : from.limbs.rightLeg,
+    );
+    const b: IAutoMovieVector3 | undefined = ball(
+      side === "left" ? to.limbs.leftLeg : to.limbs.rightLeg,
+    );
     return a !== undefined &&
       b !== undefined &&
       AutoMovieEngineVector3.distance(a, b) <= HumanMount.ON
@@ -393,23 +433,34 @@ export namespace HumanMountedPaths {
       ): Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> => {
         const out: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
         for (const side of ["left", "right"] as const) {
+          const left: boolean = side === "left";
+          const earlier: IAutoMovieMotionHumanPosture =
+            i === 0 ? entry : keys[i - 1]!;
           const a: IAutoMovieVector3 | undefined = (
-            i === 0 ? entry : keys[i - 1]!
-          ).limbs[`${side}Leg`]?.point;
-          const b: IAutoMovieVector3 | undefined =
-            key.limbs[`${side}Leg`]?.point;
+            left ? earlier.limbs.leftLeg : earlier.limbs.rightLeg
+          )?.point;
+          const b: IAutoMovieVector3 | undefined = (
+            left ? key.limbs.leftLeg : key.limbs.rightLeg
+          )?.point;
           const was: string | undefined =
             i === 0
               ? planted[side]
-                ? figures[0]!.supports?.[`${side}Foot`]
+                ? left
+                  ? figures[0]!.supports?.leftFoot
+                  : figures[0]!.supports?.rightFoot
                 : undefined
-              : figures[i - 1]!.supports?.[`${side}Foot`];
+              : left
+                ? figures[i - 1]!.supports?.leftFoot
+                : figures[i - 1]!.supports?.rightFoot;
           if (
             a === undefined ||
             b === undefined ||
             AutoMovieEngineVector3.distance(a, b) < 1e-6 ||
             (was !== undefined &&
-              was === figures[i]!.supports?.[`${side}Foot`]) ||
+              was ===
+                (left
+                  ? figures[i]!.supports?.leftFoot
+                  : figures[i]!.supports?.rightFoot)) ||
             rested(i === 0 ? entry : keys[i - 1]!, key, side) !== undefined
           )
             continue;

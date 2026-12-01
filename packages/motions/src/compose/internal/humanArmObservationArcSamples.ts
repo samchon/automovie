@@ -1,13 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
 /*
@@ -19,19 +11,13 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM
  * tol))⌉`.
  */
 export function humanArmObservationArcSamples(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  probes: readonly AutoMovieHumanoidBone[],
+  shoulder: IAutoMovieVector3,
+  probes: readonly IAutoMovieVector3[],
 ): number {
-  const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
   const reach: number = Math.max(
-    ...probes.map((bone: AutoMovieHumanoidBone): number =>
+    ...probes.map((probe: IAutoMovieVector3): number =>
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          body.rest[AutoMovieEngineBoneIndex[bone]]!,
-          shoulder,
-        ),
+        AutoMovieEngineVector3.subtract(probe, shoulder),
       ),
     ),
   );

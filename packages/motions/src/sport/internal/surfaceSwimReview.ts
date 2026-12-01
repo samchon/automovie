@@ -12,41 +12,46 @@ import type {
 } from "@automovie/interface";
 
 /*
- * The waterline review of a surface swim: at each requested second, the
- * mouth's clearance above the water plane, the pelvis's depth below it, and
- * the trunk's pitch from horizontal, read from the displayed bones. A
+ * Prepare the waterline review of a surface swim: at each requested second,
+ * the mouth's clearance above the water plane, the pelvis's depth below it,
+ * and the trunk's pitch from horizontal, read from the displayed bones. A
  * reviewer samples these at the falter's `dip` and `breath`, across a join and
  * at a recovery's settle.
  * Parameter body: The swimmer's body.
- * Parameter bones: The displayed bones at a film second.
  * Parameter water: The water plane's world height, metres.
- * Parameter seconds: The film seconds to sample.
- * Returns: One sample per second, in order.
+ * Returns: The review: from the displayed bones at a film second and the film
+ * seconds to sample, one sample per second, in order.
  */
-export function surfaceSwimReview(
+export function prepareSurfaceSwimReview(
   body: IAutoMovieMotionHumanBody,
-  bones: (seconds: number) => IAutoMovieResolvedBones,
   water: number,
-  seconds: readonly number[],
-): IAutoMovieMotionHumanSwim.IWaterline[] {
+): (
+  bones: (t: number) => IAutoMovieResolvedBones,
+  times: readonly number[],
+) => IAutoMovieMotionHumanSwim.IWaterline[] {
   const mouth: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.mouth;
-  return seconds.map((second: number): IAutoMovieMotionHumanSwim.IWaterline => {
-    const at: IAutoMovieResolvedBones = bones(second);
-    const hips: IAutoMovieVector3 =
-      at[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      at[AutoMovieEngineBoneIndex.chest]!.worldPosition,
-      hips,
-    );
-    return {
-      seconds: second,
-      mouth:
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-          mouth,
-          at[AutoMovieEngineBoneIndex[mouth.bone]]!,
-        ).y - water,
-      pelvis: water - hips.y,
-      pitch: (Math.atan2(axis.y, Math.hypot(axis.x, axis.z)) * 180) / Math.PI,
-    };
-  });
+  const mouthBone: number = AutoMovieEngineBoneIndex[mouth.bone];
+  return (
+    bones: (t: number) => IAutoMovieResolvedBones,
+    times: readonly number[],
+  ): IAutoMovieMotionHumanSwim.IWaterline[] =>
+    times.map((t: number): IAutoMovieMotionHumanSwim.IWaterline => {
+      const placed: IAutoMovieResolvedBones = bones(t);
+      const hips: IAutoMovieVector3 =
+        placed[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        placed[AutoMovieEngineBoneIndex.chest]!.worldPosition,
+        hips,
+      );
+      return {
+        seconds: t,
+        mouth:
+          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+            mouth,
+            placed[mouthBone]!,
+          ).y - water,
+        pelvis: water - hips.y,
+        pitch: (Math.atan2(axis.y, Math.hypot(axis.x, axis.z)) * 180) / Math.PI,
+      };
+    });
 }

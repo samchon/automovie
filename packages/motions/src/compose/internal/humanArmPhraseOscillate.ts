@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
+import { prepareHumanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
 import { prepareMotionClockWave } from "./prepareMotionClockWave";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 
@@ -21,13 +22,13 @@ export function humanArmPhraseOscillate(
 ): IAutoMovieMotionHumanPrimitive {
   const extent: number =
     props.contact === undefined ? (props.manner?.extent ?? 1) : 1;
-  const wave: (seconds: number) => number = prepareMotionClockWave(
+  const wave: (t: number) => number = prepareMotionClockWave(
     props.clock,
     ["strokeStart", "strokeEnd"],
     props.cycles,
   );
   return {
-    ...AutoMovieMotionHumanArmMove.move({
+    ...prepareHumanArmMoveMove({
       body: props.body,
       side: props.side,
       from: 0,
@@ -35,11 +36,11 @@ export function humanArmPhraseOscillate(
       origin: props.origin,
       target: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieMotionHumanArmTarget.ITarget =>
-        props.pose(posture, seconds, extent * wave(seconds)),
-      weight: (seconds: number): number =>
-        props.clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        props.pose(posture, t, extent * wave(t)),
+      weight: (t: number): number =>
+        props.clock.envelope(["start", "ready"], ["relax", "end"], t),
       curvature: props.manner?.curvature ?? 0,
     }),
     contacts: humanArmPhraseBearing(props, "strokeStart", "strokeEnd"),

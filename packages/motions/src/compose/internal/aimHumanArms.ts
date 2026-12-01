@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanArmObservationAim } from "./humanArmObservationAim";
+import { prepareHumanArmObservationAim } from "./humanArmObservationAim";
 
 /*
  * Every planned arm's goal at one instant as the plan perceives it
@@ -14,19 +14,30 @@ import { humanArmObservationAim } from "./humanArmObservationAim";
  * cold, so its elbow is the circle's least-strain place at that instant
  * whatever the instants read before it.
  * Parameter carries: The planned arms, in the problem's order.
- * Parameter posture: The posture so far at the instant.
- * Parameter seconds: The instant.
- * Parameter projection: The body's ROM projector.
- * Returns: Each arm's goal, in the carries' order.
+ * Returns: The reader of each arm's goal, in the carries' order, at the posture
+ * so far at a time, that time and the body's ROM projector.
  */
-export function aimHumanArms(
+export function prepareAimHumanArms(
   carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[],
+): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
   projection: IAutoMovieMotionHumanPosture.Projection,
-): IAutoMovieHumanLimbGoal[] {
-  return carries.map(
-    (carry: IAutoMovieMotionHumanArmPlanned.IPlanned): IAutoMovieHumanLimbGoal =>
-      humanArmObservationAim(carry, posture, seconds, projection),
+) => IAutoMovieHumanLimbGoal[] {
+  const aims: ReturnType<typeof prepareHumanArmObservationAim>[] = carries.map(
+    (
+      carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
+    ): ReturnType<typeof prepareHumanArmObservationAim> =>
+      prepareHumanArmObservationAim(carry),
   );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+    projection: IAutoMovieMotionHumanPosture.Projection,
+  ): IAutoMovieHumanLimbGoal[] =>
+    aims.map(
+      (
+        aim: ReturnType<typeof prepareHumanArmObservationAim>,
+      ): IAutoMovieHumanLimbGoal => aim(posture, t, projection),
+    );
 }

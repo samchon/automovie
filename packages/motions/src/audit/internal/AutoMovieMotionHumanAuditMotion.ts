@@ -50,18 +50,38 @@ export namespace AutoMovieMotionHumanAuditMotion {
         span.end >= final - 1e-9 &&
         span.end >= span.start + span.plan.duration - 1e-9;
       for (const contact of span.plan.contacts) {
-        const from: number = Math.max(
+        const start: number = Math.max(
           span.entryTime,
           span.start + contact.from * span.plan.duration,
         );
-        const to: number =
+        const end: number =
           held && contact.to >= 1 - 1e-9
             ? Math.max(span.end, motion.duration)
             : Math.min(span.end, span.start + contact.to * span.plan.duration);
-        if (to >= from) out.push({ action: span.name, contact, from, to });
+        if (end >= start)
+          out.push({ action: span.name, contact, from: start, to: end });
       }
     }
     return out;
+  }
+
+  /*
+   * Whether a window holds a film second: its start is in it and its end out of
+   * it, but a window that reaches the motion's end holds the motion's last
+   * second.
+   * Parameter motion: The motion.
+   * Parameter window: The window.
+   * Returns: The reader.
+   */
+  export function prepareHolds(
+    motion: IAutoMovieMotionHumanAuditMotion,
+    window: IAutoMovieMotionHumanAuditMotion.IWindow,
+  ): (t: number) => boolean {
+    const { from: start, to: end }: IAutoMovieMotionHumanAuditMotion.IWindow =
+      window;
+    return end >= motion.duration
+      ? (t: number): boolean => start <= t
+      : (t: number): boolean => start <= t && t < end;
   }
 
   /*
@@ -78,13 +98,15 @@ export namespace AutoMovieMotionHumanAuditMotion {
    * gives a floor. With no bearing contact yet, the world plane `y = 0`.
    * Parameter motion: The motion.
    * Parameter subject: The person.
+   * Parameter own: The person's contact windows (`windows`).
    * Returns: The reader: world metres, or `null` where no floor is under the
    * person.
    */
-  export function floors(
+  export function prepareFloors(
     motion: IAutoMovieMotionHumanAuditMotion,
     subject: string,
-  ): (seconds: number) => number | null {
+    own: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+  ): (t: number) => number | null {
     function rest(
       w: IAutoMovieMotionHumanAuditMotion.IWindow,
     ): boolean {
@@ -94,106 +116,99 @@ export namespace AutoMovieMotionHumanAuditMotion {
         w.contact.support.height !== undefined
       );
     }
-    const bearing: IAutoMovieMotionHumanAuditMotion.IWindow[] = windows(
-      motion,
-      subject,
-    ).filter(
-      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-        BEARING.includes(w.contact.kind) &&
-        // A raised rest a sole point bears on (a stirrup's tread, a footrest:
-        // a declared socket at a declared height) holds that point, not a
-        // plane: the toes of a foot standing on a stirrup by its ball hang past
-        // the tread, so the floor stays the ground the person stood on.
-        !rest(w),
-    );
-    return (seconds: number): number | null => {
+    const bearing: IBearing[] = own
+      .filter(
+        (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+          bears(w.contact.kind) &&
+          // A raised rest a sole point bears on (a stirrup's tread, a footrest:
+          // a declared socket at a declared height) holds that point, not a
+          // plane: the toes of a foot standing on a stirrup by its ball hang
+          // past the tread, so the floor stays the ground the person stood on.
+          !rest(w),
+      )
+      .map(
+        (w: IAutoMovieMotionHumanAuditMotion.IWindow): IBearing =>
+          prepareBearing(motion, w),
+      );
+    const water: ((t: number) => boolean) | undefined =
+      motion.water === undefined
+        ? undefined
+        : (t: number): boolean => motion.water!(subject, t);
+    return (t: number): number | null => {
       let lowest: number | null = null;
       let borne: boolean = false;
-      let last: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
-      for (const w of bearing) {
-        if (w.from <= seconds + 1e-9 && seconds <= w.to + 1e-9) {
-          if (w.contact.support.kind === "ground")
-            lowest = Math.min(
-              lowest ?? Infinity,
-              w.contact.support.height ?? 0,
-            );
+      let last: IBearing | undefined;
+      for (const b of bearing) {
+        if (b.holds(t)) {
+          if (b.ground !== null)
+            lowest = Math.min(lowest ?? Infinity, b.ground);
           else borne = true;
-        } else if (w.to < seconds && (last === undefined || w.to > last.to))
-          last = w;
+        } else if (b.end <= t && (last === undefined || b.end > last.end))
+          last = b;
       }
       if (lowest !== null) return lowest;
-      if (borne || motion.water?.(subject, seconds) === true) return null;
-      if (last === undefined) return 0;
-      return last.contact.support.kind === "ground"
-        ? (last.contact.support.height ?? 0)
-        : null;
+      if (borne || water?.(t) === true) return null;
+      return last === undefined ? 0 : last.ground;
     };
   }
 
   /*
    * The floor under one foot and its leg, where the person stands on two levels
    * (a tread and the next, the two sides of a step): the lowest of the person's
-   * floor (`floors`), the ground the foot's own bearing contact declares while
+   * floor (`prepareFloors`), the ground the foot's own bearing contact declares while
    * it bears and, between its contacts, the ground it left and the ground it
    * lands on, the levels its swing travels between; none where the person has
    * none. It is never above the person's floor: a foot leaving a lower tread is
    * read on that tread, and a foot resting on a raised footrest, which declares
    * a height and not a plane, is read no higher than the person's.
    * Parameter motion: The motion.
-   * Parameter subject: The person.
    * Parameter side: The foot.
-   * Returns: The reader: world metres, or `null` where no floor is under the
+   * Parameter own: The person's contact windows (`windows`).
+   * Returns: The reader of the floor, given the person's floor at that second
+   * (`prepareFloors`): world metres, or `null` where no floor is under the
    * person.
    */
-  export function feet(
+  export function prepareFeet(
     motion: IAutoMovieMotionHumanAuditMotion,
-    subject: string,
     side: AutoMovieHumanSide,
-  ): (seconds: number) => number | null {
-    const person: (seconds: number) => number | null = floors(motion, subject);
-    const part: FeetPart = `${side}Foot`;
-    const own: IAutoMovieMotionHumanAuditMotion.IWindow[] = windows(
-      motion,
-      subject,
-    ).filter(
-      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-        w.contact.part === part && BEARING.includes(w.contact.kind),
-    );
-    function ground(
-      w: IAutoMovieMotionHumanAuditMotion.IWindow | undefined,
-    ): number | undefined {
-      return w?.contact.support.kind === "ground"
-        ? (w.contact.support.height ?? 0)
-        : undefined;
-    }
-    return (seconds: number): number | null => {
-      const floor: number | null = person(seconds);
+    own: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+  ): (t: number, floor: number | null) => number | null {
+    const part: FeetPart = side === "left" ? "leftFoot" : "rightFoot";
+    const bearing: IBearing[] = own
+      .filter(
+        (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+          w.contact.part === part && bears(w.contact.kind),
+      )
+      .map(
+        (w: IAutoMovieMotionHumanAuditMotion.IWindow): IBearing =>
+          prepareBearing(motion, w),
+      );
+    return (t: number, floor: number | null): number | null => {
       if (floor === null) return null;
-      let last: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
-      let next: IAutoMovieMotionHumanAuditMotion.IWindow | undefined;
-      for (const w of own) {
-        if (w.from <= seconds + 1e-9 && seconds <= w.to + 1e-9)
-          return Math.min(floor, ground(w) ?? floor);
-        if (w.to < seconds && (last === undefined || w.to > last.to)) last = w;
-        if (w.from > seconds && (next === undefined || w.from < next.from))
-          next = w;
+      let last: IBearing | undefined;
+      let next: IBearing | undefined;
+      for (const b of bearing) {
+        if (b.holds(t)) return Math.min(floor, b.ground ?? floor);
+        if (b.end <= t && (last === undefined || b.end > last.end)) last = b;
+        if (b.start > t && (next === undefined || b.start < next.start))
+          next = b;
       }
-      return Math.min(floor, ground(last) ?? floor, ground(next) ?? floor);
+      return Math.min(floor, last?.ground ?? floor, next?.ground ?? floor);
     };
   }
 
   /*
-   * The film seconds a check samples between two instants: `from`, then every
-   * `1 / rate` after it, and `to` itself when the grid does not land on it, so
+   * The film seconds a check samples between two instants: `start`, then every
+   * `1 / rate` after it, and `end` itself when the grid does not land on it, so
    * neither end of a window is left unread.
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds, at least `from`.
+   * Parameter start: Film seconds.
+   * Parameter end: Film seconds, at least `start`.
    * Parameter rate: Samples per second, positive.
    * Returns: The instants, ascending.
    * When the rate is not positive or the span is reversed.
    */
-  export function grid(from: number, to: number, rate: number): number[] {
-    const indexed: IGrid = lattice(from, to, rate);
+  export function grid(start: number, end: number, rate: number): number[] {
+    const indexed: IGrid = prepareLattice(start, end, rate);
     const out: number[] = [];
     for (let i: number = 0; i < indexed.length; ++i) out.push(indexed.at(i));
     return out;
@@ -202,17 +217,62 @@ export namespace AutoMovieMotionHumanAuditMotion {
   /*
    * Index the same audit grid without visiting any of its samples.
    */
-  export function lattice(from: number, to: number, rate: number): IGrid {
+  export function prepareLattice(
+    start: number,
+    end: number,
+    rate: number,
+  ): IGrid {
     if (rate <= 0) throw new Error("An audit grid needs a positive rate");
-    if (to < from) throw new Error("An audit grid needs from <= to");
-    const count: number = Math.floor((to - from) * rate + 1e-9);
-    const endsBetweenTicks: boolean = to - (from + count / rate) > 1e-9;
+    if (end < start) throw new Error("An audit grid needs from <= to");
+    const count: number = Math.floor((end - start) * rate + 1e-9);
+    const endsBetweenTicks: boolean = end - (start + count / rate) > 1e-9;
     return {
       length: count + (endsBetweenTicks ? 2 : 1),
       at: (index: number): number =>
-        index <= count ? from + index / rate : to,
+        index <= count ? start + index / rate : end,
     };
   }
+}
+
+/*
+ * A bearing window as the floors read it.
+ */
+interface IBearing {
+  /*
+   * Its first film second.
+   */
+  start: number;
+
+  /*
+   * Where it ends, film seconds.
+   */
+  end: number;
+
+  /*
+   * Whether it holds a film second.
+   */
+  holds: (t: number) => boolean;
+
+  /*
+   * The height of the ground it bears on; null for a prop or a person.
+   */
+  ground: number | null;
+}
+
+/*
+ * A bearing window as the floors read it.
+ */
+function prepareBearing(
+  motion: IAutoMovieMotionHumanAuditMotion,
+  window: IAutoMovieMotionHumanAuditMotion.IWindow,
+): IBearing {
+  const { support }: IAutoMovieMotionHumanContactWindow = window.contact;
+  return {
+    start: window.from,
+    end: window.to,
+    holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, window),
+    ground: support.kind === "ground" ? (support.height ?? 0) : null,
+  };
 }
 
 /*
@@ -221,12 +281,14 @@ export namespace AutoMovieMotionHumanAuditMotion {
 type FeetPart = "leftFoot" | "rightFoot";
 
 /*
- * The contact kinds that bear the body on their support.
+ * Whether a contact kind bears the body on its support.
  */
-const BEARING: readonly IAutoMovieMotionHumanContactWindow["kind"][] = [
-  "plant",
-  "pivot",
-  "seat",
-  "lie",
-  "bear",
-];
+function bears(kind: IAutoMovieMotionHumanContactWindow["kind"]): boolean {
+  return (
+    kind === "plant" ||
+    kind === "pivot" ||
+    kind === "seat" ||
+    kind === "lie" ||
+    kind === "bear"
+  );
+}

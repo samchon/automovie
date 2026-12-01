@@ -19,13 +19,19 @@ export function humanFootBones(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[] = ["left", "right"],
 ): readonly AutoMovieHumanoidBone[] {
-  const bones: AutoMovieHumanoidBone[] = [];
-  for (const side of sides) {
-    for (const socket of HUMAN_FOOT_SOCKETS)
-      if (!bones.includes(body.surfaces.sockets[`${socket}${side === "left" ? "Left" : "Right"}`]
-          .bone)) bones.push(body.surfaces.sockets[`${socket}${side === "left" ? "Left" : "Right"}`]
-          .bone);
-    for (const frame of HumanFootOutline(body, side)) if (!bones.includes(frame.bone)) bones.push(frame.bone);
-  }
-  return bones;
+  return sides
+    .flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
+      ...HUMAN_FOOT_SOCKETS.map(
+        (socket): AutoMovieHumanoidBone =>
+          body.surfaces.sockets[
+            `${socket}${side === "left" ? "Left" : "Right"}`
+          ].bone,
+      ),
+      ...HumanFootOutline(body, side).map(
+        (frame): AutoMovieHumanoidBone => frame.bone,
+      ),
+    ])
+    .filter(
+      (bone, i, all): boolean => all.indexOf(bone) === i,
+    );
 }

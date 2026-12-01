@@ -9,112 +9,127 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import type { IMinimizeHumanBrentMinimum } from "../../posture/internal/IMinimizeHumanBrentMinimum";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
-import { humanTrunkPoseHingeRoom } from "./humanTrunkPoseHingeRoom";
+import { prepareHumanTrunkPoseHingeRoom } from "./humanTrunkPoseHingeRoom";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
-import { humanTrunkPoseAxis } from "./humanTrunkPoseAxis";
-import { humanTrunkPoseShoulder } from "./humanTrunkPoseShoulder";
+import { prepareHumanTrunkPoseAxis } from "./humanTrunkPoseAxis";
+import { prepareHumanTrunkPoseShoulder } from "./humanTrunkPoseShoulder";
 
 /*
  * The least hinge about the hip joints' axis that brings every wrist within
  * its reach of its shoulder on a posture, in the closed form `least`
  * describes.
  * Parameter body: The body.
- * Parameter posture: The posture hinged.
- * Parameter wrists: The wrists, each with its arm and, optionally, the
- * shoulder-to-wrist distance it may use.
  * Parameter subject: The performer, for the refusal.
  * Parameter field: The refused field's axis.
- * Returns: The hinge, degrees, at least 0.
+ * Returns: The stage of the posture hinged; its reader gives the hinge,
+ * degrees, at least 0, from the wrists, each with its arm and, optionally, the
+ * shoulder-to-wrist distance it may use.
  * `reach` on `field` when no hinge within the hip's remaining flexion
  * reaches every wrist.
  */
-export function humanTrunkPoseHingeWithin(
+export function prepareHumanTrunkPoseHingeWithin(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  wrists: readonly IHumanTrunkPoseWrist[],
   subject: string,
   field: string,
-): number {
-  const hip: IHumanTrunkPoseAxis = humanTrunkPoseAxis(body, posture);
-  const range: number = (Math.PI / 180) * humanTrunkPoseHingeRoom(body, posture);
-  let low: number = 0;
-  let high: number = range;
-  for (const w of wrists) {
-    const arm: number =
-      w.reach ?? body.measure.upperArm + body.measure.forearm;
-    const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      w.from ?? humanTrunkPoseShoulder(body, posture, w.side),
-      hip.point,
-    );
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      hip.axis,
-      AutoMovieEngineVector3.dot(s, hip.axis),
-    );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      s,
-      along,
-    );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      w.point,
-      hip.point,
-    );
-    const a: number = AutoMovieEngineVector3.dot(d, across);
-    const b: number = AutoMovieEngineVector3.dot(
-      d,
-      AutoMovieEngineVector3.cross(hip.axis, across),
-    );
-    const k: number =
-      (AutoMovieEngineVector3.dot(s, s) +
-        AutoMovieEngineVector3.dot(d, d) -
-        arm * arm) /
-        2 -
-      AutoMovieEngineVector3.dot(d, along);
-    const r: number = Math.hypot(a, b);
-
-    // Every pitch reaches when even the farthest turn does.
-    if (k <= -r) continue;
-    const centre: number = Math.atan2(b, a);
-    const half: number = k > r ? -1 : Math.acos(k / r);
-    const admitted: readonly [number, number] = [low, high];
-    low = Math.max(low, centre - half);
-    high = Math.min(high, centre + half);
-    if (low > high) {
-      const nearest: number = Math.min(range, Math.max(0, centre));
-      const gap: number = Math.sqrt(
-        Math.max(
-          0,
-          AutoMovieEngineVector3.dot(s, s) +
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => (wrists: readonly IHumanTrunkPoseWrist[]) => number {
+  const axisOf: (posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseAxis =
+    prepareHumanTrunkPoseAxis(body);
+  const roomOf: (posture: IAutoMovieMotionHumanPosture) => number =
+    prepareHumanTrunkPoseHingeRoom(body);
+  const leftOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+    prepareHumanTrunkPoseShoulder(body, "left");
+  const rightOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 =
+    prepareHumanTrunkPoseShoulder(body, "right");
+  const length: number = body.measure.upperArm + body.measure.forearm;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): ((wrists: readonly IHumanTrunkPoseWrist[]) => number) => {
+    const hip: IHumanTrunkPoseAxis = axisOf(posture);
+    const range: number = (Math.PI / 180) * roomOf(posture);
+    const left: IAutoMovieVector3 = leftOf(posture);
+    const right: IAutoMovieVector3 = rightOf(posture);
+    return (wrists: readonly IHumanTrunkPoseWrist[]): number => {
+      let low: number = 0;
+      let high: number = range;
+      for (const w of wrists) {
+        const arm: number = w.reach ?? length;
+        const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          w.from ?? (w.side === "left" ? left : right),
+          hip.point,
+        );
+        const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          hip.axis,
+          AutoMovieEngineVector3.dot(s, hip.axis),
+        );
+        const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          s,
+          along,
+        );
+        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          w.point,
+          hip.point,
+        );
+        const a: number = AutoMovieEngineVector3.dot(d, across);
+        const b: number = AutoMovieEngineVector3.dot(
+          d,
+          AutoMovieEngineVector3.cross(hip.axis, across),
+        );
+        const k: number =
+          (AutoMovieEngineVector3.dot(s, s) +
             AutoMovieEngineVector3.dot(d, d) -
-            2 * (a * Math.cos(nearest) + b * Math.sin(nearest)) -
-            2 * AutoMovieEngineVector3.dot(d, along),
-        ),
-      );
-      // The goal moved along its approach by the largest offset any
-      // hinge the other goals admit still reaches: negative when the
-      // goal must come nearer.
-      const offset: number = feasibleOffset(
-        hip,
-        { along, across, s },
-        w,
-        arm,
-        admitted,
-      );
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: field,
-        value: 0,
-        feasible: {
-          kind: "range",
-          minimum: null,
-          maximum: offset,
-          unit: "m",
-        },
-        reason: `${subject}: no hinge at the hips within their range brings the ${w.from === undefined ? `${w.side} wrist within the arm` : "head point onto the goal"}; it stays ${(gap - arm).toFixed(3)} m beyond the ${arm.toFixed(3)} m it may use, and the goal reaches only up to ${offset.toFixed(3)} m along its approach`,
-        fix: "move the goal by the feasible offset along its approach, or step or kneel closer first",
-      });
-    }
-  }
-  return (low * 180) / Math.PI;
+            arm * arm) /
+            2 -
+          AutoMovieEngineVector3.dot(d, along);
+        const r: number = Math.hypot(a, b);
+
+        // Every pitch reaches when even the farthest turn does.
+        if (k <= -r) continue;
+        const centre: number = Math.atan2(b, a);
+        const half: number = k > r ? -1 : Math.acos(k / r);
+        const admitted: readonly [number, number] = [low, high];
+        low = Math.max(low, centre - half);
+        high = Math.min(high, centre + half);
+        if (low > high) {
+          const nearest: number = Math.min(range, Math.max(0, centre));
+          const gap: number = Math.sqrt(
+            Math.max(
+              0,
+              AutoMovieEngineVector3.dot(s, s) +
+                AutoMovieEngineVector3.dot(d, d) -
+                2 * (a * Math.cos(nearest) + b * Math.sin(nearest)) -
+                2 * AutoMovieEngineVector3.dot(d, along),
+            ),
+          );
+          // The goal moved along its approach by the largest offset any
+          // hinge the other goals admit still reaches: negative when the
+          // goal must come nearer.
+          const offset: number = feasibleOffset(
+            hip,
+            { along, across, s },
+            w,
+            arm,
+            admitted,
+          );
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: field,
+            value: 0,
+            feasible: {
+              kind: "range",
+              minimum: null,
+              maximum: offset,
+              unit: "m",
+            },
+            reason: `${subject}: no hinge at the hips within their range brings the ${w.from === undefined ? `${w.side} wrist within the arm` : "head point onto the goal"}; it stays ${(gap - arm).toFixed(3)} m beyond the ${arm.toFixed(3)} m it may use, and the goal reaches only up to ${offset.toFixed(3)} m along its approach`,
+            fix: "move the goal by the feasible offset along its approach, or step or kneel closer first",
+          });
+        }
+      }
+      return (low * 180) / Math.PI;
+    };
+  };
 }
 
 /*
@@ -140,9 +155,13 @@ function feasibleOffset(
     hip.axis,
     arm.across,
   );
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    hip.point,
+    arm.along,
+  );
   function carried(theta: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(hip.point, arm.along),
+      centre,
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.scale(arm.across, Math.cos(theta)),
         AutoMovieEngineVector3.scale(side, Math.sin(theta)),
@@ -170,6 +189,7 @@ function feasibleOffset(
     AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(goal.point, carried(nearest)),
     );
+  const square: number = reach * reach;
   function largest(theta: number): number {
     const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       goal.point,
@@ -177,7 +197,7 @@ function feasibleOffset(
     );
     const along: number = AutoMovieEngineVector3.dot(c, direction);
     const disc: number =
-      along * along - AutoMovieEngineVector3.dot(c, c) + reach * reach;
+      along * along - AutoMovieEngineVector3.dot(c, c) + square;
     return disc < 0 ? -Infinity : -along + Math.sqrt(disc);
   }
   const step: number = (hi - lo) / OFFSET_GRID;
@@ -227,6 +247,4 @@ interface IArmAbout {
 const OFFSET_GRID: number = 32;
 
 /*
- * The hinge tolerance of that refinement, radians: a thousandth of a degree.
- */
-const OFFSET_RADIANS: number = (1e-3 * Math.PI) / 180;
+ * The hinge tolerance of that refinement, radi

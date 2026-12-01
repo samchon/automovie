@@ -19,32 +19,38 @@ export namespace MotionTrajectoryQuaternion {
   /*
    * Project fixed knots through a cubic with exact endpoint body derivatives.
    */
-  export function fixed(
+  export function prepareFixed(
     props: MotionTrajectoryRead.IFixed,
-  ): (time: number) => IAutoMovieQuaternion | null {
+  ): (t: number) => IAutoMovieQuaternion | null {
     const { t0, t1, h, times, qs, ks, oriented }: MotionTrajectoryRead.IFixed =
       props;
-    return (time: number): IAutoMovieQuaternion | null => {
-      if (!oriented) return null;
-      const t: number = Math.max(t0, Math.min(t1, time));
-      const i: number = Math.min(times.length - 2, Math.floor((t - t0) / h));
-      const span: number = times[i + 1]! - times[i]!;
-      const u: number = (t - times[i]!) / span;
-      if (u >= 1) return qs[i + 1]!;
-      const vector: IAutoMovieVector3 =
+    if (!oriented) return (): null => null;
+    const turns: readonly ITurn[] = times
+      .slice(0, -1)
+      .map((start: number, i: number): ITurn => {
+        const vector: IAutoMovieVector3 =
           AutoMovieEngineMotionSampling.samplePoseVelocityRotationVector(
             AutoMovieEngineQuaternion.multiply(
               AutoMovieEngineQuaternion.inverse(qs[i]!),
               qs[i + 1]!,
             ),
           );
-        const slope: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
+        return {
+          start,
+          span: times[i + 1]! - start,
           vector,
-          ks[i + 1]!.w!,
-        );
-        if (slope === null)
-          throw new Error(
-            "The fixed orientation's endpoint differential is not representable",
+          slope: inverseRotationVectorJacobian(vector, ks[i + 1]!.w!),
+        };
+      });
+    return (t: number): IAutoMovieQuaternion | null => {
+      const held: number = Math.max(t0, Math.min(t1, t));
+      const i: number = Math.min(turns.length - 1, Math.floor((held - t0) / h));
+      const { start, span, vector, slope }: ITurn = turns[i]!;
+      const u: number = (held - start) / span;
+      if (u >= 1) return qs[i + 1]!;
+      if (slope === null)
+        throw new Error(
+          "The fixed orientation's endpoint differential is not representable",
         );
       const u2: number = u * u;
       const u3: number = u2 * u;
@@ -65,21 +71,52 @@ export namespace MotionTrajectoryQuaternion {
   /*
    * Project accepted dense rotation coefficients without the vector block.
    */
-  export function dense(
-    locate: (time: number) => IMotionTrajectoryIntervalResult | undefined,
+  export function prepareDense(
+    locate: (t: number) => IMotionTrajectoryIntervalResult | undefined,
+    steps: readonly MotionTrajectoryRead.IDenseStep[],
     end: IAutoMovieQuaternion | null,
-  ): (time: number) => IAutoMovieQuaternion | null {
-    return (time: number): IAutoMovieQuaternion | null => {
-      const located: IMotionTrajectoryIntervalResult | undefined = locate(time);
-      if (located === undefined) return end;
-      const { step, u }: IMotionTrajectoryIntervalResult | undefined = located;
-      return step.q === null
-        ? null
-        : MotionTrajectoryRotation.turn(
-            step.q,
-            MotionTrajectoryRotation.curve(step.turns, u),
-          );
+  ): (t: number) => IAutoMovieQuaternion | null {
+    const turns: readonly ((u: number) => IAutoMovieQuaternion | null)[] =
+      steps.map(
+        (
+          step: MotionTrajectoryRead.IDenseStep,
+        ): ((u: number) => IAutoMovieQuaternion | null) => {
+          const q: IAutoMovieQuaternion | null = step.q;
+          if (q === null) return (): null => null;
+          const curve: (u: number) => IAutoMovieVector3 =
+            MotionTrajectoryRotation.prepareCurve(step.turns);
+          return (u: number): IAutoMovieQuaternion | null =>
+            MotionTrajectoryRotation.turn(q, curve(u));
+        },
+      );
+    return (t: number): IAutoMovieQuaternion | null => {
+      const located: IMotionTrajectoryIntervalResult | undefined = locate(t);
+      return located === undefined ? end : turns[located.index]!(located.u);
     };
   }
 
+  /*
+   * One fixed interval's turn.
+   */
+  interface ITurn {
+    /*
+     * Its first second.
+     */
+    start: number;
+
+    /*
+     * Its length, seconds.
+     */
+    span: number;
+
+    /*
+     * The rotation vector from its start to its end.
+     */
+    vector: IAutoMovieVector3;
+
+    /*
+     * The vector's rate at its end, null where it is not representable.
+     */
+    slope: IAutoMovieVector3 | null;
+  }
 }

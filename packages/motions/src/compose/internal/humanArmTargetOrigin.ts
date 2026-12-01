@@ -25,30 +25,40 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 /*
  * Where a hand surface is on a pose, as an origin in a floor frame.
  * Parameter body: The body.
- * Parameter bones: The pose's resolved bones.
- * Parameter frame: The performer's floor frame at that pose.
  * Parameter side: The hand.
  * Parameter surface: The surface.
- * Returns: The origin.
+ * Returns: The origin's reader, at the pose's resolved bones and the performer's
+ * floor frame at that pose.
  */
-export function humanArmTargetOrigin(
+export function prepareHumanArmTargetOrigin(
   body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  surface: IAutoMovieMotionHumanHand.Surface,
+): (
   bones: readonly (
     | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
     | undefined
   )[],
   frame: IAutoMovieMotionHumanFrame,
-  side: AutoMovieHumanSide,
-  surface: IAutoMovieMotionHumanHand.Surface,
-): IAutoMovieMotionHumanArmTarget.IOrigin {
-  return {
+) => IAutoMovieMotionHumanArmTarget.IOrigin {
+  const hand: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  return (
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+      | undefined
+    )[],
+    frame: IAutoMovieMotionHumanFrame,
+  ): IAutoMovieMotionHumanArmTarget.IOrigin => ({
     point: humanFrameLocal(
       frame,
       HumanHand.frame(body, bones, side, surface, "relaxed").point,
     ),
     rotation: AutoMovieEngineQuaternion.multiply(
       humanFrameTurn(-frame.yaw),
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      bones[hand]!.worldRotation,
     ),
-  };
+  });
 }

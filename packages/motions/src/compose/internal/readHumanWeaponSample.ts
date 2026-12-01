@@ -12,16 +12,19 @@ import type { IHumanWeaponAxis } from "./IHumanWeaponAxis";
 /*
  * Read one weapon's axis at an exact film second.
  * Parameter weapon: The plan weapon.
- * Parameter seconds: The film second.
- * Returns: Its world-metre centre and, for a capsule, its other end.
+ * Returns: Its world-metre centre and, for a capsule, its other end, at a film
+ * second.
  */
-export function readHumanWeaponSample(
+export function prepareHumanWeaponSample(
   weapon: IAutoMovieMotionWeaponPath,
-  seconds: number,
-): IHumanWeaponAxis {
+): (t: number) => IHumanWeaponAxis {
   const chain: IAutoMovieMotionWeaponPath.IChain | undefined = weapon.chain;
   if (chain === undefined)
-    return [weapon.path(seconds), weapon.tail?.(seconds)];
-  const ends: readonly IAutoMovieVector3[] = chain.ends(seconds);
-  return [ends[chain.index]!, ends[chain.index + 1]];
+    return (t: number): IHumanWeaponAxis => [weapon.path(t), weapon.tail?.(t)];
+  const first: number = chain.index;
+  const second: number = chain.index + 1;
+  return (t: number): IHumanWeaponAxis => {
+    const ends: readonly IAutoMovieVector3[] = chain.ends(t);
+    return [ends[first]!, ends[second]];
+  };
 }

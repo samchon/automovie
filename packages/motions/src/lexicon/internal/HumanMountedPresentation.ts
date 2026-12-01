@@ -183,11 +183,11 @@ export namespace HumanMountedPresentation {
     reach: number,
     axis: string,
   ): IStation {
-    const t: number = turn(bearing(0, root, target), 0, side, axis);
+    const trunk: number = turn(bearing(0, root, target), 0, side, axis);
     const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       root,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, t),
+        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, trunk),
         {
           x: (side === "left" ? 1 : -1) * measure.shoulderHalfWidth,
           y: measure.shoulderHeight - measure.hipHeight,
@@ -200,7 +200,7 @@ export namespace HumanMountedPresentation {
       throw new Error("A mounted station's target lies at its shoulder");
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
     return {
-      turn: t,
+      turn: trunk,
       shoulder,
       grip: AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(along, reach)),
       axis: along,

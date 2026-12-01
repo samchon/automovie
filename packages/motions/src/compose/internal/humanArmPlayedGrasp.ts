@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -34,111 +35,150 @@ import { HUMAN_ARM_PLAYED_HAND_DIGITS } from "./HUMAN_ARM_PLAYED_HAND_DIGITS";
 /*
  * A hand's finger state at one instant of the plan, in joint space.
  * Parameter body: The body.
- * Parameter pose: The instant's base pose, the planned arms left out.
- * Parameter posture: The instant's posture so far, whose digit goals for this
- * hand the state fits.
  * Parameter side: The hand.
- * Parameter arm: The arm at its goal's fit there, read only when the hand has a
- * digit goal.
- * Returns: The hand's digit joints, clinical degrees, by bone.
+ * Returns: The reader of the hand's digit joints, clinical degrees, by bone, at
+ * the instant's base pose, the planned arms left out, the instant's posture so
+ * far, whose digit goals for this hand the state fits, and the arm at its
+ * goal's fit there, read only when the hand has a digit goal.
  */
-export function humanArmPlayedGrasp(
+export function prepareHumanArmPlayedGrasp(
   body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (
   pose: IAutoMoviePose,
   posture: IAutoMovieMotionHumanPosture,
-  side: AutoMovieHumanSide,
   arm: () => IAutoMovieMotionHumanArmAngles.IAngles,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const goals: NonNullable<IAutoMovieMotionHumanPosture["digits"]> | undefined =
-    own(posture.digits, side);
-  if (goals === undefined) return of(pose, side);
-  return of(fitHumanDigits(body, armed(pose, side, arm()), goals), side);
+) => IAutoMovieMotionHumanPosture["joints"] {
+  const own: ReturnType<typeof prepareHumanArmPlayedDigits> =
+    prepareHumanArmPlayedDigits(side);
+  const fingers: ReturnType<typeof prepareFingers> = prepareFingers(side);
+  const armed: ReturnType<typeof prepareArmed> = prepareArmed(side);
+  return (
+    pose: IAutoMoviePose,
+    posture: IAutoMovieMotionHumanPosture,
+    arm: () => IAutoMovieMotionHumanArmAngles.IAngles,
+  ): IAutoMovieMotionHumanPosture["joints"] => {
+    const goals:
+      | NonNullable<IAutoMovieMotionHumanPosture["digits"]>
+      | undefined = own(posture.digits);
+    if (goals === undefined) return fingers(pose);
+    return fingers(fitHumanDigits(body, armed(pose, arm()), goals));
+  };
 }
 
 /*
  * A hand's own digit goals among a posture's, or none where it has none.
  */
-function own(
-  digits: IAutoMovieMotionHumanPosture["digits"],
+export function prepareHumanArmPlayedDigits(
   side: AutoMovieHumanSide,
-): NonNullable<IAutoMovieMotionHumanPosture["digits"]> | undefined {
-  if (digits === undefined) return undefined;
-  const out: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
-  let found: boolean = false;
-  for (const digit of HUMAN_ARM_PLAYED_HAND_DIGITS[side]) {
-    const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
-    if (goal === undefined) continue;
-    out[digit] = goal;
-    found = true;
-  }
-  return found ? out : undefined;
+): (
+  digits: IAutoMovieMotionHumanPosture["digits"],
+) => NonNullable<IAutoMovieMotionHumanPosture["digits"]> | undefined {
+  const hand: (typeof HUMAN_ARM_PLAYED_HAND_DIGITS)["left"] =
+    side === "left"
+      ? HUMAN_ARM_PLAYED_HAND_DIGITS.left
+      : HUMAN_ARM_PLAYED_HAND_DIGITS.right;
+  return (
+    digits: IAutoMovieMotionHumanPosture["digits"],
+  ): NonNullable<IAutoMovieMotionHumanPosture["digits"]> | undefined => {
+    if (digits === undefined) return undefined;
+    const out: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
+    let found: boolean = false;
+    for (const digit of hand) {
+      const goal: IAutoMovieHumanDigitGoal | undefined = digits[digit];
+      if (goal === undefined) continue;
+      out[digit] = goal;
+      found = true;
+    }
+    return found ? out : undefined;
+  };
 }
 
 /*
  * A hand's digit joints as a pose has them, by bone; a digit the pose sets no
  * joint for is absent.
  */
-function of(
-  pose: IAutoMoviePose,
+function prepareFingers(
   side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const wanted: readonly AutoMovieHumanoidBone[] =
-    HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
-      readHumanDigitBones(side, name),
-    );
-  const out: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const joint of pose.joints)
-    if (wanted.includes(joint.bone))
-      out[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
-  return out;
+): (pose: IAutoMoviePose) => IAutoMovieMotionHumanPosture["joints"] {
+  // Whether each bone, by its index, is one of the hand's digits.
+  const wanted: boolean[] = [];
+  for (const name of HUMAN_ARM_PLAYED_FINGERS)
+    for (const bone of readHumanDigitBones(side, name))
+      wanted[AutoMovieEngineBoneIndex[bone]] = true;
+  return (pose: IAutoMoviePose): IAutoMovieMotionHumanPosture["joints"] => {
+    const out: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of pose.joints)
+      if (wanted[AutoMovieEngineBoneIndex[joint.bone]] === true)
+        out[joint.bone] = [
+          joint.flexion ?? 0,
+          joint.abduction ?? 0,
+          joint.twist ?? 0,
+        ];
+    return out;
+  };
 }
 
 /*
  * A pose with one arm's joints at given clinical angles, every other joint as
  * it was; an arm joint the pose lacks is added.
  */
-function armed(
-  pose: IAutoMoviePose,
+function prepareArmed(
   side: AutoMovieHumanSide,
+): (
+  pose: IAutoMoviePose,
   arm: IAutoMovieMotionHumanArmAngles.IAngles,
-): IAutoMoviePose {
-  const turned: readonly (readonly [
-    AutoMovieHumanoidBone,
-    readonly [number, number, number],
-  ])[] = [
-    [`${side}UpperArm`, arm.upper],
-    [`${side}LowerArm`, arm.lower],
-    [`${side}Hand`, arm.hand],
-  ];
-  const joints: IAutoMovieJointPose[] = pose.joints.map(
-    (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-      const angles: readonly [number, number, number] | undefined = turned.find(
-        ([bone]): boolean => bone === joint.bone,
-      )?.[1];
-      if (angles === undefined) return joint;
-      return {
-        ...joint,
-        flexion: angles[0],
-        abduction: angles[1],
-        twist: angles[2],
-      };
-    },
-  );
-  for (const [bone, angles] of turned)
-    if (
-      !pose.joints.some(
-        (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
-      )
-    )
-      joints.push({
-        bone,
-        flexion: angles[0],
-        abduction: angles[1],
-        twist: angles[2],
-      });
-  return { ...pose, joints };
+) => IAutoMoviePose {
+  const left: boolean = side === "left";
+  const upperBone: AutoMovieHumanoidBone = left
+    ? "leftUpperArm"
+    : "rightUpperArm";
+  const lowerBone: AutoMovieHumanoidBone = left
+    ? "leftLowerArm"
+    : "rightLowerArm";
+  const handBone: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+  return (
+    pose: IAutoMoviePose,
+    arm: IAutoMovieMotionHumanArmAngles.IAngles,
+  ): IAutoMoviePose => {
+    let upper: boolean = false;
+    let lower: boolean = false;
+    let hand: boolean = false;
+    const joints: IAutoMovieJointPose[] = pose.joints.map(
+      (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
+        if (joint.bone === upperBone) {
+          upper = true;
+          return turned(joint, arm.upper);
+        }
+        if (joint.bone === lowerBone) {
+          lower = true;
+          return turned(joint, arm.lower);
+        }
+        if (joint.bone === handBone) {
+          hand = true;
+          return turned(joint, arm.hand);
+        }
+        return joint;
+      },
+    );
+    if (!upper) joints.push(turned({ bone: upperBone }, arm.upper));
+    if (!lower) joints.push(turned({ bone: lowerBone }, arm.lower));
+    if (!hand) joints.push(turned({ bone: handBone }, arm.hand));
+    return { ...pose, joints };
+  };
+}
+
+/*
+ * A joint at given clinical angles.
+ */
+function turned(
+  joint: Pick<IAutoMovieJointPose, "bone">,
+  angles: readonly [number, number, number],
+): IAutoMovieJointPose {
+  return {
+    ...joint,
+    flexion: angles[0],
+    abduction: angles[1],
+    twist: angles[2],
+  };
 }

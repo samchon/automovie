@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../AutoMovieEngineQuaternion";
-import { swingTwistProjection } from "./swingTwistProjection";
+import { prepareSwingTwistProjection } from "./swingTwistProjection";
 
 /*
- * Split a rotation into a twist about a given axis and the swing that is left,
- * `q = swing * twist`, the swing-twist decomposition.
+ * Prepare the split of rotations into a twist about a given axis and the swing
+ * that is left, `q = swing * twist`, the swing-twist decomposition.
  *
  * The twist is the rotation's vector part projected on the axis together with
  * its scalar part, renormalised (Dobrowolski 2015, "Swing-twist decomposition
@@ -19,33 +19,33 @@ import { swingTwistProjection } from "./swingTwistProjection";
  * vanishes and the twist is undefined; this returns the identity twist and the
  * whole rotation as swing, the convention the joint code relies on, since any
  * twist then gives the same swing magnitude.
- * Parameter rotation: A unit quaternion.
  * Parameter axis: The twist axis, in the same frame as the rotation; need not be
  * unit length.
- * Returns: The swing and the twist, unit quaternions with `rotation = swing *
- * twist`.
+ * Returns: A reader of the swing and the twist of a unit quaternion, unit
+ * quaternions with `rotation = swing * twist`.
  */
-export function splitSwingTwist(
-  rotation: IAutoMovieQuaternion,
+export function prepareSplitSwingTwist(
   axis: IAutoMovieVector3,
-): IAutoMovieSwingTwistResult {
-  const twist: IAutoMovieQuaternion | null = swingTwistProjection(
-    rotation,
-    axis,
-  );
-  // A half turn about a perpendicular axis projects to nothing: no twist is defined.
-  if (twist === null)
+): (rotation: IAutoMovieQuaternion) => IAutoMovieSwingTwistResult {
+  const project: (
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieQuaternion | null = prepareSwingTwistProjection(axis);
+  return (rotation: IAutoMovieQuaternion): IAutoMovieSwingTwistResult => {
+    const twist: IAutoMovieQuaternion | null = project(rotation);
+    // A half turn about a perpendicular axis projects to nothing: no twist is defined.
+    if (twist === null)
+      return {
+        swing: { ...rotation },
+        twist: AutoMovieEngineQuaternion.identity(),
+      };
     return {
-      swing: { ...rotation },
-      twist: AutoMovieEngineQuaternion.identity(),
-    };
-  return {
-    swing: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        rotation,
-        AutoMovieEngineQuaternion.inverse(twist),
+      swing: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          rotation,
+          AutoMovieEngineQuaternion.inverse(twist),
+        ),
       ),
-    ),
-    twist,
+      twist,
+    };
   };
 }

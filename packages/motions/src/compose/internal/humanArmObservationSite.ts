@@ -17,48 +17,56 @@ import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
 /*
  * Convert an arm goal to its physical contact site on the actual pose.
  */
-export function humanArmObservationSite(
+export function prepareHumanArmObservationSite(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   carry: Pick<
     IAutoMovieMotionHumanArmPlanned.IPlanned,
     "side" | "skinDistance" | "disc"
   >,
+): (
+  pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
-): HumanArmTrajectoryModel.ISite {
-  const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
-    body,
-    pose,
-    `${carry.side}Arm`,
-    goal,
-    goal.on === undefined
-      ? undefined
-      : (): IAutoMovieResolvedBones => poseBones(body, pose, [goal.on!]),
-  );
-  return {
-    point:
-      world.contact === undefined
-        ? world.point
-        : AutoMovieEngineVector3.add(
-            world.point,
-            AutoMovieEngineQuaternion.rotateVector(
-              world.rotation ?? AutoMovieEngineQuaternion.identity(),
-              world.contact,
-            ),
-          ),
-    contact: world.contact ?? { x: 0, y: 0, z: 0 },
-    ...(world.limits === undefined ? {} : { limits: world.limits }),
-    ...(carry.skinDistance === undefined
+) => HumanArmTrajectoryModel.ISite {
+  const limb: "leftArm" | "rightArm" =
+    carry.side === "left" ? "leftArm" : "rightArm";
+  const skin: Pick<HumanArmTrajectoryModel.ISite, "skinDistance"> =
+    carry.skinDistance === undefined
       ? {}
-      : { skinDistance: carry.skinDistance }),
-    // A touch is met exactly: its site has no region
-    // (`IAutoMovieHumanLimbGoal.touch`).
-    disc:
-      goal.touch === true
-        ? 0
-        : (carry.disc ?? AutoMovieEngineFilmTolerance.SELF),
-    ...(world.rotation === undefined ? {} : { rotation: world.rotation }),
-    ...(goal.touch === true ? { touch: true as const } : {}),
-    ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
+      : { skinDistance: carry.skinDistance };
+  const disc: number = carry.disc ?? AutoMovieEngineFilmTolerance.SELF;
+  return (
+    pose: IAutoMoviePose,
+    goal: IAutoMovieHumanLimbGoal,
+  ): HumanArmTrajectoryModel.ISite => {
+    const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
+      body,
+      pose,
+      limb,
+      goal,
+      goal.on === undefined
+        ? undefined
+        : (): IAutoMovieResolvedBones => poseBones(body, pose, [goal.on!]),
+    );
+    return {
+      point:
+        world.contact === undefined
+          ? world.point
+          : AutoMovieEngineVector3.add(
+              world.point,
+              AutoMovieEngineQuaternion.rotateVector(
+                world.rotation ?? AutoMovieEngineQuaternion.identity(),
+                world.contact,
+              ),
+            ),
+      contact: world.contact ?? { x: 0, y: 0, z: 0 },
+      ...(world.limits === undefined ? {} : { limits: world.limits }),
+      ...skin,
+      // A touch is met exactly: its site has no region
+      // (`IAutoMovieHumanLimbGoal.touch`).
+      disc: goal.touch === true ? 0 : disc,
+      ...(world.rotation === undefined ? {} : { rotation: world.rotation }),
+      ...(goal.touch === true ? { touch: true as const } : {}),
+      ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
+    };
   };
 }

@@ -51,15 +51,16 @@ import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSuppo
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { poseBones } from "../../posture/internal/poseBones";
-import { handToFaceArm } from "./handToFaceArm";
+import { prepareHandToFaceArm } from "./handToFaceArm";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
-import { handToFaceHeldPhone } from "./handToFaceHeldPhone";
+import { prepareHandToFaceHeldPhone } from "./handToFaceHeldPhone";
 import { handToFaceMirrored } from "./handToFaceMirrored";
 import { handToFacePhone } from "./handToFacePhone";
-import { handToFaceRegion } from "./handToFaceRegion";
+import { prepareHandToFaceRegion } from "./handToFaceRegion";
 import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
-import { handToFaceVessel } from "./handToFaceVessel";
+import { prepareHandToFaceVessel } from "./handToFaceVessel";
+import type { handToFaceVessel } from "./handToFaceVessel";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
@@ -226,31 +227,19 @@ export namespace handToFace {
 
     // The acting hand's effector: the row's implied tool, or the point of
     // the prop that hand holds.
-    // The held prop's effector is read within this plan once its hand first
-    // asks for it, after the arm's geometry below is laid (`grasped`).
+    // The held prop's effector is read within this plan once its hand's
+    // distance to its place is measured, after the arm's geometry below is
+    // laid (`grasped`).
     const phone: IAutoMovieMotionHumanTouchEffector.IEffector | undefined =
       isPhone && p.prop === undefined && body.profile.earRayOrigin !== undefined
         ? handToFacePhone(body, first, row.effector)
         : undefined;
-    let held: IAutoMovieMotionHumanTouchEffector.IEffector | undefined;
-    function effector(
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanTouchEffector.IEffector {
-      if (p.prop === undefined || side !== first)
-        return humanTouchFormCurled(phone ?? row.effector, row.kind);
-      if (held === undefined) held = grasped(p.prop);
-      return held;
-    }
     // A held phone's screen is a flat face brought to the ear: it rests on
-    // the head there (`handToFaceRegion`), as its displayed check asks.
+    // the head there (`prepareHandToFaceRegion`), as its displayed check asks.
     const screen: boolean =
       isPhone && p.prop !== undefined && (p.point ?? "screen") === "screen";
-    const region: ReturnType<typeof handToFaceRegion> = handToFaceRegion(
-      context,
-      row,
-      bones,
-      screen ? first : undefined,
-    );
+    const region: ReturnType<typeof prepareHandToFaceRegion> =
+      prepareHandToFaceRegion(context, row, bones, screen ? first : undefined);
     const firstName: AutoMovieHumanoidRegion | null =
       row.region === null ? null : handToFaceMirrored(row.region, first);
     // Reuse each region reader for the transport, arm fit and stroke.
@@ -273,7 +262,7 @@ export namespace handToFace {
     // more where the line of sight to the sheet passes the eye's range.
     const head: number =
       row.region === null
-        ? handToFaceSheet.head(context, entry, first)
+        ? handToFaceSheet.prepareHead(context, first)(entry)
         : row.head;
     const turn: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
       0,
@@ -311,12 +300,11 @@ export namespace handToFace {
     // vessels may present any rim side admitted with the drinking lean
     // and the facing (`handToFaceVessel`); any other prop the side held most
     // upright (`HumanHeld.steadiest`).
-    let drunk: IAutoMovieMotionHumanTouchDrink.IDrink | undefined;
-    function grasped(
-      subject: string,
-    ): IAutoMovieMotionHumanTouchEffector.IEffector {
-      if (row.region === null)
-        return HumanHeld.effector(context, row, first, subject, p.point);
+    function grasped(subject: string): IGrasped {
+      if (firstName === null)
+        return {
+          effector: HumanHeld.effector(context, row, first, subject, p.point),
+        };
       // A vessel is drunk from with the grip it was taken for drinking: the
       // drinking task grasps the glass in its reach phase and transports it
       // to the mouth in that grasp (Alt Murphy et al. 2006). A grip chosen
@@ -327,10 +315,7 @@ export namespace handToFace {
       if (
         row.upright === true &&
         context.entry.holds[first] === subject &&
-        !handToFaceDrinkable(
-          context.entry.uses[first],
-          handToFaceMirrored(row.region, first),
-        )
+        !handToFaceDrinkable(context.entry.uses[first], firstName)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -340,67 +325,79 @@ export namespace handToFace {
           fix: `take ${subject} by a grip for its use: \`pickUp\` with \`use\` bringing its ${row.point ?? "lip"} to the mouth`,
         });
       if (row.upright !== true)
-        return HumanHeld.steadiest(
-          context,
-          row,
-          first,
-          subject,
-          p.point,
-          atFace,
-          firstPlace(atFace, 0),
-          false,
-        );
-      const vessel: handToFaceVessel.IVessel = handToFaceVessel(
+        return {
+          effector: HumanHeld.steadiest(
+            context,
+            row,
+            first,
+            subject,
+            p.point,
+            atFace,
+            firstPlace(atFace, 0),
+            false,
+          ),
+        };
+      const vessel: handToFaceVessel.IVessel = prepareHandToFaceVessel(
         body,
-        atFace,
         first,
         kept === null
           ? HumanHeld.sides(context, row, first, subject, p.point)
           : [HumanHeldEffector(context, row, first, subject, p.point, true)()],
+      )(
+        atFace,
         firstPlace(atFace, 0),
         AutoMovieMotionHumanBend.hang(body, atFace, first),
         { posture: turned, place: firstPlace(turned, 0) },
       );
-      drunk = vessel.drink;
-      return vessel.effector;
+      return { effector: vessel.effector, drink: vessel.drink };
     }
 
-    // The transport's length: the farther hand's distance to its place.
-    let far: number = 0;
-    for (const { side, place } of hands) {
-      const at: IAutoMovieVector3 = place(entry, 0).point;
-      const from: IAutoMovieVector3 = humanTouchEffectorPoint(
-        body,
-        bones,
-        side,
-        effector(side),
-      );
-      far = Math.max(
-        far,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(at, from),
-        ),
-      );
-    }
-    // How each hand lies at the face, its elbow's hint and its reference.
-    const arms: IAutoMovieMotionHumanHandToFaceArm.IArm[] = hands.map(
-      ({
-        side,
-        place,
-      }: (typeof hands)[number]): IAutoMovieMotionHumanHandToFaceArm.IArm =>
-        handToFaceArm({
+    // Each hand's tool, and the transport's length: the farther hand's
+    // distance to its place.
+    const tooled: ITooled[] = hands.map(
+      (hand: (typeof hands)[number]): ITooled => {
+        const at: IAutoMovieVector3 = hand.place(entry, 0).point;
+        const grasp: IGrasped =
+          p.prop === undefined || hand.side !== first
+            ? { effector: humanTouchFormCurled(phone ?? row.effector, row.kind) }
+            : grasped(p.prop);
+        const from: IAutoMovieVector3 = humanTouchEffectorPoint(
           body,
-          atFace,
-          turned,
-          side,
-          effector: effector(side),
-          place,
+          bones,
+          hand.side,
+          grasp.effector,
+        );
+        return {
+          ...hand,
+          ...grasp,
+          distance: AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(at, from),
+          ),
+        };
+      },
+    );
+    const far: number = Math.max(
+      0,
+      ...tooled.map(({ distance }: ITooled): number => distance),
+    );
+    // How each hand lies at the face, its elbow's hint and its reference.
+    const laid: ILaid[] = tooled.map(
+      (hand: ITooled): ILaid => ({
+        ...hand,
+        arm: prepareHandToFaceArm({
+          body,
+          side: hand.side,
+          effector: hand.effector,
+          place: hand.place,
           tangent: row.tangent,
           upright: row.upright === true,
-          own: side === first && drunk === undefined ? kept : null,
-          // Read after `effector`, whose held vessel's search sets it.
-          ...(side === first && drunk !== undefined ? { drink: drunk } : {}),
-        }),
+          own: hand.side === first && hand.drink === undefined ? kept : null,
+          // The held vessel's search sets it.
+          ...(hand.side === first && hand.drink !== undefined
+            ? { drink: hand.drink }
+            : {}),
+        })(atFace, turned),
+      }),
     );
 
     // The transport lasts at least as long as each arm needs to keep within
@@ -409,20 +406,19 @@ export namespace handToFace {
     // the hand's straight distance alone, and an arm whose fingertips sweep
     // an arc half again as long was asked to pass the bound whatever path
     // it took.
-    let reach: number = 0;
-    hands.forEach(({ side }: (typeof hands)[number], i: number): void => {
-      const laid: IAutoMovieMotionHumanHandToFaceArm.IArm = arms[i]!;
-      reach = Math.max(
-        reach,
-        humanArmObservationReachingGoal(
-          body,
-          atFace,
-          side,
-          humanArmAnglesAngles(context.entry.pose, side),
-          { ...laid.goal, reference: laid.reference },
-        ),
-      );
-    });
+    const reach: number = Math.max(
+      0,
+      ...laid.map(
+        ({ side, arm }: ILaid): number =>
+          humanArmObservationReachingGoal(
+            body,
+            atFace,
+            side,
+            humanArmAnglesAngles(context.entry.pose, side),
+            { ...arm.goal, reference: arm.reference },
+          ),
+      ),
+    );
     const transport: number = Math.max(humanTimingTransport(far), reach);
     const repetition: number = humanTouchFormPeriod(
       body,
@@ -456,17 +452,16 @@ export namespace handToFace {
     // prepared separately against the already posed holding arm.
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
       humanArmPlannedTogether(context.handover, true, context.tempo);
-    for (const [index, { side, name, place }] of hands.entries()) {
+    for (const { side, name, place, effector, drink, arm } of laid) {
       const own: IAutoMovieMotionHumanGrasp.IKey | null =
         side === first ? kept : null;
-      const arm: IAutoMovieMotionHumanHandToFaceArm.IArm = arms[index]!;
       const { lay, bend, lean, facing } = arm;
       const stroke: IAutoMovieMotionHumanTouch.ITouch = {
         body,
         clock,
         side,
         rest: humanArmAnglesAngles(context.entry.pose, side),
-        effector: effector(side),
+        effector,
         region: place,
         kind: row.kind,
         count,
@@ -492,7 +487,7 @@ export namespace handToFace {
           : {}),
         ...(facing === undefined ? {} : { facing }),
         ...(lean === undefined ? {} : { lean }),
-        ...(own === null || drunk !== undefined
+        ...(own === null || drink !== undefined
           ? {}
           : { held: own.wrist.rotation }),
         entry,
@@ -524,7 +519,10 @@ export namespace handToFace {
         clock,
         primitives,
       });
-      const prepare: number = clock.at("strokeStart") - clock.at("ready");
+      const strokeStart: number = clock.at("strokeStart");
+      const ready: number = clock.at("ready");
+      const relax: number = clock.at("relax");
+      const prepare: number = strokeStart - ready;
       primitives.push(
         ...planHumanHeldSupport({
           context,
@@ -534,43 +532,66 @@ export namespace handToFace {
           handle: p.other,
           lead,
           span: {
-            start: clock.at("ready"),
-            ready: clock.at("strokeStart"),
-            relax: clock.at("relax") - prepare,
-            end: clock.at("relax"),
+            start: ready,
+            ready: strokeStart,
+            relax: relax - prepare,
+            end: relax,
           },
         }),
       );
     }
-    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base,
       clock,
       primitives,
       contact: row.at,
     });
-
-    if (
-      screen &&
-      p.prop !== undefined &&
-      body.profile.earRayOrigin !== undefined
-    ) {
-      const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
-        handToFaceHeldPhone(context, first, p.prop, clock);
-      if (verify !== undefined) {
-        const previous: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
-          plan.verifyDisplayed;
-        plan.verifyDisplayed = (bones, interval): void => {
-          previous?.(bones, interval);
-          verify(bones, interval);
-        };
-      }
-    }
+    const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
+      screen && p.prop !== undefined && body.profile.earRayOrigin !== undefined
+        ? prepareHandToFaceHeldPhone(context, first, p.prop, clock)
+        : undefined;
+    const plan: IAutoMovieMotionHumanActionPlan =
+      verify === undefined
+        ? composed
+        : {
+            ...composed,
+            verifyDisplayed: (bones, interval): void => {
+              composed.verifyDisplayed?.(bones, interval);
+              verify(bones, interval);
+            },
+          };
 
     // With a prop, the hand grips it through the whole task and keeps it after.
     return p.prop === undefined
       ? plan
       : HumanHeld.kept(context, plan, first, p.prop);
   }
+}
+
+/*
+ * A hand's tool: the effector its place is aimed with and, for a held vessel,
+ * the drink its rim side was admitted with.
+ */
+interface IGrasped {
+  effector: IAutoMovieMotionHumanTouchEffector.IEffector;
+  drink?: IAutoMovieMotionHumanTouchDrink.IDrink;
+}
+
+/*
+ * A hand with its tool and the distance of the tool to its place.
+ */
+interface ITooled extends IGrasped {
+  side: AutoMovieHumanSide;
+  name: AutoMovieHumanoidRegion | null;
+  place: ReturnType<ReturnType<typeof prepareHandToFaceRegion>>;
+  distance: number;
+}
+
+/*
+ * A hand with its tool and the arm that lays it at the face.
+ */
+interface ILaid extends ITooled {
+  arm: IAutoMovieMotionHumanHandToFaceArm.IArm;
 }
 
 /*

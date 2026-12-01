@@ -16,19 +16,19 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * The root a posture would have with its pelvis level, its hips where they
  * are.
  */
-export function humanTrunkPoseLevel(
+export function prepareHumanTrunkPoseLevel(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 {
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  return AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.add(
-      posture.root,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading(posture),
-        hips,
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.add(
+        posture.root,
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(posture),
+          hips,
+        ),
       ),
-    ),
-    humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
-  );
+      humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
+    );
 }

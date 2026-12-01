@@ -14,8 +14,8 @@ import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
-import { humanArmWaypointJacobian } from "./HumanArmTrajectoryJacobians";
-import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
+import { prepareHumanArmWaypointJacobian } from "./HumanArmTrajectoryJacobians";
+import { prepareHumanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
 import type { IHumanArmClearRow } from "./IHumanArmClearRow";
 
 /*
@@ -79,85 +79,102 @@ export namespace HumanArmTrajectoryClear {
    * The detour of a transport's deepest waypoint, none where every pair of
    * every waypoint inside the transport is within what the admission allows.
    * Parameter c: The trajectory's context.
-   * Parameter x: The trajectory's coordinates, each arm at each waypoint.
-   * Parameter at: Their reading (`HumanArmTrajectoryModel.evaluate`).
    * Parameter from: The transport's first waypoint.
    * Parameter to: Its last waypoint.
-   * Parameter shares: The share of its path each waypoint of the transport stands
-   * at, by waypoint.
-   * Parameter region: The largest change of any coordinate the detour may make,
-   * coordinate units.
-   * Returns: Each arm's detour, at its own deepest waypoint; none for an arm
-   * whose every pair and sweep inside the transport lies within what the
-   * admission allows.
+   * Returns: The reader of each arm's detour, at its own deepest waypoint, none
+   * for an arm whose every pair and sweep inside the transport lies within what
+   * the admission allows, at the trajectory's coordinates, each arm at each
+   * waypoint, their reading (`HumanArmTrajectoryModel.evaluate`), the ratio of
+   * its path each waypoint of the transport stands at, by waypoint, and the
+   * largest change of any coordinate the detour may make, coordinate units.
    */
-  export function detour(
+  export function prepareDetour(
     c: HumanArmTrajectoryModel.IContext,
-    x: readonly (readonly number[])[][],
-    at: HumanArmTrajectoryModel.IEvaluation,
     from: number,
     to: number,
+  ): (
+    x: readonly (readonly (readonly number[])[])[],
+    at: HumanArmTrajectoryModel.IEvaluation,
     shares: readonly number[],
     region: number,
-  ): IDetour[] {
+  ) => IDetour[] {
     // Each arm is laid round its own deepest waypoint: two arms of one
     // transport (a choke's two hands) each meet their own shapes, and a
     // detour of one arm alone leaves the other's depth as it was.
-    const out: IDetour[] = [];
-    x.forEach((_: readonly (readonly number[])[], arm: number): void => {
-      const detour: IDetour | undefined = ofArm(
-        c,
-        x,
-        at,
-        arm,
-        from,
-        to,
-        shares,
-        region,
-      );
-      if (detour !== undefined) out.push(detour);
-    });
-    return out;
+    const arms: readonly ReturnType<typeof prepareOfArm>[] = c.setups.map(
+      (
+        _: IAutoMovieMotionHumanArmGeometry.ISetup,
+        arm: number,
+      ): ReturnType<typeof prepareOfArm> => prepareOfArm(c, arm, from, to),
+    );
+    return (
+      x: readonly (readonly (readonly number[])[])[],
+      at: HumanArmTrajectoryModel.IEvaluation,
+      shares: readonly number[],
+      region: number,
+    ): IDetour[] =>
+      arms.flatMap((detour: ReturnType<typeof prepareOfArm>): IDetour[] => {
+        const found: IDetour | undefined = detour(x, at, shares, region);
+        return found === undefined ? [] : [found];
+      });
   }
 
   /*
-   * A detour's weight at a share of the path: 1 at its own share, 0 at both
+   * A detour's weight at a ratio of the path: 1 at its own ratio, 0 at both
    * ends, a cubic ease (`3u^2 - 2u^3`) on each side, so the path leaves and
    * meets its ends and the detour's peak with no step in its slope.
-   * Parameter share: The path's share.
-   * Parameter at: The detour's share.
-   * Returns: The weight in [0, 1].
+   * Parameter peak: The detour's ratio.
+   * Returns: The reader of the weight in [0, 1] at the path's ratio.
    */
-  export function bump(share: number, at: number): number {
-    if (share <= 0 || share >= 1) return 0;
-    const u: number = share <= at ? share / at : (1 - share) / (1 - at);
-    return u * u * (3 - 2 * u);
+  export function prepareBump(peak: number): (ratio: number) => number {
+    return (ratio: number): number => {
+      if (ratio <= 0 || ratio >= 1) return 0;
+      const u: number = ratio <= peak ? ratio / peak : (1 - ratio) / (1 - peak);
+      return u * u * (3 - 2 * u);
+    };
   }
 
   /*
-   * One arm's detour of a transport (`detour`): its deepest waypoint's change,
-   * none where it lies within what the admission allows.
+   * One arm's detour of a transport (`prepareDetour`): its deepest waypoint's
+   * change, none where it lies within what the admission allows.
    */
-  function ofArm(
+  function prepareOfArm(
     c: HumanArmTrajectoryModel.IContext,
-    x: readonly (readonly number[])[][],
-    at: HumanArmTrajectoryModel.IEvaluation,
-    arm: number,
+    a: number,
     from: number,
     to: number,
+  ): (
+    x: readonly (readonly (readonly number[])[])[],
+    at: HumanArmTrajectoryModel.IEvaluation,
     shares: readonly number[],
     region: number,
-  ): IDetour | undefined {
-    // The arm's deepest pair inside the transport past what the admission
-    // allows: a waypoint's pair past the skin's slack (`HUMAN_ARM_TRAJECTORY_SKIN`), or an
-    // interval's sweep past its bound (a sweep has no slack), read at the
-    // interval's inner end. `excess` is how far past the admission it lies.
-    let waypoint: number = -1;
-    let excess: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
-    let deepest: number = 0;
-    let swept: ISweptRow | undefined;
-    {
-      const a: number = arm;
+  ) => IDetour | undefined {
+    const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
+      HumanArmTrajectoryModel.prepareInner(c);
+    // The Jacobians of the transport's waypoints, by their place in it.
+    const waypoints: readonly IWaypoint[] = c.frames[a]!.slice(from, to).map(
+      (
+        frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+        i: number,
+      ): IWaypoint => ({
+        frame,
+        jacobian: prepareHumanArmWaypointJacobian(c, a, from + i),
+      }),
+    );
+    return (
+      x: readonly (readonly (readonly number[])[])[],
+      at: HumanArmTrajectoryModel.IEvaluation,
+      shares: readonly number[],
+      region: number,
+    ): IDetour | undefined => {
+      // The arm's deepest pair inside the transport past what the admission
+      // allows: a waypoint's pair past the skin's slack (`HUMAN_ARM_TRAJECTORY_SKIN`), or an
+      // interval's sweep past its bound (a sweep has no slack), read at the
+      // interval's inner end. `excess` is how far past the admission it lies.
+      let waypoint: number = -1;
+      let excess: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
+      let deepest: number = 0;
+      let swept: ISweptRow | undefined;
       for (let k: number = from; k < to; ++k) {
         const pairs:
           | HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
@@ -186,114 +203,108 @@ export namespace HumanArmTrajectoryClear {
           swept = { sweep, later, read: k };
         }
       }
-    }
-    if (waypoint < 0 || !HumanArmTrajectoryModel.inner(c, waypoint))
-      return undefined;
+      if (waypoint < 0 || !inner(waypoint)) return undefined;
 
-    // Each pair near its bound there, a row: the change of its distance by
-    // a change of the arm's coordinates, millimetres per unit, and what the
-    // distance must gain to reach its bound less the tolerance. Only this
-    // waypoint's Jacobian is read, so only it is made (`HumanArmTrajectoryJacobians.waypoint`), held
-    // where `HumanArmTrajectoryJacobians.carried` reads it.
-    const jac: IHumanArmTrajectoryJacobiansJacobian = humanArmWaypointJacobian(
-      c,
-      x,
-      at,
-      arm,
-      waypoint,
-    );
-    const all: IHumanArmTrajectoryJacobiansJacobian[][] = [];
-    all[arm] = [];
-    all[arm]![waypoint] = jac;
-    const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
-      c.frames[arm]![waypoint]!;
-    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
-      at.placed[arm]![waypoint]!;
-    const pairs: NonNullable<
-      HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
-    > = at.pairs[arm]![waypoint]!;
-    const rows: IHumanArmClearRow[] = [];
+      // Each pair near its bound there, a row: the change of its distance by
+      // a change of the arm's coordinates, millimetres per unit, and what the
+      // distance must gain to reach its bound less the tolerance. Only this
+      // waypoint's Jacobian is read, so only it is made.
+      const { frame, jacobian }: IWaypoint = waypoints[waypoint - from]!;
+      const jac: IHumanArmTrajectoryJacobiansJacobian = jacobian(x, at);
+      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
+        at.placed[a]![waypoint]!;
+      const pairs: NonNullable<
+        HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+      > = at.pairs[a]![waypoint]!;
+      const rows: IHumanArmClearRow[] = [];
 
-    // A sweep's row at its inner end: the shape's normal at that end of the
-    // swept probe, read in the shape's frame at the interval's first
-    // waypoint, where the sweep's ends are carried, and turned back into
-    // that end's own frame, on the end's own Jacobian.
-    if (swept !== undefined) {
-      const { sweep, later, read } = swept;
-      const start: IAutoMovieMotionHumanArmGeometry.IFrame =
-        c.frames[arm]![read]!;
-      const end: IAutoMovieVector3 = later ? sweep.to : sweep.start;
-      const normal: IAutoMovieVector3 = HumanArmShapes.normal(
-        start,
-        sweep.shape,
-        end,
-      );
-      const g: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(later ? sweep.turn : sweep.first),
-        normal,
-      );
-      rows.push({
-        coef: jac
-          .probe(sweep.probe)
-          .map((v: IAutoMovieVector3): number =>
-            AutoMovieEngineVector3.dot(v, g),
-          ),
-        gain: deepest + HUMAN_ARM_TRAJECTORY_TOLERANCE,
-      });
-    }
-    // A declared rest is drawn to its contact, not cleared of it.
-    for (const pair of pairs.deepest) {
-      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
-      const g: IAutoMovieVector3 = HumanArmShapes.normal(
-        frame,
-        pair.shape,
-        placed.probes[pair.probe]![0],
-      );
-      rows.push({
-        coef: jac
-          .probe(pair.probe)
-          .map((v: IAutoMovieVector3): number =>
-            AutoMovieEngineVector3.dot(v, g),
-          ),
-        gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
-      });
-    }
-    for (const pair of pairs.embedded) {
-      if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
-      const p: IAutoMovieVector3 = pair.point;
-      const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
-        pair.shape.pose,
-        pair.shape.shape,
-        p,
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(p, pair.shape.centre),
-        ),
-      );
-      rows.push({
-        coef: humanArmCarriedJacobian(
-          at,
-          all,
-          arm,
-          waypoint,
-          pair.owner,
+      // A sweep's row at its inner end: the shape's normal at that end of the
+      // swept probe, read in the shape's frame at the interval's first
+      // waypoint, where the sweep's ends are carried, and turned back into
+      // that end's own frame, on the end's own Jacobian.
+      if (swept !== undefined) {
+        const { sweep, later, read } = swept;
+        const g: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(later ? sweep.turn : sweep.first),
+          HumanArmShapes.prepareNormal(
+            waypoints[read - from]!.frame,
+            sweep.shape,
+          )(later ? sweep.to : sweep.start),
+        );
+        rows.push({
+          coef: jac
+            .probe(sweep.probe)
+            .map((v: IAutoMovieVector3): number =>
+              AutoMovieEngineVector3.dot(v, g),
+            ),
+          gain: deepest + HUMAN_ARM_TRAJECTORY_TOLERANCE,
+        });
+      }
+      // A declared rest is drawn to its contact, not cleared of it.
+      for (const pair of pairs.deepest) {
+        if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE)
+          continue;
+        const g: IAutoMovieVector3 = HumanArmShapes.prepareNormal(
+          frame,
+          pair.shape,
+        )(placed.probes[pair.probe]![0]);
+        rows.push({
+          coef: jac
+            .probe(pair.probe)
+            .map((v: IAutoMovieVector3): number =>
+              AutoMovieEngineVector3.dot(v, g),
+            ),
+          gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
+        });
+      }
+      const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
+        prepareHumanArmCarriedJacobian(placed, jac);
+      for (const pair of pairs.embedded) {
+        if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE)
+          continue;
+        const p: IAutoMovieVector3 = pair.point;
+        const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
+          pair.shape.pose,
+          pair.shape.shape,
           p,
-        ).map(
-          (v: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(v, g),
-        ),
-        gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(p, pair.shape.centre),
+          ),
+        );
+        rows.push({
+          coef: carried(pair.owner, p).map(
+            (v: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(v, g),
+          ),
+          gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
+        });
+      }
+      const step: number[] | undefined = least(rows, region);
+      if (step === undefined) return undefined;
+      const delta: number[][] = x.map(
+        (own: readonly (readonly number[])[]): number[] =>
+          new Array<number>(own[0]!.length).fill(0),
+      );
+      c.free[a]!.forEach((d: number, f: number): void => {
+        delta[a]![d] = step[f]!;
       });
-    }
-    const step: number[] | undefined = least(rows, region);
-    if (step === undefined) return undefined;
-    const delta: number[][] = x.map(
-      (own: readonly (readonly number[])[]): number[] =>
-        new Array<number>(own[0]!.length).fill(0),
-    );
-    c.free[arm]!.forEach((d: number, f: number): void => {
-      delta[arm]![d] = step[f]!;
-    });
-    return { share: shares[waypoint]!, delta, depth: excess };
+      return { share: shares[waypoint]!, delta, depth: excess };
+    };
   }
+}
+
+/*
+ * What a detour reads of a waypoint of its transport.
+ */
+interface IWaypoint {
+  /*
+   * The arm's frame.
+   */
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame;
+
+  /*
+   * Its Jacobians.
+   */
+  jacobian: ReturnType<typeof prepareHumanArmWaypointJacobian>;
 }
 
 /*

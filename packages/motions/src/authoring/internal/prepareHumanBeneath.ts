@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedInput,
@@ -27,7 +28,7 @@ import { prepareHumanFrame } from "./prepareHumanFrame";
  */
 export function prepareHumanBeneath(
   context: IAutoMovieMotionHumanActionContext,
-): (seconds: number) => IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
   const under: IAutoMovieMotionHumanPosture = posed(
     context.entry.pose,
     context.entry.posture,
@@ -42,21 +43,30 @@ export function prepareHumanBeneath(
     duration: Infinity,
     interrupts: {},
   };
-  const frames: readonly IHumanFrameReader[] = joined.inputs.map(
-    (input: IAutoMovieMotionHumanPreparedInput): IHumanFrameReader =>
-      prepareHumanFrame(context, input.target),
+  const frames: readonly IBeneathInput[] = joined.inputs.map(
+    (input: IAutoMovieMotionHumanPreparedInput): IBeneathInput => ({
+      sample: prepareHumanFrame(context, input.target)().sample,
+      delay: input.delay ?? 0,
+    }),
   );
-  return (seconds: number): IAutoMovieMotionHumanPosture =>
+  const body: IAutoMovieMotionHumanBody = context.body;
+  return (t: number): IAutoMovieMotionHumanPosture =>
     AutoMovieMotionHumanEvaluator.sample({
       motion,
-      body: context.body,
-      seconds,
+      body,
+      seconds: t,
       inputs: frames.map(
-        (frame: IHumanFrameReader, i: number): IAutoMovieMotionFrameSample =>
-          frame.sample(seconds - (joined.inputs[i]!.delay ?? 0)),
+        (frame: IBeneathInput): IAutoMovieMotionFrameSample =>
+          frame.sample(t - frame.delay),
       ),
       beneath: under,
     }, PREPARED_POSTURE_SOLVER);
+}
+
+/* An input's frame and how many seconds behind it is read. */
+interface IBeneathInput {
+  sample: IHumanFrameReader["sample"];
+  delay: number;
 }
 
 /*

@@ -8,33 +8,41 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanLegGoalAt } from "./humanLegGoalAt";
+import { prepareHumanLegGoalAt } from "./humanLegGoalAt";
 
 /*
  * The limb goal that puts a foot on a placement.
  * Parameter body: The body.
- * Parameter posture: The posture whose root carries the knee's rest place.
  * Parameter side: The leg.
- * Parameter placement: The foot's placement.
- * Parameter planted: Whether the foot bears on the floor.
- * Returns: The goal.
+ * Returns: The reader of the goal from the posture whose root carries the
+ * knee's rest place, the foot's placement and whether the foot bears on the
+ * floor.
  */
-export function humanLegGoal(
+export function prepareHumanLegGoal(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   placement: IAutoMovieMotionHumanFoot.IPlacement,
   planted: boolean,
-): IAutoMovieHumanLimbGoal {
-  const point: IAutoMovieVector3 = placement.ankle;
-  const rotation: IAutoMovieQuaternion = placement.rotation;
-  return humanLegGoalAt(
-    body,
-    posture,
-    side,
-    point,
-    rotation,
-    planted,
-    humanFootHeading(placement.rotation),
-  );
+) => IAutoMovieHumanLimbGoal {
+  const goal: (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+    point: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    planted: boolean,
+    heading?: number,
+  ) => IAutoMovieHumanLimbGoal = prepareHumanLegGoalAt(body, side);
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+    placement: IAutoMovieMotionHumanFoot.IPlacement,
+    planted: boolean,
+  ): IAutoMovieHumanLimbGoal =>
+    goal(
+      posture,
+      placement.ankle,
+      placement.rotation,
+      planted,
+      humanFootHeading(placement.rotation),
+    );
 }

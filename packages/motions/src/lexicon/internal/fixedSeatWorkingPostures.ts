@@ -15,8 +15,8 @@ import { seated } from "../../everyday/internal/seated";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { fixedSeatFootSwing } from "./fixedSeatFootSwing";
-import { fixedSeatTrunk } from "./fixedSeatTrunk";
+import { prepareFixedSeatFootSwing } from "./fixedSeatFootSwing";
+import { prepareFixedSeatTrunk } from "./fixedSeatTrunk";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
@@ -28,29 +28,42 @@ import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHe
  * floor goals and the bearing stay fixed while the torso supplies the missing
  * excursion. The consumer admits each actual candidate independently.
  */
-export function fixedSeatWorkingPostures(
+export function prepareFixedSeatWorkingPostures(
   body: IAutoMovieMotionHumanBody,
+): (
   poseAt: Source,
   origin: IAutoMovieRigidTransform,
   requested: number,
   wrists: Points,
-): OptionalDesign {
+) => OptionalDesign {
+  const swing: ReturnType<typeof prepareFixedSeatFootSwing> =
+    prepareFixedSeatFootSwing(body);
+  const trunk: ReturnType<typeof prepareFixedSeatTrunk> =
+    prepareFixedSeatTrunk(body);
+  const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_SHOULDERS);
+  const limit: OptionalLimit =
+    body.bones[AutoMovieEngineBoneIndex.neck]?.constraint ??
+    AutoMovieEngineDefaultHumanoidRom.neck;
+  return (
+    poseAt: Source,
+    origin: IAutoMovieRigidTransform,
+    requested: number,
+    wrists: Points,
+  ): OptionalDesign => {
   if (requested <= 0) return undefined;
-  const cap: ReturnType<typeof fixedSeatFootSwing> = fixedSeatFootSwing(
-    body,
+  const cap: ReturnType<ReturnType<typeof prepareFixedSeatFootSwing>> = swing(
     poseAt,
     requested,
   );
   if (cap === undefined || cap >= requested) return undefined;
   const supported: IAutoMovieMotionHumanPosture = poseAt(cap);
-  const designs: readonly Joints[] = fixedSeatTrunk(body, supported, wrists);
+  const designs: readonly Joints[] = trunk(supported)(wrists);
   if (!designs.length) return undefined;
   const neutral: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       humanPostureHeading(poseAt(0)),
     );
-  const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_SHOULDERS);
   return function* alternatives(
     raw: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieRigidTransform,
@@ -79,8 +92,8 @@ export function fixedSeatWorkingPostures(
       ...angles,
       root: seated.root(body, seated.socket(body, raw), angles),
     };
-    const share: number = Math.min(1, (degrees - cap) / (requested - cap));
-    for (const design of designs) yield withTrunk(base, design, share);
+    const ratio: number = Math.min(1, (degrees - cap) / (requested - cap));
+    for (const design of designs) yield prepareWithTrunk(base, design)(ratio);
 
     const before: ReturnType<typeof read> = read(
       resolveHumanPosture(body, { ...raw, limbs: {} }).pose,
@@ -89,27 +102,25 @@ export function fixedSeatWorkingPostures(
       left: before[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       right: before[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     };
-    for (const aligned of fixedSeatTrunk(body, base, old))
-      yield withTrunk(base, aligned, 1);
+    const fitted: ReturnType<ReturnType<typeof prepareFixedSeatTrunk>> =
+      trunk(base);
+    for (const aligned of fitted(old))
+      yield prepareWithTrunk(base, aligned)(1);
     const left: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
       raw.limbs.leftArm;
     const right: IAutoMovieMotionHumanPosture["limbs"]["rightArm"] =
       raw.limbs.rightArm;
     if (!left || !right) return;
-    for (const branch of fixedSeatTrunk(body, base, {
+    for (const branch of fitted({
       left: left.point,
       right: right.point,
     })) {
-      const candidate: IAutoMovieMotionHumanPosture = withTrunk(
+      const candidate: IAutoMovieMotionHumanPosture = prepareWithTrunk(
         base,
         branch,
-        1,
-      );
+      )(1);
       const feedback: Feedback = yield candidate;
       if (!feedback.neck) continue;
-      const limit: OptionalLimit =
-        body.bones[AutoMovieEngineBoneIndex.neck]?.constraint ??
-        AutoMovieEngineDefaultHumanoidRom.neck;
       if (!limit?.flexion) continue;
       const entry: Angles = candidate.joints.neck ?? ZERO;
       yield {
@@ -120,6 +131,7 @@ export function fixedSeatWorkingPostures(
         },
       };
     }
+  };
   };
 }
 /*
@@ -143,27 +155,44 @@ const BONES: readonly AutoMovieHumanoidBone[] = [
   "rightShoulder",
 ];
 /*
- * Move only the trunk coordinates that the closed bilateral fit supplied.
+ * Prepare the move of only the trunk coordinates that the closed bilateral fit
+ * supplied: each one's entry angles and the turn from them to the fit.
  */
-function withTrunk(
+function prepareWithTrunk(
   base: IAutoMovieMotionHumanPosture,
   target: Joints,
-  share: number,
-): IAutoMovieMotionHumanPosture {
-  const joints: Joints = { ...base.joints };
-  for (const bone of BONES) {
+): (ratio: number) => IAutoMovieMotionHumanPosture {
+  const turns: ITrunkTurn[] = BONES.map((bone: AutoMovieHumanoidBone) => {
     const a: Angles = base.joints[bone] ?? ZERO;
     const b: Angles = target[bone] ?? a;
-    joints[bone] = [
-      a[0] + share * (b[0] - a[0]),
-      a[1] + share * (b[1] - a[1]),
-      a[2] + share * (b[2] - a[2]),
-    ];
-  }
-  return { ...base, joints };
+    return {
+      bone,
+      from: a,
+      by: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const,
+    };
+  });
+  return (ratio: number): IAutoMovieMotionHumanPosture => {
+    const joints: Joints = { ...base.joints };
+    for (const turn of turns)
+      joints[turn.bone] = [
+        turn.from[0] + ratio * turn.by[0],
+        turn.from[1] + ratio * turn.by[1],
+        turn.from[2] + ratio * turn.by[2],
+      ];
+    return { ...base, joints };
+  };
+}
+
+/*
+ * One trunk bone's entry angles and the turn that the fit adds to them.
+ */
+interface ITrunkTurn {
+  bone: AutoMovieHumanoidBone;
+  from: Angles;
+  by: Angles;
 }
 type Joints = IAutoMovieMotionHumanPosture["joints"];
-type Points = Parameters<typeof fixedSeatTrunk>[2];
+type Points = Parameters<ReturnType<ReturnType<typeof prepareFixedSeatTrunk>>>[0];
 type Angles = readonly [number, number, number];
 type Source = (degrees: number) => IAutoMovieMotionHumanPosture;
 

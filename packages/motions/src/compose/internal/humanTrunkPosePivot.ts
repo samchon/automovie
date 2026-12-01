@@ -19,30 +19,35 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * which lies on the floor, would swing the hips away by their height times
  * the tilt's sine and pull the feet off their plants.
  * Parameter body: The body.
- * Parameter posture: The posture.
- * Parameter more: The pitch and the roll added, degrees.
- * Returns: The tilted posture.
+ * Returns: The reader of the tilted posture from a posture and the pitch and
+ * the roll added, degrees.
  */
-export function humanTrunkPosePivot(
+export function prepareHumanTrunkPosePivot(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   more: IAutoMovieMotionHumanLean.IAngles,
-): IAutoMovieMotionHumanPosture {
+) => IAutoMovieMotionHumanPosture {
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    posture.root,
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
-  );
-  const tilted: IAutoMovieMotionHumanPosture = {
-    ...posture,
-    pitch: posture.pitch + more.pitch,
-    roll: posture.roll + more.roll,
-  };
-  return {
-    ...tilted,
-    root: AutoMovieEngineVector3.subtract(
-      held,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tilted), hips),
-    ),
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    more: IAutoMovieMotionHumanLean.IAngles,
+  ): IAutoMovieMotionHumanPosture => {
+    const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      posture.root,
+      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
+    );
+    const tilted: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      pitch: posture.pitch + more.pitch,
+      roll: posture.roll + more.roll,
+    };
+    return {
+      ...tilted,
+      root: AutoMovieEngineVector3.subtract(
+        held,
+        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(tilted), hips),
+      ),
+    };
   };
 }

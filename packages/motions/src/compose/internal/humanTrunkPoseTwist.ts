@@ -2,10 +2,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@a
 
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
-import { humanTrunkPoseDistribute } from "./humanTrunkPoseDistribute";
-import { humanTrunkPoseRoom } from "./humanTrunkPoseRoom";
-import type { HumanTrunkPoseSpinalBone } from "./HumanTrunkPoseSpinalBone";
-import { HUMAN_TRUNK_POSE_SEGMENT } from "./HUMAN_TRUNK_POSE_SEGMENT";
+import { prepareHumanTrunkPoseDistribute } from "./humanTrunkPoseDistribute";
+import { prepareHumanTrunkPoseRoom } from "./humanTrunkPoseRoom";
 
 /*
  * A twist about the vertical shared over the lumbar (`spine`) and thoracic
@@ -13,51 +11,99 @@ import { HUMAN_TRUNK_POSE_SEGMENT } from "./HUMAN_TRUNK_POSE_SEGMENT";
  * `righting` taken back by the neck and the head within theirs, half each,
  * so the head keeps facing as it did.
  * Parameter body: The body, for the joints' ranges.
- * Parameter posture: The posture.
- * Parameter yaw: The twist, degrees, positive toward the performer's left.
  * Parameter weights: The lumbar and thoracic weights; the cervical weight is
  * not read.
  * Parameter righting: Whether the neck and the head take the twist back.
- * Returns: The posture with the spinal joints twisted.
+ * Returns: The reader of a posture with the spinal joints twisted by a yaw,
+ * degrees, positive toward the performer's left.
  */
-export function humanTrunkPoseTwist(
+export function prepareHumanTrunkPoseTwist(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  yaw: number,
   weights: Readonly<IHumanTrunkPoseSpinal>,
   righting: boolean,
-): IAutoMovieMotionHumanPosture {
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {
-    ...posture.joints,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  yaw: number,
+) => IAutoMovieMotionHumanPosture {
+  const distribute: (angle: number, rooms: readonly number[]) => number[] =
+    prepareHumanTrunkPoseDistribute([weights.lumbar, weights.thoracic]);
+  const spineRoom: (present: number, sign: number) => number =
+    prepareHumanTrunkPoseRoom(body, "spine", 2);
+  const chestRoom: (present: number, sign: number) => number =
+    prepareHumanTrunkPoseRoom(body, "chest", 2);
+  const twisted: (
+    posture: IAutoMovieMotionHumanPosture,
+    yaw: number,
+  ) => ITwisted = (posture, yaw) => {
+    const spine: readonly [number, number, number] =
+      posture.joints.spine ?? HUMAN_TRUNK_POSE_ZERO;
+    const chest: readonly [number, number, number] =
+      posture.joints.chest ?? HUMAN_TRUNK_POSE_ZERO;
+    const sign: number = Math.sign(yaw);
+    const shares: number[] = distribute(yaw, [
+      spineRoom(spine[2], sign),
+      chestRoom(chest[2], sign),
+    ]);
+    return {
+      joints: {
+        ...posture.joints,
+        spine: [spine[0], spine[1], spine[2] + shares[0]!],
+        chest: [chest[0], chest[1], chest[2] + shares[1]!],
+      },
+      turned: shares[0]! + shares[1]!,
+    };
   };
-  const bones: readonly HumanTrunkPoseSpinalBone[] = ["spine", "chest"];
-  const shares: number[] = humanTrunkPoseDistribute(
-    yaw,
-    bones.map((bone: HumanTrunkPoseSpinalBone): number => weights[HUMAN_TRUNK_POSE_SEGMENT[bone]]),
-    bones.map((bone: HumanTrunkPoseSpinalBone): number =>
-      humanTrunkPoseRoom(body, bone, 2, (joints[bone] ?? HUMAN_TRUNK_POSE_ZERO)[2], Math.sign(yaw)),
-    ),
-  );
-  let turned: number = 0;
-  bones.forEach((bone: HumanTrunkPoseSpinalBone, i: number): void => {
-    const was: readonly [number, number, number] = joints[bone] ?? HUMAN_TRUNK_POSE_ZERO;
-    joints[bone] = [was[0], was[1], was[2] + shares[i]!];
-    turned += shares[i]!;
-  });
-  if (righting)
-    for (const bone of ["neck", "head"] as const) {
-      const was: readonly [number, number, number] = joints[bone] ?? HUMAN_TRUNK_POSE_ZERO;
-      const back: number = -turned / 2;
-      joints[bone] = [
-        was[0],
-        was[1],
-        was[2] +
-          Math.sign(back) *
-            Math.min(
-              Math.abs(back),
-              humanTrunkPoseRoom(body, bone, 2, was[2], Math.sign(back)),
-            ),
-      ];
-    }
-  return { ...posture, joints };
+  if (!righting)
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      yaw: number,
+    ): IAutoMovieMotionHumanPosture => ({
+      ...posture,
+      joints: twisted(posture, yaw).joints,
+    });
+  function prepareRighted(
+    bone: "neck" | "head",
+  ): (
+    was: readonly [number, number, number] | undefined,
+    back: number,
+  ) => readonly [number, number, number] {
+    const room: (present: number, sign: number) => number =
+      prepareHumanTrunkPoseRoom(body, bone, 2);
+    return (
+      was: readonly [number, number, number] = HUMAN_TRUNK_POSE_ZERO,
+      back: number,
+    ): readonly [number, number, number] => [
+      was[0],
+      was[1],
+      was[2] +
+        Math.sign(back) *
+          Math.min(Math.abs(back), room(was[2], Math.sign(back))),
+    ];
+  }
+  const neck: ReturnType<typeof prepareRighted> = prepareRighted("neck");
+  const head: ReturnType<typeof prepareRighted> = prepareRighted("head");
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    yaw: number,
+  ): IAutoMovieMotionHumanPosture => {
+    const { joints, turned }: ITwisted = twisted(posture, yaw);
+    const back: number = -turned / 2;
+    return {
+      ...posture,
+      joints: {
+        ...joints,
+        neck: neck(joints.neck, back),
+        head: head(joints.head, back),
+      },
+    };
+  };
+}
+
+/*
+ * The joints with the spine and the chest twisted, and the twist they took,
+ * degrees.
+ */
+interface ITwisted {
+  joints: IAutoMovieMotionHumanPosture["joints"];
+  turned: number;
 }

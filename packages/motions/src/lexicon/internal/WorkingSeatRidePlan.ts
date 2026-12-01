@@ -23,8 +23,10 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../posture/internal/HUMAN_ARM_TRAJ
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { poseBones } from "../../posture/internal/poseBones";
-import { WorkingSeatRidePlanData } from "./WorkingSeatRidePlanData";
-import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import type {
+  fixedSeatWorkingPostures,
+  prepareFixedSeatWorkingPostures,
+} from "./fixedSeatWorkingPostures";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
@@ -60,6 +62,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
    */
   readonly postureWithFrame: Frame;
   readonly #body: IAutoMovieMotionHumanBody;
+  readonly #leg: number;
   readonly #design: Design;
   readonly #frame: Frame;
 
@@ -74,14 +77,15 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     this.contacts = plan.contacts;
     this.base = plan.base;
     this.#body = body;
+    this.#leg = body.measure.thigh + body.measure.shank;
     this.#design = design;
     this.#frame = frame;
     this.posture = (
       ...args: Parameters<Reader>
     ): IAutoMovieMotionHumanPosture =>
       this.#sample(this.#frame(args[0]), WorkingSeatRidePlan.postureOnly);
-    this.postureWithFrame = (at: number): WorkingSeatRidePlan.IWritten => {
-      const written: WorkingSeatRidePlan.IWritten = this.#frame(at);
+    this.postureWithFrame = (t: number): WorkingSeatRidePlan.IWritten => {
+      const written: WorkingSeatRidePlan.IWritten = this.#frame(t);
       return this.#sample(
         written,
         (posture: IAutoMovieMotionHumanPosture): WorkingSeatRidePlan.IWritten =>
@@ -196,11 +200,14 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       solved.pose,
       HUMAN_BONES_FEET,
     );
-    for (const side of WorkingSeatRidePlanData.SIDES) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = raw.limbs[`${side}Leg`];
+    const goals: readonly (IAutoMovieHumanLimbGoal | undefined)[] = [
+      raw.limbs.leftLeg,
+      raw.limbs.rightLeg,
+    ];
+    for (let index: number = 0; index < FEET.length; ++index) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = goals[index];
       if (!goal?.planted || !goal.contact || !goal.rotation) return false;
-      const foot: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+      const foot: IAutoMovieResolvedBone = bones[FEET[index]!]!;
       const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         foot.worldPosition,
         goal.point,
@@ -216,9 +223,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
         ),
       );
       const tolerance: number =
-        (this.#body.measure.thigh +
-          this.#body.measure.shank +
-          AutoMovieEngineVector3.length(goal.contact)) *
+        (this.#leg + AutoMovieEngineVector3.length(goal.contact)) *
         AutoMovieEngineRomTolerance *
         AutoMovieEngineQuaternion.DEG2RAD;
       if (
@@ -275,11 +280,17 @@ export namespace WorkingSeatRidePlan {
   }
 }
 type Reader = IAutoMovieMotionHumanActionPlan["posture"];
-type Design = NonNullable<ReturnType<typeof fixedSeatWorkingPostures>>;
+type Design = NonNullable<
+  ReturnType<ReturnType<typeof prepareFixedSeatWorkingPostures>>
+>;
+const FEET: readonly number[] = [
+  AutoMovieEngineBoneIndex.leftFoot,
+  AutoMovieEngineBoneIndex.rightFoot,
+];
 
 type Publish<T> = (
   posture: IAutoMovieMotionHumanPosture,
   solved?: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
 ) => T;
 
-type Frame = (local: number) => WorkingSeatRidePlan.IWritten;
+type Frame = (t: number) => WorkingSeatRidePlan.IWritten;

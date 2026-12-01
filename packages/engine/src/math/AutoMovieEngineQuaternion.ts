@@ -125,24 +125,12 @@ export namespace AutoMovieEngineQuaternion {
     );
   }
   /**
-   * Build a right-handed rotation from an axis and angle in degrees.
+   * Snapshot an axis and return a function that builds its right-handed rotation
+   * for each angle in degrees.
    *
-   * The axis may have any finite nonzero magnitude. A zero axis yields
-   * identity. The result is a fresh quaternion.
-   */
-  export function fromAxisAngle(
-    axis: IAutoMovieVector3,
-    angleDeg: number,
-  ): IAutoMovieQuaternion {
-    return axisAngle(axis, angleDeg);
-  }
-
-  /**
-   * Snapshot an axis and return a function that builds its rotation for each
-   * angle in degrees.
-   *
-   * Later changes to the axis do not change the reader. Its zero-axis behavior
-   * is identity and every sample is a fresh quaternion.
+   * The axis may have any finite nonzero magnitude. Later changes to the axis
+   * do not change the reader. A zero axis yields identity and every sample is a
+   * fresh quaternion.
    */
   export function prepareAxisAngle(
     axis: IAutoMovieVector3,
@@ -157,8 +145,17 @@ export namespace AutoMovieEngineQuaternion {
       z: z / divisor,
     };
     const length: number = axisLength(direction);
-    return (angleDeg: number): IAutoMovieQuaternion =>
-      angleOnAxis(direction, length, angleDeg);
+    if (length === 0) return identity;
+    return (angleDeg: number): IAutoMovieQuaternion => {
+      const half: number = (angleDeg * DEG2RAD) / 2;
+      const s: number = Math.sin(half) / length;
+      return {
+        x: direction.x * s,
+        y: direction.y * s,
+        z: direction.z * s,
+        w: Math.cos(half),
+      };
+    };
   }
 
   /**
@@ -170,16 +167,12 @@ export namespace AutoMovieEngineQuaternion {
   export function fromEuler(euler: IAutoMovieEuler): IAutoMovieQuaternion {
     let result: IAutoMovieQuaternion = identity();
     for (const letter of euler.order) {
-      const angle: number =
-        letter === "X" ? euler.x : letter === "Y" ? euler.y : euler.z;
       const factor: IAutoMovieQuaternion =
         letter === "X"
-          ? eulerX(angle)
+          ? eulerX(euler.x)
           : letter === "Y"
-            ? eulerY(angle)
-            : letter === "Z"
-              ? eulerZ(angle)
-              : fromAxisAngle(EULER_AXES[letter]!, angle);
+            ? eulerY(euler.y)
+            : eulerZ(euler.z);
       result = multiply(result, factor);
     }
     return result;
@@ -238,30 +231,17 @@ export namespace AutoMovieEngineQuaternion {
   }
 
   /**
-   * Interpolate two unit rotations along their shorter arc.
+   * Snapshot two unit rotations for interpolation along their shorter arc.
    *
-   * Progress outside zero through one extrapolates. Near-coincident endpoints
-   * use normalized linear interpolation. Each read returns a fresh unit
-   * rotation.
-   */
-  export function slerp(
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-    t: number,
-  ): IAutoMovieQuaternion {
-    return interpolateSlerp(a, b, t);
-  }
-
-  /**
-   * Snapshot two unit rotations for repeated shortest-arc interpolation.
-   *
-   * The reader depends on progress and the stored endpoints. Later endpoint
-   * edits do not affect it. Progress can extrapolate beyond zero through one.
+   * The reader depends on the ratio and the stored endpoints. Later endpoint
+   * edits do not affect it. A ratio outside zero through one extrapolates.
+   * Near-coincident endpoints use normalized linear interpolation. Each read
+   * returns a fresh unit rotation.
    */
   export function prepareSlerp(
     a: IAutoMovieQuaternion,
     b: IAutoMovieQuaternion,
-  ): (t: number) => IAutoMovieQuaternion {
+  ): (ratio: number) => IAutoMovieQuaternion {
     const first: IAutoMovieQuaternion = { x: a.x, y: a.y, z: a.z, w: a.w };
     const bx: number = b.x;
     const by: number = b.y;
@@ -275,13 +255,38 @@ export namespace AutoMovieEngineQuaternion {
     const z: number = bz * sign;
     const w: number = bw * sign;
     const shortestCosine: number = cosine * sign;
-    if (shortestCosine > AutoMovieEngineQuaternionNlerpDotThreshold)
-      return (t: number): IAutoMovieQuaternion =>
-        slerpLinear(first, x, y, z, w, t);
+    if (shortestCosine > AutoMovieEngineQuaternionNlerpDotThreshold) {
+      // The chord, normalized where the shorter arc is nearly parallel.
+      const dx: number = x - first.x;
+      const dy: number = y - first.y;
+      const dz: number = z - first.z;
+      const dw: number = w - first.w;
+      return (ratio: number): IAutoMovieQuaternion =>
+        readNormalizedQuaternionScalars(
+          first.x + dx * ratio,
+          first.y + dy * ratio,
+          first.z + dz * ratio,
+          first.w + dw * ratio,
+          create,
+          undefined,
+        );
+    }
     const theta: number = Math.acos(shortestCosine);
     const sine: number = Math.sin(theta);
-    return (t: number): IAutoMovieQuaternion =>
-      slerpAngular(first, x, y, z, w, t, theta, sine);
+    return (ratio: number): IAutoMovieQuaternion => {
+      const wa: number = Math.sin((1 - ratio) * theta) / sine;
+      const wb: number = Math.sin(ratio * theta) / sine;
+      // acos loses relative accuracy as cos approaches the switch threshold, so
+      // the weights alone leave a norm error near 1e-13; normalize like nlerp.
+      return readNormalizedQuaternionScalars(
+        first.x * wa + x * wb,
+        first.y * wa + y * wb,
+        first.z * wa + z * wb,
+        first.w * wa + w * wb,
+        create,
+        undefined,
+      );
+    };
   }
 
   /**
@@ -312,72 +317,32 @@ export namespace AutoMovieEngineQuaternion {
   }
 
   /*
-   * The canonical axes `fromEuler` turns about, keyed by order letter.
+   * The canonical axes `fromEuler` turns about, with their prepared direction
+   * and length.
    */
-  const EULER_AXES: Readonly<Record<string, IAutoMovieVector3>> = {
-    X: { x: 1, y: 0, z: 0 },
-    Y: { x: 0, y: 1, z: 0 },
-    Z: { x: 0, y: 0, z: 1 },
-  };
+  const eulerX: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
 
-  /*
-   * Private unchanged axes share their prepared direction and length.
-   */
-  const eulerX: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    EULER_AXES.X!,
-  );
+  const eulerY: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  });
 
-  const eulerY: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    EULER_AXES.Y!,
-  );
-
-  const eulerZ: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle(
-    EULER_AXES.Z!,
-  );
-
-  /*
-   * Scale before squaring so finite extreme coordinates retain their direction.
-   */
-  function axisAngle(
-    axis: IAutoMovieVector3,
-    angleDeg: number,
-  ): IAutoMovieQuaternion {
-    const divisor: number = quaternionNormalizationDivisor(axis.x, axis.y, axis.z);
-    const value: IAutoMovieVector3 =
-      divisor === 1
-        ? axis
-        : {
-            x: axis.x / divisor,
-            y: axis.y / divisor,
-            z: axis.z / divisor,
-          };
-    return angleOnAxis(value, axisLength(value), angleDeg);
-  }
+  const eulerZ: (angle: number) => IAutoMovieQuaternion = prepareAxisAngle({
+    x: 0,
+    y: 0,
+    z: 1,
+  });
 
   /*
    * Length of an axis already scaled to keep its squares representable.
    */
   function axisLength(axis: IAutoMovieVector3): number {
     return Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
-  }
-
-  /*
-   * Original half-angle formula after fixed direction/length preparation.
-   */
-  function angleOnAxis(
-    value: IAutoMovieVector3,
-    len: number,
-    angleDeg: number,
-  ): IAutoMovieQuaternion {
-    if (len === 0) return identity();
-    const half: number = (angleDeg * DEG2RAD) / 2;
-    const s: number = Math.sin(half) / len;
-    return {
-      x: value.x * s,
-      y: value.y * s,
-      z: value.z * s,
-      w: Math.cos(half),
-    };
   }
 
   /*
@@ -400,80 +365,5 @@ export namespace AutoMovieEngineQuaternion {
    */
   function rotatedY(_x: number, y: number): number {
     return y;
-  }
-
-  /*
-   * Choose the direct arc without retaining endpoint data between calls.
-   */
-  function interpolateSlerp(
-    a: IAutoMovieQuaternion,
-    b: IAutoMovieQuaternion,
-    t: number,
-  ): IAutoMovieQuaternion {
-    let cos: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-    let bx: number = b.x;
-    let by: number = b.y;
-    let bz: number = b.z;
-    let bw: number = b.w;
-    if (cos < 0) {
-      // Take the shorter arc.
-      cos = -cos;
-      bx = -bx;
-      by = -by;
-      bz = -bz;
-      bw = -bw;
-    }
-    if (cos > AutoMovieEngineQuaternionNlerpDotThreshold)
-      return slerpLinear(a, bx, by, bz, bw, t);
-    const theta: number = Math.acos(cos);
-    return slerpAngular(a, bx, by, bz, bw, t, theta, Math.sin(theta));
-  }
-
-  /*
-   * Normalize the chord when the shorter arc is nearly parallel.
-   */
-  function slerpLinear(
-    a: IAutoMovieQuaternion,
-    bx: number,
-    by: number,
-    bz: number,
-    bw: number,
-    t: number,
-  ): IAutoMovieQuaternion {
-    return readNormalizedQuaternionScalars(
-      a.x + (bx - a.x) * t,
-      a.y + (by - a.y) * t,
-      a.z + (bz - a.z) * t,
-      a.w + (bw - a.w) * t,
-      create,
-      undefined,
-    );
-  }
-
-  /*
-   * Read spherical weights from the fixed angular span and denominator.
-   */
-  function slerpAngular(
-    a: IAutoMovieQuaternion,
-    bx: number,
-    by: number,
-    bz: number,
-    bw: number,
-    t: number,
-    theta: number,
-    sine: number,
-  ): IAutoMovieQuaternion {
-    const wa: number = Math.sin((1 - t) * theta) / sine;
-    const wb: number = Math.sin(t * theta) / sine;
-    // acos loses relative accuracy as cos approaches the switch threshold, so
-    // the weights alone leave a norm error near 1e-13; normalize like nlerp.
-    return readNormalizedQuaternionScalars(
-      a.x * wa + bx * wb,
-      a.y * wa + by * wb,
-      a.z * wa + bz * wb,
-      a.w * wa + bw * wb,
-      create,
-      undefined,
-    );
   }
 }

@@ -5,17 +5,19 @@ import { humanFitVariablesReach } from "./humanFitVariablesReach";
 /*
  * Whether a step, in solved units, reached the edge of its trust region.
  * Parameter variables: The variables.
- * Parameter moved: The step.
- * Parameter radius: The region's share of its widest.
- * Returns: Whether some variable moved to within a hundredth of its reach.
+ * Returns: The reader of whether some variable moved to within a hundredth of
+ * its reach, from the step and the region's share of its widest.
  */
-export function humanFitVariablesEdge(
+export function prepareHumanFitVariablesEdge(
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
-  moved: Float64Array,
-  radius: number,
-): boolean {
-  return variables.some(
-    (v: IAutoMovieMotionHumanJacobian.IVariable, i: number): boolean =>
-      Math.abs(moved[i]! * humanFitVariablesUnit(v)) >= 0.99 * humanFitVariablesReach(v) * radius,
-  );
+): (moved: Float64Array, radius: number) => boolean {
+  const edges = variables.map((v: IAutoMovieMotionHumanJacobian.IVariable) => ({
+    unit: humanFitVariablesUnit(v),
+    reach: 0.99 * humanFitVariablesReach(v),
+  }));
+  return (moved: Float64Array, radius: number): boolean =>
+    edges.some(
+      ({ unit, reach }, i: number): boolean =>
+        Math.abs(moved[i]! * unit) >= reach * radius,
+    );
 }

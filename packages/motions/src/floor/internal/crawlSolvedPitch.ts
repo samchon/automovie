@@ -25,7 +25,7 @@ export function crawlSolvedPitch(
     body,
     humanFramePoint(measured, { x: 0, y: hipY, z: 0 }),
     shoulderY,
-    posed(1, 0),
+    posed(0)(1, 0),
   );
 }
 
@@ -61,9 +61,7 @@ export namespace crawlSolvedPitch {
      * The `posed` `crawl.plan` prepared.
      */
     posed: (
-      share: number,
       degrees: number,
-      hike?: number,
-    ) => IAutoMovieMotionHumanPosture;
+    ) => (ratio: number, hike?: number) => IAutoMovieMotionHumanPosture;
   }
 }

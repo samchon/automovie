@@ -118,8 +118,8 @@ export namespace touchPresented {
       to: clock.duration,
       rest: humanArmAnglesAngles(entry, shown.side),
       goal: (): IAutoMovieHumanLimbGoal => shown.goal,
-      weight: (seconds: number): number =>
-        clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+      weight: (t: number): number =>
+        clock.envelope(["start", "ready"], ["relax", "end"], t),
       span: {
         start: clock.at("start"),
         ready: clock.at("ready"),

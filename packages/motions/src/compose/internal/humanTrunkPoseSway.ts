@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanTrunkPosePivot } from "./humanTrunkPosePivot";
-import { humanTrunkPoseSettle } from "./humanTrunkPoseSettle";
+import { prepareHumanTrunkPosePivot } from "./humanTrunkPosePivot";
+import { prepareHumanTrunkPoseSettle } from "./humanTrunkPoseSettle";
 
 /*
  * The body swayed over its feet: tilted about the hips, the hips carried over
@@ -18,6 +18,10 @@ import { humanTrunkPoseSettle } from "./humanTrunkPoseSettle";
 export function humanTrunkPoseSway(
   props: IAutoMovieMotionHumanLean.ISway,
 ): IAutoMovieMotionHumanPrimitive {
+  const settle: ReturnType<typeof prepareHumanTrunkPoseSettle> =
+    prepareHumanTrunkPoseSettle(props.body);
+  const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
+    prepareHumanTrunkPosePivot(props.body);
   return {
     channels: ["root", "trunk"],
     reads: ["root", "trunk", "leftLeg", "rightLeg"],
@@ -25,14 +29,12 @@ export function humanTrunkPoseSway(
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      _before?: IAutoMovieMotionHumanPrimitive.Reader,
+      t: number,
     ): IAutoMovieMotionHumanPosture =>
-      humanTrunkPoseSettle(
-        props.body,
-        humanTrunkPosePivot(props.body, posture, props.angles(seconds)),
-        props.shift?.(seconds),
-        props.legs?.(seconds),
+      settle(
+        pivot(posture, props.angles(t)),
+        props.shift?.(t),
+        props.legs?.(t),
       ),
   };
 }

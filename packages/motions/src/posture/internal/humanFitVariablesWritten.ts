@@ -4,44 +4,53 @@ import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanJacobian, IAutoMovieMo
  * The posture the variables write over another.
  * Parameter variables: The variables.
  * Parameter posture: The posture written over.
- * Parameter x: The values.
- * Returns: The posture with the values written, by its joint angles alone.
+ * Returns: The reader of the posture with the values written, by its joint
+ * angles alone, from the values.
  */
-export function humanFitVariablesWritten(
+export function prepareHumanFitVariablesWritten(
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
   posture: IAutoMovieMotionHumanPosture,
-  x: Float64Array,
-): IAutoMovieMotionHumanPosture {
-  const root: IWrittenRoot = { ...posture.root };
-  const heading: IWrittenHeading = {
-    yaw: posture.yaw,
-    pitch: posture.pitch,
-    roll: posture.roll,
-  };
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {
-    ...posture.joints,
-  };
-  let changed:
-    | Partial<Record<AutoMovieHumanoidBone, [number, number, number]>>
-    | undefined;
+): (x: Float64Array) => IAutoMovieMotionHumanPosture {
+  const places: IWritten<keyof IWrittenRoot>[] = [];
+  const headings: IWritten<keyof IWrittenHeading>[] = [];
+  const turned: ITurned[] = [];
   variables.forEach(
     (v: IAutoMovieMotionHumanJacobian.IVariable, i: number): void => {
-      if (v.kind === "place") root[v.axis] = x[i]!;
-      else if (v.kind === "heading") heading[v.axis] = x[i]!;
+      if (v.kind === "place") places.push({ axis: v.axis, i });
+      else if (v.kind === "heading") headings.push({ axis: v.axis, i });
       else {
-        let set: [number, number, number] | undefined = changed?.[v.bone];
-        if (set === undefined) {
-          const was: readonly [number, number, number] =
-            joints[v.bone] ?? ZERO_JOINT;
-          set = [was[0], was[1], was[2]];
-          (changed ??= {})[v.bone] = set;
-        }
-        set[v.axis] = x[i]!;
-        joints[v.bone] = set;
+        const joint: ITurned | undefined = turned.find(
+          (other: ITurned): boolean => other.bone === v.bone,
+        );
+        if (joint === undefined)
+          turned.push({
+            bone: v.bone,
+            was: posture.joints[v.bone] ?? ZERO_JOINT,
+            axes: [{ axis: v.axis, i }],
+          });
+        else joint.axes.push({ axis: v.axis, i });
       }
     },
   );
-  return { ...posture, root, ...heading, joints, limbs: {} };
+  return (x: Float64Array): IAutoMovieMotionHumanPosture => {
+    const root: IWrittenRoot = { ...posture.root };
+    const heading: IWrittenHeading = {
+      yaw: posture.yaw,
+      pitch: posture.pitch,
+      roll: posture.roll,
+    };
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    for (const { axis, i } of places) root[axis] = x[i]!;
+    for (const { axis, i } of headings) heading[axis] = x[i]!;
+    for (const { bone, was, axes } of turned) {
+      const set: [number, number, number] = [was[0], was[1], was[2]];
+      for (const { axis, i } of axes) set[axis] = x[i]!;
+      joints[bone] = set;
+    }
+    return { ...posture, root, ...heading, joints, limbs: {} };
+  };
 }
 
 /*
@@ -49,6 +58,23 @@ export function humanFitVariablesWritten(
  * fresh owned tuple.
  */
 const ZERO_JOINT: readonly [number, number, number] = [0, 0, 0];
+
+/*
+ * The axis a variable writes, and the variable's index.
+ */
+interface IWritten<Axis> {
+  axis: Axis;
+  i: number;
+}
+
+/*
+ * A joint the variables turn, as the posture had it.
+ */
+interface ITurned {
+  bone: AutoMovieHumanoidBone;
+  was: readonly [number, number, number];
+  axes: IWritten<0 | 1 | 2>[];
+}
 
 type IWrittenHeading = { yaw: number; pitch: number; roll: number };
 

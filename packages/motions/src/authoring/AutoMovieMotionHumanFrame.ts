@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -20,6 +21,7 @@ import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS
 import { resolveHumanTarget } from "../compose/internal/resolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { frameHumanSurface } from "./internal/frameHumanSurface";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
@@ -61,11 +63,10 @@ import { humanMaterialContactPrepare } from "../posture/internal/humanMaterialCo
  * a point 10 cm above it.
  *
  * @example
- *   const handle = AutoMovieMotionHumanFrame.at(context, {
+ *   const handle = AutoMovieMotionHumanFrame.prepareAt(context, {
  *     target: { type: "site", entity: "mug", site: "handle" },
- *     seconds: 0.5,
- *   });
- *   const above = AutoMovieMotionHumanFrame.at(context, {
+ *   })(0.5);
+ *   const above = AutoMovieMotionHumanFrame.prepareAt(context, {
  *     target: {
  *       type: "offset",
  *       of: { type: "site", entity: "mug", site: "handle" },
@@ -75,8 +76,7 @@ import { humanMaterialContactPrepare } from "../posture/internal/humanMaterialCo
  *       },
  *       axes: "world",
  *     },
- *     seconds: 0.5,
- *   });
+ *   })(0.5);
  */
 export namespace AutoMovieMotionHumanFrame {
   /**
@@ -86,7 +86,7 @@ export namespace AutoMovieMotionHumanFrame {
    * Use it where a law lays out its own geometry around a performer or a place
    * on the floor: footholds a stride apart, a rung a reach ahead, a board's
    * deck under the feet. For where a performer, a prop or a site is at a
-   * second of the action, read `at` instead.
+   * second of the action, read `prepareAt` instead.
    *
    * Local coordinates follow the canonical body: `x` toward the frame's left,
    * `y` up and `z` forward, metres. A heading of 0° faces world +Z and 90°
@@ -181,19 +181,21 @@ export namespace AutoMovieMotionHumanFrame {
     const facing: "heading" | "center" | "outward" =
       props.facing ?? (round ? "center" : "heading");
     const frame: IAutoMovieMotionHumanFrame.IFloor = floor(props.center, heading);
-    const places: IAutoMovieRigidTransform[] = [];
     // A place at a local offset, facing by its bearing from the centre.
-    function put(local: IAutoMovieVector3, bearing: number): void {
+    function put(
+      local: IAutoMovieVector3,
+      bearing: number,
+    ): IAutoMovieRigidTransform {
       const yaw: number =
         facing === "heading"
           ? heading
           : facing === "outward"
             ? bearing
             : bearing + 180;
-      places.push({
+      return {
         position: frame.point(local),
         rotation: humanFrameTurn(yaw),
-      });
+      };
     }
     if (round) {
       const span: number = props.shape === "circle" ? 360 : (props.span ?? 180);
@@ -202,7 +204,7 @@ export namespace AutoMovieMotionHumanFrame {
       const step: number = span / gaps;
       const radius: number =
         props.radius ?? spacing / ((step * Math.PI) / 180);
-      for (let i: number = 0; i < count; ++i) {
+      return Array.from({ length: count }, (_, i: number) => {
         const angle: number =
           props.shape === "circle"
             ? step * i
@@ -211,7 +213,7 @@ export namespace AutoMovieMotionHumanFrame {
               : -span / 2 + step * i;
         // A positive yaw turns toward the frame's left (+x), as a heading does.
         const radians: number = (angle * Math.PI) / 180;
-        put(
+        return put(
           {
             x: radius * Math.sin(radians),
             y: 0,
@@ -219,8 +221,7 @@ export namespace AutoMovieMotionHumanFrame {
           },
           heading + angle,
         );
-      }
-      return places;
+      });
     }
     const columns: number =
       props.shape === "line"
@@ -229,10 +230,10 @@ export namespace AutoMovieMotionHumanFrame {
           ? 1
           : (props.columns ?? Math.ceil(Math.sqrt(count)));
     const rows: number = Math.ceil(count / columns);
-    for (let i: number = 0; i < count; ++i) {
+    return Array.from({ length: count }, (_, i: number) => {
       const row: number = Math.floor(i / columns);
       const column: number = i % columns;
-      put(
+      return put(
         {
           x: ((columns - 1) / 2 - column) * spacing,
           y: 0,
@@ -240,8 +241,7 @@ export namespace AutoMovieMotionHumanFrame {
         },
         heading,
       );
-    }
-    return places;
+    });
   }
 
   /**
@@ -249,23 +249,27 @@ export namespace AutoMovieMotionHumanFrame {
    *
    * Use it to size a law's own geometry, such as how far a mouthpiece is from
    * the mouth or which of two sites lies farther from the hand. Both targets
-   * are read as `at` reads them. Skill and seed change nothing here.
+   * are read as `prepareAt` reads them. Skill and seed change nothing here.
    *
    * Modeled on Unity `Vector3.Distance` between two frames' origins.
    *
    * @param context The action's context.
-   * @param props The two targets and the second.
-   * @returns Metres, not negative.
-   * @throws {AutoMovieMotionHumanRefusal} As `at`, for either target.
+   * @param props The two targets.
+   * @returns The reader, at `t` seconds of the action: metres, not negative.
+   * @throws {AutoMovieMotionHumanRefusal} As `prepareAt`, for either target.
    */
-  export function distance(
+  export function prepareDistance(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IDistanceProps,
-  ): number {
-    return AutoMovieEngineVector3.distance(
-      at(context, { target: props.from, seconds: props.seconds }).position,
-      at(context, { target: props.to, seconds: props.seconds }).position,
-    );
+    props: Pick<IAutoMovieMotionHumanFrame.IDistanceProps, "from" | "to">,
+  ): (t: number) => number {
+    const from: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
+      target: props.from,
+    });
+    const to: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
+      target: props.to,
+    });
+    return (t: number): number =>
+      AutoMovieEngineVector3.distance(from(t).position, to(t).position);
   }
 
   /**
@@ -278,24 +282,26 @@ export namespace AutoMovieMotionHumanFrame {
    * Skill and seed change nothing here.
    *
    * @param context The action's context.
-   * @param props The target and the second.
-   * @returns Whether it is level.
-   * @throws {AutoMovieMotionHumanRefusal} As `at`.
+   * @param props The target.
+   * @returns The reader, at `t` seconds of the action: whether it is level.
+   * @throws {AutoMovieMotionHumanRefusal} As `prepareAt`.
    */
-  export function level(
+  export function prepareLevel(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.ILevelProps,
-  ): boolean {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      at(context, { target: props.target, seconds: props.seconds }).rotation,
-      { x: 0, y: 1, z: 0 },
+    props: Pick<IAutoMovieMotionHumanFrame.ILevelProps, "target">,
+  ): (t: number) => boolean {
+    const frame: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
+      target: props.target,
+    });
+    const least: number = Math.cos(
+      (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
     );
-    return (
-      up.y >=
-      Math.cos(
-        (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-      )
-    );
+    return (t: number): boolean =>
+      AutoMovieEngineQuaternion.rotateVector(frame(t).rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }).y >= least;
   }
 
   /**
@@ -310,37 +316,52 @@ export namespace AutoMovieMotionHumanFrame {
    * Skill and seed change nothing here.
    *
    * @param context The action's context.
-   * @param props The link, the share along it and the second.
-   * @returns The lowest face.
-   * @throws {AutoMovieMotionHumanRefusal} As `at`, for the link's faces.
+   * @param props The link and the share along it.
+   * @returns The reader, at `t` seconds of the action: the lowest face.
+   * @throws {AutoMovieMotionHumanRefusal} As `prepareAt`, for the link's faces.
    */
-  export function under(
+  export function prepareUnder(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IUnderProps,
-  ): NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> {
-    let lowest: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> =
-      "front";
-    let least: number = Infinity;
-    for (const face of FACES) {
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        at(context, {
-          target: {
-            type: "segment",
-            link: props.link,
-            share: props.share,
-            face,
-            ...(props.entity === undefined ? {} : { entity: props.entity }),
-          },
-          seconds: props.seconds,
-        }).rotation,
-        { x: 0, y: 1, z: 0 },
-      );
-      if (normal.y < least) {
-        least = normal.y;
-        lowest = face;
+    props: Pick<
+      IAutoMovieMotionHumanFrame.IUnderProps,
+      "link" | "share" | "entity"
+    >,
+  ): (t: number) => NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> {
+    const faces: {
+      face: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>;
+      frame: (t: number) => IAutoMovieRigidTransform;
+    }[] = FACES.map((face) => ({
+      face,
+      frame: prepareAt(context, {
+        target: {
+          type: "segment",
+          link: props.link,
+          share: props.share,
+          face,
+          ...(props.entity === undefined ? {} : { entity: props.entity }),
+        },
+      }),
+    }));
+    return (
+      t: number,
+    ): NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> => {
+      let lowest: NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> =
+        "front";
+      let least: number = Infinity;
+      for (const { face, frame } of faces) {
+        const normal: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(frame(t).rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          });
+        if (normal.y < least) {
+          least = normal.y;
+          lowest = face;
+        }
       }
-    }
-    return lowest;
+      return lowest;
+    };
   }
 
   /**
@@ -353,8 +374,7 @@ export namespace AutoMovieMotionHumanFrame {
    * keeps its outline while its frame follows the prop's displayed
    * articulation. For a point a part touches, plant or place it with the
    * commands that own the contact instead. Inputs: `prop`, the prop's subject;
-   * `site`, the surface's affordance id; `seconds`, seconds since the
-   * action's start. The outline is the affordance's own outline, else the
+   * `site`, the surface's affordance id. The outline is the affordance's own outline, else the
    * convex hull of its extent, else the rectangle of its width and depth
    * (centred, or running back from a seat's front edge), scaled by the site's
    * frame. Skill and seed change nothing here.
@@ -362,43 +382,41 @@ export namespace AutoMovieMotionHumanFrame {
    * Modeled on Godot `CollisionShape3D` reading a shape's outline in its node's frame.
    *
    * @param context The action's context.
-   * @param props The prop, its surface and the second.
-   * @returns The surface, or null where the prop has no such surface or the
-   *   surface states no extent (a point-only site).
+   * @param props The prop and its surface.
+   * @returns The reader, at `t` seconds of the action: the surface, or null
+   *   where the prop has no such surface or the surface states no extent (a
+   *   point-only site).
    * @throws {Error} When the performance has no prop of that subject.
    */
-  export function face(
+  export function prepareFace(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IFaceProps,
-  ): IAutoMovieMotionHumanFrame.IFace | null {
-    const site: IHumanMaterialContactSite | undefined =
-      humanMaterialContactPrepare(
-        context.prop(props.prop),
-        props.site,
-        context.start + props.seconds,
-      );
-    if (site === undefined) return null;
-    const read: IHumanMaterialContactFace = site.at(
-      context.start + props.seconds,
-    );
-    return {
-      frame: {
-        position: { ...read.frame.position },
-        rotation: { ...read.frame.rotation },
-      },
-      outline: read.outline.map(
-        (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
-      ),
+    props: Pick<IAutoMovieMotionHumanFrame.IFaceProps, "prop" | "site">,
+  ): (t: number) => IAutoMovieMotionHumanFrame.IFace | null {
+    const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+    return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
+      const site: IHumanMaterialContactSite | undefined =
+        humanMaterialContactPrepare(prop, props.site, context.start + t);
+      if (site === undefined) return null;
+      const read: IHumanMaterialContactFace = site.at(context.start + t);
+      return {
+        frame: {
+          position: { ...read.frame.position },
+          rotation: { ...read.frame.rotation },
+        },
+        outline: read.outline.map(
+          (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
+        ),
+      };
     };
   }
 
   /**
-   * A frame target's world frame at a second of the action.
+   * A frame target's world frame, read at a second of the action.
    *
    * Use it wherever a command aims at, lands on or holds to something: a goal's
    * target, a warp's landing, a look's point. For the frame's motion as well (a
-   * give riding a moving body, a release's velocity), use `sample`; for a goal
-   * held in another moving frame, `relative`. The second is seconds since the
+   * give riding a moving body, a release's velocity), use `prepareSample`; for a goal
+   * held in another moving frame, `prepareRelative`. The second is seconds since the
    * action's start; `delay` reads another performer that many seconds earlier
    * (a reaction time), the acting performer never. Skill and seed change
    * nothing here. The frames follow the engine's rigid-transform composition
@@ -406,9 +424,8 @@ export namespace AutoMovieMotionHumanFrame {
    * made proper.
    *
    * @param context The action's context.
-   * @param props The target, the second, the reader of the posture so far and
-   *   the reaction delay.
-   * @returns The frame, world metres.
+   * @param props The target and the reaction delay.
+   * @returns The reader, at `t` seconds of the action: the frame, world metres.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `target.prop`) for
    *   a held prop no hand of the performer holds at its entry, `parameter`
    *   (axis `target.side`) for a place on the body (`carry`, `hang`, `clasp`,
@@ -419,18 +436,24 @@ export namespace AutoMovieMotionHumanFrame {
    * @throws {Error} When the target names an entity, a link or a site the
    *   performance does not have.
    */
-  export function at(
+  export function prepareAt(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IAt,
-  ): IAutoMovieRigidTransform {
+    props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
+  ): (t: number) => IAutoMovieRigidTransform {
     const target: IAutoMovieMotionFrameTarget = props.target;
-    if (target.type === "world") return target.transform;
-    return prepareHumanFrame(context, target, props.delay).at(props.seconds);
+    if (target.type === "world")
+      return (): IAutoMovieRigidTransform => target.transform;
+    const frame: IHumanFrameReader = prepareHumanFrame(
+      context,
+      target,
+      props.delay,
+    );
+    return (t: number): IAutoMovieRigidTransform => frame.at(t);
   }
 
   /**
-   * A frame target's world frame at a second of the action, with its velocity,
-   * angular velocity and acceleration.
+   * A frame target's world frame, with its velocity, angular velocity and
+   * acceleration, read at a second of the action.
    *
    * The derivatives are the carrier's own closed form for the acting
    * performer's root over a carrier that states one, and central differences of
@@ -438,59 +461,63 @@ export namespace AutoMovieMotionHumanFrame {
    * (`AutoMovieEngineMotionFrame.sample`), whose error is second order in that
    * step. Use it for a command that moves with its frame (a give, a warp to a
    * moving target, a ride's lean, a grip released at speed); for the frame
-   * alone, `at` is cheaper. Skill and seed change nothing here.
+   * alone, `prepareAt` is cheaper. Skill and seed change nothing here.
    *
    * @param context The action's context.
-   * @param props The target, the second, the reader of the posture so far and
-   *   the reaction delay.
-   * @returns The sample: world metres, metres per second, radians per second
-   *   and metres per second squared.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link at}.
-   * @throws {Error} As {@link at}.
+   * @param props The target and the reaction delay.
+   * @returns The reader, at `t` seconds of the action: world metres, metres per
+   *   second, radians per second and metres per second squared.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link prepareAt}.
+   * @throws {Error} As {@link prepareAt}.
    */
-  export function sample(
+  export function prepareSample(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IAt,
-  ): IAutoMovieMotionFrameSample {
-    return prepareHumanFrame(context, props.target, props.delay).sample(
-      props.seconds,
+    props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
+  ): (t: number) => IAutoMovieMotionFrameSample {
+    const frame: IHumanFrameReader = prepareHumanFrame(
+      context,
+      props.target,
+      props.delay,
     );
+    return (t: number): IAutoMovieMotionFrameSample => frame.sample(t);
   }
 
   /**
-   * A frame target expressed in another target's frame at a second: for a law
+   * A frame target expressed in another target's frame, read at a second: for a law
    * that must hold a path in a moving frame, such as a stroke in the shoulder's
    * frame while the root travels.
    *
    * Use it to state a goal in another frame; for a moving frame's rate, use
-   * `sample`, and for a fixed offset from a frame, an `offset` target read by
-   * `at`. Both targets are read at the same second on the same posture so far.
+   * `prepareSample`, and for a fixed offset from a frame, an `offset` target read by
+   * `prepareAt`. Both targets are read at the same second on the same posture so far.
    * Skill and seed change nothing here.
    *
    * @param context The action's context.
-   * @param props The target, the frame it is expressed in, the second and the
-   *   reader of the posture so far.
-   * @returns The target's frame relative to `in`, metres.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link at}.
-   * @throws {Error} As {@link at}.
+   * @param props The target and the frame it is expressed in.
+   * @returns The reader, at `t` seconds of the action: the target's frame
+   *   relative to `in`, metres.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link prepareAt}.
+   * @throws {Error} As {@link prepareAt}.
    */
-  export function relative(
+  export function prepareRelative(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IRelative,
-  ): IAutoMovieRigidTransform {
-    const of: IAutoMovieRigidTransform = at(context, {
-      target: props.target,
-      seconds: props.seconds,
-    });
-    const base: IAutoMovieRigidTransform = at(context, {
+    props: Pick<IAutoMovieMotionHumanFrame.IRelative, "target" | "in">,
+  ): (t: number) => IAutoMovieRigidTransform {
+    const target: (t: number) => IAutoMovieRigidTransform = prepareAt(
+      context,
+      { target: props.target },
+    );
+    const base: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
       target: props.in,
-      seconds: props.seconds,
     });
-    return AutoMovieEngineRigidTransform.relative(base, of);
+    return (t: number): IAutoMovieRigidTransform => {
+      const of: IAutoMovieRigidTransform = target(t);
+      return AutoMovieEngineRigidTransform.relative(base(t), of);
+    };
   }
 
   /**
-   * Where a ray first meets a body's skin at a second of the action, as a
+   * Where a ray first meets a body's skin, read at a second of the action, as a
    * frame: its origin the hit point, its +Y the skin's outward normal there,
    * its +Z the ray's direction made square to that normal (the way a hand
    * arriving along the ray would lie), and +X completing a right-handed frame.
@@ -499,7 +526,7 @@ export namespace AutoMovieMotionHumanFrame {
    * named region sits: a palm resting on the trunk beside the navel, a hand
    * flat on a partner's back. For a named region, use a `site` target; for a
    * point along a limb, a `segment` target. The ray reads the acting
-   * performer's own posture so far, or another performer as `at` reads them (a
+   * performer's own posture so far, or another performer as `prepareAt` reads them (a
    * reaction `delay` earlier; a modifier sees their stages before its own).
    * `links` limits it to those links' colliders, so a hand reaching the trunk
    * does not stop on an arm in the way. The colliders are the body's own
@@ -508,57 +535,85 @@ export namespace AutoMovieMotionHumanFrame {
    * change nothing here.
    *
    * @param context The action's context.
-   * @param props The performer, the ray, its length (`distance`, 1 m when
-   *   absent), the links, the second, the posture so far and the delay.
-   * @returns The frame, world metres.
+   * @param props The performer, the ray's length (`distance`, 1 m when
+   *   absent), the links and the delay.
+   * @returns The reader, of a ray and its second: the frame, world metres.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `direction`) for a
    *   zero direction or (axis `distance`) a length that is not positive, and
    *   `reach` (axis `direction`) when the ray passes the body within its length
    *   (fix: aim the ray at the body from outside it, or lengthen it).
    * @throws {Error} When the entity is no performer of the action.
    */
-  export function hit(
+  export function prepareHit(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanFrame.IHit,
-  ): IAutoMovieRigidTransform {
+    props: Pick<
+      IAutoMovieMotionHumanFrame.IHit,
+      "entity" | "distance" | "links" | "delay"
+    >,
+  ): (
+    ray: Pick<
+      IAutoMovieMotionHumanFrame.IHit,
+      "from" | "direction" | "seconds"
+    >,
+  ) => IAutoMovieRigidTransform {
     const distance: number = props.distance ?? 1;
-    if (AutoMovieEngineVector3.length(props.direction) === 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "direction",
-        value: props.direction,
-        reason: "a ray needs a direction to run in",
-        fix: "give a non-zero direction",
+    const subject: string = props.entity ?? context.subject;
+    return (
+      ray: Pick<
+        IAutoMovieMotionHumanFrame.IHit,
+        "from" | "direction" | "seconds"
+      >,
+    ): IAutoMovieRigidTransform => {
+      if (AutoMovieEngineVector3.length(ray.direction) === 0)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "direction",
+          value: ray.direction,
+          reason: "a ray needs a direction to run in",
+          fix: "give a non-zero direction",
+        });
+      if (!(distance > 0))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "distance",
+          value: distance,
+          reason: "a ray runs some distance",
+          fix: "give a positive length in metres",
+        });
+      const found = humanFrameScope.cast(context, {
+        ...props,
+        from: ray.from,
+        direction: ray.direction,
+        seconds: ray.seconds,
+        reach: distance,
       });
-    if (!(distance > 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "distance",
-        value: distance,
-        reason: "a ray runs some distance",
-        fix: "give a positive length in metres",
-      });
-    const found = humanFrameScope.cast(context, { ...props, reach: distance });
-    if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "direction",
-        value: props.direction,
-        reason: `the ray from the given point passes ${props.entity ?? context.subject}'s body within ${distance} m`,
-        fix: "aim the ray at the body from outside it, or lengthen it",
-      });
-    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
-    // The ray's direction across the normal; where the ray meets the skin
-    // head-on, the world's +Z across it, or its +X under a level surface.
-    const across: IAutoMovieVector3 = [
-      squareHumanFrameVector(props.direction, y),
-      squareHumanFrameVector({ x: 0, y: 0, z: 1 }, y),
-      squareHumanFrameVector({ x: 1, y: 0, z: 0 }, y),
-    ].find(
-      (v: IAutoMovieVector3): boolean =>
-        AutoMovieEngineVector3.length(v) > 1e-9,
-    )!;
-    return frameHumanSurface(found.point, y, AutoMovieEngineVector3.normalize(across));
+      if (found === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "direction",
+          value: ray.direction,
+          reason: `the ray from the given point passes ${subject}'s body within ${distance} m`,
+          fix: "aim the ray at the body from outside it, or lengthen it",
+        });
+      const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        found.normal,
+      );
+      // The ray's direction across the normal; where the ray meets the skin
+      // head-on, the world's +Z across it, or its +X under a level surface.
+      const across: IAutoMovieVector3 = [
+        squareHumanFrameVector(ray.direction, y),
+        squareHumanFrameVector({ x: 0, y: 0, z: 1 }, y),
+        squareHumanFrameVector({ x: 1, y: 0, z: 0 }, y),
+      ].find(
+        (v: IAutoMovieVector3): boolean =>
+          AutoMovieEngineVector3.length(v) > 1e-9,
+      )!;
+      return frameHumanSurface(
+        found.point,
+        y,
+        AutoMovieEngineVector3.normalize(across),
+      );
+    };
   }
 
   /**

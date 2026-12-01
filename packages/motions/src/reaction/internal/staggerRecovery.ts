@@ -38,13 +38,11 @@ export function staggerRecovery(
   // a reaction makes (`ReactionSource`), and the recovery it asks for.
   const push: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
     ...AutoMovieMotionHumanTarget.away(
-      ReactionSource.at(
+      ReactionSource.prepareAt(
         context,
         p.target,
-        context.start - StrikingTarget.LOOK,
-        entry,
         HUMAN_TARGET_DEFAULTS.ahead,
-      ),
+      )(context.start - StrikingTarget.LOOK, entry),
       entry.root,
       entry.yaw,
     ),
@@ -54,15 +52,15 @@ export function staggerRecovery(
     context.body,
     context.entry,
   );
-  const recovery: staggerRecover.IRecovery | null = staggerRecover.recover(
-    context.body,
-    context.entry,
-    push,
-    p.speed,
-    righting,
-    true,
-    fixed,
-  );
+  const recovery: staggerRecover.IRecovery | null =
+    staggerRecover.prepareRecover(
+      context.body,
+      context.entry,
+      push,
+      righting,
+      true,
+      fixed,
+    )(p.speed);
   return { push, righting, fixed, recovery };
 }
 

@@ -10,46 +10,64 @@ import type {
  * by joint angles and with no goal for the hand (the arm swing of a walk, a
  * run, a jump). The arm's limb goal is released for the window.
  * Parameter side: The arm.
- * Parameter from: Seconds since the action's start from which the arm is written.
- * Parameter to: Seconds since the action's start until which the arm is written.
- * Parameter angles: The shoulder's and the elbow's angles at a second.
+ * Parameter start: The time from which the arm is written, seconds since the
+ * action's start.
+ * Parameter end: The time until which the arm is written.
+ * Parameter angles: The shoulder's and the elbow's angles at a time.
  * Returns: The primitive, on the arm's channel.
  */
 export function humanArmPhraseSwing(
   side: AutoMovieHumanSide,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
   angles: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanArmPhrase.ISwing,
 ): IAutoMovieMotionHumanPrimitive {
-  const limb: "leftArm" | "rightArm" = `${side}Arm`;
   return {
-    channels: [limb],
-    from,
-    to,
-    write: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
-      const swung: IAutoMovieMotionHumanArmPhrase.ISwing = angles(
-        posture,
-        seconds,
-      );
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-        ...posture.limbs,
-      };
-      delete limbs[limb];
-      return {
-        ...posture,
-        joints: {
-          ...posture.joints,
-          [`${side}UpperArm`]: swung.upper,
-          [`${side}LowerArm`]: [swung.elbow, 0, 0],
-        },
-        limbs,
-      };
-    },
+    channels: [side === "left" ? "leftArm" : "rightArm"],
+    from: start,
+    to: end,
+    write:
+      side === "left"
+        ? (
+            posture: IAutoMovieMotionHumanPosture,
+            t: number,
+          ): IAutoMovieMotionHumanPosture => {
+            const swung: IAutoMovieMotionHumanArmPhrase.ISwing = angles(
+              posture,
+              t,
+            );
+            const { leftArm: _, ...limbs } = posture.limbs;
+            return {
+              ...posture,
+              joints: {
+                ...posture.joints,
+                leftUpperArm: swung.upper,
+                leftLowerArm: [swung.elbow, 0, 0],
+              },
+              limbs,
+            };
+          }
+        : (
+            posture: IAutoMovieMotionHumanPosture,
+            t: number,
+          ): IAutoMovieMotionHumanPosture => {
+            const swung: IAutoMovieMotionHumanArmPhrase.ISwing = angles(
+              posture,
+              t,
+            );
+            const { rightArm: _, ...limbs } = posture.limbs;
+            return {
+              ...posture,
+              joints: {
+                ...posture.joints,
+                rightUpperArm: swung.upper,
+                rightLowerArm: [swung.elbow, 0, 0],
+              },
+              limbs,
+            };
+          },
   };
 }

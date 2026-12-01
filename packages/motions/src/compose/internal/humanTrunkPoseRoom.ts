@@ -15,18 +15,15 @@ import type { HumanTrunkPoseLimits } from "./HumanTrunkPoseLimits";
  * Parameter body: The body, for the joint's range.
  * Parameter bone: The joint.
  * Parameter axis: The clinical axis: 0 flexion, 1 abduction, 2 twist.
- * Parameter present: The joint's present angle on the axis, degrees.
- * Parameter sign: The side, +1 toward the range's maximum or -1 toward its
- * minimum.
- * Returns: Degrees.
+ * Returns: The reader of the room, degrees, from the joint's present angle on
+ * the axis, degrees, and the side, +1 toward the range's maximum or -1 toward
+ * its minimum.
  */
-export function humanTrunkPoseRoom(
+export function prepareHumanTrunkPoseRoom(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
   axis: 0 | 1 | 2,
-  present: number,
-  sign: number,
-): number {
+): (present: number, sign: number) => number {
   const limits: IAutoMovieJointConstraint | null =
     AutoMovieEngineKinematics.getConstraint(
       bone,
@@ -38,6 +35,8 @@ export function humanTrunkPoseRoom(
       : axis === 1
         ? limits?.abduction
         : limits?.twist;
-  if (range === null || range === undefined) return Infinity;
-  return Math.max(0, sign > 0 ? range.max - present : present - range.min);
+  if (range === null || range === undefined) return (): number => Infinity;
+  const { min, max }: NonNullable<HumanTrunkPoseLimits> = range;
+  return (present: number, sign: number): number =>
+    Math.max(0, sign > 0 ? max - present : present - min);
 }

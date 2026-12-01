@@ -242,6 +242,8 @@ export namespace touchHold {
       motionManner(context, p.manner).extent;
     const tangent: IAutoMovieMotionHumanTouchForm.Tangent = p.tangent ?? "up";
     const reach: boolean = p.effector === "forefinger";
+    const axisOf: ReturnType<typeof touchLimb.prepareAxis> =
+      touchLimb.prepareAxis(context);
     return (
       side: AutoMovieHumanSide,
       target: IAutoMovieMotionTarget,
@@ -251,7 +253,7 @@ export namespace touchHold {
       const limb: IAutoMovieVector3 | undefined =
         reach || target.kind !== "person"
           ? undefined
-          : touchLimb.axis(context, target);
+          : axisOf(target);
       const laid: ILaid =
         limb === undefined
           ? { lay: reach ? "reach" : "arm", tangent }
@@ -270,7 +272,7 @@ export namespace touchHold {
         ...laid,
         tangent: rubbed(
           context.body,
-          touchLimb.others(context, bones, side, target),
+          touchLimb.prepareOthers(context, bones, side)(target),
           context.entry.posture,
           side,
           effector,

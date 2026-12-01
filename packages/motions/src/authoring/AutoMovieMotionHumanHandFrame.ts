@@ -46,20 +46,18 @@ import { poseBones } from "../posture/internal/poseBones";
  * @example
  *   // Stage a ball in the passer's right hand at the start of the take and a
  *   // pass one ball radius out from the receiver's right palm at its block.
- *   const held = AutoMovieMotionHumanHandFrame.at(
+ *   const held = AutoMovieMotionHumanHandFrame.prepareAt(
  *     probe,
  *     "passer",
  *     "right",
  *     "grip",
- *     0,
- *   ).point;
- *   const palm = AutoMovieMotionHumanHandFrame.at(
+ *   )(0).point;
+ *   const palm = AutoMovieMotionHumanHandFrame.prepareAt(
  *     probe,
  *     "receiver",
  *     "right",
  *     "palm",
- *     probe.instant({ of: "defend", event: "block" }),
- *   );
+ *   )(probe.instant({ of: "defend", event: "block" }));
  *   const target = AutoMovieEngineVector3.addScaled(
  *     palm.point,
  *     palm.normal,
@@ -68,13 +66,15 @@ import { poseBones } from "../posture/internal/poseBones";
  */
 export namespace AutoMovieMotionHumanHandFrame {
   /**
-   * A hand surface's world frame on a played performance at a film second.
+   * A hand surface's world frame on a played performance, read at a film
+   * second.
    *
    * Use it from outside a law to stage a prop or a target on a performer's
-   * hand; on a pose you hold, use `ofPose`, and on resolved bones, `of`.
+   * hand; on a pose you hold, use `prepareOfPose`, and on resolved bones,
+   * `prepareOf`.
    *
    * The body is the performer's own (`performers[i].body`), and the pose is the
-   * one the performance displays at `seconds`, layers and baked simulation
+   * one the performance displays at `t`, layers and baked simulation
    * windows included (`performance.bones`).
    *
    * Source: as Unreal's `USceneComponent::GetSocketTransform` returns a
@@ -85,14 +85,13 @@ export namespace AutoMovieMotionHumanHandFrame {
    * @param subject The performer.
    * @param side The hand.
    * @param surface The hand surface.
-   * @param seconds Film seconds.
    * @param shape The hand shape the pose holds; it changes only a digit's tip
    *   or pad. `relaxed` when absent.
-   * @returns The surface's point in world metres, its outward unit normal and
-   *   its unit forward.
+   * @returns The reader, at a film second `t`: the surface's point in world
+   *   metres, its outward unit normal and its unit forward.
    * @throws {Error} When `subject` is not a performer of the performance.
    */
-  export function at(
+  export function prepareAt(
     performance: Pick<
       IAutoMovieMotionHumanPerformance.IView,
       "performers" | "bones"
@@ -100,9 +99,8 @@ export namespace AutoMovieMotionHumanHandFrame {
     subject: string,
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
-    seconds: number,
     shape: IAutoMovieMotionHumanHand.Shape = "relaxed",
-  ): IAutoMovieMotionHumanHand.IFrame {
+  ): (t: number) => IAutoMovieMotionHumanHand.IFrame {
     const performer: IAutoMovieMotionHumanPerformer | undefined =
       performance.performers.find(
         (candidate: IAutoMovieMotionHumanPerformer): boolean =>
@@ -112,13 +110,14 @@ export namespace AutoMovieMotionHumanHandFrame {
       throw new Error(
         `"${subject}" is not a performer of this performance; read a hand of one of its performers`,
       );
-    return of(
+    const frame: ReturnType<typeof prepareOf> = prepareOf(
       performer.body,
-      performance.bones(subject, seconds),
       side,
       surface,
       shape,
     );
+    return (t: number): IAutoMovieMotionHumanHand.IFrame =>
+      frame(performance.bones(subject, t));
   }
 
   /**
@@ -128,38 +127,35 @@ export namespace AutoMovieMotionHumanHandFrame {
    * Only the bones the surface rides on, and their ancestors, are resolved.
    *
    * Use it on a pose such as `performance.pose` returns; for a played
-   * performance at a second, use `at`. Refusals: none.
+   * performance at a second, use `prepareAt`. Refusals: none.
    *
    * Source: as Godot's `Skeleton3D.get_bone_global_pose` reads one bone's
    * pose from the skeleton's current pose.
    *
    * @param body The body the pose belongs to.
-   * @param pose The pose, in the body's canonical rig.
    * @param side The hand.
    * @param surface The hand surface.
    * @param shape The hand shape the pose holds; it changes only a digit's tip
    *   or pad. `relaxed` when absent.
-   * @returns The surface's point in world metres, its outward unit normal and
-   *   its unit forward.
+   * @returns The reader, of a pose in the body's canonical rig: the surface's
+   *   point in world metres, its outward unit normal and its unit forward.
    */
-  export function ofPose(
+  export function prepareOfPose(
     body: IAutoMovieMotionHumanBody,
-    pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
     shape: IAutoMovieMotionHumanHand.Shape = "relaxed",
-  ): IAutoMovieMotionHumanHand.IFrame {
-    return of(
+  ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanHand.IFrame {
+    const bones: ReturnType<typeof HumanHand.frameBones> =
+      HumanHand.frameBones(body, side, surface);
+    const frame: ReturnType<typeof prepareOf> = prepareOf(
       body,
-      poseBones(
-        body,
-        pose,
-        HumanHand.frameBones(body, side, surface),
-      ),
       side,
       surface,
       shape,
     );
+    return (pose: IAutoMoviePose): IAutoMovieMotionHumanHand.IFrame =>
+      frame(poseBones(body, pose, bones));
   }
 
   /**
@@ -167,31 +163,37 @@ export namespace AutoMovieMotionHumanHandFrame {
    * `performance.bones` returns.
    *
    * Use it when the world bones are already resolved; from a pose, use
-   * `ofPose`. Refusals: none.
+   * `prepareOfPose`. Refusals: none.
    *
    * Source: as Godot's `BoneAttachment3D` places a socket on a bone's global
    * pose.
    *
    * @param body The body the bones belong to.
-   * @param bones The pose's resolved world bones; at least the hand's, and a
-   *   digit's distal phalanx for its tip or pad.
    * @param side The hand.
    * @param surface The hand surface.
    * @param shape The hand shape the pose holds; it changes only a digit's tip
    *   or pad. `relaxed` when absent.
-   * @returns The surface's point in world metres, its outward unit normal and
-   *   its unit forward.
+   * @returns The reader, of the pose's resolved world bones, at least the
+   *   hand's, and a digit's distal phalanx for its tip or pad: the surface's
+   *   point in world metres, its outward unit normal and its unit forward.
    */
-  export function of(
+  export function prepareOf(
     body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    surface: IAutoMovieMotionHumanHand.Surface,
+    shape: IAutoMovieMotionHumanHand.Shape = "relaxed",
+  ): (
     bones: readonly (
       | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
       | undefined
     )[],
-    side: AutoMovieHumanSide,
-    surface: IAutoMovieMotionHumanHand.Surface,
-    shape: IAutoMovieMotionHumanHand.Shape = "relaxed",
-  ): IAutoMovieMotionHumanHand.IFrame {
-    return HumanHand.frame(body, bones, side, surface, shape);
+  ) => IAutoMovieMotionHumanHand.IFrame {
+    return (
+      bones: readonly (
+        | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+        | undefined
+      )[],
+    ): IAutoMovieMotionHumanHand.IFrame =>
+      HumanHand.frame(body, bones, side, surface, shape);
   }
 }

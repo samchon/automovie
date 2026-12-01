@@ -1,4 +1,4 @@
-import { backSubstituteDense } from "./backSubstituteDense";
+import { prepareBackSubstituteDense } from "./backSubstituteDense";
 import { eliminateDenseRows } from "./eliminateDenseRows";
 import { largestDenseEntry } from "./largestDenseEntry";
 
@@ -32,6 +32,8 @@ export function prepareDenseSolver(
   )
     return null;
 
+  const substitute: (right?: readonly number[]) => number[] =
+    prepareBackSubstituteDense(matrix);
   return (right: readonly number[]): number[] => {
     const column: number[] = [...right];
     for (let index: number = 0; index < size; ++index) {
@@ -42,6 +44,6 @@ export function prepareDenseSolver(
         column[row]! -= multipliers[row - index - 1]! * column[index]!;
     }
 
-    return backSubstituteDense(matrix, column);
+    return substitute(column);
   };
 }

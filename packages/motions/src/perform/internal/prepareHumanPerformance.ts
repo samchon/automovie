@@ -1,13 +1,30 @@
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import type { PrepareHumanAdaptiveKnotsTolerance } from "../../posture/internal/PrepareHumanAdaptiveKnotsTolerance";
+import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { HumanPerformanceSoft } from "./HumanPerformanceSoft";
+import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { solveHumanPerformanceSoft } from "./HumanPerformanceSoft";
 import { beginHumanTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
@@ -15,17 +32,22 @@ import { prepareHumanSegments } from "./prepareHumanSegments";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
 
 /*
- * Prepare a resolved performance's props, each stage once: each one's
- * articulation writers; its grip, worn and mounted spans with the offset each
- * keeps from its start in film order; its flights; the offset each hand arrives
- * at; and its reader, which only finds a second's interval and transforms. The
- * hit record and the soft props' lattices are read through those. The people
- * are already data, read frame by frame through the one evaluator.
+ * Prepare a resolved performance, each stage once: each prop's articulation
+ * writers; its grip, worn and mounted spans with the offset each keeps from its
+ * start in film order; its flights; the offset each hand arrives at; and its
+ * reader, which only selects a second's custody and transforms. Then the
+ * actions, what each verifies on the display, and each hand span's hand
+ * trajectory, which a held prop rides from then on. The soft props' lattices and
+ * the hit record are read through those.
+ *
+ * No display read recurses through a held prop: once prepared, a held prop's
+ * frame reads its span's hand trajectory, which evaluates no posture.
  * Parameter self: The resolved performance, every action placed.
+ * Returns: Every hit of the placed performance in time order.
  */
 export function prepareHumanPerformance(
   self: IAutoMovieMotionHumanPerformanceState,
-): void {
+): readonly IAutoMovieInteractionEvent[] {
   for (const state of self.props) {
     const writers: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
       HumanPerformanceObject.collect(self, state.prop);
@@ -37,10 +59,12 @@ export function prepareHumanPerformance(
       tied.begins = beginHumanTether(self, tied.tether);
   const held: readonly IAutoMovieMotionHumanPerformanceState.IGrip[][] =
     self.props.map(
-      (state): IAutoMovieMotionHumanPerformanceState.IGrip[] => {
+      (
+        state: IAutoMovieMotionHumanPerformanceState.IPropState,
+      ): IAutoMovieMotionHumanPerformanceState.IGrip[] => {
         const subject: string = state.prop.subject;
         const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-          collectHumanGrips(self, subject);
+          collectHumanGrips(self, subject, state.prop);
         state.grips = grips;
         for (const grip of grips)
           if (grip.offset === undefined)
@@ -50,9 +74,11 @@ export function prepareHumanPerformance(
     );
   const flown: readonly (readonly IAutoMovieMotionHumanPropFlight.IFlight[])[] =
     self.props.map(
-      (state): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => {
+      (
+        state: IAutoMovieMotionHumanPerformanceState.IPropState,
+      ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => {
         const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
-          HumanPropFlight.sweep(self, state.prop.subject);
+          HumanPropFlight.prepareSweep(self, state)();
         state.flights =
           (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
         return flights;
@@ -60,13 +86,13 @@ export function prepareHumanPerformance(
     );
   for (const [i, { prop }] of self.props.entries())
     for (const grip of held[i]!) {
-      const arrives: ReturnType<typeof solveHumanHoldArrival> =
+      const arrives: IAutoMovieRigidTransform | undefined =
         solveHumanHoldArrival({
           state: self,
           prop: prop.subject,
           grips: held[i]!,
           grip,
-          seconds: grip.to,
+          time: grip.to,
           path: [],
         });
       if (arrives !== undefined) grip.arrives = arrives;
@@ -75,8 +101,290 @@ export function prepareHumanPerformance(
     state.frame = prepareHumanPropFrame(self, state, held[i]!, flown[i]!);
 
   prepareHumanSegments(self.people);
-  self.hits = HumanPerformanceHits.solve(self);
+  verify(self);
+  prepareHands(self, held);
+  const hits: readonly IAutoMovieInteractionEvent[] =
+    HumanPerformanceHits.solve(self);
   for (const state of self.props)
     if (state.prop.soft !== undefined)
-      state.soft = HumanPerformanceSoft.prepare(self, state.prop.subject);
+      state.soft = solveHumanPerformanceSoft(self, state);
+  return hits;
 }
+
+/*
+ * Have each action verify its contacts with other performers on what is
+ * displayed.
+ */
+function verify(self: IAutoMovieMotionHumanPerformanceState): void {
+  for (const person of self.people) {
+    const { subject } = person.performer;
+    function bones(
+      t: number,
+      requested?: readonly AutoMovieHumanoidBone[],
+    ): IAutoMovieResolvedBones {
+      return HumanPerformanceRead.bones(self, subject, t, requested);
+    }
+    for (const { motion, entryTime, end } of [
+      ...person.segments,
+      ...person.overlays,
+    ] as readonly IAutoMovieMotionHumanSegment[])
+      for (const track of motion.tracks)
+        if (track.type === "posture")
+          track.verifyDisplayed?.(bones, { entryTime, end });
+  }
+}
+
+/*
+ * Lay each hand span's trajectory once and attach it to every grip that reads
+ * it: a carry and its contact often declare the same hand interval. Each custody
+ * instant inside the span, where another span of a prop it carries starts or
+ * ends, is a knot of it.
+ */
+function prepareHands(
+  self: IAutoMovieMotionHumanPerformanceState,
+  held: readonly (readonly IAutoMovieMotionHumanPerformanceState.IGrip[])[],
+): void {
+  const spans: IHandSpan[] = [];
+  for (const grips of held)
+    for (const grip of grips) {
+      if (grip.bone !== undefined || grip.mount !== undefined) continue;
+      const end: number = Math.min(grip.to, self.duration);
+      const handoffs: readonly number[] = grips
+        .flatMap(({ from, to }): number[] => [from, to])
+        .filter((time: number): boolean => grip.from < time && time < end);
+      const span: IHandSpan | undefined = spans.find(
+        (each: IHandSpan): boolean =>
+          each.subject === grip.subject &&
+          each.side === grip.side &&
+          each.start === grip.from &&
+          each.end === end,
+      );
+      if (span === undefined)
+        spans.push({
+          subject: grip.subject,
+          side: grip.side,
+          start: grip.from,
+          end,
+          grips: [grip],
+          handoffs: [...handoffs],
+        });
+      else {
+        span.grips.push(grip);
+        span.handoffs.push(...handoffs);
+      }
+    }
+  for (const span of spans) {
+    const hand: (t: number) => IAutoMovieRigidTransform = prepareHand(
+      self,
+      span,
+      span.handoffs
+        .sort((a: number, b: number): number => a - b)
+        .filter(
+          (time: number, i: number, all: readonly number[]): boolean =>
+            time !== all[i - 1],
+        ),
+    );
+    for (const grip of span.grips) grip.hand = hand;
+  }
+}
+
+/*
+ * A hand span's hand trajectory: the holder's displayed grip socket frame over
+ * the span.
+ *
+ * The frame is carried as three points a hand length apart: the socket, and the
+ * socket moved along the frame's `+X` and `+Z` by the holder's hand length.
+ * Their nine coordinates are knotted by AutoKnots (Vitenti et al. 2024,
+ * arXiv:2412.13423; `prepareHumanAdaptiveKnots`) to the arm solver's own
+ * millimetre. A read takes the socket and the frame the two axes span,
+ * orthonormalized (Gram-Schmidt). Action and overlay boundaries separate
+ * independently fitted trajectories, which meet at the same sampled frame with
+ * zero fitted rates.
+ */
+function prepareHand(
+  self: IAutoMovieMotionHumanPerformanceState,
+  span: IHandSpan,
+  handoffs: readonly number[],
+): (t: number) => IAutoMovieRigidTransform {
+  // A hand that holds its prop from before the film is shown from the film's
+  // first second.
+  const start: number = Math.max(0, span.start);
+  const { end, subject, side }: IHandSpan = span;
+  const person: IAutoMovieMotionHumanSegment.IPerson =
+    HumanPerformanceRead.person(self, subject);
+  const length: number = person.performer.body.measure.hand;
+  function read(t: number): IAutoMovieRigidTransform {
+    return HumanPerformanceRead.hand(self, subject, side, t);
+  }
+  if (end <= start) {
+    const frame: IAutoMovieRigidTransform = read(start);
+    return (): IAutoMovieRigidTransform => ({
+      position: { ...frame.position },
+      rotation: { ...frame.rotation },
+    });
+  }
+  // Position and two frame axes, with a Euclidean millimetre budget.
+  function coordinates(t: number): readonly number[] {
+    const frame: IAutoMovieRigidTransform = read(t);
+    const x: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: length,
+        y: 0,
+        z: 0,
+      }),
+    );
+    const z: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 0,
+        z: length,
+      }),
+    );
+    return [
+      frame.position.x,
+      frame.position.y,
+      frame.position.z,
+      x.x,
+      x.y,
+      x.z,
+      z.x,
+      z.y,
+      z.z,
+    ];
+  }
+  const position: (t: number) => readonly number[] = prepareCoordinates(
+    person,
+    start,
+    end,
+    coordinates,
+    handoffs,
+  );
+  return (t: number): IAutoMovieRigidTransform => {
+    const v: readonly number[] = position(Math.min(end, Math.max(start, t)));
+    const origin: IAutoMovieVector3 = { x: v[0]!, y: v[1]!, z: v[2]! };
+    const xAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(
+        { x: v[3]!, y: v[4]!, z: v[5]! },
+        origin,
+      ),
+    );
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      { x: v[6]!, y: v[7]!, z: v[8]! },
+      origin,
+    );
+    const zAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(
+        toward,
+        AutoMovieEngineVector3.scale(
+          xAxis,
+          AutoMovieEngineVector3.dot(toward, xAxis),
+        ),
+      ),
+    );
+    return {
+      position: origin,
+      rotation: AutoMovieEngineMath.quaternionFromBasis(
+        xAxis,
+        AutoMovieEngineVector3.cross(zAxis, xAxis),
+        zAxis,
+      ),
+    };
+  };
+}
+
+/*
+ * Fit a hand's coordinates over each action interval using only that interval's
+ * frames.
+ */
+function prepareCoordinates(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  start: number,
+  end: number,
+  coordinates: (t: number) => readonly number[],
+  handoffs: readonly number[],
+): (t: number) => readonly number[] {
+  // The norm of three coordinate errors of size e is at most sqrt(3)e.
+  const tolerance: PrepareHumanAdaptiveKnotsTolerance = {
+    kind: "absolute",
+    absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / (1000 * Math.sqrt(3)),
+  };
+  const breaks: readonly number[] = [...person.segments, ...person.overlays]
+    .flatMap((segment: IAutoMovieMotionHumanSegment): number[] => [
+      segment.entryTime,
+      segment.end,
+    ])
+    .filter((time: number): boolean => start < time && time < end)
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (time: number, i: number, all: readonly number[]): boolean =>
+        time !== all[i - 1],
+    );
+  if (breaks.length === 0) {
+    const { trajectory } = prepareHumanAdaptiveKnots({
+      from: start,
+      to: end,
+      evaluate: coordinates,
+      tolerance,
+      finest: FINEST,
+      requiredTimes: handoffs,
+    });
+    return (t: number): readonly number[] => trajectory.position(t);
+  }
+  const times: readonly number[] = [start, ...breaks, end];
+  const ends: readonly (readonly number[])[] = times.map(coordinates);
+  const trajectories: readonly IPrepareHumanKnotTrajectoryTrajectory[] = times
+    .slice(1)
+    .map((to: number, i: number): IPrepareHumanKnotTrajectoryTrajectory => {
+      const from: number = times[i]!;
+      return prepareHumanAdaptiveKnots({
+        from,
+        to,
+        evaluate: (t: number): readonly number[] =>
+          t === from ? ends[i]! : t === to ? ends[i + 1]! : coordinates(t),
+        tolerance,
+        finest: FINEST,
+        requiredTimes: handoffs,
+      }).trajectory;
+    });
+  const timeAt = (index: number): number => breaks[index]!;
+  return (t: number): readonly number[] =>
+    trajectories[
+      AutoMovieEngineKeyframeSearch.firstAfter(breaks.length, timeAt, t)
+    ]!.position(t);
+}
+
+/*
+ * A span of one hand, with the grips that read it.
+ */
+interface IHandSpan {
+  /* The holder. */
+  subject: string;
+
+  /* The hand. */
+  side: "left" | "right";
+
+  /* The film second it starts. */
+  start: number;
+
+  /* The film second it ends, within the film. */
+  end: number;
+
+  /* Its grips. */
+  grips: IAutoMovieMotionHumanPerformanceState.IGrip[];
+
+  /* The custody instants inside it. */
+  handoffs: number[];
+}
+
+/*
+ * The narrowest knot spacing a hand trajectory refines to, seconds: half a
+ * frame at 60 frames a second. A solved arm that flips branch for an instant
+ * gives the hand a millimetre jump no trajectory meets, and AutoKnots would
+ * halve around it down to binary64's resolution of the second, one arm solve
+ * per knot; the minimum-jerk spline through those crowded knots then rings by
+ * tenths of a metre beside them. Bounded here, a span refines no finer than a
+ * frame resolves, and a span that converges coarser keeps every knot it had.
+ */
+const FINEST: number = 1 / 120;

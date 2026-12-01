@@ -64,7 +64,7 @@ export function HumanMountedKeys(
     entry,
     slack,
     point: (id: string): IAutoMovieVector3 =>
-      back(HumanMountedFrame.contact(support, id, context.start)),
+      back(HumanMountedFrame.prepareContact(support, id)(context.start)),
     contact: (id: string): IAutoMovieAffordance =>
       support.prop.affordances!.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
@@ -85,6 +85,7 @@ export function HumanMountedKeys(
     },
   };
   // A figure whose hands hold leans its trunk as far forward as brings them in reach, as the ride does (`HumanMountRider.lean`).
+  const lean = HumanMountRider.prepareLean(context.body);
   const keys: IAutoMovieMotionHumanPosture[] = context.params.figures.map(
     (
       figure: IAutoMovieMotionHumanMounted.IFigure,
@@ -107,23 +108,23 @@ export function HumanMountedKeys(
       );
       const points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
       for (const side of ["left", "right"] as const) {
-        const id: string | undefined = figure.supports?.[`${side}Hand`];
+        const id: string | undefined =
+          side === "left"
+            ? figure.supports?.leftHand
+            : figure.supports?.rightHand;
         if (id !== undefined) points[side] = seats.point(id);
       }
       // A bank seat sets its own trunk, kept in space; its hands take the reins where they are.
       return HumanMountedBank.bank(figure.seat)
         ? HumanMountedBank.key(context.body, figure.seat, key)
-        : HumanMountRider.leant(
-            key,
-            HumanMountRider.lean(context.body, key, points),
-          );
+        : HumanMountRider.leant(key, lean(key, points));
     },
   );
 
-  function hipsOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return HumanMountedPaths.hips(context.body, posture);
-  }
-  const middles: IAutoMovieVector3[] = keys.map(hipsOf);
+  const hipsOf = HumanMountedPaths.prepareHips(context.body);
+  const middles: IAutoMovieVector3[] = keys.map(
+    (key: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => hipsOf(key),
+  );
   const arcs: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>[] =
     HumanMountedPaths.arcs(seats, entry, keys, context.params.figures, planted);
   // The ball each foot kept on its rest pivots about through each transfer.

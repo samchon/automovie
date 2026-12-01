@@ -138,39 +138,56 @@ export namespace AutoMovieEngineMotionSupport {
    * polygon supports nothing, and the margin is `-Infinity`.
    *
    * @param polygon Convex vertices in order, as `polygon` returns them.
-   * @param point The point, usually a centre of mass; its height is ignored.
-   * @returns The margin, metres.
+   * @returns The reader of the point, usually a centre of mass, whose height is
+   *   ignored: the margin, metres.
    */
-  export function margin(
+  export function prepareMargin(
     polygon: readonly IAutoMovieVector3[],
-    point: IAutoMovieVector3,
-  ): number {
-    if (polygon.length === 0) return -Infinity;
-    let area: number = 0;
+  ): (point: IAutoMovieVector3) => number {
+    if (polygon.length === 0) return (): number => -Infinity;
+    let sum: number = 0;
     for (let i: number = 0; i < polygon.length; ++i) {
       const a: IAutoMovieVector3 = polygon[i]!;
       const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
-      area += a.x * b.z - b.x * a.z;
+      sum += a.x * b.z - b.x * a.z;
     }
-    let inside: number = Infinity;
-    let outside: number = Infinity;
-    for (let i: number = 0; i < polygon.length; ++i) {
-      const a: IAutoMovieVector3 = polygon[i]!;
-      const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
-      const ex: number = b.x - a.x;
-      const ez: number = b.z - a.z;
-      const px: number = point.x - a.x;
-      const pz: number = point.z - a.z;
-      const span: number = ex * ex + ez * ez;
-      if (area !== 0)
-        inside = Math.min(
-          inside,
-          (Math.sign(area) * (ex * pz - ez * px)) / Math.sqrt(span),
-        );
-      const t: number =
-        span === 0 ? 0 : Math.min(1, Math.max(0, (px * ex + pz * ez) / span));
-      outside = Math.min(outside, Math.hypot(px - t * ex, pz - t * ez));
-    }
-    return area !== 0 && inside >= 0 ? inside : 0 - outside;
+    const area: number = sum;
+    const side: number = Math.sign(area);
+    const edges: IEdge[] = polygon.map(
+      (a: IAutoMovieVector3, i: number): IEdge => {
+        const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
+        const ex: number = b.x - a.x;
+        const ez: number = b.z - a.z;
+        const span: number = ex * ex + ez * ez;
+        return { x: a.x, z: a.z, ex, ez, span, length: Math.sqrt(span) };
+      },
+    );
+    return (point: IAutoMovieVector3): number => {
+      let inside: number = Infinity;
+      let outside: number = Infinity;
+      for (const { x, z, ex, ez, span, length } of edges) {
+        const px: number = point.x - x;
+        const pz: number = point.z - z;
+        if (area !== 0)
+          inside = Math.min(inside, (side * (ex * pz - ez * px)) / length);
+        const u: number =
+          span === 0 ? 0 : Math.min(1, Math.max(0, (px * ex + pz * ez) / span));
+        outside = Math.min(outside, Math.hypot(px - u * ex, pz - u * ez));
+      }
+      return area !== 0 && inside >= 0 ? inside : 0 - outside;
+    };
   }
+}
+
+/*
+ * One edge of a support polygon in plan: its first end, its run, the run's
+ * square and length.
+ */
+interface IEdge {
+  x: number;
+  z: number;
+  ex: number;
+  ez: number;
+  span: number;
+  length: number;
 }

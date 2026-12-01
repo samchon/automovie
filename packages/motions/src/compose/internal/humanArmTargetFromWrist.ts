@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareAssembleHumanArmTarget } from "./assembleHumanArmTarget";
+import { assembleHumanArmTarget } from "./assembleHumanArmTarget";
 
 /*
  * Keep an already placed wrist and its actual elbow hint as a contact goal.
@@ -20,8 +20,10 @@ export function prepareHumanArmTargetFromWrist(
   wrist: IAutoMovieMotionHumanHand.IWrist,
   bend: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal {
-  return prepareAssembleHumanArmTarget(
-    contact,
-    AutoMovieEngineVector3.length(contact) >= 1e-9,
-  );
+  const hasContact: boolean = AutoMovieEngineVector3.length(contact) >= 1e-9;
+  return (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+    bend: IAutoMovieVector3,
+  ): IAutoMovieHumanLimbGoal =>
+    assembleHumanArmTarget(wrist, bend, contact, hasContact);
 }

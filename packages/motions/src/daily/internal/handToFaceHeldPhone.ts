@@ -32,7 +32,7 @@ import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
-export function handToFaceHeldPhone(
+export function prepareHandToFaceHeldPhone(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   subject: string,
@@ -93,17 +93,24 @@ export function handToFaceHeldPhone(
   const start: number = context.start + clock.at("ready");
   const stroke: number = context.start + clock.at("strokeEnd");
   const end: number = context.start + clock.at("relax");
+  const earAt: number = AutoMovieEngineBoneIndex[ear.bone];
+  const socketAt: number = AutoMovieEngineBoneIndex[socket];
+  const refuse: ReturnType<typeof prepareRefusal> = prepareRefusal(
+    context,
+    side,
+    subject,
+  );
   return (bones, interval): void => {
     const from: number = Math.max(start, interval?.entryTime ?? start);
     const to: number = Math.min(end, interval?.end ?? end);
     if (from > to) return;
-    const witnesses: number[] = [from, (from + to) / 2, to];
-    if (from < stroke && stroke < to && !witnesses.includes(stroke))
+    const mid: number = (from + to) / 2;
+    const witnesses: number[] = [from, mid, to];
+    if (from < stroke && stroke < to && stroke !== mid)
       witnesses.push(stroke);
-    for (const seconds of [...witnesses].sort((a, b) => a - b)) {
-      const shown: ReturnType<typeof bones> = bones(seconds, requested);
-      const head: IAutoMovieResolvedBone | undefined =
-        shown[AutoMovieEngineBoneIndex[ear.bone]];
+    for (const t of [...witnesses].sort((a, b) => a - b)) {
+      const shown: ReturnType<typeof bones> = bones(t, requested);
+      const head: IAutoMovieResolvedBone | undefined = shown[earAt];
       const skin: IAutoMovieMotionHumanColliders.IPlaced[] = place(shown);
       const skull: IAutoMovieMotionHumanColliders.IPlaced | undefined =
         skin.find((part): boolean => part.bone === ear.bone);
@@ -112,18 +119,14 @@ export function handToFaceHeldPhone(
         skull === undefined ||
         skull.shapes.length === 0
       )
-        throw refusal(
-          seconds,
+        throw refuse(
+          t,
           "the displayed ear has no supporting head collider",
           null,
         );
 
-      if (shown[AutoMovieEngineBoneIndex[socket]] === undefined)
-        throw refusal(
-          seconds,
-          "the acquired grip has no displayed wrist",
-          null,
-        );
+      if (shown[socketAt] === undefined)
+        throw refuse(t, "the acquired grip has no displayed wrist", null);
       const grip: IAutoMovieRigidTransform = HumanPropHold.frame(
         context.body,
         shown,
@@ -147,14 +150,14 @@ export function handToFaceHeldPhone(
         earPlace.point,
       );
       if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000)
-        throw refusal(
-          seconds,
+        throw refuse(
+          t,
           `the displayed screen misses the ear by ${millimetres(miss)} mm`,
           miss,
         );
       if (AutoMovieEngineVector3.dot(facing, earPlace.normal) >= 0)
-        throw refusal(
-          seconds,
+        throw refuse(
+          t,
           "the displayed screen faces away from the anatomical ear",
           null,
         );
@@ -173,8 +176,8 @@ export function handToFaceHeldPhone(
           facing,
         );
         if (clearance < -ROUNDING)
-          throw refusal(
-            seconds,
+          throw refuse(
+            t,
             `the displayed case crosses the head's supporting plane by ${millimetres(-clearance)} mm`,
             clearance,
           );
@@ -189,8 +192,8 @@ export function handToFaceHeldPhone(
                 shape,
               );
             if (gap < -ROUNDING)
-              throw refusal(
-                seconds,
+              throw refuse(
+                t,
                 `the displayed ${part.bone} crosses the head by ${millimetres(-gap)} mm`,
                 gap,
               );
@@ -199,22 +202,32 @@ export function handToFaceHeldPhone(
       }
     }
   };
+}
 
-  function refusal(
-    seconds: number,
+function prepareRefusal(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  subject: string,
+): (
+  t: number,
+  reason: string,
+  value: number | null,
+) => AutoMovieMotionHumanRefusal {
+  const fix: string = `pick up ${subject} with its screen facing the ear in the ${side} hand, or choose a grip and hand that let the case and arm clear the head`;
+  return (
+    t: number,
     reason: string,
     value: number | null,
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  ): AutoMovieMotionHumanRefusal =>
+    new AutoMovieMotionHumanRefusal({
       kind: "reach",
       performer: context.subject,
       act: "handToFace",
       axis: "region",
       value,
-      reason: `${reason} at ${seconds.toFixed(3)} s`,
-      fix: `pick up ${subject} with its screen facing the ear in the ${side} hand, or choose a grip and hand that let the case and arm clear the head`,
+      reason: `${reason} at ${t.toFixed(3)} s`,
+      fix,
     });
-  }
 }
 
 function onBoxFace(

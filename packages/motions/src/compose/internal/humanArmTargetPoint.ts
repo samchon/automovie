@@ -7,16 +7,18 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * An origin's surface point in the world on a posture.
- * Parameter posture: The posture whose root and heading carry the origin.
  * Parameter from: The origin.
- * Returns: The world point, metres.
+ * Returns: The world point's reader, metres, at the posture whose root and
+ * heading carry the origin.
  */
-export function humanArmTargetPoint(
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+export function prepareHumanArmTargetPoint(
   from: IAutoMovieMotionHumanArmTarget.IOrigin,
-): IAutoMovieVector3 {
-  return humanFramePoint(
-    { origin: posture.root, yaw: posture.yaw },
-    from.point,
-  );
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+) => IAutoMovieVector3 {
+  const point: IAutoMovieVector3 = from.point;
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  ): IAutoMovieVector3 =>
+    humanFramePoint({ origin: posture.root, yaw: posture.yaw }, point);
 }

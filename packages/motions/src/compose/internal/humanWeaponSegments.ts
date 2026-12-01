@@ -21,51 +21,98 @@ import { humanWeaponGirthLegRadii } from "./humanWeaponGirthLegRadii";
  * radius behind the knuckles, or a leg's thigh, shin and foot, to the ball.
  * Parameter body: The body.
  * Parameter limb: The limb.
- * Parameter from: The action second the weapon becomes live.
- * Parameter to: The action second it stops striking.
+ * Parameter start: The action second the weapon becomes live.
+ * Parameter end: The action second it stops striking.
  * Returns: The weapons, outward.
  */
 export function humanWeaponSegments(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedWeapon[] {
-  const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
-  const arm: boolean = limb.endsWith("Arm");
-  const bones: readonly AutoMovieHumanoidBone[] = arm
-    ? [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]
-    : [`${side}UpperLeg`, `${side}LowerLeg`, `${side}Foot`];
-  const radii: readonly HumanWeaponGirthGirthRadii[] = arm
-    ? humanWeaponGirthArmRadii(body)
-    : humanWeaponGirthLegRadii(body);
-  return bones.map(
-    (
-      bone: AutoMovieHumanoidBone,
-      i: number,
-    ): IAutoMovieMotionHumanPreparedWeapon => {
-      const next: AutoMovieHumanoidBone | undefined = bones[i + 1];
-      const [radius, tailRadius]: HumanWeaponGirthGirthRadii = radii[i]!;
-      return {
-        id: `${limb}.${(arm ? ARM_SEGMENTS : LEG_SEGMENTS)[i]!}`,
-        bone,
-        tip: { x: 0, y: 0, z: 0 },
-        tail:
-          next !== undefined
-            ? body.bones[AutoMovieEngineBoneIndex[next]]!.rest.translation
-            : arm
-              ? fist(body, side)
-              : body.surfaces.sockets[
-                  side === "left" ? "ballLeft" : "ballRight"
-                ].point,
-        radius,
-        ...(tailRadius === radius ? {} : { tailRadius }),
-        from,
-        to,
-        speed: Infinity,
-      };
-    },
-  );
+  function segment(
+    name: string,
+    bone: AutoMovieHumanoidBone,
+    tail: IAutoMovieVector3,
+    [radius, tailRadius]: HumanWeaponGirthGirthRadii,
+  ): IAutoMovieMotionHumanPreparedWeapon {
+    return {
+      id: `${limb}.${name}`,
+      bone,
+      tip: { x: 0, y: 0, z: 0 },
+      tail,
+      radius,
+      ...(tailRadius === radius ? {} : { tailRadius }),
+      from: start,
+      to: end,
+      speed: Infinity,
+    };
+  }
+  function arm(
+    upper: AutoMovieHumanoidBone,
+    lower: AutoMovieHumanoidBone,
+    hand: AutoMovieHumanoidBone,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPreparedWeapon[] {
+    const [above, below, last]: [
+      HumanWeaponGirthGirthRadii,
+      HumanWeaponGirthGirthRadii,
+      HumanWeaponGirthGirthRadii,
+    ] = humanWeaponGirthArmRadii(body);
+    return [
+      segment("upperArm", upper, rest(body, lower), above),
+      segment("forearm", lower, rest(body, hand), below),
+      segment("fist", hand, fist(body, side), last),
+    ];
+  }
+  function leg(
+    upper: AutoMovieHumanoidBone,
+    lower: AutoMovieHumanoidBone,
+    foot: AutoMovieHumanoidBone,
+    ball: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanPreparedWeapon[] {
+    const [above, below, last]: [
+      HumanWeaponGirthGirthRadii,
+      HumanWeaponGirthGirthRadii,
+      HumanWeaponGirthGirthRadii,
+    ] = humanWeaponGirthLegRadii(body);
+    return [
+      segment("thigh", upper, rest(body, lower), above),
+      segment("shin", lower, rest(body, foot), below),
+      segment("foot", foot, ball, last),
+    ];
+  }
+  switch (limb) {
+    case "leftArm":
+      return arm("leftUpperArm", "leftLowerArm", "leftHand", "left");
+    case "rightArm":
+      return arm("rightUpperArm", "rightLowerArm", "rightHand", "right");
+    case "leftLeg":
+      return leg(
+        "leftUpperLeg",
+        "leftLowerLeg",
+        "leftFoot",
+        body.surfaces.sockets.ballLeft.point,
+      );
+    case "rightLeg":
+      return leg(
+        "rightUpperLeg",
+        "rightLowerLeg",
+        "rightFoot",
+        body.surfaces.sockets.ballRight.point,
+      );
+  }
+}
+
+/*
+ * Where a bone rests in its parent's frame.
+ */
+function rest(
+  body: IAutoMovieMotionHumanBody,
+  bone: AutoMovieHumanoidBone,
+): IAutoMovieVector3 {
+  return body.bones[AutoMovieEngineBoneIndex[bone]]!.rest.translation;
 }
 
 /*
@@ -76,20 +123,12 @@ function fist(
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3 {
   const reach: IAutoMovieVector3 =
-    body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"].point;
+    side === "left"
+      ? body.surfaces.sockets.fistLeft.point
+      : body.surfaces.sockets.fistRight.point;
   const length: number = AutoMovieEngineVector3.length(reach);
   return AutoMovieEngineVector3.scale(
     reach,
     Math.max(0, length - body.measure.forearmRadius) / Math.max(1e-9, length),
   );
 }
-
-/*
- * An arm's segments, outward.
- */
-const ARM_SEGMENTS: readonly string[] = ["upperArm", "forearm", "fist"];
-
-/*
- * A leg's segments, outward.
- */
-const LEG_SEGMENTS: readonly string[] = ["thigh", "shin", "foot"];

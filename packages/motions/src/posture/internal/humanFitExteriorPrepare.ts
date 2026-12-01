@@ -21,14 +21,20 @@ import type { HumanFitExteriorReader } from "./HumanFitExteriorReader";
  * Parameter influence: Positive distance above which a pair has no row, metres.
  * Parameter contacts: Named groups whose closest pair must remain at contact.
  * Parameter clearance: An interior search target for selected ordinary pairs.
- * Returns: A reader of current influencing pairs from the selected bones.
+ * Returns: The preparation of the moving segments, in the order each placement
+ * of them has, to a reader of current influencing pairs from the placement.
  */
 export function humanFitExteriorPrepare(
   obstacles: readonly IAutoMovieMotionHumanColliders.IExternal[],
   influence: number,
   contacts?: readonly IAutoMovieMotionHumanBodyFitTypes.IExteriorContact[],
   clearance?: IHumanFitExteriorClearance,
-): HumanFitExteriorReader {
+): (
+  segments: readonly Pick<
+    IAutoMovieMotionHumanColliders.IPlaced,
+    "bone" | "shapes"
+  >[],
+) => HumanFitExteriorReader {
   const scene: IObstacle[] = [];
   for (const segment of obstacles) {
     const pose: IAutoMovieRigidTransform = {
@@ -55,96 +61,115 @@ export function humanFitExteriorPrepare(
       : bindContacts(scene, contacts);
 
   return (
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): IHumanFitExteriorPair[] => {
-    const result: IHumanFitExteriorPair[] = [];
-    const nearest: (IHumanFitExteriorPair | undefined)[] | undefined =
-      held === undefined ? undefined : new Array(held.groups.length);
-    for (const [s, segment] of placed.entries()) {
-      const selected: readonly IHeldMember[] | undefined =
-        held?.bones[AutoMovieEngineBoneIndex[segment.bone]];
+    segments: readonly Pick<
+      IAutoMovieMotionHumanColliders.IPlaced,
+      "bone" | "shapes"
+    >[],
+  ): HumanFitExteriorReader => {
+    const moving: IMovingShape[][] = segments.map((segment, s) => {
+      const selected: readonly IHeldMember[] =
+        held?.bones[AutoMovieEngineBoneIndex[segment.bone]] ?? [];
+      const ordinary: IObstacle[] = scene.filter(
+        (obstacle: IObstacle): boolean =>
+          selected.every(
+            (member: IHeldMember): boolean => member.obstacle !== obstacle,
+          ),
+      );
       const margin: number | undefined =
         clearance?.bones.includes(segment.bone) === true
           ? clearance.distance
           : undefined;
-      for (const [i, shape] of segment.shapes.entries()) {
-        if (selected !== undefined)
-          for (const { groups, obstacle } of selected) {
-            const pair: IHumanFitExteriorPair = measurePair(
-              segment,
+      return segment.shapes.map(
+        (shape: IAutoMoviePhysicalShape, i: number): IMovingShape => ({
+          shape,
+          held: selected.map(({ groups, obstacle }: IHeldMember) => ({
+            groups,
+            measure: prepareMeasurePair(segment.bone, shape, s, i, obstacle),
+          })),
+          ordinary: ordinary.map((obstacle: IObstacle) => ({
+            obstacle,
+            measure: prepareMeasurePair(
+              segment.bone,
               shape,
               s,
               i,
               obstacle,
-            );
+              margin,
+            ),
+          })),
+        }),
+      );
+    });
+    return (
+      placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+    ): IHumanFitExteriorPair[] => {
+      const result: IHumanFitExteriorPair[] = [];
+      const nearest: (IHumanFitExteriorPair | undefined)[] =
+        held === undefined ? [] : new Array(held.groups.length);
+      for (const [s, { pose }] of placed.entries())
+        for (const { shape, held: selected, ordinary } of moving[s]!) {
+          for (const { groups, measure } of selected) {
+            const pair: IHumanFitExteriorPair = measure(pose);
             for (const group of groups) {
               const previous: IHumanFitExteriorPair | undefined =
-                nearest![group];
+                nearest[group];
               if (
                 previous === undefined ||
                 pair.contact.distance < previous.contact.distance
               )
-                nearest![group] = pair;
+                nearest[group] = pair;
             }
             if (pair.contact.distance < influence) result.push(pair);
           }
-        const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-          AutoMovieEnginePhysics.physicalShapeBounds(segment.pose, shape);
-        let solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined;
-        for (const obstacle of scene) {
-          const { min, max }: IObstacle["bounds"] = obstacle.bounds;
-          if (min.x - bounds.max.x >= influence) break;
-          if (
-            selected?.some(
-              (member: IHeldMember): boolean => member.obstacle === obstacle,
-            ) === true ||
-            bounds.min.x - max.x >= influence ||
-            min.y - bounds.max.y >= influence ||
-            bounds.min.y - max.y >= influence ||
-            min.z - bounds.max.z >= influence ||
-            bounds.min.z - max.z >= influence
-          )
-            continue;
+          const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+            AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
+          const close: IMovingPair[] = [];
+          for (const other of ordinary) {
+            const { min, max }: IObstacle["bounds"] = other.obstacle.bounds;
+            if (min.x - bounds.max.x >= influence) break;
+            if (
+              bounds.min.x - max.x >= influence ||
+              min.y - bounds.max.y >= influence ||
+              bounds.min.y - max.y >= influence ||
+              min.z - bounds.max.z >= influence ||
+              bounds.min.z - max.z >= influence
+            )
+              continue;
+            close.push(other);
+          }
+          if (close.length === 0) continue;
 
           // A positive GJK query target lets zero-radius cores find a
           // separator. An uncertified bound reaches the signed query.
-          solid ??= AutoMovieEnginePhysics.physicalShapeGjkSolid(
-            segment.pose,
-            shape,
-          );
-          if (
-            AutoMovieEnginePhysics.physicalShapeGjk(
-              solid,
-              obstacle.solid,
-              influence,
-            ).lower >= influence
-          )
-            continue;
-          const pair: IHumanFitExteriorPair = measurePair(
-            segment,
-            shape,
-            s,
-            i,
-            obstacle,
-            margin,
-          );
-          if (pair.contact.distance >= influence) continue;
-          result.push(pair);
+          const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
+            AutoMovieEnginePhysics.physicalShapeGjkSolid(pose, shape);
+          for (const { obstacle, measure } of close) {
+            if (
+              AutoMovieEnginePhysics.physicalShapeGjk(
+                solid,
+                obstacle.solid,
+                influence,
+              ).lower >= influence
+            )
+              continue;
+            const pair: IHumanFitExteriorPair = measure(pose);
+            if (pair.contact.distance >= influence) continue;
+            result.push(pair);
+          }
         }
-      }
-    }
-    if (held !== undefined)
-      for (const [group, requested] of held.groups.entries()) {
-        const pair: IHumanFitExteriorPair | undefined = nearest![group];
-        if (pair === undefined)
-          throw new Error(
-            `Exterior contact bone ${[...requested.bones].join(", ")} has no posed collider`,
-          );
-        if (pair.held === true) continue;
-        pair.held = true;
-        if (pair.contact.distance >= influence) result.push(pair);
-      }
-    return result;
+      if (held !== undefined)
+        for (const [group, requested] of held.groups.entries()) {
+          const pair: IHumanFitExteriorPair | undefined = nearest[group];
+          if (pair === undefined)
+            throw new Error(
+              `Exterior contact bone ${[...requested.bones].join(", ")} has no posed collider`,
+            );
+          if (pair.held === true) continue;
+          pair.held = true;
+          if (pair.contact.distance >= influence) result.push(pair);
+        }
+      return result;
+    };
   };
 }
 
@@ -211,27 +236,53 @@ function bindContacts(
 /*
  * Read one exact signed witness for both ordinary and designated pairs.
  */
-function measurePair(
-  segment: IAutoMovieMotionHumanColliders.IPlaced,
+function prepareMeasurePair(
+  bone: AutoMovieHumanoidBone,
   shape: IAutoMoviePhysicalShape,
   s: number,
   i: number,
   obstacle: IObstacle,
   clearance?: number,
-): IHumanFitExteriorPair {
-  return {
+): MeasurePair {
+  const fixed: Omit<IHumanFitExteriorPair, "contact"> = {
     key: `exterior:${s}:${i}:${obstacle.index}`,
-    bone: segment.bone,
+    bone,
     subject: obstacle.subject,
     part: obstacle.part,
     ...(clearance === undefined ? {} : { clearance }),
+  };
+  return (pose: IAutoMovieRigidTransform): IHumanFitExteriorPair => ({
+    ...fixed,
     contact: AutoMovieEnginePhysics.shapePairContact(
-      segment.pose,
+      pose,
       shape,
       obstacle.pose,
       obstacle.shape,
     ),
-  };
+  });
+}
+
+/*
+ * One pair's witness at the moving segment's pose.
+ */
+type MeasurePair = (pose: IAutoMovieRigidTransform) => IHumanFitExteriorPair;
+
+/*
+ * An ordinary obstacle of one moving shape.
+ */
+interface IMovingPair {
+  obstacle: IObstacle;
+  measure: MeasurePair;
+}
+
+/*
+ * One moving shape, the contacts it can hold and its ordinary obstacles in the
+ * scene's order.
+ */
+interface IMovingShape {
+  shape: IAutoMoviePhysicalShape;
+  held: { groups: readonly number[]; measure: MeasurePair }[];
+  ordinary: IMovingPair[];
 }
 
 /*

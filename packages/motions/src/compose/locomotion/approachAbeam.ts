@@ -5,19 +5,18 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * (`walkApproach`): abeam the point at the passing distance, on the side of the leg
  * the point already lies away from, or none when the leg passes clear or the
  * point lies beyond either end.
- * Parameter from: The leg's start, floor metres.
- * Parameter to: The leg's end.
- * Parameter point: The point to pass.
  * Parameter pass: The least passing distance, metres.
- * Returns: The waypoint on the floor, or undefined.
+ * Returns: The waypoint on the floor of the leg from its start to its end,
+ * floor metres, about the point to pass; undefined where there is none.
  */
-export function approachAbeam(
+export function prepareApproachAbeam(
+  pass: number,
+): (
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
   point: IAutoMovieVector3,
-  pass: number,
-): IAutoMovieVector3 | undefined {
-  const dx: number = to.x - from.x;
+) => IAutoMovieVector3 | undefined {
+  return (from, to, point) => {
   const dz: number = to.z - from.z;
   const length: number = Math.hypot(dx, dz);
   if (length < 1e-9) return undefined;
@@ -32,5 +31,6 @@ export function approachAbeam(
     x: point.x + side * pass * -uz,
     y: 0,
     z: point.z + side * pass * ux,
+  };
   };
 }

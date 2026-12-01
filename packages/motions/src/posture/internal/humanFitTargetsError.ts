@@ -4,16 +4,19 @@ import type { HumanFitTargetsErrorAxesItem } from "./HumanFitTargetsErrorAxesIte
 /*
  * Point error projected on the declared axes; a bound is a metric radius.
  */
-export function humanFitTargetsError(
+export function prepareHumanFitTargetsError(
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
-  point: IAutoMovieVector3,
-): IAutoMovieVector3 {
+): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   if (target.bound !== undefined && target.bound < 0)
     throw new Error("A point bound must be nonnegative metres");
   const axes: readonly HumanFitTargetsErrorAxesItem[] = target.axes ?? ["x", "y", "z"];
-  return {
-    x: axes.includes("x") ? point.x - target.goal.x : 0,
-    y: axes.includes("y") ? point.y - target.goal.y : 0,
-    z: axes.includes("z") ? point.z - target.goal.z : 0,
-  };
+  const x: boolean = axes.includes("x");
+  const y: boolean = axes.includes("y");
+  const z: boolean = axes.includes("z");
+  const goal: IAutoMovieVector3 = target.goal;
+  return (point: IAutoMovieVector3): IAutoMovieVector3 => ({
+    x: x ? point.x - goal.x : 0,
+    y: y ? point.y - goal.y : 0,
+    z: z ? point.z - goal.z : 0,
+  });
 }

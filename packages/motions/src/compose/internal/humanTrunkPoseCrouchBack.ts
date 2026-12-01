@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
-import { humanTrunkPosePlanted } from "./humanTrunkPosePlanted";
-import { humanTrunkPoseSunk } from "./humanTrunkPoseSunk";
+import { prepareHumanTrunkPosePlanted } from "./humanTrunkPosePlanted";
+import { prepareHumanTrunkPoseSunk } from "./humanTrunkPoseSunk";
 
 /*
  * A posture lowered by a share of a fitted crouch, its hips moved back a stated
@@ -10,22 +10,37 @@ import { humanTrunkPoseSunk } from "./humanTrunkPoseSunk";
  * reads the thighs the pelvis's share is limited by, and the knees bend as the
  * root goes down.
  */
-export function humanTrunkPoseCrouchBack(
+export function prepareHumanTrunkPoseCrouchBack(
   fit: IHumanTrunkPoseCrouchFit,
+): (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
+  ratio: number,
   back: number,
-): IAutoMovieMotionHumanPosture {
-  return humanTrunkPosePlanted(
+) => IAutoMovieMotionHumanPosture {
+  const planted: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPosePlanted(
     fit.body,
-    humanTrunkPoseSunk(
-      fit.body,
-      humanTrunkPosePlanted(fit.body, posture, fit.feet, fit.legs),
-      fit.depth * share,
-      fit.pitch * share,
-      back + fit.displacement * share,
-    ),
     fit.feet,
     fit.legs,
   );
+  const sunk: (
+    posture: IAutoMovieMotionHumanPosture,
+    depth: number,
+    inclination: number,
+    back: number,
+  ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseSunk(fit.body);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+    back: number,
+  ): IAutoMovieMotionHumanPosture =>
+    planted(
+      sunk(
+        planted(posture),
+        fit.depth * ratio,
+        fit.pitch * ratio,
+        back + fit.displacement * ratio,
+      ),
+    );
 }

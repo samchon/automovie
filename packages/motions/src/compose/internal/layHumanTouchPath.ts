@@ -24,34 +24,43 @@ import { humanTouchPathElbowOf } from "./humanTouchPathElbowOf";
  * the side at the shoulder's height, so a saluting hand continues a forearm
  * that rises to the brow from there.
  * Parameter body: The body.
- * Parameter posture: The posture so far.
  * Parameter side: The hand.
- * Parameter point: The region's point, world.
- * Parameter normal: The region's unit normal.
- * Parameter fallback: The direction when the elbow's direction runs along the
- * normal.
  * Parameter elbow: Where the elbow is read: hanging (`natural`) or `level` with
  * the shoulder; hanging when absent.
- * Returns: The unit direction.
+ * Returns: The unit direction on the posture so far, at the region's world
+ * point and unit normal, or the fallback when the elbow's direction runs
+ * along the normal.
  */
-export function layHumanTouchPath(
+export function prepareLayHumanTouchPath(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
+  elbow: "natural" | "level" = "natural",
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,
   fallback: IAutoMovieVector3,
-  elbow: "natural" | "level" = "natural",
-): IAutoMovieVector3 {
-  const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    point,
-    humanTouchPathElbowOf(body, posture, side, elbow),
-  );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    way,
-    AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(way, normal)),
-  );
-  return AutoMovieEngineVector3.length(across) > 0.3 * AutoMovieEngineVector3.length(way)
-    ? AutoMovieEngineVector3.normalize(across)
-    : fallback;
+) => IAutoMovieVector3 {
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+    point: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+    fallback: IAutoMovieVector3,
+  ): IAutoMovieVector3 => {
+    const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      humanTouchPathElbowOf(body, posture, side, elbow),
+    );
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      way,
+      AutoMovieEngineVector3.scale(
+        normal,
+        AutoMovieEngineVector3.dot(way, normal),
+      ),
+    );
+    return AutoMovieEngineVector3.length(across) >
+      0.3 * AutoMovieEngineVector3.length(way)
+      ? AutoMovieEngineVector3.normalize(across)
+      : fallback;
+  };
 }

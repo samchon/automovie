@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionFrame,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -6,8 +7,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
@@ -18,71 +22,129 @@ import type {
   IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTarget,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
-import { fingersHumanBehindHead } from "./fingersHumanBehindHead";
+import { prepareFingersHumanBehindHead } from "./fingersHumanBehindHead";
 import { frameHumanSurface } from "./frameHumanSurface";
-import { humanFrameScope } from "./humanFrameScope";
+import { humanFrameScope, prepareHumanFrameScope } from "./humanFrameScope";
 import { pendingAuthoringMember } from "./pendingAuthoringMember";
-import { pointHumanLink } from "./pointHumanLink";
-import { rayHumanBehindHead } from "./rayHumanBehindHead";
-import { readHumanCarrier } from "./readHumanCarrier";
+import { preparePointHumanLink } from "./pointHumanLink";
+import { prepareRayHumanBehindHead } from "./rayHumanBehindHead";
+import { prepareReadHumanCarrier } from "./readHumanCarrier";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
-import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * A frame target prepared for a context: the places it names solved once and a
  * link's point taken once in the link's own frame, so a second only composes
  * what its readers give.
  *
- * Every read takes the acting performer's posture so far (`before`), the
- * carrier's under an overlay, else the entry's.
  * Parameter context: The occurrence's context.
  * Parameter target: The frame target.
  * Parameter delay: Seconds another performer is read before the second.
- * Returns: The frame's reader, on the action's seconds.
+ * Returns: The frame on the acting performer's posture so far (`before`), else
+ * the carrier's under an overlay, else the entry's: its reader, on the
+ * action's seconds.
  */
 export function prepareHumanFrame(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
   delay?: number,
-): IHumanFrameReader {
+): (before?: (t: number) => IAutoMovieMotionHumanPosture) => IHumanFrameReader {
   const solves: IHumanFrameSolves = solveHumanFramePlaces(context, target);
-  const fixed: IAutoMovieMotionFrameTarget = onLinks(context, target);
-  return {
-    at: (
-      seconds: number,
-      before?: (seconds: number) => IAutoMovieMotionHumanPosture,
-    ): IAutoMovieRigidTransform =>
-      AutoMovieEngineMotionFrame.transform(
-        scoped(context, before, delay),
-        entity(context, fixed, context.start + seconds, solves, before),
-        context.start + seconds,
-      ),
-    sample: (
-      seconds: number,
-      before?: (seconds: number) => IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionFrameSample =>
-      AutoMovieEngineMotionFrame.sample(
-        scoped(context, before, delay),
-        entity(context, fixed, context.start + seconds, solves, before),
-        context.start + seconds,
-      ),
+  const taken: IAutoMovieMotionFrameTarget = onLinks(context, target);
+  const entity: IEntityStage = prepareEntity(context, taken, solves);
+  const scoped: (
+    before?: (t: number) => IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionEntityReader.IScope = prepareScoped(
+    context,
+    readsActor(context, taken),
+    delay ?? 0,
+  );
+  const offset: number = context.start;
+  return (
+    before?: (t: number) => IAutoMovieMotionHumanPosture,
+  ): IHumanFrameReader => {
+    const scope: IAutoMovieMotionEntityReader.IScope = scoped(before);
+    const read: IEntityReader = entity(before);
+    if (read.fixed === undefined)
+      return {
+        at: (t: number): IAutoMovieRigidTransform =>
+          AutoMovieEngineMotionFrame.prepareTransform(
+            scope,
+            read.at(offset + t),
+          )(offset + t),
+        sample: (t: number): IAutoMovieMotionFrameSample =>
+          AutoMovieEngineMotionFrame.prepareSample(
+            scope,
+            read.at(offset + t),
+          )(offset + t),
+      };
+    const at: (film: number) => IAutoMovieRigidTransform =
+      AutoMovieEngineMotionFrame.prepareTransform(scope, read.fixed);
+    const sample: (film: number) => IAutoMovieMotionFrameSample =
+      AutoMovieEngineMotionFrame.prepareSample(scope, read.fixed);
+    return {
+      at: (t: number): IAutoMovieRigidTransform => at(offset + t),
+      sample: (t: number): IAutoMovieMotionFrameSample => sample(offset + t),
+    };
   };
+}
+
+/* A target as one the engine reads, on a posture so far. */
+type IEntityStage = (
+  before?: (t: number) => IAutoMovieMotionHumanPosture,
+) => IEntityReader;
+
+/* A target as one the engine reads at a film second. */
+interface IEntityReader {
+  /* The target where no second changes it. */
+  fixed?: IAutoMovieMotionFrameTarget.IEntity;
+
+  /* The target at a film second. */
+  at: (film: number) => IAutoMovieMotionFrameTarget.IEntity;
+}
+
+/* A target no second changes. */
+function still(fixed: IAutoMovieMotionFrameTarget.IEntity): IEntityStage {
+  const reader: IEntityReader = {
+    fixed,
+    at: (): IAutoMovieMotionFrameTarget.IEntity => fixed,
+  };
+  return (): IEntityReader => reader;
+}
+
+/* What a target's preparation refuses, refused by each read of it. */
+function refusing(prepare: () => IEntityStage): IEntityStage {
+  try {
+    return prepare();
+  } catch (refusal) {
+    const reader: IEntityReader = {
+      at: (): never => {
+        throw refusal;
+      },
+    };
+    return (): IEntityReader => reader;
+  }
 }
 
 /*
@@ -109,12 +171,10 @@ function onLinks(
               ...(target.entity === undefined ? {} : { entity: target.entity }),
               link: target.link,
             },
-            transform: pointHumanLink(
+            transform: preparePointHumanLink(
               body,
               target.link as AutoMovieHumanoidBone,
-              target.share,
-              target.face,
-            ),
+            )(target.share, target.face),
           };
     }
     case "offset":
@@ -138,42 +198,125 @@ function onLinks(
 }
 
 /*
- * The engine's scope of the context's entities, reading another performer a
- * reaction delay earlier when one is given.
+ * Whether a target's frame is read on the acting performer. A prop worn may be
+ * theirs.
  */
-function scoped(
+function readsActor(
   context: IAutoMovieMotionHumanActionContext,
-  before: ((seconds: number) => IAutoMovieMotionHumanPosture) | undefined,
-  delay: number | undefined,
-): IAutoMovieMotionEntityReader.IScope {
-  const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(
-    context,
-    before,
-  );
-  if (delay === undefined || delay === 0) return scope;
-  return {
-    actor: scope.actor,
-    reader: (subject: string): IAutoMovieMotionEntityReader => {
-      const reader: IAutoMovieMotionEntityReader = scope.reader(subject);
-      if (subject === scope.actor || !performs(context, subject)) return reader;
-      return {
-        ...reader,
-        root: (film: number): IAutoMovieRigidTransform =>
-          reader.root(film - delay),
-        link: (link: string, film: number): IAutoMovieRigidTransform =>
-          reader.link(link, film - delay),
-        site: (site: string, film: number): IAutoMovieRigidTransform =>
-          reader.site(site, film - delay),
-        segment: (
-          link: string,
-          share: number,
-          face: IAutoMovieMotionFrameTargetSegment["face"],
-          film: number,
-        ): IAutoMovieRigidTransform =>
-          reader.segment(link, share, face, film - delay),
-      };
-    },
+  target: IAutoMovieMotionFrameTarget,
+): boolean {
+  switch (target.type) {
+    case "root":
+    case "site":
+    case "link":
+    case "segment":
+      return target.entity === undefined || target.entity === context.subject;
+    case "offset":
+      return readsActor(context, target.of);
+    case "mirror":
+      return (
+        readsActor(context, target.of) || readsActor(context, target.plane)
+      );
+    case "turn":
+      return (
+        readsActor(context, target.of) ||
+        readsActor(context, target.from) ||
+        readsActor(context, target.to)
+      );
+    case "place":
+    case "held":
+      return true;
+    case "worn":
+      try {
+        return context.prop(target.prop).prop.worn?.subject === context.subject;
+      } catch {
+        return false;
+      }
+    default:
+      return false;
+  }
+}
+
+/*
+ * The engine's scope of the context's entities, the acting performer's reader
+ * prepared once where the target reads it, another performer read a reaction
+ * delay earlier. A subject the context refuses is refused by each read of it.
+ */
+function prepareScoped(
+  context: IAutoMovieMotionHumanActionContext,
+  acts: boolean,
+  delay: number,
+): (
+  before?: (t: number) => IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionEntityReader.IScope {
+  const prepare: (
+    before?: (t: number) => IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionEntityReader.IScope = prepareHumanFrameScope(context);
+  return (
+    before?: (t: number) => IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionEntityReader.IScope => {
+    const scope: IAutoMovieMotionEntityReader.IScope = prepare(before);
+    const actor: IAutoMovieMotionEntityReader | undefined = acts
+      ? scope.reader(scope.actor)
+      : undefined;
+    return {
+      actor: scope.actor,
+      reader: (subject: string): IAutoMovieMotionEntityReader => {
+        if (subject === scope.actor && actor !== undefined) return actor;
+        const reader: IAutoMovieMotionEntityReader = refused(subject, () =>
+          scope.reader(subject),
+        );
+        if (
+          delay === 0 ||
+          subject === scope.actor ||
+          !performs(context, subject)
+        )
+          return reader;
+        return {
+          ...reader,
+          root: (film: number): IAutoMovieRigidTransform =>
+            reader.root(film - delay),
+          link: (link: string, film: number): IAutoMovieRigidTransform =>
+            reader.link(link, film - delay),
+          site: (site: string, film: number): IAutoMovieRigidTransform =>
+            reader.site(site, film - delay),
+          segment: (
+            link: string,
+            share: number,
+            face: IAutoMovieMotionFrameTargetSegment["face"],
+            film: number,
+          ): IAutoMovieRigidTransform =>
+            reader.segment(link, share, face, film - delay),
+        };
+      },
+    };
   };
+}
+
+/* A subject's reader; one the context refuses refuses at each read. */
+function refused(
+  entity: string,
+  prepare: () => IAutoMovieMotionEntityReader,
+): IAutoMovieMotionEntityReader {
+  try {
+    return prepare();
+  } catch (refusal) {
+    function refuse(): never {
+      throw refusal;
+    }
+    return {
+      entity,
+      root: refuse,
+      link: refuse,
+      site: refuse,
+      segment: refuse,
+      rate: refuse,
+      cycle: refuse,
+      instant: refuse,
+      claims: refuse,
+      restsThrough: refuse,
+    };
+  }
 }
 
 /*
@@ -196,58 +339,120 @@ function performs(
  * a held prop and a worn prop resolved, an offset's base and a mirror's two
  * frames resolved in turn.
  */
-function entity(
+function prepareEntity(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
-  seconds: number,
   solves: IHumanFrameSolves,
-  before?: (seconds: number) => IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionFrameTarget.IEntity {
+): IEntityStage {
   switch (target.type) {
     case "world":
     case "root":
     case "site":
     case "link":
     case "segment":
-      return target;
-    case "offset":
-      return { ...target, of: entity(context, target.of, seconds, solves, before) };
-    case "mirror":
-      return {
-        ...target,
-        of: entity(context, target.of, seconds, solves, before),
-        plane: entity(context, target.plane, seconds, solves, before),
+      return still(target);
+    case "offset": {
+      const of: IEntityStage = prepareEntity(context, target.of, solves.of!);
+      return (
+        before?: (t: number) => IAutoMovieMotionHumanPosture,
+      ): IEntityReader => {
+        const base: IEntityReader = of(before);
+        return {
+          ...(base.fixed === undefined
+            ? {}
+            : { fixed: { ...target, of: base.fixed } }),
+          at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
+            ...target,
+            of: base.at(film),
+          }),
+        };
       };
-    case "turn":
-      return {
-        ...target,
-        of: entity(context, target.of, seconds, solves, before),
-        from: entity(context, target.from, seconds, solves, before),
-        to: entity(context, target.to, seconds, solves, before),
+    }
+    case "mirror": {
+      const of: IEntityStage = prepareEntity(context, target.of, solves.of!);
+      const plane: IEntityStage = prepareEntity(
+        context,
+        target.plane,
+        solves.plane!,
+      );
+      return (
+        before?: (t: number) => IAutoMovieMotionHumanPosture,
+      ): IEntityReader => {
+        const base: IEntityReader = of(before);
+        const glass: IEntityReader = plane(before);
+        return {
+          ...(base.fixed === undefined || glass.fixed === undefined
+            ? {}
+            : { fixed: { ...target, of: base.fixed, plane: glass.fixed } }),
+          at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
+            ...target,
+            of: base.at(film),
+            plane: glass.at(film),
+          }),
+        };
       };
+    }
+    case "turn": {
+      const of: IEntityStage = prepareEntity(context, target.of, solves.of!);
+      const from: IEntityStage = prepareEntity(
+        context,
+        target.from,
+        solves.from!,
+      );
+      const to: IEntityStage = prepareEntity(context, target.to, solves.to!);
+      return (
+        before?: (t: number) => IAutoMovieMotionHumanPosture,
+      ): IEntityReader => {
+        const base: IEntityReader = of(before);
+        const tail: IEntityReader = from(before);
+        const head: IEntityReader = to(before);
+        return {
+          ...(base.fixed === undefined ||
+          tail.fixed === undefined ||
+          head.fixed === undefined
+            ? {}
+            : {
+                fixed: {
+                  ...target,
+                  of: base.fixed,
+                  from: tail.fixed,
+                  to: head.fixed,
+                },
+              }),
+          at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
+            ...target,
+            of: base.at(film),
+            from: tail.at(film),
+            to: head.at(film),
+          }),
+        };
+      };
+    }
     case "between":
     case "aimed":
     case "ring":
-      return pendingAuthoringMember(
-        `AutoMovieMotionHumanFrame.at (${target.type})`,
-        [context, target, seconds, before],
+      return refusing(() =>
+        pendingAuthoringMember(`AutoMovieMotionHumanFrame.at (${target.type})`, [
+          context,
+          target,
+        ]),
       );
     case "place":
-      return place(context, target, seconds, solves, before);
+      return refusing(() => preparePlace(context, target, solves));
     case "surface":
       // The ground plane under the point, its +Y up. A deck or terrain a
       // support declares joins with the support reader.
-      return {
+      return still({
         type: "world",
         transform: {
           position: { x: target.under.x, y: 0, z: target.under.z },
           rotation: AutoMovieEngineQuaternion.identity(),
         },
-      };
+      });
     case "held":
-      return held(context, target.prop);
+      return refusing(() => still(held(context, target.prop)));
     case "worn":
-      return worn(context, target, seconds);
+      return refusing(() => prepareWorn(context, target));
   }
 }
 
@@ -257,25 +462,28 @@ function entity(
  * at the read second. Refused for a prop nobody wears then, or one held or
  * mounted instead, and for a site the prop does not have.
  */
-function worn(
+function prepareWorn(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetWorn,
-  seconds: number,
-): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTarget.IEntity> {
+): IEntityStage {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(target.prop);
   const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
-  if (
-    wear === undefined ||
-    reader.holderAt?.(seconds) !== undefined ||
-    reader.mountAt?.(seconds) !== undefined
-  )
-    throw new AutoMovieMotionHumanRefusal({
+  const refuse = (film: number): AutoMovieMotionHumanRefusal =>
+    new AutoMovieMotionHumanRefusal({
       kind: "participant",
       axis: "target.prop",
       value: target.prop,
-      reason: `nobody wears ${target.prop} at ${seconds} s`,
+      reason: `nobody wears ${target.prop} at ${film} s`,
       fix: "put the prop on in an earlier action, or name it held or by its root",
     });
+  if (wear === undefined) {
+    const read: IEntityReader = {
+      at: (film: number): never => {
+        throw refuse(film);
+      },
+    };
+    return (): IEntityReader => read;
+  }
   const bone: IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTarget.IEntity> =
     {
       type: "offset",
@@ -286,27 +494,38 @@ function worn(
       },
       transform: wear.offset,
     };
-  if (target.site === undefined) return bone;
-  const site: IAutoMovieRigidTransform | undefined = reader.site?.(
-    target.site,
-    seconds,
-  );
-  if (site === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "target.site",
-      value: target.site,
-      reason: `${target.prop} has no site ${target.site}`,
-      fix: "name a site the prop declares, or its origin",
-    });
-  return {
-    type: "offset",
-    of: bone,
-    transform: AutoMovieEngineRigidTransform.relative(
-      reader.frame(seconds),
-      site,
-    ),
+  const site: string | undefined = target.site;
+  const read: IEntityReader = {
+    at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
+      if (
+        reader.holderAt?.(film) !== undefined ||
+        reader.mountAt?.(film) !== undefined
+      )
+        throw refuse(film);
+      if (site === undefined) return bone;
+      const point: IAutoMovieRigidTransform | undefined = reader.site?.(
+        site,
+        film,
+      );
+      if (point === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: "target.site",
+          value: site,
+          reason: `${target.prop} has no site ${site}`,
+          fix: "name a site the prop declares, or its origin",
+        });
+      return {
+        type: "offset",
+        of: bone,
+        transform: AutoMovieEngineRigidTransform.relative(
+          reader.frame(film),
+          point,
+        ),
+      };
+    },
   };
+  return (): IEntityReader => read;
 }
 
 /*
@@ -315,13 +534,11 @@ function worn(
  * performer's left made orthogonal to the normal. A side moves a place that
  * states no lateral offset before that shoulder.
  */
-function place(
+function preparePlace(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetPlace,
-  film: number,
   solves: IHumanFrameSolves,
-  before: ((seconds: number) => IAutoMovieMotionHumanPosture) | undefined,
-): IAutoMovieMotionFrameTarget.IEntity {
+): IEntityStage {
   if (
     target.name === "presented" ||
     target.name === "lap" ||
@@ -331,7 +548,7 @@ function place(
   )
     return pendingAuthoringMember(
       `AutoMovieMotionHumanFrame.at (place ${target.name})`,
-      [context, target, film, solves, before],
+      [context, target, solves],
     );
   if (
     target.name === "carry" ||
@@ -344,42 +561,44 @@ function place(
     // A place on the performer's own body rides it: read on the posture so
     // far at the second, and returned on the root, so the frame's motion is
     // the body's.
-    const seconds: number = film - context.start;
-    const posture: IAutoMovieMotionHumanPosture =
-      before?.(seconds) ??
-      readHumanCarrier(context, seconds);
     const side: AutoMovieHumanSide = sided(target);
-    const frame: IAutoMovieRigidTransform =
+    const frame: (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IAutoMovieRigidTransform =
       target.name === "clasp"
-        ? clasp(context, posture, side, film)
+        ? prepareClasp(context, side)
         : target.name === "behindHead"
-          ? behindHead(context, posture, side, solves.behindHead[side]!, film)
+          ? prepareBehindHead(context, side, solves.behindHead!)
           : target.name === "chinOnFists"
-            ? chinOnFists(context, posture, side, film)
+            ? prepareChinOnFists(context, side)
             : target.name === "aboveKnee"
-              ? aboveKnee(
-                  context,
-                  posture,
-                  side,
-                  target.normal ?? "surface",
-                  film,
-                )
-              : limbPlace(
+              ? prepareAboveKnee(context, side, target.normal ?? "surface")
+              : prepareLimbPlace(
                   context,
                   target.name,
                   side,
                   target.limb ?? "arm",
-                  posture,
-                  solves.carry[side] ?? 0,
-                  film,
+                  solves.carry ?? 0,
                 );
-    return {
-      type: "offset",
-      of: { type: "root" },
-      transform: AutoMovieEngineRigidTransform.relative(
-        humanFrameScope.root(posture),
-        frame,
-      ),
+    const offset: number = context.start;
+    return (
+      before?: (t: number) => IAutoMovieMotionHumanPosture,
+    ): IEntityReader => {
+      const read: (t: number) => IAutoMovieMotionHumanPosture =
+        before ?? prepareReadHumanCarrier(context);
+      return {
+        at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
+          const posture: IAutoMovieMotionHumanPosture = read(film - offset);
+          return {
+            type: "offset",
+            of: { type: "root" },
+            transform: AutoMovieEngineRigidTransform.relative(
+              humanFrameScope.root(posture),
+              frame(posture),
+            ),
+          };
+        },
+      };
     };
   }
   const defaults: IAutoMovieMotionHumanTarget.IDefault =
@@ -389,12 +608,11 @@ function place(
     side === undefined || defaults.lateral !== undefined
       ? defaults
       : { ...defaults, lateral: side === "left" ? 1 : -1 };
-  const placed: IAutoMovieMotionHumanTarget.IPlace =
-    humanTargetFallback(
-      context.body,
-      context.entry.posture,
-      shifted,
-    );
+  const placed: IAutoMovieMotionHumanTarget.IPlace = humanTargetFallback(
+    context.body,
+    context.entry.posture,
+    shifted,
+  );
   const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(placed.normal);
   const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.fromAxisAngle(
@@ -419,13 +637,13 @@ function place(
     out,
     0,
   );
-  return {
+  return still({
     type: "world",
     transform: {
       position: placed.point,
       rotation: { x: out[0]!, y: out[1]!, z: out[2]!, w: out[3]! },
     },
-  };
+  });
 }
 
 /*
@@ -458,15 +676,13 @@ function sided(target: IAutoMovieMotionFrameTargetPlace): AutoMovieHumanSide {
  * straight for a hang, the knee flexed `hang.knee` for a hanging leg), read
  * at the hand's grip socket or the foot's sole socket.
  */
-function limbPlace(
+function prepareLimbPlace(
   context: IAutoMovieMotionHumanActionContext,
   name: "carry" | "hang",
   side: AutoMovieHumanSide,
   limb: "arm" | "leg",
-  posture: IAutoMovieMotionHumanPosture,
   carried: number,
-  film: number,
-): IAutoMovieRigidTransform {
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
   const flexion: number =
     limb === "leg"
       ? (AutoMovieMotionHumanDefaults.value(context, { key: "hang.knee" })
@@ -475,12 +691,6 @@ function limbPlace(
         ? (AutoMovieMotionHumanDefaults.value(context, { key: "carry.elbow" })
             .value as number)
         : 0;
-  // The limb hangs by its joints alone: its goal, if the posture holds one,
-  // is dropped.
-  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = omitHumanLimbs(
-    posture.limbs,
-    [limb === "arm" ? `${side}Arm` : `${side}Leg`],
-  );
   // A straight hanging arm is abducted just enough that its hand clears the
   // thigh: the wrist's line, half the closed hand's depth (taken as half the
   // hand's breadth, the thumb curled over the fingers toward the thigh) in
@@ -505,27 +715,48 @@ function limbPlace(
       : limb === "arm"
         ? carried
         : 0;
-  const joints: IAutoMovieMotionHumanPosture["joints"] =
+  const left: boolean = side === "left";
+  const upper: readonly [number, number, number] =
+    limb === "arm" ? [0, abduction, 0] : [0, 0, 0];
+  const lower: readonly [number, number, number] = [flexion, 0, 0];
+  const end: readonly [number, number, number] = [0, 0, 0];
+  const hung: IAutoMovieMotionHumanPosture["joints"] =
     limb === "arm"
-      ? {
-          ...posture.joints,
-          [`${side}UpperArm`]: [0, abduction, 0],
-          [`${side}LowerArm`]: [flexion, 0, 0],
-          [`${side}Hand`]: [0, 0, 0],
-        }
-      : {
-          ...posture.joints,
-          [`${side}UpperLeg`]: [0, 0, 0],
-          [`${side}LowerLeg`]: [flexion, 0, 0],
-          [`${side}Foot`]: [0, 0, 0],
-        };
-  const hanging: IAutoMovieMotionHumanPosture = { ...posture, joints, limbs };
-  const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
-  return AutoMovieEngineMotionFrame.transform(
-    humanFrameScope(context, () => hanging),
-    { type: "site", site: limb === "arm" ? `grip${Side}` : `sole${Side}` },
-    film,
+      ? left
+        ? { leftUpperArm: upper, leftLowerArm: lower, leftHand: end }
+        : { rightUpperArm: upper, rightLowerArm: lower, rightHand: end }
+      : left
+        ? { leftUpperLeg: upper, leftLowerLeg: lower, leftFoot: end }
+        : { rightUpperLeg: upper, rightLowerLeg: lower, rightFoot: end };
+  const omitted: AutoMovieHumanLimb[] = [
+    limb === "arm"
+      ? left
+        ? "leftArm"
+        : "rightArm"
+      : left
+        ? "leftLeg"
+        : "rightLeg",
+  ];
+  const site: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform = humanFrameScope.prepareSite(
+    context.body,
+    limb === "arm"
+      ? left
+        ? "gripLeft"
+        : "gripRight"
+      : left
+        ? "soleLeft"
+        : "soleRight",
   );
+  // The limb hangs by its joints alone: its goal, if the posture holds one,
+  // is dropped.
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform =>
+    site({
+      ...posture,
+      joints: { ...posture.joints, ...hung },
+      limbs: omitHumanLimbs(posture.limbs, omitted),
+    });
 }
 
 /*
@@ -536,50 +767,54 @@ function limbPlace(
  * up and +Z ahead, for the right palm; for the left hand, its own palm's place
  * one wrist thickness (two forearm radii) below, its +Y down.
  */
-function clasp(
+function prepareClasp(
   context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  film: number,
-): IAutoMovieRigidTransform {
-  const m = context.body.measure;
-  const sternum: IAutoMovieRigidTransform =
-    AutoMovieEngineMotionFrame.transform(
-      humanFrameScope(context, () => posture),
-      { type: "site", site: "sternum" },
-      film,
-    );
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    sternum.rotation,
-    { x: 0, y: 1, z: 0 },
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
+  const m: IAutoMovieBodyMeasure = context.body.measure;
+  const breast: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform = humanFrameScope.prepareSite(
+    context.body,
+    "sternum",
   );
-  const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-    x: outward.x,
-    y: 0,
-    z: outward.z,
-  });
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   // The right hand lies over the left: its place is the left's dorsum, and
   // the left's is its own palm beneath.
   const upper: boolean = side === "right";
-  const dorsum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
-      sternum.position,
-      AutoMovieEngineVector3.scale(
-        ahead,
-        m.forearm + m.hand / 2 - m.chestDepth / 2,
-      ),
-    ),
-    AutoMovieEngineVector3.scale(up, -(m.chestHeight - m.waistHeight) / 2),
-  );
   const y: IAutoMovieVector3 = upper ? up : { x: 0, y: -1, z: 0 };
-  const position: IAutoMovieVector3 = upper
-    ? dorsum
-    : AutoMovieEngineVector3.subtract(
-        dorsum,
-        AutoMovieEngineVector3.scale(up, 2 * m.forearmRadius),
-      );
-  return frameHumanSurface(position, y, ahead);
+  const reach: number = m.forearm + m.hand / 2 - m.chestDepth / 2;
+  const lowered: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    up,
+    -(m.chestHeight - m.waistHeight) / 2,
+  );
+  const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    up,
+    2 * m.forearmRadius,
+  );
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+    const sternum: IAutoMovieRigidTransform = breast(posture);
+    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      sternum.rotation,
+      { x: 0, y: 1, z: 0 },
+    );
+    const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: outward.x,
+      y: 0,
+      z: outward.z,
+    });
+    const dorsum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        sternum.position,
+        AutoMovieEngineVector3.scale(ahead, reach),
+      ),
+      lowered,
+    );
+    const position: IAutoMovieVector3 = upper
+      ? dorsum
+      : AutoMovieEngineVector3.subtract(dorsum, wrist);
+    return frameHumanSurface(position, y, ahead);
+  };
 }
 
 /*
@@ -589,7 +824,7 @@ function clasp(
  * its normal), from behind it turned toward that side about the head's
  * vertical by `turn` (`solveHumanBehindHeadTurn`, solved by the command); +Y the colliders' outward
  * normal there, +Z the direction the fingers lie, toward the midline round the
- * head and up by the nape share `fingersHumanBehindHead` takes, square to +Y. The turn is the least that leaves a
+ * head and up by the nape share `prepareFingersHumanBehindHead` takes, square to +Y. The turn is the least that leaves a
  * flat hand laid there short of the midline, so two hands laid there have
  * their fingertips meet at the midline and never reach into each other, and
  * each palm touches the head. The pre-migration rest law spaced the palms the
@@ -597,57 +832,72 @@ function clasp(
  * 17f76734a^, case `behindHead`), but along a straight ray that passes beside
  * a head narrower than that reach.
  */
-function behindHead(
+function prepareBehindHead(
   context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   turn: number,
-  film: number,
-): IAutoMovieRigidTransform {
-  const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(
-    context,
-    () => posture,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const region: IAutoMovieHumanoidSurfaces.IFrame = humanFrameScope.surface(
+    body,
+    "headBack",
   );
-  const back: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    scope,
-    { type: "site", site: "headBack" },
-    film,
+  const back: (bone: IAutoMovieResolvedBone) => IAutoMovieRigidTransform =
+    humanFrameScope.prepareSurfaced(region);
+  const posed: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieResolvedBones = humanFrameScope.preparePosed(
+    body,
+    region.bone === "head" ? ["head"] : [region.bone, "head"],
   );
-  const head: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    scope,
-    { type: "link", link: "head" },
-    film,
-  );
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    back.rotation,
-    { x: 0, y: 1, z: 0 },
-  );
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    head.rotation,
-    { x: 1, y: 0, z: 0 },
-  );
-  const ray: IHumanBehindHeadRay = rayHumanBehindHead(
-    back.position,
-    outward,
-    across,
-    context.body.measure.headRadius,
-    side,
-    turn,
-  );
-  const found = humanFrameScope.cast(context, {
-    seconds: film - context.start,
-    before: () => posture,
-    from: ray.from,
-    direction: ray.direction,
-    reach: 2 * HUMAN_BEHIND_HEAD_OUTSIDE,
-    links: ["head"],
-  });
-  if (found === undefined)
-    throw new Error(
-      "The body's head has no colliders behind it to lay a palm on",
-    );
-  const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
-  return frameHumanSurface(found.point, y, fingersHumanBehindHead(head.rotation, y, side));
+  const regionIndex: number = AutoMovieEngineBoneIndex[region.bone];
+  const headIndex: number = AutoMovieEngineBoneIndex.head;
+  const only: (bones: IAutoMovieResolvedBones) => IAutoMovieResolvedBones =
+    humanFrameScope.prepareOnly([headIndex]);
+  const cast: (
+    back: IAutoMovieVector3,
+    outward: IAutoMovieVector3,
+    across: IAutoMovieVector3,
+  ) => (cosine: number, sine: number) => IHumanBehindHeadRay =
+    prepareRayHumanBehindHead(body.measure.headRadius, side);
+  const cosine: number = Math.cos(turn);
+  const sine: number = Math.sin(turn);
+  const fingers: (
+    head: IAutoMovieResolvedBone["worldRotation"],
+  ) => (normal: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareFingersHumanBehindHead(side);
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+    const bones: IAutoMovieResolvedBones = posed(posture);
+    const nape: IAutoMovieRigidTransform = back(bones[regionIndex]!);
+    const head: IAutoMovieResolvedBone = bones[headIndex]!;
+    const ray: IHumanBehindHeadRay = cast(
+      nape.position,
+      AutoMovieEngineQuaternion.rotateVector(nape.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+      AutoMovieEngineQuaternion.rotateVector(head.worldRotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
+    )(cosine, sine);
+    const found: IAutoMovieMotionHumanColliders.IHit | undefined =
+      humanCollidersCast(
+        body,
+        only(bones),
+        ray.from,
+        ray.direction,
+        2 * HUMAN_BEHIND_HEAD_OUTSIDE,
+      );
+    if (found === undefined)
+      throw new Error(
+        "The body's head has no colliders behind it to lay a palm on",
+      );
+    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
+    return frameHumanSurface(found.point, y, fingers(head.worldRotation)(y));
+  };
 }
 
 /*
@@ -656,24 +906,26 @@ function behindHead(
  * lower (left) fist the point one hand breadth straight below it, +Y down.
  * +Z is the body's heading made square to +Y.
  */
-function chinOnFists(
+function prepareChinOnFists(
   context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-  film: number,
-): IAutoMovieRigidTransform {
-  const chin: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    humanFrameScope(context, () => posture),
-    { type: "site", site: "chin" },
-    film,
-  );
-  const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    humanFrameScope.root(posture).rotation,
-    { x: 0, y: 0, z: 1 },
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
+  const site: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform = humanFrameScope.prepareSite(
+    context.body,
+    "chin",
   );
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-  const y: IAutoMovieVector3 =
-    side === "right"
+  const upper: boolean = side === "right";
+  const breadth: number = context.body.measure.handBreadth;
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+    const chin: IAutoMovieRigidTransform = site(posture);
+    const heading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      humanFrameScope.root(posture).rotation,
+      { x: 0, y: 0, z: 1 },
+    );
+    const y: IAutoMovieVector3 = upper
       ? AutoMovieEngineVector3.normalize(
           AutoMovieEngineQuaternion.rotateVector(chin.rotation, {
             x: 0,
@@ -682,19 +934,15 @@ function chinOnFists(
           }),
         )
       : down;
-  const position: IAutoMovieVector3 =
-    side === "right"
+    const position: IAutoMovieVector3 = upper
       ? chin.position
-      : AutoMovieEngineVector3.addScaled(
-          chin.position,
-          down,
-          context.body.measure.handBreadth,
-        );
-  return frameHumanSurface(
-    position,
-    y,
-    AutoMovieEngineVector3.normalize(squareHumanFrameVector(heading, y)),
-  );
+      : AutoMovieEngineVector3.addScaled(chin.position, down, breadth);
+    return frameHumanSurface(
+      position,
+      y,
+      AutoMovieEngineVector3.normalize(squareHumanFrameVector(heading, y)),
+    );
+  };
 }
 
 /*
@@ -704,35 +952,43 @@ function chinOnFists(
  * normal and +Z the thigh's direction toward the knee made square to it; with
  * `up`, +Y turned to world up at the same origin and +Z made square to that.
  */
-function aboveKnee(
+function prepareAboveKnee(
   context: IAutoMovieMotionHumanActionContext,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   normal: "surface" | "up",
-  film: number,
-): IAutoMovieRigidTransform {
-  const m = context.body.measure;
-  const skin: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    humanFrameScope(context, () => posture),
-    {
-      type: "segment",
-      link: `${side}UpperLeg`,
-      share: 1 - m.hand / (2 * m.thigh),
-      face: "front",
-    },
-    film,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
+  const m: IAutoMovieBodyMeasure = context.body.measure;
+  const thigh: AutoMovieHumanoidBone =
+    side === "left" ? "leftUpperLeg" : "rightUpperLeg";
+  const link: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform = humanFrameScope.prepareLink(
+    context.body,
+    thigh,
   );
+  const point: IAutoMovieRigidTransform = preparePointHumanLink(
+    context.body,
+    thigh,
+  )(1 - m.hand / (2 * m.thigh), "front");
+  function skin(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieRigidTransform {
+    return AutoMovieEngineRigidTransform.compose(link(posture), point);
+  }
   if (normal === "surface") return skin;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    skin.rotation,
-    { x: 0, y: 0, z: 1 },
-  );
-  return frameHumanSurface(
-    skin.position,
-    up,
-    AutoMovieEngineVector3.normalize(squareHumanFrameVector(along, up)),
-  );
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+    const surface: IAutoMovieRigidTransform = skin(posture);
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      surface.rotation,
+      { x: 0, y: 0, z: 1 },
+    );
+    return frameHumanSurface(
+      surface.position,
+      up,
+      AutoMovieEngineVector3.normalize(squareHumanFrameVector(along, up)),
+    );
+  };
 }
 
 /*
@@ -759,21 +1015,18 @@ function held(
       reason: `no hand holds ${prop} as the action begins`,
       fix: "take hold of the prop in an earlier action, or name its root",
     });
-  const link: IAutoMovieMotionFrameTargetLink = {
+  const link: IAutoMovieMotionFrameTargetLink & {
+    link: AutoMovieHumanoidBone;
+  } = {
     type: "link",
-    link: `${side}Hand`,
+    link: side === "left" ? "leftHand" : "rightHand",
   };
   // The hand as the entry posture shows it, the one that displayed the hold:
   // an overlay's carrier poses its own arms, which do not hold the prop.
-  const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(
-    context,
-    (): IAutoMovieMotionHumanPosture => context.entry.posture,
-  );
-  const hand: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    scope,
-    link,
-    context.start,
-  );
+  const hand: IAutoMovieRigidTransform = humanFrameScope.prepareLink(
+    context.body,
+    link.link,
+  )(context.entry.posture);
   const item: IAutoMovieRigidTransform = context
     .prop(prop)
     .frame(context.start);

@@ -126,12 +126,12 @@ function palm(
   side: AutoMovieHumanSide,
   entry: IAutoMoviePose,
 ): IAutoMovieVector3 {
-  const bones: IAutoMovieResolvedBones = poseBones(body, entry, [
-    `${side}Hand`,
-  ]);
+  const hand: "leftHand" | "rightHand" =
+    side === "left" ? "leftHand" : "rightHand";
+  const bones: IAutoMovieResolvedBones = poseBones(body, entry, [hand]);
   return AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(
-      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
     ),
     HumanHand.frame(body, bones, side, "palm").normal,
   );

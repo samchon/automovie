@@ -38,7 +38,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  * Parameter forward: The heading's unit vector.
  * Returns: The chain.
  */
-export function crawlChain(
+export function prepareCrawlChain(
   body: IAutoMovieMotionHumanBody,
   standing: IAutoMovieMotionHumanPosture,
   frame: IAutoMovieMotionHumanFrame,
@@ -49,7 +49,7 @@ export function crawlChain(
   const upright: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, {
-      ...crawlFrame.posed(body, yaw, 0, 0, 0, 0),
+      ...crawlFrame.preparePosed(body, yaw, 0, 0)(0, 0),
       root: standing.root,
     }).pose,
     CrawlChainData.MEASURED,
@@ -281,15 +281,14 @@ export function crawlChain(
       ),
     ) * DEG;
   const range: number = humanRangeLimit("leftUpperLeg", "flexion") ?? 120;
+  const meets: (side: AutoMovieHumanSide, range: number) => number =
+    prepareThighMeetsTrunk(body, upright, forward);
   const fold: number =
     180 -
     lean -
     resting +
     turn -
-    Math.min(
-      thighMeetsTrunk(body, upright, forward, "left", range),
-      thighMeetsTrunk(body, upright, forward, "right", range),
-    );
+    Math.min(meets("left", range), meets("right", range));
   lo = 0;
   hi = plank;
   while (hi - lo > crawlChain.REACH) {
@@ -492,82 +491,79 @@ const TRUNK: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
  * Parameter body: The body.
  * Parameter upright: The upright posture's bones, the trunk's and the legs'.
  * Parameter forward: The heading's unit vector.
- * Parameter side: The thigh's side.
- * Parameter range: The hip's flexion range, degrees.
- * Returns: Degrees.
+ * Returns: A reader of the degrees from a thigh's side and the hip's flexion
+ * range, degrees.
  */
-function thighMeetsTrunk(
+function prepareThighMeetsTrunk(
   body: IAutoMovieMotionHumanBody,
   upright: IAutoMovieResolvedBones,
   forward: IAutoMovieVector3,
-  side: AutoMovieHumanSide,
-  range: number,
-): number {
+): (side: AutoMovieHumanSide, range: number) => number {
   const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliderPlacement(body, upright);
   const trunk: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     placed.filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
       TRUNK.includes(segment.bone),
     );
-  const thigh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    placed.filter(
-      (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        segment.bone === `${side}UpperLeg`,
-    );
-  const hip: IAutoMovieVector3 =
-    upright[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(
-      AutoMovieEngineVector3.subtract(
-        upright[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
-        hip,
-      ),
-      forward,
-    ),
-  );
-  // Whether the thigh flexed by `flexion` stays within the give.
-  function within(flexion: number): boolean {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
-      flexion,
-    );
-    for (const segment of thigh) {
-      const pose: IAutoMovieRigidTransform = {
-        ...segment.pose,
-        position: AutoMovieEngineVector3.add(
+  return (side: AutoMovieHumanSide, range: number): number => {
+    const thigh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+      placed.filter(
+        (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+          segment.bone === `${side}UpperLeg`,
+      );
+    const hip: IAutoMovieVector3 =
+      upright[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(
+        AutoMovieEngineVector3.subtract(
+          upright[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
           hip,
-          AutoMovieEngineQuaternion.rotateVector(
-            turn,
-            AutoMovieEngineVector3.subtract(segment.pose.position, hip),
+        ),
+        forward,
+      ),
+    );
+    // Whether the thigh flexed by `flexion` stays within the give.
+    function within(flexion: number): boolean {
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(axis, flexion);
+      for (const segment of thigh) {
+        const pose: IAutoMovieRigidTransform = {
+          ...segment.pose,
+          position: AutoMovieEngineVector3.add(
+            hip,
+            AutoMovieEngineQuaternion.rotateVector(
+              turn,
+              AutoMovieEngineVector3.subtract(segment.pose.position, hip),
+            ),
           ),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(
-          turn,
-          segment.pose.rotation,
-        ),
-      };
-      for (const shape of segment.shapes)
-        for (const other of trunk)
-          for (const against of other.shapes)
-            if (
-              AutoMovieEnginePhysics.shapePairContact(
-                pose,
-                shape,
-                other.pose,
-                against,
-              ).distance < -AutoMovieEngineFilmTolerance.SELF
-            )
-              return false;
+          rotation: AutoMovieEngineQuaternion.multiply(
+            turn,
+            segment.pose.rotation,
+          ),
+        };
+        for (const shape of segment.shapes)
+          for (const other of trunk)
+            for (const against of other.shapes)
+              if (
+                AutoMovieEnginePhysics.shapePairContact(
+                  pose,
+                  shape,
+                  other.pose,
+                  against,
+                ).distance < -AutoMovieEngineFilmTolerance.SELF
+              )
+                return false;
+      }
+      return true;
     }
-    return true;
-  }
-  if (within(range)) return range;
-  let lo: number = 0;
-  let hi: number = range;
-  while (hi - lo > crawlChain.RESOLUTION) {
-    const mid: number = (lo + hi) / 2;
-    if (within(mid)) lo = mid;
-    else hi = mid;
-  }
-  return lo;
+    if (within(range)) return range;
+    let lo: number = 0;
+    let hi: number = range;
+    while (hi - lo > crawlChain.RESOLUTION) {
+      const mid: number = (lo + hi) / 2;
+      if (within(mid)) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  };
 }

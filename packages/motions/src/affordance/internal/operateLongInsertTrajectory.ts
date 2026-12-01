@@ -40,10 +40,10 @@ export function operateLongInsertTrajectory(
 ): operateLongInsertTrajectory.IResult {
   const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.normal);
   const along: IAutoMovieVector3 = props.step;
-  function at(u: number): IAutoMovieVector3 {
+  function at(distance: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       props.mouth,
-      AutoMovieEngineVector3.scale(n, u),
+      AutoMovieEngineVector3.scale(n, distance),
     );
   }
   function shoulder(
@@ -74,10 +74,10 @@ export function operateLongInsertTrajectory(
   // hand's reach.
   function stances(
     hand: operateLongInsertTrajectory.Hand,
-    u: number,
+    distance: number,
   ): operateLongInsertTrajectory.IRange {
     const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      at(u),
+      at(distance),
       props.shoulders[hand],
     );
     const b: number = AutoMovieEngineVector3.dot(p, along);
@@ -115,47 +115,52 @@ export function operateLongInsertTrajectory(
   // The presentation: the working point at the mouth, A where it holds the
   // staff and B a hand's breadth behind it.
   const l: number = props.grip;
-  const presented: operateLongInsertTrajectory.IState = {
-    x: 0,
-    uA: l,
-    uB: Math.min(l + props.gap, props.shaft.hi),
-    slide: 0,
-  };
+  const behind: number = Math.min(l + props.gap, props.shaft.hi);
   const segments: operateLongInsertTrajectory.ISegment[] = [];
   function stanceFor(uA: number, uB: number, from: number): number | undefined {
     const range: operateLongInsertTrajectory.IRange = both(uA, uB);
     if (range.lo > range.hi) return undefined;
     return Math.min(range.hi, Math.max(range.lo, from));
   }
-  const first: number | undefined = stanceFor(presented.uA, presented.uB, 0);
+  const first: number | undefined = stanceFor(l, behind, 0);
   if (first === undefined)
     refuse(
       `no stance along the bore puts the staff's grip ${l.toFixed(3)} m out of the mouth and a second hand behind it within both arms`,
       "take the staff nearer its working point, or stand nearer the bore's line",
     );
-  presented.x = first!;
+  const presented: operateLongInsertTrajectory.IState = {
+    x: first!,
+    uA: l,
+    uB: behind,
+    slide: 0,
+  };
   let state: operateLongInsertTrajectory.IState = { ...presented };
   function depth(s: operateLongInsertTrajectory.IState): number {
     return l + s.slide - s.uA;
   }
+  // A segment from the state it leaves, which is the one it reaches after.
   function push(
     kind: operateLongInsertTrajectory.Kind,
-    next: operateLongInsertTrajectory.IState,
-  ): void {
-    segments.push({ kind, from: state, to: next });
-    state = next;
+    from: operateLongInsertTrajectory.IState,
+    to: operateLongInsertTrajectory.IState,
+  ): operateLongInsertTrajectory.IState {
+    segments.push({ kind, from, to });
+    return to;
   }
-  function step(toward: number, lowest: boolean): boolean {
+  function step(
+    from: operateLongInsertTrajectory.IState,
+    toward: number,
+    lowest: boolean,
+  ): operateLongInsertTrajectory.IState | undefined {
     // The stance keeping both held places within reach, as far as it goes
     // the way asked.
-    const range: operateLongInsertTrajectory.IRange = both(state.uA, state.uB);
-    if (range.lo > range.hi) return false;
+    const range: operateLongInsertTrajectory.IRange = both(from.uA, from.uB);
+    if (range.lo > range.hi) return undefined;
     const x: number = lowest
-      ? Math.max(range.lo, Math.min(state.x, toward))
-      : Math.min(range.hi, Math.max(state.x, toward));
-    if (Math.abs(x - state.x) <= EPSILON) return false;
-    push("step", { ...state, x });
-    return true;
+      ? Math.max(range.lo, Math.min(from.x, toward))
+      : Math.min(range.hi, Math.max(from.x, toward));
+    if (Math.abs(x - from.x) <= EPSILON) return undefined;
+    return push("step", from, { ...from, x });
   }
 
   // Drive in.
@@ -173,7 +178,11 @@ export function operateLongInsertTrajectory(
       props.depth - depth(state),
     );
     if (gain > EPSILON) {
-      push("push", { ...state, uA: state.uA - gain, uB: state.uB - gain });
+      state = push("push", state, {
+        ...state,
+        uA: state.uA - gain,
+        uB: state.uB - gain,
+      });
       continue;
     }
     // Regrip: B as far back as it reaches on the staff, then A behind it.
@@ -182,8 +191,8 @@ export function operateLongInsertTrajectory(
     const uA: number = Math.min(a.hi, uB - props.gap);
     const next: number = uA - Math.max(a.lo, props.clear);
     if (uB > state.uB + EPSILON && uA > state.uA + EPSILON && next > EPSILON) {
-      push("slideB", { ...state, uB });
-      push("slideA", {
+      state = push("slideB", state, { ...state, uB });
+      state = push("slideA", state, {
         ...state,
         uA,
         slide: state.slide + (uA - state.uA),
@@ -192,11 +201,17 @@ export function operateLongInsertTrajectory(
     }
     // The stance runs out: step toward the mouth until the held places lie
     // at the arms' far reach, so the next stroke runs the whole chord.
-    if (!step(Infinity, false))
+    const stepped: operateLongInsertTrajectory.IState | undefined = step(
+      state,
+      Infinity,
+      false,
+    );
+    if (stepped === undefined)
       refuse(
         `at ${depth(state).toFixed(3)} m down the bore no stance keeps both hands on the staff and brings the carrying hand nearer the mouth`,
         "stand nearer the bore's line",
       );
+    state = stepped!;
   }
 
   // Draw out.
@@ -214,7 +229,11 @@ export function operateLongInsertTrajectory(
       depth(state),
     );
     if (gain > EPSILON) {
-      push("pull", { ...state, uA: state.uA + gain, uB: state.uB + gain });
+      state = push("pull", state, {
+        ...state,
+        uA: state.uA + gain,
+        uB: state.uB + gain,
+      });
       continue;
     }
     // Regrip: A back in toward the mouth, on the staff outside it, then B.
@@ -226,21 +245,28 @@ export function operateLongInsertTrajectory(
     const uB: number = Math.max(b.lo, uA + props.gap);
     const next: number = Math.min(a.hi - uA, b.hi - uB);
     if (uA < state.uA - EPSILON && next > EPSILON) {
-      push("slideA", {
+      state = push("slideA", state, {
         ...state,
         uA,
         slide: state.slide + (uA - state.uA),
       });
-      if (uB < state.uB - EPSILON) push("slideB", { ...state, uB });
+      if (uB < state.uB - EPSILON)
+        state = push("slideB", state, { ...state, uB });
       continue;
     }
     // The stance runs out: step back from the mouth until the held places
     // lie at the arms' near reach.
-    if (!step(-Infinity, true))
+    const stepped: operateLongInsertTrajectory.IState | undefined = step(
+      state,
+      -Infinity,
+      true,
+    );
+    if (stepped === undefined)
       refuse(
         `at ${depth(state).toFixed(3)} m down the bore no stance keeps both hands on the staff and lets them draw it farther out`,
         "stand nearer the bore's line",
       );
+    state = stepped!;
   }
 
   // Home: A back to the place it entered with, B clear behind it. Each hand
@@ -260,13 +286,18 @@ export function operateLongInsertTrajectory(
       const a: operateLongInsertTrajectory.IRange = chord("A", state.x);
       const b: operateLongInsertTrajectory.IRange = chord("B", state.x);
       const uB: number = clampToward(state.uB, goalB, b);
-      if (Math.abs(uB - state.uB) > EPSILON) push("slideB", { ...state, uB });
+      if (Math.abs(uB - state.uB) > EPSILON)
+        state = push("slideB", state, { ...state, uB });
       const uA: number = clampToward(state.uA, home, {
         lo: Math.max(a.lo, props.clear),
         hi: Math.min(a.hi, state.uB - props.gap),
       });
       if (Math.abs(uA - state.uA) > EPSILON)
-        push("slideA", { ...state, uA, slide: state.slide + (uA - state.uA) });
+        state = push("slideA", state, {
+          ...state,
+          uA,
+          slide: state.slide + (uA - state.uA),
+        });
       if (Math.abs(state.uA - home) <= EPSILON) break;
       const reached: operateLongInsertTrajectory.IRange = both(home, goalB);
       const held: operateLongInsertTrajectory.IRange = both(state.uA, state.uB);
@@ -279,7 +310,7 @@ export function operateLongInsertTrajectory(
           "no stance lets the carrying hand return to the place it took the staff by",
           "stand nearer the bore's line",
         );
-      push("step", { ...state, x });
+      state = push("step", state, { ...state, x });
     }
   }
   return { presented, segments };

@@ -4,15 +4,17 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmTargetGoal } from "./humanArmTargetGoal";
-import { humanArmTargetPoint } from "./humanArmTargetPoint";
+import { prepareHumanArmTargetGoal } from "./humanArmTargetGoal";
+import { prepareHumanArmTargetPoint } from "./humanArmTargetPoint";
 import { humanHandFingers } from "./humanHandFingers";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
@@ -29,39 +31,43 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  * Parameter props: The movement.
  * Returns: The primitive, on the arm's and the hand's channels.
  */
-export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
-  const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
+export function prepareHumanArmMoveMove(
+  props: Move,
+): IAutoMovieMotionHumanPrimitive {
+  const left: boolean = props.side === "left";
+  const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(props.body, props.side);
+  const origin: ReturnType<typeof prepareHumanArmTargetPoint> =
+    prepareHumanArmTargetPoint(props.origin);
+  const resting: IAutoMovieQuaternion = props.origin.rotation;
+  const bowed: ReturnType<typeof prepareBowed> = prepareBowed(
+    props.side,
+    props.curvature ?? 0,
+  );
   function write(
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     _before?: IAutoMovieMotionHumanPrimitive.Reader,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture {
     const target: IAutoMovieMotionHumanArmTarget.ITarget = props.target(
       posture,
-      seconds,
+      t,
       projection,
       evaluation,
     );
-    const s: number = Math.min(1, Math.max(0, props.weight(seconds)));
+    const s: number = Math.min(1, Math.max(0, props.weight(t)));
     const placed: IAutoMovieMotionHumanArmTarget.ITarget =
       s >= 1
         ? target
         : {
             ...target,
-            point: bowed(
-              posture,
-              props.side,
-              humanArmTargetPoint(posture, props.origin),
-              target.point,
-              s,
-              props.curvature ?? 0,
-            ),
+            point: bowed(posture, origin(posture), target.point, s),
             rotation: AutoMovieEngineQuaternion.slerp(
               AutoMovieEngineQuaternion.multiply(
                 humanFrameTurn(posture.yaw),
-                props.origin.rotation,
+                resting,
               ),
               target.rotation,
               s,
@@ -75,25 +81,21 @@ export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
         target.curl ?? 0,
         props.shaped === undefined
           ? s
-          : Math.min(1, Math.max(0, props.shaped(seconds))),
+          : Math.min(1, Math.max(0, props.shaped(t))),
         posture.joints,
       ),
     };
+    const limb: IAutoMovieHumanLimbGoal = goal(placed);
     return {
       ...posture,
       joints,
-      limbs: {
-        ...posture.limbs,
-        [limb]: humanArmTargetGoal(
-          props.body,
-          props.side,
-          placed,
-        ),
-      },
+      limbs: left
+        ? { ...posture.limbs, leftArm: limb }
+        : { ...posture.limbs, rightArm: limb },
     };
   }
   return {
-    channels: [limb, `${props.side}Hand`],
+    channels: left ? ["leftArm", "leftHand"] : ["rightArm", "rightHand"],
     from: props.from,
     to: props.to,
     write,
@@ -107,50 +109,71 @@ export function humanArmMoveMove(props: Move): IAutoMovieMotionHumanPrimitive {
  * the performer's left for the left arm and right for the right, less its
  * part along the path; a path that runs sideways bows up.
  */
-function bowed(
-  posture: Pick<IAutoMovieMotionHumanPosture, "yaw">,
+function prepareBowed(
   side: AutoMovieHumanSide,
+  curvature: number,
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, "yaw">,
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-  share: number,
-  curvature: number,
-): IAutoMovieVector3 {
-  const straight: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    from,
-    to,
-    share,
-  );
-  const path: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-  const length: number = AutoMovieEngineVector3.length(path);
-  if (curvature === 0 || length < 1e-9) return straight;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    path,
-    1 / length,
-  );
-  function across(axis: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
-      axis,
+  ratio: number,
+) => IAutoMovieVector3 {
+  const beside: IAutoMovieVector3 = {
+    x: side === "left" ? 1 : -1,
+    y: 0,
+    z: 0,
+  };
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw">,
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+    ratio: number,
+  ): IAutoMovieVector3 => {
+    const straight: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      from,
+      to,
+      ratio,
+    );
+    const path: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+    const length: number = AutoMovieEngineVector3.length(path);
+    if (curvature === 0 || length < 1e-9) return straight;
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      path,
+      1 / length,
+    );
+    const outward: IAutoMovieVector3 = across(
+      humanFramePoint(
+        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
+        beside,
+      ),
+      along,
+    );
+    const direction: IAutoMovieVector3 =
+      AutoMovieEngineVector3.length(outward) > 0.1
+        ? outward
+        : across({ x: 0, y: 1, z: 0 }, along);
+    return AutoMovieEngineVector3.add(
+      straight,
       AutoMovieEngineVector3.scale(
-        along,
-        AutoMovieEngineVector3.dot(axis, along),
+        AutoMovieEngineVector3.normalize(direction),
+        curvature * length * Math.sin(Math.PI * ratio),
       ),
     );
-  }
-  const outward: IAutoMovieVector3 = across(
-    humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-      { x: side === "left" ? 1 : -1, y: 0, z: 0 },
-    ),
-  );
-  const direction: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(outward) > 0.1
-      ? outward
-      : across({ x: 0, y: 1, z: 0 });
-  return AutoMovieEngineVector3.add(
-    straight,
+  };
+}
+
+/*
+ * An axis less its part along a direction.
+ */
+function across(
+  axis: IAutoMovieVector3,
+  along: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.subtract(
+    axis,
     AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.normalize(direction),
-      curvature * length * Math.sin(Math.PI * share),
+      along,
+      AutoMovieEngineVector3.dot(axis, along),
     ),
   );
 }
@@ -165,5 +188,5 @@ type Move = IAutoMovieMotionHumanArmTarget.IMove & {
    * hand is formed by its `prepare` instant, before the arm reaches the ball
    * (Lacquaniti and Maioli 1989). The move's `weight` when absent.
    */
-  shaped?: (seconds: number) => number;
+  shaped?: (t: number) => number;
 };

@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanTouchEffectorAxis,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchEffectorDirectionChoice,
@@ -38,11 +37,10 @@ export function touchFingerStance<T>(
     if (!mayRoll || !reachFailure(original)) throw original;
     const distal: IAutoMovieMotionHumanTouchEffector.ILocalResult =
       humanTouchEffectorLocal(body, side, requested);
-    function axis(
-      name: AutoMovieMotionHumanTouchEffectorAxis,
-    ): IAutoMovieVector3 {
-      return humanTouchEffectorAxis(side, name);
-    }
+    // The hand's three axes are the same at every bisection step.
+    const fingers: IAutoMovieVector3 = humanTouchEffectorAxis(side, "fingers");
+    const palm: IAutoMovieVector3 = humanTouchEffectorAxis(side, "palm");
+    const thumb: IAutoMovieVector3 = humanTouchEffectorAxis(side, "thumb");
     const pad: IAutoMovieMotionHumanTouchEffector.IEffector = {
       ...requested,
       facing: { type: "axis", axis: "palm" },
@@ -56,8 +54,8 @@ export function touchFingerStance<T>(
       throw error;
     }
     const rotation: IAutoMovieQuaternion = alignHumanHandSurface(distal, {
-      normal: axis("palm"),
-      forward: axis("fingers"),
+      normal: palm,
+      forward: fingers,
     });
     const angle: number =
       (2 * Math.acos(Math.min(1, Math.abs(rotation.w))) * 180) / Math.PI;
@@ -67,9 +65,9 @@ export function touchFingerStance<T>(
       return {
         type: "weights",
         weights: {
-          fingers: AutoMovieEngineVector3.dot(v, axis("fingers")),
-          palm: AutoMovieEngineVector3.dot(v, axis("palm")),
-          thumb: AutoMovieEngineVector3.dot(v, axis("thumb")),
+          fingers: AutoMovieEngineVector3.dot(v, fingers),
+          palm: AutoMovieEngineVector3.dot(v, palm),
+          thumb: AutoMovieEngineVector3.dot(v, thumb),
         },
       };
     }

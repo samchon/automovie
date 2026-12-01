@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
@@ -14,34 +13,34 @@ import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
 /*
  * A pool for one search.
  * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on.
  * Parameter side: The hand.
  * Parameter sides: How many sides of the vessel's rim the search tries; 1 when
  * absent.
  * Parameter span: The facings' turn either way of head on, degrees;
  * `HUMAN_TOUCH_UPRIGHT_SPAN` when absent.
- * Returns: The pool, its bound not yet prepared.
+ * Returns: The pool on the posture the arm is solved on.
  */
-export function motionHumanDrinkingPool(
+export function prepareHumanDrinkingPool(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   sides: number = 1,
   span: number = HUMAN_TOUCH_UPRIGHT_SPAN,
-): IHumanDrinkingPool {
-  const range: IHumanDrinkingSwivelRanged =
-    humanDrinkingSwivelRanged(body, posture, side);
-  function ranged(): IHumanDrinkingSwivelRanged {
-    return range;
-  }
-  return {
-    read: prepareHumanDrinkingArmRead(body, side),
-    bounds: (): (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3 =>
-      ranged().hint,
-    admits: (): IHumanDrinkingSwivelRanged["admits"] =>
-      ranged().admits,
-    sides,
-    span,
+): (posture: IAutoMovieMotionHumanPosture) => IHumanDrinkingPool {
+  const read: ReturnType<typeof prepareHumanDrinkingArmRead> =
+    prepareHumanDrinkingArmRead(body, side);
+  return (posture: IAutoMovieMotionHumanPosture): IHumanDrinkingPool => {
+    const range: IHumanDrinkingSwivelRanged = humanDrinkingSwivelRanged(
+      body,
+      posture,
+      side,
+    );
+    return {
+      read: read(posture),
+      bounds: range.hint,
+      admits: range.admits,
+      sides,
+      span,
+    };
   };
 }
 

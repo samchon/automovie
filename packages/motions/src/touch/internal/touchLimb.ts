@@ -129,4 +129,9 @@ type SelfTarget = Extract<IAutoMovieMotionTarget, ISelfTarget>;
 /*
  * A target a touch lays its hand on: the performer's own region or another's.
  */
-type BodyTarget = Se
+type BodyTarget = SelfTarget | PersonTarget;
+
+/*
+ * One collider shape of a placed segment.
+ */
+type Shape = IAutoMovieMotionHumanColliders.IPlaced["shapes"][number];

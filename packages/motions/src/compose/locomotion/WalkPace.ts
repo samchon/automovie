@@ -134,6 +134,11 @@ export class WalkPace {
   private readonly decel: number;
 
   /*
+   * The second the ramp down starts.
+   */
+  private readonly falls: number;
+
+  /*
    * The cruising speed, m/s.
    */
   private readonly speed: number;
@@ -152,7 +157,7 @@ export class WalkPace {
   /*
    * The share of the way gone at a second, when the way is set from outside.
    */
-  private readonly travel: ((seconds: number) => number) | undefined;
+  private readonly travel: ((t: number) => number) | undefined;
 
   /*
    * Parameter props: The distance in metres, the number of steps, the longest step
@@ -272,6 +277,7 @@ export class WalkPace {
     const ramps: number = Math.min(1, this.last / (accel + decel));
     this.accel = ramps * accel;
     this.decel = ramps * decel;
+    this.falls = this.last - this.decel;
 
     // A gait entered moving ramps from its entry speed v0 instead of rest:
     // the ramp up then covers v0 accel / 2 beyond its smooth step's half,
@@ -329,32 +335,31 @@ export class WalkPace {
 
   /*
    * How far along its path the pelvis is.
-   * Parameter seconds: The instant.
+   * Parameter t: The instant.
    * Returns: Metres from the start, the whole distance from the last heel
    * strike on.
    */
-  public progress(seconds: number): number {
+  public progress(t: number): number {
     if (this.travel !== undefined)
-      return seconds >= this.last
+      return t >= this.last
         ? this.distance
-        : this.distance * Math.min(1, this.travel(Math.max(0, seconds)));
-    const t: number = Math.min(this.last, Math.max(0, seconds));
+        : this.distance * Math.min(1, this.travel(Math.max(0, t)));
+    const inside: number = Math.min(this.last, Math.max(0, t));
     const rise: number =
-      this.accel * WalkPace.integral(Math.min(1, t / this.accel));
+      this.accel * WalkPace.integral(Math.min(1, inside / this.accel));
     const cruise: number = Math.max(
       0,
-      Math.min(t, this.last - this.decel) - this.accel,
+      Math.min(inside, this.falls) - this.accel,
     );
     const fall: number =
-      t > this.last - this.decel
+      inside > this.falls
         ? this.decel *
-          (0.5 -
-            WalkPace.integral(1 - (t - (this.last - this.decel)) / this.decel))
+          (0.5 - WalkPace.integral(1 - (inside - this.falls) / this.decel))
         : 0;
     // The ramp up blends the entry speed into the cruise by the same smooth
     // step: v(t) = v0 + (v - v0) step(t / accel), so the entry speed adds
     // v0 (t - rise) while it lasts.
-    const carried: number = this.entry * (Math.min(t, this.accel) - rise);
+    const carried: number = this.entry * (Math.min(inside, this.accel) - rise);
     return this.speed * (rise + cruise + fall) + carried;
   }
 
@@ -371,7 +376,7 @@ export class WalkPace {
    */
   private static travelled(
     props: IAutoMovieMotionHumanWalkPace.IProps,
-    travel: (seconds: number) => number,
+    travel: (t: number) => number,
     longest: number,
   ): WalkPace {
     const T: number = props.period(

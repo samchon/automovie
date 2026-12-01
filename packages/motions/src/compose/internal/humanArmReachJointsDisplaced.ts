@@ -2,7 +2,6 @@ import type { IAutoMovieJointPose } from "@automovie/interface";
 import { HUMAN_ARM_REACH_JOINTS_HAND } from "./HUMAN_ARM_REACH_JOINTS_HAND";
 import { HUMAN_ARM_REACH_JOINTS_LOWER } from "./HUMAN_ARM_REACH_JOINTS_LOWER";
 import { HUMAN_ARM_REACH_JOINTS_UPPER } from "./HUMAN_ARM_REACH_JOINTS_UPPER";
-import type { HumanArmReachJointsAxis } from "./HumanArmReachJointsAxis";
 import type { HumanArmReachJointsClamp } from "./HumanArmReachJointsClamp";
 import type { HumanArmReachJointsPart } from "./HumanArmReachJointsPart";
 import type { IHumanArmReachJointsClamps } from "./IHumanArmReachJointsClamps";
@@ -13,63 +12,66 @@ import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeA
  * Each joint axis's displacement by the rig's own clamp at the free angles:
  * the shoulder, the forearm with the wrist's distal twist, and the hand
  * without it, in that order, three axes each.
- * Parameter free: The free angles.
  * Parameter clamps: The joints' clamps.
- * Returns: The nine displacements.
+ * Returns: The reader of the nine displacements, at the free angles.
  */
-export function humanArmReachJointsDisplaced(free: IHumanArmReachJointsFreeAngles, clamps: IHumanArmReachJointsClamps): IHumanArmReachJointsDisplaced[] {
-  const effector: IAutoMovieJointPose = free.effector;
-  const joints: readonly IJoint[] = [
-    {
-      part: "UpperArm",
-      joint: { ...free.upper, bone: HUMAN_ARM_REACH_JOINTS_UPPER },
-      clamp: clamps.upper,
-    },
-    {
-      part: "LowerArm",
-      joint: { ...free.lower, bone: HUMAN_ARM_REACH_JOINTS_LOWER, twist: effector.twist ?? 0 },
-      clamp: clamps.lower,
-    },
-    {
-      part: "Hand",
-      joint: { ...effector, bone: HUMAN_ARM_REACH_JOINTS_HAND, twist: 0 },
-      clamp: clamps.hand,
-    },
-  ];
-  const out: IHumanArmReachJointsDisplaced[] = [];
-  for (const { part, joint, clamp } of joints) {
+export function prepareHumanArmReachJointsDisplaced(
+  clamps: IHumanArmReachJointsClamps,
+): (free: IHumanArmReachJointsFreeAngles) => IHumanArmReachJointsDisplaced[] {
+  const upper: ReturnType<typeof prepareJoint> = prepareJoint(
+    "UpperArm",
+    clamps.upper,
+  );
+  const lower: ReturnType<typeof prepareJoint> = prepareJoint(
+    "LowerArm",
+    clamps.lower,
+  );
+  const hand: ReturnType<typeof prepareJoint> = prepareJoint(
+    "Hand",
+    clamps.hand,
+  );
+  return (
+    free: IHumanArmReachJointsFreeAngles,
+  ): IHumanArmReachJointsDisplaced[] => {
+    const effector: IAutoMovieJointPose = free.effector;
+    return [
+      ...upper({ ...free.upper, bone: HUMAN_ARM_REACH_JOINTS_UPPER }),
+      ...lower({
+        ...free.lower,
+        bone: HUMAN_ARM_REACH_JOINTS_LOWER,
+        twist: effector.twist ?? 0,
+      }),
+      ...hand({ ...effector, bone: HUMAN_ARM_REACH_JOINTS_HAND, twist: 0 }),
+    ];
+  };
+}
+
+/*
+ * One joint's three axes' displacements by its clamp, at its angles in the
+ * fit's frame; the joint is its bone without the side prefix.
+ */
+function prepareJoint(
+  part: HumanArmReachJointsPart,
+  clamp: HumanArmReachJointsClamp,
+): (joint: IAutoMovieJointPose) => IHumanArmReachJointsDisplaced[] {
+  return (joint: IAutoMovieJointPose): IHumanArmReachJointsDisplaced[] => {
     const clamped: IAutoMovieJointPose = clamp(joint);
-    for (const axis of AXES)
-      out.push({
+    return [
+      {
         part,
-        axis,
-        degrees: Math.abs((joint[axis] ?? 0) - (clamped[axis] ?? 0)),
-      });
-  }
-  return out;
+        axis: "flexion",
+        degrees: Math.abs((joint.flexion ?? 0) - (clamped.flexion ?? 0)),
+      },
+      {
+        part,
+        axis: "abduction",
+        degrees: Math.abs((joint.abduction ?? 0) - (clamped.abduction ?? 0)),
+      },
+      {
+        part,
+        axis: "twist",
+        degrees: Math.abs((joint.twist ?? 0) - (clamped.twist ?? 0)),
+      },
+    ];
+  };
 }
-
-/*
- * One joint of the arm at the free angles, with its clamp.
- */
-interface IJoint {
-  /*
-   * The joint, its bone without the side prefix.
-   */
-  part: HumanArmReachJointsPart;
-
-  /*
-   * Its angles, in the fit's frame.
-   */
-  joint: IAutoMovieJointPose;
-
-  /*
-   * Its clamp.
-   */
-  clamp: HumanArmReachJointsClamp;
-}
-
-/*
- * A joint's three clinical axes.
- */
-const AXES: readonly HumanArmReachJointsAxis[] = ["flexion", "abduction", "twist"];

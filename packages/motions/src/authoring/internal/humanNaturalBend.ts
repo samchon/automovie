@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -21,24 +20,28 @@ import { poseBones } from "../../posture/internal/poseBones";
  * the wrist on the line from the head through the shoulder, where the act
  * declares its own pole (fitting.md, "Swivel").
  */
-export function humanNaturalBend(
+export function prepareHumanNaturalBend(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  wrist: IAutoMovieVector3,
-): IAutoMovieVector3 | null {
-  const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
+): (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null {
   const bones: IAutoMovieResolvedBones =
     poseBones(context.body, context.entry.pose);
-  const root: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition;
-  const pole: IAutoMovieVector3 | null = AutoMovieEngineHingedArmSwivel.natural(
-    root,
-    wrist,
-    bones[AutoMovieEngineBoneIndex["head"]]!.worldPosition,
-  );
-  return pole === null
-    ? null
-    : AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.lerp(root, wrist, 0.5),
-        pole,
-      );
+  const root: IAutoMovieVector3 =
+    bones[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm
+    ]!.worldPosition;
+  const head: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.head]!.worldPosition;
+  return (wrist: IAutoMovieVector3): IAutoMovieVector3 | null => {
+    const pole: IAutoMovieVector3 | null =
+      AutoMovieEngineHingedArmSwivel.natural(root, wrist, head);
+    return pole === null
+      ? null
+      : AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.lerp(root, wrist, 0.5),
+          pole,
+        );
+  };
 }

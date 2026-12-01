@@ -6,67 +6,62 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
-import { readHumanDrinkingArm } from "./readHumanDrinkingArm";
+import { prepareHumanDrinkingArm } from "./readHumanDrinkingArm";
 
 /*
- * Prepare actual arm observations for one synchronous unchanged-body search.
+ * Prepare actual arm observations for one synchronous unchanged-body search,
+ * on the posture the search is on.
+ *
+ * The posture's limbs are fitted legs first and this arm last when the other
+ * arm has no goal and no other limb's goal rides this arm; the rest of the body
+ * is then the same for every goal tried on one posture, so it is posed once
+ * without this arm and only the arm is fitted on it, as the posture solve fits
+ * it. The referred fit's reference is the same posture's solve of the
+ * unreferred goal, so it is that one arm fit on the same base too.
  */
 export function prepareHumanDrinkingArmRead(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (
   posture: IAutoMovieMotionHumanPosture,
+) => (
   goal: IAutoMovieHumanLimbGoal,
   referred: boolean,
   axis?: IAutoMovieVector3,
   select?: HumanDrinkingArmSelectReference,
 ) => IHumanDrinkingArmObservation {
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
-
-  // The body without this arm, posed once for the posture the search is
-  // on: the candidates of one search differ only in this arm's goal.
-  let based: IDrinkingPose | undefined;
+  const read: ReturnType<typeof prepareHumanDrinkingArm> =
+    prepareHumanDrinkingArm(body, side);
+  const left: boolean = side === "left";
   function base(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    if (based === undefined || based.posture !== posture) {
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-        ...posture.limbs,
-      };
-      delete limbs[`${side}Arm`];
-      based = {
-        posture,
-        pose: resolveHumanPosture(body, { ...posture, limbs }).pose,
-      };
-    }
-    return based.pose;
+    const { leftArm, rightArm, ...legs } = posture.limbs;
+    const other: IAutoMovieHumanLimbGoal | undefined = left
+      ? rightArm
+      : leftArm;
+    return resolveHumanPosture(body, {
+      ...posture,
+      limbs:
+        other === undefined
+          ? legs
+          : left
+            ? { ...legs, rightArm: other }
+            : { ...legs, leftArm: other },
+    }).pose;
   }
   return (
     posture: IAutoMovieMotionHumanPosture,
+  ): ((
     goal: IAutoMovieHumanLimbGoal,
     referred: boolean,
     axis?: IAutoMovieVector3,
     select?: HumanDrinkingArmSelectReference,
-  ): IHumanDrinkingArmObservation =>
-    readHumanDrinkingArm(
-      body,
+  ) => IHumanDrinkingArmObservation) =>
+    read(
       posture,
-      side,
-      goal,
-      referred,
-      axis,
-      projection,
-      base,
-      select,
+      isHumanArmAlone(posture.limbs, side) ? base(posture) : undefined,
     );
-}
-
-/*
- * A posture and the pose it resolves to.
- */
-interface IDrinkingPose {
-  posture: IAutoMovieMotionHumanPosture;
-  pose: IAutoMoviePose;
 }

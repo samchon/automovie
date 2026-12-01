@@ -37,75 +37,57 @@ import {
  */
 export namespace physicalPlaybackInterpolation {
   /*
-   * The segments one cached interval reads as chords: by body, the bones
-   * touching a contact episode there, and the bodies an impulse strikes at the
-   * interval's start.
+   * Whether a segment reads the cached interval `[step, step + 1] / rate` as a
+   * chord: it touches a contact episode there, or an impulse strikes its body
+   * at the interval's start. A receipt stamps the cached frame closing each
+   * interval its contact touched, so it includes the interval whose end lies
+   * within its episode. The lists are read at the interval, so a run may still
+   * be writing them.
    */
-  export interface IBreaks {
-    /*
-     * The sides of the contact episodes that include the interval.
-     */
-    touching: readonly IAutoMovieContactReceipt["a"][];
-
-    /*
-     * Scene bodies an impulse strikes at the interval's start.
-     */
-    struck: readonly string[];
-  }
-
-  /*
-   * The breaks of the cached interval `[low, low + 1] / rate`. A receipt
-   * stamps the cached frame closing each interval its contact touched, so it
-   * includes the interval whose end lies within its episode.
-   */
-  export function breaks(
+  export function prepareBreaks(
     contacts: readonly IAutoMovieContactReceipt[],
     impulses: readonly IAutoMoviePhysicalImpulseEvent[],
     rate: number,
-    low: number,
-  ): IBreaks {
-    const touching: IAutoMovieContactReceipt["a"][] = [];
-    const end: number = low + 1;
-    for (const receipt of contacts) {
-      if (
-        Math.round(receipt.seconds * rate) > end ||
-        Math.round(receipt.endSeconds * rate) < end
-      )
-        continue;
-      touching.push(receipt.a, receipt.b);
-    }
-    const struck: string[] = [];
-    for (const impulse of impulses)
-      if (Math.round(impulse.seconds * rate) === low) struck.push(impulse.body);
-    return { touching, struck };
+  ): (step: number) => (body: string, bone: string) => boolean {
+    return (step) => {
+      const end: number = step + 1;
+      const touching: readonly IAutoMovieContactReceipt[] = contacts.filter(
+        (receipt): boolean =>
+          Math.round(receipt.seconds * rate) <= end &&
+          Math.round(receipt.endSeconds * rate) >= end,
+      );
+      const striking: readonly IAutoMoviePhysicalImpulseEvent[] =
+        impulses.filter(
+          (impulse): boolean => Math.round(impulse.seconds * rate) === step,
+        );
+      return (body, bone) =>
+        striking.some((impulse): boolean => impulse.body === body) ||
+        touching.some(
+          (receipt): boolean =>
+            (receipt.a.body === body && receipt.a.bone === bone) ||
+            (receipt.b.body === body && receipt.b.bone === bone),
+        );
+    };
   }
 
   /*
-   * Whether a segment reads the interval of `breaks` as a chord.
+   * A segment's state at `u` of the way from record `a` to record `b`,
+   * `duration` seconds apart. Ratio zero, or two bit-identical records, return
+   * a copy of `a`, so a cached instant and a held pose read their stored bits.
    */
-  export function broken(breaks: IBreaks, body: string, bone: string): boolean {
-    return (
-      breaks.struck.includes(body) ||
-      breaks.touching.some(
-        (side): boolean => side.body === body && side.bone === bone,
-      )
-    );
-  }
-
-  /*
-   * A segment's state at `fraction` of the way from record `a` to record `b`,
-   * `span` seconds apart. Fraction zero, or two bit-identical records, return a
-   * copy of `a`, so a cached instant and a held pose read their stored bits.
-   */
-  export function segment(
+  export function prepareSegment(
+    duration: number,
+  ): (
     a: IAutoMoviePhysicalSegmentState,
     b: IAutoMoviePhysicalSegmentState,
-    span: number,
-    fraction: number,
+    u: number,
     chord: boolean,
-  ): IAutoMoviePhysicalSegmentState {
-    if (fraction === 0 || same(a, b)) return copy(a);
-    return chord ? linear(a, b, fraction) : cubic(a, b, span, fraction);
+  ) => IAutoMoviePhysicalSegmentState {
+    const cubic: ReturnType<typeof prepareCubic> = prepareCubic(duration);
+    return (a, b, u, chord) => {
+      if (u === 0 || same(a, b)) return copy(a);
+      return chord ? linear(a, b, u) : cubic(a, b, u);
+    };
   }
 
   /*
@@ -115,7 +97,7 @@ export namespace physicalPlaybackInterpolation {
   function linear(
     a: IAutoMoviePhysicalSegmentState,
     b: IAutoMoviePhysicalSegmentState,
-    t: number,
+    u: number,
   ): IAutoMoviePhysicalSegmentState {
     function lerp(
       p: IAutoMovieVector3,
@@ -123,12 +105,12 @@ export namespace physicalPlaybackInterpolation {
     ): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         p,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(q, p), t),
+        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(q, p), u),
       );
     }
     return {
       position: lerp(a.position, b.position),
-      rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, t),
+      rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, u),
       velocity: lerp(a.velocity, b.velocity),
       angularVelocity: lerp(a.angularVelocity, b.angularVelocity),
     };
@@ -143,12 +125,16 @@ export namespace physicalPlaybackInterpolation {
    * `(Ad(E3 E2)^-1 r1 B1' + Ad(E3)^-1 r2 B2' + r3 B3') / h` with `Ei` the
    * factors, so at `u = 0` and `u = 1` it is the stored one.
    */
-  function cubic(
+  function prepareCubic(
+    h: number,
+  ): (
     a: IAutoMoviePhysicalSegmentState,
     b: IAutoMoviePhysicalSegmentState,
-    h: number,
     u: number,
-  ): IAutoMoviePhysicalSegmentState {
+  ) => IAutoMoviePhysicalSegmentState {
+    const third: number = h / 3;
+    const perSecond: number = 1 / h;
+    return (a, b, u) => {
     function axis(key: "x" | "y" | "z"): [number, number] {
       const value: number = AutoMovieEngineMath.cubicHermiteValue(
         a.position[key],
@@ -171,11 +157,11 @@ export namespace physicalPlaybackInterpolation {
 
     const r1: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       local(a.rotation, a.angularVelocity),
-      h / 3,
+      third,
     );
     const r3: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       local(b.rotation, b.angularVelocity),
-      h / 3,
+      third,
     );
     const r2: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
       AutoMovieEngineQuaternion.multiply(
@@ -222,8 +208,9 @@ export namespace physicalPlaybackInterpolation {
       velocity: { x: vx, y: vy, z: vz },
       angularVelocity: AutoMovieEngineVector3.scale(
         AutoMovieEngineQuaternion.rotateVector(rotation, body),
-        1 / h,
+        perSecond,
       ),
+    };
     };
   }
 

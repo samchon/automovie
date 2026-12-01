@@ -23,28 +23,28 @@ import { humanGazeAim } from "./humanGazeAim";
 export function lookPrimitive(
   props: IAutoMovieMotionHumanGaze.ILook,
 ): IAutoMovieMotionHumanPrimitive {
+  const { body, recruit } = props;
+
+  // Eyes recruited alone leave the neck and the head where the posture holds
+  // them: the head's weight is what moves them toward the cervical split even
+  // at no share (`humanGazeAim`), and a standing neck need not lie on that
+  // split's stack.
+  const still: boolean = recruit === "eyes";
   return {
     channels: ["head"],
     from: props.from,
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
     ): IAutoMovieMotionHumanPosture => {
-      const w: number = Math.min(1, Math.max(0, props.weight(seconds)));
-
-      // Eyes recruited alone leave the neck and the head where the
-      // posture holds them: the head's weight is what moves them toward
-      // the cervical split even at no share (`humanGazeAim`), and a
-      // standing neck need not lie on that split's stack.
-      return humanGazeAim(
-        props.body,
-        posture,
-        props.target(posture, seconds),
-        props.recruit,
-        { eyes: w, head: props.recruit === "eyes" ? 0 : w, trunk: 0 },
-      );
+      const w: number = Math.min(1, Math.max(0, props.weight(t)));
+      return humanGazeAim(body, posture, props.target(posture, t), recruit, {
+        eyes: w,
+        head: still ? 0 : w,
+        trunk: 0,
+      });
     },
   };
 }

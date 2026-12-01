@@ -23,24 +23,35 @@ import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
  */
 export namespace AutoMovieEngineSchedulePlace {
   /**
-   * Place one intent: its timing, its cut, its entry with the outcome and the
+   * Prepare to place one intent: its timing, its cut, its entry with the outcome and the
    * state the laws read of it, and its anchor. The entry's contact is the
    * timing's contact event placed as every event is, `start + share *
    * duration`, kept when its share is no later than the cut's.
    *
    * @param walk The walk.
    * @param intent The intent.
-   * @param start Where it starts, film seconds.
-   * @returns Where it ends, film seconds.
+   * @returns The placement at where it starts, film seconds: where it ends, film
+   *   seconds. It writes what it places on the walk.
    * @throws {AutoMovieEngineScheduleError} When its duration is negative, its
    *   contact names none of its events, its cut is invalid, or its anchor is
    *   already placed.
    */
-  export function intent(
+  export function prepareIntent(
     walk: IAutoMovieScheduleWalk.IWalk,
     intent: IAutoMovieIntent,
-    start: number,
-  ): number {
+  ): (start: number) => number {
+    const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> =
+      {
+        subject: intent.subject,
+        capability: intent.capability,
+      };
+    const cutOf: (
+      timing: IAutoMovieIntentTiming,
+      start: number,
+      context: IAutoMovieScheduleContext,
+    ) => IAutoMovieScheduleCut.ICut | undefined =
+      AutoMovieEngineScheduleCut.prepareOf(walk, intent);
+    return (start: number): number => {
     const context: IAutoMovieScheduleContext = {
       start,
       entries: walk.entries,
@@ -52,11 +63,6 @@ export namespace AutoMovieEngineSchedulePlace {
         : { demandAnchor: walk.demandAnchor }),
     };
     const timing: IAutoMovieIntentTiming = walk.laws.timing(intent, context);
-    const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> =
-      {
-        subject: intent.subject,
-        capability: intent.capability,
-      };
     if (timing.duration < 0)
       throw new AutoMovieEngineScheduleError(
         `Invalid duration of ${intent.subject}.${intent.capability}`,
@@ -77,8 +83,11 @@ export namespace AutoMovieEngineSchedulePlace {
     // A cut ends the entry early at a share or a named event; a contact
     // after the cut never happens. Both are shares of the duration, so a cut
     // at the contact's own event keeps it.
-    const cut: IAutoMovieScheduleCut.ICut | undefined =
-      AutoMovieEngineScheduleCut.of(walk, intent, timing, start, context);
+    const cut: IAutoMovieScheduleCut.ICut | undefined = cutOf(
+      timing,
+      start,
+      context,
+    );
     const length: number =
       cut === undefined ? timing.duration : cut.share * timing.duration;
     // The index is read after the timing, since a law's demand may have
@@ -134,33 +143,35 @@ export namespace AutoMovieEngineSchedulePlace {
       walk.anchored.push(draft);
     }
     return draft.end;
+    };
   }
 
   /**
-   * Place a part at an anchor's instant plus an offset, or, when it names an
-   * `align`, at the start the laws say makes its instant fall there.
+   * Prepare to place a part at an anchor's instant plus an offset, or, when it
+   * names an `align`, at the start the laws say makes its instant fall there.
    *
    * @param walk The walk.
    * @param node The `at` node.
-   * @param start The cursor, film seconds.
    * @param place The walk's placement of a node, for the part.
-   * @returns Where the sequence goes on (`resume`): the part's end when it cuts
+   * @returns The placement at the cursor, film seconds: where the sequence goes on (`resume`): the part's end when it cuts
    *   its own subject's action that set the cursor, else the later of the
    *   cursor and the part's end, film seconds.
    * @throws {AutoMovieEngineScheduleError} When the anchor or its event is not
    *   placed, an occurrence index names no event, the part has no intent to
    *   align, or the laws cannot align.
    */
-  export function at(
+  export function prepareAt(
     walk: IAutoMovieScheduleWalk.IWalk,
     node: IAutoMovieCompositionAt,
-    start: number,
-    place: (part: IAutoMovieComposition, from: number) => number,
-  ): number {
-    const events: readonly IAutoMovieScheduleCue[] | undefined =
-      AutoMovieEngineScheduleWalk.instants(walk, node.anchor);
+    place: (part: IAutoMovieComposition) => (start: number) => number,
+  ): (start: number) => number {
     const first: IAutoMovieIntent | undefined =
       AutoMovieEngineScheduleWalk.leading(node.part);
+    const placePart: (start: number) => number = place(node.part);
+    const resume: IResume = prepareResume(walk, first);
+    return (start: number): number => {
+    const events: readonly IAutoMovieScheduleCue[] | undefined =
+      AutoMovieEngineScheduleWalk.instants(walk, node.anchor);
     // An index counts the occurrences of an event; with no event it would
     // be read as nothing and the part placed at the anchor's contact.
     if (node.event === undefined && node.index !== undefined)
@@ -224,7 +235,7 @@ export namespace AutoMovieEngineSchedulePlace {
     const target: number = anchor + node.offset;
     const before: number = walk.entries.length;
     if (node.align === undefined)
-      return resume(walk, first, start, before, place(node.part, target));
+      return resume(start, before, placePart(target));
 
     // The part's own instant falls on the target: the laws say when it must
     // start for that, since only they know how long it takes to get there.
@@ -245,12 +256,9 @@ export namespace AutoMovieEngineSchedulePlace {
         },
       );
     return resume(
-      walk,
-      first,
       start,
       before,
-      place(
-        node.part,
+      placePart(
         walk.laws.align(first, node.align, target, {
           start: target,
           entries: walk.entries,
@@ -264,28 +272,30 @@ export namespace AutoMovieEngineSchedulePlace {
         }),
       ),
     );
+    };
   }
 
   /*
-   * Where a sequence goes on after a part placed at an instant: from the later
+   * Where a sequence goes on from the cursor, how many entries were placed
+   * before the part, and the part's end, film seconds.
+   */
+  type IResume = (start: number, before: number, end: number) => number;
+
+  /*
+   * Prepare where a sequence goes on after a part placed at an instant: from the later
    * of the cursor and the part's end, unless the part starts inside the action
    * of its own subject that set the cursor. That action is cut where the part
    * starts (the laws' cancel tables say whether it may be), so what follows
    * starts from the part's end, not from the cut action's uncut one.
    * Parameter walk: The walk.
    * Parameter first: The part's leading intent.
-   * Parameter start: The cursor, film seconds.
-   * Parameter before: How many entries were placed before the part.
-   * Parameter end: The part's end, film seconds.
-   * Returns: Where the sequence goes on, film seconds.
+   * Returns: The reader of where the sequence goes on, film seconds.
    */
-  function resume(
+  function prepareResume(
     walk: IAutoMovieScheduleWalk.IWalk,
     first: IAutoMovieIntent | undefined,
-    start: number,
-    before: number,
-    end: number,
-  ): number {
+  ): IResume {
+    return (start: number, before: number, end: number): number => {
     // A law's demand may place another part's entries among the part's own
     // (`IAutoMovieScheduleContext.demand`), so the part is found by its intent.
     const placed: IAutoMovieScheduleEntry | undefined = walk.entries.find(
@@ -305,5 +315,6 @@ export namespace AutoMovieEngineSchedulePlace {
             placed.start < e.end,
         );
     return cut ? end : Math.max(start, end);
+    };
   }
 }

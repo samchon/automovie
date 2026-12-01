@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
-import { shortestArcTurn } from "./shortestArcTurn";
+import { prepareShortestArcTurn } from "./shortestArcTurn";
 
 /*
  * Fixed-source shortest-arc preparation for repeated target directions.
@@ -25,7 +25,8 @@ import { shortestArcTurn } from "./shortestArcTurn";
 export function prepareShortestArcFrom(
   source: IAutoMovieVector3,
 ): (target: IAutoMovieVector3) => IAutoMovieQuaternion {
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(source);
+  const turn: (to: IAutoMovieVector3) => IAutoMovieQuaternion =
+    prepareShortestArcTurn(AutoMovieEngineVector3.normalize(source));
   return (target: IAutoMovieVector3): IAutoMovieQuaternion =>
-    shortestArcTurn(from, AutoMovieEngineVector3.normalize(target));
+    turn(AutoMovieEngineVector3.normalize(target));
 }

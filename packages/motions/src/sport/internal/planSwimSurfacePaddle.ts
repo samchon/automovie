@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -45,10 +46,10 @@ export function planSwimSurfacePaddle(
   );
   const phases: readonly IPhase[] = props.falter
     ? [
-        { share: 0, key: reach, air: 0.03 },
-        { share: 0.31, key: pull, air: 0.022 },
+        { ratio: 0, key: reach, air: 0.03 },
+        { ratio: 0.31, key: pull, air: 0.022 },
         {
-          share: DIP,
+          ratio: DIP,
           key: ExerciseKey.from(
             body,
             { pitch: 52, roll: 13, neck: -20 },
@@ -58,15 +59,15 @@ export function planSwimSurfacePaddle(
           ),
           air: -0.025,
         },
-        { share: 0.8, key: ExerciseKey.mirror(reach), air: 0.025 },
-        { share: 1, key: ExerciseKey.mirror(pull), air: 0.035 },
+        { ratio: 0.8, key: ExerciseKey.mirror(reach), air: 0.025 },
+        { ratio: 1, key: ExerciseKey.mirror(pull), air: 0.035 },
       ]
     : [
-        { share: 0, key: reach, air: 0.025 },
-        { share: 0.25, key: pull, air: 0.03 },
-        { share: 0.5, key: ExerciseKey.mirror(reach), air: 0.025 },
-        { share: 0.75, key: ExerciseKey.mirror(pull), air: 0.03 },
-        { share: 1, key: reach, air: 0.025 },
+        { ratio: 0, key: reach, air: 0.025 },
+        { ratio: 0.25, key: pull, air: 0.03 },
+        { ratio: 0.5, key: ExerciseKey.mirror(reach), air: 0.025 },
+        { ratio: 0.75, key: ExerciseKey.mirror(pull), air: 0.03 },
+        { ratio: 1, key: reach, air: 0.025 },
       ];
   const spans: ISpan[] = phases
     .slice(1)
@@ -74,37 +75,38 @@ export function planSwimSurfacePaddle(
       const from: IPhase = phases[index]!;
       return { from, to, blend: ExerciseKey.prepareBlend(from.key, to.key) };
     });
-  const last: ISpan = spans[spans.length - 1]!;
+  const spanAt: (ratio: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      spans.length,
+      (index: number): number => spans[index]!.to.ratio,
+    );
   const period: number =
     planSwimSurfacePaddle.CYCLE[props.falter ? "falter" : "paddle"] * tempo;
   const duration: number = period * props.cycles;
   const trajectory: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
+  const heading: number = (entry.yaw * Math.PI) / 180;
   function posture(
-    seconds: number,
+    t: number,
     _channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
     _evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture {
-    const t: number = Math.max(0, Math.min(duration, seconds));
-    const elapsed: number = t / period;
-    const phase: number = props.falter
-      ? elapsed
-      : elapsed - Math.floor(elapsed);
-    const span: ISpan =
-      spans.find((candidate: ISpan): boolean => phase <= candidate.to.share) ??
-      last;
-    const blend: number = AutoMovieMotionHumanPhases.progress({
-      value: phase,
-      from: span.from.share,
-      to: span.to.share,
+    const clamped: number = Math.max(0, Math.min(duration, t));
+    const cycles: number = clamped / period;
+    const cycle: number = props.falter ? cycles : cycles - Math.floor(cycles);
+    const span: ISpan = spans[Math.min(spanAt(cycle), spans.length - 1)]!;
+    const u: number = AutoMovieMotionHumanPhases.progress({
+      value: cycle,
+      from: span.from.ratio,
+      to: span.to.ratio,
     });
-    const progress: number = t / duration;
-    const headed: number = turn * progress;
+    const ratio: number = clamped / duration;
+    const headed: number = turn * ratio;
     // The chord of a constant-curvature path lies along the midpoint heading.
     const half: number = (headed * Math.PI) / 360;
-    const along: number = (entry.yaw * Math.PI) / 180 + half;
+    const along: number = heading + half;
     const distance: number =
-      trajectory * progress * (half === 0 ? 1 : Math.sin(half) / half);
+      trajectory * ratio * (half === 0 ? 1 : Math.sin(half) / half);
     const hip: IAutoMovieVector3 = {
       x: entry.root.x + Math.sin(along) * distance,
       y: water,
@@ -112,15 +114,15 @@ export function planSwimSurfacePaddle(
     };
     const posed: IAutoMovieMotionHumanPosture = ExerciseKey.pinned(
       body,
-      span.blend(blend),
+      span.blend(u),
       entry.yaw + headed,
       HIPS,
       hip,
-      HIP_BONES,
+      HIPS,
       projection,
     );
     const clearance: number =
-      span.from.air + (span.to.air - span.from.air) * blend;
+      span.from.air + (span.to.air - span.from.air) * u;
     return {
       ...posed,
       root: {
@@ -201,7 +203,7 @@ interface IProps {
 }
 
 interface IPhase {
-  share: number;
+  ratio: number;
   key: IAutoMovieMotionHumanExerciseKey.IKey;
   air: number;
 }
@@ -220,13 +222,6 @@ const HIPS: readonly AutoMovieHumanoidBone[] = [
   "leftUpperLeg",
   "rightUpperLeg",
 ];
-const HIP_BONES: readonly AutoMovieHumanoidBone[] = HIPS.filter(
-  (
-    value: AutoMovieHumanoidBone,
-    at: number,
-    list: readonly AutoMovieHumanoidBone[],
-  ): boolean => list.indexOf(value) === at,
-);
 
 interface IPlanSwimSurfacePaddleSampleResult {
   posture: IAutoMovieMotionHumanPosture;

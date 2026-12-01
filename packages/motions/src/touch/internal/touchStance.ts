@@ -128,15 +128,19 @@ function stepped(
       rotation: posture.limbs.rightLeg?.rotation ?? feet.right.rotation,
     },
   });
+  // The props every candidate shares; a candidate adds its posture and feet.
+  const shared: IAutoMovieMotionHumanTouchStance.IProps = {
+    ...props,
+    placements,
+  };
   function candidate(
     posture: IAutoMovieMotionHumanPosture,
     heels?: IAutoMovieMotionHumanTouchStance.IProps["heels"],
   ): IAutoMovieMotionHumanTouchStance.IStance {
     return solveHumanTouchStance({
-      ...props,
+      ...shared,
       standing: posture,
       feet: placements(posture),
-      placements,
       ...(heels === undefined ? {} : { heels }),
     });
   }
@@ -168,7 +172,7 @@ function stepped(
   const landed: number = stride.step.on;
   const stance: IAutoMovieMotionHumanTouchStance.IStance = candidate(
     stride.posture,
-    (clock: IAutoMovieMotionClock, seconds: number): number => {
+    (clock: IAutoMovieMotionClock, t: number): number => {
       // A foot rolls onto the forefoot after it lands, and returns flat
       // before the reverse swing leaves the ground.
       const ready: number = clock.at("ready");
@@ -178,10 +182,10 @@ function stepped(
       const flat: number = relax + (clock.at("end") - relax) * (1 - landed);
       return (
         AutoMovieEngineMotionSampling.minimumJerkShare(
-          (seconds - up) / (ready - up),
+          (t - up) / (ready - up),
         ) -
         AutoMovieEngineMotionSampling.minimumJerkShare(
-          (seconds - relax) / (flat - relax),
+          (t - relax) / (flat - relax),
         )
       );
     },
@@ -204,13 +208,8 @@ function stepped(
           clock.duration - relax,
           1,
         ),
-        posture: (
-          seconds,
-          _channels,
-        ): IAutoMovieMotionHumanPosture =>
-          stride.at(
-            clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-          ),
+        posture: (t, _channels): IAutoMovieMotionHumanPosture =>
+          stride.at(clock.envelope(["start", "ready"], ["relax", "end"], t)),
       };
     },
   };

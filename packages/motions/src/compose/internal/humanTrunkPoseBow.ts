@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanBalanceShift } from "./humanBalanceShift";
+import { prepareHumanBalanceShift } from "./humanBalanceShift";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanTrunkPoseTip } from "./humanTrunkPoseTip";
+import { prepareHumanTrunkPoseTip } from "./humanTrunkPoseTip";
 
 /*
  * A bow: the trunk pitched by a share of a peak, and with the balance option
@@ -34,6 +34,12 @@ export function humanTrunkPoseBow(
       window.by,
       "the bow prescribes the trunk pitch and counterbalances with the hips",
     );
+  const tip: (
+    posture: IAutoMovieMotionHumanPosture,
+    pitch: number,
+    back: number,
+  ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseTip(props.body);
+  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
   function sine(degrees: number): number {
     return Math.sin((degrees * Math.PI) / 180);
   }
@@ -43,10 +49,9 @@ export function humanTrunkPoseBow(
   const lean: number =
     window === null
       ? 0
-      : humanBalanceShift(
-          props.body,
+      : prepareHumanBalanceShift(props.body)(
           (back: number): IAutoMovieMotionHumanPosture =>
-            humanTrunkPoseTip(props.body, props.standing, props.peak, back),
+            tip(props.standing, props.peak, back),
         ) / sine(props.peak);
   return {
     channels: ["root", "trunk"],
@@ -55,14 +60,13 @@ export function humanTrunkPoseBow(
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture => {
       const pitch: number =
-        props.peak * Math.min(1, Math.max(0, props.weight(seconds)));
-      const weight: number = HumanPhysics.weightAt(window, seconds);
-      if (weight === 0 || pitch === 0)
-        return humanTrunkPoseTip(props.body, posture, pitch, 0);
-      return humanTrunkPoseTip(props.body, posture, pitch, lean * sine(pitch) * weight);
+        props.peak * Math.min(1, Math.max(0, props.weight(t)));
+      const weight: number = weightAt(t);
+      if (weight === 0 || pitch === 0) return tip(posture, pitch, 0);
+      return tip(posture, pitch, lean * sine(pitch) * weight);
     },
   };
 }

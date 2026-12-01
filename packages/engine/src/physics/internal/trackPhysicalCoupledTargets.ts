@@ -20,139 +20,174 @@ import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTrack
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
- * Fit every member of the caller's admitted group against the same native scene
- * snapshot, then replace each member's interval plan together. The caller
- * samples its own plan afterwards; later members reuse theirs.
+ * Prepare the coupled targets of one body over a bound run: the admitted group
+ * it belongs to at each output step, one at most.
+ * Parameter body: The member whose tracking requests the fit.
+ * Returns: The reader of one substep, which fits every member of the body's
+ * group against the same native scene snapshot, then replaces each member's
+ * interval plan together. The caller samples its own plan afterwards; later
+ * members reuse theirs.
  */
-export function trackPhysicalCoupledTargets(
-  props: ITrackPhysicalCoupledTargetsProps,
-): void {
-  const { input, bound, step } = props;
-  const label: string = props.target.coupledGroup!;
-  const groups:
-    | readonly IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[]
-    | undefined = bound.coupling?.schedule[step];
-  const position: number =
-    groups?.findIndex(
-      (
-        candidate: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup,
-      ): boolean => candidate.group === label,
-    ) ?? -1;
-  const group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup | undefined =
-    groups?.[position];
-  if (group === undefined || !group.bodies.includes(props.body))
-    throw new AutoMovieEnginePhysicalCoupledTargetError({
-      step,
-      group: label,
-      members: [props.body.id],
-      kind: "refused",
-      reason: "declaration",
-      detail: "The frame requires an admitted coupled target group.",
-    });
-
-  // Every member reads the caller's snapshot, with authored roots in place.
-  const actual: Record<string, IAutoMoviePoses> = { ...props.scene };
-  const members: ITrackPhysicalCoupledTargetsMember[] = group.bodies.map(
+export function prepareTrackPhysicalCoupledTargets(
+  input: IAutoMoviePhysicalSimulationInput.IInput,
+  bound: IAutoMovieEnginePhysicalBinding,
+  body: Body,
+): (moment: ITrackPhysicalCoupledTargetsMoment) => void {
+  const nativeRate: number = input.rate * input.substeps!;
+  const floor: number = input.floor - input.contactTolerance!;
+  const schedule: IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule =
+    bound.coupling?.schedule ?? [];
+  const slots: (ICoupledTargetSlot | undefined)[] = schedule.map(
     (
-      body: Body,
-    ): {
-      body: Body;
-      target: Target;
-      revision: number;
-      seed: IPhysicalContactTargetSeed;
-    } => {
-      const target: Target =
-        body === props.body
-          ? props.target
-          : AutoMovieEnginePhysicalTracking.sampleTarget(
-              body,
-              body.targets[step]!,
-              props.contacts,
-              props.seconds,
-              bound.contactReleased,
-            );
-      const revision: number =
-        body === props.body
-          ? props.revision
-          : (props.recovery[body.id]?.revision ?? 0);
-      const seed: IPhysicalContactTargetSeed = preparePhysicalContactTargetSeed(
-        body,
-        target,
-        bound,
-        step,
-        revision,
-        props.scene,
-      );
-      actual[body.id] = seed.actual;
-      return { body, target, revision, seed };
+      groups:
+        | readonly IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[]
+        | undefined,
+    ): ICoupledTargetSlot | undefined => {
+      const position: number =
+        groups?.findIndex(
+          (
+            candidate: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup,
+          ): boolean => candidate.bodies.includes(body),
+        ) ?? -1;
+      const group:
+        | IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup
+        | undefined = groups?.[position];
+      return group === undefined
+        ? undefined
+        : {
+            group,
+            position,
+            places: group.bodies.map((member: Body): number =>
+              bound.ids.indexOf(member.id),
+            ),
+          };
     },
   );
-  const fit: ReturnType<typeof fitPhysicalCoupledTargetGroup> =
-    fitPhysicalCoupledTargetGroup(group, {
-      scene: input,
-      actual,
-      geometry: bound.geometry!,
-      floor: input.floor - input.contactTolerance!,
-      members: members.map(
-        (
-          member: (typeof members)[number],
-        ): Parameters<
-          typeof fitPhysicalCoupledTargetGroup
-        >[1]["members"][number] => ({
-          body: member.body.id,
-          target: { ...member.target, segments: member.seed.targets },
-          supports: AutoMovieEnginePhysics.physicalContactSupportGoals(
-            member.body,
-            member.target,
-            input.floor,
-            input.contactTolerance!,
-            step / input.rate,
-            input.rate,
-            step,
-            props.recovery[member.body.id],
-          ),
-        }),
-      ),
-    });
+  return (moment: ITrackPhysicalCoupledTargetsMoment): void => {
+    const { step, t } = moment;
+    const label: string = moment.target.coupledGroup!;
+    const slot: ICoupledTargetSlot | undefined = slots[step];
+    if (slot === undefined || slot.group.group !== label)
+      throw new AutoMovieEnginePhysicalCoupledTargetError({
+        step,
+        group: label,
+        members: [body.id],
+        kind: "refused",
+        reason: "declaration",
+        detail: "The frame requires an admitted coupled target group.",
+      });
 
-  // Publish only after the whole group converged.
-  for (const member of members) {
-    const at: number = bound.ids.indexOf(member.body.id);
-    bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.plan({
+    // Every member reads the caller's snapshot, with authored roots in place.
+    const actual: Record<string, IAutoMoviePoses> = { ...moment.scene };
+    const members: ITrackPhysicalCoupledTargetsMember[] =
+      slot.group.bodies.map(
+        (member: Body): ITrackPhysicalCoupledTargetsMember => {
+          const target: Target =
+            member === body
+              ? moment.target
+              : AutoMovieEnginePhysicalTracking.sampleTarget(
+                  member,
+                  member.targets[step]!,
+                  moment.contacts,
+                  t,
+                  bound.contactReleased,
+                );
+          const revision: number =
+            member === body
+              ? moment.revision
+              : (moment.recovery[member.id]?.revision ?? 0);
+          return {
+            body: member,
+            target,
+            revision,
+            seed: preparePhysicalContactTargetSeed(
+              member,
+              target,
+              bound,
+              step,
+              revision,
+              moment.scene,
+            ),
+          };
+        },
+      );
+    for (const member of members) actual[member.body.id] = member.seed.actual;
+    const fit: ReturnType<typeof fitPhysicalCoupledTargetGroup> =
+      fitPhysicalCoupledTargetGroup(slot.group, {
+        scene: input,
+        actual,
+        geometry: bound.geometry!,
+        floor,
+        members: members.map(
+          (
+            member: (typeof members)[number],
+          ): Parameters<
+            typeof fitPhysicalCoupledTargetGroup
+          >[1]["members"][number] => ({
+            body: member.body.id,
+            target: { ...member.target, segments: member.seed.targets },
+            supports: AutoMovieEnginePhysics.physicalContactSupportGoals(
+              member.body,
+              member.target,
+              input.floor,
+              input.contactTolerance!,
+              step / input.rate,
+              input.rate,
+              step,
+              moment.recovery[member.body.id],
+            ),
+          }),
+        ),
+      });
+
+    // Publish only after the whole group converged.
+    for (const [index, member] of members.entries()) {
+      const at: number = slot.places[index]!;
+      bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.plan({
         step,
         revision: member.revision,
-        seconds: props.seconds,
+        seconds: t,
         rate: input.rate,
-        nativeRate: input.rate * input.substeps!,
+        nativeRate,
         previous: bound.contactTargets[at],
         initial: member.seed.initial,
         targets: fit.targets[member.body.id]!,
-    });
-  }
-  const { fits } = bound.coupling!;
-  if (fits[step] === undefined) fits[step] = [];
-  fits[step][position] = fit.report;
+      });
+    }
+    const { fits } = bound.coupling!;
+    if (fits[step] === undefined) fits[step] = [];
+    fits[step][slot.position] = fit.report;
+  };
 }
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
 type Target = IAutoMoviePhysicalSimulationInput.ITarget;
 
-interface ITrackPhysicalCoupledTargetsProps {
-  readonly input: IAutoMoviePhysicalSimulationInput.IInput;
+/*
+ * A body's admitted group at one output step.
+ */
+interface ICoupledTargetSlot {
+  group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup;
   /*
-   * Member whose tracking requested the fit.
+   * The group's position in the step's schedule.
    */
-  readonly body: Body;
+  position: number;
   /*
-   * That member's sampled target for this substep.
+   * Its members' positions in the input's bodies.
+   */
+  places: readonly number[];
+}
+
+interface ITrackPhysicalCoupledTargetsMoment {
+  /*
+   * The body's sampled target for this substep.
    */
   readonly target: Target;
-  readonly bound: IAutoMovieEnginePhysicalBinding;
   readonly step: number;
   /*
    * Native substep time, film seconds.
    */
-  readonly seconds: number;
+  readonly t: number;
   /*
    * That member's balance revision.
    */

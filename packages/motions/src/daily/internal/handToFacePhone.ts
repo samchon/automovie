@@ -43,16 +43,13 @@ export function handToFacePhone(
       twist: angles![2],
     }),
   );
+  // The hand's own bone first; a joint names each bone once.
   const requested: AutoMovieHumanoidBone[] = [
     wrist,
-    ...joints.map((joint) => joint.bone),
-  ].filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+    ...joints
+      .map((joint: IAutoMovieJointPose): AutoMovieHumanoidBone => joint.bone)
+      .filter((bone: AutoMovieHumanoidBone): boolean => bone !== wrist),
+  ];
   const bones = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints },

@@ -8,50 +8,61 @@ export function solveXpbdSupportComplementarityImplementation(
   const { k, u, set }: AutoMovieEngineXpbdSupportRows.IComplementarityInput =
     input;
   const size: number = set.rows.length;
+  const resting: number[] = u.map((value: number): number => -value);
+  const units: number[][] = k.map((line: number[], r: number): number[] =>
+    line.map((_: number, s: number): number => (s === r ? 1 : 0)),
+  );
+  const tangents: ITangent[][] = set.patches.map(
+    (patch: AutoMovieEngineXpbdArticulation.IPatch): ITangent[] =>
+      patch.tangents.map((r: number, which: number): ITangent => {
+        const weights: number[] = k[r]!.map((): number => 0);
+        for (const s of patch.normals) weights[s] = -patch.friction;
+        weights[r] = 0;
+        return {
+          row: r,
+          weights,
+          capacity: patch.friction * patch.normal,
+          prior: which === 0 ? patch.prior.first : patch.prior.second,
+        };
+      }),
+  );
   // The held value of each row and the slip of each patch, while it has one.
   const held: (number | undefined)[] = set.rows.map((): undefined => undefined);
   const sliding: (AutoMovieEngineXpbdArticulation.ISlip | undefined)[] =
     set.patches.map((): undefined => undefined);
   let lambda: number[] | null = null;
   for (let round: number = 0; round <= 2 * size; ++round) {
-    const matrix: number[][] = k.map((line: number[]): number[] => [...line]);
-    const right: number[] = u.map((value: number): number => -value);
-    for (const [r, value] of held.entries()) {
-      if (value === undefined) continue;
-      matrix[r] = matrix[r]!.map((_: number, s: number): number =>
-        s === r ? 1 : 0,
-      );
-      right[r] = value;
-    }
+    const matrix: number[][] = k.map((line: number[], r: number): number[] =>
+      held[r] === undefined ? line : units[r]!,
+    );
+    const right: number[] = resting.map(
+      (value: number, r: number): number => held[r] ?? value,
+    );
     for (const [index, slip] of sliding.entries()) {
       if (slip === undefined) continue;
-      const patch: AutoMovieEngineXpbdArticulation.IPatch = set.patches[index]!;
-      patch.tangents.forEach((r: number, which: number): void => {
+      for (const [which, tangent] of tangents[index]!.entries()) {
         const along: number = which === 0 ? slip.first : slip.second;
-        const prior: number =
-          which === 0 ? patch.prior.first : patch.prior.second;
-        matrix[r] = matrix[r]!.map((_: number, s: number): number =>
-          s === r ? 1 : patch.normals.includes(s) ? -patch.friction * along : 0,
+        matrix[tangent.row] = tangent.weights.map(
+          (weight: number, s: number): number =>
+            s === tangent.row ? 1 : weight * along,
         );
-        right[r] = patch.friction * patch.normal * along - prior;
-      });
+        right[tangent.row] = tangent.capacity * along - tangent.prior;
+      }
     }
     lambda = AutoMovieEngineMath.solveLinearSystem(matrix, right);
     if (lambda === null) return null;
     const current: number[] = lambda;
     let changed: boolean = false;
-    set.rows.forEach(
-      (row: AutoMovieEngineXpbdArticulation.IRow, r: number): void => {
-        if (row.lower === undefined) return;
-        if (held[r] === undefined && current[r]! < row.lower) {
-          held[r] = row.lower;
-          changed = true;
-        } else if (held[r] !== undefined && velocity(k, u, current, r) < 0) {
-          held[r] = undefined;
-          changed = true;
-        }
-      },
-    );
+    for (const [r, row] of set.rows.entries()) {
+      if (row.lower === undefined) continue;
+      if (held[r] === undefined && current[r]! < row.lower) {
+        held[r] = row.lower;
+        changed = true;
+      } else if (held[r] !== undefined && velocity(k, u, current, r) < 0) {
+        held[r] = undefined;
+        changed = true;
+      }
+    }
     for (const [index, patch] of set.patches.entries()) {
       if (sliding[index] !== undefined) continue;
       const t0: number = patch.prior.first + current[patch.tangents[0]!]!;
@@ -68,6 +79,32 @@ export function solveXpbdSupportComplementarityImplementation(
     if (!changed) return current;
   }
   return lambda;
+}
+
+/*
+ * One tangential row of a patch.
+ */
+interface ITangent {
+  /*
+   * The row.
+   */
+  row: number;
+
+  /*
+   * The friction each unit of the patch's normal impulses takes from the row
+   * per unit of slip along it; zero elsewhere.
+   */
+  weights: number[];
+
+  /*
+   * The friction bound the contact passes' normal impulse gives, newton seconds.
+   */
+  capacity: number;
+
+  /*
+   * The friction the contact passes already gave along the row, newton seconds.
+   */
+  prior: number;
 }
 
 /*

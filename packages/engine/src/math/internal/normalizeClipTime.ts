@@ -1,16 +1,16 @@
 /*
- * Clamp or wrap seconds into the clip duration. A nonpositive duration reads at
- * zero.
+ * Prepare the clamp or wrap of seconds into the clip duration. A nonpositive
+ * duration reads at zero.
  */
-export function normalizeClipTime(
-  seconds: number,
+export function prepareNormalizeClipTime(
   duration: number,
   loop: boolean,
-): number {
-  if (duration <= 0) return 0;
-  if (loop) {
-    const remainder: number = seconds % duration;
-    return remainder < 0 ? remainder + duration : remainder;
-  }
-  return Math.min(duration, Math.max(0, seconds));
+): (t: number) => number {
+  if (duration <= 0) return (): number => 0;
+  if (loop)
+    return (t: number): number => {
+      const remainder: number = t % duration;
+      return remainder < 0 ? remainder + duration : remainder;
+    };
+  return (t: number): number => Math.min(duration, Math.max(0, t));
 }

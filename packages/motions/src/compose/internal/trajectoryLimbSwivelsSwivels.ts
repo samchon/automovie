@@ -594,9 +594,12 @@ export function trajectoryLimbSwivelsSwivels(
   }).map(({ knot }: IStrode): IFit => knot);
   const rates: readonly TrajectoryLimbSwivelKnotsRates[] =
     trajectoryLimbSwivelKnotsRates(knots, limbs);
-  function timeAt(index: number): number {
-    return times[index]!;
-  }
+  const segmentAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      times.length,
+      (index: number): number => times[index]!,
+      "next",
+    );
   if (times.length === 1) {
     const { seeds }: IFit = knots[0]!;
     return (): Readonly<
@@ -607,12 +610,7 @@ export function trajectoryLimbSwivelsSwivels(
     t: number,
   ): Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>> => {
     const inside: number = Math.min(Math.max(t, span.start), span.end);
-    const k: number = AutoMovieEngineKeyframeSearch.segment(
-      times.length,
-      timeAt,
-      inside,
-      "next",
-    );
+    const k: number = segmentAt(inside);
     return trajectoryLimbSwivelKnotsBetween(
       inside,
       knots[k]!,

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { humanArmTargetFromWrist } from "./humanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "./humanArmTargetFromWrist";
 
 /*
  * The limb goal that puts a hand surface on its target: the wrist placed for
@@ -16,33 +16,36 @@ import { humanArmTargetFromWrist } from "./humanArmTargetFromWrist";
  * resolver keeps it on the point when the rotation is out of range.
  * Parameter body: The body.
  * Parameter side: The arm.
- * Parameter target: The target.
- * Returns: The goal.
+ * Returns: The goal's reader, at the target.
  */
-export function humanArmTargetGoal(
+export function prepareHumanArmTargetGoal(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+): (
   target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
-): IAutoMovieHumanLimbGoal {
-  if (target.offset !== undefined)
-    return humanArmTargetFromWrist(
-      placeHumanHandSurface(target.offset, target.point, target.rotation),
-      target.bend,
-      { ...target.offset },
+) => IAutoMovieHumanLimbGoal {
+  return (
+    target: Omit<IAutoMovieMotionHumanArmTarget.ITarget, "curl">,
+  ): IAutoMovieHumanLimbGoal => {
+    if (target.offset !== undefined)
+      return prepareHumanArmTargetFromWrist({ ...target.offset })(
+        placeHumanHandSurface(target.offset, target.point, target.rotation),
+        target.bend,
+      );
+    const wrist: IAutoMovieMotionHumanHand.IWrist = HumanHand.place(
+      body,
+      side,
+      target.surface,
+      target.point,
+      target.rotation,
+      target.shape,
     );
-  const wrist: IAutoMovieMotionHumanHand.IWrist = HumanHand.place(
-    body,
-    side,
-    target.surface,
-    target.point,
-    target.rotation,
-    target.shape,
-  );
-  const contact: IAutoMovieVector3 = HumanHand.offset(
-    body,
-    side,
-    target.surface,
-    target.shape,
-  ).point;
-  return humanArmTargetFromWrist(wrist, target.bend, contact);
+    const contact: IAutoMovieVector3 = HumanHand.offset(
+      body,
+      side,
+      target.surface,
+      target.shape,
+    ).point;
+    return prepareHumanArmTargetFromWrist(contact)(wrist, target.bend);
+  };
 }

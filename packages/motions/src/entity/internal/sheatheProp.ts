@@ -73,7 +73,11 @@ export function sheatheProp(
     });
 
   const withdrawal: number = reach + params.clearance;
-  const rest: IAutoMovieAffordance[] = sockets(mouth, withdrawal, 0);
+  const socketsOf: (
+    opening: IAutoMovieAffordance,
+    travel: number,
+  ) => IAutoMovieAffordance[] = prepareSockets(withdrawal);
+  const rest: IAutoMovieAffordance[] = socketsOf(mouth, 0);
   const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     mouth.frame.rotation,
     { x: 0, y: -1, z: 0 },
@@ -105,7 +109,7 @@ export function sheatheProp(
       ...shown,
       affordances: [
         ...shown.affordances,
-        ...sockets(opening, withdrawal, travel),
+        ...socketsOf(opening, travel),
       ],
     };
   }
@@ -159,79 +163,85 @@ type Point = IAutoMovieMotionHumanProp["points"][string];
  * from the seat toward the entry, its `+X` along that line; and the slide
  * socket at the slider's travel.
  */
-function sockets(
-  mouth: IAutoMovieAffordance,
+function prepareSockets(
   withdrawal: number,
+): (
+  mouth: IAutoMovieAffordance,
   travel: number,
-): IAutoMovieAffordance[] {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      mouth.frame.rotation,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
-    ),
-  );
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    mouth.frame.rotation,
-    {
-      x: 0,
-      y: 1,
-      z: 0,
-    },
-  );
-  function at(distance: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      mouth.frame.translation,
-      AutoMovieEngineVector3.scale(out, distance),
+) => IAutoMovieAffordance[] {
+  return (
+    mouth: IAutoMovieAffordance,
+    travel: number,
+  ): IAutoMovieAffordance[] => {
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        mouth.frame.rotation,
+        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
+      ),
     );
-  }
-  return [
-    {
-      id: SEAT,
-      kind: "socket",
-      frame: {
-        translation: mouth.frame.translation,
-        rotation,
-        scale: mouth.frame.scale,
+    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      mouth.frame.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
       },
-      extent: null,
-    },
-    {
-      id: ENTRY,
-      kind: "socket",
-      frame: {
-        translation: at(withdrawal),
-        rotation,
-        scale: mouth.frame.scale,
+    );
+    function at(distance: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        mouth.frame.translation,
+        AutoMovieEngineVector3.scale(out, distance),
+      );
+    }
+    return [
+      {
+        id: SEAT,
+        kind: "socket",
+        frame: {
+          translation: mouth.frame.translation,
+          rotation,
+          scale: mouth.frame.scale,
+        },
+        extent: null,
       },
-      extent: null,
-    },
-    {
-      id: SLIDER,
-      kind: "slider",
-      frame: {
-        translation: mouth.frame.translation,
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            mouth.frame.rotation,
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
+      {
+        id: ENTRY,
+        kind: "socket",
+        frame: {
+          translation: at(withdrawal),
+          rotation,
+          scale: mouth.frame.scale,
+        },
+        extent: null,
+      },
+      {
+        id: SLIDER,
+        kind: "slider",
+        frame: {
+          translation: mouth.frame.translation,
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(
+              mouth.frame.rotation,
+              AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
+            ),
           ),
-        ),
-        scale: mouth.frame.scale,
+          scale: mouth.frame.scale,
+        },
+        extent: null,
+        travel: withdrawal,
       },
-      extent: null,
-      travel: withdrawal,
-    },
-    {
-      id: SLIDE,
-      kind: "socket",
-      frame: {
-        translation: at(travel),
-        rotation,
-        scale: mouth.frame.scale,
+      {
+        id: SLIDE,
+        kind: "socket",
+        frame: {
+          translation: at(travel),
+          rotation,
+          scale: mouth.frame.scale,
+        },
+        extent: null,
       },
-      extent: null,
-    },
-  ];
+    ];
+  };
 }
 
 /*

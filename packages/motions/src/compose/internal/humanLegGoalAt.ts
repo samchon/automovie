@@ -15,25 +15,28 @@ import { formHumanLegGoal } from "./formHumanLegGoal";
  * Original cold heading, current knee and actual bearing-contact admission
  * order.
  */
-export function humanLegGoalAt(
+export function prepareHumanLegGoalAt(
   body: IAutoMovieMotionHumanBody,
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   side: AutoMovieHumanSide,
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   planted: boolean,
-  heading: number = humanFootHeading(rotation),
-): IAutoMovieHumanLimbGoal {
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.knee(
-    body,
-    posture,
-    side,
-    heading,
-  );
-  return formHumanLegGoal(
-    point,
-    rotation,
-    bend,
-    planted ? humanFootOffset(body, side, "mtp") : undefined,
-  );
+  heading?: number,
+) => IAutoMovieHumanLimbGoal {
+  const joint: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+    point: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    planted: boolean,
+    heading: number = humanFootHeading(rotation),
+  ): IAutoMovieHumanLimbGoal =>
+    formHumanLegGoal(
+      point,
+      rotation,
+      AutoMovieMotionHumanBend.knee(body, posture, side, heading),
+      planted ? joint : undefined,
+    );
 }

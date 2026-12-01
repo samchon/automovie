@@ -112,9 +112,8 @@ export namespace HumanArmTrajectoryConvex {
                 k + 1 < n
                   ? readHumanArmTravelBack(frame, frames[k + 1]!)
                   : undefined,
-              carried: prepareHumanArmCarriedJacobian(a, k),
               task:
-                site === undefined
+                site === undefined || !inner(k)
                   ? undefined
                   : {
                       site,
@@ -126,8 +125,10 @@ export namespace HumanArmTrajectoryConvex {
                         index,
                       ),
                       residual:
-                        humanContactFreedomResidual(site.freedom) ??
-                        HumanArmTrajectoryPairs.AXES,
+                        site.rotation === undefined
+                          ? []
+                          : (humanContactFreedomResidual(site.freedom) ??
+                            HumanArmTrajectoryPairs.AXES),
                     },
             };
           },
@@ -269,9 +270,11 @@ export namespace HumanArmTrajectoryConvex {
         }
         for (let k: number = 1; k < n; ++k) {
           if (!inner(k)) continue;
-          const { frame, carried, task }: IWaypoint = waypoints[a]![k]!;
+          const { frame, task }: IWaypoint = waypoints[a]![k]!;
           const placedK: IAutoMovieMotionHumanArmGeometry.IPlaced =
             at.placed[a]![k]!;
+          const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
+            prepareHumanArmCarriedJacobian(placedK, jac[a]![k]!);
           if (task !== undefined) {
             const { site, limits, residual }: ITask = task;
             const located: HumanArmTrajectoryPairs.ILocated =
@@ -456,7 +459,7 @@ export namespace HumanArmTrajectoryConvex {
             const v: ILinear = along(
               a,
               k,
-              carried(at, jac, pair.owner, p),
+              carried(pair.owner, p),
               g,
               -1,
             );
@@ -503,7 +506,10 @@ export namespace HumanArmTrajectoryConvex {
               along(
                 b,
                 k,
-                waypoints[b]![k]!.carried(at, jac, pair.owner, p),
+                prepareHumanArmCarriedJacobian(
+                  at.placed[b]![k]!,
+                  jac[b]![k]!,
+                )(pair.owner, p),
                 g,
                 -1,
               ),
@@ -626,11 +632,6 @@ interface IWaypoint {
    * at the last.
    */
   turn: IAutoMovieQuaternion | undefined;
-
-  /*
-   * The motion of a point riding one of its segments.
-   */
-  carried: ReturnType<typeof prepareHumanArmCarriedJacobian>;
 
   /*
    * Its task; none off the hold.

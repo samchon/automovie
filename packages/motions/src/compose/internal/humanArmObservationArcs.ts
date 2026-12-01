@@ -22,71 +22,114 @@ import { humanArmObservationArcSamples } from "./humanArmObservationArcSamples";
 /*
  * The elbow's, the wrist's and the middle fingertip's arcs on the joint-space
  * blend from one arm to another, metres, on an actual solved base
- * (`reachingPose`, `longest`).
+ * (`reachingPose`, `longest`), and, when the blend is timed by the
+ * minimum-jerk ratio, the elbow's and the wrist's fastest travel a unit of it.
+ * Parameter body: The body.
+ * Parameter side: The arm.
+ * Parameter timed: Whether the blend is timed.
+ * Returns: The arcs' reader, at the base pose and the two arms.
  */
-export function humanArmObservationArcs(
+export function prepareHumanArmObservationArcs(
   body: IAutoMovieMotionHumanBody,
-  base: IAutoMoviePose,
   side: AutoMovieHumanSide,
+  timed: boolean,
+): (
+  base: IAutoMoviePose,
   from: IAutoMovieMotionHumanArmClearance.IArm,
   to: IAutoMovieMotionHumanArmClearance.IArm,
-  rate?: IHumanArmObservationArcsRate,
-): number[] {
-  const probes: readonly AutoMovieHumanoidBone[] = [
-    `${side}LowerArm`,
-    `${side}Hand`,
-    `${side}MiddleDistal`,
-  ];
+) => IHumanArmObservationArcsRate {
+  const left: boolean = side === "left";
+  const upperBone: AutoMovieHumanoidBone = left
+    ? "leftUpperArm"
+    : "rightUpperArm";
+  const lowerBone: AutoMovieHumanoidBone = left
+    ? "leftLowerArm"
+    : "rightLowerArm";
+  const handBone: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+  const tipBone: AutoMovieHumanoidBone = left
+    ? "leftMiddleDistal"
+    : "rightMiddleDistal";
+  const elbow: number = AutoMovieEngineBoneIndex[lowerBone];
+  const wrist: number = AutoMovieEngineBoneIndex[handBone];
+  const tip: number = AutoMovieEngineBoneIndex[tipBone];
   // Keep the rig's output indices and ancestor demand fixed across the chords.
-  const read: IHumanPoseBones = preparePoseBones(
-    body,
-    probes.filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    ),
+  const read: IHumanPoseBones = preparePoseBones(body, [
+    lowerBone,
+    handBone,
+    tipBone,
+  ]);
+  const samples: number = humanArmObservationArcSamples(
+    body.rest[AutoMovieEngineBoneIndex[upperBone]]!,
+    [body.rest[elbow]!, body.rest[wrist]!, body.rest[tip]!],
   );
-  const upper: (share: number) => readonly [number, number, number] =
-    blendHumanJointBetween(body, `${side}UpperArm`, from.upper, to.upper);
-  const lower: (share: number) => readonly [number, number, number] =
-    blendHumanJointBetween(body, `${side}LowerArm`, from.lower, to.lower);
-  const hand: (share: number) => readonly [number, number, number] =
-    blendHumanJointBetween(body, `${side}Hand`, from.hand, to.hand);
-  function points(w: number): IAutoMovieVector3[] {
-    const arm: IAutoMovieMotionHumanArmClearance.IArm = {
-      upper: upper(w),
-      lower: lower(w),
-      hand: hand(w),
-    };
-    const bones: IAutoMovieResolvedBones = read(
-      HumanArmClearance.posed(base, side, arm),
-    );
-    return probes.map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
-    );
-  }
-  const length: number[] = [0, 0, 0];
-  const samples: number = humanArmObservationArcSamples(body, side, probes);
-  let last: IAutoMovieVector3[] = points(0);
-  for (let i: number = 1; i <= samples; ++i) {
-    const time: number = i / samples;
-    const next: IAutoMovieVector3[] = points(
-      rate === undefined
-        ? time
-        : AutoMovieEngineMotionSampling.minimumJerkShare(time),
-    );
-    next.forEach((p: IAutoMovieVector3, j: number): void => {
-      const distance: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(p, last[j]!),
+  // Each chord's end, the blend's weight there.
+  const weights: readonly number[] = Array.from(
+    { length: samples },
+    (_: unknown, i: number): number => {
+      const ratio: number = (i + 1) / samples;
+      return timed
+        ? AutoMovieEngineMotionSampling.minimumJerkShare(ratio)
+        : ratio;
+    },
+  );
+  return (
+    base: IAutoMoviePose,
+    from: IAutoMovieMotionHumanArmClearance.IArm,
+    to: IAutoMovieMotionHumanArmClearance.IArm,
+  ): IHumanArmObservationArcsRate => {
+    const upper: (weight: number) => readonly [number, number, number] =
+      blendHumanJointBetween(body, upperBone, from.upper, to.upper);
+    const lower: (weight: number) => readonly [number, number, number] =
+      blendHumanJointBetween(body, lowerBone, from.lower, to.lower);
+    const hand: (weight: number) => readonly [number, number, number] =
+      blendHumanJointBetween(body, handBone, from.hand, to.hand);
+    function points(weight: number): IPoints {
+      const bones: IAutoMovieResolvedBones = read(
+        HumanArmClearance.posed(base, side, {
+          upper: upper(weight),
+          lower: lower(weight),
+          hand: hand(weight),
+        }),
       );
-      length[j]! += distance;
-      if (rate !== undefined && j < 2)
-        rate.peak = Math.max(rate.peak, distance * samples);
-    });
-    last = next;
-  }
-  return length;
+      return {
+        elbow: bones[elbow]!.worldPosition,
+        wrist: bones[wrist]!.worldPosition,
+        tip: bones[tip]!.worldPosition,
+      };
+    }
+    let elbowLength: number = 0;
+    let wristLength: number = 0;
+    let tipLength: number = 0;
+    let peak: number = 0;
+    let last: IPoints = points(0);
+    for (const weight of weights) {
+      const next: IPoints = points(weight);
+      const elbowed: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(next.elbow, last.elbow),
+      );
+      const wristed: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(next.wrist, last.wrist),
+      );
+      elbowLength += elbowed;
+      wristLength += wristed;
+      tipLength += AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(next.tip, last.tip),
+      );
+      if (timed) {
+        peak = Math.max(peak, elbowed * samples);
+        peak = Math.max(peak, wristed * samples);
+      }
+      last = next;
+    }
+    return { elbow: elbowLength, wrist: wristLength, tip: tipLength, peak };
+  };
+}
+
+/*
+ * The three probes' places at one weight of the blend.
+ */
+interface IPoints {
+  elbow: IAutoMovieVector3;
+  wrist: IAutoMovieVector3;
+  tip: IAutoMovieVector3;
 }

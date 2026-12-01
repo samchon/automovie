@@ -5,14 +5,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMoviePhysicalShapePairContact,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmShapeBox } from "./HumanArmShapeBox";
+import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryClusters } from "./HumanArmTrajectoryClusters";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
@@ -20,7 +19,7 @@ import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
 import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
-import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
+import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
@@ -32,6 +31,35 @@ import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryCl
 import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 import type { HumanArmPart } from "./HumanArmPart";
 import type { HumanArmSegment } from "./HumanArmSegment";
+import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+
+/*
+ * What a waypoint fixes of one arm's crossing of the other.
+ */
+interface ICrossingArm {
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame;
+  place: (
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  ) => HumanArmShapes.IPlacedColliders;
+  owners: readonly HumanArmTrajectoryShapeOwnersOwner[];
+  bounds: readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[];
+  centres: (
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  ) => readonly IAutoMovieVector3[];
+  links: (
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  ) => IHumanArmTrajectoryLinksLink[];
+}
+
+/*
+ * What a waypoint fixes of one cluster's part: its audit offset, whether it is
+ * left unread against each of the arm's shapes, and its own solids.
+ */
+interface IClusterPart {
+  offset: number;
+  related: readonly boolean[];
+  solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[];
+}
 
 /*
  * Collision pairs against moving arm colliders: the two solved arms against
@@ -127,239 +155,246 @@ export namespace HumanArmTrajectoryOverlap {
    * is left unread with that bound, and the pairs left are read probe by probe,
    * each bounded first as `HumanArmTrajectoryPairs.deepest` bounds its probes.
    * Parameter c: The context.
-   * Parameter k: The waypoint.
-   * Parameter first: The first arm placed there.
-   * Parameter second: The second arm placed there.
    * Parameter cut: How far short of its bound a pair may be left unread,
    * millimetres (`HumanArmTrajectoryPairs.CUT` where the reading's users need
    * no more); every pair in reach is read when absent.
-   * Parameter excess: Receives every bound the reading settles a probe by
-   * (`IHumanArmExcess`).
-   * Returns: The pairs by arm, segment and shape.
+   * Returns: The preparation by the waypoint, whose reader gives the pairs by
+   * arm, segment and shape at the two arms placed there. Its `excess` receives
+   * every bound the reading settles a probe by (`IHumanArmExcess`).
    */
-  export function crossing(
+  export function prepareCrossing(
     c: HumanArmTrajectoryModel.IContext,
+    cut: number = Infinity,
+  ): (
     k: number,
+  ) => (
     first: IAutoMovieMotionHumanArmGeometry.IPlaced,
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    cut: number = Infinity,
     excess?: IHumanArmExcess,
-  ): ICrossing[] {
-    const out: ICrossing[] = [];
-    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [first, second];
+  ) => ICrossing[] {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
-    for (let a: number = 0; a < 2; ++a) {
-      const other: HumanArmShapes.IPlacedColliders =
-        HumanArmShapes.placedColliders(c.frames[1 - a]![k]!, placed[1 - a]!);
-      const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
-        other.shapes;
-      const owners: readonly HumanArmTrajectoryShapeOwnersOwner[] =
-        HumanArmTrajectoryShapeOwners(c.frames[1 - a]![k]!.colliders);
+    return (
+      k: number,
+    ): ((
+      first: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      second: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      excess?: IHumanArmExcess,
+    ) => ICrossing[]) => {
+      const arms: readonly ICrossingArm[] = [0, 1].map(
+        (a: number): ICrossingArm => {
+          const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
+            c.frames[a]![k]!;
+          const other: IAutoMovieMotionHumanArmGeometry.IFrame =
+            c.frames[1 - a]![k]!;
+          return {
+            frame,
+            place: HumanArmShapes.preparePlacedColliders(other),
+            owners: HumanArmTrajectoryShapeOwners(other.colliders),
+            bounds: boundsOf(frame),
+            centres: prepareCentres(frame),
+            links: prepareHumanArmTrajectoryLinks(c, a, k),
+          };
+        },
+      );
+      return (
+        first: IAutoMovieMotionHumanArmGeometry.IPlaced,
+        second: IAutoMovieMotionHumanArmGeometry.IPlaced,
+        excess?: IHumanArmExcess,
+      ): ICrossing[] => {
+        const out: ICrossing[] = [];
+        const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [
+          first,
+          second,
+        ];
+        for (let a: number = 0; a < 2; ++a) {
+          const arm: ICrossingArm = arms[a]!;
+          const { frame, owners }: ICrossingArm = arm;
+          const other: HumanArmShapes.IPlacedColliders = arm.place(
+            placed[1 - a]!,
+          );
+          const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
+            other.shapes;
+          const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[a]!;
 
-      // Each segment's sphere is screened against each shape before its probes.
-      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-      const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[a]!;
-      const centres: Record<
-        HumanArmTrajectoryShapeOwnersOwner,
-        IAutoMovieVector3
-      > = {
-        upper: AutoMovieEngineVector3.add(
-          own.shoulder,
-          AutoMovieEngineQuaternion.rotateVector(
-            own.upper,
-            frame.bounds.upper.centre,
-          ),
-        ),
-        lower: AutoMovieEngineVector3.add(
-          own.elbow,
-          AutoMovieEngineQuaternion.rotateVector(
-            own.lower,
-            frame.bounds.lower.centre,
-          ),
-        ),
-        hand: AutoMovieEngineVector3.add(
-          own.wrist,
-          AutoMovieEngineQuaternion.rotateVector(
-            own.hand,
-            frame.bounds.hand.centre,
-          ),
-        ),
-      };
-      // How far each segment's sphere stands from each shape's.
-      function gaps(owner: HumanArmTrajectoryShapeOwnersOwner): number[] {
-        return theirs.map(
-          (shape: IAutoMovieMotionHumanArmGeometry.IShape): number =>
-            AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(centres[owner], shape.centre),
-            ) -
-            shape.radius -
-            frame.bounds[owner].radius,
-        );
-      }
-      const spaced: Record<HumanArmTrajectoryShapeOwnersOwner, number[]> = {
-        upper: gaps("upper"),
-        lower: gaps("lower"),
-        hand: gaps("hand"),
-      };
-      function near(owner: HumanArmTrajectoryShapeOwnersOwner): boolean[] {
-        return spaced[owner].map(
-          (gap: number): boolean => gap < HUMAN_ARM_TRAJECTORY_REACH,
-        );
-      }
-      const screened: Record<HumanArmTrajectoryShapeOwnersOwner, boolean[]> = {
-        upper: near("upper"),
-        lower: near("lower"),
-        hand: near("hand"),
-      };
-      const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] =
-        theirs.map((_shape, i) =>
-          certifies &&
-          (screened.upper[i] || screened.lower[i] || screened.hand[i])
-            ? other.solid(i)
-            : undefined,
-        );
-      // Where each pair of a segment and a shape lies in `out`.
-      const places: Partial<Record<HumanArmTrajectoryModel.Segment, number>>[] =
-        theirs.map(() => ({}));
-      for (const link of HumanArmTrajectoryLinks(c, a, k, own)) {
-        const mine: boolean[] = screened[link.owner];
-        const segment: HumanArmTrajectoryModel.Segment = HumanArmShapes.segment(
-          frame,
-          link.probes[0]!,
-        );
-        theirs.forEach(
-          (shape: IAutoMovieMotionHumanArmGeometry.IShape, i: number): void => {
-            if (!mine[i]) {
-              noteHumanArmExcess(
-                excess,
-                HUMAN_ARM_EXCESS_CROSSING,
-                -1000 * spaced[link.owner][i]!,
-              );
-              return;
-            }
-            // The two arms' segments on one grasped object meet by design
-            // on the hold, and keep that depth only by the reach's share as
-            // the hands close on it and part from it.
-            const grip: number | undefined = c.grasped(
-              a,
-              k,
-              segment,
-              owners[i] === "upper"
-                ? "upperArm"
-                : owners[i] === "lower"
-                  ? "lowerArm"
-                  : "hand",
-              i,
+          // Each segment's sphere is screened against each shape before its
+          // probes: how far it stands from each shape's.
+          const spaced: readonly (readonly number[])[] = arm
+            .centres(own)
+            .map((centre: IAutoMovieVector3, o: number): readonly number[] =>
+              theirs.map(
+                (shape: IAutoMovieMotionHumanArmGeometry.IShape): number =>
+                  AutoMovieEngineVector3.length(
+                    AutoMovieEngineVector3.subtract(centre, shape.centre),
+                  ) -
+                  shape.radius -
+                  arm.bounds[o]!.radius,
+              ),
             );
-            if (grip === Infinity) return;
-            function keep(pair: ICrossing): void {
-              const at: number = places[i]![segment] ?? out.length;
-              places[i]![segment] = at;
-              out[at] = pair;
-            }
-            const rested: boolean = c.rested(a, k, link.probes[0]!, shape.bone);
-
-            // The link pair's certificate: every allowance is no more than
-            // zero, so a bound past the cut leaves every probe beyond it.
-            if (certifies && !rested && link.solids.length !== 0) {
-              const least: number = humanLinkCertificateCertify(
-                link.solids,
-                link.offset,
-                solids[i]!,
-                floor,
-              );
-              if (least > floor) {
-                if (places[i]![segment] === undefined)
-                  keep({
-                    a,
-                    probe: link.probes[0]!,
-                    shape,
-                    owner: owners[i]!,
-                    bone: shape.bone,
-                    short: -1000 * least,
-                    rested: false,
-                  });
-                noteHumanArmExcess(
-                  excess,
-                  HUMAN_ARM_EXCESS_CROSSING,
-                  -1000 * Math.max(least, spaced[link.owner][i]!),
-                );
-                return;
-              }
-            }
-            for (const probe of link.probes) {
-              const [p, r]: readonly [IAutoMovieVector3, number] =
-                own.probes[probe]!;
-              const apart: number =
-                AutoMovieEngineVector3.length(
-                  AutoMovieEngineVector3.subtract(p, shape.centre),
-                ) -
-                shape.radius -
-                r;
-              if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-                noteHumanArmExcess(
-                  excess,
-                  HUMAN_ARM_EXCESS_CROSSING,
-                  -1000 * apart,
-                );
-                continue;
-              }
-              const known: ICrossing | undefined =
-                out[places[i]![segment] ?? -1];
-              const allowance: number = c.between(a, k, probe, i) - (grip ?? 0);
-
-              // Bounded as `deepest`: the bounding sphere and the hull's box
-              // bound the distance from below, and a probe they show no
-              // deeper than the pair's deepest so far is not read exactly.
-              const bound: number =
-                1000 *
-                (allowance - Math.max(apart, HumanArmShapeBox(shape, p) - r));
-              if (known !== undefined && bound <= known.short) continue;
-              if (bound < -cut && !rested) {
-                noteHumanArmExcess(excess, HUMAN_ARM_EXCESS_CROSSING, bound);
-                if (known === undefined)
-                  keep({
-                    a,
-                    probe,
-                    shape,
-                    owner: owners[i]!,
-                    bone: shape.bone,
-                    short: bound,
-                    rested: false,
-                  });
-                continue;
-              }
-              const distance: number =
-                AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                  shape.pose,
-                  shape.shape,
-                  p,
-                  p,
-                );
-              const short: number = 1000 * (allowance - (distance - r));
-              noteHumanArmExcessExact(
-                excess,
-                HUMAN_ARM_EXCESS_CROSSING,
-                short,
-                distance - r,
-              );
-              if (known === undefined || short > known.short)
-                keep({
+          const screened: readonly (readonly boolean[])[] = spaced.map(
+            (gaps: readonly number[]): readonly boolean[] =>
+              gaps.map(
+                (gap: number): boolean => gap < HUMAN_ARM_TRAJECTORY_REACH,
+              ),
+          );
+          const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] =
+            theirs.map((_shape, i) =>
+              certifies &&
+              (screened[0]![i] || screened[1]![i] || screened[2]![i])
+                ? other.solid(i)
+                : undefined,
+            );
+          const boxes: ((point: IAutoMovieVector3) => number)[] = theirs.map(
+            (shape) => prepareHumanArmShapeBoxDistance(shape),
+          );
+          // Where each pair of a segment and a shape lies in `out`.
+          const places: (number | undefined)[] = [];
+          for (const link of arm.links(own)) {
+            const l: number = indexOf(link.owner);
+            const mine: readonly boolean[] = screened[l]!;
+            const gaps: readonly number[] = spaced[l]!;
+            const segment: HumanArmTrajectoryModel.Segment =
+              HumanArmShapes.segment(frame, link.probes[0]!);
+            const s: number =
+              segment === "upperArm" ? 0 : segment === "lowerArm" ? 1 : 2;
+            theirs.forEach(
+              (
+                shape: IAutoMovieMotionHumanArmGeometry.IShape,
+                i: number,
+              ): void => {
+                if (!mine[i]) {
+                  noteHumanArmExcess(
+                    excess,
+                    HUMAN_ARM_EXCESS_CROSSING,
+                    -1000 * gaps[i]!,
+                  );
+                  return;
+                }
+                // The two arms' segments on one grasped object meet by design
+                // on the hold, and keep that depth only by the reach's share
+                // as the hands close on it and part from it.
+                const grip: number | undefined = c.grasped(
                   a,
-                  probe,
-                  shape,
-                  owner: owners[i]!,
-                  bone: shape.bone,
-                  short,
-                  rested,
-                });
-            }
-          },
-        );
-      }
-    }
-    return out;
+                  k,
+                  segment,
+                  partOf(owners[i]!),
+                  i,
+                );
+                if (grip === Infinity) return;
+                const key: number = i * OWNERS.length + s;
+                const rested: boolean = c.rested(
+                  a,
+                  k,
+                  link.probes[0]!,
+                  shape.bone,
+                );
+
+                // The link pair's certificate: every allowance is no more than
+                // zero, so a bound past the cut leaves every probe beyond it.
+                if (certifies && !rested && link.solids.length !== 0) {
+                  const least: number = humanLinkCertificateCertify(
+                    link.solids,
+                    link.offset,
+                    solids[i]!,
+                    floor,
+                  );
+                  if (least > floor) {
+                    if (places[key] === undefined)
+                      keep(out, places, key, {
+                        a,
+                        probe: link.probes[0]!,
+                        shape,
+                        owner: owners[i]!,
+                        bone: shape.bone,
+                        short: -1000 * least,
+                        rested: false,
+                      });
+                    noteHumanArmExcess(
+                      excess,
+                      HUMAN_ARM_EXCESS_CROSSING,
+                      -1000 * Math.max(least, gaps[i]!),
+                    );
+                    return;
+                  }
+                }
+                for (const probe of link.probes) {
+                  const [p, r]: readonly [IAutoMovieVector3, number] =
+                    own.probes[probe]!;
+                  const apart: number =
+                    AutoMovieEngineVector3.length(
+                      AutoMovieEngineVector3.subtract(p, shape.centre),
+                    ) -
+                    shape.radius -
+                    r;
+                  if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
+                    noteHumanArmExcess(
+                      excess,
+                      HUMAN_ARM_EXCESS_CROSSING,
+                      -1000 * apart,
+                    );
+                    continue;
+                  }
+                  const known: ICrossing | undefined = out[places[key] ?? -1];
+                  const allowance: number =
+                    c.between(a, k, probe, i) - (grip ?? 0);
+
+                  // Bounded as `deepest`: the bounding sphere and the hull's
+                  // box bound the distance from below, and a probe they show
+                  // no deeper than the pair's deepest so far is not read
+                  // exactly.
+                  const bound: number =
+                    1000 * (allowance - Math.max(apart, boxes[i]!(p) - r));
+                  if (known !== undefined && bound <= known.short) continue;
+                  if (bound < -cut && !rested) {
+                    noteHumanArmExcess(
+                      excess,
+                      HUMAN_ARM_EXCESS_CROSSING,
+                      bound,
+                    );
+                    if (known === undefined)
+                      keep(out, places, key, {
+                        a,
+                        probe,
+                        shape,
+                        owner: owners[i]!,
+                        bone: shape.bone,
+                        short: bound,
+                        rested: false,
+                      });
+                    continue;
+                  }
+                  const distance: number =
+                    AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+                      shape.pose,
+                      shape.shape,
+                      p,
+                      p,
+                    );
+                  const short: number = 1000 * (allowance - (distance - r));
+                  noteHumanArmExcessExact(
+                    excess,
+                    HUMAN_ARM_EXCESS_CROSSING,
+                    short,
+                    distance - r,
+                  );
+                  if (known === undefined || short > known.short)
+                    keep(out, places, key, {
+                      a,
+                      probe,
+                      shape,
+                      owner: owners[i]!,
+                      bone: shape.bone,
+                      short,
+                      rested,
+                    });
+                }
+              },
+            );
+          }
+        }
+        return out;
+      };
+    };
   }
 
   /*
@@ -374,118 +409,145 @@ export namespace HumanArmTrajectoryOverlap {
    * bounded first as `HumanArmTrajectoryPairs.deepest` bounds its probes.
    * Parameter c: The context.
    * Parameter a: The arm.
-   * Parameter k: The waypoint.
-   * Parameter placed: The arm placed there.
    * Parameter cut: How far short of its bound a pair may be left unread,
    * millimetres (`HumanArmTrajectoryPairs.CUT` where the reading's users need
    * no more; negative, how little past it, for a reader that refuses only
    * past a slack); every pair in reach is read when absent.
-   * Parameter excess: Receives every bound the reading settles a corner or an
-   * external solid by (`IHumanArmExcess`).
-   * Returns: The pairs by body part and arm shape.
+   * Returns: The preparation by the waypoint, whose reader gives the pairs by
+   * body part and arm shape at the arm placed there. Its `excess` receives
+   * every bound the reading settles a corner or an external solid by
+   * (`IHumanArmExcess`).
    */
-  export function embedded(
+  export function prepareEmbedded(
     c: HumanArmTrajectoryModel.IContext,
     a: number,
-    k: number,
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
+  ): (
+    k: number,
+  ) => (
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     excess?: IHumanArmExcess,
-  ): IEmbedded[] {
-    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-    const out: IEmbedded[] = [];
-    // Where each pair of an obstacle's part and an arm's shape lies in `out`.
-    const places: (number | undefined)[] = [];
-    function keep(key: number, pair: IEmbedded): void {
-      const at: number = places[key] ?? out.length;
-      places[key] = at;
-      out[at] = pair;
-    }
-    const own: HumanArmShapes.IPlacedColliders = HumanArmShapes.placedColliders(
-      frame,
-      placed,
-    );
-    const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] = own.shapes;
-    const owners: readonly HumanArmTrajectoryShapeOwnersOwner[] =
-      HumanArmTrajectoryShapeOwners(frame.colliders);
+  ) => IEmbedded[] {
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
       c.setups[a]!.body.tangle;
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
-    const solids: AutoMovieEnginePhysicsGjkTypes.ISolid[] = certifies
-      ? mine.map((_shape, i) => own.solid(i))
-      : [];
-    // Each shape's bucket of the margin (`excess`): its segment's.
-    const held: number[] = owners.map(
-      (owner: HumanArmTrajectoryShapeOwnersOwner): number =>
-        readHumanArmExcessBucket(a, owner),
+    const solidAt: (k: number) => (index: number) => boolean = prepareExact(
+      c,
+      a,
     );
-    // Each segment's sphere screens the corners before its shapes.
-    const centres: Record<
-      HumanArmTrajectoryShapeOwnersOwner,
-      IAutoMovieVector3
-    > = {
-      upper: AutoMovieEngineVector3.add(
-        placed.shoulder,
-        AutoMovieEngineQuaternion.rotateVector(
-          placed.upper,
-          frame.bounds.upper.centre,
+    // Each segment's bucket of the margin (`excess`).
+    const buckets: readonly number[] = OWNERS.map(
+      (owner: HumanArmSegment): number => readHumanArmExcessBucket(a, owner),
+    );
+    return (
+      k: number,
+    ): ((
+      placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      excess?: IHumanArmExcess,
+    ) => IEmbedded[]) => {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+      const place: (
+        placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      ) => HumanArmShapes.IPlacedColliders =
+        HumanArmShapes.preparePlacedColliders(frame);
+      const owners: readonly HumanArmTrajectoryShapeOwnersOwner[] =
+        HumanArmTrajectoryShapeOwners(frame.colliders);
+      const segments: readonly number[] = owners.map(indexOf);
+      const own: readonly HumanArmPart[] = owners.map(partOf);
+      // Each shape's bucket of the margin (`excess`): its segment's.
+      const held: readonly number[] = segments.map(
+        (segment: number): number => buckets[segment]!,
+      );
+      const bounds: readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[] =
+        boundsOf(frame);
+      const centresAt: (
+        placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+      ) => readonly IAutoMovieVector3[] = prepareCentres(frame);
+      const exact: (index: number) => boolean = solidAt(k);
+      // Each arm shape's collider.
+      const colliders: readonly IAutoMovieMotionHumanArmGeometry.IFrameCollider[] =
+        frame.colliders.flatMap((collider) =>
+          collider.shapes.map(() => collider),
+        );
+      // How deep each arm shape may sink into each solid pressed under it.
+      const pressed: readonly (readonly number[])[] = frame.shapes.map((s) =>
+        colliders.map((collider) =>
+          s.pressed !== undefined &&
+          s.pressed.bones.some((bone) => bone === collider.bone)
+            ? -s.pressed.depth
+            : 0,
         ),
-      ),
-      lower: AutoMovieEngineVector3.add(
-        placed.elbow,
-        AutoMovieEngineQuaternion.rotateVector(
-          placed.lower,
-          frame.bounds.lower.centre,
-        ),
-      ),
-      hand: AutoMovieEngineVector3.add(
-        placed.wrist,
-        AutoMovieEngineQuaternion.rotateVector(
-          placed.hand,
-          frame.bounds.hand.centre,
-        ),
-      ),
-    };
+      );
+      const fixed: IReverseFrame = prepareReverseFrame(frame);
+      const parts: readonly IClusterPart[] = fixed.clusters.map(
+        (cluster): IClusterPart => {
+          const part: number = frame.body[cluster.start]!.part;
+          const modelled: boolean = certifies && part < model.parts.length;
+          return {
+            offset: modelled ? model.parts[part]!.offset : 0,
+            related: colliders.map(
+              (collider) => frame.related[part]?.[collider.part] === true,
+            ),
+            solids: modelled
+              ? frame.shapes.flatMap((shape, index) =>
+                  shape.part === part
+                    ? [HumanArmShapes.fixedSolid(frame, index)]
+                    : [],
+                )
+              : [],
+          };
+        },
+      );
+      return (
+        placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+        excess?: IHumanArmExcess,
+      ): IEmbedded[] => {
+        const out: IEmbedded[] = [];
+        // Where each pair of an obstacle's part and an arm's shape lies in
+        // `out`.
+        const places: (number | undefined)[] = [];
+        const colliding: HumanArmShapes.IPlacedColliders = place(placed);
+        const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
+          colliding.shapes;
+        const solids: AutoMovieEnginePhysicsGjkTypes.ISolid[] = certifies
+          ? mine.map((_shape, i) => colliding.solid(i))
+          : [];
+        const boxes: ((point: IAutoMovieVector3) => number)[] = mine.map(
+          (shape) => prepareHumanArmShapeBoxDistance(shape),
+        );
+        // Each segment's sphere screens the corners before its shapes.
+        const centres: readonly IAutoMovieVector3[] = centresAt(placed);
     function visit(
       corner: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
       i: number,
+      part: IClusterPart,
       certified: readonly (number | undefined)[],
     ): void {
-      const gap: Record<HumanArmTrajectoryShapeOwnersOwner, number> = {
-        upper:
+      const gap: readonly number[] = centres.map(
+        (centre: IAutoMovieVector3, o: number): number =>
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(corner.point, centres.upper),
-          ) - frame.bounds.upper.radius,
-        lower:
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(corner.point, centres.lower),
-          ) - frame.bounds.lower.radius,
-        hand:
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(corner.point, centres.hand),
-          ) - frame.bounds.hand.radius,
-      };
-      const close: Record<HumanArmTrajectoryShapeOwnersOwner, boolean> = {
-        upper: gap.upper < HUMAN_ARM_TRAJECTORY_REACH,
-        lower: gap.lower < HUMAN_ARM_TRAJECTORY_REACH,
-        hand: gap.hand < HUMAN_ARM_TRAJECTORY_REACH,
-      };
+            AutoMovieEngineVector3.subtract(corner.point, centre),
+          ) - bounds[o]!.radius,
+      );
+      const close: readonly boolean[] = gap.map(
+        (apart: number): boolean => apart < HUMAN_ARM_TRAJECTORY_REACH,
+      );
       // A segment's sphere screens its probes, not its shapes: a shape
       // stands off the corner by the sphere's gap less how far the segment's
       // shapes reach past its sphere.
       if (excess !== undefined)
-        for (const owner of OWNERS)
-          if (!close[owner])
+        for (let o: number = 0; o < OWNERS.length; ++o)
+          if (!close[o])
             noteHumanArmExcess(
               excess,
-              readHumanArmExcessBucket(a, owner),
-              -1000 * (gap[owner] - fixed.overhang[owner]),
+              buckets[o]!,
+              -1000 * (gap[o]! - fixed.overhang[o]!),
             );
-      if (!close.upper && !close.lower && !close.hand) return;
+      if (!close[0] && !close[1] && !close[2]) return;
       mine.forEach(
         (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
-          if (!close[owners[j]!]) return;
+          if (!close[segments[j]!]) return;
           const apart: number =
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(corner.point, shape.centre),
@@ -494,20 +556,14 @@ export namespace HumanArmTrajectoryOverlap {
             noteHumanArmExcess(excess, held[j]!, -1000 * apart);
             return;
           }
-          if (frame.related[corner.part]?.[shape.part] === true) return;
+          if (part.related[j]) return;
           const key: number = corner.part * mine.length + j;
-          const own: HumanArmPart =
-            owners[j] === "upper"
-              ? "upperArm"
-              : owners[j] === "lower"
-                ? "lowerArm"
-                : "hand";
-          const rested: boolean = c.lying(a, k, own, corner.bone);
+          const rested: boolean = c.lying(a, k, own[j]!, corner.bone);
 
           const least: number | undefined = rested ? undefined : certified[j];
           if (least !== undefined && least > floor) {
             if (places[key] === undefined)
-              keep(key, {
+              keep(out, places, key, {
                 corner: i,
                 point: corner.point,
                 shape,
@@ -531,14 +587,12 @@ export namespace HumanArmTrajectoryOverlap {
           // bound the distance from below, and a corner they show no deeper
           // than the pair's deepest so far is not read exactly.
           const bound: number =
-            1000 *
-            (allowance -
-              Math.max(apart, HumanArmShapeBox(shape, corner.point)));
+            1000 * (allowance - Math.max(apart, boxes[j]!(corner.point)));
           if (known !== undefined && bound <= known.short) return;
           if (bound < -cut && !rested) {
             noteHumanArmExcess(excess, held[j]!, bound);
             if (known === undefined)
-              keep(key, {
+              keep(out, places, key, {
                 corner: i,
                 point: corner.point,
                 shape,
@@ -560,7 +614,7 @@ export namespace HumanArmTrajectoryOverlap {
           const short: number = 1000 * (allowance - distance);
           noteHumanArmExcessExact(excess, held[j]!, short, distance);
           if (known === undefined || short > known.short) {
-            keep(key, {
+            keep(out, places, key, {
               corner: i,
               point: corner.point,
               shape,
@@ -585,7 +639,7 @@ export namespace HumanArmTrajectoryOverlap {
     // support under a small item) may sink to its declared depth either way.
     frame.shapes.forEach(
       (s: IAutoMovieMotionHumanArmGeometry.IShape, index: number): void => {
-        if (!exact(c, a, k, s)) return;
+        if (!exact(index)) return;
         mine.forEach(
           (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
             const apart: number =
@@ -597,19 +651,10 @@ export namespace HumanArmTrajectoryOverlap {
               return;
             }
             const key: number = s.part * mine.length + j;
-            const own: HumanArmPart =
-              owners[j] === "upper"
-                ? "upperArm"
-                : owners[j] === "lower"
-                  ? "lowerArm"
-                  : "hand";
-            const rested: boolean = c.lying(a, k, own, s.bone);
+            const rested: boolean = c.lying(a, k, own[j]!, s.bone);
             const allowance: number = Math.min(
               s.rigid === true || rested ? 0 : -HUMAN_ARM_TRAJECTORY_DEPTH,
-              s.pressed !== undefined &&
-                s.pressed.bones.includes(shape.bone as AutoMovieHumanoidBone)
-                ? -s.pressed.depth
-                : 0,
+              pressed[index]![j]!,
             );
             const known: IEmbedded | undefined = out[places[key] ?? -1];
             const corner: number = frame.body.length + index;
@@ -621,7 +666,7 @@ export namespace HumanArmTrajectoryOverlap {
             if (bound < -cut && !rested) {
               noteHumanArmExcess(excess, held[j]!, bound);
               if (known === undefined)
-                keep(key, {
+                keep(out, places, key, {
                   corner,
                   point: s.centre,
                   shape,
@@ -643,7 +688,7 @@ export namespace HumanArmTrajectoryOverlap {
             const short: number = 1000 * (allowance - contact.distance);
             noteHumanArmExcessExact(excess, held[j]!, short, contact.distance);
             if (known === undefined || short > known.short)
-              keep(key, {
+              keep(out, places, key, {
                 corner,
                 point: contact.pointA,
                 shape,
@@ -664,71 +709,64 @@ export namespace HumanArmTrajectoryOverlap {
     // corners are not read one by one: the bounding-volume hierarchy's
     // first level. The clusters run over the corners in their order, so the
     // corners read and the pairs found are those of a reading of each.
-    const fixed: IReverseFrame = reverseFrame(frame);
-    for (const cluster of fixed.clusters) {
-      if (
-        !reachesHumanArmCluster(
-          cluster,
-          centres.upper,
-          frame.bounds.upper.radius,
-        ) &&
-        !reachesHumanArmCluster(
-          cluster,
-          centres.lower,
-          frame.bounds.lower.radius,
-        ) &&
-        !reachesHumanArmCluster(cluster, centres.hand, frame.bounds.hand.radius)
-      ) {
-        // Every corner of the cluster stands at least its sphere's gap from
-        // each segment's sphere, less the segment's shapes' overhang.
-        if (excess !== undefined)
-          for (const owner of OWNERS)
-            noteHumanArmExcess(
-              excess,
-              readHumanArmExcessBucket(a, owner),
-              -1000 *
-                (AutoMovieEngineVector3.distance(
-                  cluster.centre,
-                  centres[owner],
-                ) -
-                  cluster.radius -
-                  frame.bounds[owner].radius -
-                  fixed.overhang[owner]),
+        fixed.clusters.forEach(
+          (
+            cluster: IHumanArmTrajectoryClustersCluster,
+            index: number,
+          ): void => {
+            if (
+              centres.every(
+                (centre: IAutoMovieVector3, o: number): boolean =>
+                  !reachesHumanArmCluster(cluster, centre, bounds[o]!.radius),
+              )
+            ) {
+              // Every corner of the cluster stands at least its sphere's gap
+              // from each segment's sphere, less the segment's shapes'
+              // overhang.
+              if (excess !== undefined)
+                for (let o: number = 0; o < OWNERS.length; ++o)
+                  noteHumanArmExcess(
+                    excess,
+                    buckets[o]!,
+                    -1000 *
+                      (AutoMovieEngineVector3.distance(
+                        cluster.centre,
+                        centres[o]!,
+                      ) -
+                        cluster.radius -
+                        bounds[o]!.radius -
+                        fixed.overhang[o]!),
+                  );
+              return;
+            }
+            const part: IClusterPart = parts[index]!;
+            const certificates: (number | undefined)[] = mine.map(
+              (
+                shape: IAutoMovieMotionHumanArmGeometry.IShape,
+                j: number,
+              ): number | undefined =>
+                part.solids.length !== 0 &&
+                !part.related[j] &&
+                reachesHumanArmCluster(cluster, shape.centre, shape.radius)
+                  ? Math.min(
+                      ...part.solids.map((solid) =>
+                        humanLinkCertificateCertify(
+                          [solids[j]!],
+                          part.offset,
+                          solid,
+                          floor,
+                        ),
+                      ),
+                    )
+                  : undefined,
             );
-        continue;
-      }
-      const part: number = frame.body[cluster.start]!.part;
-      const certificates: (number | undefined)[] = [];
-      if (certifies && part < model.parts.length) {
-        const candidates: number[] = mine.flatMap((shape, j) =>
-          frame.related[part]?.[shape.part] !== true &&
-          reachesHumanArmCluster(cluster, shape.centre, shape.radius)
-            ? [j]
-            : [],
+            for (let i: number = cluster.start; i < cluster.end; ++i)
+              visit(frame.body[i]!, i, part, certificates);
+          },
         );
-        if (candidates.length > 0) {
-          const body: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [];
-          for (const [index, shape] of frame.shapes.entries())
-            if (shape.part === part)
-              body.push(HumanArmShapes.fixedSolid(frame, index));
-          for (const j of candidates)
-            if (body.length !== 0)
-              certificates[j] = Math.min(
-                ...body.map((solid) =>
-                  humanLinkCertificateCertify(
-                    [solids[j]!],
-                    model.parts[part]!.offset,
-                    solid,
-                    floor,
-                  ),
-                ),
-              );
-        }
-      }
-      for (let i: number = cluster.start; i < cluster.end; ++i)
-        visit(frame.body[i]!, i, certificates);
-    }
-    return out;
+        return out;
+      };
+    };
   }
 
   /*
@@ -739,17 +777,24 @@ export namespace HumanArmTrajectoryOverlap {
    * by those probes alone.
    * Parameter c: The context.
    * Parameter a: The arm.
-   * Parameter k: The waypoint.
-   * Parameter s: The shape.
-   * Returns: Whether it is read as a solid.
+   * Returns: The preparation by the waypoint, whose reader tells, by a shape's
+   * index in the waypoint's frame, whether it is read as a solid.
    */
-  export function exact(
+  export function prepareExact(
     c: HumanArmTrajectoryModel.IContext,
     a: number,
-    k: number,
-    s: IAutoMovieMotionHumanArmGeometry.IShape,
-  ): boolean {
-    return s.external === true && !c.frames[a]![k]!.resting.includes(s.part);
+  ): (k: number) => (index: number) => boolean {
+    const frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+      c.frames[a]!;
+    return (k: number): ((index: number) => boolean) => {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[k]!;
+      const solid: boolean[] = frame.shapes.map(
+        (s: IAutoMovieMotionHumanArmGeometry.IShape): boolean =>
+          s.external === true &&
+          frame.resting.every((part: number): boolean => part !== s.part),
+      );
+      return (index: number): boolean => solid[index]!;
+    };
   }
 }
 
@@ -760,45 +805,113 @@ interface IReverseFrame {
   clusters: readonly IHumanArmTrajectoryClustersCluster[];
   /*
    * How far each segment's shapes reach past its screening sphere
-   * (`IFrame.bounds`, a sphere about its probes), metres; zero where every
-   * shape lies inside. A reading's margin (`excess`) reads a corner its
-   * sphere screens out that much nearer.
+   * (`IFrame.bounds`, a sphere about its probes), metres, in the order of
+   * `OWNERS`; zero where every shape lies inside. A reading's margin
+   * (`excess`) reads a corner its sphere screens out that much nearer.
    */
-  overhang: Record<HumanArmTrajectoryShapeOwnersOwner, number>;
+  overhang: readonly number[];
 }
 
-function reverseFrame(
+function prepareReverseFrame(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): IReverseFrame {
-  const overhang: Record<HumanArmTrajectoryShapeOwnersOwner, number> = {
-    upper: 0,
-    lower: 0,
-    hand: 0,
-  };
-  for (const collider of frame.colliders)
-    for (const shape of collider.shapes) {
-      const ball: { centre: IAutoMovieVector3; radius: number } =
-        humanShapeFramingSphere(collider.pose, shape);
-      const screen: IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry =
-        frame.bounds[collider.owner];
-      overhang[collider.owner] = Math.max(
-        overhang[collider.owner],
-        AutoMovieEngineVector3.distance(ball.centre, screen.centre) +
-          ball.radius -
-          screen.radius,
-      );
-    }
+  const bounds: readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[] =
+    boundsOf(frame);
   return {
     clusters: HumanArmTrajectoryClusters(frame.body),
-    overhang,
+    overhang: OWNERS.map((owner: HumanArmSegment, o: number): number => {
+      const screen: IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry =
+        bounds[o]!;
+      let out: number = 0;
+      for (const collider of frame.colliders) {
+        if (collider.owner !== owner) continue;
+        for (const shape of collider.shapes) {
+          const ball: { centre: IAutoMovieVector3; radius: number } =
+            humanShapeFramingSphere(collider.pose, shape);
+          out = Math.max(
+            out,
+            AutoMovieEngineVector3.distance(ball.centre, screen.centre) +
+              ball.radius -
+              screen.radius,
+          );
+        }
+      }
+      return out;
+    }),
   };
+}
+
+/*
+ * Each segment's screening sphere, in the order of `OWNERS`.
+ */
+function boundsOf(
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+): readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[] {
+  return [frame.bounds.upper, frame.bounds.lower, frame.bounds.hand];
+}
+
+/*
+ * The reader of where each segment's screening sphere lies, in the order of
+ * `OWNERS`, at the arm placed.
+ */
+function prepareCentres(
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+): (
+  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+) => readonly IAutoMovieVector3[] {
+  const { upper, lower, hand }: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] =
+    frame.bounds;
+  return (
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  ): readonly IAutoMovieVector3[] => [
+    AutoMovieEngineVector3.add(
+      placed.shoulder,
+      AutoMovieEngineQuaternion.rotateVector(placed.upper, upper.centre),
+    ),
+    AutoMovieEngineVector3.add(
+      placed.elbow,
+      AutoMovieEngineQuaternion.rotateVector(placed.lower, lower.centre),
+    ),
+    AutoMovieEngineVector3.add(
+      placed.wrist,
+      AutoMovieEngineQuaternion.rotateVector(placed.hand, hand.centre),
+    ),
+  ];
+}
+
+/*
+ * Keep a pair at its place in a reading, the end of it when it has none yet.
+ */
+function keep<T>(
+  out: T[],
+  places: (number | undefined)[],
+  key: number,
+  pair: T,
+): void {
+  const at: number = places[key] ?? out.length;
+  places[key] = at;
+  out[at] = pair;
+}
+
+/*
+ * The index of a segment of the arm, in the order of `OWNERS`.
+ */
+function indexOf(owner: HumanArmSegment): number {
+  return owner === "upper" ? 0 : owner === "lower" ? 1 : 2;
+}
+
+/*
+ * The audited part a segment of the arm is.
+ */
+function partOf(owner: HumanArmSegment): HumanArmPart {
+  return owner === "upper"
+    ? "upperArm"
+    : owner === "lower"
+      ? "lowerArm"
+      : "hand";
 }
 
 /*
  * The arm's segments.
  */
-const OWNERS: readonly HumanArmTrajectoryShapeOwnersOwner[] = [
-  "upper",
-  "lower",
-  "hand",
-];
+const OWNERS: readonly HumanArmSegment[] = ["upper", "lower", "hand"];

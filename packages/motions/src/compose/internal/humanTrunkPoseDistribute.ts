@@ -8,46 +8,63 @@
  * their weights; where one fills its room, it keeps that and the rest is
  * shared again over the others in their weights. At most one pass per joint,
  * so the result is a closed form of its inputs.
- * Parameter angle: The angle shared, degrees, either sign.
  * Parameter weights: Each joint's weight, not negative.
- * Parameter rooms: Each joint's room on the angle's side, degrees, not
- * negative.
- * Returns: Each joint's share, degrees, with the angle's sign; their sum is
- * the angle while it does not exceed the summed rooms of the weighted joints,
- * and that sum beyond.
+ * Returns: The reader of each joint's share, degrees, with the angle's sign,
+ * from the angle shared, degrees, either sign, and each joint's room on the
+ * angle's side, degrees, not negative; their sum is the angle while it does
+ * not exceed the summed rooms of the weighted joints, and that sum beyond.
  */
-export function humanTrunkPoseDistribute(
-  angle: number,
+export function prepareHumanTrunkPoseDistribute(
   weights: readonly number[],
-  rooms: readonly number[],
-): number[] {
-  const sign: number = Math.sign(angle);
-  const shares: number[] = weights.map((): number => 0);
-  const open: boolean[] = weights.map((w: number): boolean => w > 0);
-  let rest: number = Math.abs(angle);
-  for (let pass: number = 0; pass < weights.length && rest > 0; ++pass) {
-    let total: number = 0;
-    for (let i: number = 0; i < weights.length; ++i)
-      if (open[i]) total += weights[i]!;
-    if (total === 0) break;
-    // Joints whose proportional share overflows their room take the room
-    // and leave the pass; the others are shared again with what remains.
-    let filled: boolean = false;
-    for (let i: number = 0; i < weights.length; ++i)
-      if (open[i] && (rest * weights[i]!) / total >= rooms[i]!) {
-        shares[i] = rooms[i]!;
-        open[i] = false;
-        filled = true;
+): (angle: number, rooms: readonly number[]) => number[] {
+  return (angle: number, rooms: readonly number[]): number[] => {
+    const sign: number = Math.sign(angle);
+    const joints: IJoint[] = weights.map(
+      (weight: number, i: number): IJoint => ({
+        weight,
+        room: rooms[i]!,
+        share: 0,
+        open: weight > 0,
+      }),
+    );
+    let rest: number = Math.abs(angle);
+    for (let pass: number = 0; pass < joints.length && rest > 0; ++pass) {
+      let total: number = 0;
+      for (const joint of joints) if (joint.open) total += joint.weight;
+      if (total === 0) break;
+      // Joints whose proportional share overflows their room take the room
+      // and leave the pass; the others are shared again with what remains.
+      let filled: boolean = false;
+      for (const joint of joints)
+        if (joint.open && (rest * joint.weight) / total >= joint.room) {
+          joint.share = joint.room;
+          joint.open = false;
+          filled = true;
+        }
+      if (filled) {
+        rest =
+          Math.abs(angle) -
+          joints.reduce(
+            (sum: number, joint: IJoint): number => sum + joint.share,
+            0,
+          );
+        continue;
       }
-    if (filled) {
-      rest =
-        Math.abs(angle) -
-        shares.reduce((sum: number, share: number): number => sum + share, 0);
-      continue;
+      for (const joint of joints)
+        if (joint.open) joint.share = (rest * joint.weight) / total;
+      rest = 0;
     }
-    for (let i: number = 0; i < weights.length; ++i)
-      if (open[i]) shares[i] = (rest * weights[i]!) / total;
-    rest = 0;
-  }
-  return shares.map((share: number): number => sign * share);
+    return joints.map((joint: IJoint): number => sign * joint.share);
+  };
+}
+
+/*
+ * One joint of a shared angle: its weight, its room, the share it has taken
+ * and whether it still takes more.
+ */
+interface IJoint {
+  weight: number;
+  room: number;
+  share: number;
+  open: boolean;
 }

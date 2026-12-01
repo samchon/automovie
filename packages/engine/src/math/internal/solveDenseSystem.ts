@@ -1,4 +1,4 @@
-import { backSubstituteDense } from "./backSubstituteDense";
+import { prepareBackSubstituteDense } from "./backSubstituteDense";
 import { eliminateDenseRows } from "./eliminateDenseRows";
 import { largestDenseEntry } from "./largestDenseEntry";
 
@@ -24,6 +24,6 @@ export function solveDenseSystem(
     ],
   );
   return eliminateDenseRows(matrix, rows.length + 1, largestDenseEntry(rows))
-    ? backSubstituteDense(matrix)
+    ? prepareBackSubstituteDense(matrix)()
     : null;
 }

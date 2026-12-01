@@ -5,21 +5,24 @@ import type { IHumanArmReachJointsAxisRanges } from "./IHumanArmReachJointsAxisR
 /*
  * A chart read at each angle's full-turn alias nearest its axis's range, as
  * the rig reads a chart (`nearestAngleAlias`).
- * Parameter joint: The chart's angles, degrees.
  * Parameter ranges: The axes' ranges; null for an immobile joint.
- * Returns: The angles at those aliases.
+ * Returns: The reader of the angles at those aliases, at the chart's angles,
+ * degrees.
  */
-export function humanArmReachJointsAliased(
-  joint: IAutoMovieJointPose,
+export function prepareHumanArmReachJointsAliased(
   ranges: IHumanArmReachJointsAxisRanges | null,
-): IAutoMovieJointPose {
-  function near(value: IAutoMovieJointPose["flexion"] | undefined, range: IAutoMovieJointConstraint["flexion"] | undefined): number {
-    return AutoMovieEngineMath.nearestAngleAlias(value ?? 0, range ?? null);
-  }
-  return {
+): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
+  const flexion: IAutoMovieJointConstraint["flexion"] = ranges?.flexion ?? null;
+  const abduction: IAutoMovieJointConstraint["abduction"] =
+    ranges?.abduction ?? null;
+  const twist: IAutoMovieJointConstraint["twist"] = ranges?.twist ?? null;
+  return (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({
     ...joint,
-    flexion: near(joint.flexion, ranges?.flexion),
-    abduction: near(joint.abduction, ranges?.abduction),
-    twist: near(joint.twist, ranges?.twist),
-  };
+    flexion: AutoMovieEngineMath.nearestAngleAlias(joint.flexion ?? 0, flexion),
+    abduction: AutoMovieEngineMath.nearestAngleAlias(
+      joint.abduction ?? 0,
+      abduction,
+    ),
+    twist: AutoMovieEngineMath.nearestAngleAlias(joint.twist ?? 0, twist),
+  });
 }

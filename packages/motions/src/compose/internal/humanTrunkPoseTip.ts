@@ -16,34 +16,39 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 /*
  * A posture tipped forward about the hips.
  * Parameter body: The body.
- * Parameter posture: The posture.
- * Parameter pitch: Forward pitch added, degrees.
- * Parameter back: How far the hips move back along the heading, metres.
- * Returns: The tipped posture.
+ * Returns: The reader of the tipped posture from a posture, the forward pitch
+ * added, degrees, and how far the hips move back along the heading, metres.
  */
-export function humanTrunkPoseTip(
+export function prepareHumanTrunkPoseTip(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   pitch: number,
   back: number,
-): IAutoMovieMotionHumanPosture {
+) => IAutoMovieMotionHumanPosture {
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
-  const frame: IAutoMovieMotionHumanFrame = {
-    origin: posture.root,
-    yaw: posture.yaw,
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    pitch: number,
+    back: number,
+  ): IAutoMovieMotionHumanPosture => {
+    const frame: IAutoMovieMotionHumanFrame = {
+      origin: posture.root,
+      yaw: posture.yaw,
+    };
+    const target: IAutoMovieVector3 = humanFramePoint(frame, {
+      x: hips.x,
+      y: hips.y,
+      z: hips.z - back,
+    });
+    const tipped: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      pitch: posture.pitch + pitch,
+    };
+    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading(tipped),
+      hips,
+    );
+    return { ...tipped, root: AutoMovieEngineVector3.subtract(target, offset) };
   };
-  const target: IAutoMovieVector3 = humanFramePoint(frame, {
-    x: hips.x,
-    y: hips.y,
-    z: hips.z - back,
-  });
-  const tipped: IAutoMovieMotionHumanPosture = {
-    ...posture,
-    pitch: posture.pitch + pitch,
-  };
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    humanPostureHeading(tipped),
-    hips,
-  );
-  return { ...tipped, root: AutoMovieEngineVector3.subtract(target, offset) };
 }

@@ -23,46 +23,62 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
  * screenplay second, knee threshold or hand-picked radius lives here.
  */
 export namespace AutoMovieEngineMotionAudit {
-  /** Refuse a sampled frame that is off-clock or lacks a valid carrier. */
-  export function admitFrame(
-    frame: IAutoMoviePhysicalFrame,
+  /**
+   * Prepare the refusal of a sampled frame that is off-clock or lacks a valid
+   * carrier of these bodies.
+   */
+  export function prepareAdmitFrame(
     bodies: readonly IAutoMovieMotionAudit.IBody[],
-    seconds: number,
-  ): void {
+  ): (frame: IAutoMoviePhysicalFrame, t: number) => void {
+    const carriers: readonly IAdmitFrameBody[] = bodies.map(
+      (body): IAdmitFrameBody => {
+        const geometry: IAutoMovieMotionGeometry =
+          AutoMovieEngineMotionAudit.geometry(body);
+        return {
+          id: body.id,
+          bones: [
+            ...geometry.segments.map(
+              (segment: IAutoMovieMotionGeometry["segments"][number]): string =>
+                segment.bone,
+            ),
+            ...(geometry.witnesses ?? []),
+          ],
+        };
+      },
+    );
     /*
      * Refuse consumer frames off the sampled clock, missing a carrier, or with a
      * rotation off unit length before geometry, speed and angular comparisons.
      */
-    if (
-      Math.abs(frame.seconds - seconds) >
-      64 * Number.EPSILON * Math.max(1, Math.abs(seconds))
-    )
-      throw new Error("Invalid motion audit sampled clock");
-    for (const body of bodies)
-      for (const bone of [
-        ...AutoMovieEngineMotionAudit.geometry(body).segments.map(
-          (segment: IAutoMovieMotionGeometry["segments"][number]): string =>
-            segment.bone,
-        ),
-        ...(AutoMovieEngineMotionAudit.geometry(body).witnesses ?? []),
-      ]) {
-        const state: IAutoMoviePhysicalSegmentState | undefined =
-          frame.bodies[body.id]?.[bone];
-        if (
-          state === undefined ||
-          Math.abs(
-            Math.hypot(
-              state.rotation.x,
-              state.rotation.y,
-              state.rotation.z,
-              state.rotation.w,
-            ) - 1,
-          ) > 1e-5
-        )
-          throw new Error(
-            "Invalid motion audit sampled state: " + body.id + "/" + bone,
-          );
+    return (frame: IAutoMoviePhysicalFrame, t: number): void => {
+      if (
+        Math.abs(frame.seconds - t) >
+        64 * Number.EPSILON * Math.max(1, Math.abs(t))
+      )
+        throw new Error("Invalid motion audit sampled clock");
+      for (const body of carriers) {
+        const states: Record<string, IAutoMoviePhysicalSegmentState> | undefined =
+          frame.bodies[body.id];
+        for (const bone of body.bones) {
+          const state: IAutoMoviePhysicalSegmentState | undefined =
+            states?.[bone];
+          if (
+            state === undefined ||
+            Math.abs(
+              Math.hypot(
+                state.rotation.x,
+                state.rotation.y,
+                state.rotation.z,
+                state.rotation.w,
+              ) - 1,
+            ) > 1e-5
+          )
+            throw new Error(
+              "Invalid motion audit sampled state: " + body.id + "/" + bone,
+            );
+        }
       }
+    };
   }
   /**
    * Sample all bodies, support windows, speeds, floor clearances and pair
@@ -74,34 +90,55 @@ export namespace AutoMovieEngineMotionAudit {
     AutoMovieEngineMotionAudit.admitAudit(input);
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
       await AutoMovieEnginePhysicalGeometry.prepare();
+    const admitFrame: (frame: IAutoMoviePhysicalFrame, t: number) => void =
+      AutoMovieEngineMotionAudit.prepareAdmitFrame(input.bodies);
+    const audited: readonly IRunBody[] = input.bodies.map(runBody);
+    const pieces: readonly IRunPiece[] = audited.flatMap((body) =>
+      body.segments.flatMap((segment) => segment.pieces),
+    );
+    const pairs: readonly IRunPair[] = pieces.flatMap((a, i) =>
+      pieces.flatMap((b, j): IRunPair[] =>
+        j <= i || a.owner.id === b.owner.id
+          ? []
+          : [
+              {
+                i,
+                j,
+                a,
+                b,
+                limit: Math.min(
+                  a.owner.overlapTolerance,
+                  b.owner.overlapTolerance,
+                ),
+              },
+            ],
+      ),
+    );
     const findings: IAutoMovieMotionAudit.IFinding[] = [];
     let previous: IAutoMoviePhysicalFrame | undefined;
     const count: number = Math.ceil((input.end - input.start) * input.rate);
     for (let index: number = 0; index <= count; index++) {
-      const seconds: number = Math.min(
-        input.end,
-        input.start + index / input.rate,
-      );
-      const frame: IAutoMoviePhysicalFrame = input.sample(seconds);
-      AutoMovieEngineMotionAudit.admitFrame(frame, input.bodies, seconds);
-      for (const body of input.bodies) {
-        for (const joint of AutoMovieEngineMotionAudit.geometry(body).joints) {
+      const t: number = Math.min(input.end, input.start + index / input.rate);
+      const frame: IAutoMoviePhysicalFrame = input.sample(t);
+      admitFrame(frame, t);
+      const states: readonly (
+        | Record<string, IAutoMoviePhysicalSegmentState>
+        | undefined
+      )[] = audited.map(({ body }) => frame.bodies[body.id]);
+      for (const [bodyIndex, { body, joints }] of audited.entries()) {
+        for (const joint of joints) {
           const parent: IAutoMoviePhysicalSegmentState | undefined =
-            frame.bodies[body.id]?.[joint.parent];
+            states[bodyIndex]?.[joint.parent];
           const child: IAutoMoviePhysicalSegmentState | undefined =
-            frame.bodies[body.id]?.[joint.child];
+            states[bodyIndex]?.[joint.child];
           if (!parent || !child)
             throw new Error(
               `Motion audit missing joint: ${body.id}/${joint.id}`,
             );
-          for (const coordinate of AutoMovieEnginePhysics.measurePhysicalJointLimits(
-            joint,
-            parent,
-            child,
-          ))
+          for (const coordinate of joint.limits(parent, child))
             if (coordinate.violation > body.jointTolerance)
               findings.push({
-                seconds,
+                seconds: t,
                 body: body.id,
                 label: `${joint.id}/${coordinate.axis}`,
                 kind: "joint",
@@ -110,32 +147,28 @@ export namespace AutoMovieEngineMotionAudit {
               });
         }
       }
-      const colliders: IRunCollider[] = [];
-      for (const body of input.bodies)
-        for (const constraint of body.constraints ?? []) {
+      const colliders: IAutoMoviePreparePhysicalGeometry.ICollider[] = [];
+      for (const [bodyIndex, { body, constraints }] of audited.entries())
+        for (const { constraint, minimum, maximum, measure } of constraints) {
           if (
-            seconds < constraint.start ||
-            seconds > constraint.end ||
-            constraint.enabled?.(seconds) === false
+            t < constraint.start ||
+            t >= constraint.end ||
+            constraint.enabled?.(t) === false
           )
             continue;
-          const value: number = AutoMovieEnginePhysics.measurePhysicalMotionConstraint(
-            constraint,
-            frame.bodies[body.id] ?? {},
-            seconds,
-          );
-          if (value < (constraint.minimum ?? -Infinity))
+          const value: number = measure(states[bodyIndex] ?? {}, t);
+          if (value < minimum)
             findings.push({
-              seconds,
+              seconds: t,
               body: body.id,
               label: constraint.label,
               kind: constraint.kind,
               actual: value,
               limit: constraint.minimum!,
             });
-          if (value > (constraint.maximum ?? Infinity))
+          if (value > maximum)
             findings.push({
-              seconds,
+              seconds: t,
               body: body.id,
               label: constraint.label,
               kind: constraint.kind,
@@ -143,18 +176,17 @@ export namespace AutoMovieEngineMotionAudit {
               limit: constraint.maximum!,
             });
         }
-      for (const body of input.bodies)
-        for (const segment of AutoMovieEngineMotionAudit.geometry(body).segments) {
+      for (const [bodyIndex, { body, segments }] of audited.entries())
+        for (const { segment, limit, supports, pieces } of segments) {
           const state: IAutoMoviePhysicalSegmentState | undefined =
-            frame.bodies[body.id]?.[segment.bone];
+            states[bodyIndex]?.[segment.bone];
           if (!state)
             throw new Error(
-              `Motion audit missing ${body.id}/${segment.bone} at ${seconds}`,
+              `Motion audit missing ${body.id}/${segment.bone} at ${t}`,
             );
           const before: IAutoMoviePhysicalSegmentState | undefined =
             previous?.bodies[body.id]?.[segment.bone];
-          const limit: number | undefined = body.speeds[segment.bone];
-          if (before && limit !== undefined && seconds > previous!.seconds) {
+          if (before && limit !== undefined && t > previous!.seconds) {
             const speed: number =
               AutoMovieEngineVector3.length(
                 AutoMovieEngineVector3.subtract(
@@ -162,10 +194,10 @@ export namespace AutoMovieEngineMotionAudit {
                   before.position,
                 ),
               ) /
-              (seconds - previous!.seconds);
+              (t - previous!.seconds);
             if (speed > limit)
               findings.push({
-                seconds,
+                seconds: t,
                 body: body.id,
                 label: segment.bone,
                 kind: "speed",
@@ -173,18 +205,14 @@ export namespace AutoMovieEngineMotionAudit {
                 limit,
               });
           }
-          for (const support of body.supports)
-            if (
-              support.bone === segment.bone &&
-              seconds >= support.start &&
-              seconds <= support.end
-            ) {
+          for (const support of supports)
+            if (t >= support.start && t < support.end) {
               const error: number = AutoMovieEngineVector3.length(
                 AutoMovieEngineVector3.subtract(state.position, support.point),
               );
               if (error > support.tolerance)
                 findings.push({
-                  seconds,
+                  seconds: t,
                   body: body.id,
                   label: segment.bone,
                   kind: "support",
@@ -192,72 +220,45 @@ export namespace AutoMovieEngineMotionAudit {
                   limit: support.tolerance,
                 });
             }
-          for (const shape of segment.shapes) {
+          for (const { shape, compression } of pieces) {
             const collider: IAutoMoviePreparePhysicalGeometry.ICollider = {
               body: body.id,
               bone: segment.bone,
               shape,
               pose: state,
             };
-            const material: IAutoMovieMotionGeometry["materials"][number] =
-              AutoMovieEngineMotionAudit.geometry(body).materials.find(
-                (
-                  material: IAutoMovieMotionGeometry["materials"][number],
-                ): boolean => material.id === shape.material,
-              )!;
-            const compression: number =
-              body.accountForCompression && material.compliance > 0
-                ? (material.maximumCompression ?? 0)
-                : 0;
             const penetration: number =
               input.floor - geometry.minimumY(collider) - compression;
             if (penetration > body.floorTolerance)
               findings.push({
-                seconds,
+                seconds: t,
                 body: body.id,
                 label: `${segment.bone}/${shape.id}`,
                 kind: "floor",
                 actual: penetration,
                 limit: body.floorTolerance,
               });
-            colliders.push({ collider, owner: body, compression });
+            colliders.push(collider);
           }
         }
-      for (let i: number = 0; i < colliders.length; i++)
-        for (let j: number = i + 1; j < colliders.length; j++) {
-          const a: (typeof colliders)[number] = colliders[i]!;
-          const b: (typeof colliders)[number] = colliders[j]!;
-          if (
-            a.owner.id === b.owner.id ||
-            input.allowed(
-              a.owner.id,
-              a.collider.bone,
-              b.owner.id,
-              b.collider.bone,
-              seconds,
-            )
-          )
-            continue;
-          const receipt: ReturnType<
-            IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
-          > = geometry.contact(a.collider, b.collider, seconds);
-          const limit: number = Math.min(
-            a.owner.overlapTolerance,
-            b.owner.overlapTolerance,
-          );
-          if (
-            receipt &&
-            -receipt.separation - a.compression - b.compression > limit
-          )
-            findings.push({
-              seconds,
-              body: a.owner.id,
-              label: `${a.collider.bone}/${b.owner.id}/${b.collider.bone}`,
-              kind: "overlap",
-              actual: -receipt.separation - a.compression - b.compression,
-              limit,
-            });
-        }
+      for (const { i, j, a, b, limit } of pairs) {
+        if (input.allowed(a.owner.id, a.bone, b.owner.id, b.bone, t)) continue;
+        const receipt: ReturnType<
+          IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
+        > = geometry.contact(colliders[i]!, colliders[j]!, t);
+        if (
+          receipt &&
+          -receipt.separation - a.compression - b.compression > limit
+        )
+          findings.push({
+            seconds: t,
+            body: a.owner.id,
+            label: `${a.bone}/${b.owner.id}/${b.bone}`,
+            kind: "overlap",
+            actual: -receipt.separation - a.compression - b.compression,
+            limit,
+          });
+      }
       previous = frame;
     }
     return { samples: count + 1, findings };
@@ -364,9 +365,107 @@ export namespace AutoMovieEngineMotionAudit {
     }
   }
 
-  interface IRunCollider {
-    collider: IAutoMoviePreparePhysicalGeometry.ICollider;
+  /*
+   * What no sample changes of one audited body, each authored id read once.
+   */
+  function runBody(body: IAutoMovieMotionAudit.IBody): IRunBody {
+    const { joints, segments, materials }: IAutoMovieMotionGeometry =
+      AutoMovieEngineMotionAudit.geometry(body);
+    return {
+      body,
+      joints: joints.map((joint): IRunJoint => ({
+        id: joint.id,
+        parent: joint.parent,
+        child: joint.child,
+        limits: AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint),
+      })),
+      constraints: (body.constraints ?? []).map(
+        (constraint): IRunConstraint => ({
+          constraint,
+          minimum: constraint.minimum ?? -Infinity,
+          maximum: constraint.maximum ?? Infinity,
+          measure:
+            AutoMovieEnginePhysics.prepareMeasurePhysicalMotionConstraint(
+              constraint,
+            ),
+        }),
+      ),
+      segments: segments.map((segment): IRunSegment => ({
+        segment,
+        limit: body.speeds[segment.bone],
+        supports: body.supports.filter(
+          (support): boolean => support.bone === segment.bone,
+        ),
+        pieces: segment.shapes.map((shape): IRunPiece => {
+          const material: IAutoMovieMotionGeometry["materials"][number] =
+            materials.find(
+              (
+                material: IAutoMovieMotionGeometry["materials"][number],
+              ): boolean => material.id === shape.material,
+            )!;
+          return {
+            owner: body,
+            bone: segment.bone,
+            shape,
+            compression:
+              body.accountForCompression && material.compliance > 0
+                ? (material.maximumCompression ?? 0)
+                : 0,
+          };
+        }),
+      })),
+    };
+  }
+
+  interface IAdmitFrameBody {
+    id: string;
+    bones: readonly string[];
+  }
+
+  interface IRunBody {
+    body: IAutoMovieMotionAudit.IBody;
+    joints: readonly IRunJoint[];
+    constraints: readonly IRunConstraint[];
+    segments: readonly IRunSegment[];
+  }
+
+  interface IRunJoint {
+    id: string;
+    parent: string;
+    child: string;
+    limits: ReturnType<
+      typeof AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits
+    >;
+  }
+
+  interface IRunConstraint {
+    constraint: IAutoMovieMeasurePhysicalMotionConstraint.IConstraint;
+    minimum: number;
+    maximum: number;
+    measure: ReturnType<
+      typeof AutoMovieEnginePhysics.prepareMeasurePhysicalMotionConstraint
+    >;
+  }
+
+  interface IRunSegment {
+    segment: IAutoMovieMotionGeometry["segments"][number];
+    limit: number | undefined;
+    supports: readonly IAutoMovieMotionAudit.IPolicySupport[];
+    pieces: readonly IRunPiece[];
+  }
+
+  interface IRunPiece {
     owner: IAutoMovieMotionAudit.IBody;
+    bone: string;
+    shape: IAutoMovieMotionGeometry["segments"][number]["shapes"][number];
     compression: number;
+  }
+
+  interface IRunPair {
+    i: number;
+    j: number;
+    a: IRunPiece;
+    b: IRunPiece;
+    limit: number;
   }
 }

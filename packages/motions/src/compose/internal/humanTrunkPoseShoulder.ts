@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -7,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -15,15 +15,18 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * kinematics alone, since the shoulder joint rides only the root and the
  * directly set joints.
  */
-export function humanTrunkPoseShoulder(
+export function prepareHumanTrunkPoseShoulder(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  const bone: AutoMovieHumanoidBone = `${side}UpperArm`;
-  return poseBones(
-    body,
-    authoredHumanTrunkPose(body, posture, posture.joints),
-    [bone],
-  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  const bones: IHumanPoseBones = preparePoseBones(body, [
+    side === "left" ? "leftUpperArm" : "rightUpperArm",
+  ]);
+  const shoulder: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm;
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+    bones(authoredHumanTrunkPose(body, posture, posture.joints))[shoulder]!
+      .worldPosition;
 }

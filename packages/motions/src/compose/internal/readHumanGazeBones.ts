@@ -15,28 +15,33 @@ import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
  * posture's set joints and root by forward kinematics, its limb goals ignored
  * (the trunk, the head and the eyes depend on no limb goal).
  * Parameter body: The unchanged canonical body owning its genuine FK producer.
- * Parameter posture: The current raw authored posture, retaining whole-body root
- * rotation.
  * Parameter mode: The existing direction, cervical-rest or eye-solving name set.
- * Parameter joints: Current ordered authored override, or the posture's ordinary
- * joints.
- * Returns: Fresh demanded maps/frames after every current joint receives
- * ordinary ordered admission.
+ * Returns: Fresh demanded maps/frames, after every current joint receives
+ * ordinary ordered admission, of the current raw authored posture, retaining
+ * whole-body root rotation, with a current ordered authored override of its
+ * joints where given.
  */
-export function readHumanGazeBones(
+export function prepareHumanGazeBones(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   mode: Mode,
-  joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-): IAutoMovieResolvedBones {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  joints?: IAutoMovieMotionHumanPosture["joints"],
+) => IAutoMovieResolvedBones {
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(NAMES[mode]);
-  const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
-    turnHumanPosture({ ...posture, limbs: {} });
-  return read(joints)({
-    skeleton: body.skeleton.id,
-    root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
-  });
+  const skeleton: string = body.skeleton.id;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
+  ): IAutoMovieResolvedBones => {
+    const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
+      turnHumanPosture({ ...posture, limbs: {} });
+    return read(joints)({
+      skeleton,
+      root: AutoMovieEngineTransform.of(turned.position, turned.rotation),
+    });
+  };
 }
 
 /*

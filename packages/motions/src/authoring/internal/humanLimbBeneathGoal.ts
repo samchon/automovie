@@ -1,6 +1,8 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -10,48 +12,61 @@ import { frameHumanBone } from "../../compose/prepared/frameHumanBone";
 import { placeHumanBeneath } from "../../compose/prepared/placeHumanBeneath";
 import { readPreparedRotation } from "../../perform/internal/readPreparedRotation";
 import { readPreparedVector } from "../../perform/internal/readPreparedVector";
-import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /*
- * The goal a part beneath holds a limb at, at a second: a limb track's curves
- * read there, and its input's frame read as the evaluator reads it, its delay
+ * The goal a part beneath holds a limb at: a limb track's curves read at the
+ * second, and its input's frame read as the evaluator reads it, its delay
  * behind; for a posture's goal, where the parts beneath place the limb's end.
  */
-export function humanLimbBeneathGoal(
+export function prepareHumanLimbBeneathGoal(
   context: IAutoMovieMotionHumanActionContext,
-  beneath: IHumanLimbBeneath,
-  seconds: number,
-): IHumanLimbBeneathGoal {
-  if (beneath.track === undefined) {
-    const end: IAutoMovieRigidTransform = frameHumanBone(
-      placeHumanBeneath(context, seconds),
-      context.body.chains[beneath.limb]!.chain.effector,
-    );
-    return {
-      point: end.position,
-      rotation: end.rotation,
-      world: end.position,
+  beneath: Omit<IHumanLimbBeneath, "goal">,
+): (t: number) => IHumanLimbBeneathGoal {
+  const track: IAutoMovieMotionHumanPreparedLimb | undefined = beneath.track;
+  if (track === undefined) {
+    const effector: AutoMovieHumanoidBone =
+      context.body.chains[beneath.limb]!.chain.effector;
+    return (t: number): IHumanLimbBeneathGoal => {
+      const end: IAutoMovieRigidTransform = frameHumanBone(
+        placeHumanBeneath(context, t),
+        effector,
+      );
+      return {
+        point: end.position,
+        rotation: end.rotation,
+        world: end.position,
+      };
     };
   }
-  const point: IAutoMovieVector3 = readPreparedVector(
-    beneath.track.position,
-    seconds,
-  );
-  const rotation: IAutoMovieQuaternion = readPreparedRotation(
-    beneath.track.rotation,
-    seconds,
-  );
-  if (beneath.input === undefined) return { point, rotation, world: point };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: beneath.input.target,
-    seconds: seconds - (beneath.input.delay ?? 0),
-  });
-  return {
-    point,
-    rotation,
-    frame,
-    world: AutoMovieEngineRigidTransform.point(frame, point),
+  if (beneath.input === undefined)
+    return (t: number): IHumanLimbBeneathGoal => {
+      const point: IAutoMovieVector3 = readPreparedVector(track.position, t);
+      return {
+        point,
+        rotation: readPreparedRotation(track.rotation, t),
+        world: point,
+      };
+    };
+  const at: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
+    context,
+    beneath.input.target,
+  )().at;
+  const delay: number = beneath.input.delay ?? 0;
+  return (t: number): IHumanLimbBeneathGoal => {
+    const point: IAutoMovieVector3 = readPreparedVector(track.position, t);
+    const rotation: IAutoMovieQuaternion = readPreparedRotation(
+      track.rotation,
+      t,
+    );
+    const frame: IAutoMovieRigidTransform = at(t - delay);
+    return {
+      point,
+      rotation,
+      frame,
+      world: AutoMovieEngineRigidTransform.point(frame, point),
+    };
   };
 }

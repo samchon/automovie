@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
-import { humanTrunkPoseHingeWithin } from "./humanTrunkPoseHingeWithin";
+import { prepareHumanTrunkPoseHingeWithin } from "./humanTrunkPoseHingeWithin";
 
 /*
  * The least hinge that brings every asked wrist within its arm.
@@ -14,20 +14,17 @@ import { humanTrunkPoseHingeWithin } from "./humanTrunkPoseHingeWithin";
  * Each wrist is reached on one interval of `θ`, and the hinge is the least
  * angle in all of them, at most the hip flexion the legs leave (`hipRoom`).
  * Parameter context: The action's context; its entry posture is hinged.
- * Parameter wrists: The wrists asked, each with its arm and attitude.
- * Returns: The hinge, degrees.
+ * Returns: The reader of the hinge, degrees, from the wrists asked, each with
+ * its arm and attitude.
  * When no hinge within the hip's remaining flexion
  * reaches every wrist.
  */
-export function humanTrunkPoseLeast(
+export function prepareHumanTrunkPoseLeast(
   context: IAutoMovieMotionHumanActionContext<object>,
-  wrists: readonly IHumanTrunkPoseWrist[],
-): number {
-  return humanTrunkPoseHingeWithin(
+): (wrists: readonly IHumanTrunkPoseWrist[]) => number {
+  return prepareHumanTrunkPoseHingeWithin(
     context.body,
-    context.entry.posture,
-    wrists,
     context.subject,
     "prop",
-  );
+  )(context.entry.posture);
 }

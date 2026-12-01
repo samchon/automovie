@@ -6,11 +6,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPlayground,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -42,7 +44,7 @@ export function HumanSwingPump(
     on,
     seat,
     hands,
-    duration: seconds,
+    duration: end,
     lean,
   }: IAutoMovieMotionHumanPlayground.ISwingPumpParams = context.params;
   AutoMovieMotionHumanRefusal.Bound.within("lean", lean, 0, 45, "deg");
@@ -66,7 +68,7 @@ export function HumanSwingPump(
     });
   const ride: IAutoMovieMotionHumanActionPlan = HumanRide.ride.plan({
     ...context,
-    params: { on, duration: seconds, seat, hands },
+    params: { on, duration: end, seat, hands },
   });
   const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.fromAxisAngle(
@@ -75,65 +77,54 @@ export function HumanSwingPump(
     ),
     { x: 0, y: 0, z: 1 },
   );
-  function seatAt(at: number): IAutoMovieVector3 {
-    return context.aim(
-      { kind: "prop", subject: on, point: seat },
-      context.start + at,
-    ).point;
-  }
-  function forward(at: number): number {
-    return AutoMovieEngineVector3.dot(
+  const target: IAutoMovieMotionTarget = {
+    kind: "prop",
+    subject: on,
+    point: seat,
+  };
+  const seatAt = (t: number): IAutoMovieVector3 =>
+    context.aim(target, context.start + t).point;
+  const forward = (t: number): number =>
+    AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(
-        seatAt(at + HumanSwingPumpData.STEP / 2),
-        seatAt(at - HumanSwingPumpData.STEP / 2),
+        seatAt(t + HumanSwingPumpData.STEP / 2),
+        seatAt(t - HumanSwingPumpData.STEP / 2),
       ),
       facing,
     );
-  }
 
   // The turning points: where the seat's velocity along the facing changes sign.
   const turns: number[] = [];
   let previous: number = forward(0);
+  const opening: number = forward(HumanSwingPumpData.STEP);
   for (
-    let at: number = HumanSwingPumpData.STEP;
-    at <= ride.duration;
-    at += HumanSwingPumpData.STEP
+    let t: number = HumanSwingPumpData.STEP;
+    t <= ride.duration;
+    t += HumanSwingPumpData.STEP
   ) {
-    const now: number = forward(at);
+    const now: number = t === HumanSwingPumpData.STEP ? opening : forward(t);
     if (now !== 0 && previous !== 0 && Math.sign(now) !== Math.sign(previous))
-      turns.push(at - HumanSwingPumpData.STEP / 2);
+      turns.push(t - HumanSwingPumpData.STEP / 2);
     if (now !== 0) previous = now;
   }
-  const first: number = forward(HumanSwingPumpData.STEP) > 0 ? 1 : 0;
-
-  // 1 leaning back with the legs extended, 0 sitting up tucked.
-  function pumped(at: number): number {
-    let share: number = first;
-    for (const turn of turns) {
-      const progress: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (at - (turn - HumanSwingPumpData.TURN / 2)) / HumanSwingPumpData.TURN,
-      );
-      if (progress <= 0) break;
-      share = share + (1 - 2 * share) * progress;
-      if (progress < 1) break;
-    }
-    return share;
-  }
-  function pumping(at: number): IAutoMovieMotionHumanPosture {
-    const posture: IAutoMovieMotionHumanPosture = ride.posture(at);
+  const pumped: (t: number) => number = preparePumped(
+    opening > 0 ? 1 : 0,
+    turns,
+  );
+  const tuck: number = HumanSwingPumpData.EXTENDED - HumanSwingPumpData.TUCKED;
+  const pumping = (t: number): IAutoMovieMotionHumanPosture => {
+    const posture: IAutoMovieMotionHumanPosture = ride.posture(t);
     // The pumping posture grows from the seated entry while the hands take
     // the chains, so the ride begins where the sit ended.
-    const share: number =
-      pumped(at) *
+    const weight: number =
+      pumped(t) *
       AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, at / HumanRide.TAKE),
+        Math.min(1, t / HumanRide.TAKE),
       );
     const spine: readonly [number, number, number] = posture.joints.spine ?? [
       0, 0, 0,
     ];
-    const knee: number =
-      HumanSwingPumpData.TUCKED +
-      (HumanSwingPumpData.EXTENDED - HumanSwingPumpData.TUCKED) * share;
+    const knee: number = HumanSwingPumpData.TUCKED + tuck * weight;
     const left: readonly [number, number, number] = posture.joints
       .leftLowerLeg ?? [0, 0, 0];
     const right: readonly [number, number, number] = posture.joints
@@ -142,12 +133,12 @@ export function HumanSwingPump(
       ...posture,
       joints: {
         ...posture.joints,
-        spine: [spine[0] - lean * share, spine[1], spine[2]],
+        spine: [spine[0] - lean * weight, spine[1], spine[2]],
         leftLowerLeg: [knee, left[1], left[2]],
         rightLowerLeg: [knee, right[1], right[2]],
       },
     };
-  }
+  };
 
   // The hands must keep the chains at full lean: a lean that carries a
   // shoulder further from the wrist its chain grip takes than the
@@ -160,7 +151,7 @@ export function HumanSwingPump(
       index === 0 ? turn / 2 : (ends[index - 1]! + turn) / 2,
     );
   const full: number | undefined = middles.find(
-    (at: number): boolean => pumped(at) === 1,
+    (t: number): boolean => pumped(t) === 1,
   );
   if (full !== undefined) {
     const leaning: IAutoMovieMotionHumanPosture = pumping(full);
@@ -168,15 +159,24 @@ export function HumanSwingPump(
       context.body.poseResolution.resolveMap(
         resolveHumanPosture(context.body, leaning).pose,
       );
-    for (const side of ["left", "right"] as const) {
-      const wrist: IAutoMovieVector3 | undefined =
-        hands[side] === undefined
-          ? undefined
-          : leaning.limbs[`${side}Arm`]?.point;
+    const arms: readonly IGrip[] = [
+      {
+        side: "left",
+        wrist: hands.left === undefined ? undefined : leaning.limbs.leftArm,
+        shoulder: AutoMovieEngineBoneIndex.leftUpperArm,
+      },
+      {
+        side: "right",
+        wrist: hands.right === undefined ? undefined : leaning.limbs.rightArm,
+        shoulder: AutoMovieEngineBoneIndex.rightUpperArm,
+      },
+    ];
+    for (const arm of arms) {
+      const wrist: IAutoMovieVector3 | undefined = arm.wrist?.point;
       if (wrist === undefined) continue;
       const slip: number =
         AutoMovieEngineVector3.distance(
-          bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
+          bones[arm.shoulder]!.worldPosition,
           wrist,
         ) -
         (context.body.measure.upperArm + context.body.measure.forearm);
@@ -186,12 +186,50 @@ export function HumanSwingPump(
           axis: "lean",
           value: lean,
           feasible: null,
-          reason: `at ${lean} degrees of lean the ${side} shoulder lies ${slip.toFixed(3)} m beyond the straightened arm's reach of its chain grip`,
+          reason: `at ${lean} degrees of lean the ${arm.side} shoulder lies ${slip.toFixed(3)} m beyond the straightened arm's reach of its chain grip`,
           fix: "lean back less, or hold the chains lower",
         });
     }
   }
   return { ...ride, posture: pumping };
+}
+
+/*
+ * How far the rider leans back at a second: 1 leaning back with the legs
+ * extended, 0 sitting up tucked, each turning point changing it over `TURN`
+ * seconds centred on it.
+ * Parameter opening: The lean at the start, 1 or 0.
+ * Parameter turns: The seat's turning points, ascending seconds.
+ */
+function preparePumped(
+  opening: number,
+  turns: readonly number[],
+): (t: number) => number {
+  const starts: number[] = turns.map(
+    (turn: number): number => turn - HumanSwingPumpData.TURN / 2,
+  );
+  return (t: number): number => {
+    let weight: number = opening;
+    for (const start of starts) {
+      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        (t - start) / HumanSwingPumpData.TURN,
+      );
+      if (u <= 0) break;
+      weight = weight + (1 - 2 * weight) * u;
+      if (u < 1) break;
+    }
+    return weight;
+  };
+}
+
+/*
+ * One arm's chain grip: its side, the goal of its hand at full lean and its
+ * shoulder's bone.
+ */
+interface IGrip {
+  side: "left" | "right";
+  wrist: IAutoMovieHumanLimbGoal | undefined;
+  shoulder: number;
 }
 /*
  * The swing angle a seated rider's change of posture adds at a turning point.

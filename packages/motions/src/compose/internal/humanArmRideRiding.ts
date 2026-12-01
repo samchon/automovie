@@ -24,67 +24,75 @@ import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlac
  * frame where the base holds it: the point, the touched collider's outward
  * normal there and the hand's rotation.
  * Parameter body: The body.
- * Parameter pose: The base pose the segment is read on.
  * Parameter side: The other arm.
  * Parameter bone: The bone of the segment touched.
- * Parameter point: The site's world point.
- * Parameter rotation: The hand's world rotation on the site; free when absent.
- * Returns: The ride, without the other arm's index.
+ * Returns: The reader of the ride, without the other arm's index, at the base
+ * pose the segment is read on, the site's world point and the hand's world
+ * rotation on the site, free when absent.
  */
-export function humanArmRideRiding(
+export function prepareHumanArmRideRiding(
   body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
   side: AutoMovieHumanSide,
   bone: AutoMovieHumanoidBone,
+): (
+  pose: IAutoMoviePose,
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion | undefined,
-): Omit<NonNullable<HumanArmTrajectoryModel.ISite["on"]>, "arm"> {
+) => Omit<NonNullable<HumanArmTrajectoryModel.ISite["on"]>, "arm"> {
   const owner: "upper" | "lower" | "hand" = bone.endsWith("UpperArm")
     ? "upper"
     : bone.endsWith("LowerArm")
       ? "lower"
       : "hand";
   const carried: AutoMovieHumanoidBone = `${side}${owner === "upper" ? "UpperArm" : owner === "lower" ? "LowerArm" : "Hand"}`;
-  const bones: IAutoMovieResolvedBones = poseBones(body, pose, [carried]);
-  const by: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[carried]]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    by.worldRotation,
-  );
-  const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-    HumanColliderPlacement(body, bones).find(
-      (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-        s.bone === by.bone,
+  const place: number = AutoMovieEngineBoneIndex[carried];
+  const requested: readonly AutoMovieHumanoidBone[] = [carried];
+  return (
+    pose: IAutoMoviePose,
+    point: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion | undefined,
+  ): Omit<NonNullable<HumanArmTrajectoryModel.ISite["on"]>, "arm"> => {
+    const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
+    const by: IAutoMovieResolvedBone = bones[place]!;
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      by.worldRotation,
     );
-  let normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(point, by.worldPosition),
-  );
-  let least: number = Infinity;
-  for (const shape of segment?.shapes ?? []) {
-    const d: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-      segment!.pose,
-      shape,
-      point,
-      point,
+    const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
+      HumanColliderPlacement(body, bones).find(
+        (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+          s.bone === carried,
+      );
+    let normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(point, by.worldPosition),
     );
-    if (d < least) {
-      least = d;
-      normal = AutoMovieEnginePhysics.physicalShapeNormal(
+    let least: number = Infinity;
+    for (const shape of segment?.shapes ?? []) {
+      const d: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
         segment!.pose,
         shape,
         point,
-        normal,
+        point,
       );
+      if (d < least) {
+        least = d;
+        normal = AutoMovieEnginePhysics.physicalShapeNormal(
+          segment!.pose,
+          shape,
+          point,
+          normal,
+        );
+      }
     }
-  }
-  return {
-    owner,
-    point: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point, by.worldPosition),
-    ),
-    normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
-    ...(rotation === undefined
-      ? {}
-      : { rotation: AutoMovieEngineQuaternion.multiply(inverse, rotation) }),
+    return {
+      owner,
+      point: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, by.worldPosition),
+      ),
+      normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+      ...(rotation === undefined
+        ? {}
+        : { rotation: AutoMovieEngineQuaternion.multiply(inverse, rotation) }),
+    };
   };
 }

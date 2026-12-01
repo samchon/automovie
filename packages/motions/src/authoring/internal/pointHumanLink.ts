@@ -57,54 +57,61 @@ export function preparePointHumanLink(
     child === undefined
       ? tip(body, link, only, body.bones[index]!.rest.translation)
       : child.rest.translation;
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(end, share);
-  if (face === undefined) return { position: point, rotation: STILL };
-  const out: IAutoMovieVector3 =
-    face === "front"
-      ? { x: 0, y: 0, z: 1 }
-      : face === "back"
-        ? { x: 0, y: 0, z: -1 }
-        : face === "left"
-          ? { x: 1, y: 0, z: 0 }
-          : { x: -1, y: 0, z: 0 };
-  const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-    humanCollidersCast(
-      body,
-      only,
-      AutoMovieEngineVector3.add(
-        point,
-        AutoMovieEngineVector3.scale(out, OUTSIDE),
+  return (
+    share: number,
+    face: IAutoMovieMotionFrameTargetSegment["face"],
+  ): IAutoMovieRigidTransform => {
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(end, share);
+    if (face === undefined) return { position: point, rotation: STILL };
+    const out: IAutoMovieVector3 =
+      face === "front"
+        ? { x: 0, y: 0, z: 1 }
+        : face === "back"
+          ? { x: 0, y: 0, z: -1 }
+          : face === "left"
+            ? { x: 1, y: 0, z: 0 }
+            : { x: -1, y: 0, z: 0 };
+    const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
+      humanCollidersCast(
+        body,
+        only,
+        AutoMovieEngineVector3.add(
+          point,
+          AutoMovieEngineVector3.scale(out, OUTSIDE),
+        ),
+        AutoMovieEngineVector3.scale(out, -1),
+        OUTSIDE,
+      );
+    if (hit === undefined)
+      throw new Error(
+        `The ${link}'s colliders have no ${face} face at ${share}`,
+      );
+    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
+    const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(
+        end,
+        AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(end, y)),
       ),
-      AutoMovieEngineVector3.scale(out, -1),
-      OUTSIDE,
     );
-  if (hit === undefined)
-    throw new Error(`The ${link}'s colliders have no ${face} face at ${share}`);
-  const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
-  const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
-      end,
-      AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(end, y)),
-    ),
-  );
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
-  const rotation: number[] = [0, 0, 0, 1];
-  AutoMovieEngineSweepRotation.fromBasis(
-    [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
-    0,
-    3,
-    6,
-    rotation,
-    0,
-  );
-  return {
-    position: hit.point,
-    rotation: {
-      x: rotation[0]!,
-      y: rotation[1]!,
-      z: rotation[2]!,
-      w: rotation[3]!,
-    },
+    const x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
+    const rotation: number[] = [0, 0, 0, 1];
+    AutoMovieEngineSweepRotation.fromBasis(
+      [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
+      0,
+      3,
+      6,
+      rotation,
+      0,
+    );
+    return {
+      position: hit.point,
+      rotation: {
+        x: rotation[0]!,
+        y: rotation[1]!,
+        z: rotation[2]!,
+        w: rotation[3]!,
+      },
+    };
   };
 }
 

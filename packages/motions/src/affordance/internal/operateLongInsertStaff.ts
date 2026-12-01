@@ -31,15 +31,14 @@ export function operateLongInsertStaff(
   const tip: IAutoMovieAffordance | undefined = sites.find(
     (a: IAutoMovieAffordance): boolean => a.id === (mechanism.tip ?? "tip"),
   );
-  const bar: IAutoMovieAffordance | undefined = sites
-    .filter(
-      (a: IAutoMovieAffordance): boolean =>
-        (a.kind === "bar" || a.kind === "handle") && (a.length ?? 0) > 0,
+  // The longest handle or bar, the first declared among equals.
+  let bar: IAutoMovieAffordance | undefined;
+  for (const a of sites)
+    if (
+      (a.kind === "bar" || a.kind === "handle") &&
+      (a.length ?? 0) > (bar?.length ?? 0)
     )
-    .sort(
-      (a: IAutoMovieAffordance, b: IAutoMovieAffordance): number =>
-        (b.length ?? 0) - (a.length ?? 0),
-    )[0];
+      bar = a;
   if (tip === undefined || bar === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

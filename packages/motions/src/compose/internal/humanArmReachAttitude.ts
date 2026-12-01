@@ -15,13 +15,12 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmReachJointsAliased } from "./humanArmReachJointsAliased";
-import { humanArmReachJointsBeyond } from "./humanArmReachJointsBeyond";
+import { prepareHumanArmReachJointsAliased } from "./humanArmReachJointsAliased";
+import { prepareHumanArmReachJointsBeyond } from "./humanArmReachJointsBeyond";
 import { humanArmReachJointsClampsOf } from "./humanArmReachJointsClampsOf";
-import { humanArmReachJointsDisplaced } from "./humanArmReachJointsDisplaced";
+import { prepareHumanArmReachJointsDisplaced } from "./humanArmReachJointsDisplaced";
 import { humanArmReachJointsRangesOf } from "./humanArmReachJointsRangesOf";
-import { humanArmReachJointsTerms } from "./humanArmReachJointsTerms";
-import type { IHumanArmReachJointsClamps } from "./IHumanArmReachJointsClamps";
+import { prepareHumanArmReachJointsTerms } from "./humanArmReachJointsTerms";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
@@ -30,197 +29,202 @@ import { readHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFre
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 import type { IHumanArmReachRequest } from "./IHumanArmReachRequest";
+import type { IHumanArmReachRequestFixed } from "./IHumanArmReachRequest";
 import type { IHumanArmReachResult } from "./IHumanArmReachResult";
 
 /*
  * The reachable equivalent of a requested attitude, or a refusal.
- * Parameter request: What the law asks.
- * Returns: The attitude whose arm keeps every joint nearest the middle of its
- * range.
- * When a joint at that arm lies past its range by more
- * than the range tolerance (`AutoMovieEngineRomTolerance`).
+ * Parameter fixed: The body, the arm and what a refusal names.
+ * Returns: The reader, at what the law asks, of the attitude whose arm keeps
+ * every joint nearest the middle of its range. It refuses when a joint at that
+ * arm lies past its range by more than the range tolerance
+ * (`AutoMovieEngineRomTolerance`).
  */
-export function humanArmReachAttitude(request: IHumanArmReachRequest): IHumanArmReachResult {
-  const found: IResolved = resolve(request);
-  if (found.past === null) return found.result;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: request.name,
-    value: found.past.degrees,
-    feasible: {
-      kind: "range",
-      minimum: 0,
-      maximum: AutoMovieEngineRomTolerance,
-      unit: "degrees",
-    },
-    reason: `the ${request.side} arm nearest the middle of its joints' ranges with the asked hand attitude turned about its free axis (Tolani, Goswami and Badler 2000, section 3.3) takes the ${found.past.bone}'s ${found.past.axis} ${found.past.degrees.toFixed(1)} degrees past its range (turned ${found.result.turn.toFixed(1)} degrees)`,
-    fix: "place the hand where the arm can take the attitude, or free more of the attitude",
-  });
+export function prepareHumanArmReachAttitude(
+  fixed: IHumanArmReachRequestFixed,
+): (request: IHumanArmReachRequest) => IHumanArmReachResult {
+  const { name, side }: IHumanArmReachRequestFixed = fixed;
+  const resolve: (request: IHumanArmReachRequest) => IResolved =
+    prepareResolve(fixed);
+  return (request: IHumanArmReachRequest): IHumanArmReachResult => {
+    const found: IResolved = resolve(request);
+    if (found.past === null) return found.result;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: name,
+      value: found.past.degrees,
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: AutoMovieEngineRomTolerance,
+        unit: "degrees",
+      },
+      reason: `the ${side} arm nearest the middle of its joints' ranges with the asked hand attitude turned about its free axis (Tolani, Goswami and Badler 2000, section 3.3) takes the ${found.past.bone}'s ${found.past.axis} ${found.past.degrees.toFixed(1)} degrees past its range (turned ${found.result.turn.toFixed(1)} degrees)`,
+      fix: "place the hand where the arm can take the attitude, or free more of the attitude",
+    });
+  };
 }
 
 /*
  * Tolani's section 3.3 choice and its limit check.
  */
-function resolve(request: IHumanArmReachRequest): IResolved {
-  const limb: AutoMovieHumanLimb = `${request.side}Arm`;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    request.axis,
-  );
-  function turned(turn: number): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, turn),
-        request.requested,
-      ),
-    );
-  }
-  function goal(turn: number): IAutoMovieHumanLimbGoal {
-    const rotation: IAutoMovieQuaternion = turned(turn);
-    return { point: request.wrist(rotation), rotation, bend: request.bend };
-  }
-
-  // The start: the arm's fit of the asked attitude, whose swivel is the
-  // feasible one nearest the hint's (sections 3.2.2 and 3.2.4), and its
-  // bend branch, which the search keeps.
-  const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-    resolveHumanPosture(request.body, {
-      ...request.posture,
-      limbs: { ...request.posture.limbs, [limb]: goal(0) },
+function prepareResolve({
+  body,
+  side,
+}: IHumanArmReachRequestFixed): (request: IHumanArmReachRequest) => IResolved {
+  const left: boolean = side === "left";
+  const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
+  // Each angle is read at its full-turn alias nearest its range, as the rig
+  // reads a chart (`nearestAngleAlias`).
+  const ranges: IHumanArmReachJointsRanges = humanArmReachJointsRangesOf(body);
+  const upper: ReturnType<typeof prepareHumanArmReachJointsAliased> =
+    prepareHumanArmReachJointsAliased(ranges.upper);
+  const effector: ReturnType<typeof prepareHumanArmReachJointsAliased> =
+    prepareHumanArmReachJointsAliased({
+      flexion: ranges.hand?.flexion ?? null,
+      abduction: ranges.hand?.abduction ?? null,
+      twist: ranges.lower?.twist ?? null,
     });
-  const seed: Seed = fitted.seeds[limb];
-  if (seed === null || seed === undefined)
-    throw new Error(
-      `The ${limb} is not a hinged chain to choose a swivel on`,
+  const terms: ReturnType<typeof prepareHumanArmReachJointsTerms> =
+    prepareHumanArmReachJointsTerms(ranges);
+  const displaced: ReturnType<typeof prepareHumanArmReachJointsDisplaced> =
+    prepareHumanArmReachJointsDisplaced(humanArmReachJointsClampsOf(body));
+  const beyond: ReturnType<typeof prepareHumanArmReachJointsBeyond> =
+    prepareHumanArmReachJointsBeyond(side);
+  return (request: IHumanArmReachRequest): IResolved => {
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      request.axis,
     );
-
-  // The angles at a swivel and turn, in the fit's frame (a left arm's in
-  // its mirror image, so read against the right arm's ranges), on one of
-  // the four combinations of the root's and the wrist's two families of
-  // solutions (section 3.3), each angle read at its full-turn alias nearest
-  // its range, as the rig reads a chart (`nearestAngleAlias`).
-  const branch: number = seed.branch;
-  const ranges: IHumanArmReachJointsRanges =
-    humanArmReachJointsRangesOf(request.body);
-  function angles(
-    x: readonly number[],
-    family: IFamily,
-  ): IHumanArmReachJointsFreeAngles {
-    const free: AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null =
-      readHumanLimbFreeAngles(
-        request.body,
-        fitted.pose,
-        limb,
-        goal(x[1]!),
-        x[0]!,
-        branch,
-      );
-    if (free === null || free.charts.effector === null)
-      throw new Error(`The ${limb} has no wrist to turn`);
-    return {
-      upper: humanArmReachJointsAliased(
-        free.charts.upper[family.upper],
-        ranges.upper,
-      ),
-      lower: free.lower,
-      effector: humanArmReachJointsAliased(
-        free.charts.effector[family.effector],
-        {
-          flexion: ranges.hand?.flexion ?? null,
-          abduction: ranges.hand?.abduction ?? null,
-          twist: ranges.lower?.twist ?? null,
-        },
-      ),
-    };
-  }
-
-  // Table 2's and Table 3's problems (p. 379) in radians, the units
-  // trajopt's sco parameters are stated in (its joints are radians), so
-  // they apply unchanged: the variables are the swivel and the turn, F
-  // (section 3.3) each angle's squared distance from the middle of its
-  // range, and, for Table 3, one vector constraint holding every angle
-  // within its range: each joint axis's displacement by the rig's own
-  // clamp (`clampJointToSkeleton`, coupled limits included), the very
-  // limits the solution is checked against.
-  const clamps: IHumanArmReachJointsClamps =
-    humanArmReachJointsClampsOf(request.body);
-  const start: readonly number[] = [
-    seed.swivel * RADIAN,
-    0,
-  ];
-  function degrees(
-    x: readonly number[],
-  ): readonly number[] {
-    return [x[0]! / RADIAN, x[1]! / RADIAN];
-  }
-  function minimum(family: IFamily, limited: boolean): ICandidate {
-    function objective(x: readonly number[]): number {
-      let sum: number = 0;
-      for (const [value, range] of humanArmReachJointsTerms(
-        angles(degrees(x), family),
-        ranges,
-      ))
-        sum += ((value - (range.min + range.max) / 2) * RADIAN) ** 2;
-      return sum;
-    }
-    function within(
-      x: readonly number[],
-    ): readonly number[] {
-      return humanArmReachJointsDisplaced(
-        angles(degrees(x), family),
-        clamps,
-      ).map(
-        (d: IHumanArmReachJointsDisplaced): number =>
-          d.degrees * RADIAN,
-      );
-    }
-    const solved: Solved = humanSequentialConvexMinimise(
-      createHumanSequentialConvexProblem({
-        costs: [{ f: objective, full: true }],
-        constraints: limited ? [{ g: within, equality: false }] : [],
-        low: [-Infinity, -Infinity],
-        high: [Infinity, Infinity],
-      }),
-      start,
-      HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
-    );
-    const solution: readonly number[] = degrees(solved.x);
-    const turn: number = solution[1]!;
-    return {
-      result: { rotation: turned(turn), turn },
-      past: humanArmReachJointsBeyond(
-        request.side,
-        humanArmReachJointsDisplaced(
-          angles(solution, family),
-          clamps,
+    function turned(turn: number): IAutoMovieQuaternion {
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.fromAxisAngle(axis, turn),
+          request.requested,
         ),
-      ),
-      f: objective(solved.x),
-    };
-  }
+      );
+    }
+    function goal(turn: number): IAutoMovieHumanLimbGoal {
+      const rotation: IAutoMovieQuaternion = turned(turn);
+      return { point: request.wrist(rotation), rotation, bend: request.bend };
+    }
 
-  // Section 3.3: "there are two different families of solutions for
-  // theta_1 and theta_5, ... four optimization problems that must be
-  // solved, one for each combination of the two families". Table 2 (p.
-  // 379), a reachable goal with the limits on: F's unconstrained minimum
-  // ("two variables with no constraints"), the least F of the four that
-  // meets the limits; Table 3, the goal unsolvable so, only where none
-  // does: F under the limits as constraints, again the least of the four
-  // that meets them; else the one least past its range, refused.
-  const unconstrained: ICandidate[] = FAMILIES.map(
-    (family: IFamily): ICandidate => minimum(family, false),
-  );
-  const free: ICandidate | null = least(unconstrained);
-  if (free !== null) return free;
-  const limited: ICandidate[] = FAMILIES.map(
-    (family: IFamily): ICandidate => minimum(family, true),
-  );
-  return (
-    least(limited) ??
-    limited.reduce(
-      (a: ICandidate, b: ICandidate): ICandidate =>
-        b.past!.degrees < a.past!.degrees ? b : a,
-    )
-  );
+    // The start: the arm's fit of the asked attitude, whose swivel is the
+    // feasible one nearest the hint's (sections 3.2.2 and 3.2.4), and its
+    // bend branch, which the search keeps.
+    const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      resolveHumanPosture(body, {
+        ...request.posture,
+        limbs: left
+          ? { ...request.posture.limbs, leftArm: goal(0) }
+          : { ...request.posture.limbs, rightArm: goal(0) },
+      });
+    const seed: Seed = left ? fitted.seeds.leftArm : fitted.seeds.rightArm;
+    if (seed === null || seed === undefined)
+      throw new Error(
+        `The ${limb} is not a hinged chain to choose a swivel on`,
+      );
+
+    // The angles at a swivel and turn, in the fit's frame (a left arm's in
+    // its mirror image, so read against the right arm's ranges), on one of
+    // the four combinations of the root's and the wrist's two families of
+    // solutions (section 3.3).
+    const branch: number = seed.branch;
+    function angles(
+      x: readonly number[],
+      family: IFamily,
+    ): IHumanArmReachJointsFreeAngles {
+      const free: AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null =
+        readHumanLimbFreeAngles(
+          body,
+          fitted.pose,
+          limb,
+          goal(x[1]!),
+          x[0]!,
+          branch,
+        );
+      if (free === null || free.charts.effector === null)
+        throw new Error(`The ${limb} has no wrist to turn`);
+      return {
+        upper: upper(free.charts.upper[family.upper]),
+        lower: free.lower,
+        effector: effector(free.charts.effector[family.effector]),
+      };
+    }
+
+    // Table 2's and Table 3's problems (p. 379) in radians, the units
+    // trajopt's sco parameters are stated in (its joints are radians), so
+    // they apply unchanged: the variables are the swivel and the turn, F
+    // (section 3.3) each angle's squared distance from the middle of its
+    // range, and, for Table 3, one vector constraint holding every angle
+    // within its range: each joint axis's displacement by the rig's own
+    // clamp (`clampJointToSkeleton`, coupled limits included), the very
+    // limits the solution is checked against.
+    const start: readonly number[] = [seed.swivel * RADIAN, 0];
+    function minimum(family: IFamily, limited: boolean): ICandidate {
+      function objective(x: readonly number[]): number {
+        const free: IHumanArmReachJointsFreeAngles = angles(degrees(x), family);
+        let sum: number = 0;
+        for (const term of terms) {
+          const [value, range] = term(free);
+          sum += ((value - (range.min + range.max) / 2) * RADIAN) ** 2;
+        }
+        return sum;
+      }
+      function within(x: readonly number[]): readonly number[] {
+        return displaced(angles(degrees(x), family)).map(
+          (d: IHumanArmReachJointsDisplaced): number => d.degrees * RADIAN,
+        );
+      }
+      const solved: Solved = humanSequentialConvexMinimise(
+        createHumanSequentialConvexProblem({
+          costs: [{ f: objective, full: true }],
+          constraints: limited ? [{ g: within, equality: false }] : [],
+          low: [-Infinity, -Infinity],
+          high: [Infinity, Infinity],
+        }),
+        start,
+        HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
+      );
+      const solution: readonly number[] = degrees(solved.x);
+      const turn: number = solution[1]!;
+      return {
+        result: { rotation: turned(turn), turn },
+        past: beyond(displaced(angles(solution, family))),
+        f: objective(solved.x),
+      };
+    }
+
+    // Section 3.3: "there are two different families of solutions for
+    // theta_1 and theta_5, ... four optimization problems that must be
+    // solved, one for each combination of the two families". Table 2 (p.
+    // 379), a reachable goal with the limits on: F's unconstrained minimum
+    // ("two variables with no constraints"), the least F of the four that
+    // meets the limits; Table 3, the goal unsolvable so, only where none
+    // does: F under the limits as constraints, again the least of the four
+    // that meets them; else the one least past its range, refused.
+    const unconstrained: ICandidate[] = FAMILIES.map(
+      (family: IFamily): ICandidate => minimum(family, false),
+    );
+    const free: ICandidate | null = least(unconstrained);
+    if (free !== null) return free;
+    const limited: ICandidate[] = FAMILIES.map(
+      (family: IFamily): ICandidate => minimum(family, true),
+    );
+    return (
+      least(limited) ??
+      limited.reduce(
+        (a: ICandidate, b: ICandidate): ICandidate =>
+          b.past!.degrees < a.past!.degrees ? b : a,
+      )
+    );
+  };
+}
+
+/*
+ * The problem's variables in degrees.
+ */
+function degrees(x: readonly number[]): readonly number[] {
+  return [x[0]! / RADIAN, x[1]! / RADIAN];
 }
 
 /*

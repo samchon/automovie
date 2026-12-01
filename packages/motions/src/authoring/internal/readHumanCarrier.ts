@@ -9,14 +9,14 @@ import { prepareHumanBeneath } from "./prepareHumanBeneath";
  * The posture an action holds where nothing of its own is read: the carrier's
  * under an overlay, the first motion beneath it, else the entry's.
  */
-export function readHumanCarrier(
+export function prepareReadHumanCarrier(
   context: IAutoMovieMotionHumanActionContext,
-  seconds: number,
-): IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const entered: IAutoMovieMotionHumanPosture = context.entry.posture;
   return context.carrier === undefined
-    ? context.entry.posture
+    ? (): IAutoMovieMotionHumanPosture => entered
     : prepareHumanBeneath({
         ...context,
         beneath: (context.beneath ?? []).slice(0, 1),
-      })(seconds);
+      });
 }

@@ -1,13 +1,23 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
 /*
  * The solves a frame target's places on the performer's own body need,
- * solved once by the command that reads the target and passed to each place:
- * per side a carry place names, its forearm-clearing abduction in degrees,
- * and per side a behind-head place names, its turn round the head in
- * radians.
+ * solved once by the command that reads the target, in the target's own shape.
  */
 export interface IHumanFrameSolves {
-  carry: Partial<Record<AutoMovieHumanSide, number>>;
-  behindHead: Partial<Record<AutoMovieHumanSide, number>>;
+  /* A carry place's forearm-clearing abduction, degrees. */
+  carry?: number;
+
+  /* A behind-head place's turn round the head, radians. */
+  behindHead?: number;
+
+  /* The solves of the target an offset, a mirror or a turn is taken of. */
+  of?: IHumanFrameSolves;
+
+  /* The solves of a mirror's plane. */
+  plane?: IHumanFrameSolves;
+
+  /* The solves of a turn's line's first end. */
+  from?: IHumanFrameSolves;
+
+  /* The solves of a turn's line's second end. */
+  to?: IHumanFrameSolves;
 }

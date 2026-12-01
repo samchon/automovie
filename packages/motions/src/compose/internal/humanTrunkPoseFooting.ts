@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
@@ -15,23 +16,29 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * Where a posture puts each foot: its ankle and its rotation as the posture
  * resolves, whether its legs are goals or joint angles alone.
  * Parameter body: The body.
- * Parameter posture: The posture.
- * Returns: Each foot's placement, world frame.
+ * Returns: The reader of a posture's feet, each foot's placement in the world
+ * frame.
  */
-export function humanTrunkPoseFooting(
+export function prepareHumanTrunkPoseFooting(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
-): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, posture).pose,
-    HUMAN_BONES_FEET,
-  );
-  function at(side: AutoMovieHumanSide): IAutoMovieMotionHumanFoot.IPlacement {
+) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> => {
+    const bones: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(body, posture).pose,
+      HUMAN_BONES_FEET,
+    );
+    const left: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex.leftFoot]!;
+    const right: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!;
     return {
-      ankle: bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
-      rotation: bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldRotation,
+      left: { ankle: left.worldPosition, rotation: left.worldRotation },
+      right: { ankle: right.worldPosition, rotation: right.worldRotation },
     };
-  }
-  return { left: at("left"), right: at("right") };
+  };
 }

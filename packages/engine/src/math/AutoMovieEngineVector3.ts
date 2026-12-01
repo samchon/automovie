@@ -360,48 +360,29 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
-   * Evaluate component-wise linear interpolation between two vectors.
-   *
-   * For each coordinate the operation adds the start to the endpoint difference
-   * multiplied by the parameter. Values outside the closed unit interval
-   * extrapolate. Ordinary binary64 operations apply, including overflow in the
-   * difference.
-   */
-  export function lerp(
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-    t: number,
-  ): IAutoMovieVector3 {
-    return {
-      x: a.x + (b.x - a.x) * t,
-      y: a.y + (b.y - a.y) * t,
-      z: a.z + (b.z - a.z) * t,
-    };
-  }
-
-  /**
    * Snapshot a vector segment and return a function that evaluates its affine
    * line.
    *
    * Use one Cartesian frame and unit for both endpoints. The evaluator retains
    * the initial origin and coordinate differences. Later edits to the endpoint
-   * records are invisible. Each call returns a fresh vector and allows
-   * extrapolation.
+   * records are invisible. Each call adds the origin to the endpoint difference
+   * multiplied by the ratio, returns a fresh vector and allows extrapolation.
+   * Ordinary binary64 operations apply, including overflow in the difference.
    */
   export function prepareLerp(
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
-  ): (t: number) => IAutoMovieVector3 {
+  ): (ratio: number) => IAutoMovieVector3 {
     const x: number = from.x;
     const dx: number = to.x - from.x;
     const y: number = from.y;
     const dy: number = to.y - from.y;
     const z: number = from.z;
     const dz: number = to.z - from.z;
-    return (t: number): IAutoMovieVector3 => ({
-      x: x + dx * t,
-      y: y + dy * t,
-      z: z + dz * t,
+    return (ratio: number): IAutoMovieVector3 => ({
+      x: x + dx * ratio,
+      y: y + dy * ratio,
+      z: z + dz * ratio,
     });
   }
 
