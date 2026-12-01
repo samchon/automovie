@@ -170,6 +170,12 @@ export namespace IAutoMovieSolidJoin {
      * consistency.
      */
     host(t: number): number;
+
+    /**
+     * The share of its lean a rail that leans along its part's station lines
+     * keeps at a parameter; absent, all of it.
+     */
+    lean?: (t: number) => number;
   };
 
   /** The nullable contact and its ordered observed diagnostics. */

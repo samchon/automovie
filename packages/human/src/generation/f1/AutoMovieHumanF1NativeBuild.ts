@@ -19,6 +19,7 @@ import { AutoMovieHumanF1BreastProjection as BreastProjection } from "../AutoMov
 import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
 import { AutoMovieHumanF1Placement as Placement } from "../AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1SegmentLengths as SegmentLengths } from "../AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1TrunkLength as Trunk } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanNativeFamily as Native } from "../AutoMovieHumanNativeFamily";
 import { AutoMovieHumanNativeFeatureLaw } from "../AutoMovieHumanNativeFeatureLaw";
@@ -502,12 +503,32 @@ export namespace AutoMovieHumanF1NativeBuild {
           digit.limb === "arm"
             ? ratio(fullFields.extremities.finger, zero.extremities.finger)
             : ratio(fullFields.extremities.toe, zero.extremities.toe);
+        // The foot's own spread carries a toe's sections with its joint (`AutoMovieHumanF1SegmentLengths.stretch`).
+        const section: IAutoMovieLoftSectionFrame = H.axis(digit.family).at(
+          digit.family.knots[1]!,
+        );
+        const foot = Placement.frame("foot", bone.frames);
+        function carried(direction: readonly number[]): number {
+          return digit.limb === "arm"
+            ? 1
+            : SegmentLengths.stretch(
+                fullFields.lengths,
+                F.toLocal(
+                  foot,
+                  F.add(foot.origin, direction as AutoMovieVector3Tuple),
+                ),
+              );
+        }
+        const size: AutoMovieVector2Tuple = [
+          scale[0] * carried(section.u),
+          scale[1] * carried(section.v),
+        ];
         return {
           ...digit,
           family: make(
             original.digits[k]!.family,
             digit.family,
-            (): AutoMovieVector2Tuple => scale,
+            (): AutoMovieVector2Tuple => size,
             course(original.digits[k]!.family, digit.family),
           ),
         };

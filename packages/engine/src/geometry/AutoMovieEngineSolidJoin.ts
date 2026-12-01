@@ -134,6 +134,7 @@ export namespace AutoMovieEngineSolidJoin {
               input.width.host(t),
               mode,
               sides,
+              input.width.lean?.(t),
             );
       rails.set(t, solved);
       return solved;
@@ -159,6 +160,7 @@ export namespace AutoMovieEngineSolidJoin {
             input.width.host(t),
             mode,
             input.toward?.(p) ?? undefined,
+            input.width.lean?.(t),
           );
     };
 

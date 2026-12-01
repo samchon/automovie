@@ -204,6 +204,9 @@ export namespace AutoMovieHumanRootMerge {
      */
     share?: number;
 
+    /** Whether the child lies along its parent and crosses it nearly tangentially. */
+    along: boolean;
+
     /** Whether the child is the reflected one, whose phases run the other way. */
     mirrored: boolean;
 
@@ -247,9 +250,11 @@ export namespace AutoMovieHumanRootMerge {
         from: 0,
         to: SEARCH_TO,
       },
-      // The curve is marched by its own arclength, as a CAD kernel's walking intersection is: a child that lies along its parent crosses it
-      // in a curve that turns back in the child's phase, where no phase has one crossing.
-      parameter: { type: "arc", rail: "station" },
+      // A child that lies along its parent crosses it in a curve that turns back in the child's phase, where no phase has one crossing: it
+      // is marched by its own arclength, as a CAD kernel's walking intersection is (OpenCascade, `IntWalk_PWalking`).
+      parameter: props.along
+        ? { type: "arc", rail: "station" }
+        : { type: "phase" },
       partWidth: width,
       hostWidth: width,
       continuity: "G2",

@@ -9,8 +9,10 @@ import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 /**
  * A join whose chords give way where they do not fit: the curve is traced once,
  * and while the join is refused at named places both chords shrink there by one
- * factor round the loop, spread by a raised cosine so it stays smooth. It is
- * the clamped overlap of a bevel, along the curve instead of per edge.
+ * factor round the loop, spread by a raised cosine so it stays smooth. A rail
+ * that leans along its part's station lines leans by the same factor less, as a
+ * narrow rail needs no lean and a swinging one crosses itself. It is the clamped
+ * overlap of a bevel, along the curve instead of per edge.
  */
 export namespace AutoMovieEngineSolidJoinClamp {
   /**
@@ -63,6 +65,7 @@ export namespace AutoMovieEngineSolidJoinClamp {
         width: {
           part: (t: number): number => part(t) * factor(t),
           host: (t: number): number => host(t) * factor(t),
+          lean: factor,
         },
       });
     }
@@ -79,5 +82,5 @@ export namespace AutoMovieEngineSolidJoinClamp {
   const STEPS: number = 60;
 
   /** The share of the loop a shrinking spreads over to either side, as its inverse. */
-  const SPREAD: number = 24;
+  const SPREAD: number = 16;
 }

@@ -2578,6 +2578,7 @@ export namespace AutoMovieHumanF1 {
         scale:
           AutoMovieHumanRootMerge.size(placed.body.arm) /
           AutoMovieHumanRootMerge.size(stored(placed.body.arm.name)),
+        along: true,
         mirrored: side < 0,
         columns: AutoMovieHumanF1ArmRoot.columns,
         rows: AutoMovieHumanF1ArmRoot.rows,
@@ -2638,6 +2639,7 @@ export namespace AutoMovieHumanF1 {
             AutoMovieHumanRootMerge.size(own) /
             AutoMovieHumanRootMerge.size(stored(digit)),
           ...(which === "arm" ? { share: FINGER_SHARE } : {}),
+          along: places !== undefined,
           mirrored: side < 0,
         });
       }
