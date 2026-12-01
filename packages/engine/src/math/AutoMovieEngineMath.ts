@@ -1100,7 +1100,7 @@ export namespace AutoMovieEngineMath {
         ordinals: number[] = [],
         divisors: number[] = [];
       const endpoints: number[] = [],
-        singleton: Map<number, number> = new Map<number, number>();
+        singleton: (number | undefined)[] = [];
       for (let at: number = 0; at < rows.length; at++) {
         const row: IAutoMovieQuadraticRow = rows[at];
         const nonzero: number[] = row.indices.filter(
@@ -1114,7 +1114,7 @@ export namespace AutoMovieEngineMath {
         const exactSingleton: boolean =
           free[at] && bounds[at] === 0 && nonzero.length === 1;
         const existing: number | undefined = exactSingleton
-          ? singleton.get(nonzero[0])
+          ? singleton[nonzero[0]]
           : undefined;
         if (existing !== undefined) {
           result.equivalentFreeRows[existing].push(at);
@@ -1125,7 +1125,7 @@ export namespace AutoMovieEngineMath {
         if (exactSingleton) {
           divisor = row.weights[row.indices.indexOf(nonzero[0])];
           column[nonzero[0]] = 1;
-          singleton.set(nonzero[0], result.equivalentFreeRows.length);
+          singleton[nonzero[0]] = result.equivalentFreeRows.length;
           result.equivalentFreeRows.push([at]);
         } else {
           for (const value of row.weights) divisor = Math.hypot(divisor, value);
@@ -2079,7 +2079,9 @@ export namespace AutoMovieEngineMath {
       reference.length !== target.length ||
       reference.length % 3 !== 0 ||
       vertices.length === 0 ||
-      new Set(vertices).size !== vertices.length ||
+      vertices.some(
+        (vertex: number, at: number): boolean => vertices.indexOf(vertex) !== at,
+      ) ||
       vertices.some((v: number): boolean => v < 0 || v * 3 >= reference.length)
     )
       throw new Error(
@@ -2750,9 +2752,9 @@ export namespace AutoMovieEngineMath {
     data: IAutoMovieQuadraticConicProgram,
   ): Int32Array {
     const size: number = data.n + data.m;
-    const graph: Set<number>[] = Array.from(
+    const graph: number[][] = Array.from(
       { length: size },
-      (): Set<number> => new Set<number>(),
+      (): number[] => [],
     );
     for (let column: number = 0; column < data.n; column++)
       for (
@@ -2761,8 +2763,9 @@ export namespace AutoMovieEngineMath {
         at++
       ) {
         const row: number = data.n + data.rows[at]!;
-        graph[column]!.add(row);
-        graph[row]!.add(column);
+        if (graph[column]!.includes(row)) continue;
+        graph[column]!.push(row);
+        graph[row]!.push(column);
       }
     const heap: number[] = Array.from(
       { length: size },
@@ -2770,10 +2773,13 @@ export namespace AutoMovieEngineMath {
     );
     const degrees: Int32Array = Int32Array.from(
       graph,
-      (neighbors: Set<number>): number => neighbors.size,
+      (neighbors: readonly number[]): number => neighbors.length,
     );
     const positions: Int32Array = Int32Array.from(heap);
     const order: Int32Array = new Int32Array(size);
+    // The neighbor walk a vertex was last found in.
+    const beside: Int32Array = new Int32Array(size);
+    let walk: number = 0;
 
     /*
      * Compare live graph degrees, with an explicit stable ordinal tie.
@@ -2819,16 +2825,21 @@ export namespace AutoMovieEngineMath {
       }
       positions[id] = -1;
       order[step] = id;
-      const neighbors: number[] = [...graph[id]!];
-      for (const neighbor of neighbors) graph[neighbor]!.delete(id);
-      for (let i: number = 0; i < neighbors.length; i++)
-        for (let j: number = i + 1; j < neighbors.length; j++) {
-          graph[neighbors[i]!]!.add(neighbors[j]!);
-          graph[neighbors[j]!]!.add(neighbors[i]!);
-        }
-      graph[id]!.clear();
+      const neighbors: number[] = graph[id]!;
+      graph[id] = [];
       for (const neighbor of neighbors) {
-        degrees[neighbor] = graph[neighbor]!.size;
+        const kept: number[] = graph[neighbor]!.filter(
+          (other: number): boolean => other !== id,
+        );
+        walk++;
+        for (const other of kept) beside[other] = walk;
+        for (const other of neighbors)
+          if (other !== neighbor && beside[other] !== walk)
+            kept.push(other);
+        graph[neighbor] = kept;
+      }
+      for (const neighbor of neighbors) {
+        degrees[neighbor] = graph[neighbor]!.length;
         repair(positions[neighbor]!, true);
       }
     }
@@ -3540,9 +3551,10 @@ export namespace AutoMovieEngineMath {
       for (let index: number = 0; index < 4; index++)
         right[index] = -right[index]!;
     }
-    const ratios: Set<number> = new Set();
+    const ratios: number[] = [];
     function keep(ratio: number): void {
-      if (ratio > 0 && ratio < 1) ratios.add(ratio);
+      if (ratio > 0 && ratio < 1 && !ratios.includes(ratio))
+        ratios.push(ratio);
     }
     if (dot > AutoMovieEngineQuaternionNlerpDotThreshold) {
       const difference: number[] = right.map(
@@ -3578,7 +3590,7 @@ export namespace AutoMovieEngineMath {
         keep(angle / theta);
       }
     }
-    return [...ratios];
+    return ratios;
   }
 
   /**
@@ -3839,30 +3851,37 @@ export namespace AutoMovieEngineMath {
       AutoMovieEngineMath.weldMeshVertices(mesh.positions);
     const labels: string[] = [];
     const vertices: number[] = [];
-    const identities: Map<string, number> = new Map<string, number>();
-    const aliasCells: Map<string, string> = new Map<string, string>();
+    // The first source with each source's key, and each such source's cell and
+    // identity; a vertex without a source takes its cell's identity.
+    const first: number[] = firstOccurrences(keys);
+    const sourceCells: (number | undefined)[] = [];
+    const sourceIdentities: (number | undefined)[] = [];
+    const cellIdentities: (number | undefined)[] = [];
     for (let vertex: number = 0; vertex < metadata.vertices.length; vertex++) {
       const reference: number | null = metadata.vertices[vertex];
       if (reference !== null && (reference < 0 || reference >= keys.length))
         refuse(
           `vertices[${vertex}] must be null or a resident source reference`,
         );
-      const cell: string = coordinates.labels[coordinates.vertices[vertex]];
-      const key: string =
-        reference === null ? `legacy:${cell}` : keys[reference!];
-      if (reference !== null) {
-        const previous: string | undefined = aliasCells.get(key);
+      const cell: number = coordinates.vertices[vertex];
+      const source: number = reference === null ? -1 : first[reference];
+      if (source >= 0) {
+        const previous: number | undefined = sourceCells[source];
         if (previous !== undefined && previous !== cell)
-          refuse(`source ${key} aliases disagree on the coordinate grid`);
-        aliasCells.set(key, cell);
+          refuse(
+            `source ${keys[source]} aliases disagree on the coordinate grid`,
+          );
+        sourceCells[source] = cell;
       }
-      let identity: number | undefined = identities.get(key);
-      if (identity === undefined) {
-        identity = labels.length;
-        identities.set(key, identity);
-        labels.push(key);
-      }
-      vertices.push(identity);
+      const known: number | undefined =
+        source < 0 ? cellIdentities[cell] : sourceIdentities[source];
+      vertices.push(known ?? labels.length);
+      if (known !== undefined) continue;
+      if (source < 0) cellIdentities[cell] = labels.length;
+      else sourceIdentities[source] = labels.length;
+      labels.push(
+        source < 0 ? `legacy:${coordinates.labels[cell]}` : keys[source],
+      );
     }
     return { labels, vertices };
   }
@@ -4143,15 +4162,14 @@ export namespace AutoMovieEngineMath {
     };
     // Use the same admission as the full QP, including currently clear rows.
     AutoMovieEngineMath.admitQuadraticProgram(problem);
-    const selected: Set<number> = new Set<number>();
+    const selected: number[] = [];
     let travel: number[] = input.mass.map((): number => 0),
       status: number | null = null;
     for (let rounds: number = 0; ; rounds++) {
       let violation: number = 0;
-      const worst: Map<number, ISolveBoundedDisplacementWorstEntry> = new Map<
-        number,
-        { index: number; error: number }
-      >();
+      // Each group's worst row, by the group, and the groups in the order found.
+      const worst: (ISolveBoundedDisplacementWorstEntry | undefined)[] = [];
+      const groups: number[] = [];
       for (let i: number = 0; i < input.constraints.length; i++) {
         const { row, group }: { row: IAutoMovieQuadraticRow; group: number } =
           input.constraints[i];
@@ -4166,20 +4184,21 @@ export namespace AutoMovieEngineMath {
           row.upper === null ? 0 : value - row.upper,
         );
         violation = Math.max(violation, error);
-        if (selected.has(i) || error <= input.tolerance) continue;
+        if (selected.includes(i) || error <= input.tolerance) continue;
         const previous: ISolveBoundedDisplacementPrevious | undefined =
-          worst.get(group);
+          worst[group];
+        if (previous === undefined) groups.push(group);
         if (previous === undefined || error > previous.error)
-          worst.set(group, { index: i, error });
+          worst[group] = { index: i, error };
       }
       if (violation <= input.tolerance)
         return { travel, violation, rounds, status };
-      if (rounds === input.maximumRounds || worst.size === 0)
+      if (rounds === input.maximumRounds || groups.length === 0)
         throw new Error(
           `Bounded displacement did not converge: status ${status}, residual ${violation}, rounds ${rounds}.`,
         );
-      for (const { index } of worst.values()) selected.add(index);
-      const rows: IAutoMovieQuadraticRow[] = [...selected].map(
+      for (const group of groups) selected.push(worst[group]!.index);
+      const rows: IAutoMovieQuadraticRow[] = selected.map(
         (i: number): IAutoMovieQuadraticRow => input.constraints[i].row,
       );
       // This restricted objective is diagonal with positive mass and zero linear
@@ -4188,18 +4207,17 @@ export namespace AutoMovieEngineMath {
       // block before numerical iteration: an interior-point barrier otherwise
       // leaves sqrt(energy error) travel near its zero optimum. Exact zero weights
       // do not couple variables; every nonzero weight, however small, does.
-      const incident: Set<number> = new Set<number>();
+      const incident: boolean[] = input.mass.map((): boolean => false);
       for (const row of rows)
         for (let j: number = 0; j < row.indices.length; j++)
-          if (row.weights[j] !== 0) incident.add(row.indices[j]);
+          if (row.weights[j] !== 0) incident[row.indices[j]] = true;
       const variables: number[] = input.mass
         .map((_: number, i: number): number => i)
-        .filter((i: number): boolean => incident.has(i));
+        .filter((i: number): boolean => incident[i]);
       if (variables.length === 0)
         throw new Error("Bounded displacement has inconsistent constant rows.");
-      const lookup: Map<number, number> = new Map(
-        variables.map((id: number, i: number): [number, number] => [id, i]),
-      );
+      const places: number[] = [];
+      for (const [place, id] of variables.entries()) places[id] = place;
       const solved: {
         status: number;
         iterations: number;
@@ -4241,7 +4259,7 @@ export namespace AutoMovieEngineMath {
                   ...row,
                   indices: columns.map(
                     ({ id }: { id: number; weight: number }): number =>
-                      lookup.get(id)!,
+                      places[id],
                   ),
                   weights: columns.map(
                     ({ weight }: { id: number; weight: number }): number =>
@@ -5136,22 +5154,20 @@ export namespace AutoMovieEngineMath {
     if (positions.length % 3 !== 0)
       throw new Error("Mesh welding requires complete XYZ tuples.");
     const labels: string[] = [];
-    const welded: Map<string, number> = new Map();
+    const keys: string[] = [];
     const vertices: number[] = new Array<number>(positions.length / 3);
     for (let vertex: number = 0; vertex < vertices.length; vertex++) {
       const offset: number = vertex * 3;
       const x: string = axisLabel(positions[offset]!);
       const y: string = axisLabel(positions[offset + 1]!);
       const z: string = axisLabel(positions[offset + 2]!);
-      const key: string = `${x},${y},${z}`;
-      let id: number | undefined = welded.get(key);
-      if (id === undefined) {
-        id = labels.length;
-        welded.set(key, id);
-        labels.push(key);
-      }
-      vertices[vertex] = id;
+      keys.push(`${x},${y},${z}`);
     }
+    for (const [vertex, first] of firstOccurrences(keys).entries())
+      if (first === vertex) {
+        vertices[vertex] = labels.length;
+        labels.push(keys[vertex]);
+      } else vertices[vertex] = vertices[first];
     return { labels, vertices };
   }
 
@@ -5570,17 +5586,33 @@ function admitJacobianTerm(result: number): number {
 }
 
 /*
+ * For each text, the position of the first one equal to it.
+ */
+function firstOccurrences(texts: readonly string[]): number[] {
+  const order: number[] = [...texts.keys()].sort((a: number, b: number): number =>
+    texts[a]! < texts[b]! ? -1 : texts[a]! > texts[b]! ? 1 : a - b,
+  );
+  const first: number[] = new Array<number>(texts.length);
+  for (const [at, text] of order.entries())
+    first[text] =
+      at > 0 && texts[order[at - 1]!] === texts[text]
+        ? first[order[at - 1]!]!
+        : text;
+  return first;
+}
+
+/*
  * Retain the first original point at each projected floor coordinate.
  */
 function dedupeXZ(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
-  const seen: Set<string> = new Set<string>();
   const out: IAutoMovieVector3[] = [];
-  for (const p of points) {
-    const key: string = `${p.x},${p.z}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(p);
-  }
+  for (const p of points)
+    if (
+      !out.some(
+        (kept: IAutoMovieVector3): boolean => kept.x === p.x && kept.z === p.z,
+      )
+    )
+      out.push(p);
   return out;
 }
 
@@ -5738,17 +5770,21 @@ function normalizedRecord(
 function refinementIntervals(
   input: IAutoMovieSolveQuadraticProgram.IInput,
 ): IAutoMovieQuadraticRefinementInterval[] {
-  const groups: IAutoMovieQuadraticRefinementInterval[] = [],
-    byCoefficients: Map<string, IAutoMovieQuadraticRefinementInterval> =
-      new Map<string, IAutoMovieQuadraticRefinementInterval>();
+  const groups: IAutoMovieQuadraticRefinementInterval[] = [];
   for (let at: number = 0; at < input.rows.length; at++) {
     const row: IAutoMovieQuadraticRow = input.rows[at];
     const pairs: number[][] = row.indices
       .map((id: number, column: number): number[] => [id, row.weights[column]])
       .sort((a: number[], b: number[]): number => a[0] - b[0]);
-    const key: string = JSON.stringify(pairs);
     let group: IAutoMovieQuadraticRefinementInterval | undefined =
-      byCoefficients.get(key);
+      groups.find(
+        (other): boolean =>
+          other.indices.length === pairs.length &&
+          pairs.every(
+            ([id, weight]: number[], column: number): boolean =>
+              other.indices[column] === id && other.weights[column] === weight,
+          ),
+      );
     if (group === undefined) {
       group = {
         indices: pairs.map((pair: number[]): number => pair[0]),
@@ -5760,7 +5796,6 @@ function refinementIntervals(
         originals: [],
       };
       groups.push(group);
-      byCoefficients.set(key, group);
     }
     group.originals.push(at);
     if (

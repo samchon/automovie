@@ -97,23 +97,23 @@ export namespace AutoMovieEngineMathDelaunay {
       const kept: [number, number, number, number][] = [];
       for (const t of tetrahedra)
         (delaunayCircumscribesImplementation(all, t, p) ? bad : kept).push(t);
-      const faces: Map<string, [number, number, number]> = new Map();
-      const counts: Map<string, number> = new Map();
-      for (const t of bad)
-        for (const face of [
+      const faces: [number, number, number][] = bad.flatMap(
+        (t): [number, number, number][] => [
           [t[0], t[1], t[2]],
           [t[0], t[1], t[3]],
           [t[0], t[2], t[3]],
           [t[1], t[2], t[3]],
-        ] as [number, number, number][]) {
-          const key: string = [...face]
-            .sort((a: number, b: number): number => a - b)
-            .join(",");
-          counts.set(key, (counts.get(key) ?? 0) + 1);
-          faces.set(key, face);
-        }
-      for (const [key, face] of faces)
-        if (counts.get(key) === 1)
+        ],
+      );
+      // A face two removed tetrahedra share lies inside the cavity.
+      for (const face of faces)
+        if (
+          !faces.some(
+            (other): boolean =>
+              other !== face &&
+              face.every((v: number): boolean => other.includes(v)),
+          )
+        )
           kept.push(
             orientDelaunayTetrahedronImplementation(all, [
               face[0],
@@ -152,16 +152,17 @@ export namespace AutoMovieEngineMathDelaunay {
     mesh: IAutoMovieTetrahedralizedMesh,
     n: number,
   ): number[][] {
-    const sets: Set<number>[] = Array.from(
+    const neighbours: number[][] = Array.from(
       { length: n },
-      (): Set<number> => new Set(),
+      (): number[] => [],
     );
     for (const t of mesh.tetrahedra)
       for (let a: number = 0; a < 4; a++)
         for (let b: number = 0; b < 4; b++)
-          if (a !== b) sets[t[a]!]!.add(t[b]!);
-    return sets.map((s: Set<number>): number[] =>
-      [...s].sort((a: number, b: number): number => a - b),
+          if (a !== b && !neighbours[t[a]!]!.includes(t[b]!))
+            neighbours[t[a]!]!.push(t[b]!);
+    return neighbours.map((list: number[]): number[] =>
+      list.sort((a: number, b: number): number => a - b),
     );
   }
 

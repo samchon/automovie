@@ -116,11 +116,13 @@ export namespace AutoMovieEngineKeyframeSearch {
         return entry !== undefined && time >= entry.from ? entry : undefined;
       };
     }
-    const times: number[] = [
-      ...new Set(
-        admitted.flatMap((entry: T): number[] => [entry.from, entry.to]),
-      ),
-    ].sort((a: number, b: number): number => a - b);
+    const times: number[] = admitted
+      .flatMap((entry: T): number[] => [entry.from, entry.to])
+      .sort((a: number, b: number): number => a - b)
+      .filter(
+        (time: number, at: number, sorted: readonly number[]): boolean =>
+          at === 0 || time !== sorted[at - 1],
+      );
     const size: number = 2 ** Math.ceil(Math.log2(2 * times.length - 1));
     const owners: number[] = new Array<number>(2 * size).fill(admitted.length);
     function timeOf(index: number): number {
