@@ -37,6 +37,7 @@ import { simulateSoftBodyCore as simulateSoftBodyCoreImplementation } from "./in
 import { simulateSoftBodyWithBoundaries as simulateSoftBodyWithBoundariesImplementation } from "./internal/simulateSoftBodyWithBoundaries";
 import { simulateWearableSoftBody as simulateWearableSoftBodyImplementation } from "./internal/simulateWearableSoftBody";
 import { softBodyBudget as softBodyBudgetImplementation } from "./internal/softBodyBudget";
+import { softBodyClosedVolume } from "./internal/softBodyClosedVolume";
 import { softBodyHeldLoads as softBodyHeldLoadsImplementation } from "./internal/softBodyHeldLoads";
 import { softBodyNeighbourOf as softBodyNeighbourOfImplementation } from "./internal/softBodyNeighbourOf";
 import { softBodyParticleDistance as softBodyParticleDistanceImplementation } from "./internal/softBodyParticleDistance";
@@ -189,16 +190,16 @@ export namespace AutoMovieEngineSoftBody {
    * @param domain The domain, with its `pressure`'s closure.
    * @param position Packed particle positions, world metres.
    * @returns Cubic metres, negative for an inside-out sheet.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function softBodyVolume(
     domain: IAutoMovieSoftBodyDomain,
     position: ArrayLike<number>,
   ): number {
-    return pendingKernel("AutoMovieEngineSoftBody.softBodyVolume", [
-      domain,
+    return softBodyClosedVolume(
+      domain.lattice.columns,
+      domain.lattice.rows,
       position,
-    ]);
+    );
   }
 
   /**

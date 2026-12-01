@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidFoot } from "./AutoMovieEngineSolidFoot";
-import { AutoMovieEngineSolidIntersection } from "./AutoMovieEngineSolidIntersection";
+import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidIntersectionTrace";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
@@ -106,7 +106,7 @@ export namespace AutoMovieEngineSolidTrim {
           `no foot for landmark ${m} at ${landmarks[m]!.join(", ")}`,
         );
       const placement: IAutoMovieResult<undefined> =
-        AutoMovieEngineSolidIntersection.beyond(surface, foot.u);
+        AutoMovieEngineSolidIntersectionTrace.beyond(surface, foot.u);
       if (!placement.success)
         return fail(
           "landmark foot",

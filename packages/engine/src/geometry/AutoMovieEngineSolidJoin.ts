@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidIntersection } from "./AutoMovieEngineSolidIntersection";
+import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidIntersectionTrace";
 import { AutoMovieEngineSolidRail } from "./AutoMovieEngineSolidRail";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
@@ -58,7 +59,7 @@ export namespace AutoMovieEngineSolidJoin {
     const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
       ...traced.diagnostics,
     ];
-    const host: IAutoMovieSolidAtlas = AutoMovieEngineSolidIntersection.atlas(
+    const host: IAutoMovieSolidAtlas = AutoMovieEngineSolidIntersectionTrace.atlas(
       input.host,
     );
     const producer: string = `solid.join.${input.part.name}.${host.name}`;
@@ -213,10 +214,10 @@ export namespace AutoMovieEngineSolidJoin {
           `no rail at t ${p.t} (host width ${input.width.host(p.t)} mm): ${missing(p.t)}`,
         );
       const partDomain: IAutoMovieResult<undefined> =
-        AutoMovieEngineSolidIntersection.beyond(input.part, c.rail.s);
+        AutoMovieEngineSolidIntersectionTrace.beyond(input.part, c.rail.s);
       const domain: IAutoMovieResult<undefined> = !partDomain.success
         ? partDomain
-        : AutoMovieEngineSolidIntersection.beyond(
+        : AutoMovieEngineSolidIntersectionTrace.beyond(
             host.faces[c.rail.hostFace]!,
             c.rail.host[0],
           );

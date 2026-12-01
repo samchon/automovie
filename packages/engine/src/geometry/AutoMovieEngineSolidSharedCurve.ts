@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
-import { AutoMovieEngineSolidIntersection } from "./AutoMovieEngineSolidIntersection";
+import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidIntersectionTrace";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /**
@@ -71,7 +71,7 @@ export namespace AutoMovieEngineSolidSharedCurve {
   export function create(
     input: IAutoMovieSolidSharedCurve.IInput,
   ): IAutoMovieSolidSharedCurve.IResult {
-    const host: IAutoMovieSolidAtlas = AutoMovieEngineSolidIntersection.atlas(
+    const host: IAutoMovieSolidAtlas = AutoMovieEngineSolidIntersectionTrace.atlas(
       input.host,
     );
     const index: number = input.face ?? 0;
