@@ -65,6 +65,9 @@ export namespace FamilyConicBodyCaseResolve {
     calf: { least: [0.92, 0.92], greatest: [1.023, 1.023] },
   };
 
+  /** The bony breadths a native tissue case holds by its own words: MakeHuman's weight moves none of them by over 1 %. */
+  const BONY: readonly string[] = ["headSkin", "neckSkin", "nose", "wrist", "ankle", "hand", "foot", "finger", "toe"];
+
   /** A deep copy of the fields a case may edit: every caliper record and the lengths with their bones. */
   function copy(base: IFields): IFields {
     function sizes<K extends string>(group: Record<K, { depth: number; breadth: number }>): Record<K, { depth: number; breadth: number }> {
@@ -99,7 +102,7 @@ export namespace FamilyConicBodyCaseResolve {
       for (const group of [fields.wall, fields.roots, fields.arm, fields.leg, fields.extremities] as Record<string, { depth: number; breadth: number }>[])
         for (const [key, size] of Object.entries(group)) {
           const weight: string = row.id.split("-")[1]!;
-          const [depth, breadth]: [number, number] = weight === "least" || weight === "greatest" ? (TISSUE[key]?.[weight] ?? [1, 1]) : [row.ratio, row.ratio];
+          const [depth, breadth]: [number, number] = weight === "least" || weight === "greatest" ? (TISSUE[key]?.[weight] ?? [1, 1]) : BONY.includes(key) ? [1, 1] : [row.ratio, row.ratio];
           size.depth *= depth;
           size.breadth *= breadth;
         }

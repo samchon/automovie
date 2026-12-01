@@ -76,14 +76,6 @@ export namespace AutoMovieHumanF1NativeBuild {
       throw new Error("breastProjection must be positive");
     // Lengths enter through each family's course in material stations (NativeCourse).
     const course: typeof LengthCourse.create = LengthCourse.create;
-    const wall: (station: number) => AutoMovieVector2Tuple = profile(
-      WALL.map(
-        ([name, station]: readonly [keyof IFields["wall"], number]): readonly [
-          number,
-          AutoMovieVector2Tuple,
-        ] => [station, ratio(fields.wall[name], zero.wall[name])],
-      ),
-    );
     const trunkAxis: IAutoMovieViewAxis.IAxis = H.axis(original.body.trunk);
     // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
     // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
@@ -104,6 +96,38 @@ export namespace AutoMovieHumanF1NativeBuild {
     function stationOf(point: AutoMovieVector3Tuple): number {
       return F.dot(F.sub(point, trunkFrame.origin), tangent);
     }
+    const sites: (readonly [number, AutoMovieVector2Tuple])[] = WALL.map(
+      ([name, station]: readonly [keyof IFields["wall"], number]): readonly [
+        number,
+        AutoMovieVector2Tuple,
+      ] => [station, ratio(fields.wall[name], zero.wall[name])],
+    );
+    // At the shoulder's joint the trunk is as broad as the joints stand apart: its wall there is the girdle's, not the chest's tissue.
+    // MakeHuman's weight targets hold it so: from the average to the greatest weight the trunk's side moves 4.5 to 6 % at the chest and
+    // 0.3 to 0.8 % at the joint's height, and the joint not at all.
+    const joint = (frames: IAutoMovieHumanF1.IAssembly["frames"]): number =>
+      Placement.frame("humerus", frames).origin[2];
+    const shoulder: number = stationOf(
+      Placement.frame("humerus", original.frames)
+        .origin as AutoMovieVector3Tuple,
+    );
+    const wall: (station: number) => AutoMovieVector2Tuple = profile(
+      [
+        ...sites,
+        [
+          shoulder,
+          [
+            profile(sites)(shoulder)[0],
+            joint(bone.frames) / joint(original.frames),
+          ],
+        ] satisfies [number, AutoMovieVector2Tuple],
+      ].sort(
+        (
+          p: readonly [number, AutoMovieVector2Tuple],
+          q: readonly [number, AutoMovieVector2Tuple],
+        ): number => p[0] - q[0],
+      ),
+    );
     /*
      * Retained wall-only datum prior for the leg, head appendages and original
      * fill datums.

@@ -26,7 +26,7 @@ namespace FamilyConicFigureGates {
   const OVERLAP_MM: number = 0.01;
 
   /** The segments whose origin is a joint centre inside the body. */
-  const INSIDE: readonly string[] = ["pelvis", "thorax", "head", "humerus", "forearm", "hand", "femur", "tibia", "foot"];
+  const INSIDE: readonly string[] = ["pelvis", "head", "humerus", "forearm", "hand", "femur", "tibia", "foot"];
 
   /** The digits side by side, whose gaps are probed. */
   const DIGITS: readonly [string, string, string][] = [
@@ -45,7 +45,11 @@ namespace FamilyConicFigureGates {
   function probes(placed: IAutoMovieHumanF1.IAssembly, frames: IAutoMovieHumanF1Placement.IFrames): IProbe[] {
     const at = (name: string): V3 => P.frame(name, frames).origin as V3;
     const mid = (a: V3, b: V3): V3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-    const list: IProbe[] = INSIDE.map((name): IProbe => ({ name, point: at(name), inside: true }));
+    // The thorax's origin is the suprasternal notch as read on f1's skin, so it is no point inside a body. Its probe is the middle of the two
+    // shoulder joints.
+    const shoulder: V3 = at("humerus");
+    const list: IProbe[] = [{ name: "between the shoulders", point: [shoulder[0], shoulder[1], 0], inside: true }];
+    list.push(...INSIDE.map((name): IProbe => ({ name, point: at(name), inside: true })));
     for (const [a, b, part] of DIGITS) {
       const ends: [V3, V3] = [at(a + "." + part), at(b + "." + part)];
       list.push({ name: a, point: ends[0], inside: true });

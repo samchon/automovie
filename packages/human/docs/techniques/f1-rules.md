@@ -63,6 +63,7 @@ A net is f1's own surface stored as numbers. It scales with its site, so a chang
 | Rule | Owner | Basis |
 | --- | --- | --- |
 | A site's depth and breadth scale its sections about the skeleton | `AutoMovieHumanF1NativeLaw` | Derived |
+| The trunk's breadth at the shoulder's joint follows the joints, not the chest's tissue | `AutoMovieHumanF1NativeBuild` | Source: MakeHuman's weight targets, 0.3 to 0.8 % there against 4.5 to 6 % at the chest. No coefficient of its own |
 | Stations follow the bones | `AutoMovieHumanConicPose`, `AutoMovieHumanF1TrunkLength` | Derived |
 | How weight changes each site | `FamilyConicBodyCaseResolve` | Source: MakeHuman's weight targets. The skull, neck, hands and feet do not move; the breast was not read; the forearm's least, 1.017, is held at 1 |
 | The length cases' ratios | `FamilyConicBodyCases` | The native round's own, 0.9 and 1.1 |
