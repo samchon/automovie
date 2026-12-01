@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * The toes of a foot risen on its ball, bent back so they lie on the support.
@@ -44,7 +45,7 @@ export namespace AutoMovieMotionHumanToesOnFloor {
     floor: number,
   ): number {
     const lift: number = -HumanFoot.pitch(at.rotation);
-    const ball: IAutoMovieVector3 = HumanFoot.point(body, side, "ball", at);
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(at);
     const near: number = Math.max(0, Math.min(1, 1 - (ball.y - floor) / TOUCH));
     const faded: number = Math.max(0, lift) * near * near * (3 - 2 * near);
     // Above the support the toes still bend at their joint as far as keeps
@@ -53,7 +54,7 @@ export namespace AutoMovieMotionHumanToesOnFloor {
     // under the support before the ball is down. The toes turn about the
     // ball, so the tip's angle below it may be no more than the one that
     // reaches down to the support (closed form, by the arcsine).
-    const toe: IAutoMovieVector3 = HumanFoot.point(body, side, "toe", at);
+    const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe")(at);
     const length: number = AutoMovieEngineVector3.distance(ball, toe);
     if (length <= 1e-9) return faded;
     function down(drop: number): number {

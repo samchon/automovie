@@ -22,6 +22,7 @@ import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanish
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
+import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 
 /*
  * An arm group's action laid without trajectory optimisation: kept when it
@@ -157,7 +158,7 @@ export namespace AutoMovieMotionHumanArmTrajectory {
   export function trajectory(
     props: IProps,
     inheritedPace?: (seconds: number) => number,
-  ): ReturnType<typeof HumanArmTrajectory.admitted> | undefined {
+  ): ReturnType<typeof HumanArmTrajectoryLaid.admitted> | undefined {
     const { span, arms } = props;
 
     // Each phrase (the reach, the hold, the return) cut at the span's knots,
@@ -258,8 +259,8 @@ export namespace AutoMovieMotionHumanArmTrajectory {
       if (error instanceof HumanLimbVanishedRefusal) return undefined;
       throw error;
     }
-    const read: ReturnType<typeof HumanArmTrajectory.admitted> =
-      HumanArmTrajectory.admitted(
+    const read: ReturnType<typeof HumanArmTrajectoryLaid.admitted> =
+      HumanArmTrajectoryLaid.admitted(
         problem,
         arms.map(
           (

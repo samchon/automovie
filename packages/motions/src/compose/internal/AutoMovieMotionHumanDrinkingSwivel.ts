@@ -14,6 +14,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDrinkingArm } from "./AutoMovieMotionHumanDrinkingArm";
 import { AutoMovieMotionHumanSwivelBound } from "./AutoMovieMotionHumanSwivelBound";
+import { measureDrinkingShoulder } from "./measureDrinkingShoulder";
 
 /*
  * The drinking range as a bound on an elbow's swivel: the places on the circle
@@ -26,7 +27,7 @@ export namespace AutoMovieMotionHumanDrinkingSwivel {
    * An elbow hint moved into the drinking range: on the circle a wrist's place
    * leaves the elbow (the swivel of Tolani, Goswami and Badler 2000), the place
    * nearest the hint's swivel whose shoulder
-   * `AutoMovieMotionHumanDrinkingArm.measured` reads at most
+   * `measureDrinkingShoulder` reads at most
    * `AutoMovieMotionHumanDrinkingArm.FLEXION` and `ABDUCTION`, or the hint
    * itself when its swivel lies in the range. Each bound is exact: the elbow on
    * the circle is `C + ρ(u cos ψ + v sin ψ)`, its projection on a plane of the

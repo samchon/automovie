@@ -11,6 +11,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * A rise onto the toes: both feet turn about their toes' joints, which stay
@@ -42,7 +43,7 @@ export namespace AutoMovieMotionHumanRise {
       body,
       side,
       { type: "socket", socket: "mtp" },
-      HumanFoot.point(body, side, "mtp", flat),
+      prepareHumanFootPoint(body, side, "mtp")(flat),
       HumanFoot.heading(flat.rotation),
       -degrees,
     );

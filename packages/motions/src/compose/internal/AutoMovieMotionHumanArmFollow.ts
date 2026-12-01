@@ -20,14 +20,16 @@ import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajecto
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
-import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
+import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
 
 /*
  * A planned arm that follows a person who moves: the feed-forward plan
  * (`AutoMovieMotionHumanArmPlanned.planned`, the person as perceived when it
  * was made) plus a feedback correction driven only by how far the goal has
- * moved since the plan perceived it (`AutoMovieMotionHumanArmPlanned.moved`),
+ * moved since the plan perceived it (`AutoMovieMotionHumanArmObservation.moved`),
  * mapped onto the arm by differential inverse kinematics and moved no faster
  * than the plan's own pace leaves it room for.
  */
@@ -141,10 +143,10 @@ export namespace AutoMovieMotionHumanArmFollow {
       const here: number[] = HumanArmGeometry.encode(setup, plan(t));
       const there: number[] = HumanArmGeometry.encode(setup, plan(at(j - 1)));
       const read:
-        | ReturnType<typeof AutoMovieMotionHumanArmPlanned.moved>
+        | ReturnType<typeof AutoMovieMotionHumanArmObservation.moved>
         | undefined =
         t < span.relax
-          ? AutoMovieMotionHumanArmPlanned.moved(
+          ? AutoMovieMotionHumanArmObservation.moved(
               body,
               carry,
               posture,
@@ -167,7 +169,7 @@ export namespace AutoMovieMotionHumanArmFollow {
         times: [t],
         bases: [
           read?.base ??
-            AutoMovieMotionHumanArmPlanned.moved(
+            AutoMovieMotionHumanArmObservation.moved(
               body,
               carry,
               posture,
@@ -283,10 +285,10 @@ export namespace AutoMovieMotionHumanArmFollow {
 
       // Never deeper past the audit's skin than the arm already is.
       function depth(q: readonly number[]): number {
-        return HumanArmTrajectoryModel.invalid(context, 0, [q]).value;
+        return HumanArmTrajectoryInvalid(context, 0, [q]).value;
       }
       const limit: number = Math.max(
-        HumanArmTrajectoryModel.TOLERANCE,
+        HumanArmTrajectoryTerms.TOLERANCE,
         depth(current),
       );
       // Halvings below the model's tolerance (the depth it is compared at)
@@ -296,7 +298,7 @@ export namespace AutoMovieMotionHumanArmFollow {
         Math.ceil(
           Math.log2(
             (Math.max(pace, tracked) * 1000) /
-              HumanArmTrajectoryModel.TOLERANCE,
+              HumanArmTrajectoryTerms.TOLERANCE,
           ),
         ),
       );

@@ -16,6 +16,7 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
 import { motionClock } from "./motionClock";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
  * Leg phrases: one foot leaving and rejoining its stance on one clock, a lift,
@@ -254,12 +255,7 @@ export namespace AutoMovieMotionHumanLegPhrase {
     props: IAutoMovieMotionHumanLegPhrase.IPivotProps,
   ): IAutoMovieMotionHumanPrimitive {
     const { clock } = props;
-    const at: IAutoMovieVector3 = HumanFoot.point(
-      props.body,
-      props.side,
-      props.about,
-      props.stance,
-    );
+    const at: IAutoMovieVector3 = prepareHumanFootPoint(props.body, props.side, props.about)(props.stance);
     const heading: number = HumanFoot.heading(props.stance.rotation);
     const pitch: number = HumanFoot.pitch(props.stance.rotation);
     return {
@@ -366,7 +362,7 @@ export namespace AutoMovieMotionHumanLegPhrase {
       return Math.min(
         ...(["heel", "ball", "toe"] as const).map(
           (point): number =>
-            HumanFoot.point(props.body, props.side, point, foot).y,
+            prepareHumanFootPoint(props.body, props.side, point)(foot).y,
         ),
       );
     }

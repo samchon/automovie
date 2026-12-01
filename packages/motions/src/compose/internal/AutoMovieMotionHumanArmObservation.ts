@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -16,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
@@ -30,6 +30,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
 import { motionHumanArmBase } from "./motionHumanArmBase";
 import { motionHumanTiming } from "./motionHumanTiming";
+import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 
 /*
  * Physical observations used by arm planning and target feedback: travel
@@ -311,11 +313,6 @@ export namespace AutoMovieMotionHumanArmObservation {
    */
   export type ISited = Pick<IAutoMovieMotionHumanArmPlanned.IPlanned, Sited>;
 
-  /*
-   * What the arms are read against at an instant
-   * (`motionHumanArmBase`).
-   */
-  export const based: typeof motionHumanArmBase = motionHumanArmBase;
 
   /*
    * Convert an arm goal to its physical contact site on the actual pose.
@@ -327,7 +324,7 @@ export namespace AutoMovieMotionHumanArmObservation {
     goal: IAutoMovieHumanLimbGoal,
     source?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): HumanArmTrajectoryModel.ISite {
-    const world: IAutoMovieHumanLimbGoal = HumanLimbFit.world(
+    const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
       body,
       pose,
       `${carry.side}Arm`,
@@ -363,7 +360,7 @@ export namespace AutoMovieMotionHumanArmObservation {
       disc:
         goal.touch === true
           ? 0
-          : (carry.disc ?? AutoMovieMotionHumanAuditTangle.BUILT),
+          : (carry.disc ?? AutoMovieEngineFilmTolerance.SELF),
       ...(world.rotation === undefined ? {} : { rotation: world.rotation }),
       ...(goal.touch === true ? { touch: true as const } : {}),
       ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
@@ -411,7 +408,7 @@ function arcSamples(
       ),
     ),
   );
-  const tolerance: number = HumanArmTrajectoryModel.TOLERANCE / 1000;
+  const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
   return Math.ceil(Math.PI * Math.sqrt((Math.PI * reach) / (24 * tolerance)));
 }
 

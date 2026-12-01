@@ -14,6 +14,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Leg primitives: a foot kept on the floor, and a foot lifted and set down
@@ -368,7 +369,7 @@ function goalAt(
     point,
     rotation,
     bend,
-    planted ? HumanFoot.offset(body, side, "mtp") : undefined,
+    planted ? humanFootOffset(body, side, "mtp") : undefined,
   );
 }
 /*
@@ -403,7 +404,7 @@ function placementReader(
   const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
     AutoMovieMotionHumanBend.prepareKnee(body, side, HumanFoot.heading(fixed));
   const contact: IAutoMovieVector3 | undefined = mayPlant
-    ? HumanFoot.offset(body, side, "mtp")
+    ? humanFootOffset(body, side, "mtp")
     : undefined;
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, PlacementReaderPosture>,

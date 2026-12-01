@@ -184,23 +184,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
     }
   }
 
-  /*
-   * The span a carry's weight states, its four instants read off the weight's
-   * crossings of 0 and 1 (`motionHumanArmStated`, which states the
-   * precision and the weights that state no span). The alias transforms no
-   * input and adds no state.
-   */
-  export const stated: typeof motionHumanArmStated = motionHumanArmStated;
 
-  /*
-   * Physical reach-duration observation, shared with touch-law planning.
-   *
-   * AutoMovieMotionHumanArmObservation.reaching owns the unchanged actual arc
-   * samples, speed bound and result in seconds. The alias transforms no input
-   * and adds no wrapper, evaluated result or retained query state.
-   */
-  export const reaching: typeof AutoMovieMotionHumanArmObservation.reaching =
-    AutoMovieMotionHumanArmObservation.reaching;
 
   /*
    * Whether the arms can hold at one instant: the trajectory's own still problem
@@ -585,15 +569,6 @@ export namespace AutoMovieMotionHumanArmPlanned {
     }
   }
 
-  /*
-   * Observed target motion since the plan perceived it, in world metres.
-   *
-   * AutoMovieMotionHumanArmObservation.moved owns the original same-base
-   * perceived/current site comparison and its error/contact/base result. This
-   * alias adds no wrapper or retained observation state.
-   */
-  export const moved: typeof AutoMovieMotionHumanArmObservation.moved =
-    AutoMovieMotionHumanArmObservation.moved;
 
   /*
    * The plan in scope, while one runs (`within`).

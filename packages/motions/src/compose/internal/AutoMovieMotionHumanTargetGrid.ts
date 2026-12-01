@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * The places of the air around a performer by name: the heights, lateral
@@ -179,7 +179,7 @@ export namespace AutoMovieMotionHumanTargetGrid {
         return nudged(body, side, named(body, side, base), place.nudge, base);
       }
       case "between": {
-        HumanBound.within("between.share", place.share, 0, 1);
+        AutoMovieMotionHumanRefusal.Bound.within("between.share", place.share, 0, 1);
         const a: IAutoMovieMotionHumanTarget.IDefault = named(
           body,
           side,

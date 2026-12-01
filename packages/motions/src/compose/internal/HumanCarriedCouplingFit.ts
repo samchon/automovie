@@ -395,10 +395,6 @@ export namespace HumanCarriedCouplingFit {
     };
   }
 
-  /*
-   * The signed reachable distance of one bearing wrist, in metres.
-   */
-  export const gap: typeof HumanCarriedGripGaps.gap = HumanCarriedGripGaps.gap;
 
   /*
    * The trunk's forward inclination at full forward bending, degrees: about 70

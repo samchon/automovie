@@ -11,8 +11,8 @@ import type {
   IAutoMovieMotionHumanRangeLevelSource,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Amounts by level: how far a joint turns as a share of its range of motion,
@@ -220,5 +220,5 @@ function checked(
 ): void {
   if (amount.source.trim() === "")
     throw new Error("Explicit degrees state their source");
-  HumanBound.within(what, amount.degrees, 0, most, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within(what, amount.degrees, 0, most, "degrees");
 }

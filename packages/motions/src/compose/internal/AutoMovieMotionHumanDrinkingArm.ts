@@ -31,7 +31,6 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanTouchEffector } from "./AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchLaid } from "./AutoMovieMotionHumanTouchLaid";
 import { HumanTouchArmReference } from "./HumanTouchArmReference";
 import { measureDrinkingShoulder } from "./measureDrinkingShoulder";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
@@ -65,11 +64,6 @@ export namespace AutoMovieMotionHumanDrinkingArm {
    */
   export const ABDUCTION: number = 39.3 + 2 * 13.0;
 
-  /*
-   * The sagittal and frontal shoulder angles used by the drinking bounds.
-   */
-  export const measured: typeof measureDrinkingShoulder =
-    measureDrinkingShoulder;
 
   /*
    * The arm the resolver fits for a goal, read on its displayed bones.
@@ -78,7 +72,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
    * Parameter side: The hand.
    * Parameter goal: The arm's goal, whose rotation lays the vessel's axis.
    * Parameter referred: Whether the fit is held to the goal's own reference
-   * (`AutoMovieMotionHumanTouchLaid.reference`), as a touch stroke holds it,
+   * (`HumanTouchArmReference.reference`), as a touch stroke holds it,
    * or fitted on the posture alone.
    * Parameter axis: The vessel's axis in the hand's frame, whose reached direction
    * the tilt measures against the asked one; without it the tilt is how far
@@ -145,7 +139,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
     const attached: IAutoMovieHumanLimbGoal = referred
       ? {
           ...goal,
-          reference: AutoMovieMotionHumanTouchLaid.reference(
+          reference: HumanTouchArmReference.reference(
             body,
             posture,
             side,
@@ -396,7 +390,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
   /*
    * Whether a fitted arm holds the vessel as a person drinks: the shoulder
    * flexed at most `FLEXION` and abducted at most `ABDUCTION`, the forearm's
-   * twist `AutoMovieMotionHumanTouchLaid.MARGIN` inside its range.
+   * twist `HumanTouchArmReference.MARGIN` inside its range.
    * Parameter arm: The readings.
    * Returns: Whether it drinks.
    */
@@ -404,7 +398,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
     return (
       arm.flexion <= FLEXION &&
       arm.abduction <= ABDUCTION &&
-      arm.room >= AutoMovieMotionHumanTouchLaid.MARGIN
+      arm.room >= HumanTouchArmReference.MARGIN
     );
   }
 
@@ -436,7 +430,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
       return Math.max(
         of.flexion - FLEXION,
         of.abduction - ABDUCTION,
-        AutoMovieMotionHumanTouchLaid.MARGIN - of.room,
+        HumanTouchArmReference.MARGIN - of.room,
         of.tilt - tilt,
       );
     }
@@ -462,7 +456,7 @@ export namespace AutoMovieMotionHumanDrinkingArm {
       kind: "reach",
       axis: "facing",
       value: side,
-      reason: `no lean of the held vessel toward the face ${sought} lets the ${side} arm bring it to the region as a person drinks, the shoulder flexed at most ${FLEXION.toFixed(1)} and abducted at most ${ABDUCTION.toFixed(1)} degrees and the forearm's twist ${AutoMovieMotionHumanTouchLaid.MARGIN} degrees inside its range ${closest === undefined ? "(no candidate's wrist leaves a reaching elbow in that range)" : `(the arm nearest, ${closest.at}, has the shoulder flexed ${closest.arm.flexion.toFixed(2)} and abducted ${closest.arm.abduction.toFixed(2)} degrees, the forearm's twist at ${closest.arm.twist.toFixed(1)} degrees (pronation positive), ${closest.arm.room.toFixed(1)} inside its range, and the vessel's axis ${closest.arm.tilt.toFixed(1)} degrees off the asked one)`}`,
+      reason: `no lean of the held vessel toward the face ${sought} lets the ${side} arm bring it to the region as a person drinks, the shoulder flexed at most ${FLEXION.toFixed(1)} and abducted at most ${ABDUCTION.toFixed(1)} degrees and the forearm's twist ${HumanTouchArmReference.MARGIN} degrees inside its range ${closest === undefined ? "(no candidate's wrist leaves a reaching elbow in that range)" : `(the arm nearest, ${closest.at}, has the shoulder flexed ${closest.arm.flexion.toFixed(2)} and abducted ${closest.arm.abduction.toFixed(2)} degrees, the forearm's twist at ${closest.arm.twist.toFixed(1)} degrees (pronation positive), ${closest.arm.room.toFixed(1)} inside its range, and the vessel's axis ${closest.arm.tilt.toFixed(1)} degrees off the asked one)`}`,
       fix: "bring the vessel to a region nearer the chin, or take it by a grip the arm can drink from: picked up for its use (`pickUp` with `use`), by its side, or with the other hand",
     });
   }

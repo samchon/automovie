@@ -38,6 +38,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanTrunkPose } from "./HumanTrunkPose";
+import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * The mechanics of a force exchanged through grips, behind
@@ -267,10 +268,7 @@ export namespace HumanForceExchange {
         model,
         bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
       );
-    const base: IAutoMovieVector3[] = HumanFoot.base(
-      body,
-      bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    );
+    const base: IAutoMovieVector3[] = readHumanFoot(body, bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>).base();
     const left: IAutoMovieResolvedBone | undefined = bones.get("leftFoot");
     const right: IAutoMovieResolvedBone | undefined = bones.get("rightFoot");
     const pivot: IAutoMovieVector3 =

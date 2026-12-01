@@ -353,7 +353,7 @@ export namespace HumanCarriedCouplingCouple {
       };
       // The second helper stands upright where it is placed, so its grip is
       // the first of its carry's whose every held region lies within its
-      // arm there (`HumanCarriedCouplingFit.gap`), or the described one.
+      // arm there (`HumanCarriedGripGaps.gap`), or the described one.
       // Bound after narrowing: the hoisted `reaches` below reads it.
       const helper: ISecond = second;
       function reaches(grip: Grip): boolean {
@@ -374,7 +374,7 @@ export namespace HumanCarriedCouplingCouple {
             const fingers: IAutoMovieVector3 | undefined =
               helper.keyed.row.holds[index]?.fingers;
             return (
-              HumanCarriedCouplingFit.gap(
+              HumanCarriedGripGaps.gap(
                 helper.body,
                 still,
                 hand,

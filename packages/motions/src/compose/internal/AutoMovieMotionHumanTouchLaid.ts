@@ -167,16 +167,7 @@ export namespace AutoMovieMotionHumanTouchLaid {
     );
   }
 
-  /*
-   * The laid arm's reference, from its actual fit and forearm range.
-   */
-  export const reference: typeof HumanTouchArmReference.reference =
-    HumanTouchArmReference.reference;
 
-  /*
-   * Forearm twist room required by the laid reference, degrees.
-   */
-  export const MARGIN: number = HumanTouchArmReference.MARGIN;
   /*
    * The arm goal that lays an effector on a region at rest, before any lift or
    * travel: the goal `laid` solves and the wrist a lean is measured to.

@@ -25,6 +25,7 @@ import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { motionHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
 import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
 import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
+import { motionHumanArmStated } from "./motionHumanArmStated";
 import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 
 /*
@@ -34,19 +35,13 @@ import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
  * carried, the members `AutoMovieMotionHumanArm` names.
  */
 export namespace AutoMovieMotionHumanArmCarry {
-  /*
-   * Deprecated: the joint-space carry between held angles and a goal
-   * (`motionHumanArmJointCarry`).
-   */
-  export const carry: typeof motionHumanArmJointCarry =
-    motionHumanArmJointCarry;
 
   /*
    * An arm carried toward a goal by a weight: the arm's whole action planned
    * once as one trajectory with the other arms of its group
    * (`AutoMovieMotionHumanArmPlanned.planned`), read off the posture so far the
    * composer gives, over the span the caller states in its clock's instants, or
-   * the span its weight states (`AutoMovieMotionHumanArmPlanned.stated`).
+   * the span its weight states (`motionHumanArmStated`).
    * Without a span the arm keeps the deprecated joint-space carry (`carry`),
    * each law's until it states its span. A planned arm that follows a person
    * (`ICarry.tracked`) is the plan with a bounded correction toward the goal
