@@ -6,9 +6,18 @@ import type { collectCollisionParts } from "./collectCollisionParts";
 
 /*
  * Read the drawn triangle list of a resident geometry from its current buffers.
+ *
+ * The reading depends only on the position and index buffers and the draw
+ * range, so it is kept per geometry and returned again while the same buffers
+ * at the same `version` and the same range are drawn: a check that places a
+ * scene at many instants reads each rigid mesh's triangles and closure once,
+ * not once per instant. This is Godot's triangle mesh cache
+ * (`Mesh::generate_triangle_mesh`, godot `7c97c29`,
+ * `scene/resources/mesh.cpp:290-293`, dropped by `clear_cache` on a surface
+ * change), with the buffers' version counters standing for the change.
  * Parameter geometry: The drawn geometry.
  * Returns: Its drawn triangles, rest bounds and closure, or null when the
- * buffers or draw range cannot be read.
+ * buffers or draw range cannot be read. The result is shared and read only.
  */
 export function readCollisionTopology(
   geometry: THREE.BufferGeometry,
@@ -17,9 +26,71 @@ export function readCollisionTopology(
     | THREE.BufferAttribute
     | THREE.InterleavedBufferAttribute
     | undefined = geometry.getAttribute("position");
-  return positions === undefined
-    ? null
-    : extract(positions, geometry.getIndex(), geometry);
+  if (positions === undefined) return null;
+  const index: THREE.BufferAttribute | null = geometry.getIndex();
+  const key: ITopologyKey = {
+    positions,
+    positionsVersion: versionOf(positions),
+    index,
+    indexVersion: index === null ? -1 : index.version,
+    start: geometry.drawRange.start,
+    count: geometry.drawRange.count,
+  };
+  const known: ITopologyEntry | undefined = TOPOLOGIES.get(geometry);
+  if (
+    known !== undefined &&
+    known.positions === key.positions &&
+    known.positionsVersion === key.positionsVersion &&
+    known.index === key.index &&
+    known.indexVersion === key.indexVersion &&
+    known.start === key.start &&
+    known.count === key.count
+  )
+    return known.topology;
+  const topology: readCollisionTopology.ITopology | null = extract(
+    positions,
+    index,
+    geometry,
+  );
+  TOPOLOGIES.set(geometry, { ...key, topology });
+  return topology;
+}
+
+/*
+ * The buffers, versions and draw range a topology reading was taken from.
+ */
+interface ITopologyKey {
+  readonly positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+  readonly positionsVersion: number;
+  readonly index: THREE.BufferAttribute | null;
+  readonly indexVersion: number;
+  readonly start: number;
+  readonly count: number;
+}
+
+/*
+ * One geometry's last topology reading and what it was read from.
+ */
+interface ITopologyEntry extends ITopologyKey {
+  readonly topology: readCollisionTopology.ITopology | null;
+}
+
+/*
+ * Each geometry's last topology reading, dropped with the geometry.
+ */
+const TOPOLOGIES: WeakMap<THREE.BufferGeometry, ITopologyEntry> = new WeakMap();
+
+/*
+ * The change counter of a position buffer: its own, or its interleaved
+ * buffer's.
+ */
+function versionOf(
+  attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+): number {
+  return (attribute as THREE.InterleavedBufferAttribute)
+    .isInterleavedBufferAttribute === true
+    ? (attribute as THREE.InterleavedBufferAttribute).data.version
+    : (attribute as THREE.BufferAttribute).version;
 }
 
 /*
