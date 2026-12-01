@@ -662,13 +662,19 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Read a doorway's opening: its sides, clear width and height, metres.
+   * Read a doorway's opening: its near and far sills, clear width and height.
    *
-   * Modeled on three.js `Box3` bounds read by name.
+   * Use it to line a walk up with a door or to place hands on its frame. The sill
+   * frames face through the opening, away from the performer. Skill and seed change
+   * nothing.
+   *
+   * Modeled on recastnavigation `9f4ce64`, `DetourNavMesh.h`: off-mesh connection
+   * end points.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The obstacle and the opening.
+   * @returns The opening, or why it cannot be read: `participant` on `obstacle`, or
+   *   `affordance` on `aperture` that is missing or ambiguous.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function doorway(
@@ -683,13 +689,17 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Read where a board binds each foot and the edge angle that bites, degrees.
+   * Read where a board binds each foot, and the greatest edge angle that bites.
    *
-   * Modeled on three.js `Object3D.getWorldPosition` on named sites.
+   * Use it for the feet and edges of `AutoMovieMotionHumanBase.glide` on a board.
+   * Skill and seed change nothing.
+   *
+   * Modeled on three.js `Object3D.getWorldPosition`, read on named sites.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The board and the second.
+   * @returns The bindings, or why they cannot be read: `participant` on `board`, or
+   *   `affordance` on `board` without both binding sites.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function binding(
@@ -704,13 +714,17 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Read the point of a prop's bar at a height, +Z along the bar.
+   * Read the point of a prop's bar at a height, as a place to grip.
    *
-   * Modeled on three.js `Line3.closestPointToPointParameter`.
+   * Use it to hang, climb or brace on a bar whose ends are known. +Z lies along the
+   * bar and +Y faces the performer, square across it. Skill and seed change nothing.
+   *
+   * Modeled on three.js `Line3.closestPointToPoint`.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The bar, the height and the second.
+   * @returns The place, or why it cannot be read: `affordance` on `target` without a
+   *   bar, or `reach` on `height` beyond its ends.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function bar(
@@ -725,13 +739,17 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Read a wall's face point in front of a foot at a height, metres.
+   * Read a wall's face point in front of a foot, at a height.
+   *
+   * Use it for the footfalls of a wall run or a kick off a wall. +Y points out of
+   * the wall and +Z up it. For any ray use `hit`. Skill and seed change nothing.
    *
    * Modeled on three.js `Raycaster.intersectObject`.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The wall, the foot, the height, the distance along and the second.
+   * @returns The place, or why it cannot be read: `participant` on `wall`, or
+   *   `reach` on `height` off its face.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function wall(
@@ -746,13 +764,19 @@ export namespace AutoMovieMotionHumanFrame {
   }
 
   /**
-   * Read where the feet land beyond an obstacle or a gap.
+   * Read where the feet land beyond an obstacle or across a gap.
    *
-   * Modeled on recastnavigation `9f4ce64`, `DetourNavMesh.h`: off-mesh connection end points.
+   * Use it to aim a vault, a leap or `AutoMovieMotionHumanStep.over`. The place faces
+   * along the crossing, level, at the landing's height. Skill and seed change
+   * nothing.
+   *
+   * Modeled on recastnavigation `9f4ce64`, `DetourNavMesh.h`: off-mesh connection
+   * end points.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The obstacle, the clearance and the landing.
+   * @returns The place, or why it cannot be read: `participant` on `obstacle` or
+   *   `landing`, or `reach` on `clearance` beyond the landing's edge.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function beyond(
