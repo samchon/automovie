@@ -1,5 +1,8 @@
 import { HumanArmPathSimplify } from "./HumanArmPathSimplify";
-import { HumanRandomSeeds } from "./HumanRandomSeeds";
+import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "./HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
+import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
+import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
+import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
 import { humanMersenneTwisterCreate } from "./HumanMersenneTwister";
@@ -32,7 +35,7 @@ import { humanMersenneTwisterUniform01 } from "./HumanMersenneTwister";
  * condition fires (`IterationTerminationCondition`, its count `ITERATIONS`),
  * asked as OMPL's planner asks it; its draws are OMPL's generators'
  * (`HumanMersenneTwister`), each seeded by OMPL's seed generator
- * (`HumanRandomSeeds`) from its engine's default first seed. The path found is
+ * (`createHumanRandomSeeds`) from its engine's default first seed. The path found is
  * smoothed as EXOTica smooths it (`HumanArmPathSimplify`).
  *
  * An invalid start is repaired as MoveIt's start-state adapter repairs it
@@ -136,12 +139,12 @@ export namespace HumanArmConnect {
     // in the order a MoveIt request creates them: the simplifier with the
     // planning context, the start repair before planning, the planner's
     // sampler when it solves (`RNG::RNG`, `RNGSeedGenerator::nextSeed`).
-    const seeds: HumanRandomSeeds.IState = HumanRandomSeeds.create(
-      HumanRandomSeeds.DEFAULT_SEED,
+    const seeds: IHumanRandomSeedsState = createHumanRandomSeeds(
+      HUMAN_RANDOM_SEEDS_DEFAULT_SEED,
     );
-    const simplifying: IHumanMersenneTwisterState = humanMersenneTwisterCreate(HumanRandomSeeds.next(seeds));
-    const repairing: IHumanMersenneTwisterState = humanMersenneTwisterCreate(HumanRandomSeeds.next(seeds));
-    const sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(HumanRandomSeeds.next(seeds));
+    const simplifying: IHumanMersenneTwisterState = humanMersenneTwisterCreate(nextHumanRandomSeed(seeds));
+    const repairing: IHumanMersenneTwisterState = humanMersenneTwisterCreate(nextHumanRandomSeed(seeds));
+    const sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(nextHumanRandomSeed(seeds));
     const ptc: HumanArmPathSimplify.ITermination = { calls: 0, max: ITERATIONS };
     if (!query.valid(query.goal)) return null;
     const repaired: boolean = !query.valid(query.start);
