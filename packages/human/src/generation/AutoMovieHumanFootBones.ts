@@ -3,7 +3,6 @@ import type {
   IAutoMovieHumanFootBones,
   IAutoMovieHumanFootFrame,
   IAutoMovieHumanFootHeads,
-  IAutoMovieHumanFootPrior,
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 

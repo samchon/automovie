@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootPrior,
   IAutoMovieHumanFootWebLine,
 } from "@automovie/interface";
 

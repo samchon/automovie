@@ -137,9 +137,4 @@ export namespace AutoMovieHumanFootPlaces {
     { tip: 0.8726, across: 0.2209 },
     { tip: 0.7883, across: 0.2574 },
   ];
-
-  interface IDorsumRow {
-    readonly share: number;
-    readonly height: number;
-  }
 }

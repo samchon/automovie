@@ -246,9 +246,4 @@ export namespace AutoMovieHumanFootToeSources {
       },
     );
   }
-
-  interface ICreateTip {
-    tip: number;
-    across: number;
-  }
 }
