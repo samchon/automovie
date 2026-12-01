@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -66,20 +67,22 @@ export function HumanSwingLeap(
     AutoMovieEngineQuaternion.inverse(held.rotation),
     AutoMovieEngineVector3.subtract(pelvis, held.position),
   );
-  function seat(seconds: number): IAutoMovieVector3 {
-    const at: IAutoMovieRigidTransform = frame(seconds);
-    return AutoMovieEngineVector3.add(
-      at.position,
-      AutoMovieEngineQuaternion.rotateVector(at.rotation, local),
-    );
-  }
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(
-      seat(context.start),
-      seat(context.start - HumanSwingLeapData.RATE),
-    ),
-    1 / HumanSwingLeapData.RATE,
-  );
+  // The seat point's velocity at the release, read by the frame owner from
+  // the seat's displayed motion (`AutoMovieMotionHumanFrame.sample`).
+  const velocity: IAutoMovieVector3 = AutoMovieMotionHumanFrame.sample(
+    context,
+    {
+      target: {
+        type: "offset",
+        of: { type: "root", entity: context.params.on },
+        transform: {
+          position: local,
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      seconds: 0,
+    },
+  ).velocity;
   const landing: number = ground + HumanSwingLeapData.LAND * standing;
   const flight: number = HumanSwingLeap.flight(
     pelvis.y,

@@ -102,14 +102,14 @@ function plan(
     z: 0,
   });
   if (
-    distance <= SpacecraftGlideData.ALIGNMENT ||
-    Math.abs(direction.y) > SpacecraftGlideData.ALIGNMENT ||
+    distance <= SpacecraftGlideData.LENGTH ||
+    Math.abs(direction.y) > SpacecraftGlideData.SINE ||
     Math.abs(AutoMovieEngineVector3.dot(direction, along)) <
-      1 - SpacecraftGlideData.ALIGNMENT ||
+      SpacecraftGlideData.COSINE ||
     AutoMovieEngineVector3.dot(inward, arrivalInward) <
-      1 - SpacecraftGlideData.ALIGNMENT ||
+      SpacecraftGlideData.COSINE ||
     Math.abs(AutoMovieEngineVector3.dot(arrivalAlong, along)) <
-      1 - SpacecraftGlideData.ALIGNMENT
+      SpacecraftGlideData.COSINE
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -123,12 +123,12 @@ function plan(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   if (
     entry.rotation !== undefined ||
-    Math.abs(entry.pitch) > SpacecraftGlideData.ALIGNMENT ||
-    Math.abs(entry.roll) > SpacecraftGlideData.ALIGNMENT ||
+    Math.abs(entry.pitch) > SpacecraftGlideData.ANGLE ||
+    Math.abs(entry.roll) > SpacecraftGlideData.ANGLE ||
     AutoMovieEngineVector3.length(context.entry.velocity.linear) >
-      SpacecraftGlideData.ALIGNMENT ||
+      SpacecraftGlideData.LENGTH ||
     AutoMovieEngineVector3.length(context.entry.velocity.angular) >
-      SpacecraftGlideData.ALIGNMENT
+      (SpacecraftGlideData.ANGLE * Math.PI) / 180
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -174,7 +174,7 @@ function plan(
   );
   const armLength: number =
     context.body.measure.upperArm + context.body.measure.forearm;
-  if (reach > armLength + SpacecraftGlideData.ALIGNMENT)
+  if (reach > armLength + SpacecraftGlideData.LENGTH)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "entry",

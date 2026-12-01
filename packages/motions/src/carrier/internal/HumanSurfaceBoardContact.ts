@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -138,9 +139,11 @@ export namespace HumanSurfaceBoardContact {
   }
 
   /*
-   * The established 10 mm support tolerance, in metres.
+   * How far a board contact (a plant on the deck, a wheel on the street) may
+   * lie off its surface, metres: a contact site's placement bound
+   * (`AutoMovieEngineFilmTolerance.SITE`).
    */
-  export const GAP: number = 0.01;
+  export const GAP: number = AutoMovieEngineFilmTolerance.SITE;
 
   /*
    * Orient a point or pose against the board's world frame.
