@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,7 +12,7 @@ import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -60,7 +64,7 @@ export namespace StrikingRoom {
     /*
      * The striker's posed bones, world frame.
      */
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
 
     /*
      * The other person's body.
@@ -70,7 +74,7 @@ export namespace StrikingRoom {
     /*
      * The other person's posed bones, world frame.
      */
-    others: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    others: IAutoMovieResolvedBones;
 
     /*
      * The horizontal unit line the striker travels along.
@@ -148,9 +152,8 @@ export namespace StrikingRoom {
   export function along(props: IProps): number {
     const geometry: ReturnType<typeof humanCollidersReading> =
       humanCollidersReading(props.other, props.others);
-    const radii: ReturnType<typeof humanWeaponGirthArmRadii> = humanWeaponGirthArmRadii(
-      props.body,
-    );
+    const radii: ReturnType<typeof humanWeaponGirthArmRadii> =
+      humanWeaponGirthArmRadii(props.body);
     // Read both arm axes before distance queries so missing frames still fail first.
     const axes: readonly [IAutoMovieVector3[], IAutoMovieVector3[]] = [
       humanWeaponPosed(props.body, props.bones, "left"),
@@ -229,7 +232,7 @@ export namespace StrikingRoom {
   export function ahead(
     context: Pick<IAutoMovieMotionHumanActionContext, AheadContext>,
     target: IAutoMovieMotionTarget,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     line: IAutoMovieVector3,
     launch: number,
   ): number {
@@ -270,7 +273,11 @@ export namespace StrikingRoom {
     const limit: number = StrikingStance.length(context.body);
     let room: number = limit;
     for (const side of ["left", "right"] as const) {
-      const heel: IAutoMovieVector3 = prepareHumanFootPoint(context.body, side, "heel")(feet[side]);
+      const heel: IAutoMovieVector3 = prepareHumanFootPoint(
+        context.body,
+        side,
+        "heel",
+      )(feet[side]);
       const block: IAutoMovieMotionHumanObstacle.IBlock | null =
         HumanObstacle.blocking(
           context.obstacles(),
@@ -312,8 +319,10 @@ export namespace StrikingRoom {
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
-    const theirs: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      other.bones(feint.launch - StrikingTarget.LOOK, GUARD);
+    const theirs: IAutoMovieResolvedBones = other.bones(
+      feint.launch - StrikingTarget.LOOK,
+      GUARD,
+    );
     const guard: number = Math.max(
       0,
       ...(
@@ -322,7 +331,7 @@ export namespace StrikingRoom {
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(
             feint.aimed,
-            theirs.get(bone)!.worldPosition,
+            theirs[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
           ),
           feint.line,
         ),
@@ -391,10 +400,9 @@ type AheadContext = "body" | "performer";
 /*
  * A feint reads only the four actual guard joints and their required ancestry.
  */
-const GUARD: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>([
-    "leftHand",
-    "rightHand",
-    "leftLowerArm",
-    "rightLowerArm",
-  ]);
+const GUARD: readonly AutoMovieHumanoidBone[] = [
+  "leftHand",
+  "rightHand",
+  "leftLowerArm",
+  "rightLowerArm",
+];

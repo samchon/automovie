@@ -1,13 +1,16 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingStance,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -35,13 +38,12 @@ export function StrikingGuard(
   posture: IAutoMovieMotionHumanPosture,
   stance: Pick<IAutoMovieMotionHumanStrikingStance.IStance, "lead">,
   drop: Partial<Record<AutoMovieHumanSide, number>>,
-  posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  posed?: IAutoMovieResolvedBones,
   style?: IAutoMovieMotionHumanGuard.Style,
   leadBlend: number = 0,
 ): Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardResult> {
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    posed ??
-    StrikingBody.trunk(body, posture, StrikingGuardBones(body));
+  const bones: IAutoMovieResolvedBones =
+    posed ?? StrikingBody.trunk(body, posture, StrikingGuardBones(body));
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const faceFrame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
     body,
@@ -50,7 +52,7 @@ export function StrikingGuard(
   const forward: IAutoMovieVector3 = horizontal(
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
       faceFrame,
-      bones.get(faceFrame.bone)!,
+      bones[AutoMovieEngineBoneIndex[faceFrame.bone]]!,
     ),
   );
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -63,9 +65,8 @@ export function StrikingGuard(
       side === "left" ? "jawLeft" : "jawRight",
     );
     const outward: IAutoMovieVector3 = horizontal(jaw.normal);
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
 
     // The guard of a striker who faces kicks as well as punches: the rear
     // hand "as if holding a phone to your ear and then pushed forward just in
@@ -198,11 +199,20 @@ export namespace StrikingGuard {
     const near: number = 2 * at.forearmRadius + 0.25 * at.forearm;
     const outsideEar: number =
       at.boxing || at.leading < 1
-        ? Math.max(0, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at.ear, at.jaw), at.outward))
+        ? Math.max(
+            0,
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(at.ear, at.jaw),
+              at.outward,
+            ),
+          )
         : 0;
     const inFrontOfShoulder: number =
       !at.boxing && at.leading > 0
-        ? AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at.shoulder, at.jaw), at.outward)
+        ? AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(at.shoulder, at.jaw),
+            at.outward,
+          )
         : 0;
     const beside: number = at.boxing
       ? outsideEar + at.forearmRadius * (0.5 - at.leading)
@@ -231,7 +241,9 @@ export namespace StrikingGuard {
  */
 function horizontal(v: IAutoMovieVector3): IAutoMovieVector3 {
   const h: IAutoMovieVector3 = { x: v.x, y: 0, z: v.z };
-  return AutoMovieEngineVector3.length(h) > 1e-9 ? AutoMovieEngineVector3.normalize(h) : { x: 0, y: 0, z: 1 };
+  return AutoMovieEngineVector3.length(h) > 1e-9
+    ? AutoMovieEngineVector3.normalize(h)
+    : { x: 0, y: 0, z: 1 };
 }
 
 /*

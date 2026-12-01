@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -43,10 +44,13 @@ export function StrikingRollHand(
   );
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
   const aside: IAutoMovieVector3 = StrikingRollHand.aside(along);
-  const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${tool.side}UpperArm`]);
+  const shoulderBones: readonly AutoMovieHumanoidBone[] = [
+    `${tool.side}UpperArm`,
+  ];
   function shoulder(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return resolveHumanTrunk(context.body, posture, undefined, shoulderBones).get(`${tool.side}UpperArm`)!.worldPosition;
+    return resolveHumanTrunk(context.body, posture, undefined, shoulderBones)[
+      AutoMovieEngineBoneIndex[`${tool.side}UpperArm`]
+    ]!.worldPosition;
   }
   function rigid(
     values: readonly number[],
@@ -207,7 +211,6 @@ type IStrikingRollHandCandidate = { values: number[] };
  * The record of `IStrikingRollHandB`'s site.
  */
 type IStrikingRollHandB = { rank: number };
-
 
 /*
  * The record of `IStrikingRollHandCandidatesResult`'s site.

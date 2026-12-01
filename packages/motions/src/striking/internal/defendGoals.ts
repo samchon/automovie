@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,7 +13,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -175,7 +176,7 @@ export namespace defendGoals {
      * This exact body's posture's trunk bones, borrowed within the current
      * synchronous evaluation when already resolved.
      */
-    bones?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones?: IAutoMovieResolvedBones;
 
     /*
      * This exact body's fixed region/tangent frame, when already prepared by
@@ -199,7 +200,7 @@ export namespace defendGoals {
     const m = body.measure;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const fist: number = StrikingQuality.fist(m.hand);
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       props.bones ?? StrikingBody.trunk(body, props.posture);
     // The attacked region's centre and its placed frame on the posed bones,
     // each a closed form of the bones read where a goal needs it.
@@ -208,7 +209,7 @@ export namespace defendGoals {
         props.frame ?? StrikingBody.frame(body, props.region, props.aimed);
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
         frame,
-        bones.get(frame.bone)!,
+        bones[AutoMovieEngineBoneIndex[frame.bone]]!,
       );
     }
     function region(): ReturnType<typeof StrikingBody.region> {
@@ -216,7 +217,7 @@ export namespace defendGoals {
         ? StrikingBody.region(body, bones, props.region, props.aimed)
         : AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             props.frame,
-            bones.get(props.frame.bone)!,
+            bones[AutoMovieEngineBoneIndex[props.frame.bone]]!,
           );
     }
     function glove(
@@ -227,8 +228,9 @@ export namespace defendGoals {
       return StrikingStance.glove(body, side, at, elbow);
     }
     function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return bones.get(`${side}UpperArm` as AutoMovieHumanoidBone)!
-        .worldPosition;
+      return bones[
+        AutoMovieEngineBoneIndex[`${side}UpperArm` as AutoMovieHumanoidBone]
+      ]!.worldPosition;
     }
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: -incoming.x,
@@ -324,9 +326,12 @@ export namespace defendGoals {
         break;
       }
       case "check": {
-        const hip: IAutoMovieVector3 = bones.get(
-          `${attackedSide}UpperLeg` as AutoMovieHumanoidBone,
-        )!.worldPosition;
+        const hip: IAutoMovieVector3 =
+          bones[
+            AutoMovieEngineBoneIndex[
+              `${attackedSide}UpperLeg` as AutoMovieHumanoidBone
+            ]
+          ]!.worldPosition;
         out[attackedSide === "left" ? "leftLeg" : "rightLeg"] =
           defendGoals.check(
             hip,

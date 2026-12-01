@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -176,13 +177,9 @@ export namespace defendGeometry {
 
     // What the defender sees: the attacker's limb moving most toward the
     // struck region, and the line from it to the region.
-    const own = StrikingBody.trunk(
-      body,
-      entry,
-      new Set<AutoMovieHumanoidBone>([
-        body.surfaces.regions[timing.region].bone,
-      ]),
-    );
+    const own = StrikingBody.trunk(body, entry, [
+      body.surfaces.regions[timing.region].bone,
+    ]);
     // The point within the region is the strike's own, so the defence goes
     // where the strike is aimed.
     const aimed = timing.attack.plan.aimed;
@@ -191,10 +188,11 @@ export namespace defendGeometry {
       timing.region,
       aimed,
     );
-    const regionAt: IAutoMovieHumanoidSurfaces.IPlaceResult = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      frame,
-      own.get(frame.bone)!,
-    );
+    const regionAt: IAutoMovieHumanoidSurfaces.IPlaceResult =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        frame,
+        own[AutoMovieEngineBoneIndex[frame.bone]]!,
+      );
     const attacker: IAutoMovieMotionHumanPerformerReader = context.performer(
       timing.attack.subject,
     );
@@ -205,18 +203,26 @@ export namespace defendGeometry {
         : timing.attack.family === "kick"
           ? ["leftFoot", "rightFoot"]
           : ["leftLowerLeg", "rightLowerLeg"];
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(limbs);
+    const requested: readonly AutoMovieHumanoidBone[] = limbs.filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
     const now: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
       attacker.bones(timing.read, requested);
     const before: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
       attacker.bones(timing.read - 1 / 24, requested);
-    let weapon: IAutoMovieVector3 = now.get(limbs[0]!)!.worldPosition;
+    let weapon: IAutoMovieVector3 =
+      now[AutoMovieEngineBoneIndex[limbs[0]!]]!.worldPosition;
     let best: number = -Infinity;
     for (const bone of limbs) {
-      const at: IAutoMovieVector3 = now.get(bone)!.worldPosition;
+      const at: IAutoMovieVector3 =
+        now[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         at,
-        before.get(bone)!.worldPosition,
+        before[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
       );
       const toward: number = AutoMovieEngineVector3.dot(
         velocity,
@@ -316,18 +322,24 @@ export namespace defendGeometry {
             0.6,
           );
     const movement: IAutoMovieVector3 = AutoMovieEngineVector3.add(shift, over);
-    const shownBones: Set<AutoMovieHumanoidBone> = new Set(
-      StrikingGuardBones(body),
-    );
-    shownBones.add(frame.bone);
+    const shownBones: AutoMovieHumanoidBone[] = StrikingGuardBones(body);
+    if (!shownBones.includes(frame.bone)) shownBones.push(frame.bone);
 
-    if (p.kind === "highBlock")
-      shownBones.add(
+    if (
+      p.kind === "highBlock" &&
+      !shownBones.includes(
+        body.surfaces.regions[
+          attackedSide === "left" ? "templeLeft" : "templeRight"
+        ].bone,
+      )
+    )
+      shownBones.push(
         body.surfaces.regions[
           attackedSide === "left" ? "templeLeft" : "templeRight"
         ].bone,
       );
-    if (p.kind === "check") shownBones.add(`${attackedSide}UpperLeg`);
+    if (p.kind === "check" && !shownBones.includes(`${attackedSide}UpperLeg`))
+      shownBones.push(`${attackedSide}UpperLeg`);
     const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, shownBones);
     const legs: ReturnType<typeof StrikingStance.prepareLegs> =

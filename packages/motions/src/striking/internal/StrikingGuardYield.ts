@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingStance,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -73,9 +75,8 @@ export namespace StrikingGuardYield {
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       facing.subject,
     );
-    const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      other.bones(seen, STANCE_BONES);
-    const hips: IAutoMovieResolvedBone = shown.get("hips")!;
+    const shown: IAutoMovieResolvedBones = other.bones(seen, STANCE_BONES);
+    const hips: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex.hips]!;
     const facingOf: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       hips.worldRotation,
       { x: 0, y: 0, z: 1 },
@@ -99,49 +100,46 @@ export namespace StrikingGuardYield {
     // The other's guard held, facing this fighter's own faced region.
     const region: IAutoMovieMotionHumanBody["surfaces"]["regions"][keyof IAutoMovieMotionHumanBody["surfaces"]["regions"]] =
       body.surfaces.regions[facing.region];
-    const mine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      context.entry.pose,
-      new Set([region.bone]),
-    );
+    const mine: IAutoMovieResolvedBones = poseBones(body, context.entry.pose, [
+      region.bone,
+    ]);
     const face: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         region,
-        mine.get(region.bone)!,
+        mine[AutoMovieEngineBoneIndex[region.bone]]!,
       ).point;
     const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: shown.get("leftFoot")!.worldPosition,
-      right: shown.get("rightFoot")!.worldPosition,
+      left: shown[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+      right: shown[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
     };
     const ahead: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(feet.right, feet.left),
       forwardOf(root.yaw),
     );
-    const theirs: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
+    const theirs: IAutoMovieResolvedBones = poseBones(
+      other.body,
+      resolveHumanPosture(
         other.body,
-        resolveHumanPosture(
+        held(
           other.body,
-          held(
-            other.body,
-            {
-              // The foot ahead leads, as the guard law reads its entry
-              // (`StrikingTarget.lead`).
-              lead: ahead > LEAD ? "right" : "left",
-              line: StrikingTarget.heading(
-                StrikingTarget.line(root.position, face, root.yaw),
-              ),
-            },
-            {
-              x: (feet.left.x + feet.right.x) / 2,
-              y: 0,
-              z: (feet.left.z + feet.right.z) / 2,
-            },
-            entered(other, seen),
-          ),
-        ).pose,
-      );
-    const ours: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+          {
+            // The foot ahead leads, as the guard law reads its entry
+            // (`StrikingTarget.lead`).
+            lead: ahead > LEAD ? "right" : "left",
+            line: StrikingTarget.heading(
+              StrikingTarget.line(root.position, face, root.yaw),
+            ),
+          },
+          {
+            x: (feet.left.x + feet.right.x) / 2,
+            y: 0,
+            z: (feet.left.z + feet.right.z) / 2,
+          },
+          entered(other, seen),
+        ),
+      ).pose,
+    );
+    const ours: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, own).pose,
     );
@@ -318,8 +316,8 @@ type IBackRoot = { position: IAutoMovieVector3; yaw: number };
 /*
  * The peer frames used to infer the stance center, heading and lead.
  */
-const STANCE_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const STANCE_BONES: readonly AutoMovieHumanoidBone[] = [
   "hips",
   "leftFoot",
   "rightFoot",
-]);
+];

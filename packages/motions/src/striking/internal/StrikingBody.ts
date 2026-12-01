@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -13,7 +18,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -54,9 +59,9 @@ export namespace StrikingBody {
   export function trunk(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+    requested?: readonly AutoMovieHumanoidBone[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     const pose: IAutoMoviePose = trunkPose(body, posture, projection);
     return poseBones(body, pose, requested);
   }
@@ -73,21 +78,19 @@ export namespace StrikingBody {
    */
   export function prepareTrunk(
     body: IAutoMovieMotionHumanBody,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+    requested?: readonly AutoMovieHumanoidBone[],
   ): (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ) => IAutoMovieResolvedBones {
     const frames: IHumanPoseBones | undefined =
       requested === undefined ? undefined : preparePoseBones(body, requested);
     return (
       posture: IAutoMovieMotionHumanPosture,
       projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+    ): IAutoMovieResolvedBones => {
       const pose: IAutoMoviePose = trunkPose(body, posture, projection);
-      return frames === undefined
-        ? poseBones(body, pose)
-        : frames(pose);
+      return frames === undefined ? poseBones(body, pose) : frames(pose);
     };
   }
 
@@ -104,7 +107,7 @@ export namespace StrikingBody {
    */
   export function region(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     region: AutoMovieHumanoidRegion,
     tangent?: IAutoMovieHumanoidSurfaces.ITangent,
   ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
@@ -117,7 +120,7 @@ export namespace StrikingBody {
       typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
     > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
       local,
-      bones.get(local.bone)!,
+      bones[AutoMovieEngineBoneIndex[local.bone]]!,
     );
     return placed;
   }
@@ -204,8 +207,8 @@ export namespace StrikingBody {
     palm: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
     const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      body.rest.get(`${side}MiddleProximal`)!,
-      body.rest.get(`${side}Hand`)!,
+      body.rest[AutoMovieEngineBoneIndex[`${side}MiddleProximal`]]!,
+      body.rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
     );
     return alignHumanHandSurface(
       { normal: fingers, forward: { x: 0, y: -1, z: 0 } },
@@ -269,7 +272,7 @@ export namespace StrikingBody {
    */
   export function colliders(
     body: IAutoMovieMotionHumanBody,
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ): IAutoMovieMotionHumanStrikingContact.ICollider[] {
     return HumanColliderPlacement(body, bones).flatMap(
       (

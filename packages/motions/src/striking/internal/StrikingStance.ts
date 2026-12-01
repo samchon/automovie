@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,7 +12,7 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingStance,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -176,7 +179,7 @@ export namespace StrikingStance {
     for (const side of ["left", "right"] as const) {
       const hip: IAutoMovieVector3 = humanFramePoint(
         { origin: { ...root, y: 0 }, yaw },
-        body.rest.get(`${side}UpperLeg`)!,
+        body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
       );
       const dx: number = hip.x - ankles[side].x;
       const dz: number = hip.z - ankles[side].z;
@@ -207,7 +210,7 @@ export namespace StrikingStance {
     posture: IAutoMovieMotionHumanPosture,
     stance: Pick<IAutoMovieMotionHumanStrikingStance.IStance, "lead">,
     drop: Partial<Record<AutoMovieHumanSide, number>> = {},
-    posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    posed?: IAutoMovieResolvedBones,
   ): Pick<IAutoMovieMotionHumanPosture["limbs"], GuardResult> {
     return StrikingGuard(body, posture, stance, drop, posed);
   }
@@ -274,7 +277,10 @@ export namespace StrikingStance {
       body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"].point,
     );
     return {
-      point: AutoMovieEngineVector3.subtract(fist, AutoMovieEngineVector3.scale(along, reach)),
+      point: AutoMovieEngineVector3.subtract(
+        fist,
+        AutoMovieEngineVector3.scale(along, reach),
+      ),
       bend: elbow,
     };
   }

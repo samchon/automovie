@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -8,11 +9,11 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanStrikingRoll,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -94,18 +95,16 @@ export namespace StrikingRoll {
       },
     };
     const fittedPose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(
-        context.body,
-        { ...posture, limbs },
-      );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      resolveHumanPosture(context.body, { ...posture, limbs });
+    const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       fittedPose.pose,
       HANDS[tool.side],
     );
     const fitted: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
       point: HumanHand.frame(context.body, bones, tool.side, "grip").point,
-      rotation: bones.get(`${tool.side}Hand`)!.worldRotation,
+      rotation:
+        bones[AutoMovieEngineBoneIndex[`${tool.side}Hand`]]!.worldRotation,
     };
     return StrikingHeld.strayed(tool, fitted, frame, back);
   }
@@ -310,13 +309,7 @@ export namespace StrikingRoll {
     for (const candidate of candidates) {
       if (least <= HUMAN_FREEDOM_CHOICE_EXACT) break;
       const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = candidate();
-      const missed: number = miss(
-        context,
-        tool,
-        frame,
-        back,
-        posture,
-      );
+      const missed: number = miss(context, tool, frame, back, posture);
       if (missed < least - HUMAN_FREEDOM_CHOICE_EXACT) {
         least = missed;
         chosen = frame;
@@ -371,13 +364,7 @@ export namespace StrikingRoll {
         reason: `the ${tool.side} wrist would be ${distance.toFixed(3)} m from its shoulder, beyond the arm's ${limit.toFixed(3)} m`,
         fix,
       });
-    const missed: number = miss(
-      context,
-      tool,
-      frame,
-      back,
-      posture,
-    );
+    const missed: number = miss(context, tool, frame, back, posture);
     if (missed > MISS)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -397,12 +384,9 @@ export namespace StrikingRoll {
     side: AutoMovieHumanSide,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieVector3 {
-    return resolveHumanTrunk(
-      context.body,
-      posture,
-      undefined,
-      SHOULDERS[side],
-    ).get(`${side}UpperArm`)!.worldPosition;
+    return resolveHumanTrunk(context.body, posture, undefined, SHOULDERS[side])[
+      AutoMovieEngineBoneIndex[`${side}UpperArm`]
+    ]!.worldPosition;
   }
 }
 
@@ -415,7 +399,6 @@ type IHandCandidate = { values: number[] };
  * The record of `IHandB`'s site.
  */
 type IHandB = { rank: number };
-
 
 /*
  * The record of `IHandCandidatesItem`'s site.
@@ -432,18 +415,18 @@ type HandPosture = IAutoMovieMotionHumanStrikingRoll.IChoice["posture"];
  * The two actual output branches consumed by tool-pose judging.
  */
 const HANDS: Readonly<
-  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+  Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
 > = {
-  left: new Set<AutoMovieHumanoidBone>(["leftHand"]),
-  right: new Set<AutoMovieHumanoidBone>(["rightHand"]),
+  left: ["leftHand"],
+  right: ["rightHand"],
 };
 
 /*
  * Ranking needs only the holding shoulder and its FK ancestry.
  */
 const SHOULDERS: Readonly<
-  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+  Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
 > = {
-  left: new Set<AutoMovieHumanoidBone>(["leftUpperArm"]),
-  right: new Set<AutoMovieHumanoidBone>(["rightUpperArm"]),
+  left: ["leftUpperArm"],
+  right: ["rightUpperArm"],
 };

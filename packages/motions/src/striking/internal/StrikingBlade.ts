@@ -1,10 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
@@ -17,7 +18,7 @@ import type {
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -85,7 +86,7 @@ export namespace StrikingBlade {
       advance === "none"
         ? context.entry.posture
         : StrikingAdvance.stood(context, side, line, travel, null),
-    ).get(`${side}UpperArm`)!.worldPosition;
+    )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   }
 
   /*
@@ -137,16 +138,18 @@ export namespace StrikingBlade {
     const body: IAutoMovieMotionHumanBody = context.body;
     const duration: number = clock.duration;
     const other: AutoMovieHumanSide = tool.side === "left" ? "right" : "left";
-    const trunkBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>(["chest", `${tool.side}UpperArm`]);
+    const trunkBones: readonly AutoMovieHumanoidBone[] = [
+      "chest",
+      `${tool.side}UpperArm`,
+    ];
     const trunkAt: ReturnType<typeof prepareHumanTrunkResolve> = (
       posture: IAutoMovieMotionHumanPosture,
     ): ReturnType<typeof resolveHumanTrunk> =>
       resolveHumanTrunk(body, posture, undefined, trunkBones);
-    const handBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${tool.side}Hand`]);
-    const elbowBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${tool.side}LowerArm`]);
+    const handBones: readonly AutoMovieHumanoidBone[] = [`${tool.side}Hand`];
+    const elbowBones: readonly AutoMovieHumanoidBone[] = [
+      `${tool.side}LowerArm`,
+    ];
     const base: IAutoMovieMotionHumanActionPlan = StrikingAdvance.base(
       context,
       stroke,
@@ -163,7 +166,7 @@ export namespace StrikingBlade {
 
     // The hand as displayed at the entry, kept relative to the root so it
     // travels with an advance.
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
       handBones,
@@ -173,7 +176,8 @@ export namespace StrikingBlade {
         HumanHand.frame(body, bones, tool.side, "grip").point,
         context.entry.posture.root,
       ),
-      rotation: bones.get(`${tool.side}Hand`)!.worldRotation,
+      rotation:
+        bones[AutoMovieEngineBoneIndex[`${tool.side}Hand`]]!.worldRotation,
     };
     const fingers: IAutoMovieMotionHumanPosture["joints"] =
       tool.prop === undefined
@@ -199,8 +203,9 @@ export namespace StrikingBlade {
       posture: IAutoMovieMotionHumanPosture,
       read?: () => ReturnType<typeof resolveHumanTrunk>,
     ): IAutoMovieVector3 {
-      return (read?.() ?? trunkAt(posture)).get(`${tool.side}UpperArm`)!
-        .worldPosition;
+      return (read?.() ?? trunkAt(posture))[
+        AutoMovieEngineBoneIndex[`${tool.side}UpperArm`]
+      ]!.worldPosition;
     }
 
     // The holding shoulder where the stroke starts and where it lands.
@@ -317,9 +322,9 @@ export namespace StrikingBlade {
       const bones: ReturnType<typeof resolveHumanTrunk> =
         read?.() ?? trunkAt(posture);
       return AutoMovieEngineVector3.add(
-        bones.get(`${tool.side}UpperArm`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${tool.side}UpperArm`]]!.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(
-          bones.get("chest")!.worldRotation,
+          bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
           hint,
         ),
       );
@@ -339,10 +344,13 @@ export namespace StrikingBlade {
         return {
           reference: entered.reference,
           hint: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(at.get("chest")!.worldRotation),
+            AutoMovieEngineQuaternion.inverse(
+              at[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+            ),
             AutoMovieEngineVector3.subtract(
               entered.bend,
-              at.get(`${tool.side}UpperArm`)!.worldPosition,
+              at[AutoMovieEngineBoneIndex[`${tool.side}UpperArm`]]!
+                .worldPosition,
             ),
           ),
         };
@@ -372,21 +380,20 @@ export namespace StrikingBlade {
         undefined,
         {},
       ).pose;
-      const elbow: IAutoMovieVector3 = poseBones(
-        body,
-        posed,
-        elbowBones,
-      ).get(`${tool.side}LowerArm`)!.worldPosition;
-      const bones: ReturnType<typeof resolveHumanTrunk> = trunkAt(
-        stood,
-      );
+      const elbow: IAutoMovieVector3 = poseBones(body, posed, elbowBones)[
+        AutoMovieEngineBoneIndex[`${tool.side}LowerArm`]
+      ]!.worldPosition;
+      const bones: ReturnType<typeof resolveHumanTrunk> = trunkAt(stood);
       return {
         reference: humanLimbReference(posed, `${tool.side}Arm`),
         hint: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(bones.get("chest")!.worldRotation),
+          AutoMovieEngineQuaternion.inverse(
+            bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+          ),
           AutoMovieEngineVector3.subtract(
             elbow,
-            bones.get(`${tool.side}UpperArm`)!.worldPosition,
+            bones[AutoMovieEngineBoneIndex[`${tool.side}UpperArm`]]!
+              .worldPosition,
           ),
         ),
       };
