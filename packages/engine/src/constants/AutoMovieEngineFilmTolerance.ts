@@ -12,7 +12,7 @@
  * against a rigid object within `RIGID`; a planted foot within `SLIP`; a
  * joint centre's step between frames within `JUMP`; a joint's range within
  * `RANGE`. A value a source measures for one case keeps its own constant, such
- * as a hand's pad on a grip (`HumanGrip.PAD` in `@automovie/motions`), and the
+ * as a hand's pad on a grip (its 1.83 mm give in `@automovie/motions`), and the
  * solver's joint resolution stays `AutoMovieEngineRomTolerance`.
  */
 export namespace AutoMovieEngineFilmTolerance {

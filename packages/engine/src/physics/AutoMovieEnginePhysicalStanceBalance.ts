@@ -64,7 +64,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * The project's foot lift bound, metres: how far a planted foot may rise
    * before it no longer bears, and how far a seated sole's edge may lift before
    * it is unseated, held for `DWELL`. The motion audit's lift verdict reads the
-   * same bound (`AutoMovieMotionHumanAuditLimits.lift`). It is the contact
+   * same bound (the motion audit's lift limit in `@automovie/motions`). It is the contact
    * skin, not the solver's momentary contact, which flickers on a loaded foot:
    * an edge raised by less than the skin still bears within it, so neither a
    * creep of 0.1 degree over a 27 cm sole, 0.47 mm, nor the solver's 0.1 mm

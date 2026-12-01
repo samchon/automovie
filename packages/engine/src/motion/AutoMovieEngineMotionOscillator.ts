@@ -81,6 +81,17 @@ export namespace AutoMovieEngineMotionOscillator {
     return decay === 0 ? Infinity : Math.log(1 / props.share) / decay;
   }
 
+  /**
+   * When and how far a spring released from rest with a unit rate first
+   * swings: the turning point of `x'' + 2 zeta w x' + w^2 x = 0` from `x = 0`,
+   * `x' = 1`, `w = 2 pi frequency`.
+   *
+   * @param props The spring: natural frequency, hertz, positive; damping
+   *   ratio, not negative.
+   * @returns The seconds to the turning point and the displacement there per
+   *   metre per second of release rate, seconds; scale the displacement by the
+   *   actual release rate.
+   */
   export function peak(
     props: IAutoMovieMotionOscillator.ISpring,
   ): IAutoMovieMotionOscillator.IPeak {

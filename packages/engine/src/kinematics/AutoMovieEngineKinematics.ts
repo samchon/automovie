@@ -890,7 +890,7 @@ export namespace AutoMovieEngineKinematics {
    * The depth a pressed human skin gives, metres: 10 mm. Two of one body's own
    * rigid modules or collision solids that meet within it rest against each
    * other, as soft tissue presses; deeper, one passes through the other. It is
-   * the motion tangle audit's limit (`AutoMovieMotionHumanAuditSkin.BUILT`) and
+   * the motion tangle audit's limit in `@automovie/motions` and
    * the placed-scene collision check's give between a jointed body's own parts,
    * so a contact and an error are one boundary in both: the film's tolerance
    * of the body against itself (`AutoMovieEngineFilmTolerance.SELF`).

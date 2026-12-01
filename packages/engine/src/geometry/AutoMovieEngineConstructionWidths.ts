@@ -20,7 +20,7 @@ import { AutoMovieSolidFoldContact } from "./construction/internal/AutoMovieSoli
  * A fold's radius is one value or, with `radii`, the periodic cubic through a
  * table of values round the loop. With a `reach` the ball's term is each side's
  * own chord to the ball's contact on its wall's circle of curvature across the
- * curve (`AutoMovieSolidFoldContact`), exact on planes, spheres and cylinders
+ * curve, exact on planes, spheres and cylinders
  * cut square to their axes and equal to `R tan(beta / 2)` on a wedge, and a
  * ball whose tangent length passes the cap is refused as `cleft` instead of
  * being cut at it.
