@@ -134,32 +134,14 @@ export interface IHumanQuadraticModelModel {
   ): IAutoMovieMotionHumanQuadraticProgram.IState;
 }
 
-/*
- * The alternatives of `OfRow`'s site.
- */
 type OfRow = "l" | "u" | "weight" | "key";
 
-/*
- * The alternatives of `OfNext`'s site.
- */
 type OfNext = "l" | "u" | "weight" | "key";
 
-/*
- * The alternatives of `OfBoundsItem`'s site.
- */
 type OfBoundsItem = "l" | "u" | "weight" | "key";
 
-/*
- * The alternatives of `OfRowsResult`'s site.
- */
 type OfRowsResult = "l" | "u" | "weight" | "key";
 
-/*
- * The alternatives of `OfRowsItem`'s site.
- */
 type OfRowsItem = "l" | "u" | "weight" | "key";
 
-/*
- * The alternatives of `SolveBoundsItem`'s site.
- */
 type SolveBoundsItem = "l" | "u" | "weight" | "key";

@@ -67,12 +67,6 @@ export namespace HumanInteractionMeshLaplacian {
   }
 }
 
-/*
- * The record of `IRowsResult`'s site.
- */
 type IRowsResult = { point: number; value: number };
 
-/*
- * The record of `IRowItem`'s site.
- */
 type IRowItem = { point: number; value: number };

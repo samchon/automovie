@@ -94,7 +94,4 @@ function planes(shape: IAutoMoviePhysicalShapeHull): Float64Array {
   return packed;
 }
 
-/*
- * The record of `ISphereResult`'s site.
- */
 type ISphereResult = { centre: IAutoMovieVector3; radius: number };

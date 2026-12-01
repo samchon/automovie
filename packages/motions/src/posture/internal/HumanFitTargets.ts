@@ -350,24 +350,12 @@ export namespace HumanFitTargets {
   }
 }
 
-/*
- * The record of `IResidualResult`'s site.
- */
 type IResidualResult = { point: number; turn: number };
 
-/*
- * The alternatives of `MissesOutAxis`'s site.
- */
 type MissesOutAxis = "x" | "y" | "z";
 
-/*
- * The alternatives of `RowsAxesItem`'s site.
- */
 type RowsAxesItem = "x" | "y" | "z";
-/*
- * The record of `IFrameAnchor`'s site.
- */
-type IFrameAnchor = {
+interface IFrameAnchor {
   /*
    * The bone whose velocity carries the frame, when it moves.
    */
@@ -377,7 +365,7 @@ type IFrameAnchor = {
    * Rotation from the world into the goal frame.
    */
   inverse: IAutoMovieQuaternion;
-};
+}
 
 /*
  * An effector expressed in its goal's reference frame.
@@ -478,9 +466,6 @@ function relative(
     ),
   };
 }
-/*
- * The alternatives of `ErrorAxesItem`'s site.
- */
 type ErrorAxesItem = "x" | "y" | "z";
 
 /*

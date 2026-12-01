@@ -101,9 +101,6 @@ function outline(
   return out;
 }
 
-/*
- * The alternatives of `OfReadSide`'s site.
- */
 type OfReadSide = "Left" | "Right";
 
 /*

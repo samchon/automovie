@@ -90,11 +90,5 @@ const PITCH: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
  */
 const ROLL: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-/*
- * The alternatives of `HumanPostureHeadingPosture`'s site.
- */
 type HumanPostureHeadingPosture = "yaw" | "pitch" | "roll";
-/*
- * The alternatives of `HumanPostureHeadingAnglesResult`'s site.
- */
 type HumanPostureHeadingAnglesResult = "yaw" | "pitch" | "roll";

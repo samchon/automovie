@@ -259,17 +259,8 @@ export namespace HumanFitVariables {
   };
 }
 
-/*
- * The record of `IWrittenHeading`'s site.
- */
 type IWrittenHeading = { yaw: number; pitch: number; roll: number };
 
-/*
- * The record of `IWrittenRoot`'s site.
- */
 type IWrittenRoot = { x: number; y: number; z: number };
 
-/*
- * The alternatives of `BODY2`'s site.
- */
 type BODY2 = 0 | 1 | 2;

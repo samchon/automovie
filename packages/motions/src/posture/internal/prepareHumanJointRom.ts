@@ -1,7 +1,6 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
@@ -24,7 +23,6 @@ export function prepareHumanJointRom(
   bone: AutoMovieHumanoidBone,
   angles: readonly [number, number, number],
 ) => number {
-  let records: Map<AutoMovieHumanoidBone, IAutoMovieBone | null> | undefined;
   return (
     bone: AutoMovieHumanoidBone,
     angles: readonly [number, number, number],
@@ -35,15 +33,9 @@ export function prepareHumanJointRom(
       abduction: angles[1],
       twist: angles[2],
     };
-    if (records === undefined) records = new Map();
-    let record: IAutoMovieBone | null | undefined = records.get(bone);
-    if (record === undefined) {
-      record = readHumanBone(body, bone) ?? null;
-      records.set(bone, record);
-    }
     return AutoMovieEngineKinematics.jointRomOvershoot(
       joint,
-      AutoMovieEngineKinematics.getConstraint(bone, record?.constraint ?? null),
+      AutoMovieEngineKinematics.getConstraint(bone, readHumanBone(body, bone)?.constraint ?? null),
     );
   };
 }

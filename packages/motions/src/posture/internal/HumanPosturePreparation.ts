@@ -20,7 +20,6 @@ import { assembleHumanPosture } from "./assembleHumanPosture";
 import { fitHumanPosture } from "./fitHumanPosture";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { poseBones } from "./poseBones";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import { turnHumanPosture } from "./turnHumanPosture";
 import { readHumanPoseResolution } from "./readHumanPoseResolution";
@@ -28,7 +27,7 @@ import { readHumanPoseResolution } from "./readHumanPoseResolution";
 /*
  * One canonical free-leg solve or direct-joint projection, prepared once and
  * read as placed: a translated, rigidly placed or turned posture is handed on
- * with the solve placed with it (`IPlaced.fit`), so a reader takes that solve
+ * with the solve placed with it (`IPlaced.solved`), so a reader takes that solve
  * instead of solving the posture again.
  */
 export namespace HumanPosturePreparation {
@@ -93,9 +92,8 @@ export namespace HumanPosturePreparation {
     /*
      * The placed posture's solve: the source's solve moved with the posture
      * where the source is placeable, the posture's own solve otherwise.
-     * Returns: A fresh solve.
      */
-    fit(): IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
+    readonly solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
   }
 
   /*
@@ -195,28 +193,19 @@ export namespace HumanPosturePreparation {
   }
 
   /*
-   * Observe a preparation's solve through FK without exposing its pose; a
-   * foreign reader or an unplaceable source reads the authoring's ordinary cold
-   * resolution.
+   * Observe a preparation's solve through FK without exposing its pose.
    */
   export function bones(
     prepared: IPrepared,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
     source?: IAutoMoviePoseResolution.ISource,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const fixed: ISource = prepared.source;
-    const resolution: IAutoMoviePoseResolution.Getter =
-      prepareHumanPoseResolution(source);
-    const pose: IAutoMoviePose = fixed.placeable
-      ? fixed.solved.pose
-      : resolveHumanPosture(
-          fixed.body,
-          fixed.raw,
-          undefined,
-          undefined,
-          resolution,
-        ).pose;
-    return poseBones(fixed.body, pose, resolution(), requested);
+    return poseBones(
+      prepared.source.body,
+      prepared.source.solved.pose,
+      readHumanPoseResolution(source),
+      requested,
+    );
   }
 
   /*
@@ -264,30 +253,28 @@ export namespace HumanPosturePreparation {
       ...placed.posture,
       rotation,
     };
-    const source: ISource = placed.source;
+    const { source, solved }: IPlaced = placed;
+    if (!source.placeable || solved.pose.root === null)
+      return {
+        posture,
+        source,
+        solved: resolveHumanPosture(source.body, posture),
+      };
+    const turn: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
+      turnHumanPosture(posture);
     return {
       posture,
       source,
-      fit: (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
-        if (!source.placeable)
-          return resolveHumanPosture(source.body, posture);
-        const out: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          placed.fit();
-        if (out.pose.root === null)
-          return resolveHumanPosture(source.body, posture);
-        const turn: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
-          turnHumanPosture(posture);
-        return {
-          ...out,
-          pose: {
-            ...out.pose,
-            root: {
-              ...out.pose.root,
-              translation: turn.position,
-              rotation: turn.rotation,
-            },
+      solved: {
+        ...solved,
+        pose: {
+          ...solved.pose,
+          root: {
+            ...solved.pose.root,
+            translation: turn.position,
+            rotation: turn.rotation,
           },
-        };
+        },
       },
     };
   }
@@ -302,7 +289,7 @@ export namespace HumanPosturePreparation {
    */
   export function articulated(placed: IPlaced): IAutoMovieMotionHumanPosture {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      placed.fit();
+      placed.solved;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of solved.pose.joints)
       joints[joint.bone] = [
@@ -370,37 +357,36 @@ export namespace HumanPosturePreparation {
 
 /*
  * A posture placed from a source, and its solve: the source's solve with the
- * placed root, read when asked, or the posture's ordinary solve where the
- * source is not placeable.
+ * placed root, or the posture's own fit where the source's cannot be placed.
  */
 function placedAt(
   source: HumanPosturePreparation.ISource,
   posture: IAutoMovieMotionHumanPosture,
 ): HumanPosturePreparation.IPlaced {
+  const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+    source.solved;
+  if (!source.placeable || solved.pose.root === null)
+    return {
+      posture,
+      source,
+      solved: resolveHumanPosture(source.body, posture),
+    };
   return {
     posture,
     source,
-    fit: (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
-      if (!source.placeable)
-        return resolveHumanPosture(source.body, posture);
-      const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        source.solved;
-      if (solved.pose.root === null)
-        return resolveHumanPosture(source.body, posture);
-      return {
-        ...solved,
-        pose: {
-          ...solved.pose,
-          root: {
-            ...solved.pose.root,
-            translation: { ...posture.root },
-            rotation:
-              Object.keys(source.raw.limbs).length === 0
-                ? humanPostureHeading(posture)
-                : solved.pose.root.rotation,
-          },
+    solved: {
+      ...solved,
+      pose: {
+        ...solved.pose,
+        root: {
+          ...solved.pose.root,
+          translation: { ...posture.root },
+          rotation:
+            Object.keys(source.raw.limbs).length === 0
+              ? humanPostureHeading(posture)
+              : solved.pose.root.rotation,
         },
-      };
+      },
     },
   };
 }

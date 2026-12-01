@@ -300,9 +300,6 @@ export function HumanQuadraticSolve(
   return out;
 }
 
-/*
- * The record of `IHumanQuadraticSolveResidual`'s site.
- */
 type IHumanQuadraticSolveResidual = { primal: number; dual: number };
 
 /*

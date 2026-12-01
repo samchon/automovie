@@ -322,30 +322,18 @@ export namespace HumanQuadraticBand {
   }
 }
 
-/*
- * The record of `IPolishResult`'s site.
- */
-type IPolishResult = {
+interface IPolishResult {
   x: Float64Array;
   z: Float64Array;
   y: Float64Array;
   products: Pick<IHumanQuadraticWorkspaceWork, PolishProductsResult>;
-};
+}
 
-/*
- * The alternatives of `PolishProductsResult`'s site.
- */
 type PolishProductsResult = "rows" | "transpose";
 
-/*
- * The alternatives of `ResidualsKnown`'s site.
- */
 type ResidualsKnown = "rows" | "transpose";
 
-/*
- * The record of `IScaledTranspose`'s site.
- */
-type IScaledTranspose = {
+interface IScaledTranspose {
   /*
    * N+1 column offsets into the parallel source row and entry buffers.
    */
@@ -361,12 +349,9 @@ type IScaledTranspose = {
    * Original CSR entry position supplying the current scaled coefficient.
    */
   entries: Int32Array;
-};
+}
 
-/*
- * The record of `IScaledFactorOrder`'s site.
- */
-type IScaledFactorOrder = {
+interface IScaledFactorOrder {
   /*
    * Prefix positions of each row's factor-only order; ordered rows own
    * empty spans.
@@ -377,12 +362,9 @@ type IScaledFactorOrder = {
    * Original CSR entry positions sorted by column then original position.
    */
   entries: Int32Array;
-};
+}
 
-/*
- * The record of `IScaledPPattern`'s site.
- */
-type IScaledPPattern = {
+interface IScaledPPattern {
   /*
    * Exact numeric prefix positions of n curvature rows, with a final end.
    */
@@ -392,4 +374,4 @@ type IScaledPPattern = {
    * Increasing relative column offsets within each original curvature row.
    */
   offsets: Float64Array;
-};
+}

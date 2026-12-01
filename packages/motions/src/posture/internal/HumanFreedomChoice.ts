@@ -209,37 +209,16 @@ export namespace HumanFreedomChoice {
   }
 }
 
-/*
- * The record of `IChosenFound`'s site.
- */
 type IChosenFound = { values: number[]; miss: number };
 
-/*
- * The record of `IChosenB`'s site.
- */
 type IChosenB = { miss: number };
 
-/*
- * The record of `IChosenA`'s site.
- */
 type IChosenA = { miss: number };
 
-/*
- * The record of `IChosenS`'s site.
- */
 type IChosenS = { values: number[] };
 
-/*
- * The record of `IChosenFirst`'s site.
- */
 type IChosenFirst = { values: number[]; miss: number };
 
-/*
- * The record of `IChosenSearchResult`'s site.
- */
 type IChosenSearchResult = { values: number[]; miss: number };
 
-/*
- * The record of `IChosenSeedsItem`'s site.
- */
 type IChosenSeedsItem = { values: number[]; miss: number };

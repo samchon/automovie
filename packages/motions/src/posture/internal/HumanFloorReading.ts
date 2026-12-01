@@ -180,36 +180,21 @@ function candidates(
         });
 }
 
-/*
- * The record of `ICandidatesShape`'s site.
- */
 type ICandidatesShape = { kind: "hull" };
 
-/*
- * The record of `IOfTarget2`'s site.
- */
 type IOfTarget2 = { bone: AutoMovieHumanoidBone };
 
-/*
- * The record of `IOfTarget`'s site.
- */
-type IOfTarget = {
+interface IOfTarget {
   bone: AutoMovieHumanoidBone;
   point?: IAutoMovieVector3;
-};
+}
 
-/*
- * The record of `IOfBox`'s site.
- */
 type IOfBox = { min: IAutoMovieVector3; max: IAutoMovieVector3 };
 
-/*
- * The record of `IOfTargetsItem`'s site.
- */
-type IOfTargetsItem = {
+interface IOfTargetsItem {
   bone: AutoMovieHumanoidBone;
   point?: IAutoMovieVector3;
-};
+}
 
 /*
  * A smooth support point and the downward radius extending beneath it.

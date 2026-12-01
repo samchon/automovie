@@ -110,7 +110,4 @@ export function humanFitPairRow(
   };
 }
 
-/*
- * The alternatives of `RowStep`'s site.
- */
 type RowStep = "at" | "motions" | "units" | "index" | "price";

@@ -168,17 +168,8 @@ export interface IHumanQuadraticWorkspaceWork {
   polishRhs?: Float64Array;
 }
 
-/*
- * The record of `IWorkActive`'s site.
- */
 type IWorkActive = { rows: number[]; bounds: number[] };
 
-/*
- * The record of `IMemorySpare`'s site.
- */
 type IMemorySpare = { x: Float64Array; z: Float64Array; y: Float64Array };
 
-/*
- * The record of `IMemoryAdapted`'s site.
- */
 type IMemoryAdapted = { rho: Float64Array; thresholds: Float64Array };

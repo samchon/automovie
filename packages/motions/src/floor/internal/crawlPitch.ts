@@ -65,7 +65,7 @@ export function crawlPitch(
         posture.yaw,
         posture.pitch,
         posture.roll,
-      ).fit().pose;
+      ).solved.pose;
     }
     return read(pose, resolution());
   }

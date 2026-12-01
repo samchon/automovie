@@ -38,13 +38,7 @@ export namespace HumanFitVariablesData {
     ),
   ];
 
-  /*
-   * The alternatives of `ANGLESItemResult`'s site.
-   */
   export type ANGLESItemResult = 0 | 1 | 2;
 
-  /*
-   * The alternatives of `ANGLESItem`'s site.
-   */
   export type ANGLESItem = 0 | 1 | 2;
 }

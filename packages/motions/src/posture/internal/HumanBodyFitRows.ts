@@ -180,15 +180,9 @@ function low(step: IHumanBodyFitRowsStep, c: number): number[] {
   );
 }
 
-/*
- * The alternatives of `Of`'s site.
- */
 type Of = "at" | "motions";
 
-/*
- * The record of `IReading2`'s site.
- */
-type IReading2 = {
+interface IReading2 {
   /*
    * Exact source clinical posture used for this reading's resolution/FK; kept
    * unchanged while current Jacobian and final result consume it.
@@ -199,4 +193,4 @@ type IReading2 = {
    * Requested base-of-support reading on these same bones.
    */
   balance?: IHumanFitBalanceReading;
-};
+}

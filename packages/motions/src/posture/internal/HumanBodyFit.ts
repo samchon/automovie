@@ -409,9 +409,6 @@ export namespace HumanBodyFit {
   };
 }
 
-/*
- * The alternatives of `Fit`'s site.
- */
 type Fit = "body" | "posture";
 
 // Admit older boolean and untagged bearing selections at the fit boundary.

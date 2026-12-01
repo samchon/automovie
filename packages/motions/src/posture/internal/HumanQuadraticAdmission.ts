@@ -131,17 +131,14 @@ export function HumanQuadraticAdmission(
   };
 }
 
-/*
- * The record of `IHumanQuadraticAdmissionResult`'s site.
- */
-type IHumanQuadraticAdmissionResult = {
+interface IHumanQuadraticAdmissionResult {
   entries: number;
   same: boolean;
   curvature: boolean;
   linear: boolean;
   rows: boolean;
   topology: boolean;
-};
+}
 
 /*
  * Maximum entry count and column index representable by the signed Int32 CSR

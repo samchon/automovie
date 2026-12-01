@@ -312,25 +312,16 @@ export interface IHumanBodyFitMeritProps extends Pick<
   price: number;
 }
 
-/*
- * The record of `IOfReadBearers`'s site.
- */
-type IOfReadBearers = {
+interface IOfReadBearers {
   points: IAutoMovieVector3[];
   owners: AutoMovieHumanoidBone[];
-};
+}
 
-/*
- * The record of `IOfSupports`'s site.
- */
-type IOfSupports = {
+interface IOfSupports {
   points: IAutoMovieVector3[];
   owners: AutoMovieHumanoidBone[];
-};
+}
 
-/*
- * The alternatives of `Of`'s site.
- */
 type Of =
   | "body"
   | "posture"
@@ -341,9 +332,6 @@ type Of =
   | "key"
   | "price";
 
-/*
- * The alternatives of `Props`'s site.
- */
 type Props = "body" | "posture" | "centre";
 
 /*

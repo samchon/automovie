@@ -24,7 +24,7 @@ export function prepareHumanFootHeight(
   point: PrepareHumanFootHeightPoint,
   toes: number = 0,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
-  const local: ReturnType<typeof humanFootOffset> = humanFootOffset(
+  const local: IAutoMovieVector3 = humanFootOffset(
     body,
     side,
     point,
@@ -67,14 +67,8 @@ function height(
   return foot.ankle.y + AutoMovieEngineQuaternion.rotateVectorY(foot.rotation, local);
 }
 
-/*
- * The alternatives of `PrepareHumanFootHeightPoint`'s site.
- */
 type PrepareHumanFootHeightPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
 
-/*
- * The alternatives of `PrepareHumanFootHeightArticulatedPoint`'s site.
- */
 type PrepareHumanFootHeightArticulatedPoint =
   | "heel"
   | "ball"

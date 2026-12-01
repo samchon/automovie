@@ -176,22 +176,13 @@ export function HumanQuadraticPolish(
   return { x: xs, z: zs, y: fixed, products: work };
 }
 
-/*
- * The record of `IHumanQuadraticPolishSelection`'s site.
- */
 type IHumanQuadraticPolishSelection = { rows: number[]; bounds: number[] };
 
-/*
- * The record of `IHumanQuadraticPolishResult`'s site.
- */
-type IHumanQuadraticPolishResult = {
+interface IHumanQuadraticPolishResult {
   x: Float64Array;
   z: Float64Array;
   y: Float64Array;
   products: Pick<IHumanQuadraticWorkspaceWork, HumanQuadraticPolishProductsResult>;
-};
+}
 
-/*
- * The alternatives of `HumanQuadraticPolishProductsResult`'s site.
- */
 type HumanQuadraticPolishProductsResult = "rows" | "transpose";

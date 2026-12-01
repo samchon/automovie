@@ -47,7 +47,4 @@ export function prepareHumanFootAt(
   });
 }
 
-/*
- * The alternatives of `PrepareHumanFootAtPivot`'s site.
- */
 type PrepareHumanFootAtPivot = "heel" | "ball" | "toe" | "sole" | "mtp";

@@ -7,7 +7,6 @@ import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotion
 import { HumanColliderDistance } from "./HumanColliderDistance";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanColliderDistance } from "./HumanColliderDistance";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { lowestHumanColliders } from "./HumanColliderPlacement";
 
 /*
@@ -193,17 +192,9 @@ export namespace HumanColliders {
       throw new Error("A body without colliders has no lowest point");
     return low;
   }
-
-  /*
-   * Existing posed-segment type, owned by HumanColliderPlacement.
-   */
-  export interface IPlaced extends IHumanColliderPlacementPlaced {}
 }
 
-/*
- * The record of `IReadingResult`'s site.
- */
-type IReadingResult = {
+interface IReadingResult {
   segment: (
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
@@ -214,4 +205,4 @@ type IReadingResult = {
     direction: IAutoMovieVector3,
     reach: number,
   ) => IAutoMovieMotionHumanColliders.IHit | undefined;
-};
+}

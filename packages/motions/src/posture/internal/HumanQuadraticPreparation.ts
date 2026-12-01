@@ -170,10 +170,7 @@ export namespace HumanQuadraticPreparation {
   }
 }
 
-/*
- * The record of `IPreparedScaling`'s site.
- */
-type IPreparedScaling = {
+interface IPreparedScaling {
   /*
    * Current column-scale proposals, overwritten from curvature norms before
    * each pass.
@@ -184,10 +181,7 @@ type IPreparedScaling = {
    * Current curvature norms, reset to positive zero before each reduction.
    */
   curvature: Float64Array;
-};
-/*
- * The alternatives of `Core`'s site.
- */
+}
 type Core = "lo" | "hi" | "weight";
 
 /*

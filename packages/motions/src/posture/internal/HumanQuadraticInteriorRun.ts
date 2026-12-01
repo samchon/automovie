@@ -399,18 +399,12 @@ const ACCURACY: number = 1e-8;
  */
 const ACCEPTED: number = 1e-6;
 
-/*
- * The record of `IRunEndedResult`'s site.
- */
-type IRunEndedResult = {
+interface IRunEndedResult {
   state: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
   converged: boolean;
-};
+}
 
-/*
- * The record of `IHumanQuadraticInteriorRunKept`'s site.
- */
-type IHumanQuadraticInteriorRunKept = {
+interface IHumanQuadraticInteriorRunKept {
   state: IAutoMovieMotionHumanQuadraticProgram.IState;
   point: HumanQuadraticInteriorSession.IPoint;
-};
+}

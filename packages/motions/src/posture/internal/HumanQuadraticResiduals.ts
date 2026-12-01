@@ -68,7 +68,4 @@ export function HumanQuadraticResiduals(
   return out;
 }
 
-/*
- * The alternatives of `HumanQuadraticResidualsKnown`'s site.
- */
 type HumanQuadraticResidualsKnown = "rows" | "transpose";

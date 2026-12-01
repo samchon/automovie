@@ -264,19 +264,10 @@ function reachDrop(
     : v - (start + w * (1 - Math.exp(-(v - start) / w)));
 }
 
-/*
- * The alternatives of `LowerRight`'s site.
- */
 type LowerRight = IAutoMovieVector3 | typeof LowerHumanPostureData.NO_PLANT;
 
-/*
- * The alternatives of `LowerLeft`'s site.
- */
 type LowerLeft = IAutoMovieVector3 | typeof LowerHumanPostureData.NO_PLANT;
 
-/*
- * The alternatives of `WorldPlantResult`'s site.
- */
 type WorldPlantResult =
   | IAutoMovieVector3
   | typeof LowerHumanPostureData.NO_PLANT;

@@ -27,9 +27,6 @@ export function prepareHumanFootPoint(
     pointAt(local, foot);
 }
 
-/*
- * The alternatives of `PrepareHumanFootPointPoint`'s site.
- */
 type PrepareHumanFootPointPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
 
 /*

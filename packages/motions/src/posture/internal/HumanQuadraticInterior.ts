@@ -353,10 +353,7 @@ function fixedOf(
   return out;
 }
 
-/*
- * The record of `IHumanQuadraticInteriorWarmed`'s site.
- */
-type IHumanQuadraticInteriorWarmed = {
+interface IHumanQuadraticInteriorWarmed {
   state: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
   converged: boolean;
-};
+}

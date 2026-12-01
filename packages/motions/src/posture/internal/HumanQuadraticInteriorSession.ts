@@ -249,7 +249,4 @@ export namespace HumanQuadraticInteriorSession {
   }
 }
 
-/*
- * The record of `ISessionWork`'s site.
- */
 type ISessionWork = { n: number; m: number; work: IHumanQuadraticWorkspaceWork };

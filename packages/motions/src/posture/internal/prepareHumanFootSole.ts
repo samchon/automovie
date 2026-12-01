@@ -19,43 +19,11 @@ import { HumanFootOutline } from "./HumanFootOutline";
  * Parameter body: The unchanged canonical body owning rest joints and sole frames.
  * Parameter side: The foot.
  * Returns: Fresh world sole points in the original socket-then-outline order.
- *
- * The ankle-local points are constants of the immutable body record, so the
- * reader is made once per body and side and shared; each call still returns
- * new points.
  */
 export function prepareHumanFootSole(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] {
-  let sides: Partial<Record<AutoMovieHumanSide, Reader>> | undefined =
-    READERS.get(body);
-  if (sides === undefined) {
-    sides = {};
-    READERS.set(body, sides);
-  }
-  return (sides[side] ??= prepare(body, side));
-}
-
-/*
- * A placed foot's world sole points.
- */
-type Reader = (
-  foot: IAutoMovieMotionHumanFoot.IPlacement,
-) => IAutoMovieVector3[];
-
-/*
- * Each body's sole readers by side.
- */
-const READERS: WeakMap<
-  IAutoMovieMotionHumanBody,
-  Partial<Record<AutoMovieHumanSide, Reader>>
-> = new WeakMap();
-
-function prepare(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): Reader {
   const ankle: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
   const local: IAutoMovieVector3[] = [
     ...HumanFoot.SOCKETS.map(

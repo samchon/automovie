@@ -80,12 +80,6 @@ function articulated(
 const FLEXION: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 });
 
-/*
- * The alternatives of `HumanFootOffsetPoint`'s site.
- */
 type HumanFootOffsetPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
 
-/*
- * The alternatives of `HumanFootOffsetPreparePoint`'s site.
- */
 type HumanFootOffsetPreparePoint = "heel" | "ball" | "toe" | "sole" | "mtp";
