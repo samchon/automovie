@@ -152,6 +152,11 @@ export function walkLocomote(
     side: AutoMovieHumanSide,
     on: number,
   ): boolean => on === steps.lastLanding[side];
+  // A flight gait's steps in place are a walk's (`walkStepsFootprints`).
+  const stepped: NonNullable<Parameters<typeof walkSwing>[5]> = (
+    _side: AutoMovieHumanSide,
+    on: number,
+  ): boolean => steps.walked.has(on);
   const scheduledAt: ReturnType<typeof walkSwing> = walkSwing(
     body,
     gait,
@@ -159,6 +164,7 @@ export function walkLocomote(
       walkLocomoteGround.scheduled(steps.foot(side, t)),
     swings,
     closing,
+    stepped,
   );
 
   const walking: boolean =
@@ -176,6 +182,7 @@ export function walkLocomote(
       claim,
       support,
       scheduled: scheduledAt,
+      rockers: steps.rockers,
     },
     swings,
   );
@@ -195,7 +202,7 @@ export function walkLocomote(
         steps,
         pelvis,
         ground,
-        reached: walkSwing(body, gait, ground.end, swings, closing),
+        reached: walkSwing(body, gait, ground.end, swings, closing, stepped),
       },
       swings,
     ),

@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { walk } from "./walk";
 import { walkSteps } from "./walkSteps";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { WALK_TICK } from "./WALK_TICK";
@@ -29,6 +30,10 @@ import { walkLocomoteSwings } from "./walkLocomoteSwings";
  * Parameter closing: Whether a foot's swing landing at a second lands in its
  * closing stance, which it sets down into at rest whatever the gait; none
  * when absent.
+ * Parameter stepped: Whether a foot's swing landing at a second is a flight
+ * gait's step in place (`walkStepsFootprints`' `walked`), which lifts the
+ * foot as a walk does (`walk.LIFT`) and sets it down at rest; none when
+ * absent.
  * Returns: The lookup of a scheduled swing's prepared share reader.
  */
 export function walkSwing(
@@ -38,6 +43,8 @@ export function walkSwing(
   swings: readonly walkLocomoteSwings.ISwing[],
   closing: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
     false,
+  stepped: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
+    false,
 ): (side: AutoMovieHumanSide, swing: Swing) => ReadSwing {
   const readers: Record<AutoMovieHumanSide, Map<number, IArrival>> = {
     left: new Map(),
@@ -46,7 +53,7 @@ export function walkSwing(
   for (const swing of swings)
     readers[swing.side].set(swing.off, {
       on: swing.on,
-      read: prepare(body, gait, at, closing, swing.side, swing),
+      read: prepare(body, gait, at, closing, stepped, swing.side, swing),
     });
   return (side: AutoMovieHumanSide, swing: Swing): ReadSwing => {
     const prepared: IArrival | undefined = readers[side].get(swing.off);
@@ -102,6 +109,8 @@ type WalkSwingGait = "lift" | "stiff" | "swing" | "toeClearance" | "width";
  * Parameter at: The stance endpoint reader, in action seconds.
  * Parameter closing: Whether a swing landing at a second lands in its foot's
  * closing stance.
+ * Parameter stepped: Whether a swing landing at a second is a flight gait's step
+ * in place.
  * Parameter side: The swinging foot.
  * Parameter swing: The swing's toe-off and heel strike.
  * Returns: The swing's share reader.
@@ -111,6 +120,7 @@ function prepare(
   gait: Pick<IAutoMovieMotionHumanWalkGait, WalkSwingGait>,
   at: (side: AutoMovieHumanSide, seconds: number) => walkFoot.IEnd,
   closing: (side: AutoMovieHumanSide, on: number) => boolean,
+  stepped: (side: AutoMovieHumanSide, on: number) => boolean,
   side: AutoMovieHumanSide,
   swing: Swing,
 ): ReadSwing {
@@ -141,6 +151,8 @@ function prepare(
     toes: 2 * before.toes - earlier.toes,
   };
   const to: walkFoot.IEnd = at(side, swing.on);
+  // A flight gait's step in place is a walk's step (`walkStepsFootprints`).
+  const walking: boolean = stepped(side, swing.on);
   const bow: IAutoMovieVector3 | undefined = passing(
     side,
     (gait.width ?? walkSteps.WIDTH) * body.measure.hipHeight,
@@ -163,15 +175,16 @@ function prepare(
     to,
     ...(bow === undefined ? {} : { bow }),
     seconds: swing.on - swing.off,
-    lift: gait.lift,
+    lift: walking ? Math.min(gait.lift, walk.LIFT) : gait.lift,
     ...(gait.toeClearance === undefined
       ? {}
       : { clearance: gait.toeClearance }),
     stiff: gait.stiff === side,
     // A walking foot sets down at rest; a running one strikes moving,
     // except into a closing stance, which lands flat to bear a body coming
-    // to stand (`walkFoot.prepareStance`).
-    settles: gait.swing <= 1 || closing(side, swing.on),
+    // to stand (`walkFoot.prepareStance`), at rest from its high lift.
+    settles: gait.swing <= 1 || walking || closing(side, swing.on),
+    impact: gait.swing <= 1,
   });
 }
 

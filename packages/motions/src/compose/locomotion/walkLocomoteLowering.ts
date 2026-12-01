@@ -62,22 +62,30 @@ export namespace walkLocomoteLowering {
   }
 
   /*
-   * Prepare a lowering's knot course, every toe-off and heel strike a knot it
-   * passes.
+   * Prepare a lowering's knot course, every toe-off, heel strike and stance
+   * rocker's hand-over a knot it passes: the stances' pitches turn fastest
+   * between those hand-overs, and the lowering the legs ask follows them.
    * Parameter duration: The take's duration, seconds.
    * Parameter swings: Every swing of the plan.
+   * Parameter rockers: Each foot's rocker hand-overs, seconds
+   * (`walkStepFoot.rockers`); none when absent.
    * Parameter exact: The exact lowering at a second, metres.
    * Returns: The lowering's course.
    */
   export function prepare(
     duration: number,
     swings: readonly walkLocomoteSwings.ISwing[],
+    rockers: IRockers | undefined,
     exact: (t: number) => number,
   ): (seconds: number) => number[] {
     return prepareHumanSampledCourse({
       from: 0,
       to: duration,
-      marks: marks(swings),
+      marks: [
+        ...marks(swings),
+        ...(rockers?.left ?? []),
+        ...(rockers?.right ?? []),
+      ],
       sample: (t: number): number[] => [exact(t)],
       tolerance: { kind: "absolute", absolute: TOLERANCE },
       step: AutoMovieMotionHumanArmCourse.STEP,
@@ -88,11 +96,15 @@ export namespace walkLocomoteLowering {
    * Prepare each foot's stance pitch as courses: the pitch its stance rule
    * reaches (`walkReachStance`, a heel-rise search under the settled hip) is
    * solved exactly at knots AutoKnots places, every contact event a knot, each
-   * foot's course split at its own toe-offs and heel strikes, so a stance's
-   * course never reaches across the swing where its pivot changes. A read then
-   * places each foot at its course's pitch with no search.
+   * foot's course split at its own toe-offs, heel strikes and rocker
+   * hand-overs (`walkStepFoot.rockers`), so a stance's course never reaches
+   * across the swing or the hand-over where its pivot changes: a pitch carried
+   * past the heel rocker's end would turn the foot about its ball by a heel
+   * strike's toes-up pitch and sink its heel. A read then places each foot at
+   * its course's pitch with no search.
    * Parameter duration: The take's duration, seconds.
    * Parameter swings: Every swing of the plan.
+   * Parameter rockers: Each foot's rocker hand-overs, seconds; none when absent.
    * Parameter foot: The foot's length, metres (`pitchTolerance`).
    * Parameter exact: Each foot's exact pitch at a second, degrees.
    * Returns: Each foot's pitch at a second, degrees.
@@ -100,6 +112,7 @@ export namespace walkLocomoteLowering {
   export function prepareStances(
     duration: number,
     swings: readonly walkLocomoteSwings.ISwing[],
+    rockers: IRockers | undefined,
     foot: number,
     exact: (t: number) => Readonly<Record<AutoMovieHumanSide, number>>,
   ): (seconds: number) => Record<AutoMovieHumanSide, number> {
@@ -108,11 +121,14 @@ export namespace walkLocomoteLowering {
         from: 0,
         to: duration,
         marks: marks(swings),
-        breaks: marks(
-          swings.filter(
-            (s: walkLocomoteSwings.ISwing): boolean => s.side === side,
+        breaks: [
+          ...marks(
+            swings.filter(
+              (s: walkLocomoteSwings.ISwing): boolean => s.side === side,
+            ),
           ),
-        ),
+          ...(rockers?.[side] ?? []),
+        ],
         sample: (t: number): number[] => [exact(t)[side]],
         tolerance: { kind: "absolute", absolute: pitchTolerance(foot) },
         step: AutoMovieMotionHumanArmCourse.STEP,
@@ -190,6 +206,11 @@ export namespace walkLocomoteLowering {
     );
   }
 }
+
+/*
+ * Each foot's rocker hand-overs, seconds (`walkStepFoot.rockers`).
+ */
+type IRockers = Readonly<Record<AutoMovieHumanSide, readonly number[]>>;
 
 /*
  * The two scheduled feet at an action second.

@@ -17,7 +17,7 @@ import { WalkTurn } from "./WalkTurn";
 import { runStance } from "./runStance";
 import { stand } from "./stand";
 import { walkFacing } from "./walkFacing";
-import { walkFoot } from "./walkFoot";
+import { walkFootStance } from "./walkFootStance";
 import { walkHeading } from "./walkHeading";
 import { walkReach } from "./walkReach";
 import { walkRoot } from "./walkRoot";
@@ -44,12 +44,13 @@ import { walkStride } from "./walkStride";
  * behind stepping first and the last two ending at the body's rest separation,
  * facing `face` when given: the two footfalls before the closing pair turn a
  * third and two thirds of the way, a stepping turn, and the closing pair faces
- * the arrival. A walk setting off away from the way it faces turns about over
- * its first footfalls, each foot turning no more per swing than in a standing
- * turn and stepping round the other foot, as an arrival's step turn does
- * (`walkHeading.around`), and a footprint leans its leg no further than the
- * ankle holds
- * (`walkHeading`). The pelvis's heading follows the footprints (`WalkTurn`): at
+ * the arrival; a run, whose long strides would land a turned footprint across
+ * the body's midline, lands along its way and takes the turn at the arrival
+ * in place, as a larger turn is taken (`walkStepsFootprints`). A walk setting
+ * off away from the way it faces turns about over its first footfalls, each
+ * foot turning no more per swing than in a standing turn and stepping round
+ * the other foot (`walkHeading.around`), and a footprint leans its leg no
+ * further than the ankle holds (`walkHeading`). The pelvis's heading follows the footprints (`WalkTurn`): at
  * each heel strike it faces midway between the two feet it stands on, so no
  * foot needs more hip rotation than the hip's range. `WalkPace` owns the
  * timing: each step's heel strike comes one step period after the previous; its
@@ -322,13 +323,34 @@ export namespace walkSteps {
       (walkReach.TWIST - stand.TOE_OUT) * (input.gait?.turn ?? 1);
     const arrival: number =
       inPlace || facing !== undefined ? 0 : ending - along$(D);
-    const closing: number = walkHeading.closing(arrival, turnStep);
+    // A flight gait lands each footprint `front` strides ahead of its
+    // pelvis (`WalkPace`), so a pelvis turned by an angle off its way puts
+    // the landing that far times the angle's sine across the body's midline,
+    // past the footprint's own lateral offset (`half`) once the angle
+    // exceeds `asin(half / (front stride))`, some 7 degrees at a run's
+    // stride: the landing leg then reaches across the trailing one and the
+    // thighs cross. An arrival turned over the closing footfalls turns the
+    // pelvis by five sixths of it at the closing pair's long step, so a run
+    // whose arrival exceeds that bound lands along its way and turns at the
+    // arrival, in place, by as many step turns as the turn needs, as a
+    // runner stops before squaring up.
+    const stridden: number = pace.front * pace.stride;
+    const flightTurn: boolean =
+      input.travel === undefined &&
+      swing > T &&
+      (Math.abs(arrival) * 5) / 6 >
+        (Math.asin(Math.min(1, half / Math.max(stridden, half))) * 180) /
+          Math.PI;
+    const closing: number = flightTurn
+      ? Math.ceil(Math.abs(arrival) / turnStep)
+      : walkHeading.closing(arrival, turnStep);
 
     // Each of the two travelling footfalls before the closing pair can take
     // one supported turn. A larger rotation needs steps around the standing
     // foot at arrival to keep the closing pair from crossing. A station
     // sets its own travel clock.
     const turnAtArrival: boolean =
+      flightTurn ||
       closing > walkHeading.CLOSING ||
       (input.travel === undefined &&
         swing < T &&
@@ -356,10 +378,17 @@ export namespace walkSteps {
     const front: number = pace.front;
     // The stop is made over the final step (`walkRoot`): the take arrives
     // once the closing foot has accepted the weight, its loading response
-    // (`walkRoot.LOADING`), and a foot held on its ball has settled its heel
-    // (`walkFoot.RISE`), whichever is later.
+    // (`walkRoot.LOADING`), and, in a gait on the balls of the feet, whose
+    // closing stance lands heel first, its heel rocker has rolled it flat
+    // (`walkFootStance.landing`), whichever is later.
     const duration: number =
-      last + Math.max(walkRoot.LOADING * 2 * T, raised > 0 ? walkFoot.RISE : 0);
+      last +
+      Math.max(
+        walkRoot.LOADING * 2 * T,
+        raised > 0
+          ? walkFootStance.HEEL_SHARE * walkFootStance.landing(T)
+          : 0,
+      );
     function progress(t: number): number {
       return pace.progress(t - lag);
     }
@@ -413,7 +442,7 @@ export namespace walkSteps {
       return towards[j - 1]!;
     }
 
-    const { steps, knots, turnedAt }: walkStepsFootprints.IFootprints =
+    const { steps, knots, turnedAt, walked }: walkStepsFootprints.IFootprints =
       walkStepsFootprints({
         body,
         m,
@@ -447,31 +476,38 @@ export namespace walkSteps {
     const { events, stances }: ReturnType<typeof walkStepFoot.windows> =
       walkStepFoot.windows(steps, last, duration);
 
-    const { firstLeft, own, foot, root, amount }: walkStepsPelvis.IPelvis =
-      walkStepsPelvis({
-        input,
-        body,
-        start,
-        placement,
-        path,
-        pace,
-        flight,
-        facing,
-        inPlace,
-        raised,
-        steps,
-        doubleFlight: inherited !== undefined,
-        yawAt,
-        T,
-        swing,
-        lag,
-        first,
-        last,
-        front,
-        progress,
-        along$,
-        faced$,
-      });
+    const {
+      firstLeft,
+      own,
+      foot,
+      root,
+      amount,
+      rockers,
+    }: walkStepsPelvis.IPelvis = walkStepsPelvis({
+      input,
+      body,
+      start,
+      placement,
+      path,
+      pace,
+      flight,
+      facing,
+      inPlace,
+      raised,
+      steps,
+      doubleFlight: inherited !== undefined,
+      extra,
+      yawAt,
+      T,
+      swing,
+      lag,
+      first,
+      last,
+      front,
+      progress,
+      along$,
+      faced$,
+    });
     return {
       duration,
       opening: { lead, turning, seconds: lag },
@@ -495,10 +531,16 @@ export namespace walkSteps {
         left: own.left.at(-1)?.heelStrike ?? -Infinity,
         right: own.right.at(-1)?.heelStrike ?? -Infinity,
       },
+      rockers,
+      walked,
     };
   }
   /*
    * The record of `IPlanResult`'s site.
    */
-  type IPlanResult = { opening: IOpening };
+  type IPlanResult = {
+    opening: IOpening;
+    rockers: Record<AutoMovieHumanSide, number[]>;
+    walked: ReadonlySet<number>;
+  };
 }

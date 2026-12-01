@@ -179,6 +179,6 @@ export namespace walkClock {
  * The record of `IWalkClockStepsResult`'s site.
  */
 type IWalkClockStepsResult = {
-  plan: IAutoMovieMotionHumanWalkSteps.IPlan;
+  plan: ReturnType<typeof walkSteps.plan>;
   clock?: walkTempo.IClock | null;
 };

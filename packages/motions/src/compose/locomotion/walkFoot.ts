@@ -122,9 +122,19 @@ export namespace walkFoot {
 
     /*
      * Whether horizontal travel ends before touchdown. An explicitly settling
-     * heel-first swing retains a downward impact speed.
+     * heel-first swing retains a downward impact speed, unless impact is
+     * false.
      */
     settles?: boolean;
+
+    /*
+     * Whether a settling heel-first swing strikes with the walking heel's
+     * finite impact speed (Baines, Schwab and van Soest 2018); true when
+     * absent. A running swing's lift is five times a walk's, and the same
+     * quadratic descent from its apex would drive the heel into the floor at
+     * some 3 m/s, so a run's closing swing sets down at rest instead.
+     */
+    impact?: boolean;
   }
 
   /*
@@ -178,7 +188,10 @@ export namespace walkFoot {
     // lowest-degree descent matching its height and zero rate is quadratic.
     // Its inverse gives the terminal share below the contact height.
     const heelImpact: boolean =
-      props.settles === true && toAngles.pitch > 0 && !stiff;
+      props.settles === true &&
+      props.impact !== false &&
+      toAngles.pitch > 0 &&
+      !stiff;
     const landing: number =
       heelImpact && settle > 0
         ? (1 -
@@ -302,7 +315,8 @@ export namespace walkFoot {
   export const STIFF_PUSH: number = 15;
 
   /*
-   * Seconds a raised heel takes to rise and settle (`walkFootStance.RISE`).
+   * Seconds a raised heel takes to rise from a flat start
+   * (`walkFootStance.RISE`).
    */
   export const RISE: number = walkFootStance.RISE;
 

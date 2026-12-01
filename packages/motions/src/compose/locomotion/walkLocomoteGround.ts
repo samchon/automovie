@@ -72,6 +72,12 @@ export namespace walkLocomoteGround {
      * The swings as the schedule alone has them.
      */
     scheduled: ReturnType<typeof walkSwing>;
+
+    /*
+     * Each foot's rocker hand-overs inside its stances, seconds
+     * (`walkStepFoot.rockers`); none when absent.
+     */
+    rockers?: Readonly<Record<AutoMovieHumanSide, readonly number[]>>;
   }
 
   /*
@@ -242,6 +248,7 @@ export namespace walkLocomoteGround {
       walkLocomoteLowering.prepare(
         context.steps.duration,
         swings,
+        context.rockers,
         (t: number): number => context.root(t).y - exact(t).root.y,
       );
     // Each foot's stance pitch, the heel-rise search a read would make,
@@ -250,6 +257,7 @@ export namespace walkLocomoteGround {
       walkLocomoteLowering.prepareStances(
         context.steps.duration,
         swings,
+        context.rockers,
         context.body.measure.footLength,
         (t: number): Record<AutoMovieHumanSide, number> => exact(t).pitches,
       );

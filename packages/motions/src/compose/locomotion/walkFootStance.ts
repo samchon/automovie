@@ -34,15 +34,19 @@ import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
  * stance, which has only one of the two ends, take their shares of.
  * Parameter raised: How far the heel is held off the floor through the stance,
  * degrees about the toes' joint; 0 when absent, a flat foot that lands heel
- * first. A raised foot lands on its ball with no heel rocker; the opening
- * stance rises to it and the closing stance settles from it over `RISE`
- * seconds.
+ * first. A raised foot lands on its ball with no heel rocker and the opening
+ * stance rises to it over `RISE` seconds; the closing stance, which bears a
+ * body coming to stand, lands heel first as a walking foot does, its rockers
+ * a walking stance's (`landing`).
  * Parameter backward: Whether the stance is a backward step's: the forward stance
  * played backward, the foot landing on its ball pitched toes-down and
  * settling flat over the forefoot rocker's share, and leaving rolled toes-up
  * about its heel over the heel rocker's share (provisional: the time reversal
  * backward walking is described as, not read from a measurement of its
  * rockers). False when absent.
+ * Parameter landing: The stance a raised gait's closing stance takes its
+ * walking rockers' shares of, seconds (`walkFootStance.landing`); `typical`
+ * when absent.
  * Returns: The planted foot at each second.
  */
 export function walkFootStance(
@@ -56,10 +60,17 @@ export function walkFootStance(
   typical: number,
   raised: number = 0,
   backward: boolean = false,
+  landing: number = typical,
 ): (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
   const struck: boolean = strike > -Infinity;
   const leaves: boolean = toeOff < Infinity;
-  const length: number = struck && leaves ? toeOff - strike : typical;
+  const length: number = walkFootStance.span(
+    strike,
+    toeOff,
+    typical,
+    raised,
+    landing,
+  );
   const settle: number = walkFootStance.PUSH_SHARE * length;
 
   // An opening stance stands from the take's start, its second 0, where the
@@ -128,8 +139,7 @@ export function walkFootStance(
   // 2005), and a heel still raised would leave that base to the forefoot.
   if (raised > 0 && !(struck && !leaves))
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
-      // On the ball throughout: the heel's height, eased up from a flat start,
-      // and the forefoot rocker's pitch where it is steeper.
+      // On the ball throughout: the heel's height, eased up from a flat start.
       const held: number =
         raised *
         (struck
@@ -138,15 +148,17 @@ export function walkFootStance(
               t / walkFootStance.RISE,
             )) *
         (leaves ? 1 : 0);
-      const degrees: number = Math.min(
-        -held,
+      // From the forefoot rocker's start the pitch goes on one minimum-jerk
+      // curve from the held heel to the push, or stays held where the push is
+      // shallower, so its rate never jumps where the push takes over.
+      const degrees: number =
         t > rise
-          ? push *
+          ? -held +
+            (Math.min(push, -held) + held) *
               AutoMovieEngineMotionSampling.minimumJerkShare(
                 (t - rise) / pushSpan,
               )
-          : 0,
-      );
+          : -held;
       return { placement: pivots.mtp(degrees), toes: -degrees };
     };
   return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
@@ -184,7 +196,8 @@ export namespace walkFootStance {
 
   /*
    * Seconds a walk on the balls of the feet takes to raise the heels from a
-   * flat start and to set them down at a flat stop (provisional).
+   * flat start (provisional); its closing stance lands heel first instead
+   * (`landing`).
    */
   export const RISE: number = 0.3;
 
@@ -211,6 +224,105 @@ export namespace walkFootStance {
    * Analysis, phases of gait, read through Perry-based terminology summaries).
    */
   export const PUSH_SHARE: number = (60 - 30) / 60;
+
+  /*
+   * A walking stride's share in swing, in step periods: 40 % of the cycle, so
+   * 0.8 of a step (Perry and Burnfield), the walk's own (`walk.walking`).
+   */
+  export const WALKING_SWING: number = 0.8;
+
+  /*
+   * The stance a raised gait's closing stance takes its rockers' shares of: it
+   * lands as a walking foot does (`walkFootStance`), so its heel rocker is a
+   * walking stance's at the gait's step period, two periods less a walking
+   * swing (`WALKING_SWING`). A run's own stance, a quarter to two fifths of its
+   * stride, would roll the heel flat in under two hundredths of a second, a
+   * slap within one film frame.
+   * Parameter period: The gait's step period, seconds.
+   * Returns: Seconds.
+   */
+  export function landing(period: number): number {
+    return (2 - WALKING_SWING) * period;
+  }
+
+  /*
+   * The length a stance's rockers take their shares of: a stance with both
+   * ends its own; an opening or closing one the gait's cruising stance, or, for
+   * a raised gait's closing stance, which lands heel first, `landing`.
+   * Parameter strike: Its strike, seconds, or `-Infinity` for the opening stance.
+   * Parameter toeOff: Its toe-off, seconds, or `Infinity` for the closing stance.
+   * Parameter typical: The gait's cruising stance, seconds.
+   * Parameter raised: How far the gait holds the heel up, degrees.
+   * Parameter landing: A raised gait's closing stance, seconds.
+   * Returns: Seconds.
+   */
+  export function span(
+    strike: number,
+    toeOff: number,
+    typical: number,
+    raised: number,
+    landing: number,
+  ): number {
+    const struck: boolean = strike > -Infinity;
+    const leaves: boolean = toeOff < Infinity;
+    if (struck && leaves) return toeOff - strike;
+    return raised > 0 && struck ? landing : typical;
+  }
+
+  /*
+   * The seconds inside a stance where its rockers hand over, the knots its
+   * pitch is solved at (`walkLocomoteLowering.prepareStances`): the heel
+   * rocker's end, where the foot turns about its ball instead of its heel; the
+   * forefoot rocker's start; and where an opening raised stance has risen onto
+   * its ball. At each the scheduled pitch comes to rest or sets off, so a
+   * course through the stance's two ends alone would carry the pitch across a
+   * pivot it no longer turns about.
+   * Parameter strike: Its strike, seconds, or `-Infinity` for the opening stance.
+   * Parameter toeOff: Its toe-off, seconds, or `Infinity` for the closing stance.
+   * Parameter push: Its toe-off pitch, degrees, negative toes down.
+   * Parameter typical: The gait's cruising stance, seconds.
+   * Parameter raised: How far the heel is held up, degrees; 0 for a flat foot.
+   * Parameter backward: Whether the stance is a backward step's.
+   * Parameter landing: A raised gait's closing stance, seconds.
+   * Returns: The hand-overs strictly inside the stance, in order.
+   */
+  export function instants(
+    strike: number,
+    toeOff: number,
+    push: number,
+    typical: number,
+    raised: number,
+    backward: boolean,
+    landing: number,
+  ): number[] {
+    const struck: boolean = strike > -Infinity;
+    const leaves: boolean = toeOff < Infinity;
+    const length: number = walkFootStance.span(
+      strike,
+      toeOff,
+      typical,
+      raised,
+      landing,
+    );
+    const begun: number = struck ? strike : 0;
+    const out: number[] = [];
+    if (backward && raised <= 0) {
+      if (struck) out.push(strike + PUSH_SHARE * length);
+      if (leaves) out.push(Math.max(begun, toeOff - HEEL_SHARE * length));
+    } else if (raised > 0 && !(struck && !leaves)) {
+      if (!struck) out.push(RISE);
+      if (leaves) out.push(Math.max(begun, toeOff - PUSH_SHARE * length));
+    } else {
+      if (struck) out.push(strike + HEEL_SHARE * length);
+      if (leaves) out.push(Math.max(begun, toeOff - PUSH_SHARE * length));
+    }
+    return out
+      .filter(
+        (t: number): boolean =>
+          t > begun && (!leaves || t < toeOff) && Number.isFinite(t),
+      )
+      .sort((a: number, b: number): number => a - b);
+  }
 }
 
 /*

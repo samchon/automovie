@@ -10,6 +10,7 @@ import type {
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { stand } from "./stand";
 import { walkFoot } from "./walkFoot";
+import { walkFootStance } from "./walkFootStance";
 import { walkReach } from "./walkReach";
 
 /*
@@ -84,6 +85,13 @@ export namespace walkStepFoot {
      * The next forefoot or heel plant carried from an outgoing run.
      */
     inherited?: IInherited;
+
+    /*
+     * Whether the footfall is a step turn in place at the arrival: its stance
+     * stands flat, with no heel strike or forefoot push, as a turn in place's
+     * do. False when absent.
+     */
+    inPlace?: boolean;
   }
 
   /*
@@ -285,6 +293,8 @@ export namespace walkStepFoot {
    * the start: its first swing leaves from where it is, with the velocity it
    * entered with, instead of from an opening stance. Absent for a foot
    * standing at the start.
+   * Parameter landing: The stance a raised gait's closing stance takes its
+   * rockers' shares of (`walkFoot.prepareStance`); `typical` when absent.
    * Returns: The foot's scheduled stance at a second, with its swing while it
    * swings.
    */
@@ -297,6 +307,7 @@ export namespace walkStepFoot {
     raised: number,
     inPlace: boolean = false,
     airborne?: IAirborne,
+    landing: number = typical,
   ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
     const stances: ((t: number) => IAutoMovieMotionHumanWalkFoot.IFoot)[] = [];
     for (let i: number = 0; i <= own.length; i++) {
@@ -311,26 +322,28 @@ export namespace walkStepFoot {
       // The opening stance follows its first step's direction; later ones
       // retain the direction of the footprint they stand on.
       const backward: boolean = (previous ?? next)?.backward === true;
-      const staged = inPlace
-        ? (): IAutoMovieMotionHumanWalkFoot.IFoot => ({
-            placement: {
-              ankle: { ...flat.ankle },
-              rotation: { ...flat.rotation },
-            },
-            toes: 0,
-          })
-        : walkFoot.prepareStance(
-            body,
-            side,
-            flat,
-            facing,
-            strike,
-            next?.toeOff ?? Infinity,
-            next?.push ?? -PUSH,
-            typical,
-            raised,
-            backward,
-          );
+      const staged =
+        inPlace || previous?.inPlace === true
+          ? (): IAutoMovieMotionHumanWalkFoot.IFoot => ({
+              placement: {
+                ankle: { ...flat.ankle },
+                rotation: { ...flat.rotation },
+              },
+              toes: 0,
+            })
+          : walkFoot.prepareStance(
+              body,
+              side,
+              flat,
+              facing,
+              strike,
+              next?.toeOff ?? Infinity,
+              next?.push ?? -PUSH,
+              typical,
+              raised,
+              backward,
+              landing,
+            );
       stances.push(
         previous?.inherited === undefined
           ? staged
@@ -400,6 +413,51 @@ export namespace walkStepFoot {
         swing: { u, off: step.toeOff, on: step.heelStrike },
       };
     };
+  }
+
+  /*
+   * The seconds inside a foot's stances where their rockers hand over
+   * (`walkFootStance.instants`), and where a landing carried from an outgoing
+   * run has eased into its new stance: the knots its stance pitch is solved at
+   * besides its toe-offs and heel strikes. A step turn in place stands flat and
+   * has none.
+   * Parameter own: The foot's footfalls, in order.
+   * Parameter typical: The gait's cruising stance, seconds.
+   * Parameter raised: How far the gait holds the heels off the floor, degrees.
+   * Parameter inPlace: A stepping turn, whose stances stand flat.
+   * Parameter landing: A raised gait's closing stance, seconds.
+   * Returns: The seconds, in order.
+   */
+  export function rockers(
+    own: readonly IStep[],
+    typical: number,
+    raised: number,
+    inPlace: boolean,
+    landing: number = typical,
+  ): number[] {
+    if (inPlace) return [];
+    const out: number[] = [];
+    for (let i: number = 0; i <= own.length; i++) {
+      const previous: IStep | undefined = own[i - 1];
+      const next: IStep | undefined = own[i];
+      if (previous?.inPlace === true) continue;
+      const strike: number = previous?.heelStrike ?? -Infinity;
+      const toeOff: number = next?.toeOff ?? Infinity;
+      out.push(
+        ...walkFootStance.instants(
+          strike,
+          toeOff,
+          next?.push ?? -PUSH,
+          typical,
+          raised,
+          (previous ?? next)?.backward === true,
+          landing,
+        ),
+      );
+      if (previous?.inherited !== undefined)
+        out.push(strike + Math.min(typical, toeOff - strike) / 3);
+    }
+    return out.sort((a: number, b: number): number => a - b);
   }
 }
 

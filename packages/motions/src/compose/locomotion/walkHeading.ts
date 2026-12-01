@@ -281,8 +281,9 @@ export namespace walkHeading {
   /*
    * A step turn's footprint (Hase and Stein 1999): the turning foot steps round
    * the standing foot's last footprint to its own side of it at the new facing,
-   * the two feet their offsets apart across that facing, so a turn about at an
-   * arrival pivots on the standing foot instead of orbiting the arrival point.
+   * the two feet their offsets apart across that facing, so a walk turning
+   * about before it sets off pivots on the standing foot (an arrival's step
+   * turns stay centred on the arrival point instead, `walkStepsFootprints`).
    * Parameter other: The standing foot's last footprint and its own offset across
    * the facing.
    * Parameter toward: The footprint's facing, degrees.

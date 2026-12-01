@@ -14,6 +14,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { WalkPath } from "./WalkPath";
 import { stand } from "./stand";
+import { walkFootStance } from "./walkFootStance";
 import { walkHeading } from "./walkHeading";
 import { walkStepFoot } from "./walkStepFoot";
 import type { walkStride } from "./walkStride";
@@ -68,6 +69,10 @@ export function walkStepsFootprints(
     {};
   // The heel strikes of the footfalls taken in place at the arrival.
   const turnedAt: Set<number> = new Set();
+  // The heel strikes of a flight gait's footfalls taken in place, the opening
+  // turn's and the arrival's: stepped as a walk steps them, with a walking
+  // swing, so the body never flies over a foot it is turning on.
+  const walked: Set<number> = new Set();
   for (let j: number = 1; j <= n + 1; j++) {
     const side: AutoMovieHumanSide =
       j % 2 === 1 ? lead : lead === "left" ? "right" : "left";
@@ -80,17 +85,19 @@ export function walkStepsFootprints(
       facing === undefined
         ? 0
         : Math.sin(((along - towardAt(j)) * Math.PI) / 180) ** 2;
+    // An arrival's footfalls taken in place are a turn in place's (below).
+    const arriving: boolean = extra > 0 && j > n - extra;
     const lateral: number =
       (side === "left" ? 1 : -1) *
-      (inPlace || j >= n || j <= turning
+      (inPlace || j >= n || j <= turning || arriving
         ? rest(side)
         : half + (rest(side) - half) * aside);
     const toward: number = towardAt(j);
     const inherited: walkStride.IFlight["landing"] =
       j === 1 ? landing : undefined;
     // A walk facing off its way closes a foot up rather than cross it, the closing pair's first footprint
-    // too (the other foot's last still stands); an arrival's extra step turns and closing pair step round the standing foot.
-    // So do a travelling walk's opening steps that turn it about in place, round the foot it entered with
+    // too (the other foot's last still stands), and so do an arrival's step turns (below).
+    // A travelling walk's opening steps that turn it about in place step round the foot it entered with
     // until that foot has stepped: laid across the new facing from the path alone, a foot turned a quarter
     // of a turn landed with its heel against the standing foot.
     const opens: boolean = !inPlace && j <= turning;
@@ -104,15 +111,36 @@ export function walkStepsFootprints(
       { origin: path.at(distance), yaw: toward },
       { x: lateral, y: m.ankleHeight, z: 0 },
     );
+    // An arrival's footfalls taken in place are a turn in place's: each lies
+    // its rest separation across its own facing from the arrival point, as a
+    // turn in place lays them (the travelling gait's narrower step width
+    // brushed the thighs together as the feet turned), kept on its own side
+    // of the standing foot (`walkHeading.separated`), so the feet stay under
+    // the pelvis the stop left there. Laid round the standing foot instead,
+    // the support walked out from under the pelvis, 12 cm by the second step
+    // turn of an 83 degree arrival, and the legs slanted into each other.
     const laid: IAutoMovieVector3 =
-      ((extra > 0 && j > n - extra) || opens) && other !== undefined
+      opens && other !== undefined
         ? walkHeading.around(other, toward, side, lateral, flat.y)
         : flat;
     const authored: IAutoMovieVector3 =
-      facing === undefined || j > n
+      (facing === undefined || j > n) && !arriving
         ? laid
         : walkHeading.separated(laid, other, toward, side, lateral);
-    if (extra > 0 && j > n - extra) turnedAt.add(heelStrike);
+    if (arriving) turnedAt.add(heelStrike);
+    const walking: boolean =
+      swing > T &&
+      !inPlace &&
+      !doubleFlight &&
+      !(j === 1 && side === airborne) &&
+      (opens || arriving);
+    if (walking) walked.add(heelStrike);
+    // It swings as a walk does, with double support, once the stance it
+    // leaves no longer runs: the opening's own, the braking footfall that
+    // reached the arrival, or a step in place; a foot leaving a stance the
+    // body still runs over keeps the run's toe-off.
+    const walkingSwing: boolean =
+      walking && (j <= 2 || opens || j - 2 >= n - extra);
     // A footprint the pelvis leaves behind leans its leg no further than
     // the ankle holds when the foot lifts, at the toe-off two footfalls on,
     // the hip then being furthest past it and the pelvis facing between
@@ -167,7 +195,10 @@ export function walkStepsFootprints(
       toeOff:
         (doubleFlight && j <= 2) || (j === 1 && side === airborne)
           ? 0
-          : heelStrike - swing,
+          : heelStrike -
+            (walkingSwing
+              ? Math.min(swing, walkFootStance.WALKING_SWING * T)
+              : swing),
       flat: { ankle: point, rotation: HumanFoot.rotation(footHeading, 0) },
       heading: footHeading,
       push: -walkStepFoot.PUSH,
@@ -176,6 +207,7 @@ export function walkStepsFootprints(
         : {
             inherited: { ...inherited, anchor: contact, socket },
           }),
+      ...(arriving ? { inPlace: true } : {}),
       // Going more than 120 degrees from its facing, a foot steps backward.
       ...(facing !== undefined &&
       Math.cos(((along - toward) * Math.PI) / 180) < -0.5
@@ -189,7 +221,7 @@ export function walkStepsFootprints(
     faced = footHeading - toeOut;
   }
 
-  return { steps, knots, turnedAt };
+  return { steps, knots, turnedAt, walked };
 }
 
 /*
@@ -350,6 +382,12 @@ export namespace walkStepsFootprints {
      * The heel strikes of the footfalls taken in place at the arrival.
      */
     turnedAt: Set<number>;
+
+    /*
+     * The heel strikes of a flight gait's footfalls taken in place, stepped
+     * with a walking swing.
+     */
+    walked: Set<number>;
   }
   /*
    * Heading knots of the turn, in action seconds and unwrapped degrees.
