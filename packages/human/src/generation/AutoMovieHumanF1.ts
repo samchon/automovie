@@ -30,6 +30,7 @@ import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
+import { AutoMovieHumanF1NeutralShoulder } from "./AutoMovieHumanF1NeutralShoulder";
 import { AutoMovieHumanF1NeutralThumb } from "./AutoMovieHumanF1NeutralThumb";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
@@ -346,8 +347,9 @@ export namespace AutoMovieHumanF1 {
   /**
    * The bound joints' rotations at the neutral
    * (`AutoMovieHumanF1Placement.BOUND`): each at the identity, the Neutral-0 of
-   * its ISB frames, but the toes, which keep their reference rotations, and the
-   * thumb's carpometacarpal adducted as near the index metacarpal as its skin
+   * its ISB frames, but the toes, which keep their reference rotations, the
+   * shoulder, abducted until the arm rests clear of the hip
+   * (`AutoMovieHumanF1NeutralShoulder`), and the thumb's carpometacarpal adducted as near the index metacarpal as its skin
    * allows (`AutoMovieHumanF1NeutralThumb`, read on the built skins). The skin
    * built at `AutoMovieHumanF1Placement.NEUTRAL` moves to them by
    * `AutoMovieHumanF1Bind`.
@@ -369,8 +371,11 @@ export namespace AutoMovieHumanF1 {
       built,
       LAYER_MM,
     );
+    const shoulder: AutoMovieMatrix3Tuple =
+      AutoMovieHumanF1NeutralShoulder.rotation(built, F.IDENTITY, LAYER_MM);
     return (name: string): AutoMovieMatrix3Tuple => {
       if (name === "thumb.metacarpal") return thumb;
+      if (name === "humerus") return shoulder;
       // The toes keep the standing reference's floor contact: their reference rotation.
       if (/toe\.(proximal|distal)$/.test(name))
         return AutoMovieHumanF1Placing.CHAIN.find(

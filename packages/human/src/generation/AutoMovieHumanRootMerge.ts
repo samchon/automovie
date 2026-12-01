@@ -210,7 +210,7 @@ export namespace AutoMovieHumanRootMerge {
     /** Whether the child is the reflected one, whose phases run the other way. */
     mirrored: boolean;
 
-    /** Columns round the blend; absent, a digit's 96. A multiple of 4. */
+    /** Columns round the blend; absent, a digit's 144. A multiple of 4. */
     columns?: number;
 
     /** Rows of the blend from rail to rail; absent, a digit's 8. */
@@ -290,7 +290,7 @@ export namespace AutoMovieHumanRootMerge {
   const RINGS: number = 40;
 
   /** Columns and rows of a blend. */
-  const COLUMNS: number = 96;
+  const COLUMNS: number = 144;
   const ROWS: number = 8;
 
   /** Station lines the seed's search walks, and the share of the child it ends at. */
