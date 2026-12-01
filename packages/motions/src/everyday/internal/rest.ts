@@ -14,6 +14,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -36,10 +38,13 @@ import { restGoal } from "./restGoal";
  * orders goals that lie on the other arm or hand; one moving hand reaches alone
  * (`Reach.arm`). Crossed arms, each palm on the other arm, are set together
  * before either moves (`restCrossedArms`), so neither place waits on the
- * other arm. A hand at `side` is not moved. Over a carrier the
- * rest is an overlay on the carried body.
+ * other arm; once both palms lie on the arms, each hand's digits close round
+ * the arm under it over the defaults key `grip.closure` before the hold
+ * (`AutoMovieMotionHumanHand.close`). A hand at `side` is not moved. Over a
+ * carrier the rest is an overlay on the carried body.
  *
- * Events: `reach` at the start, `placed` once both hands arrive.
+ * Events: `reach` at the start, `placed` once both hands arrive; crossed arms
+ * add `wrapped` and `gripClosed` once the digits have closed round the arms.
  */
 export const rest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRest.IParams> =
   AutoMovieMotionHumanAuthoring.law({
@@ -100,12 +105,15 @@ const ELBOW: Readonly<
 /*
  * The hand's shape by place, carried with the arm (`Reach.arm`'s `shape`):
  * open on a flat place and when stacking the hands behind the back, closed
- * under the chin and relaxed round an arm.
+ * under the chin and relaxed under an elbow. A crossed hand takes no shape of
+ * its own: it keeps the shape it enters with and its digits close round the
+ * other arm (`act`).
  */
-const SHAPE: Readonly<Record<Moved, IAutoMovieMotionHumanHand.Shape>> = {
+const SHAPE: Readonly<
+  Record<Exclude<Moved, "crossed">, IAutoMovieMotionHumanHand.Shape>
+> = {
   pocket: "flat",
   hip: "flat",
-  crossed: "relaxed",
   claspedFront: "flat",
   claspedBehind: "flat",
   behindHead: "flat",
@@ -164,11 +172,29 @@ function act(
     | Readonly<Record<AutoMovieHumanSide, restCrossedArms.IArm>>
     | undefined =
     places.left === "crossed" ? restCrossedArms(context.body) : undefined;
+  // Crossed hands land on the arms at `placed` and wrap them as the hold
+  // begins: their digits close only once the palm lies on the arm, as a grasp
+  // closes after the hand's approach (Miller and Allen 2004), never on the way
+  // past the thigh. The closure takes the defaults key `grip.closure`, or half
+  // a shorter hold, so the hands still hold `hold` seconds from `placed`.
+  const wrap: number =
+    crossed === undefined
+      ? 0
+      : Math.min(
+          AutoMovieMotionHumanDefaults.number(context, { key: "grip.closure" })
+            .value,
+          hold / 2,
+        );
   const phases: IAutoMovieMotionHumanPhases<RestInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "reach", length: { type: "transport", reach } },
-        { name: "placed", length: hold, still: true },
+        ...(crossed === undefined
+          ? [{ name: "placed" as const, length: hold, still: true }]
+          : [
+              { name: "placed" as const, length: wrap, still: true },
+              { name: "wrapped" as const, length: hold - wrap, still: true },
+            ]),
       ],
     });
   const arms: Partial<
@@ -182,10 +208,11 @@ function act(
       stages: [
         { type: "goal", goal: goals[side]!, at: "placed", until: "end" },
       ],
-      shape: SHAPE[place],
     };
-    if (place !== "crossed")
+    if (place !== "crossed") {
+      arm.shape = SHAPE[place];
       arm.elbow = { type: "preset", preset: ELBOW[place] };
+    }
     // Crossed arms lay the right forearm over the left: that touch, from
     // either forearm, is the pose. Each elbow bends toward the elbow the
     // crossed arms were set with, which lies on its solution circle.
@@ -212,6 +239,34 @@ function act(
           (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
             AutoMovieMotionHumanReach.arm(context, arms[side]!),
         );
+  // A crossed hand lies round the other upper arm: from the shape it arrives
+  // in, its digits close on the body until each touches
+  // (`AutoMovieMotionHumanHand.close`, the auto-grasp stopping rule of Miller
+  // and Allen 2004), as a hand resting on a round limb wraps it. A relaxed
+  // hand laid on the arm kept its thumb 12 mm inside it. Both close over the
+  // same window, so the act publishes one `gripClosed`, as
+  // `AutoMovieMotionHumanGrip.together` does for two hands on one handle.
+  const wrapping: IAutoMovieMotionHumanAuthoring.IPart[] =
+    crossed === undefined
+      ? []
+      : moving.map(
+          (
+            side: AutoMovieHumanSide,
+            index: number,
+          ): IAutoMovieMotionHumanAuthoring.IPart => {
+            const part: IAutoMovieMotionHumanAuthoring.IPart =
+              AutoMovieMotionHumanHand.close(context, {
+                phases,
+                side,
+                target: {
+                  type: "site",
+                  site: side === "left" ? "upperArmRight" : "upperArmLeft",
+                },
+                at: "wrapped",
+              });
+            return index === 0 ? part : { ...part, events: [] };
+          },
+        );
   return {
     phases,
     base:
@@ -219,7 +274,7 @@ function act(
         ? AutoMovieMotionHumanBase.stand(context, { phases })
         : AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "placed",
-    parts: reaching,
+    parts: [...reaching, ...wrapping],
   };
 }
 
@@ -259,4 +314,4 @@ function admit(
 /*
  * The rest's instants.
  */
-type RestInstant = "start" | "reach" | "placed" | "end";
+type RestInstant = "start" | "reach" | "placed" | "wrapped" | "end";
