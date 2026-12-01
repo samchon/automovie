@@ -1,11 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { prepareChainFit } from "./prepareChainFit";
 
@@ -24,7 +21,6 @@ export function prepareChainFitSource(
     AutoMovieHumanoidBone,
     IAutoMovieResolvedBone
   >,
-  resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitPreparedSource {
   const {
@@ -39,11 +35,9 @@ export function prepareChainFitSource(
     chain: prepareChainFit(
       { skeleton, pose, chain, topology, jointAxes, restFrames },
       readAuthored,
-      resolution,
       poseResolution,
     ),
     readAuthored,
-    resolution,
     poseResolution,
   };
 }

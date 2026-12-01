@@ -3,7 +3,6 @@ import type {
   IAutoMovieAttachment,
   IAutoMovieJointAxes,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -41,12 +40,10 @@ export namespace AutoMovieEngineSkeletonPose {
   export function admitPreparedSkeletonPoseSource(
     rig: IAutoMovieSkeletonPoseResolution.IRig,
     pose: IAutoMoviePose,
-    operation?: IAutoMoviePoseResolution,
   ): boolean {
     return prepareSkeletonPoseResolutionSkeletonPose.admitSource(
       rig,
       pose,
-      operation,
     );
   }
 
@@ -63,7 +60,6 @@ export namespace AutoMovieEngineSkeletonPose {
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
     prepared?: IAutoMovieSkeletonPoseResolution.IBoneDemand,
-    resolution?: IAutoMoviePoseResolution,
   ): IAutoMovieTransform {
     return resolveAttachmentSkeletonPose(
       parentPose,
@@ -72,7 +68,6 @@ export namespace AutoMovieEngineSkeletonPose {
       jointAxes,
       restFrames,
       prepared,
-      resolution,
     );
   }
 }

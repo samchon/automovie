@@ -3,14 +3,11 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import {
   jointToQuaternionOnBasisKinematicsJointRotation,
 } from "../../kinematics/internal/jointToQuaternionOnBasisKinematicsJointRotation";
@@ -61,7 +58,6 @@ export function prepareChainFit(
     AutoMovieHumanoidBone,
     IAutoMovieResolvedBone
   >,
-  resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
   poseResolution?: prepareSkeletonPoseResolutionSkeletonPose.IRig,
   fixed?: prepareChainFit.IWorkspace,
   plant?: () => IAutoMoviePreparedChainPlant | null,
@@ -78,7 +74,7 @@ export function prepareChainFit(
   // otherwise the articulation-free pose is read by forward kinematics.
   const prepared: IAutoMoviePreparedChainPlant | null =
     fixed === undefined
-      ? (plant?.() ?? AutoMovieEngineMotionPlanting.prepareChainPlant(props, resolution, poseResolution))
+      ? (plant?.() ?? AutoMovieEngineMotionPlanting.prepareChainPlant(props, poseResolution))
       : fixed.prepared;
   const rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig =
     prepareChainFitRig(props, prepared, fixed?.rig);
@@ -104,7 +100,6 @@ export function prepareChainFit(
           !prepareSkeletonPoseResolutionSkeletonPose.admitSource(
             poseResolution,
             props.pose,
-            resolution,
           )
         )
           workspace.read();
@@ -260,9 +255,8 @@ export function prepareChainFit(
         props.topology,
         props.jointAxes,
         props.restFrames,
-        resolution,
       );
-    return poseResolution.resolveMap(pose, resolution, requested);
+    return poseResolution.resolveMap(pose, requested);
   }
 }
 

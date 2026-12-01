@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
@@ -68,7 +67,6 @@ export namespace IAutoMovieMotionHumanPlaced {
     place(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
       projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
     ): IPlace;
 

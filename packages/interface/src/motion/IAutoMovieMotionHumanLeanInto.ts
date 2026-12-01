@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -85,7 +84,6 @@ export namespace IAutoMovieMotionHumanLeanInto {
     pitch: (
       posture: IAutoMovieMotionHumanPosture,
       progress: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
     ) => number;
 
     /**

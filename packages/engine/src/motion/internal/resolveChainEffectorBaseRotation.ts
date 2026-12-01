@@ -5,7 +5,6 @@ import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
   IAutoMovieSkeletonTopology,
@@ -98,7 +97,6 @@ export namespace resolveChainEffectorBaseRotation {
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
     inverseLower?: IAutoMovieQuaternion,
-    resolution?: IAutoMoviePoseResolution,
     poseResolution?: prepareSkeletonPoseResolutionSkeletonPose.IRig,
   ): IAutoMovieQuaternion {
     let joint: IAutoMovieJointPose | undefined;
@@ -107,7 +105,7 @@ export namespace resolveChainEffectorBaseRotation {
     let articulation: IAutoMovieQuaternion;
     if (joint === undefined) articulation = AutoMovieEngineQuaternion.identity();
     else if (poseResolution !== undefined)
-      articulation = poseResolution.joint(joint, resolution);
+      articulation = poseResolution.joint(joint);
     else {
       const axes: IAutoMovieJointAxes | undefined =
         props.skeleton.bones.find(
@@ -115,10 +113,7 @@ export namespace resolveChainEffectorBaseRotation {
         )?.axes ?? props.jointAxes?.[props.chain.effector];
       const frame: IAutoMovieRestFrame | undefined =
         props.restFrames?.[props.chain.effector];
-      articulation =
-        resolution === undefined
-          ? jointToQuaternionKinematics(joint, axes, frame)
-          : resolution.joint(joint, axes, frame);
+      articulation = jointToQuaternionKinematics(joint, axes, frame);
     }
     return AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(

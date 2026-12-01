@@ -1,7 +1,6 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
@@ -22,8 +21,6 @@ export interface IAutoMovieMotionHumanKickGeometry {
    * @param seconds Seconds since the kick's start.
    * @param channels Optional observational demand; limb-only contact reads may
    *   omit unused guard goals while preserving the complete kicking leg/base.
-   * @param resolution Optional exact FK supplier borrowed only by this
-   *   synchronous trajectory evaluation.
    * @param projection Optional genuine same-body ROM metadata borrowed only
    *   within this synchronous unchanged-table operation.
    * @returns The demanded posture, with guard and kicking leg included when
@@ -32,7 +29,6 @@ export interface IAutoMovieMotionHumanKickGeometry {
   posture(
     seconds: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
   ): IAutoMovieMotionHumanPosture;
 
@@ -54,8 +50,6 @@ export interface IAutoMovieMotionHumanKickGeometry {
    * @param turning The second the pelvis's turn, lean and travel over the
    *   support foot are read at; `seconds` when absent, so a withdrawal can play
    *   the turn back while the step keeps its own clock.
-   * @param resolution Optional exact reader borrowed only within this
-   *   synchronous person's evaluation.
    * @param projection Optional genuine same-body ROM metadata borrowed only
    *   within this synchronous unchanged-table operation.
    * @returns The posture, both leg goals being the stance's.
@@ -64,7 +58,6 @@ export interface IAutoMovieMotionHumanKickGeometry {
     seconds: number,
     carriage: IAutoMovieMotionHumanKickGeometry.ICarriage,
     turning?: number,
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
   ): IAutoMovieMotionHumanPosture;
 

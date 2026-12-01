@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -31,7 +30,6 @@ export function resolveBoneMap(
   topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(skeleton),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  prepared?: IAutoMoviePoseResolution,
   requested?: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
   const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
@@ -41,7 +39,6 @@ export function resolveBoneMap(
     jointAxes,
     restFrames,
     topology,
-    prepared,
     requested,
   ))
     map.set(bone.bone, bone);

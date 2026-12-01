@@ -5,7 +5,6 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -120,7 +119,6 @@ export namespace curlChainUntilContactKinematicsChains {
             : null,
       );
     const bounds: Float64Array = new Float64Array(count);
-    const operation: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
     const joints: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
       input.pose.joints.map(
         (
@@ -178,14 +176,13 @@ export namespace curlChainUntilContactKinematicsChains {
             input.jointAxes,
             input.restFrames,
             input.topology,
-            operation,
           );
           resolved = new Map();
           for (const frame of frames) resolved.set(frame.bone, frame);
         } else if (fixed === undefined) {
           // Admit the first actual trial, after its original overwrite. Earlier
           // admission could expose an initial record that this trial replaces.
-          fixed = input.resolution.preparePose(pose(), requested, operation);
+          fixed = input.resolution.preparePose(pose(), requested);
           for (const name of joints.keys())
             if (requested.has(name)) edited.push(name);
           resolved = fixed.resolveMap([]);

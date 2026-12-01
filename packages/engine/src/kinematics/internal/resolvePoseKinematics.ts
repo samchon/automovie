@@ -3,7 +3,6 @@ import type {
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
@@ -54,9 +53,6 @@ import { skeletonJointAxesKinematics } from "./skeletonJointAxesKinematics";
  * Parameter topology: Index of the same, unchanged skeleton from
  * AutoMovieEngineKinematics.indexSkeletonTopology, reused across poses; omitted, one is built
  * for this call.
- * Parameter prepared: Optional operation-owned raw FK adapter; it shares pure
- * exact-angle factors while preserving every current input read and fresh
- * returned transform.
  * Parameter requested: Optional output bone set; omitted, resolve every reachable
  * bone. Ancestors are computed internally and need not be requested.
  */
@@ -70,7 +66,6 @@ export function resolvePoseKinematics(
     | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     | undefined,
   topology?: IAutoMovieSkeletonTopology,
-  prepared?: IAutoMoviePoseResolution,
   requested?: ReadonlySet<string>,
 ): IAutoMovieResolvedBone[] {
   const childrenByParent: IAutoMovieSkeletonTopology["childrenByParent"] =
@@ -82,13 +77,10 @@ export function resolvePoseKinematics(
   for (const j of pose.joints)
     articulation.set(
       j.bone,
-      prepared === undefined
-        ? jointToQuaternionKinematics(j, axes[j.bone], restFrames?.[j.bone])
-        : prepared.joint(j, axes[j.bone], restFrames?.[j.bone]),
+      jointToQuaternionKinematics(j, axes[j.bone], restFrames?.[j.bone]),
     );
 
   const resolved: IAutoMovieResolvedBone[] = [];
-  let missingArticulation: IAutoMovieQuaternion | undefined;
   const required: ReadonlySet<string> | undefined =
     requested === undefined ? undefined : ancestorClosure(skeleton, requested);
 
@@ -102,16 +94,14 @@ export function resolvePoseKinematics(
     if (required !== undefined && !required.has(bone.bone)) return;
     let art: IAutoMovieQuaternion | undefined = articulation.get(bone.bone);
     if (art === undefined) {
-      missingArticulation ??=
-        prepared === undefined
-          ? IDENTITY
-          : AutoMovieEngineQuaternion.identity();
-      art = missingArticulation;
+      art = IDENTITY;
     }
-    const reading: IAutoMovieResolvedBone =
-      prepared === undefined
-        ? resolvePoseBone(bone, parentWorldRot, parentWorldPos, art)
-        : prepared.bone(bone, parentWorldRot, parentWorldPos, art);
+    const reading: IAutoMovieResolvedBone = resolvePoseBone(
+      bone,
+      parentWorldRot,
+      parentWorldPos,
+      art,
+    );
     if (requested === undefined || requested.has(bone.bone))
       resolved.push(reading);
 
@@ -123,11 +113,9 @@ export function resolvePoseKinematics(
   }
 
   const rootTranslation: IAutoMovieVector3 =
-    pose.root?.translation ??
-    (prepared === undefined ? ORIGIN : AutoMovieEngineVector3.create(0, 0, 0));
+    pose.root?.translation ?? ORIGIN;
   const rootRotation: IAutoMovieQuaternion =
-    pose.root?.rotation ??
-    (prepared === undefined ? IDENTITY : AutoMovieEngineQuaternion.identity());
+    pose.root?.rotation ?? IDENTITY;
   const roots: readonly IAutoMovieBone[] | undefined = childrenByParent.get(
     AutoMovieEngineSkeletonRootParent,
   );

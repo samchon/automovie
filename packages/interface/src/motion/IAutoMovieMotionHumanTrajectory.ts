@@ -1,4 +1,3 @@
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
@@ -38,7 +37,6 @@ export namespace IAutoMovieMotionHumanTrajectory {
     posture: (
       seconds: number,
       along: number,
-      resolution?: IAutoMoviePoseResolution.ISource,
     ) => IAutoMovieMotionHumanPosture;
 
     /**

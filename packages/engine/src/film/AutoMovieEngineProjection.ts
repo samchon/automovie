@@ -347,7 +347,6 @@ export namespace AutoMovieEngineProjection {
         undefined,
         undefined,
         undefined,
-        undefined,
         new Set(joints),
       ).map(
         (

@@ -7,14 +7,11 @@ import type {
   IAutoMoviePinStanceTargets,
   IAutoMoviePlantChain,
   IAutoMoviePlantedFeet,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonTopology,
   IAutoMovieTimedGround,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import {
   indexSkeletonTopologyKinematics,
 } from "../../kinematics/internal/indexSkeletonTopologyKinematics";
@@ -57,7 +54,6 @@ export function plantStanceFeetMotionPlanting(
   const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
     props.skeleton,
   );
-  const resolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
   const demand: prepareSkeletonPoseResolutionSkeletonPose.IBoneDemand | undefined =
     props.poseResolution?.prepareBones(
       new Set(
@@ -94,9 +90,8 @@ export function plantStanceFeetMotionPlanting(
             topology,
             props.jointAxes,
             props.restFrames,
-            resolution,
           );
-        return demand.map(sampled.pose, resolution);
+        return demand.map(sampled.pose);
       },
     );
 
@@ -130,7 +125,6 @@ export function plantStanceFeetMotionPlanting(
     targets,
     jointAxes: props.jointAxes,
     restFrames: props.restFrames,
-    resolution,
     poseResolution: props.poseResolution,
   });
 

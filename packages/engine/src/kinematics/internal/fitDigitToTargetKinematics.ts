@@ -8,7 +8,6 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieJointRotationFrame,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
@@ -26,9 +25,6 @@ import { descendDigitTasks } from "./descendDigitTasks";
 import {
   indexSkeletonTopologyKinematics,
 } from "./indexSkeletonTopologyKinematics";
-import {
-  preparePoseResolutionKinematics,
-} from "./preparePoseResolutionKinematics";
 import type {
   prepareSkeletonPoseResolutionSkeletonPose,
 } from "./prepareSkeletonPoseResolutionSkeletonPose";
@@ -109,8 +105,6 @@ export function fitDigitToTargetKinematics(
     throw new Error("A digit fit's rate must be positive");
   const topology: IAutoMovieSkeletonTopology =
     input.topology ?? indexSkeletonTopologyKinematics(input.skeleton);
-  const prepared: IAutoMoviePoseResolution =
-    input.prepared ?? preparePoseResolutionKinematics();
   let fixedPose:
     | ReturnType<prepareSkeletonPoseResolutionSkeletonPose.IRig["preparePose"]>
     | undefined;
@@ -131,14 +125,12 @@ export function fitDigitToTargetKinematics(
           input.jointAxes,
           input.restFrames,
           topology,
-          prepared,
         )
       : pose !== input.pose
-        ? input.rig.resolve(pose, prepared, demand)
+        ? input.rig.resolve(pose, demand)
         : (fixedPose ??= input.rig.preparePose(
             pose,
             requested,
-            prepared,
           )).resolve([], demand);
   }
   const coupling: number | null = input.coupling ?? null;
@@ -226,7 +218,6 @@ export function fitDigitToTargetKinematics(
         : (fixedPose ??= input.rig.preparePose(
             { ...input.pose, joints: others },
             requested,
-            prepared,
           )).resolve(list)
     ).find(
       (r: IAutoMovieResolvedBone): boolean => r.bone === input.effector.bone,

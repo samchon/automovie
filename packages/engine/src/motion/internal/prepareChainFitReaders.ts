@@ -1,7 +1,6 @@
 import type {
   IAutoMovieChainBone,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -24,7 +23,6 @@ import { resolvePreparedChainFrames } from "./resolvePreparedChainFrames";
  */
 export function prepareChainFitReaders(
   chain: prepareChainFit.IWorkspace,
-  resolution: IAutoMoviePoseResolution,
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
 ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   return {
@@ -49,11 +47,9 @@ export function prepareChainFitReaders(
               chain.props.topology,
               chain.props.jointAxes,
               chain.props.restFrames,
-              resolution,
             ).get(chain.props.chain.effector)!
           : poseResolution.resolve(
               pose,
-              resolution,
               new Set([chain.props.chain.effector]),
             )[0]!,
     rotation: (pose: IAutoMoviePose): IAutoMovieQuaternion =>
@@ -65,11 +61,9 @@ export function prepareChainFitReaders(
               chain.props.topology,
               chain.props.jointAxes,
               chain.props.restFrames,
-              resolution,
             ).get(chain.props.chain.effector)!.worldRotation
           : poseResolution.resolve(
               pose,
-              resolution,
               new Set([chain.props.chain.effector]),
             )[0]!.worldRotation
         : resolvePreparedChainFrames.rotation({

@@ -4,7 +4,6 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
@@ -81,7 +80,6 @@ export namespace prepareSkeletonPoseResolutionSkeletonPose {
    * installed.
    * Parameter pose: Current complete source, with ordinary clinical degrees and
    * root placement.
-   * Parameter operation: Same-operation dependency rows, when supplied.
    * Returns: Whether actual factory admission ran; false requires the
    * consumer's ordinary reader fallback.
    *
@@ -101,9 +99,8 @@ export namespace prepareSkeletonPoseResolutionSkeletonPose {
   export function admitSource(
     rig: IRig,
     pose: IAutoMoviePose,
-    operation?: IAutoMoviePoseResolution,
   ): boolean {
-    return PreparedSkeletonRig.admit(rig, pose, operation);
+    return PreparedSkeletonRig.admit(rig, pose);
   }
 
   /*
@@ -303,7 +300,6 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
   public static admit(
     rig: prepareSkeletonPoseResolutionSkeletonPose.IRig,
     pose: IAutoMoviePose,
-    operation?: IAutoMoviePoseResolution,
   ): boolean {
     if (
       !PreparedSkeletonRig.owns(rig) ||
@@ -311,7 +307,7 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
         rig.#originalResolveMap
     )
       return false;
-    rig.#originalResolveMap(pose, operation, new Set<AutoMovieHumanoidBone>());
+    rig.#originalResolveMap(pose, new Set<AutoMovieHumanoidBone>());
     return true;
   }
 
@@ -329,7 +325,6 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
       throw new Error("Expected an engine-prepared skeleton rig");
     const source: IAutoMoviePose = { skeleton: "", root: null, joints: [] };
     return rig.lend(
-      undefined,
       (reader: preparePoseResolutionState.IReader): IAutoMovieResolvedBone[] =>
         reader.resolve(source),
     );
@@ -337,10 +332,8 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
 
   public readonly joint = (
     joint: IAutoMovieJointPose,
-    operation?: IAutoMoviePoseResolution,
   ): IAutoMovieQuaternion =>
     this.lend(
-      operation,
       (reader: preparePoseResolutionState.IReader): IAutoMovieQuaternion =>
         reader.joint(joint),
     );
@@ -364,10 +357,8 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
       );
       return (
         pose: Omit<IAutoMoviePose, "joints">,
-        operation?: IAutoMoviePoseResolution,
       ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
         this.lend(
-          operation,
           (
             reader: preparePoseResolutionState.IReader,
           ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
@@ -379,10 +370,8 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
   public readonly preparePose = (
     pose: IAutoMoviePose,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    operation?: IAutoMoviePoseResolution,
   ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
     this.lend(
-      operation,
       (
         reader: preparePoseResolutionState.IReader,
       ): IAutoMovieSkeletonPoseResolution.IOverlayReader =>
@@ -402,10 +391,8 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
     return {
       resolve: (
         pose: IAutoMoviePose,
-        operation?: IAutoMoviePoseResolution,
       ): IAutoMovieResolvedBone[] =>
         this.lend(
-          operation,
           (
             reader: preparePoseResolutionState.IReader,
           ): IAutoMovieResolvedBone[] =>
@@ -413,10 +400,8 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
         ),
       map: (
         pose: IAutoMoviePose,
-        operation?: IAutoMoviePoseResolution,
       ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
         this.lend(
-          operation,
           (
             reader: preparePoseResolutionState.IReader,
           ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
@@ -436,10 +421,8 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
 
   public readonly read = (
     pose: IAutoMoviePose,
-    operation?: IAutoMoviePoseResolution,
   ): prepareSkeletonPoseResolutionSkeletonPose.IReading => {
     const read: preparePoseReading.IReading = this.lend(
-      operation,
       (
         reader: preparePoseResolutionState.IReader,
       ): preparePoseReading.IReading => reader.read(pose),
@@ -486,11 +469,9 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
 
   public readonly resolveMap = (
     pose: IAutoMoviePose,
-    operation?: IAutoMoviePoseResolution,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
     this.lend(
-      operation,
       (
         reader: preparePoseResolutionState.IReader,
       ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
@@ -499,11 +480,9 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
 
   public readonly resolve = (
     pose: IAutoMoviePose,
-    operation?: IAutoMoviePoseResolution,
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): IAutoMovieResolvedBone[] => {
     return this.lend(
-      operation,
       (reader: preparePoseResolutionState.IReader): IAutoMovieResolvedBone[] =>
         reader.resolve(pose, requested),
     );
@@ -512,9 +491,6 @@ class PreparedSkeletonRig implements prepareSkeletonPoseResolutionSkeletonPose.I
   // Reentrant source getters use isolated scratch. The outer borrow is
   // returned even when admission or a caller-supplied getter throws.
   private lend<T>(
-    _operation:
-      | IAutoMoviePoseResolution
-      | undefined,
     run: (reader: preparePoseResolutionState.IReader) => T,
   ): T {
     if (this.#lent) {

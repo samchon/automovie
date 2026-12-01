@@ -27,11 +27,9 @@ export function bindChainFitOptions(
         near: options.near,
       },
       source.readAuthored,
-      source.resolution,
       source.poseResolution,
       source.chain,
     ),
-    source.resolution,
     source.poseResolution,
   );
 }

@@ -6,7 +6,6 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMoviePrepareChainFit,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMoviePreparedChainPlant,
@@ -239,9 +238,6 @@ export namespace AutoMovieEngineMotionKinematics {
     /** The source pose's frames, when the caller holds them. */
     readonly readAuthored: ISeededChainReadAuthored | undefined;
 
-    /** The pose-resolution reader every set of options shares. */
-    readonly resolution: ISeededChainFitPoseResolution;
-
     /** The rig's immutable pose reader, when the caller holds one. */
     readonly poseResolution: ISeededChainFitSkeletonResolution | undefined;
   }
@@ -262,9 +258,6 @@ export namespace AutoMovieEngineMotionKinematics {
     lower: IAutoMovieQuaternion,
     preparedAbove?: IAutoMovieQuaternion,
   ) => number;
-
-  /** Pose-resolution reader shared across one unchanged chain fit source. */
-  export type ISeededChainFitPoseResolution = IAutoMoviePoseResolution;
 
   /** Immutable skeleton-pose reader for the source rig and topology. */
   export type ISeededChainFitSkeletonResolution =
@@ -294,14 +287,12 @@ export namespace AutoMovieEngineMotionKinematics {
   export function prepareSeededChainFit(
     source: Omit<IAutoMovieFitChainToTargetProps, "target">,
     readAuthored?: ISeededChainReadAuthored,
-    resolution: ISeededChainFitPoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
     poseResolution?: ISeededChainFitSkeletonResolution,
     plant?: ISeededChainPlantReader,
   ): ISeededChainFitWorkspace {
     return prepareChainFitWorkspace(
       source,
       readAuthored,
-      resolution,
       poseResolution,
       plant,
     );
@@ -361,13 +352,11 @@ export namespace AutoMovieEngineMotionKinematics {
   export function prepareSeededChainFitSource(
     source: ISeededChainFitSource,
     readAuthored?: ISeededChainReadAuthored,
-    resolution: ISeededChainFitPoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
     poseResolution?: ISeededChainFitSkeletonResolution,
   ): ISeededChainFitPreparedSource {
     return prepareChainFitSource(
       source,
       readAuthored,
-      resolution,
       poseResolution,
     );
   }

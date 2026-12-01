@@ -3,7 +3,6 @@ import type {
   IAutoMovieAttachment,
   IAutoMovieJointAxes,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -44,8 +43,6 @@ import { resolvePoseKinematics } from "./resolvePoseKinematics";
  * Parameter restFrames: Per-bone rest frames for reading the pose as clinical.
  * Parameter prepared: Optional genuine fixed demand for this exact parent
  * rig/mappings and attachment bone; omission retains raw full FK.
- * Parameter resolution: Optional exact reader borrowed from the synchronous bake,
- * never retained here.
  */
 export function resolveAttachmentSkeletonPose(
   parentPose: IAutoMoviePose,
@@ -58,7 +55,6 @@ export function resolveAttachmentSkeletonPose(
     | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     | undefined,
   prepared?: prepareSkeletonPoseResolutionSkeletonPose.IBoneDemand,
-  resolution?: IAutoMoviePoseResolution,
 ): IAutoMovieTransform {
   const frames: IAutoMovieResolvedBone[] =
     prepared === undefined
@@ -68,9 +64,8 @@ export function resolveAttachmentSkeletonPose(
           jointAxes,
           restFrames,
           undefined,
-          resolution,
         )
-      : prepared.resolve(parentPose, resolution);
+      : prepared.resolve(parentPose);
   let seat: IAutoMovieResolvedBone | undefined;
   const count: number = frames.length;
   for (let index: number = 0; index < count; ++index) {

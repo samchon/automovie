@@ -1,5 +1,4 @@
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
@@ -178,9 +177,6 @@ export interface IAutoMovieMotionHumanActionPlan {
    * @param channels Optional demand for these channels only. A reader using it
    *   inspects only these channels; implementations may still compute the whole
    *   posture. Omission requests every channel.
-   * @param resolution Optional exact FK source borrowed only for this
-   *   synchronous unchanged-body evaluation; never retained in the plan,
-   *   posture, preparation evidence or a returned callback.
    * @param projection Optional genuine same-body ROM projector borrowed for
    *   this call only; every actual direct joint is still projected, and unknown
    *   functions fall back to ordinary admission.
@@ -193,7 +189,6 @@ export interface IAutoMovieMotionHumanActionPlan {
   posture(
     seconds: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
-    resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture;

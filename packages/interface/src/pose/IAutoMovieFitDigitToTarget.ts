@@ -4,7 +4,6 @@ import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 import type { IAutoMoviePose } from "./IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "./IAutoMoviePoseResolution";
 import type { IAutoMovieRestFrame } from "./IAutoMovieRestFrame";
 import type { IAutoMovieSkeletonPoseResolution } from "./IAutoMovieSkeletonPoseResolution";
 import type { IAutoMovieSkeletonTopology } from "./IAutoMovieSkeletonTopology";
@@ -84,12 +83,6 @@ export namespace IAutoMovieFitDigitToTarget {
 
     /** The rig's topology, when the caller has it. */
     topology?: IAutoMovieSkeletonTopology;
-
-    /**
-     * Exact FK workspace borrowed only for this synchronous fit, or a local one
-     * when absent. It never enters the result.
-     */
-    prepared?: IAutoMoviePoseResolution;
 
     /**
      * Explicit immutable snapshot of this exact skeleton, axes and clinical

@@ -43,7 +43,6 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePose,
   IAutoMoviePoseJointCodec,
-  IAutoMoviePoseResolution,
   IAutoMoviePoseRig,
   IAutoMoviePreparedJointRotationFrame,
   IAutoMoviePrincipalTensorFrame,
@@ -186,9 +185,6 @@ import {
 import {
   prepareJointRomOvershootKinematics,
 } from "./internal/prepareJointRomOvershootKinematics";
-import {
-  preparePoseResolutionKinematics,
-} from "./internal/preparePoseResolutionKinematics";
 import { reachPoseKinematics } from "./internal/reachPoseKinematics";
 import {
   reachableBoneNamesKinematics,
@@ -238,7 +234,6 @@ export namespace AutoMovieEngineKinematics {
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
     topology?: IAutoMovieSkeletonTopology,
-    prepared?: IAutoMoviePoseResolution,
     requested?: ReadonlySet<string>,
   ): IAutoMovieResolvedBone[] {
     return resolvePoseKinematics(
@@ -247,7 +242,6 @@ export namespace AutoMovieEngineKinematics {
       jointAxes,
       restFrames,
       topology,
-      prepared,
       requested,
     );
   }
@@ -2260,14 +2254,6 @@ export namespace AutoMovieEngineKinematics {
     seconds: number,
   ): IAutoMovieVector3 | null {
     return resolveBoneTargetKinematics(target, contexts, motions, seconds);
-  }
-
-  /**
-   * Prepare pure joint-composition readers for one synchronous motion
-   * evaluation.
-   */
-  export function preparePoseResolution(): IAutoMoviePoseResolution {
-    return preparePoseResolutionKinematics();
   }
 
   /** Capture current clinical directions and limits in comparison order. */

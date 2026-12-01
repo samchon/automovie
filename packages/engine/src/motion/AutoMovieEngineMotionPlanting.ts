@@ -14,7 +14,6 @@ import type {
   IAutoMoviePlantStanceFeet,
   IAutoMoviePlantedFeet,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMoviePrepareChainConstants,
   IAutoMoviePrepareChainRigConstants,
   IAutoMoviePreparedChainPlant,
@@ -56,7 +55,6 @@ import {
   solvePreparedChainPlantMotionPlanting,
 } from "./internal/solvePreparedChainPlantMotionPlanting";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
-import type { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import {
   normalizeJointAxesKinematics,
@@ -123,10 +121,6 @@ export namespace AutoMovieEngineMotionPlanting {
    */
   export interface IRekeyPlantedFeetProps
     extends IAutoMovieRekeyPlantedFeet.IProps {
-    /**
-     * Optional same-operation exact FK reader shared with stance detection.
-     */
-    resolution?: IAutoMoviePoseResolution;
 
     /**
      * Optional immutable snapshot of this exact rig/topology/clinical tables.
@@ -150,9 +144,6 @@ export namespace AutoMovieEngineMotionPlanting {
       IAutoMovieFitChainToTargetProps,
       "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames"
     >,
-    resolution?: ReturnType<
-      typeof import("../kinematics/AutoMovieEngineKinematics").AutoMovieEngineKinematics.preparePoseResolution
-    >,
     poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
   ): IAutoMoviePreparedChainPlant | null {
     const { chain }: Pick< IAutoMovieFitChainToTargetProps, "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames" > = props;
@@ -174,11 +165,9 @@ export namespace AutoMovieEngineMotionPlanting {
             props.topology,
             props.jointAxes,
             props.restFrames,
-            resolution,
           )
         : poseResolution.resolveMap(
             zeroed,
-            resolution,
             new Set([chain.upper, chain.lower, chain.effector]),
           );
     const upper: IAutoMovieResolvedBone | undefined = map.get(chain.upper);
@@ -215,7 +204,6 @@ export namespace AutoMovieEngineMotionPlanting {
         lower,
         effector,
         lowerInverse,
-        resolution,
         poseResolution,
       );
     return {

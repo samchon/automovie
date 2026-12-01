@@ -44,7 +44,6 @@ export function resolveBoneTargetKinematics(
     AutoMovieEngineHumanoidJointAxes,
     context.restFrames,
     undefined,
-    undefined,
     new Set([target.bone]),
   );
   if (resolved === undefined) return null;

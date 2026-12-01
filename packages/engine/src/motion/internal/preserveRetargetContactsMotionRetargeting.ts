@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotion,
   IAutoMoviePlantChain,
   IAutoMoviePose,
-  IAutoMoviePoseResolution,
   IAutoMoviePreserveRetargetContacts,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
@@ -15,8 +14,6 @@ import type {
   IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import {
   indexSkeletonTopologyKinematics,
 } from "../../kinematics/internal/indexSkeletonTopologyKinematics";
@@ -91,11 +88,6 @@ export function preserveRetargetContactsMotionRetargeting(
     ),
   );
   if (windows.length === 0) return props.retargeted;
-
-  // Dynamic ground callbacks can edit borrowed rig or mapping values. Keep
-  // complete live FK admission and share only its exact pure arithmetic.
-  const sourceResolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
-  const targetResolution: IAutoMoviePoseResolution = AutoMovieEngineKinematics.preparePoseResolution();
   const effectors: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     windows.map(
       ({ chain }: IAutoMovieContactWindow): AutoMovieHumanoidBone =>
@@ -113,7 +105,6 @@ export function preserveRetargetContactsMotionRetargeting(
           sourceTopology,
           props.sourceJointAxes,
           props.sourceRestFrames,
-          sourceResolution,
           effectors,
         ),
     );
@@ -165,7 +156,6 @@ export function preserveRetargetContactsMotionRetargeting(
       restFrames: props.targetRestFrames,
       worst,
       referencePose,
-      resolution: targetResolution,
     });
     keyframes.push(corrected);
     referencePose = corrected.pose;
@@ -274,7 +264,6 @@ function correctFrame(props: ICorrectFrameProps): IAutoMovieKeyframe {
           referencePose: props.referencePose,
         },
         undefined,
-        props.resolution,
       ),
       target,
     ).pose;
@@ -313,7 +302,6 @@ function readFrameEffectors(
     props.topology,
     props.jointAxes,
     props.restFrames,
-    props.resolution,
     requested,
   );
 }
@@ -328,7 +316,6 @@ function resolveEffectors(
   topology: IAutoMovieSkeletonTopology,
   axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   frames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-  resolution: IAutoMoviePoseResolution,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
 ): Map<AutoMovieHumanoidBone, IPoint> {
   const map: Map<AutoMovieHumanoidBone, IPoint> = new Map();
@@ -338,7 +325,6 @@ function resolveEffectors(
     axes,
     frames,
     topology,
-    resolution,
   ))
     if (requested.has(bone.bone))
       map.set(bone.bone, { worldPosition: bone.worldPosition });
@@ -382,5 +368,4 @@ interface ICorrectFrameProps {
   restFrames: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
   worst: Map<AutoMovieHumanoidBone, ICorrectFramePropsWorstEntry>;
   referencePose?: IAutoMoviePose;
-  resolution: IAutoMoviePoseResolution;
 }

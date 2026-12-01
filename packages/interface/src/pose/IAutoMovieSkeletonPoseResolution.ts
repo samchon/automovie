@@ -4,7 +4,6 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 import type { IAutoMoviePose } from "./IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "./IAutoMoviePoseResolution";
 import type { IAutoMovieResolvedBone } from "./IAutoMovieResolvedBone";
 
 /**
@@ -40,7 +39,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
    */
   export type ITupleRead = (
     pose: Omit<IAutoMoviePose, "joints">,
-    operation?: IAutoMoviePoseResolution,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
   /**
@@ -128,7 +126,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     map(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
     /**
@@ -137,7 +134,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     resolve(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
     ): IAutoMovieResolvedBone[];
   }
 
@@ -163,7 +159,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     joint(
       joint: IAutoMovieJointPose,
-      operation?: IAutoMoviePoseResolution,
     ): IAutoMovieQuaternion;
 
     /**
@@ -173,7 +168,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
     preparePose(
       source: IAutoMoviePose,
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
-      operation?: IAutoMoviePoseResolution,
     ): IAutoMovieSkeletonPoseResolution.IOverlayReader;
 
     /**
@@ -190,7 +184,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     read(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
     ): IAutoMovieSkeletonPoseResolution.IReading;
 
     /**
@@ -207,7 +200,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     resolveMap(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
@@ -217,7 +209,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     resolve(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
       requested?: ReadonlySet<AutoMovieHumanoidBone>,
     ): IAutoMovieResolvedBone[];
   }
