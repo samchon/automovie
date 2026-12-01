@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
@@ -29,8 +30,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHead } from "../compose/internal/AutoMovieMotionHumanHead";
-import { HumanConversation } from "../everyday/internal/HumanConversation";
-import { conversationShare } from "../everyday/internal/conversationShare";
 import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -39,6 +38,7 @@ import { HumanGaze } from "../compose/internal/HumanGaze";
 import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { planGlances } from "./internal/planGlances";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
@@ -663,14 +663,7 @@ export namespace AutoMovieMotionHumanLook {
   export function glances(
     props: IAutoMovieMotionHumanLook.IGlances,
   ): IAutoMovieMotionHumanGaze.ILayer[] {
-    return HumanConversation.glances(
-      props.subject,
-      props.turns,
-      props.random,
-      props.eyes,
-      props.partner,
-      props.release ?? false,
-    );
+    return planGlances(props);
   }
 
   /**
@@ -686,11 +679,37 @@ export namespace AutoMovieMotionHumanLook {
    * @returns The share, in [0, 1].
    */
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {
-    return conversationShare({
-      requests: props.layers,
-      from: props.from,
-      to: props.to,
-    });
+    const layers: readonly IAutoMovieMotionHumanGaze.ILayer[] = props.layers;
+    function start(index: number): number {
+      return layers[index]!.from;
+    }
+    // The last layer at or before the window's start may still hold there,
+    // including when another shares its start.
+    const first: number = Math.max(
+      0,
+      AutoMovieEngineKeyframeSearch.firstAfter(
+        layers.length,
+        start,
+        props.from,
+      ) - 1,
+    );
+    const after: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+      layers.length,
+      start,
+      props.to,
+    );
+    let looked: number = 0;
+    for (let i: number = first; i < after; ++i) {
+      const layer: IAutoMovieMotionHumanGaze.ILayer = layers[i]!;
+      if (layer.target.kind !== "person") continue;
+      const until: number = Math.min(
+        props.to,
+        layer.to ?? props.to,
+        layers[i + 1]?.from ?? props.to,
+      );
+      looked += Math.max(0, until - Math.max(props.from, layer.from));
+    }
+    return looked / (props.to - props.from);
   }
 }
 

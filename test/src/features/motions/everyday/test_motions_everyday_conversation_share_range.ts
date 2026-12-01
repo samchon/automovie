@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanConversation } from "@automovie/motions";
+import { AutoMovieMotionHumanLook } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -53,7 +53,7 @@ export function test_motions_everyday_conversation_share_range(): void {
     TestValidator.predicate(
       `face time from ${from} to ${to}`,
       nclose(
-        AutoMovieMotionHumanConversation.share({ requests, from, to }),
+        AutoMovieMotionHumanLook.share({ layers: requests, from, to }),
         seconds / (to - from),
         1e-12,
       ),
