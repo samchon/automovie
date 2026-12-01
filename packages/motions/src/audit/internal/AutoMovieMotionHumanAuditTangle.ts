@@ -332,9 +332,8 @@ export namespace AutoMovieMotionHumanAuditTangle {
       return Math.max(1e-3, AutoMovieEngineVector3.distance(point, shoulder));
     }
 
-    // The pairs the reading visits, in the order it visits them: fixed by the
-    // model, the arm and `among`, so listed once for them and only their
-    // spheres and probes are read per pose.
+    // The pairs the reading visits, in the order it visits them, fixed by the
+    // model, the arm and `among`.
     const pairs: Int32Array = armPairs(m, side, among, placed);
     let worst: number = 0;
     for (let p: number = 0; p < pairs.length; p += 2) {
@@ -405,103 +404,19 @@ function armPairs(
   among: IAutoMovieMotionHumanAuditTangle.IAmong | undefined,
   placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
 ): Int32Array {
-  // A sweep reads its arm against the same few `among` records throughout.
-  let byAmong:
-    | WeakMap<object, Partial<Record<AutoMovieHumanSide, IArmPairs>>>
-    | undefined = ARM_BY_AMONG.get(m);
-  if (byAmong === undefined) ARM_BY_AMONG.set(m, (byAmong = new WeakMap()));
-  let sides: Partial<Record<AutoMovieHumanSide, IArmPairs>> | undefined =
-    byAmong.get(among ?? EVERY);
-  if (sides === undefined) byAmong.set(among ?? EVERY, (sides = {}));
-  const seen: IArmPairs | undefined = sides[side];
-  if (seen !== undefined && sameBones(seen.bones, placed)) return seen.pairs;
-
-  // A new `among` record names bones some earlier one may have named.
-  let byObstacles: WeakMap<object, Map<string, IArmPairs>> | undefined =
-    ARM_PAIRS.get(m);
-  if (byObstacles === undefined)
-    ARM_PAIRS.set(m, (byObstacles = new WeakMap()));
-  let lists: Map<string, IArmPairs> | undefined = byObstacles.get(
-    among?.obstacles ?? EVERY,
-  );
-  if (lists === undefined)
-    byObstacles.set(among?.obstacles ?? EVERY, (lists = new Map()));
-  const key: string =
-    among === undefined ? side : `${side}:${[...among.segments].join(",")}`;
-  let list: IArmPairs | undefined = lists.get(key);
-  if (list === undefined || !sameBones(list.bones, placed)) {
-    const mine: readonly boolean[] = m.arms[side];
-    const out: number[] = [];
-    for (let i: number = 0; i < placed.length; i++) {
-      if (!mine[i]) continue;
-      if (among !== undefined && !among.segments.has(placed[i]!.bone)) continue;
-      for (let j: number = 0; j < placed.length; j++) {
-        if (m.related[i]![j]! || mine[j]) continue;
-        if (among !== undefined && !among.obstacles.has(placed[j]!.bone))
-          continue;
-        out.push(i, j);
-      }
+  const mine: readonly boolean[] = m.arms[side];
+  const out: number[] = [];
+  for (let i: number = 0; i < placed.length; i++) {
+    if (!mine[i]) continue;
+    if (among !== undefined && !among.segments.has(placed[i]!.bone)) continue;
+    for (let j: number = 0; j < placed.length; j++) {
+      if (m.related[i]![j]! || mine[j]) continue;
+      if (among !== undefined && !among.obstacles.has(placed[j]!.bone))
+        continue;
+      out.push(i, j);
     }
-    const built: IArmPairs = {
-      bones: placed.map(
-        (p: IAutoMovieMotionHumanColliders.IPlaced): AutoMovieHumanoidBone =>
-          p.bone,
-      ),
-      pairs: Int32Array.from(out),
-    };
-
-    // A model's placements list one order of bones, so one list per key
-    // serves it; any other order is filtered anew, never kept.
-    if (list !== undefined) return built.pairs;
-    lists.set(key, built);
-    list = built;
   }
-  if (seen === undefined) sides[side] = list;
-  return list.pairs;
-}
-
-/*
- * Whether a placement lists exactly these bones, in this order.
- */
-function sameBones(
-  bones: readonly AutoMovieHumanoidBone[],
-  placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-): boolean {
-  if (bones.length !== placed.length) return false;
-  for (let i: number = 0; i < bones.length; i++)
-    if (bones[i] !== placed[i]!.bone) return false;
-  return true;
-}
-
-/*
- * The pairs an arm reading visits, by model, obstacle set (`EVERY` without
- * `among`) and arm with its read segments.
- */
-const ARM_PAIRS: WeakMap<
-  object,
-  WeakMap<object, Map<string, IArmPairs>>
-> = new WeakMap();
-
-/*
- * The key of a reading without `among`.
- */
-const EVERY: object = {};
-
-/*
- * The pairs an arm reading visits, by model and `among` record (`EVERY`
- * without one): the lookup of every reading after an `among` record's first.
- */
-const ARM_BY_AMONG: WeakMap<
-  object,
-  WeakMap<object, Partial<Record<AutoMovieHumanSide, IArmPairs>>>
-> = new WeakMap();
-
-/*
- * One arm's listed pairs and the bone order they were listed for.
- */
-interface IArmPairs {
-  bones: readonly AutoMovieHumanoidBone[];
-  pairs: Int32Array;
+  return Int32Array.from(out);
 }
 
 /*
