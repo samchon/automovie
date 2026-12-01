@@ -13,3 +13,5 @@ export * from "./legged";
 export * from "./entity";
 export * from "./terrain";
 export * from "./grappling";
+export * from "./locomotion";
+export * from "./striking";

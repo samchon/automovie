@@ -913,7 +913,7 @@ export namespace AutoMovieMotionHumanStep {
             contact.part !== "leftFoot" && contact.part !== "rightFoot",
         ),
       },
-      prepareHumanWalk(context, plan, from, to, props.phases.duration),
+      prepareHumanWalk(context, plan, props, from, to, props.phases.duration),
     ]);
   }
 
@@ -1077,7 +1077,9 @@ function walksPlainly(
 ): boolean {
   return (
     props.mode === "walk" &&
-    (typeof props.facing !== "object" || props.facing.type === "yaw") &&
+    (typeof props.facing !== "object" ||
+      props.facing.type === "yaw" ||
+      props.facing.type === "world") &&
     props.turn === undefined &&
     props.start !== "moving" &&
     props.stop !== "moving" &&

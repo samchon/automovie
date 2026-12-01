@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanWalkFacingYaw } from "./IAutoMovieMotionHumanWalkFacingYaw";
 import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHumanVariationProfile";
 import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHumanStepMediumWind";
@@ -434,8 +435,28 @@ export namespace IAutoMovieMotionHumanStep {
      */
     cycles?: number;
 
-    /** Metres per second, positive; the mode's comfortable speed when absent. */
-    speed?: number;
+    /**
+     * Metres per second, positive, or a walk's pace; the mode's comfortable
+     * speed when absent.
+     */
+    speed?: number | IAutoMovieMotionHumanGait.WalkPace;
+
+    /**
+     * The step's scale at the same speed, in [0.6, 1.3]; 1 when absent.
+     */
+    stride?: number;
+
+    /** The arms' swing scale, in [0, 2]; 1 when absent. */
+    armSwing?: number;
+
+    /** Degrees the elbows are held out from the body, in [0, 30]; 0 when absent. */
+    elbows?: number;
+
+    /**
+     * The heading at arrival, degrees about +Y; as `facing` leaves it when
+     * absent.
+     */
+    face?: number;
 
     /**
      * Where the chest faces: along the path, toward a live target, or a
