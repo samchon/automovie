@@ -34,4 +34,4 @@ Key the root from contacts, reaches and studied postural compensation, with bear
 
 ## Swivel poles
 
-Each elbow and knee bends toward a pole. An act placed relative to the body, such as hands on hips, declares its own pole. A free reach takes the natural swivel studied for unconstrained reaching (Kim, Li, Milutinović and Rosen 2012). A knee follows its foot's heading.
+Each elbow and knee bends toward a pole. An act placed relative to the body, such as hands on hips or a hand at the face, declares its own pole. A free reach takes the natural swivel studied for unconstrained reaching (Kim, Li, Milutinović and Rosen 2012). A knee follows its foot's heading.

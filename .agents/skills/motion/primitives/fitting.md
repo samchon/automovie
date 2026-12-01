@@ -18,7 +18,7 @@ The natural swivel of a free reach follows Kim, Li, Milutinović and Rosen (2012
 
 Measure the swivel by the stereographic SEW angle (Elias and Wen 2024, Eqs. 26-29), with `e_r` pointing down and `e_t` inside the thorax. A hanging arm then has a defined swivel, and the singular direction lies where no wrist reaches. Express each pole as a direction and convert it through the same angle.
 
-Where `f′` vanishes, as with the wrist at the head, that angle is undefined. Take the act's own pole there, and keep the swivel continuous as `f′` shrinks.
+Kim's direction serves free reaches beyond the forearm's length from the shoulder, the range of its Lemma 3.1. A wrist goal on the head, face, neck or shoulder, or nearer the shoulder than that, is placed relative to the body. Its act declares its own pole, as rigs require (ozz `IKTwoBoneJob`, Maya's rotate-plane solver). Where a free reach's `f′` vanishes, its swivel is undefined: refuse the key unless the act declares a pole.
 
 Then take the admissible swivel nearest the pole's (Tolani, Goswami and Badler 2000). An admissible swivel keeps the joint limits and clears the body within the skin's give. Refuse the key when no swivel is admissible.
 
