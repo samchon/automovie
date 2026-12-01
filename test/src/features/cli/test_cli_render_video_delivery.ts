@@ -17,7 +17,10 @@ import { CliRenderDeliveryFixture } from "../internal/CliRenderDeliveryFixture";
  *    interval its drawn frames also show, which needs no approval without
  *    declared intent.
  * 2. A commissioned render retains both scene and decoded blockers, their frame
- *    cursor, the failed candidate's digest, and the previous film.
+ *    cursor, the failed candidate's digest, and the previous film. The refused
+ *    cut is kept beside them as `film.blocked.mp4`, named by the report's
+ *    `candidate`, and the next published attempt removes it; a failed attempt
+ *    names none.
  * 3. A source-owned soundtrack and native silence allowance pass through the same
  *    entry. The final codec frame's samples past the container's end are
  *    padding, not duration. Missing required audio and a container that
@@ -41,6 +44,7 @@ export async function test_cli_render_video_delivery(): Promise<void> {
   const delivery: CliRenderDeliveryFixture = new CliRenderDeliveryFixture(root);
   const { silent, soundtrack, sha256 } = CliRenderDeliveryFixture;
   const video: string = delivery.video;
+  const refusedCut: string = path.join(path.dirname(video), "film.blocked.mp4");
   const report: string = delivery.report;
   const reservation: string = delivery.reservation;
 
@@ -140,6 +144,14 @@ export async function test_cli_render_video_delivery(): Promise<void> {
       ["blocked", null, sha256(silent(true, [1, 1])), 1, 1],
     );
     TestValidator.equals(
+      "the refused cut is kept for review in place of the earlier one",
+      [
+        blocked.candidate,
+        sha256(await fs.readFile(refusedCut)) === blocked.source.sha256,
+      ],
+      ["film.blocked.mp4", true],
+    );
+    TestValidator.equals(
       "the previous accepted film survives both blockers",
       (await fs.readFile(video)).equals(silent()),
       true,
@@ -173,6 +185,17 @@ export async function test_cli_render_video_delivery(): Promise<void> {
     delivery.encodedBytes = soundtrack(1000);
     await AutoMovieCliRender.renderVideo(delivery.input, delivery.run);
     const approved = await delivery.readReport();
+    TestValidator.equals(
+      "a published attempt removes the refused cut its report no longer names",
+      [
+        approved.candidate,
+        await fs.access(refusedCut).then(
+          () => true,
+          () => false,
+        ),
+      ],
+      [null, false],
+    );
     TestValidator.equals(
       "source path is resolved by CLI and authored silence is allowed",
       [
@@ -224,6 +247,11 @@ export async function test_cli_render_video_delivery(): Promise<void> {
         failed.source,
       ],
       [true, "failed", null, "encode", null],
+    );
+    TestValidator.equals(
+      "a failed attempt names no refused cut",
+      failed.candidate,
+      null,
     );
     TestValidator.equals(
       "encoder failure keeps the scene inspection already drawn",
