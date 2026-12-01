@@ -27,6 +27,14 @@ import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_
  */
 export namespace pickUpAdjust {
   /*
+   * The frame each foot the entry bears on bears on; absent for one it does not.
+   */
+  export interface IPlanted {
+    leftFoot?: IAutoMovieMotionHumanContactWindow["support"] | undefined;
+    rightFoot?: IAutoMovieMotionHumanContactWindow["support"] | undefined;
+  }
+
+  /*
    * The longest adjustment step a reach takes, metres for a body of `STATURE`:
    * the median step of healthy adults reaching with a step to a target at 130
    * percent of the arm's length, 423.96 mm (Tomita et al. 2024, Neurorehabil

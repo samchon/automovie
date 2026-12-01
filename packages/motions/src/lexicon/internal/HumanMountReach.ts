@@ -92,21 +92,18 @@ export namespace HumanMountReach {
           read[0]![AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
         const wrist: IAutoMovieVector3 =
           read[0]![AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
-        return [
-          side,
-          {
-            ...frame([at(0), at(1), at(2)]),
-            reach:
-              HumanMountRider.ARM *
-              (AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(elbow, at(0)),
-              ) +
-                AutoMovieEngineVector3.length(
-                  AutoMovieEngineVector3.subtract(wrist, elbow),
-                )),
-          },
-        ];
-      }),
+        return {
+          ...frame([at(0), at(1), at(2)]),
+          reach:
+            HumanMountRider.ARM *
+            (AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(elbow, at(0)),
+            ) +
+              AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(wrist, elbow),
+              )),
+        };
+      },
     );
     const least: number = (span[0] * Math.PI) / 180;
     const most: number = (span[1] * Math.PI) / 180;

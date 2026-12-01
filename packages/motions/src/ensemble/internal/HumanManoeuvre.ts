@@ -164,13 +164,13 @@ export namespace HumanManoeuvre {
     blocks.forEach((b: number, i: number): void => {
       reach[b] = Math.max(reach[b] ?? 0, length(ways[i]!));
     });
-    const turns: number[] = [...reach.entries()]
-      .sort((a: [number, number], b: [number, number]): number =>
+    const turns: number[] = blocks
+      .filter((b: number, i: number): boolean => blocks.indexOf(b) === i)
+      .sort((a: number, b: number): number =>
         rule.order === "nearFirst"
-          ? a[1] - b[1] || a[0] - b[0]
-          : b[1] - a[1] || a[0] - b[0],
-      )
-      .map((e: [number, number]): number => e[0]);
+          ? reach[a]! - reach[b]! || a - b
+          : reach[b]! - reach[a]! || a - b,
+      );
     const delays: number[] = members.map(
       (m: IAutoMovieMotionHumanEnsemble.IMember, i: number): number =>
         rule.order === "together"

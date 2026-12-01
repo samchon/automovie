@@ -289,46 +289,20 @@ export namespace HumanClasp {
       aFrames.bones.map(digitsOne);
     const bDigits: (readonly HumanClaspClearance.IPhalanx[])[] =
       bFrames.bones.map(digitsTwo);
-    const aForearms: Map<
-      number,
-      ReturnType<typeof HumanClaspClearance.forearm>
-    > = new Map(
-      aAdmitted.map(
-        (
-          index: number,
-        ): [number, ReturnType<typeof HumanClaspClearance.forearm>] => [
-          index,
-          HumanClaspClearance.forearm(
-            one.body,
-            aFrames.bones.get(index)!,
-            side,
-          ),
-        ],
-      ),
-    );
-    const bForearms: Map<
-      number,
-      ReturnType<typeof HumanClaspClearance.forearm>
-    > = new Map(
-      bAdmitted.map(
-        (
-          index: number,
-        ): [number, ReturnType<typeof HumanClaspClearance.forearm>] => [
-          index,
-          HumanClaspClearance.forearm(
-            two.body,
-            bFrames.bones.get(index)!,
-            side,
-          ),
-        ],
-      ),
-    );
+    const aForearms: ReturnType<typeof HumanClaspClearance.forearm>[] =
+      aFrames.bones.map((bones: IAutoMovieResolvedBones) =>
+        HumanClaspClearance.forearm(one.body, bones, side),
+      );
+    const bForearms: ReturnType<typeof HumanClaspClearance.forearm>[] =
+      bFrames.bones.map((bones: IAutoMovieResolvedBones) =>
+        HumanClaspClearance.forearm(two.body, bones, side),
+      );
     let best: IChooseBest | undefined;
-    for (const i of aAdmitted)
-      for (const j of bAdmitted) {
+    for (const [u, i] of aAdmitted.entries())
+      for (const [v, j] of bAdmitted.entries()) {
         const clear: number = Math.min(
-          HumanClaspClearance.between(aDigits.get(i)!, bForearms.get(j)!),
-          HumanClaspClearance.between(bDigits.get(j)!, aForearms.get(i)!),
+          HumanClaspClearance.between(aDigits[u]!, bForearms[v]!),
+          HumanClaspClearance.between(bDigits[v]!, aForearms[u]!),
         );
         // Each hand's miss, millimetres of the hand, with its elbow's
         // departure from the hint carried the same way, as the arc the elbow
