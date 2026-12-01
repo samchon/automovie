@@ -15,6 +15,8 @@ import { AutoMovieHumanHandFingers } from "./AutoMovieHumanHandFingers";
 import { AutoMovieHumanHandJoints } from "./AutoMovieHumanHandJoints";
 import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The hand's three scales and the wrist's circle, each solved at its measure's
  * site (ANSUR II and ISO 7250-1 definitions): along the hand so the middle
@@ -78,17 +80,20 @@ export namespace AutoMovieHumanHandSolve {
       function map(q: readonly [number, number, number]): Vec3 {
         return AutoMovieHumanHandMap.handPoint(q, measures, law.wrist);
       }
-      const axis: Vec3 = AutoMovieHumanHandVector.unit(
-        AutoMovieHumanHandVector.sub(joints.mcps[2]!, law.crease),
+      const axis: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(joints.mcps[2]!, law.crease),
       );
-      const stylion: Vec3 = AutoMovieHumanHandVector.sub(
+      const stylion: Vec3 = AutoMovieEngineSolidVector.sub(
         law.crease,
-        AutoMovieHumanHandVector.scale(axis, AutoMovieHumanHandJoints.STYLION),
+        AutoMovieEngineSolidVector.scale(
+          axis,
+          AutoMovieHumanHandJoints.STYLION,
+        ),
       );
       const palm: number = Math.max(
         ...webs.map((c: Vec3): number =>
-          AutoMovieHumanHandVector.dot(
-            AutoMovieHumanHandVector.sub(map(c), stylion),
+          AutoMovieEngineSolidVector.dot(
+            AutoMovieEngineSolidVector.sub(map(c), stylion),
             axis,
           ),
         ),
@@ -103,18 +108,18 @@ export namespace AutoMovieHumanHandSolve {
         ),
       );
       // The tube's sections face the shoulder, as its walk rises.
-      const fore: Vec3 = AutoMovieHumanHandVector.unit(
-        AutoMovieHumanHandVector.sub(law.crease, law.elbow),
+      const fore: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(law.crease, law.elbow),
       );
       const wrist: number = law.girth(
-        AutoMovieHumanHandVector.sub(
+        AutoMovieEngineSolidVector.sub(
           law.crease,
-          AutoMovieHumanHandVector.scale(
+          AutoMovieEngineSolidVector.scale(
             fore,
             AutoMovieHumanHandJoints.STYLION,
           ),
         ),
-        AutoMovieHumanHandVector.scale(fore, -1),
+        AutoMovieEngineSolidVector.scale(fore, -1),
       );
       measures.along *=
         (given.palm - AutoMovieHumanHandJoints.STYLION) /
@@ -177,26 +182,26 @@ export namespace AutoMovieHumanHandSolve {
     mcps: readonly Vec3[],
     fingers: readonly IAutoMovieHumanHandFinger[],
   ): IKnuckleSectionResult | null {
-    const middle: Vec3 = AutoMovieHumanHandVector.scale(
-      AutoMovieHumanHandVector.plus(mcps[1]!, mcps[4]!),
+    const middle: Vec3 = AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.add(mcps[1]!, mcps[4]!),
       0.5,
     );
-    const axis: Vec3 = AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(mcps[2]!, crease),
+    const axis: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(mcps[2]!, crease),
     );
-    const line: Vec3 = AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(mcps[4]!, mcps[1]!),
+    const line: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(mcps[4]!, mcps[1]!),
     );
-    const normal: Vec3 = AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(
+    const normal: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(
         axis,
-        AutoMovieHumanHandVector.scale(
+        AutoMovieEngineSolidVector.scale(
           line,
-          AutoMovieHumanHandVector.dot(axis, line),
+          AutoMovieEngineSolidVector.dot(axis, line),
         ),
       ),
     );
-    const other: Vec3 = AutoMovieHumanHandVector.cross(normal, line);
+    const other: Vec3 = AutoMovieEngineSolidVector.cross(normal, line);
     const rings: Vec3[][] = shape.palmRings.map(
       (ring: readonly Vec3[]): Vec3[] => ring.map((q: Vec3): Vec3 => map(q)),
     );
@@ -208,28 +213,28 @@ export namespace AutoMovieHumanHandSolve {
       for (let k: number = 1; k < rings.length; k++) {
         const p: Vec3 = rings[k - 1]![j]!;
         const q: Vec3 = rings[k]![j]!;
-        const fp: number = AutoMovieHumanHandVector.dot(
-          AutoMovieHumanHandVector.sub(p, middle),
+        const fp: number = AutoMovieEngineSolidVector.dot(
+          AutoMovieEngineSolidVector.sub(p, middle),
           normal,
         );
-        const fq: number = AutoMovieHumanHandVector.dot(
-          AutoMovieHumanHandVector.sub(q, middle),
+        const fq: number = AutoMovieEngineSolidVector.dot(
+          AutoMovieEngineSolidVector.sub(q, middle),
           normal,
         );
         if (fp === fq || fp * fq > 0) continue;
-        const x: Vec3 = AutoMovieHumanHandVector.sub(
-          AutoMovieHumanHandVector.plus(
+        const x: Vec3 = AutoMovieEngineSolidVector.sub(
+          AutoMovieEngineSolidVector.add(
             p,
-            AutoMovieHumanHandVector.scale(
-              AutoMovieHumanHandVector.sub(q, p),
+            AutoMovieEngineSolidVector.scale(
+              AutoMovieEngineSolidVector.sub(q, p),
               fp / (fp - fq),
             ),
           ),
           middle,
         );
         points.push([
-          AutoMovieHumanHandVector.dot(x, line),
-          AutoMovieHumanHandVector.dot(x, other),
+          AutoMovieEngineSolidVector.dot(x, line),
+          AutoMovieEngineSolidVector.dot(x, other),
         ]);
       }
     if (points.length < 3) return null;
@@ -243,10 +248,10 @@ export namespace AutoMovieHumanHandSolve {
       const flat: [number, number][] = f
         .ring(f.first)
         .map((p: Vec3): [number, number] => {
-          const x: Vec3 = AutoMovieHumanHandVector.sub(p, middle);
+          const x: Vec3 = AutoMovieEngineSolidVector.sub(p, middle);
           return [
-            AutoMovieHumanHandVector.dot(x, line),
-            AutoMovieHumanHandVector.dot(x, other),
+            AutoMovieEngineSolidVector.dot(x, line),
+            AutoMovieEngineSolidVector.dot(x, other),
           ];
         });
       points.push(

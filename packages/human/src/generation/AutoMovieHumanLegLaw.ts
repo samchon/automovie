@@ -16,6 +16,7 @@ import { AutoMovieHumanLegAnkleSeam } from "./AutoMovieHumanLegAnkleSeam";
 import { AutoMovieHumanLegCrotchRoot } from "./AutoMovieHumanLegCrotchRoot";
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The former fitted law of the leg's section, kept as it was while the
@@ -327,7 +328,7 @@ export namespace AutoMovieHumanLegLaw {
     const R: number =
       L * Math.exp(value(family.profile) + value(family.correction));
     const inner: number = R * radii[(3 * AutoMovieHumanLegSampling.ORDER) / 4]!;
-    const lean: number = AutoMovieHumanLegVector.smooth(
+    const lean: number = AutoMovieEngineEnvelope.smooth(
       (u - THIGH_FROM) / (LAST_INTERIOR - THIGH_FROM),
     );
     const axis: number =
@@ -363,7 +364,7 @@ export namespace AutoMovieHumanLegLaw {
   ): AutoMovieVector3Tuple[] {
     const u: number = (s - family.bottom) / family.length;
     const b: IAutoMovieHumanLegLaw.IBare = bare(family, u);
-    const low: number = 1 - AutoMovieHumanLegVector.smooth(u / ANKLE_REACH);
+    const low: number = 1 - AutoMovieEngineEnvelope.smooth(u / ANKLE_REACH);
     const f: IAutoMovieHumanLegAxis.IFrame = frame ?? {
       origin: [b.centre[0], s, b.centre[1]],
       u: [1, 0, 0],

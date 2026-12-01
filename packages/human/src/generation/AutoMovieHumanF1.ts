@@ -379,7 +379,8 @@ export namespace AutoMovieHumanF1 {
           (segment: IAutoMovieHumanSegmentJoint): boolean =>
             segment.name === name,
         )!.rotation;
-      if (AutoMovieHumanF1Placement.BOUND.includes(name)) return AutoMovieHumanSegmentFrame.IDENTITY;
+      if (AutoMovieHumanF1Placement.BOUND.includes(name))
+        return AutoMovieHumanSegmentFrame.IDENTITY;
       throw new Error("f1 neutral: " + name + " is not a bound joint");
     };
   }
@@ -1022,14 +1023,6 @@ export namespace AutoMovieHumanF1 {
   const LAYER_MM: number = 4;
 
   /**
-   * `ARM_RAILS_MM` for one side: the twin's chart runs the other way round, so
-   * its phase `psi` is the +Z arm's `-psi`.
-   */
-  export function armRails(side: 1 | -1): number[] {
-    return AutoMovieHumanF1RootRails.forArm(side);
-  }
-
-  /**
    * Where each limb's band lands on it, mm from the limb's first station: the
    * limb keeps its stations beyond. The arm's first station is 2 mm past the
    * armscye's plane and its path is nearly square to that plane for its first
@@ -1409,7 +1402,13 @@ export namespace AutoMovieHumanF1 {
       placed.body.trunk.centres[0]!,
     );
     const t: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
-      AutoMovieHumanSegmentFrame.sub(AutoMovieHumanSegmentFrame.toLocal(pelvis, placed.body.trunk.centres[1]!), floor),
+      AutoMovieHumanSegmentFrame.sub(
+        AutoMovieHumanSegmentFrame.toLocal(
+          pelvis,
+          placed.body.trunk.centres[1]!,
+        ),
+        floor,
+      ),
     );
     const u: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.perpendicular(
       AutoMovieHumanSegmentFrame.toLocalDirection(pelvis, placed.body.trunk.up),
@@ -1421,7 +1420,11 @@ export namespace AutoMovieHumanF1 {
         AutoMovieHumanSegmentFrame.toLocal(pelvis, [p[0]!, p[1]!, p[2]!]),
         floor,
       );
-      return { station: AutoMovieHumanSegmentFrame.dot(q, t), u: AutoMovieHumanSegmentFrame.dot(q, u), v: AutoMovieHumanSegmentFrame.dot(q, v) };
+      return {
+        station: AutoMovieHumanSegmentFrame.dot(q, t),
+        u: AutoMovieHumanSegmentFrame.dot(q, u),
+        v: AutoMovieHumanSegmentFrame.dot(q, v),
+      };
     };
   }
 
@@ -1524,7 +1527,9 @@ export namespace AutoMovieHumanF1 {
 
     // The arm's ring at its rail curve (`armRails`), read from a loft of its first stations alone.
     const along: (psi: number) => number =
-      AutoMovieEngineNaturalSpline.periodic(armRails(side).map(past));
+      AutoMovieEngineNaturalSpline.periodic(
+        AutoMovieHumanF1RootRails.forArm(side).map(past),
+      );
     const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
       { ...family, tips: undefined, reliefs: undefined },
       [
@@ -1540,7 +1545,7 @@ export namespace AutoMovieHumanF1 {
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
     const behind: (psi: number) => number =
       AutoMovieEngineNaturalSpline.periodic(
-        armRails(side).map(
+        AutoMovieHumanF1RootRails.forArm(side).map(
           (mm: number): number =>
             (RAIL_MM.arm - mm) /
             (RAIL_MM.arm - Math.min(...AutoMovieHumanF1RootRails.arm)),
@@ -2844,7 +2849,7 @@ export namespace AutoMovieHumanF1 {
             : Math.min(...armPort.railDistances) / 1000,
         rails:
           armPort === undefined
-            ? armRails(side).map(
+            ? AutoMovieHumanF1RootRails.forArm(side).map(
                 (mm: number): number => reach(placed.body.arm, mm) / 1000,
               )
             : armPort.railDistances.map((mm: number): number => mm / 1000),

@@ -12,7 +12,8 @@ import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanDigitStations } from "./AutoMovieHumanDigitStations";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * A digit's chain: its sections square to its line and their frames carried
  * along it from the root, from the tip up.
@@ -36,8 +37,8 @@ export namespace AutoMovieHumanHandDigitChain {
       return f.line.at(s);
     }
     function normalAt(s: number): Vec3 {
-      return AutoMovieHumanHandVector.unit(
-        AutoMovieHumanHandVector.sub(
+      return AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(
           at(Math.max(0, s - STEP)),
           at(Math.min(f.cap, s + STEP)),
         ),
@@ -88,8 +89,8 @@ export namespace AutoMovieHumanHandDigitChain {
     for (let k: number = 1; k < own.length; k++)
       along.push(
         along[k - 1]! +
-          AutoMovieHumanHandVector.norm(
-            AutoMovieHumanHandVector.sub(
+          AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(
               own[k]!.frame.origin,
               own[k - 1]!.frame.origin,
             ),
@@ -109,8 +110,8 @@ export namespace AutoMovieHumanHandDigitChain {
             station:
               along[k]! -
               Math.sign(ds) *
-                AutoMovieHumanHandVector.norm(
-                  AutoMovieHumanHandVector.sub(
+                AutoMovieEngineSolidVector.norm(
+                  AutoMovieEngineSolidVector.sub(
                     t.frame.origin,
                     here.frame.origin,
                   ),

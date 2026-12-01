@@ -13,12 +13,12 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { humanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
 
 /**
  * The floor transition carries a standing body down through its route's floor
@@ -87,7 +87,11 @@ export async function test_motions_authoring_base_lie_down(): Promise<void> {
   for (const seconds of [phases.at("supine"), phases.duration])
     TestValidator.predicate(
       `the lowest collider lies on the floor at ${seconds} s`,
-      nclose(HumanColliders.lowest(body, bones(supine.posture(seconds))), 0, 1e-6),
+      nclose(
+        humanCollidersLowest(body, bones(supine.posture(seconds))),
+        0,
+        1e-6,
+      ),
     );
   TestValidator.equals(
     "sitting with the legs long ends seated",

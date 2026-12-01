@@ -22,6 +22,7 @@ import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanHandWebCrest } from "./AutoMovieHumanHandWebCrest";
 import { sampleHumanDigitKnots } from "./internal/sampleHumanDigitKnots";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * A digit on its bones: its centre line from its legs, its sections as palmar
@@ -70,8 +71,8 @@ export namespace AutoMovieHumanHandDigitBones {
     );
     const formEnd: number =
       d.cap +
-      AutoMovieHumanHandVector.norm(
-        AutoMovieHumanHandVector.sub(
+      AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(
           d.pole,
           AutoMovieHumanHandDigitLaw.linePoint(d, d.cap),
         ),
@@ -171,7 +172,7 @@ export namespace AutoMovieHumanHandDigitBones {
         across_,
         t,
       );
-      const n: AutoMovieVector3Tuple = AutoMovieHumanHandVector.cross(b, t);
+      const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(b, t);
       const count: number = d.angles.length;
       const knots: [number, number][] = sectionKnots(
         shape(Math.min(cap, s)),
@@ -216,11 +217,12 @@ export namespace AutoMovieHumanHandDigitBones {
     // (`AutoMovieHumanDigitSection`), the ring's -n.
     const plate: IOnBonesPlate = AutoMovieHumanDigitProfile.nail(profile);
     const plateTangent: AutoMovieVector3Tuple = line.tangent(plate.root);
-    const plateNormal: AutoMovieVector3Tuple = AutoMovieHumanHandVector.cross(
+    const plateNormal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
       AutoMovieHumanHandVector.across(across_, plateTangent),
       plateTangent,
     );
-    const plateLength: number = AutoMovieHumanHandVector.norm(plateNormal) || 1;
+    const plateLength: number =
+      AutoMovieEngineSolidVector.norm(plateNormal) || 1;
     const dorsal: AutoMovieVector3Tuple = [
       -plateNormal[0] / plateLength,
       -plateNormal[1] / plateLength,

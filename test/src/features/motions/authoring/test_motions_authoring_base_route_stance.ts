@@ -8,11 +8,12 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBase } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 
 /**
  * `AutoMovieMotionHumanBase.route` measured from a stated `stance` is the walk
@@ -40,11 +41,11 @@ export async function test_motions_authoring_base_route_stance(): Promise<void> 
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
-      position: HumanFrame.point(
+      position: humanFramePoint(
         { origin: at, yaw: 90 },
         { x: 0.3, y: 0, z: 1.47 },
       ),
-      rotation: HumanFrame.turn(130),
+      rotation: humanFrameTurn(130),
     },
   };
   const reference: IAutoMovieMotionHumanBase.IRouted =

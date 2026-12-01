@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanBodyRoots,
-  IAutoMovieHumanBodyStrip,
   IAutoMovieHumanLoftApertureConstruction,
   IAutoMovieHumanLoftMesh,
   IAutoMovieHumanSurfaceAppendage,
@@ -355,17 +354,6 @@ export namespace AutoMovieHumanBodyRoots {
   /** Outward unit normal of a chain at a chart point. */
   export function outward(chain: IAutoMovieLoftChain, s: number, t: number): V {
     return normal(chain, s, t);
-  }
-
-  /** Outward first and second derivatives of a chain across a loop, by arc length. */
-  export function across(
-    chain: IAutoMovieLoftChain,
-    s: number,
-    t: number,
-    dt: number,
-    ds: number,
-  ): IAutoMovieHumanBodyStrip.AcrossResult {
-    return AutoMovieHumanBodyStrip.across(chain, s, t, dt, ds);
   }
 
   /*

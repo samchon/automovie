@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -10,7 +13,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -18,6 +20,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { humanCollidersDistance } from "../../../../../packages/motions/src/posture/internal/humanCollidersDistance";
 
 /**
  * The frame owner casts a ray onto a body's colliders and frames the hit: the
@@ -55,11 +58,8 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
       rightLowerArm: [90, 0, 0],
     },
   };
-  const context: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
-    body,
-    {},
-    { subject: "a", posture: rest },
-  );
+  const context: IAutoMovieMotionHumanActionContext<object> =
+    motionActionContext(body, {}, { subject: "a", posture: rest });
   const bones = (
     posture: IAutoMovieMotionHumanPosture,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
@@ -90,7 +90,7 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
     frame: IAutoMovieRigidTransform,
     posture: IAutoMovieMotionHumanPosture,
   ): boolean => {
-    const d: number = HumanColliders.distance(
+    const d: number = humanCollidersDistance(
       body,
       bones(posture),
       frame.position,
@@ -99,12 +99,15 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
   };
 
   // 1. The belly, through the forearm in the way.
-  const first: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.hit(context, {
-    from,
-    direction: back,
-    seconds: 0.3,
-    before: () => across,
-  });
+  const first: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.hit(
+    context,
+    {
+      from,
+      direction: back,
+      seconds: 0.3,
+      before: () => across,
+    },
+  );
   TestValidator.predicate(
     "the hit lies on the body and faces the ray's start",
     onBody(first, across) &&
@@ -113,13 +116,16 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
   );
 
   // 2. Limited to the trunk.
-  const trunk: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.hit(context, {
-    from,
-    direction: back,
-    links: ["hips", "spine", "chest", "upperChest"],
-    seconds: 0.3,
-    before: () => across,
-  });
+  const trunk: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.hit(
+    context,
+    {
+      from,
+      direction: back,
+      links: ["hips", "spine", "chest", "upperChest"],
+      seconds: 0.3,
+      before: () => across,
+    },
+  );
   TestValidator.predicate(
     "limited to the trunk, the ray passes the forearm and meets the trunk behind it",
     trunk.position.z < first.position.z - 0.01 && orthonormal(trunk),
@@ -131,28 +137,33 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
     { x: 0, y: 0, z: 1.5 },
     0,
   );
-  const shared: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
-    body,
-    {},
+  const shared: IAutoMovieMotionHumanActionContext<object> =
+    motionActionContext(
+      body,
+      {},
+      {
+        subject: "a",
+        posture: rest,
+        partners: [
+          {
+            subject: "b",
+            body,
+            plan: syntheticHumanPlan({ duration: 2, posture: partner }),
+          },
+        ],
+      },
+    );
+  const partnerChest: IAutoMovieVector3 =
+    bones(partner).get("chest")!.worldPosition;
+  const onBack: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.hit(
+    shared,
     {
-      subject: "a",
-      posture: rest,
-      partners: [
-        {
-          subject: "b",
-          body,
-          plan: syntheticHumanPlan({ duration: 2, posture: partner }),
-        },
-      ],
+      entity: "b",
+      from: { x: partnerChest.x, y: partnerChest.y, z: 0.5 },
+      direction: { x: 0, y: 0, z: 1 },
+      seconds: 0.3,
     },
   );
-  const partnerChest: IAutoMovieVector3 = bones(partner).get("chest")!.worldPosition;
-  const onBack: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.hit(shared, {
-    entity: "b",
-    from: { x: partnerChest.x, y: partnerChest.y, z: 0.5 },
-    direction: { x: 0, y: 0, z: 1 },
-    seconds: 0.3,
-  });
   TestValidator.predicate(
     "a partner's back is hit where the partner is displayed",
     onBody(onBack, partner) &&
@@ -165,7 +176,11 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
   );
 
   // 4. Refusals.
-  const refused = (kind: string, axisName: string, run: () => unknown): boolean => {
+  const refused = (
+    kind: string,
+    axisName: string,
+    run: () => unknown,
+  ): boolean => {
     const refusal = captureRefusal(AutoMovieMotionHumanRefusal, run);
     return refusal?.kind === kind && refusal.axis === axisName;
   };

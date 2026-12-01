@@ -1,6 +1,5 @@
 import type { IAutoMovieHumanHandWebCrest } from "@automovie/interface";
-
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * A hand web's two crests: the dorsal crest, where neighbouring fingers part
@@ -32,17 +31,17 @@ export namespace AutoMovieHumanHandWebCrest {
   export function pair(
     input: IAutoMovieHumanHandWebCrest.IInput,
   ): IAutoMovieHumanHandWebCrest.IPair {
-    const at: number = AutoMovieHumanHandVector.dot(
-      AutoMovieHumanHandVector.sub(input.dorsal, input.mcp),
+    const at: number = AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.sub(input.dorsal, input.mcp),
       input.along,
     );
     const move: number = PALMAR_SHARE * input.phalanx - at;
 
     return {
       dorsal: input.dorsal,
-      palmar: AutoMovieHumanHandVector.plus(
+      palmar: AutoMovieEngineSolidVector.add(
         input.dorsal,
-        AutoMovieHumanHandVector.scale(input.along, move),
+        AutoMovieEngineSolidVector.scale(input.along, move),
       ),
     };
   }

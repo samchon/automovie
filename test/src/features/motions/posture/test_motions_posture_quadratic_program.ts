@@ -1,14 +1,15 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanQuadraticProgram } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticProgram";
 import { nclose } from "../../internal/nclose";
 import { HumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticValue";
 import { HumanQuadraticInterior } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticInterior";
+import { humanQuadraticProgramMultipliers } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramMultipliers";
+import { humanQuadraticProgramSolve } from "../../../../../packages/motions/src/posture/internal/humanQuadraticProgramSolve";
 
 /**
  * Agreement with a closed-form minimiser: OSQP's relative residual tolerance
- * (`HumanQuadraticProgram.TOLERANCE`, 1e-3) on unit-scale data, tightened by
+ * (`HUMAN_QUADRATIC_PROGRAM_TOLERANCE`, 1e-3) on unit-scale data, tightened by
  * the polish of the active rows.
  */
 const AGREEMENT: number = 1e-3;
@@ -72,7 +73,7 @@ export function test_motions_posture_quadratic_program(): void {
     rows: [free],
   };
   const unbound: IAutoMovieMotionHumanQuadraticProgram.IState =
-    HumanQuadraticProgram.solve(plain);
+    humanQuadraticProgramSolve(plain);
   TestValidator.predicate(
     "the free minimiser and its value",
     nclose(unbound.x[0]!, 1, AGREEMENT) &&
@@ -93,14 +94,14 @@ export function test_motions_posture_quadratic_program(): void {
     rows: [{ key: "cap", index: [0, 1], coef: [1, 1], l: -Infinity, u: 2 }],
   };
   const projected: IAutoMovieMotionHumanQuadraticProgram.IState =
-    HumanQuadraticProgram.solve(capped);
+    humanQuadraticProgramSolve(capped);
   const interior: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
     HumanQuadraticInterior(capped);
   TestValidator.predicate(
     "a hard row projects the minimiser",
     nclose(projected.x[0]!, 1, AGREEMENT) &&
       nclose(projected.x[1]!, 1, AGREEMENT) &&
-      HumanQuadraticProgram.multipliers(capped, projected).has("cap") &&
+      humanQuadraticProgramMultipliers(capped, projected).has("cap") &&
       interior !== undefined &&
       nclose(interior.x[0]!, 1, AGREEMENT) &&
       nclose(interior.x[1]!, 1, AGREEMENT),
@@ -108,7 +109,7 @@ export function test_motions_posture_quadratic_program(): void {
 
   // 3. An equality.
   const pinned: IAutoMovieMotionHumanQuadraticProgram.IState =
-    HumanQuadraticProgram.solve({
+    humanQuadraticProgramSolve({
       n: 2,
       band: 1,
       p: band([1, 1]),
@@ -123,7 +124,7 @@ export function test_motions_posture_quadratic_program(): void {
   // 4. Infeasible rows.
   TestValidator.equals(
     "contradicting rows are infeasible",
-    HumanQuadraticProgram.solve({
+    humanQuadraticProgramSolve({
       n: 1,
       band: 0,
       p: [Float64Array.from([1])],
@@ -146,7 +147,7 @@ export function test_motions_posture_quadratic_program(): void {
   };
   TestValidator.predicate(
     "a soft row trades its penalty against the curvature",
-    nclose(HumanQuadraticProgram.solve(soft).x[0]!, 0.5, AGREEMENT) &&
+    nclose(humanQuadraticProgramSolve(soft).x[0]!, 0.5, AGREEMENT) &&
       nclose(
         HumanQuadraticValue(soft, Float64Array.from([0.5])),
         0.375,

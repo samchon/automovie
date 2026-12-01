@@ -1,7 +1,6 @@
 import {
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeHorse,
-  AutoMovieArchetypeHorseRide,
   type AutoMovieArchetypeQuadruped,
 } from "@automovie/archetypes";
 import {
@@ -56,8 +55,12 @@ export function test_archetype_quadruped_tail_follow(): void {
   };
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({}, 1);
-  const rigid: Ride = AutoMovieArchetypeHorseRide.ride(horse, trajectory, "walk");
-  const following: Ride = AutoMovieArchetypeHorseRide.ride(
+  const rigid: Ride = AutoMovieArchetypeQuadruped.ride(
+    horse,
+    trajectory,
+    "walk",
+  );
+  const following: Ride = AutoMovieArchetypeQuadruped.ride(
     horse,
     { ...trajectory, tailFollow: true },
     "walk",
@@ -127,7 +130,7 @@ export function test_archetype_quadruped_tail_follow(): void {
   );
 
   // 5. Shuffled reads.
-  const shuffled: Ride = AutoMovieArchetypeHorseRide.ride(
+  const shuffled: Ride = AutoMovieArchetypeQuadruped.ride(
     horse,
     { ...trajectory, tailFollow: true },
     "walk",
@@ -136,7 +139,7 @@ export function test_archetype_quadruped_tail_follow(): void {
   const reads: IAutoMovieVector3[] = order.map(
     (seconds: number): IAutoMovieVector3 => tail(shuffled, seconds).tip,
   );
-  const fresh: Ride = AutoMovieArchetypeHorseRide.ride(
+  const fresh: Ride = AutoMovieArchetypeQuadruped.ride(
     horse,
     { ...trajectory, tailFollow: true },
     "walk",
@@ -165,8 +168,8 @@ export function test_archetype_quadruped_tail_follow(): void {
     endSpeed: 3,
     legs: [{ kind: "straight", length: 9 }],
   };
-  const trot: Ride = AutoMovieArchetypeHorseRide.ride(horse, steady, "trot");
-  const swung: Ride = AutoMovieArchetypeHorseRide.ride(
+  const trot: Ride = AutoMovieArchetypeQuadruped.ride(horse, steady, "trot");
+  const swung: Ride = AutoMovieArchetypeQuadruped.ride(
     horse,
     { ...steady, tailFollow: true },
     "trot",
@@ -223,7 +226,7 @@ function hindward(
 /*
  * A horse's ride.
  */
-type Ride = ReturnType<typeof AutoMovieArchetypeHorseRide.ride>;
+type Ride = ReturnType<typeof AutoMovieArchetypeQuadruped.ride>;
 
 /*
  * A tail's two ends in the world and the ride's heading.

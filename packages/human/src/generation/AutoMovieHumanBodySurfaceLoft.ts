@@ -8,12 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
-import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
 import { AutoMovieHumanBodyApertures } from "./AutoMovieHumanBodyApertures";
 import { AutoMovieHumanBodyRoots } from "./AutoMovieHumanBodyRoots";
 import { AutoMovieHumanBodySurfacePhases } from "./AutoMovieHumanBodySurfacePhases";
 import { AutoMovieHumanBodySurfacePoles } from "./AutoMovieHumanBodySurfacePoles";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
+import { AutoMovieEngineLoftStations } from "@automovie/engine";
 
 /**
  * A chain lofted between its owned and inherited rings and poles, its holes,
@@ -80,7 +80,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
       AutoMovieHumanBodyApertures.refine(
         context.apertures,
         target,
-        AutoMovieHumanLoftStations.bisect(
+        AutoMovieEngineLoftStations.bisect(
           target,
           bottomY,
           topY,

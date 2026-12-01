@@ -37,10 +37,8 @@ namespace part_prepare_support_lift_trajectory {
       fitted.push(s);
       return BUMP * Math.sin(2 * Math.PI * s) ** 2;
     }
-    const trajectory: IPrepareSupportLiftTrajectoryTrajectory = prepareSupportLiftTrajectory(
-      1 / 64,
-      exact,
-    );
+    const trajectory: IPrepareSupportLiftTrajectoryTrajectory =
+      prepareSupportLiftTrajectory(1 / 64, exact);
     function lift(s: number): number {
       return BUMP * Math.sin(2 * Math.PI * s) ** 2;
     }

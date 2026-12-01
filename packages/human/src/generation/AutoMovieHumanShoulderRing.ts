@@ -9,7 +9,7 @@ import { AutoMovieHumanArmRootArc } from "./AutoMovieHumanArmRootArc";
 import { AutoMovieHumanArmRootOval } from "./AutoMovieHumanArmRootOval";
 import { AutoMovieHumanShoulderGirdle } from "./AutoMovieHumanShoulderGirdle";
 import { AutoMovieHumanTrunkRing } from "./AutoMovieHumanTrunkRing";
-import { AutoMovieHumanTrunkSolve } from "./AutoMovieHumanTrunkSolve";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * One section of the shoulders' chain `upper`, from the axilla to the neck's
@@ -87,7 +87,7 @@ export namespace AutoMovieHumanShoulderRing {
     const merged: number = input.oval.glenohumeral[1];
     const torso: number =
       1 -
-      AutoMovieHumanTrunkSolve.smooth(
+      AutoMovieEngineEnvelope.smooth(
         (y - input.axilla) / (merged - input.axilla),
       );
 

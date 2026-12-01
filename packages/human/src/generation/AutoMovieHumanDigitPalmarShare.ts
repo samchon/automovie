@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanArmPrior } from "@automovie/interface";
 
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The palmar half's depth over the dorsal half's along a digit: how the
@@ -41,7 +41,7 @@ export namespace AutoMovieHumanDigitPalmarShare {
     const shaft: number =
       shares.proximal +
       (shares.middle - shares.proximal) *
-        AutoMovieHumanHandVector.smooth((s - pip + reach) / (2 * reach));
+        AutoMovieEngineEnvelope.smooth((s - pip + reach) / (2 * reach));
     if (s <= dip) return shaft;
 
     // Over the distal phalanx: up to the nail bed's middle, down to the tip.
@@ -49,10 +49,10 @@ export namespace AutoMovieHumanDigitPalmarShare {
     return u <= shares.nailAt
       ? shares.middle +
           (shares.nail - shares.middle) *
-            AutoMovieHumanHandVector.smooth(u / shares.nailAt)
+            AutoMovieEngineEnvelope.smooth(u / shares.nailAt)
       : shares.nail +
           (shares.tip - shares.nail) *
-            AutoMovieHumanHandVector.smooth(
+            AutoMovieEngineEnvelope.smooth(
               (u - shares.nailAt) / (1 - shares.nailAt),
             );
   }

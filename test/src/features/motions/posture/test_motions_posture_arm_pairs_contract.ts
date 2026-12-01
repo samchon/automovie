@@ -3,20 +3,15 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import {
-  HumanArmTrajectoryPairs
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
+import { HumanArmGeometry } from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { TestValidator } from "@nestia/e2e";
 
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { HumanArmTrajectoryOverlap } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryOverlap";
 
 /**
  * The collinear signed gap uses the radius and absolute axial distance, then
@@ -65,7 +60,10 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     {
       bone: "fixture:external",
       part: external,
-      pose: { position: fixture.point(0), rotation: AutoMovieEngineQuaternion.identity() },
+      pose: {
+        position: fixture.point(0),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
       shape: fixture.sphere(1 / 32),
       centre: fixture.point(0),
       radius: 1 / 32,
@@ -73,7 +71,10 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     {
       bone: "leftLowerArm",
       part: related,
-      pose: { position: fixture.point(0), rotation: AutoMovieEngineQuaternion.identity() },
+      pose: {
+        position: fixture.point(0),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
       shape: fixture.sphere(1 / 32),
       centre: fixture.point(0),
       radius: 1 / 32,
@@ -122,7 +123,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   );
 
   const reverse = [
-    ...HumanArmTrajectoryPairs.embedded(context, 0, 0, placed).values(),
+    ...HumanArmTrajectoryOverlap.embedded(context, 0, 0, placed).values(),
   ];
   TestValidator.equals(
     "one reverse pair, with the deepest external corner",
@@ -172,7 +173,12 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     rested: (a, _k, _probe, bone) => a === 0 && bone === "rightHand",
   };
   const directions = [
-    ...HumanArmTrajectoryPairs.crossing(crossing, 0, placed, partner).values(),
+    ...HumanArmTrajectoryOverlap.crossing(
+      crossing,
+      0,
+      placed,
+      partner,
+    ).values(),
   ];
   TestValidator.equals(
     "both crossing directions identify their opposite collider",
@@ -200,7 +206,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     "the opposite crossing keeps the whole depth",
     nclose(directions[1]!.short, 1000 * (1 / 32 - 3 / 128), GAP_ROUNDING_MM),
   );
-  const held = HumanArmTrajectoryPairs.crossing(
+  const held = HumanArmTrajectoryOverlap.crossing(
     { ...crossing, grasped: (a) => (a === 0 ? Infinity : undefined) },
     0,
     placed,

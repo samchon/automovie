@@ -4,9 +4,8 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
+import { AutoMovieEngineValidation } from "@automovie/engine";
 
 /**
  * An archetype's affordances as inspection marks, so a still shows where each
@@ -166,7 +165,8 @@ export namespace AutoMovieArchetypeMarks {
         });
       else if (kind === "slider" && affordance.travel !== undefined) {
         // The run from the other way's end to the forward one, the range the articulation owner states.
-        const run: IOfRun = AutoMovieArchetypeArticulation.range(affordance);
+        const run: IOfRun =
+          AutoMovieEngineValidation.affordanceTravelRange(affordance);
         marks.push({
           ...base,
           shape: {

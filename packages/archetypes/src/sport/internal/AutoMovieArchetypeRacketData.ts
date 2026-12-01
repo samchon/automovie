@@ -3,18 +3,6 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 
 export namespace AutoMovieArchetypeRacketData {
   /*
-   * A band in metres.
-   */
-  export function m(
-    minimum: number,
-    maximum: number,
-    source: string,
-    provisional: boolean = false,
-  ): IAutoMovieArchetypeBand {
-    return AutoMovieArchetypeBand.metres(minimum, maximum, source, provisional);
-  }
-
-  /*
    * A mass band.
    */
   export function kg(

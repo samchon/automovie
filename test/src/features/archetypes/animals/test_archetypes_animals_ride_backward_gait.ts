@@ -1,6 +1,5 @@
 import {
   AutoMovieArchetypeHorse,
-  AutoMovieArchetypeHorseRide,
   type AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
@@ -44,14 +43,14 @@ export function test_archetypes_animals_ride_backward_gait(): void {
   TestValidator.equals(
     "a fixed rein-back is refused on the ride's gait",
     axis((): unknown =>
-      AutoMovieArchetypeHorseRide.ride(horse, trajectory, "reinBack"),
+      AutoMovieArchetypeQuadruped.ride(horse, trajectory, "reinBack"),
     ),
     "gait",
   );
   TestValidator.equals(
     "a leg's rein-back is refused on that leg's gait",
     axis((): unknown =>
-      AutoMovieArchetypeHorseRide.ride(horse, {
+      AutoMovieArchetypeQuadruped.ride(horse, {
         ...trajectory,
         legs: [{ kind: "straight", length: 4, gait: "reinBack" }],
       }),

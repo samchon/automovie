@@ -12,7 +12,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { climbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
 import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
 import { climbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
@@ -27,6 +26,7 @@ import { climbStairsFlightSurface } from "../../../../../packages/motions/src/co
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import type { IClimbStairsToesFrame } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
 import type { IClimbStairsToesScope } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */
@@ -197,7 +197,7 @@ namespace part_climb_stairs_toes {
     );
     TestValidator.predicate(
       "about the ball",
-      nclose(HumanFoot.headingPitch(raised.rotation).pitch, -25, ROUNDING) &&
+      nclose(humanFootHeadingPitch(raised.rotation).pitch, -25, ROUNDING) &&
         vclose(
           prepareHumanFootPoint(body, "left", "mtp")(raised),
           prepareHumanFootPoint(body, "left", "mtp")(scheduled),

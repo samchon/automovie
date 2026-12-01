@@ -2,13 +2,16 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { humanFrameForward } from "../../../../../packages/motions/src/posture/internal/humanFrameForward";
+import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
+import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 
 /** Rounding of one rotation about +Y and one sum, metres or degrees. */
 const ROUNDING: number = 1e-12;
@@ -39,33 +42,33 @@ export function test_motions_posture_frame(): void {
     yaw: 90,
   };
   const local: IAutoMovieVector3 = { x: 0.3, y: 0.1, z: 0.5 };
-  const world: IAutoMovieVector3 = HumanFrame.point(frame, local);
+  const world: IAutoMovieVector3 = humanFramePoint(frame, local);
 
   // 1. There and back.
   TestValidator.predicate(
     "a quarter turn and back",
     vclose(world, { x: 1.5, y: 0.1, z: 1.7 }, ROUNDING) &&
-      vclose(HumanFrame.local(frame, world), local, ROUNDING),
+      vclose(humanFrameLocal(frame, world), local, ROUNDING),
   );
 
   // 2. Forward.
   TestValidator.predicate(
     "forward at a quarter turn is +X",
-    vclose(HumanFrame.forward(90), { x: 1, y: 0, z: 0 }, ROUNDING),
+    vclose(humanFrameForward(90), { x: 1, y: 0, z: 0 }, ROUNDING),
   );
 
   // 3. A heading read back.
   TestValidator.predicate(
     "a turn's heading",
-    nclose(HumanFrame.heading(HumanFrame.turn(30)), 30, 1e-9),
+    nclose(humanFrameHeading(humanFrameTurn(30)), 30, 1e-9),
   );
 
   // 4. Prepared.
   TestValidator.predicate(
     "a prepared frame converts the same",
-    vclose(HumanFrame.prepare(frame).point(local), world, ROUNDING) &&
+    vclose(humanFramePrepare(frame).point(local), world, ROUNDING) &&
       vclose(
-        HumanFrame.prepare(frame).point(
+        humanFramePrepare(frame).point(
           { x: 0, y: 0, z: 2 },
           { x: 0, y: 0, z: 1 },
         ),

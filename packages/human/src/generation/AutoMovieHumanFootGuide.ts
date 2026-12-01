@@ -10,6 +10,7 @@ import type {
 import { AutoMovieHumanFootFan } from "./AutoMovieHumanFootFan";
 import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootGuideSmoothing } from "./AutoMovieHumanFootGuideSmoothing";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * One guide curve of the body, built from its landmarks' knots: the shared
@@ -50,7 +51,9 @@ export namespace AutoMovieHumanFootGuide {
 
     return knots.map(
       (q: IAutoMovieHumanFootGuide.IFanKnot): AutoMovieVector3Tuple => {
-        const w: number = AutoMovieHumanFootGeometry.smooth((q[0] - square) / (1 - square));
+        const w: number = AutoMovieEngineEnvelope.smooth(
+          (q[0] - square) / (1 - square),
+        );
 
         return frame.at(
           q[1],
@@ -87,9 +90,16 @@ export namespace AutoMovieHumanFootGuide {
         line,
         station,
       );
-      const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(p, f.origin);
+      const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(
+        p,
+        f.origin,
+      );
 
-      return { station, across: AutoMovieHumanFootGeometry.dot(r, f.v), up: AutoMovieHumanFootGeometry.dot(r, f.u) };
+      return {
+        station,
+        across: AutoMovieHumanFootGeometry.dot(r, f.v),
+        up: AutoMovieHumanFootGeometry.dot(r, f.u),
+      };
     });
 
     // A knot behind a plane its predecessor already passed would turn the
@@ -109,7 +119,10 @@ export namespace AutoMovieHumanFootGuide {
       t,
       kept.map((q: IKnot): number[] => [q.across, q.up]),
     );
-    const curvatures: number[][] = AutoMovieEngineSeamStation.curvatures(t, values);
+    const curvatures: number[][] = AutoMovieEngineSeamStation.curvatures(
+      t,
+      values,
+    );
     const slopes: number[][] = AutoMovieEngineSeamStation.slopes(
       t,
       values,
@@ -160,7 +173,13 @@ export namespace AutoMovieHumanFootGuide {
       station,
     );
 
-    return AutoMovieHumanFootGeometry.plus(f.origin, AutoMovieHumanFootGeometry.plus(AutoMovieHumanFootGeometry.scale(f.v, q[0]), AutoMovieHumanFootGeometry.scale(f.u, q[1])));
+    return AutoMovieHumanFootGeometry.plus(
+      f.origin,
+      AutoMovieHumanFootGeometry.plus(
+        AutoMovieHumanFootGeometry.scale(f.v, q[0]),
+        AutoMovieHumanFootGeometry.scale(f.u, q[1]),
+      ),
+    );
   }
 
   /*

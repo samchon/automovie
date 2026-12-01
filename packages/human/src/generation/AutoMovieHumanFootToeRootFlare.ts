@@ -1,4 +1,4 @@
-import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * A toe's root flare: the proximal phalanx's base is broader than its shaft and
@@ -15,7 +15,9 @@ export namespace AutoMovieHumanFootToeRootFlare {
    * @param length The line's length, mm.
    */
   export function factor(s: number, length: number): number {
-    return 1 + FLARE * (1 - AutoMovieHumanFootGeometry.smooth(s / (FADE * length)));
+    return (
+      1 + FLARE * (1 - AutoMovieEngineEnvelope.smooth(s / (FADE * length)))
+    );
   }
 }
 

@@ -1,11 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
-  HumanMaterialContact
-} from "../../../../../packages/motions/src/posture/internal/HumanMaterialContact";
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import type { IHumanMaterialContactInterval } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactInterval";
+import { humanMaterialContactIntervals } from "../../../../../packages/motions/src/posture/internal/humanMaterialContactIntervals";
 
 /**
  * Check independent floor crossing intervals for tilted soles.
@@ -36,18 +38,18 @@ export function test_motions_carrier_seesaw_foot_support(): void {
       );
       return AutoMovieEngineVector3.add(ankle, offset).y;
     };
-  const low: HumanMaterialContact.IInterval[] = HumanMaterialContact.intervals(
+  const low: IHumanMaterialContactInterval[] = humanMaterialContactIntervals(
     0,
     1,
     gap(-1, 30),
   );
-  const high: HumanMaterialContact.IInterval[] = HumanMaterialContact.intervals(
+  const high: IHumanMaterialContactInterval[] = humanMaterialContactIntervals(
     0,
     1,
     gap(1, 30),
   );
-  const reverse: HumanMaterialContact.IInterval[] =
-    HumanMaterialContact.intervals(0, 1, gap(1, -30));
+  const reverse: IHumanMaterialContactInterval[] =
+    humanMaterialContactIntervals(0, 1, gap(1, -30));
   TestValidator.predicate(
     "only the lower sole bears on the exact analytic interval",
     low.length === 1 &&

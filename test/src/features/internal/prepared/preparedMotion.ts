@@ -27,6 +27,7 @@ export namespace preparedMotion {
       launches: [],
       cues: [],
       weapons: [],
+      limits: [],
       forces: [],
       ...fields,
     };

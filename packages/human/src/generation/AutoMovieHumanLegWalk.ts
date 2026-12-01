@@ -14,6 +14,7 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanWalkPart } from "./AutoMovieHumanWalkPart";
 import { AutoMovieHumanLegDistal } from "./AutoMovieHumanLegDistal";
 import { AutoMovieHumanLegProximal } from "./AutoMovieHumanLegProximal";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * One leg as one walk over the femur and the tibia (#3048): straight along each
@@ -77,12 +78,8 @@ export namespace AutoMovieHumanLegWalk {
     gap: number,
     parent?: IAutoMovieHumanLegProximal.IParent,
   ): IAutoMovieHumanLegWalk.IDefinition {
-    const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> = source(
-      name,
-      bones,
-      law,
-      gap,
-    );
+    const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> =
+      source(name, bones, law, gap);
     if (!preparedResult.success)
       return {
         part: null,
@@ -99,7 +96,7 @@ export namespace AutoMovieHumanLegWalk {
       };
     const prepared: IAutoMovieHumanWalkPart.ISource = preparedResult.value;
     const base: IAutoMovieHumanLegWalk.IDefinition = {
-      ...AutoMovieHumanSiteViewPart.define(prepared.input),
+      ...AutoMovieHumanSiteDefinition.of(prepared.input),
       ankleStation: prepared.station(2, 1),
     };
     if (base.part !== null) {
@@ -299,10 +296,7 @@ export namespace AutoMovieHumanLegWalk {
     // of reading that profile at five sites and replacing it by a sparse
     // angle spline influenced by the two hidden poles. Public tapes remain
     // their own unaltered sites. The intermediate rows are not measurements.
-    const placed: ISourcePlacedItem[] = [
-      ...SITES,
-      ...(law.intermediate ?? []),
-    ]
+    const placed: ISourcePlacedItem[] = [...SITES, ...(law.intermediate ?? [])]
       .map(
         (
           site: string,
@@ -353,9 +347,15 @@ export namespace AutoMovieHumanLegWalk {
     });
   }
 
-  interface ISourcePlaceResult { bone: number; share: number }
+  interface ISourcePlaceResult {
+    bone: number;
+    share: number;
+  }
 
-  interface ISourcePlacedItem { site: string; law: IAutoMovieHumanLegWalk.ISiteLaw }
+  interface ISourcePlacedItem {
+    site: string;
+    law: IAutoMovieHumanLegWalk.ISiteLaw;
+  }
 }
 
 /*

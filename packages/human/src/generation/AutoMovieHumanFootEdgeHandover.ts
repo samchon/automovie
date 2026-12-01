@@ -1,6 +1,5 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
-
-import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The hand-over of a plantar contact edge's tangent and curvature from the
@@ -28,7 +27,7 @@ export namespace AutoMovieHumanFootEdgeHandover {
     corner: number,
     derived: number,
   ): number {
-    return AutoMovieHumanFootGeometry.smooth(height / corner) * derived;
+    return AutoMovieEngineEnvelope.smooth(height / corner) * derived;
   }
 
   /**
@@ -55,7 +54,7 @@ export namespace AutoMovieHumanFootEdgeHandover {
     edge: AutoMovieVector2Tuple,
     after: AutoMovieVector2Tuple,
   ): AutoMovieVector2Tuple {
-    const w: number = AutoMovieHumanFootGeometry.smooth(height / corner);
+    const w: number = AutoMovieEngineEnvelope.smooth(height / corner);
     const d1: number =
       Math.hypot(edge[0] - before[0], edge[1] - before[1]) || 1;
     const d2: number = Math.hypot(after[0] - edge[0], after[1] - edge[1]) || 1;

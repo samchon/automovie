@@ -13,7 +13,6 @@ import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineTeamPlan } from "./AutoMovieArchetypeEquineTeamPlan";
-import { AutoMovieArchetypeHorseRide } from "./AutoMovieArchetypeHorseRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { EquineHarness } from "./equine/EquineHarness";
@@ -213,7 +212,7 @@ export namespace AutoMovieArchetypeEquineTeam {
         AutoMovieArchetypeEquine.Affordance,
         AutoMovieArchetypeEquine.Dimension
       > =>
-        AutoMovieArchetypeHorseRide.ride(
+        AutoMovieArchetypeQuadruped.ride(
           horse,
           EquineTeamTrajectory(params, placed[k]!),
           params.gait,

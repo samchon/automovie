@@ -12,14 +12,18 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
-import { HumanFitExterior } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import type { IHumanFitExteriorPair } from "../../../../../packages/motions/src/posture/internal/IHumanFitExteriorPair";
+import type { HumanFitExteriorReader } from "../../../../../packages/motions/src/posture/internal/HumanFitExteriorReader";
+import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
+import { humanFitExteriorMiss } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
+import { humanFitExteriorRow } from "../../../../../packages/motions/src/posture/internal/HumanFitExterior";
+import { humanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 
 /** The two equal spheres' exactly representable radius, metres. */
 const RADIUS: number = 1 / 8;
@@ -96,17 +100,17 @@ function surrounding(
  */
 export async function test_motions_posture_fit_exterior(): Promise<void> {
   const separation: number = 3 / 16;
-  const read: HumanFitExterior.Reader = HumanFitExterior.prepare(
+  const read: HumanFitExteriorReader = humanFitExteriorPrepare(
     surrounding({ x: separation, y: 0, z: 0 }).obstacles,
     1 / 16,
   );
-  function at(x: number): HumanFitExterior.IPair[] {
+  function at(x: number): IHumanFitExteriorPair[] {
     return read([
       { bone: "hips", pose: frame({ x, y: 0, z: 0 }), shapes: [SPHERE] },
     ]);
   }
-  const overlapping: HumanFitExterior.IPair = at(0)[0]!;
-  const row: IAutoMovieMotionHumanQuadraticProgram.IRow = HumanFitExterior.row(
+  const overlapping: IHumanFitExteriorPair = at(0)[0]!;
+  const row: IAutoMovieMotionHumanQuadraticProgram.IRow = humanFitExteriorRow(
     {
       index: [0],
       units: [1],
@@ -153,7 +157,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     body,
     resolveHumanPosture(body, posture).pose,
   ).get("hips")!.worldPosition;
-  const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
+  const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
     body,
     posture,
     variables: [{ kind: "place", axis: "x" }],
@@ -170,7 +174,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
   // The body has no way of moving its hips through this one head variable.
   const overlap: number = HUMAN_BODY_FIT_TOLERANCE / 8;
   function held(gap: number): IAutoMovieMotionHumanBodyFitTypes.IResult {
-    return HumanBodyFit.fit({
+    return humanBodyFitFit({
       body,
       posture,
       variables: [{ kind: "angle", bone: "head", axis: 0 }],
@@ -195,7 +199,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     position: hip,
     rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
   };
-  const placed: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
+  const placed: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
     body,
     posture: { ...posture, root: { ...posture.root, z: 1 / 8 } },
     start: posture,
@@ -246,7 +250,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     goal: { x: 0, y: 0, z: 1 / 16 },
     required: true,
   };
-  const corrected: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit(
+  const corrected: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit(
     {
       body,
       posture: near,
@@ -254,7 +258,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
       targets: [required],
     },
   );
-  const locked: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
+  const locked: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
     body,
     posture: near,
     variables: [{ kind: "place", axis: "z" }],
@@ -291,23 +295,23 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     z: -3 / 8,
   });
   const farther = surrounding({ x: 1 / 4, y: 0, z: -1 / 2 });
-  const readHeld: HumanFitExterior.Reader = HumanFitExterior.prepare(
+  const readHeld: HumanFitExteriorReader = humanFitExteriorPrepare(
     [...farther.obstacles, ...remote.obstacles],
     1 / 16,
     [group],
   );
-  const offsetPlaced: Parameters<HumanFitExterior.Reader>[0] = [
+  const offsetPlaced: Parameters<HumanFitExteriorReader>[0] = [
     { bone: "hips", pose: frame(ZERO), shapes: [offset] },
   ];
-  const gaps: HumanFitExterior.IPair[] = readHeld(offsetPlaced);
-  const angularStep: Parameters<typeof HumanFitExterior.row>[0] = {
+  const gaps: IHumanFitExteriorPair[] = readHeld(offsetPlaced);
+  const angularStep: Parameters<typeof humanFitExteriorRow>[0] = {
     index: [0],
     units: [1],
     price: 1,
     motions: [{ linear: ZERO, angular: { x: 0, y: 1, z: 0 }, moves: null }],
   };
   const equality: IAutoMovieMotionHumanQuadraticProgram.IRow =
-    HumanFitExterior.row(angularStep, gaps[0]!, 1000);
+    humanFitExteriorRow(angularStep, gaps[0]!, 1000);
   TestValidator.predicate(
     "the distant group's nearest actual pair owns one angular equality",
     gaps.length === 1 &&
@@ -317,12 +321,12 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
       nclose(equality.l, -125 + HELD_GOAL_MM, POSITION_ROUNDOFF) &&
       equality.u === equality.l &&
       nclose(
-        HumanFitExterior.miss(gaps[0]!),
+        humanFitExteriorMiss(gaps[0]!),
         1 / 8 - REQUIRED_CONTACT_PRECISION / 2,
         POSITION_ROUNDOFF,
       ),
   );
-  const overlappingGroups: HumanFitExterior.IPair[] = HumanFitExterior.prepare(
+  const overlappingGroups: IHumanFitExteriorPair[] = humanFitExteriorPrepare(
     remote.obstacles,
     1 / 16,
     [
@@ -361,31 +365,31 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     ...surrounding({ x: 1 / 4, y: 0, z: 1 / 4 }).obstacles[0]!,
     subject: "other",
   };
-  const unmarked: HumanFitExterior.IPair = HumanFitExterior.prepare(
+  const unmarked: IHumanFitExteriorPair = humanFitExteriorPrepare(
     [ordinary],
     1 / 16,
   )(offsetPlaced)[0]!;
-  const interior: HumanFitExterior.IPair[] = HumanFitExterior.prepare(
+  const interior: IHumanFitExteriorPair[] = humanFitExteriorPrepare(
     [...nearby.obstacles, ...remote.obstacles, ordinary],
     1 / 16,
     [group],
     { bones: remote.bones, distance: REQUIRED_CONTACT_PRECISION },
   )(offsetPlaced);
   const marked: IAutoMovieMotionHumanQuadraticProgram.IRow =
-    HumanFitExterior.row(
+    humanFitExteriorRow(
       angularStep,
       interior.find((pair) => pair.subject === "other")!,
       1000,
     );
   const unchanged: IAutoMovieMotionHumanQuadraticProgram.IRow =
-    HumanFitExterior.row(
+    humanFitExteriorRow(
       angularStep,
       interior.find((pair) => pair.held === true)!,
       1000,
     );
   TestValidator.predicate(
     "only selected ordinary pairs aim inside nonpenetration",
-    HumanFitExterior.row(angularStep, unmarked, 1000).l === 0 &&
+    humanFitExteriorRow(angularStep, unmarked, 1000).l === 0 &&
       nclose(marked.l, 0.0001, POSITION_ROUNDOFF) &&
       marked.u === Infinity &&
       nclose(unchanged.l, -31.25 + HELD_GOAL_MM, POSITION_ROUNDOFF) &&
@@ -395,7 +399,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
     "a named contact requires actual coincident names and a posed body shape",
     throwsError(
       () =>
-        HumanFitExterior.prepare(remote.obstacles, 1 / 16, [
+        humanFitExteriorPrepare(remote.obstacles, 1 / 16, [
           { ...group, subject: "other" },
         ]),
       "Exterior contact part other.sphere has no collider",
@@ -425,7 +429,7 @@ export async function test_motions_posture_fit_exterior(): Promise<void> {
   function heldFit(
     obstacles: IAutoMovieMotionHumanBodyFitTypes.IExterior["obstacles"],
   ): IAutoMovieMotionHumanBodyFitTypes.IResult {
-    return HumanBodyFit.fit({
+    return humanBodyFitFit({
       body: turnedBody,
       posture: turned,
       variables: [{ kind: "angle", bone: "head", axis: 0 }],

@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import { humanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 
 /** The left arm's clinical angles: the variables the fit moves. */
 const ARM: readonly IAutoMovieMotionHumanJacobian.IVariable[] = [
@@ -25,7 +25,7 @@ const ARM: readonly IAutoMovieMotionHumanJacobian.IVariable[] = [
 ];
 
 /**
- * `HumanBodyFit.fit` is the whole-body static fit: the posture nearest the
+ * `humanBodyFitFit` is the whole-body static fit: the posture nearest the
  * preferred one in joint space whose targets, joint ranges and floor hold, an
  * elastic l1 sequential quadratic program over the posed body's analytic
  * Jacobian; its residuals are each target's miss in millimetres, `feasible`
@@ -71,7 +71,7 @@ export async function test_motions_posture_body_fit(): Promise<void> {
   function fit(
     goal?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanBodyFitTypes.IResult {
-    return HumanBodyFit.fit({
+    return humanBodyFitFit({
       body,
       posture: standing,
       variables: ARM,

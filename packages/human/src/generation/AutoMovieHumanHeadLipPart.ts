@@ -65,7 +65,7 @@ export namespace AutoMovieHumanHeadLipPart {
     plan: IAutoMovieHumanHeadLayout,
     upper: boolean,
     mass: IAutoMovieViewPart,
-    attachment: IAutoMovieHumanHeadLipContact.IContact = contact(
+    attachment: IAutoMovieHumanHeadLipContact.IContact = AutoMovieHumanHeadLipContact.create(
       mass,
       plan.stomion,
     ),
@@ -253,27 +253,6 @@ export namespace AutoMovieHumanHeadLipPart {
       order: 32,
       samples: 128,
     };
-  }
-
-  /**
-   * Borrow the complete native material section at the resting contact.
-   *
-   * @param parent The identical material source.
-   * @param height World-level contact station, calibration mm.
-   * @returns One full native source and its forward cross-coordinate reader.
-   * @evidence contracts/common.md#principled-implementation Reads every signed support and effective quarter from the original source and inverts its actual forward conic branch in the parent's own level frame.
-   * @evidence contracts/common.md#clear-and-simple-design One immutable field serves both lips, including the same point and available inverse derivatives.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts No corner parabola, output section, positive-side reflection or missing derivative substitutes for the original field.
-   * @evidence contracts/common.md#meaningful-documentation World mm and the required level chart are explicit; singular inverse derivatives remain null.
-   * @evidence contracts/performance.md#efficient-algorithms Delegates linear scalar admission and actual frame query to the contact owner. Deferred queries retain that owner's native inverse, original world2 and bounded chord-solve costs.
-   * @evidence contracts/performance.md#reuse-equivalent-work Both consumers retain the same prepared complete scalar source and actual parent axis.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources The composition owns the field and its parent; no global cache or emitted mesh survives.
-   */
-  export function contact(
-    parent: IAutoMovieViewPart,
-    height: number,
-  ): IAutoMovieHumanHeadLipContact.IContact {
-    return AutoMovieHumanHeadLipContact.create(parent, height);
   }
 
   /**

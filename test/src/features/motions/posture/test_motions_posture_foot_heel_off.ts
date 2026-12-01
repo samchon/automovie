@@ -10,12 +10,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { humanFootPivot } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
+import { humanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/humanFootHeelOff";
 
 /** Rounding of one quaternion rotation and a difference, metres or degrees. */
 const ROUNDING: number = 1e-9;
@@ -27,11 +28,11 @@ const ANCHOR: IAutoMovieVector3 = { x: 1, y: 0, z: 2 };
 const BALL: IAutoMovieVector3 = { x: 0, y: -0.07, z: 0.14 };
 
 /**
- * The support transfer of a heel-off: `HumanFoot.heelOff` places the ankle so
+ * The support transfer of a heel-off: `humanFootHeelOff` places the ankle so
  * the forefoot contact stays on its anchor under the pitch the foot reached,
  * `anchor − R_reached · contact`, and gives the toes the pitch the foot was
  * asked for but did not reach, `max(0, pitch asked − pitch reached)`, so the
- * toes keep the floor; `HumanFoot.pivot` turns a placed foot rigidly about its
+ * toes keep the floor; `humanFootPivot` turns a placed foot rigidly about its
  * ball, so the ball stays and the heel rises on a circle about it.
  *
  * The body is built whole (`humanFixtureBody`): the pivot reads its sole
@@ -64,12 +65,7 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
         [0, 40].every((yaw: number): boolean => {
           const actual: IAutoMovieQuaternion = HumanFootRotation(yaw, reached);
           const off: IAutoMovieMotionHumanFoot.IHeelOffResult =
-            HumanFoot.heelOff(
-              HumanFootRotation(yaw, ask),
-              actual,
-              ANCHOR,
-              BALL,
-            );
+            humanFootHeelOff(HumanFootRotation(yaw, ask), actual, ANCHOR, BALL);
           return (
             nclose(off.toes, toes, ROUNDING) &&
             vclose(
@@ -87,7 +83,7 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
 
   // 2. The pivot about the ball.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const flat: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+  const flat: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
     body,
     "left",
     { type: "socket", socket: "ball" },
@@ -95,7 +91,7 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
     0,
     0,
   );
-  const rocked: IAutoMovieMotionHumanFoot.IPlacement = HumanFoot.pivot(
+  const rocked: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
     body,
     "left",
     { type: "socket", socket: "ball" },
@@ -103,11 +99,23 @@ export async function test_motions_posture_foot_heel_off(): Promise<void> {
     0,
     -20,
   );
-  const before: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "heel")(flat);
-  const after: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "heel")(rocked);
+  const before: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "heel",
+  )(flat);
+  const after: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "heel",
+  )(rocked);
   TestValidator.predicate(
     "the ball stays and the heel rises on its circle",
-    vclose(prepareHumanFootPoint(body, "left", "ball")(rocked), ANCHOR, ROUNDING) &&
+    vclose(
+      prepareHumanFootPoint(body, "left", "ball")(rocked),
+      ANCHOR,
+      ROUNDING,
+    ) &&
       after.y > before.y &&
       nclose(
         Math.hypot(before.y - ANCHOR.y, before.z - ANCHOR.z),

@@ -11,7 +11,6 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
-  IAutoMovieHumanGlutealCut,
   IAutoMovieHumanGlutealParent,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
@@ -20,34 +19,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanGlutealCut } from "./AutoMovieHumanGlutealCut";
-
 /** Source-native parent chords for a gluteal footprint; no emitted skin is read. */
 export namespace AutoMovieHumanGlutealParent {
-  /**
-   * Read original cut points and their actual physical station/phase once for
-   * the tape and its support provenance.
-   */
-  export function levelCutRecords(
-    part: IAutoMovieViewPart,
-    y: number,
-    count: number,
-  ): IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[]> {
-    return AutoMovieHumanGlutealCut.records(part, y, count);
-  }
-
-  /**
-   * Read a named world-height cut of the identical original parent field, in
-   * calibration-mm X/Z.
-   */
-  export function levelCut(
-    part: IAutoMovieViewPart,
-    y: number,
-    count: number,
-  ): IAutoMovieHumanGlutealParent.LevelCutResult {
-    return AutoMovieHumanGlutealCut.create(part, y, count);
-  }
-
   /** Read one actual trunk without inventing an unrelated leg parent. */
   export function trunkOnly(
     part: IAutoMovieViewPart,
@@ -84,7 +57,10 @@ export namespace AutoMovieHumanGlutealParent {
     if (!lowerResult.success) return lowerResult;
     const upper: Field = upperResult.value;
     const lower: Field = lowerResult.value;
-    const readerResult: IAutoMovieResult<ChordReader> = legReader(lower, leg.view);
+    const readerResult: IAutoMovieResult<ChordReader> = legReader(
+      lower,
+      leg.view,
+    );
     if (!readerResult.success) return readerResult;
     const lowerReader: ChordReader = readerResult.value;
     return {
@@ -127,7 +103,9 @@ function prepare(part: IAutoMovieViewPart): IAutoMovieResult<Field> {
   const result: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(part);
   if (result === null)
-    return fail(`${part.name}: gluteal contact needs the actual prepared direct-fullness source.`);
+    return fail(
+      `${part.name}: gluteal contact needs the actual prepared direct-fullness source.`,
+    );
   if (result.source === null)
     return fail(`${part.name}: ${JSON.stringify(result.diagnostics)}`);
   return { success: true, value: { part, source: result.source } };
@@ -155,7 +133,9 @@ function trunkChord(
       (value: number, axis: number): boolean => value !== [0, 0, 1][axis],
     )
   )
-    return fail(`${field.part.name}: contact needs its actual level +X/+Z frame.`);
+    return fail(
+      `${field.part.name}: contact needs its actual level +X/+Z frame.`,
+    );
   const valuesResult: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
     AutoMovieEngineLoftViewRead.values(field.source, y);
   if (!valuesResult.success) return valuesResult;

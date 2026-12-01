@@ -75,7 +75,9 @@ export async function test_motions_authoring_base_get_up(): Promise<void> {
     try {
       build();
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+      return (
+        error instanceof AutoMovieMotionHumanRefusal && error.axis === axis
+      );
     }
     return false;
   }

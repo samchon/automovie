@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -11,7 +14,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -19,6 +21,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { humanCollidersDistance } from "../../../../../packages/motions/src/posture/internal/humanCollidersDistance";
 
 /**
  * The frame owner reads a point along a link of a body, on its axis or on its
@@ -51,7 +54,11 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
   );
   const raised: IAutoMovieMotionHumanPosture = {
     ...rest,
-    joints: { ...rest.joints, leftUpperArm: [60, 30, 0], leftLowerArm: [45, 0, 0] },
+    joints: {
+      ...rest.joints,
+      leftUpperArm: [60, 30, 0],
+      leftLowerArm: [45, 0, 0],
+    },
   };
   const context: IAutoMovieMotionHumanActionContext<object> =
     motionActionContext(body, {}, { subject: "a", posture: raised });
@@ -91,7 +98,10 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
     position: AutoMovieEngineVector3.add(
       upper.worldPosition,
       AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(fore.worldPosition, upper.worldPosition),
+        AutoMovieEngineVector3.subtract(
+          fore.worldPosition,
+          upper.worldPosition,
+        ),
         share,
       ),
     ),
@@ -124,7 +134,7 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
     front.rotation,
     { x: 0, y: 0, z: 1 },
   );
-  const surface: number = HumanColliders.distance(
+  const surface: number = humanCollidersDistance(
     body,
     new Map([["leftUpperLeg", thigh]]),
     front.position,
@@ -141,7 +151,10 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
       Math.abs(AutoMovieEngineVector3.dot(y, z)) < 1e-9 &&
       AutoMovieEngineVector3.dot(
         z,
-        AutoMovieEngineVector3.subtract(knee.worldPosition, thigh.worldPosition),
+        AutoMovieEngineVector3.subtract(
+          knee.worldPosition,
+          thigh.worldPosition,
+        ),
       ) > 0,
   );
 
@@ -157,9 +170,11 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
   const own: IAutoMovieResolvedBone = bones.get(terminal)!;
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     own.worldRotation,
-    AutoMovieEngineVector3.normalize(body.bones.get(terminal)!.rest.translation),
+    AutoMovieEngineVector3.normalize(
+      body.bones.get(terminal)!.rest.translation,
+    ),
   );
-  const tipDistance: number = HumanColliders.distance(
+  const tipDistance: number = humanCollidersDistance(
     body,
     new Map([[terminal, own]]),
     end.position,
@@ -180,21 +195,22 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
     { x: 1, y: 0, z: 0.5 },
     -90,
   );
-  const shared: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
-    body,
-    {},
-    {
-      subject: "a",
-      posture: rest,
-      partners: [
-        {
-          subject: "b",
-          body,
-          plan: syntheticHumanPlan({ duration: 2, posture: partner }),
-        },
-      ],
-    },
-  );
+  const shared: IAutoMovieMotionHumanActionContext<object> =
+    motionActionContext(
+      body,
+      {},
+      {
+        subject: "a",
+        posture: rest,
+        partners: [
+          {
+            subject: "b",
+            body,
+            plan: syntheticHumanPlan({ duration: 2, posture: partner }),
+          },
+        ],
+      },
+    );
   const theirs: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolveHumanPosture(body, partner).pose,
@@ -205,7 +221,12 @@ export async function test_motions_authoring_frame_segment(): Promise<void> {
     "a partner's segment is read on the partner's pose",
     vclose(
       AutoMovieMotionHumanFrame.at(shared, {
-        target: { type: "segment", entity: "b", link: "rightLowerArm", share: 0.5 },
+        target: {
+          type: "segment",
+          entity: "b",
+          link: "rightLowerArm",
+          share: 0.5,
+        },
         seconds: 0.2,
       }).position,
       AutoMovieEngineVector3.scale(

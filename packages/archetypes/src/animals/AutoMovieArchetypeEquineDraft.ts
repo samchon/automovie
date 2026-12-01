@@ -11,7 +11,6 @@ import { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
-import { AutoMovieArchetypeHorseRide } from "./AutoMovieArchetypeHorseRide";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import { EquineHarness } from "./equine/EquineHarness";
@@ -186,7 +185,7 @@ function equineDraft(
   const ride: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
-  > = AutoMovieArchetypeHorseRide.ride(horse, {
+  > = AutoMovieArchetypeQuadruped.ride(horse, {
     start: params.start,
     legs,
     cruise: params.cruise,

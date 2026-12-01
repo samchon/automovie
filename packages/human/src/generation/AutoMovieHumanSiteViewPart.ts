@@ -1,13 +1,11 @@
 import { AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
   IAutoMovieHumanSectionSource,
-  IAutoMovieHumanSiteControls,
   IAutoMovieHumanSiteViewPart,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
   IAutoMovieLoftContract,
   IAutoMovieViewLoft,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
@@ -61,20 +59,6 @@ export namespace AutoMovieHumanSiteViewPart {
     };
   }
 
-  /** Prepare the identical production source without constructing a raw loft. */
-  export function define(
-    input: IAutoMovieHumanSectionSource,
-  ): IAutoMovieHumanSourceDefinition {
-    return AutoMovieHumanSiteDefinition.of(input);
-  }
-
-  /** Publish the exact shared generating controls; no sibling part or source solve is needed. */
-  export function fromControls(
-    prepared: IAutoMovieHumanSiteControls.IOutput,
-  ): IAutoMovieHumanSourceDefinition {
-    return AutoMovieHumanSiteDefinition.publish(prepared);
-  }
-
   /** Loft this exact prepared part once; copy diagnostics so the shared definition remains unchanged. */
   export function loft(
     definition: IAutoMovieHumanSourceDefinition,
@@ -100,30 +84,11 @@ export namespace AutoMovieHumanSiteViewPart {
   export function create(
     input: IAutoMovieHumanSectionSource,
   ): IAutoMovieHumanSourceRealization {
-    return loft(define(input));
+    return loft(AutoMovieHumanSiteDefinition.of(input));
   }
 
-  /**
-   * The identical original edge used by construction and input-dimension
-   * solves, before any fullness, section or loft is realized.
-   *
-   * @evidence contracts/common.md#principled-implementation Copies the same named signed edge, authored jets, scalar range and zero closing knots that create supplies to the shared engine source owner.
-   * @evidence contracts/common.md#clear-and-simple-design One edge conversion is shared by actual construction and source-only metric queries.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Reads defining sites only; no final section, sampled polygon or replacement spline supplies an edge.
-   * @evidence contracts/common.md#meaningful-documentation Separates original scalar declaration from section/fullness realization and preserves normalized-jet units.
-   * @evidence contracts/performance.md#efficient-algorithms Copies n knots and at most two poles in O(n) time and space; it runs no loft or girth solve.
-   * @evidence contracts/performance.md#reuse-equivalent-work Both consumers use this owner, so a changed source field cannot silently be dropped by a parallel conversion.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Returns an owned declaration with no cache or source-result lifetime beyond its caller.
-   */
-  export function outline(
-    input: Pick<
-      IAutoMovieHumanSectionSource,
-      "sites" | "pole" | "poleJets" | "ranges" | "parameter"
-    >,
-    quarter: 0 | 1 | 2 | 3,
-  ): IAutoMovieViewPart.IOutline {
-    return AutoMovieHumanSiteDefinition.outline(input, quarter);
+  interface ILazyPrepared<T> {
+    owner: unknown;
+    value: T;
   }
-
-  interface ILazyPrepared<T> { owner: unknown; value: T }
 }

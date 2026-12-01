@@ -1,7 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { walkReachWeight } from "../../../../../packages/motions/src/compose/locomotion/walkReach";

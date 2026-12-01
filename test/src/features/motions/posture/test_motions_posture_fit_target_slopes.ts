@@ -10,9 +10,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFitTargetSlopes } from "../../../../../packages/motions/src/posture/internal/HumanFitTargetSlopes";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesRotation";
+import { humanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesNormal";
 
 /** Central differences' step, radians. */
 const STEP: number = 1e-5;
@@ -78,7 +79,7 @@ export function test_motions_posture_fit_target_slopes(): void {
 
   // 1 and 2. The inverse right Jacobian.
   function matches(e: IAutoMovieVector3): boolean {
-    return HumanFitTargetSlopes.rotation(e, motions).every(
+    return humanFitTargetSlopesRotation(e, motions).every(
       (slope: IAutoMovieVector3, k: number): boolean => {
         const omega: IAutoMovieVector3 = motions[k]!.angular;
         function at(h: number): IAutoMovieVector3 {
@@ -105,8 +106,8 @@ export function test_motions_posture_fit_target_slopes(): void {
     "the inverse right Jacobian",
     matches(e) &&
       matches({ x: 1e-5, y: 0, z: 0 }) &&
-      vclose(HumanFitTargetSlopes.rotation(e, [twist(e)])[0]!, e, 1e-15) &&
-      HumanFitTargetSlopes.rotation(e, []).length === 0,
+      vclose(humanFitTargetSlopesRotation(e, [twist(e)])[0]!, e, 1e-15) &&
+      humanFitTargetSlopesRotation(e, []).length === 0,
   );
 
   // 3. The least turn.
@@ -131,7 +132,7 @@ export function test_motions_posture_fit_target_slopes(): void {
   }
   TestValidator.predicate(
     "the least turn's slopes",
-    HumanFitTargetSlopes.normal(goal, rotation, motions).every(
+    humanFitTargetSlopesNormal(goal, rotation, motions).every(
       (slope: IAutoMovieVector3, k: number): boolean => {
         const omega: IAutoMovieVector3 = motions[k]!.angular;
         function at(h: number): IAutoMovieVector3 {
@@ -159,13 +160,13 @@ export function test_motions_posture_fit_target_slopes(): void {
   TestValidator.predicate(
     "agreeing normals, and opposite ones refused",
     vclose(
-      HumanFitTargetSlopes.normal(goal, flat, motions)[0]!,
+      humanFitTargetSlopesNormal(goal, flat, motions)[0]!,
       { x: 1, y: 0, z: -0.4 },
       1e-15,
     ) &&
       throwsError(
         (): unknown =>
-          HumanFitTargetSlopes.normal(
+          humanFitTargetSlopesNormal(
             goal,
             AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180),
             motions,

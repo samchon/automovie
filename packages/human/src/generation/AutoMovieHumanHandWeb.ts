@@ -7,6 +7,8 @@ import type {
 
 import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * The form's web geometry: each digit's root ring from its arcs of its
@@ -57,31 +59,31 @@ export namespace AutoMovieHumanHandWeb {
   ): IAutoMovieHumanHandClear {
     const A: AutoMovieVector3Tuple = ring(from);
     const B: AutoMovieVector3Tuple = ring(to);
-    const xi: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(B, A),
+    const xi: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(B, A),
     );
-    const mean: AutoMovieVector3Tuple = AutoMovieHumanHandVector.plus(
+    const mean: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
       outward(from),
       outward(to),
     );
-    const ea: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(
+    const ea: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(
         mean,
-        AutoMovieHumanHandVector.scale(
+        AutoMovieEngineSolidVector.scale(
           xi,
-          AutoMovieHumanHandVector.dot(mean, xi),
+          AutoMovieEngineSolidVector.dot(mean, xi),
         ),
       ),
     );
     const rho: number =
-      AutoMovieHumanHandVector.norm(AutoMovieHumanHandVector.sub(B, A)) / 2;
+      AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(B, A)) / 2;
     return {
-      point: AutoMovieHumanHandVector.plus(
-        AutoMovieHumanHandVector.scale(
-          AutoMovieHumanHandVector.plus(A, B),
+      point: AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(
+          AutoMovieEngineSolidVector.add(A, B),
           0.5,
         ),
-        AutoMovieHumanHandVector.scale(ea, rho),
+        AutoMovieEngineSolidVector.scale(ea, rho),
       ),
       margin: rho + CREST_CLEARANCE,
     };
@@ -128,8 +130,8 @@ export namespace AutoMovieHumanHandWeb {
       if (
         clear.every(
           (x: IAutoMovieHumanHandClear): boolean =>
-            AutoMovieHumanHandVector.dot(
-              AutoMovieHumanHandVector.sub(x.point, c),
+            AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(x.point, c),
               t,
             ) <= -x.margin,
         )

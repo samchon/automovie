@@ -194,43 +194,4 @@ export namespace AutoMovieArchetypeDog {
   /** Admission checks `width`, `thickness`, `leadLength` and `leadRadius`. */
   export const COLLAR_DIMENSIONS: readonly (keyof ICollar)[] =
     DogRecipe.COLLAR_DIMENSIONS;
-
-  /**
-   * Admits a positive dimension against an optional upper limit.
-   *
-   * @param axis Authoring field shown in a refusal.
-   * @param value Dimension to admit, in `unit`.
-   * @param unit Display unit for the admitted interval.
-   * @param maximum Inclusive upper bound when supplied.
-   * @throws {AutoMovieArchetypeRefusal} If the input is nonpositive or exceeds
-   *   the supplied maximum.
-   */
-  export function positive(
-    axis: string,
-    value: number,
-    unit: string,
-    maximum?: number,
-  ): void {
-    DogRecipe.positive(axis, value, unit, maximum);
-  }
-
-  /**
-   * Fits a collar and its `lead` contact to a dog's neutral neck.
-   *
-   * @param builder Dog under construction.
-   * @param rig Neutral neck endpoints and radius.
-   * @param tack Authored collar and lead lengths, in metres.
-   * @throws {AutoMovieArchetypeRefusal} If an authored length is invalid or the
-   *   collar exceeds the available neck length.
-   */
-  export function collar(
-    builder: AutoMovieArchetypeBuilder<
-      Affordance,
-      AutoMovieArchetypeQuadrupedBody.Dimension
-    >,
-    rig: AutoMovieArchetypeQuadrupedBody.IRig,
-    tack: ICollar,
-  ): void {
-    DogRecipe.collar(builder, rig, tack);
-  }
 }

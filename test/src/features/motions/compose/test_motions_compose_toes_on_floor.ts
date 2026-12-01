@@ -6,11 +6,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_TOES_ON_FLOOR_TOUCH, humanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import {
+  HUMAN_TOES_ON_FLOOR_TOUCH,
+  humanToesOnFloorBend,
+} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { humanFootPivot } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
 
 /** Rounding of an arcsine and a smoothstep, degrees. */
 const ROUNDING: number = 1e-9;
@@ -43,7 +46,7 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
     height: number,
     pitch: number,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    return HumanFoot.pivot(
+    return humanFootPivot(
       body,
       "left",
       { type: "socket", socket: "ball" },
@@ -71,8 +74,16 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
   // 3. Half the touch above.
   const half: number = HUMAN_TOES_ON_FLOOR_TOUCH / 2;
   const foot: IAutoMovieMotionHumanFoot.IPlacement = at(half, -20);
-  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "ball")(foot);
-  const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "toe")(foot);
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "ball",
+  )(foot);
+  const toe: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "toe",
+  )(foot);
   const length: number = AutoMovieEngineVector3.distance(ball, toe);
   function down(drop: number): number {
     return (Math.asin(drop / length) * 180) / Math.PI;

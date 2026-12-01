@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanEventJoinVector } from "./AutoMovieHumanEventJoinVector";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The parent's ring at an event as the event join reads it: sampled densely by
@@ -66,10 +67,7 @@ export namespace AutoMovieHumanEventJoinRing {
         const offset: number = (at(t) - la + perimeter) % perimeter;
         if (offset > span) continue;
         const edge: number = Math.min(offset, span - offset);
-        best = Math.max(
-          best,
-          AutoMovieHumanEventJoinVector.smooth(edge / TAPER),
-        );
+        best = Math.max(best, AutoMovieEngineEnvelope.smooth(edge / TAPER));
       }
       return best;
     }

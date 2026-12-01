@@ -6,6 +6,8 @@ import type {
 
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * The crotch ring the leg starts on, rounded.
@@ -40,14 +42,14 @@ export namespace AutoMovieHumanLegCrotchFillet {
     const n: number = arc.length;
     const front: AutoMovieVector3Tuple = arc[0]!;
     const rear: AutoMovieVector3Tuple = arc[n - 1]!;
-    const slit: number = AutoMovieHumanLegVector.norm(
+    const slit: number = AutoMovieEngineSolidVector.norm(
       AutoMovieHumanLegVector.sub(front, rear),
     );
     const lengths: number[] = [0];
     for (let i: number = 1; i < n; i++)
       lengths.push(
         lengths[i - 1]! +
-          AutoMovieHumanLegVector.norm(
+          AutoMovieEngineSolidVector.norm(
             AutoMovieHumanLegVector.sub(arc[i]!, arc[i - 1]!),
           ),
       );
@@ -72,7 +74,7 @@ export namespace AutoMovieHumanLegCrotchFillet {
           root.seconds[i]!,
           f,
         ),
-        t: AutoMovieHumanLegVector.normalize(
+        t: AutoMovieEngineVector3.normalizeTuple(
           AutoMovieHumanLegVector.sub(arc[i]!, arc[i - 1]!),
         ),
       };
@@ -94,21 +96,22 @@ export namespace AutoMovieHumanLegCrotchFillet {
     }
     const start: IPlace = along(size);
     const end: IPlace = along(total - size);
-    const toFront: AutoMovieVector3Tuple = AutoMovieHumanLegVector.normalize(
-      AutoMovieHumanLegVector.sub(front, rear),
-    );
-    const nearRear: AutoMovieVector3Tuple = AutoMovieHumanLegVector.plus(
+    const toFront: AutoMovieVector3Tuple =
+      AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieHumanLegVector.sub(front, rear),
+      );
+    const nearRear: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
       rear,
-      AutoMovieHumanLegVector.scale(toFront, size),
+      AutoMovieEngineSolidVector.scale(toFront, size),
     );
     const nearFront: AutoMovieVector3Tuple = AutoMovieHumanLegVector.sub(
       front,
-      AutoMovieHumanLegVector.scale(toFront, size),
+      AutoMovieEngineSolidVector.scale(toFront, size),
     );
 
     // A cubic Hermite fillet between two places, both ends left out.
     function fillet(a: IPlace, b: IPlace, ea: number, eb: number): IRun {
-      const lambda: number = AutoMovieHumanLegVector.norm(
+      const lambda: number = AutoMovieEngineSolidVector.norm(
         AutoMovieHumanLegVector.sub(b.p, a.p),
       );
       const run: IRun = { points: [], rates: [], seconds: [], edges: [] };
@@ -210,7 +213,7 @@ export namespace AutoMovieHumanLegCrotchFillet {
           points[(i + 1) % count]!,
           points[(i + count - 1) % count]!,
         );
-        return AutoMovieHumanLegVector.normalize([
+        return AutoMovieEngineVector3.normalizeTuple([
           turn * t[2],
           0,
           -turn * t[0],
@@ -254,7 +257,7 @@ export namespace AutoMovieHumanLegCrotchFillet {
         AutoMovieHumanLegVector.lerp(points[at]!, points[j]!, share),
       );
       out.normals.push(
-        AutoMovieHumanLegVector.normalize(
+        AutoMovieEngineVector3.normalizeTuple(
           AutoMovieHumanLegVector.lerp(normals[at]!, normals[j]!, share),
         ),
       );

@@ -1,4 +1,3 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -6,11 +5,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * millimetres, and the clamped smoothstep its fades use.
  */
 export namespace AutoMovieHumanEventJoinVector {
-  /** Smoothstep on [0, 1], clamped. */
-  export function smooth(x: number): number {
-    return AutoMovieEngineEnvelope.smooth(x);
-  }
-
   /** Difference. */
   export function sub(
     a: AutoMovieVector3Tuple,

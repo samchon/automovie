@@ -8,15 +8,17 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { HumanBodyFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 import { HumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
-import { HumanFitGoals } from "../../../../../packages/motions/src/posture/internal/HumanFitGoals";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import type { IHumanFitBalanceRider } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceRider";
 import type { IHumanFitBalanceReading } from "../../../../../packages/motions/src/posture/internal/HumanFitBalance";
 import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
+import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";
+import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/HumanFitGoals";
+import { HUMAN_BODY_FIT_PRICE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_PRICE";
+import { humanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 
 /**
  * Hold the measured meanings of whole-body angle, centre and balance options.
@@ -44,8 +46,8 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
     ],
     degrees: { type: "exact", value: 60 },
   };
-  const exact: readonly [number, number] = HumanFitGoals.bounds(angle);
-  const range: readonly [number, number] = HumanFitGoals.bounds({
+  const exact: readonly [number, number] = humanFitGoalsBounds(angle);
+  const range: readonly [number, number] = humanFitGoalsBounds({
     ...angle,
     degrees: { type: "range", minimum: 30, maximum: 90 },
   });
@@ -57,15 +59,15 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
       nclose(range[1], Math.PI / 2, 1e-12),
   );
   assert.throws((): readonly [number, number] =>
-    HumanFitGoals.bounds({
+    humanFitGoalsBounds({
       ...angle,
       degrees: { type: "range", minimum: 90, maximum: 30 },
     }),
   );
 
   const point: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const ordinary: IAutoMovieVector3[] = HumanFitGoals.directions({ point });
-  const directed: IAutoMovieVector3[] = HumanFitGoals.directions({
+  const ordinary: IAutoMovieVector3[] = humanFitGoalsDirections({ point });
+  const directed: IAutoMovieVector3[] = humanFitGoalsDirections({
     point,
     axes: [
       { type: "axis", axis: "z" },
@@ -83,7 +85,7 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
       vclose(directed[1]!, { x: 0.6, y: 0.8, z: 0 }, 1e-12),
   );
   assert.throws((): IAutoMovieVector3[] =>
-    HumanFitGoals.directions({
+    humanFitGoalsDirections({
       point,
       axes: [{ type: "direction", direction: { x: 0, y: 0, z: 0 } }],
     }),
@@ -110,7 +112,7 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
     bearing: [left, right],
     pairs: [],
     key,
-    price: HumanBodyFit.PRICE,
+    price: HUMAN_BODY_FIT_PRICE,
   };
   const none: IHumanFitBalanceReading | undefined =
     HumanBodyFitMerit(input).evaluate(key).r.balance;
@@ -141,11 +143,11 @@ export async function test_motions_posture_fit_goal_variants(): Promise<void> {
     bearing: [left, right],
     self: false,
   };
-  const legacy: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
+  const legacy: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
     ...fitting,
     balance: { parts: [left] },
   });
-  const tagged: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
+  const tagged: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
     ...fitting,
     balance: { type: "parts", parts: [left] },
   });

@@ -154,9 +154,8 @@ namespace part_walk_tempo {
           .share * p.duration
       );
     }
-    const uneven: IWalkStationPlan = walkTempo(
-      plan,
-      (index: number): number => (index === 0 ? 0.1 : -0.1),
+    const uneven: IWalkStationPlan = walkTempo(plan, (index: number): number =>
+      index === 0 ? 0.1 : -0.1,
     );
     TestValidator.predicate(
       "an uneven step",
@@ -260,12 +259,13 @@ namespace part_walk_heading_footfalls {
     );
     TestValidator.predicate(
       "the footfalls",
-      walkHeadingAbout([30, 60, 90, 90], "left", still, 0, 2)
-        .every((y: number, i: number): boolean =>
+      walkHeadingAbout([30, 60, 90, 90], "left", still, 0, 2).every(
+        (y: number, i: number): boolean =>
           nclose(y, [30, 60, 90, 90][i]!, ROUNDING),
-        ) &&
-        walkHeadingAbout([90, 90], "left", still, 0, 0)
-          .every((y: number): boolean => nclose(y, STEP, ROUNDING)),
+      ) &&
+        walkHeadingAbout([90, 90], "left", still, 0, 0).every(
+          (y: number): boolean => nclose(y, STEP, ROUNDING),
+        ),
     );
     const ankles: Record<
       "left" | "right",

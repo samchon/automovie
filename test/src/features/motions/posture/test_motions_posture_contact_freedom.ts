@@ -7,10 +7,15 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmMirror } from "../../../../../packages/motions/src/posture/internal/HumanArmMirror";
-import { HumanContactFreedom } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { humanContactFreedomMirrored } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomMirrored";
+import type { IHumanContactFreedomAxis } from "../../../../../packages/motions/src/posture/internal/IHumanContactFreedomAxis";
+import { humanContactFreedomHeld } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
+import { humanContactFreedomPoint } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
+import { humanContactFreedomResidual } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
+import { humanContactFreedomAxis } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
 
 /**
  * `HumanContactFreedom` is the one reader of a held contact's freedom: the
@@ -87,12 +92,12 @@ export function test_motions_posture_contact_freedom(): void {
   const rolled: IAutoMovieQuaternion = Q.multiply(askeds[1]!, turn(bar, 37));
   TestValidator.predicate(
     "without a freedom, a pure twist about the bar reads as the whole twist",
-    nclose(angle(HumanContactFreedom.held(askeds[1]!, undefined, rolled), rolled), 37, 1e-7),
+    nclose(angle(humanContactFreedomHeld(askeds[1]!, undefined, rolled), rolled), 37, 1e-7),
   );
   TestValidator.predicate(
     "with a cylinder about the bar, the same twist reads as no turn",
     angle(
-      HumanContactFreedom.held(askeds[1]!, { type: "cylinder", axis: bar }, rolled),
+      humanContactFreedomHeld(askeds[1]!, { type: "cylinder", axis: bar }, rolled),
       rolled,
     ) < 1e-6,
   );
@@ -108,7 +113,7 @@ export function test_motions_posture_contact_freedom(): void {
             Q.multiply(asked, turn(v, swing)),
             turn(u, twist),
           );
-          const held: IAutoMovieQuaternion = HumanContactFreedom.held(
+          const held: IAutoMovieQuaternion = humanContactFreedomHeld(
             asked,
             { type: "cylinder", axis: u },
             hand,
@@ -128,7 +133,7 @@ export function test_motions_posture_contact_freedom(): void {
       for (const h of axes) {
         const hand: IAutoMovieQuaternion = Q.multiply(asked, turn(h, 47));
         const left: number = angle(
-          HumanContactFreedom.held(asked, { type: "cylinder", axis: u }, hand),
+          humanContactFreedomHeld(asked, { type: "cylinder", axis: u }, hand),
           hand,
         );
         for (let t: number = -180; t <= 180; t += 0.5)
@@ -149,7 +154,7 @@ export function test_motions_posture_contact_freedom(): void {
       const hand: IAutoMovieQuaternion = Q.multiply(asked, turn(face, t));
       const excess: number = t < -20 ? -20 - t : t > 45 ? t - 45 : 0;
       bounded &&= nclose(
-        angle(HumanContactFreedom.held(asked, slab, hand), hand),
+        angle(humanContactFreedomHeld(asked, slab, hand), hand),
         excess,
         1e-5,
       );
@@ -177,7 +182,7 @@ export function test_motions_posture_contact_freedom(): void {
         );
         const excess: number = Math.max(0, Math.abs(diagonal) - 25);
         hooked &&= nclose(
-          angle(HumanContactFreedom.held(asked, hook, hand), hand),
+          angle(humanContactFreedomHeld(asked, hook, hand), hand),
           excess,
           1e-5,
         );
@@ -211,7 +216,7 @@ export function test_motions_posture_contact_freedom(): void {
           centre,
           Q.rotateVector(swing, V.subtract(site, centre)),
         );
-        const point: IAutoMovieVector3 = HumanContactFreedom.point(
+        const point: IAutoMovieVector3 = humanContactFreedomPoint(
           site,
           asked,
           ball,
@@ -245,7 +250,7 @@ export function test_motions_posture_contact_freedom(): void {
         stopped &&= nclose(V.length(off), 0.12, 1e-9);
         if (moved <= 30) {
           round &&= vclose(point, carried, 1e-9);
-          round &&= angle(HumanContactFreedom.held(asked, ball, hand), hand) < 1e-5;
+          round &&= angle(humanContactFreedomHeld(asked, ball, hand), hand) < 1e-5;
         } else stopped &&= nclose(arc, 30, 1e-6);
       }
   }
@@ -275,7 +280,7 @@ export function test_motions_posture_contact_freedom(): void {
         V.scale(sideways, 0.004),
       );
       slid &&= vclose(
-        HumanContactFreedom.point(site, asked, slide, pad, asked),
+        humanContactFreedomPoint(site, asked, slide, pad, asked),
         V.add(site, V.scale(along, Math.min(0.12, Math.max(-0.05, t)))),
         1e-12,
       );
@@ -291,15 +296,15 @@ export function test_motions_posture_contact_freedom(): void {
   const anySite: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
   TestValidator.predicate(
     "a fixed or absent freedom holds the asked rotation and the site",
-    qclose(HumanContactFreedom.held(askeds[2]!, { type: "fixed" }, anyHand), askeds[2]!, 1e-12) &&
-      qclose(HumanContactFreedom.held(askeds[2]!, undefined, anyHand), askeds[2]!, 1e-12) &&
+    qclose(humanContactFreedomHeld(askeds[2]!, { type: "fixed" }, anyHand), askeds[2]!, 1e-12) &&
+      qclose(humanContactFreedomHeld(askeds[2]!, undefined, anyHand), askeds[2]!, 1e-12) &&
       vclose(
-        HumanContactFreedom.point(anySite, askeds[2]!, { type: "fixed" }, V.add(anySite, { x: 0.1, y: 0, z: 0 }), anyHand),
+        humanContactFreedomPoint(anySite, askeds[2]!, { type: "fixed" }, V.add(anySite, { x: 0.1, y: 0, z: 0 }), anyHand),
         anySite,
         0,
       ) &&
       vclose(
-        HumanContactFreedom.point(anySite, askeds[2]!, { type: "cylinder", axis: bar }, V.add(anySite, bar), anyHand),
+        humanContactFreedomPoint(anySite, askeds[2]!, { type: "cylinder", axis: bar }, V.add(anySite, bar), anyHand),
         anySite,
         0,
       ),
@@ -314,9 +319,9 @@ export function test_motions_posture_contact_freedom(): void {
   ];
   let square: boolean = true;
   for (const f of freedoms) {
-    const rows: readonly IAutoMovieVector3[] = HumanContactFreedom.residual(f)!;
+    const rows: readonly IAutoMovieVector3[] = humanContactFreedomResidual(f)!;
     const free: IAutoMovieVector3[] =
-      f.type === "hook" ? [f.axis, f.across] : [HumanContactFreedom.axis(f)!.axis];
+      f.type === "hook" ? [f.axis, f.across] : [humanContactFreedomAxis(f)!.axis];
     for (const r of rows) {
       square &&= nclose(V.length(r), 1, 1e-12);
       for (const a of free) square &&= Math.abs(V.dot(r, a)) < 1e-12;
@@ -326,25 +331,25 @@ export function test_motions_posture_contact_freedom(): void {
   TestValidator.predicate(
     "residual directions are unit, square to each other and to every free axis",
     square &&
-      HumanContactFreedom.residual(undefined) === undefined &&
-      HumanContactFreedom.residual({ type: "fixed" }) === undefined &&
-      HumanContactFreedom.residual(ball)!.length === 0,
+      humanContactFreedomResidual(undefined) === undefined &&
+      humanContactFreedomResidual({ type: "fixed" }) === undefined &&
+      humanContactFreedomResidual(ball)!.length === 0,
   );
-  const slabAxis: HumanContactFreedom.IAxis = HumanContactFreedom.axis(slab)!;
+  const slabAxis: IHumanContactFreedomAxis = humanContactFreedomAxis(slab)!;
   TestValidator.predicate(
     "a slab's free axis carries its bounds, others turn the whole way",
     slabAxis.from === -20 &&
       slabAxis.to === 45 &&
-      HumanContactFreedom.axis({ type: "cylinder", axis: bar })!.from === -180 &&
-      HumanContactFreedom.axis({ type: "fixed" }) === undefined,
+      humanContactFreedomAxis({ type: "cylinder", axis: bar })!.from === -180 &&
+      humanContactFreedomAxis({ type: "fixed" }) === undefined,
   );
   TestValidator.predicate(
     "mirroring a freedom twice is the identity",
     [...freedoms, ball, slide].every(
       (f: IAutoMovieMotionContactFreedom): boolean =>
         JSON.stringify(
-          HumanContactFreedom.mirrored(
-            HumanContactFreedom.mirrored(f, HumanArmMirror.flip),
+          humanContactFreedomMirrored(
+            humanContactFreedomMirrored(f, HumanArmMirror.flip),
             HumanArmMirror.flip,
           ),
         ) === JSON.stringify(f),
@@ -352,8 +357,8 @@ export function test_motions_posture_contact_freedom(): void {
   );
 
   // 10. Determinism.
-  const once: IAutoMovieQuaternion = HumanContactFreedom.held(askeds[2]!, hook, anyHand);
-  const twice: IAutoMovieQuaternion = HumanContactFreedom.held(askeds[2]!, hook, anyHand);
+  const once: IAutoMovieQuaternion = humanContactFreedomHeld(askeds[2]!, hook, anyHand);
+  const twice: IAutoMovieQuaternion = humanContactFreedomHeld(askeds[2]!, hook, anyHand);
   TestValidator.predicate(
     "the same inputs give bitwise equal outputs",
     Object.is(once.x, twice.x) &&

@@ -6,9 +6,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import {
-  HumanSkill
-} from "../../../../../packages/motions/src/skill/internal/HumanSkill";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -39,7 +37,8 @@ const ROUNDING: number = 64 * Number.EPSILON * 16;
  * @evidence contracts/development/testing.md#independent-expectations The gain-0.7 recurrence gives the next two phase errors independently. Planned half-second intervals resume beyond the track and a one-second beat exceeds the permitted stretch.
  */
 export function test_motions_actions_walk_cadence_strikes(): void {
-  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
+  const random: IAutoMovieRandom =
+    AutoMovieEngineRandom.createRandom("0000000000000000");
   const centered: IAutoMovieRandom = {
     ...random,
     float: (index: number): number => (index === 0 ? 0.5 : 0.25),
@@ -67,11 +66,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
     foot: "left",
     index: 1,
   };
-  const actual: number[] | null = walkCadenceStrikes(
-    context,
-    cadence,
-    strikes,
-  );
+  const actual: number[] | null = walkCadenceStrikes(context, cadence, strikes);
   const variance: number = 0.01 ** 2 + 0.0125 ** 2;
   const deviation: number = 0.5 / Math.sqrt(1 + variance / 0.25) - 0.5;
   const expected: readonly number[] = [

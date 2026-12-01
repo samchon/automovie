@@ -1,10 +1,10 @@
+import { AutoMovieHumanSiteDefinition } from "@automovie/human";
 import {
   AutoMovieHumanBodyAnatomy,
   AutoMovieHumanFootBreadth,
   AutoMovieHumanFootInterim,
   AutoMovieHumanFootPart,
   AutoMovieHumanSiteControls,
-  AutoMovieHumanSiteViewPart,
 } from "@automovie/human";
 import type {
   AutoMovieVector3Tuple,
@@ -70,10 +70,14 @@ export function test_human_foot_source_ingress(): void {
   const prepared = AutoMovieHumanSiteControls.prepare(
     AutoMovieHumanFootPart.source(foot),
   );
-  const definition = AutoMovieHumanSiteViewPart.fromControls(prepared);
+  const definition = AutoMovieHumanSiteDefinition.publish(prepared);
   if (prepared.controls === null || definition.part === null)
     throw new Error("Fixture requires a complete two-pole foot source");
-  const measuredControls = AutoMovieHumanFootBreadth.measure(foot, [], prepared);
+  const measuredControls = AutoMovieHumanFootBreadth.measure(
+    foot,
+    [],
+    prepared,
+  );
   const measuredPart = AutoMovieHumanFootBreadth.measure(foot, [], definition);
   if (!measuredControls.success || !measuredPart.success)
     throw new Error(

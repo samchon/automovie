@@ -7,7 +7,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
@@ -20,6 +19,7 @@ import { WALK_FOOT_STANCE_RISE } from "../../../../../packages/motions/src/compo
 import { WALK_FOOT_STANCE_HEEL_SHARE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import type { IWalkStepFootStep } from "../../../../../packages/motions/src/compose/locomotion/walkStepFoot";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 
 /** Rounding of a few products and sums of seconds. */
 const SECONDS: number = 1e-12;
@@ -70,10 +70,10 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
   // 3. A raised opening stance.
   TestValidator.predicate(
     "an opening raised stance rises, then pushes",
-    same(
-      walkFootStanceInstants(-Infinity, 0.5, 0.2, 20, false, 0.2),
-      [WALK_FOOT_STANCE_RISE, 0.4],
-    ),
+    same(walkFootStanceInstants(-Infinity, 0.5, 0.2, 20, false, 0.2), [
+      WALK_FOOT_STANCE_RISE,
+      0.4,
+    ]),
   );
 
   // 4. A raised closing stance lands as a walking foot does.
@@ -87,10 +87,9 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
         landing,
         SECONDS,
       ) &&
-      same(
-        walkFootStanceInstants(2, Infinity, 0.15, 20, false, landing),
-        [flatAt],
-      ),
+      same(walkFootStanceInstants(2, Infinity, 0.15, 20, false, landing), [
+        flatAt,
+      ]),
   );
   const body: IHumanFootOffsetBody = {
     rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
@@ -121,7 +120,7 @@ export async function test_motions_actions_walk_foot_rockers(): Promise<void> {
     foot: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot,
     seconds: number,
   ): number {
-    return HumanFoot.headingPitch(foot(seconds).placement.rotation).pitch;
+    return humanFootHeadingPitch(foot(seconds).placement.rotation).pitch;
   }
   TestValidator.predicate(
     "the closing heel strikes toes-up and is flat at its hand-over",

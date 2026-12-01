@@ -7,7 +7,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -15,6 +14,7 @@ import { HumanFootRotation } from "../../../../../packages/motions/src/posture/i
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 
 /** Rounding of a pivot's rotation and its read-back, degrees. */
 const DEGREES: number = 1e-9;
@@ -63,7 +63,7 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   const foot: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
     walkFootStance(body, "left", flat, 0, 1, 2, -40, 1);
   function pitch(seconds: number): number {
-    return HumanFoot.headingPitch(foot(seconds).placement.rotation).pitch;
+    return humanFootHeadingPitch(foot(seconds).placement.rotation).pitch;
   }
 
   // 1. The strike.
@@ -88,8 +88,16 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   );
 
   // 4. No slide.
-  const heel: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "heel")(flat);
-  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "mtp")(flat);
+  const heel: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "heel",
+  )(flat);
+  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+    body,
+    "left",
+    "mtp",
+  )(flat);
   TestValidator.predicate(
     "the heel holds over the heel rocker",
     vclose(

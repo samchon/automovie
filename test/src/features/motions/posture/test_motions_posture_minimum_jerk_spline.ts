@@ -1,9 +1,9 @@
-import {
-  HumanMinimumJerkSpline
-} from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineQuintic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineQuintic";
+import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/HumanMinimumJerkSpline";
 
 /** Rounding of the block-tridiagonal elimination, coordinate units. */
 const ROUNDING: number = 1e-9;
@@ -30,8 +30,8 @@ const ROUNDING: number = 1e-9;
  */
 export function test_motions_posture_minimum_jerk_spline(): void {
   // 1. No interior point.
-  const two: HumanMinimumJerkSpline.IDerivatives =
-    HumanMinimumJerkSpline.derivatives([0, 1], [[0], [1]]);
+  const two: IHumanMinimumJerkSplineDerivatives =
+    humanMinimumJerkSplineDerivatives([0, 1], [[0], [1]]);
   TestValidator.predicate(
     "two points are at rest",
     [...two.velocities, ...two.accelerations].every(
@@ -40,8 +40,8 @@ export function test_motions_posture_minimum_jerk_spline(): void {
   );
 
   // 2. A point on the whole movement's path.
-  const three: HumanMinimumJerkSpline.IDerivatives =
-    HumanMinimumJerkSpline.derivatives([0, 1, 2], [[0], [1], [2]]);
+  const three: IHumanMinimumJerkSplineDerivatives =
+    humanMinimumJerkSplineDerivatives([0, 1, 2], [[0], [1], [2]]);
   TestValidator.predicate(
     "the middle point moves at the whole quintic's peak",
     nclose(three.velocities[1]![0]!, 1.875, ROUNDING) &&
@@ -54,7 +54,7 @@ export function test_motions_posture_minimum_jerk_spline(): void {
   TestValidator.predicate(
     "the rest-to-rest middle is half way",
     nclose(
-      HumanMinimumJerkSpline.quintic([0], [1], [0], [0], [0], [0], 2, 0.5)[0]!,
+      humanMinimumJerkSplineQuintic([0], [1], [0], [0], [0], [0], 2, 0.5)[0]!,
       0.5,
       ROUNDING,
     ),

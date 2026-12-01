@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanWebCurve } from "./AutoMovieHumanWebCurve";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The first stage of a web's build: every web the parent's ring parts at. A
  * web is the saddle where two children part at a pair of pinches (the ring
@@ -39,8 +40,8 @@ export namespace AutoMovieHumanWebCrest {
       sp + (down ? AutoMovieHumanWebCurve.H : -AutoMovieHumanWebCurve.H),
     );
     function outward(t: number): Vec3 {
-      return AutoMovieHumanHandVector.unit(
-        AutoMovieHumanHandVector.sub(onParent(t), inParent(t)),
+      return AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(onParent(t), inParent(t)),
       );
     }
     // The parent's station curve at a phase, leaving its ring outward: its
@@ -75,21 +76,23 @@ export namespace AutoMovieHumanWebCrest {
         const second: number = Math.max(a, b);
         const A: Vec3 = position(first);
         const B: Vec3 = position(second);
-        const xi: Vec3 = AutoMovieHumanHandVector.unit(
-          AutoMovieHumanHandVector.sub(B, A),
+        const xi: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+          AutoMovieEngineSolidVector.sub(B, A),
         );
         const rho: number =
-          AutoMovieHumanHandVector.norm(AutoMovieHumanHandVector.sub(B, A)) / 2;
-        const mean: Vec3 = AutoMovieHumanHandVector.plus(
+          AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(B, A),
+          ) / 2;
+        const mean: Vec3 = AutoMovieEngineSolidVector.add(
           outward(input.phase.get(first)!),
           outward(input.phase.get(second)!),
         );
-        const ea: Vec3 = AutoMovieHumanHandVector.unit(
-          AutoMovieHumanHandVector.sub(
+        const ea: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+          AutoMovieEngineSolidVector.sub(
             mean,
-            AutoMovieHumanHandVector.scale(
+            AutoMovieEngineSolidVector.scale(
               xi,
-              AutoMovieHumanHandVector.dot(mean, xi),
+              AutoMovieEngineSolidVector.dot(mean, xi),
             ),
           ),
         );
@@ -101,12 +104,12 @@ export namespace AutoMovieHumanWebCrest {
           xi,
           ea,
           rho,
-          S: AutoMovieHumanHandVector.plus(
-            AutoMovieHumanHandVector.scale(
-              AutoMovieHumanHandVector.plus(A, B),
+          S: AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(
+              AutoMovieEngineSolidVector.add(A, B),
               0.5,
             ),
-            AutoMovieHumanHandVector.scale(ea, rho),
+            AutoMovieEngineSolidVector.scale(ea, rho),
           ),
           lips: new Map(),
           crest: -1,

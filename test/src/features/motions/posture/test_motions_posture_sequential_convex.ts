@@ -1,14 +1,15 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanSequentialConvex } from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 import { nclose } from "../../internal/nclose";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../../../packages/motions/src/posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { humanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 
 /** Twelve rounded updates at the largest state and box magnitude of three. */
 const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;
 
 /**
- * `HumanSequentialConvex.minimise`, trajopt's trust-region SQP, on two
+ * `humanSequentialConvexMinimise`, trajopt's trust-region SQP, on two
  * one-variable problems whose models and merits are hand-computed.
  *
  * Scenarios:
@@ -77,10 +78,10 @@ export function test_motions_posture_sequential_convex(): void {
   const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     number,
     IReading
-  > = HumanSequentialConvex.minimise(
+  > = humanSequentialConvexMinimise(
     constrained,
     3,
-    HumanSequentialConvex.DEFAULTS,
+    HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
   );
   const path: number[] = [3, 2.9, 2.75, 2.525, 2.1875, 1.68125, 1];
   TestValidator.predicate(
@@ -120,8 +121,8 @@ export function test_motions_posture_sequential_convex(): void {
   const shrunk: IAutoMovieMotionHumanSequentialConvex.IResult<
     number,
     IReading
-  > = HumanSequentialConvex.minimise(quartic, 1, {
-    ...HumanSequentialConvex.DEFAULTS,
+  > = humanSequentialConvexMinimise(quartic, 1, {
+    ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     trustBoxSize: 2,
     maxIter: 1,
   });
@@ -135,12 +136,12 @@ export function test_motions_posture_sequential_convex(): void {
   );
 
   const starts: IAutoMovieMotionHumanSequentialConvex.IParameters = {
-    ...HumanSequentialConvex.DEFAULTS,
+    ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     meritErrorCoeff: 1,
     trustBoxSize: 1,
   };
-  const adjusted = HumanSequentialConvex.minimise(constrained, 0, starts);
-  const exhausted = HumanSequentialConvex.minimise(constrained, 0, {
+  const adjusted = humanSequentialConvexMinimise(constrained, 0, starts);
+  const exhausted = humanSequentialConvexMinimise(constrained, 0, {
     ...starts,
     maxMeritCoeffIncreases: 1,
   });

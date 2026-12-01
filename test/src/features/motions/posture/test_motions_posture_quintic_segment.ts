@@ -1,7 +1,12 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { nclose } from "../../internal/nclose";
+import type { IHumanQuinticSegmentBoundary } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentBoundary";
+import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
+import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
+import { humanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
+import { humanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 
 /** Rounding of a quintic's Horner evaluation, coordinate units. */
 const ROUNDING: number = 1e-12;
@@ -27,39 +32,39 @@ const ROUNDING: number = 1e-12;
  */
 export function test_motions_posture_quintic_segment(): void {
   // 1. Rest to rest.
-  const rest: HumanQuinticSegment.ISegment = HumanQuinticSegment.prepare(
+  const rest: IHumanQuinticSegmentSegment = humanQuinticSegmentPrepare(
     { position: [0], velocity: [0], acceleration: [0] },
     { position: [1], velocity: [0], acceleration: [0] },
     2,
   );
-  const middle: HumanQuinticSegment.IState = HumanQuinticSegment.state(rest, 1);
+  const middle: IHumanQuinticSegmentState = humanQuinticSegmentState(rest, 1);
   TestValidator.predicate(
     "the rest-to-rest middle state",
     nclose(middle.position[0]!, 0.5, ROUNDING) &&
       nclose(middle.velocity[0]!, 0.9375, ROUNDING) &&
       nclose(middle.acceleration[0]!, 0, ROUNDING) &&
-      nclose(HumanQuinticSegment.state(rest, 0).jerk[0]!, 7.5, ROUNDING),
+      nclose(humanQuinticSegmentState(rest, 0).jerk[0]!, 7.5, ROUNDING),
   );
 
   // 2. Every boundary condition.
-  const start: HumanQuinticSegment.IBoundary = {
+  const start: IHumanQuinticSegmentBoundary = {
     position: [1, -2],
     velocity: [2, 0.5],
     acceleration: [3, -1],
   };
-  const end: HumanQuinticSegment.IBoundary = {
+  const end: IHumanQuinticSegmentBoundary = {
     position: [4, 0],
     velocity: [-1, 0],
     acceleration: [0.5, 2],
   };
-  const bent: HumanQuinticSegment.ISegment = HumanQuinticSegment.prepare(
+  const bent: IHumanQuinticSegmentSegment = humanQuinticSegmentPrepare(
     start,
     end,
     1.5,
   );
   function matches(
-    state: HumanQuinticSegment.IState,
-    boundary: HumanQuinticSegment.IBoundary,
+    state: IHumanQuinticSegmentState,
+    boundary: IHumanQuinticSegmentBoundary,
   ): boolean {
     return [0, 1].every(
       (c: number): boolean =>
@@ -70,14 +75,14 @@ export function test_motions_posture_quintic_segment(): void {
   }
   TestValidator.predicate(
     "both ends take their boundary states",
-    matches(HumanQuinticSegment.state(bent, 0), start) &&
-      matches(HumanQuinticSegment.state(bent, 1.5), end),
+    matches(humanQuinticSegmentState(bent, 0), start) &&
+      matches(humanQuinticSegmentState(bent, 1.5), end),
   );
 
   // 3. Held to the ends.
   TestValidator.predicate(
     "a second outside the segment is held to its end",
-    nclose(HumanQuinticSegment.position(bent, -1)[0]!, 1, ROUNDING) &&
-      nclose(HumanQuinticSegment.position(bent, 9)[0]!, 4, 1e-9),
+    nclose(humanQuinticSegmentPosition(bent, -1)[0]!, 1, ROUNDING) &&
+      nclose(humanQuinticSegmentPosition(bent, 9)[0]!, 4, 1e-9),
   );
 }

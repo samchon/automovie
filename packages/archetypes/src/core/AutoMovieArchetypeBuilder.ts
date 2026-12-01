@@ -389,7 +389,7 @@ export class AutoMovieArchetypeBuilder<
     const pair: AutoMovieArchetypeFriction.ICoefficients | null =
       contact?.rests === undefined
         ? null
-        : AutoMovieArchetypeFriction.pair(
+        : AutoMovieArchetypeMaterial.friction(
             contact.rests,
             contact.ground ?? AutoMovieArchetypeFriction.GROUND,
             this.#props.draw.archetype,

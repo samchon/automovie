@@ -9,7 +9,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
 import { HumanPerformanceRest } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRest";
-import { HumanMaterialContact } from "../../../../../packages/motions/src/posture/internal/HumanMaterialContact";
+import type { IHumanMaterialContactFace } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactSite";
+import { humanMaterialContactStill } from "../../../../../packages/motions/src/posture/internal/humanMaterialContactStill";
 
 /**
  * A prop is certified at rest only until the first second a layer can move it,
@@ -175,9 +177,9 @@ export function test_motions_perform_prop_rest(): void {
 
   // 3. A landing site read once.
   let reads: number = 0;
-  const site: HumanMaterialContact.ISite = {
+  const site: IHumanMaterialContactSite = {
     support: { kind: "prop", subject: "box", point: "top" },
-    at: (time: number): HumanMaterialContact.IFace => {
+    at: (time: number): IHumanMaterialContactFace => {
       ++reads;
       return { frame, outline: [{ x: time, y: 0, z: 0 }] };
     },
@@ -189,7 +191,7 @@ export function test_motions_perform_prop_rest(): void {
       ...(rests === undefined ? {} : { restsThrough: (): boolean => rests }),
     };
   }
-  const certified: HumanMaterialContact.ISite = HumanMaterialContact.still(
+  const certified: IHumanMaterialContactSite = humanMaterialContactStill(
     reader(true),
     site,
     1,
@@ -207,6 +209,6 @@ export function test_motions_perform_prop_rest(): void {
   for (const unproven of [reader(false), reader()])
     TestValidator.predicate(
       "an unproven site is read as before",
-      HumanMaterialContact.still(unproven, site, 1, 3) === site,
+      humanMaterialContactStill(unproven, site, 1, 3) === site,
     );
 }

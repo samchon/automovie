@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { humanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/HumanCarriedCouplingPose";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionCoupleContext } from "../../internal/motionCoupleContext";
@@ -33,6 +32,8 @@ import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 
 /**
  * A piggyback: the borne sternum on the bearer's upper back, the borne arms
@@ -282,7 +283,7 @@ function claspGap(
     bodies.c,
     still,
   ).get(frame.anchor)!;
-  const yaw: number = HumanFrame.heading(
+  const yaw: number = humanFrameHeading(
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(first.worldRotation, frame.rotation),
       AutoMovieEngineQuaternion.inverse(own.worldRotation),
@@ -297,7 +298,7 @@ function claspGap(
       ),
     ),
     AutoMovieEngineQuaternion.rotateVector(
-      HumanFrame.turn(yaw),
+      humanFrameTurn(yaw),
       own.worldPosition,
     ),
   );

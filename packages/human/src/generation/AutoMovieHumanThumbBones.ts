@@ -12,7 +12,8 @@ import type {
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandDigitBones } from "./AutoMovieHumanHandDigitBones";
 import { AutoMovieHumanHandPosture } from "./AutoMovieHumanHandPosture";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * The thumb on its bones, the fingers' structure with the thumb's own
@@ -49,12 +50,13 @@ export namespace AutoMovieHumanThumbBones {
     const root: AutoMovieVector3Tuple = map(d.centre);
     const mcp: AutoMovieVector3Tuple = joints.mcps[0]!;
     const frame: IAutoMovieHumanHandFrame = joints.frame!;
-    const lead: number = AutoMovieHumanHandVector.norm(
-      AutoMovieHumanHandVector.sub(mcp, root),
+    const lead: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieEngineSolidVector.sub(mcp, root),
     );
-    const metacarpal: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(mcp, joints.cmc),
-    );
+    const metacarpal: AutoMovieVector3Tuple =
+      AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(mcp, joints.cmc),
+      );
 
     // Each phalanx follows the bone before it, turned toward the palm by its
     // joint's resting flexion (`AutoMovieHumanHandPosture.thumbRest`), as a
@@ -87,21 +89,21 @@ export namespace AutoMovieHumanThumbBones {
     palmar: AutoMovieVector3Tuple,
     degrees: number,
   ): AutoMovieVector3Tuple {
-    const n: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(
+    const n: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(
         palmar,
-        AutoMovieHumanHandVector.scale(
+        AutoMovieEngineSolidVector.scale(
           dir,
-          AutoMovieHumanHandVector.dot(palmar, dir),
+          AutoMovieEngineSolidVector.dot(palmar, dir),
         ),
       ),
     );
     const r: number = (degrees * Math.PI) / 180;
 
-    return AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.plus(
-        AutoMovieHumanHandVector.scale(dir, Math.cos(r)),
-        AutoMovieHumanHandVector.scale(n, Math.sin(r)),
+    return AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(dir, Math.cos(r)),
+        AutoMovieEngineSolidVector.scale(n, Math.sin(r)),
       ),
     );
   }

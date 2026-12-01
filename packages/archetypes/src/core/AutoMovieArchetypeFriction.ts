@@ -89,23 +89,6 @@ export namespace AutoMovieArchetypeFriction {
     AutoMovieArchetypeMaterial.FRICTION;
 
   /**
-   * Looks up a pair of materials in either order.
-   *
-   * @param a One material.
-   * @param b The other.
-   * @param archetype The producer asking, which a refusal names.
-   * @returns The pair's coefficients and their source conditions.
-   * @throws {AutoMovieArchetypeRefusal} When the catalogue lacks the pair.
-   */
-  export function pair(
-    a: Material,
-    b: Material,
-    archetype: string,
-  ): ICoefficients {
-    return AutoMovieArchetypeMaterial.friction(a, b, archetype);
-  }
-
-  /**
    * Returns a single coefficient or the arithmetic midpoint of its range.
    *
    * @param value A coefficient or its range, with named minimum and maximum.

@@ -17,7 +17,6 @@ import { AutoMovieHumanHeadMedianProfile } from "./AutoMovieHumanHeadMedianProfi
 import { AutoMovieHumanHeadPrior } from "./AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadAnchors } from "./AutoMovieHumanHeadAnchors";
 import { AutoMovieHumanHeadComposer } from "./AutoMovieHumanHeadComposer";
-import { AutoMovieHumanHeadLayout } from "./AutoMovieHumanHeadLayout";
 import { AutoMovieHumanHeadNeckScalars } from "./AutoMovieHumanHeadNeckScalars";
 import { AutoMovieHumanHeadOriginalSources } from "./AutoMovieHumanHeadOriginalSources";
 import { AutoMovieHumanHeadPose } from "./AutoMovieHumanHeadPose";
@@ -166,22 +165,6 @@ export namespace AutoMovieHumanHeadLane {
         neckRadius: plan.neck.radius,
       },
     };
-  }
-
-  /**
-   * World height of the adopted posterior C7 point, mm. The generating
-   * nonplanar ring closes its mean separately from this named anchor.
-   *
-   * @evidence contracts/common.md#principled-implementation Uses the layout's resolved named cervicale point, not the mean of its nonplanar generating ring.
-   * @evidence contracts/common.md#clear-and-simple-design Gives the body one scalar boundary without invoking the old assembly.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts No person-dependent correction or alternate height.
-   * @evidence contracts/common.md#meaningful-documentation States world millimetres and distinguishes the posterior point from a section mean.
-   * @evidence contracts/performance.md#efficient-algorithms Constant-time arithmetic through the shared layout helper.
-   * @evidence contracts/performance.md#reuse-equivalent-work Reuses the layout's definition rather than duplicating its coefficients.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one number and retains no state.
-   */
-  export function seat(inputs: IAutoMovieHumanHeadInputs): number {
-    return AutoMovieHumanHeadLayout.seat(inputs);
   }
 
   /**

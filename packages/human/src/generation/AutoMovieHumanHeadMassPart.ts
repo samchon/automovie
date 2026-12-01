@@ -129,24 +129,6 @@ export namespace AutoMovieHumanHeadMassPart {
   }
 
   /**
-   * The conic shoulder of a quarter super-ellipse of exponent `n`: its
-   * diagonal point `2^(-1/n) (a, b)` written as `(1 + r)(a, b) / 2`.
-   *
-   * @param n The exponent, 2 for the ellipse.
-   *
-   * @evidence contracts/common.md#principled-implementation Transfers a Lame diagonal to the existing conic shoulder convention.
-   * @evidence contracts/common.md#clear-and-simple-design One scalar conversion is shared by the mass's vault and face quarters.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts The declared shoulder bounds are representation policy, not actual tape closure or measured curvature.
-   * @evidence contracts/common.md#meaningful-documentation Gives the transfer equation and ellipse reference.
-   * @evidence contracts/performance.md#efficient-algorithms Constant scalar arithmetic.
-   * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
-   * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources Returns one scalar.
-   */
-  export function shoulder(n: number): number {
-    return AutoMovieHumanHeadMassProfile.shoulder(n);
-  }
-
-  /**
    * Clinical C from Legan and Burstone 1980 pp745-746, Fig1 and Table1.
    * Their constructed Gn' is Sn-Pg' intersected by the line from Me'
    * making Sn-Gn'-C=100 degrees. C then stands Sn-Gn'/1.2 along that

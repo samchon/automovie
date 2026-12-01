@@ -10,7 +10,6 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { HumanGaze } from "../../../../../packages/motions/src/compose/internal/HumanGaze";
 
 /**
  * A conversation's gaze track keeps its previous active target while taking

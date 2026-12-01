@@ -18,7 +18,6 @@ import type {
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
 import { nclose, vclose } from "../internal/predicates";
 import { bankedParkRide } from "./bankedParkRide";
@@ -30,6 +29,7 @@ import { pondTrail } from "./pondTrail";
 import { railShuttle } from "./railShuttle";
 import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../../../packages/motions/src/posture/internal/IHumanPoseBones";
+import { humanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /**
  * A reusable environment reaches an active production shot.
@@ -248,7 +248,7 @@ export function test_environment_production(): void {
       nclose(endpoint.x, 17, 0.005) &&
       nclose(endpoint.z, 5, 0.005) &&
       (["left", "right"] as const).every((side): boolean =>
-        HumanFoot.sockets(body, endFeet, side).every(({ point }): boolean =>
+        humanFootSockets(body, endFeet, side).every(({ point }): boolean =>
           nclose(point.y, 0, 0.005),
         ),
       ),

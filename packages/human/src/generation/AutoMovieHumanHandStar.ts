@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The hand's skin as radii about inner points along the hand: the star fields
@@ -123,7 +123,7 @@ export namespace AutoMovieHumanHandStar {
     const g: number =
       web.depth *
       Math.exp(-0.5 * ((p[0] - web.b) / web.width) ** 2) *
-      AutoMovieHumanHandVector.smoother((a - web.a + web.reach) / web.reach);
+      AutoMovieEngineEnvelope.smoother((a - web.a + web.reach) / web.reach);
     return [p[0], web.c + (p[1] - web.c) * (1 - g)];
   }
 }

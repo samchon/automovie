@@ -20,6 +20,7 @@ import { AutoMovieHumanArmCurveSpec } from "./AutoMovieHumanArmCurveSpec";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanPalmRelief } from "./AutoMovieHumanPalmRelief";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * The palm's chain, its sections square to the hand's axis, each carrying the
@@ -368,7 +369,7 @@ export namespace AutoMovieHumanHandPalm {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
     const along: AutoMovieVector3Tuple = [...prior.along];
-    const normal: AutoMovieVector3Tuple = AutoMovieHumanHandVector.scale(
+    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
       along,
       -1,
     );
@@ -400,7 +401,7 @@ export namespace AutoMovieHumanHandPalm {
           [...prior.through],
         );
         return {
-          station: -AutoMovieHumanHandVector.dot(c, along),
+          station: -AutoMovieEngineSolidVector.dot(c, along),
           frame: AutoMovieHumanHandSide.sidedFrame(frame, sign),
           ring: AutoMovieHumanHandSide.reflect(points, sign),
         };

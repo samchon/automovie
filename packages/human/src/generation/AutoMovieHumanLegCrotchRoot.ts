@@ -15,6 +15,8 @@ import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
 import { AutoMovieHumanLegCrotchFillet } from "./AutoMovieHumanLegCrotchFillet";
 import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
 import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The crotch ring a leg takes: the trunk owns the bottom ring, and the leg
@@ -174,11 +176,11 @@ export namespace AutoMovieHumanLegCrotchRoot {
       return forward ? list : [...list].reverse();
     }
     const arc: AutoMovieVector3Tuple[] = order(here);
-    let perimeter: number = AutoMovieHumanLegVector.norm(
+    let perimeter: number = AutoMovieEngineSolidVector.norm(
       AutoMovieHumanLegVector.sub(arc[0]!, arc[arc.length - 1]!),
     );
     for (let i: number = 1; i < arc.length; i++)
-      perimeter += AutoMovieHumanLegVector.norm(
+      perimeter += AutoMovieEngineSolidVector.norm(
         AutoMovieHumanLegVector.sub(arc[i]!, arc[i - 1]!),
       );
     const root: IAutoMovieHumanLegCrotchRoot.IRoot = {
@@ -212,7 +214,7 @@ export namespace AutoMovieHumanLegCrotchRoot {
         p: AutoMovieVector3Tuple,
         m: number,
       ): IAutoMovieHumanLimbRootStrip.IJet => {
-        const w: number = AutoMovieHumanLegVector.fifth(
+        const w: number = AutoMovieEngineEnvelope.smoother(
           loop.edges[m]! / AutoMovieHumanEventJoinRing.TAPER,
         );
         const r: AutoMovieVector3Tuple = loop.rates[m]!;

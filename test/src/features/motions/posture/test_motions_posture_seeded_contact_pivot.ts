@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { refitHumanPosture } from "../../../../../packages/motions/src/posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { humanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /**
  * A leg goal that carries its planned seed keeps the ball of the foot on its
@@ -58,7 +58,7 @@ export async function test_motions_posture_seeded_contact_pivot(): Promise<void>
     AutoMovieEngineQuaternion.rotateVector(rotation, contact),
   );
   function ball(pose: IAutoMoviePose): IAutoMovieVector3 {
-    return HumanFoot.sockets(body, poseBones(body, pose), "left").find(
+    return humanFootSockets(body, poseBones(body, pose), "left").find(
       (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
         socket.socket === "ball",
     )!.point;

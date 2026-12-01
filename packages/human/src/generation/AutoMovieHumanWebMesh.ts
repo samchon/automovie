@@ -11,7 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The last stage of a web's build: the surface's vertices and cells in the
  * body's mesh. The lips and crest of every web are vertices shared by its two
@@ -129,7 +130,7 @@ export namespace AutoMovieHumanWebMesh {
             beside === undefined ? FADE : beside.reach,
           );
           const w: number =
-            1 - AutoMovieHumanHandVector.smooth(Math.abs(col.y) / fade);
+            1 - AutoMovieEngineEnvelope.smooth(Math.abs(col.y) / fade);
 
           // The blend of the saddle's chart and the plain column law, drawn to
           // the chart near the pinch. The seam patches
@@ -149,10 +150,10 @@ export namespace AutoMovieHumanWebMesh {
             const p: Vec3 =
               b === null
                 ? a
-                : AutoMovieHumanHandVector.plus(
+                : AutoMovieEngineSolidVector.add(
                     a,
-                    AutoMovieHumanHandVector.scale(
-                      AutoMovieHumanHandVector.sub(b, a),
+                    AutoMovieEngineSolidVector.scale(
+                      AutoMovieEngineSolidVector.sub(b, a),
                       w,
                     ),
                   );

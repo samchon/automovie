@@ -13,7 +13,6 @@ import type {
 
 import { AutoMovieHumanNativeCalipers } from "./AutoMovieHumanNativeCalipers";
 import { AutoMovieHumanNativeProjectionPath } from "./AutoMovieHumanNativeProjectionPath";
-import { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import "./AutoMovieHumanF1NativeSites";
 
@@ -53,8 +52,14 @@ export namespace AutoMovieHumanF1NativeCalibration {
    */
   export const WALL: readonly [keyof IFields["wall"], number][] = [
     ["hipSkin", AutoMovieHumanF1NativeCalibrationData.SITES.wall.hip.station],
-    ["omphalionWall", AutoMovieHumanF1NativeCalibrationData.SITES.wall.omphalion.station],
-    ["underbustWall", AutoMovieHumanF1NativeCalibrationData.SITES.wall.underbust.station],
+    [
+      "omphalionWall",
+      AutoMovieHumanF1NativeCalibrationData.SITES.wall.omphalion.station,
+    ],
+    [
+      "underbustWall",
+      AutoMovieHumanF1NativeCalibrationData.SITES.wall.underbust.station,
+    ],
     ["bustWall", AutoMovieHumanF1NativeCalibrationData.SITES.wall.bust.station],
     ["neckSkin", AutoMovieHumanF1NativeCalibrationData.SITES.wall.neck.station],
     ["headSkin", AutoMovieHumanF1NativeCalibrationData.SITES.wall.head.station],
@@ -65,9 +70,15 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * arm, elbow, maximum forearm girth and wrist over stylion.
    */
   export const ARM: readonly [keyof IFields["arm"], number][] = [
-    ["upperArm", AutoMovieHumanF1NativeCalibrationData.SITES.arm.upperArm.station],
+    [
+      "upperArm",
+      AutoMovieHumanF1NativeCalibrationData.SITES.arm.upperArm.station,
+    ],
     ["elbow", AutoMovieHumanF1NativeCalibrationData.SITES.arm.elbow.station],
-    ["forearm", AutoMovieHumanF1NativeCalibrationData.SITES.arm.forearm.station],
+    [
+      "forearm",
+      AutoMovieHumanF1NativeCalibrationData.SITES.arm.forearm.station,
+    ],
     ["wrist", AutoMovieHumanF1NativeCalibrationData.SITES.arm.wrist.station],
   ];
 
@@ -125,20 +136,6 @@ export namespace AutoMovieHumanF1NativeCalibration {
    */
   export function same(a: ISize, b: ISize): boolean {
     return a.depth === b.depth && a.breadth === b.breadth;
-  }
-
-  /**
-   * Endpoint-flat directional interpolation between sites, held beyond the
-   * first and last: the scale profile's one law
-   * (`AutoMovieHumanNativeScaleProfile.create`), whose value is this module's
-   * former arithmetic term for term and which also carries the station 2-jet a
-   * native source needs between knots. Anchors must increase strictly with
-   * positive finite ratios; the profile refuses others.
-   */
-  export function profile(
-    anchors: readonly (readonly [number, AutoMovieVector2Tuple])[],
-  ): AutoMovieHumanNativeScaleProfile.IScale {
-    return AutoMovieHumanNativeScaleProfile.create(anchors);
   }
 
   /**
@@ -244,7 +241,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
       kind: "finger" | "toe",
       family: IAutoMovieHumanF1.IDigit["family"],
     ): number {
-      const site: import("./AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite = AutoMovieHumanF1NativeCalibrationData.SITES.digits[kind];
+      const site: import("./AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite =
+        AutoMovieHumanF1NativeCalibrationData.SITES.digits[kind];
       if (site.family !== family.name)
         throw new Error(
           "the " +
@@ -255,7 +253,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
             family.name,
         );
       if (
-        site.station < family.knots[0]! || site.station > family.knots.at(-1)!
+        site.station < family.knots[0]! ||
+        site.station > family.knots.at(-1)!
       )
         throw new Error(
           "the " +
@@ -279,7 +278,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
     const projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner =
       AutoMovieHumanNativeProjectionPath.prepare(breastSource, breastRail);
     const fields: IFields = {
-      hipJointCentreBreadth: 2 * AutoMovieHumanSegmentFrame.toLocal(pelvis, femur.origin)[2],
+      hipJointCentreBreadth:
+        2 * AutoMovieHumanSegmentFrame.toLocal(pelvis, femur.origin)[2],
       wall: Object.fromEntries(
         WALL.map(
           ([name, station]: [keyof IFields["wall"], number]): [

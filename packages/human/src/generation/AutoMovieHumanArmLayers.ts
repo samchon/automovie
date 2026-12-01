@@ -11,6 +11,7 @@ import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
 import { AutoMovieHumanHandSide } from "./AutoMovieHumanHandSide";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The arm's chain `arm.<side>` from its law: one layer per parameter of the
  * law, each the ring its plane cuts at the chain's uniform phases, in a frame
@@ -74,12 +75,12 @@ export namespace AutoMovieHumanArmLayers {
         AutoMovieHumanHandVector.mean(points, 1),
         AutoMovieHumanHandVector.mean(points, 2),
       ];
-      const o: Vec3 = AutoMovieHumanHandVector.sub(
+      const o: Vec3 = AutoMovieEngineSolidVector.sub(
         c,
-        AutoMovieHumanHandVector.scale(
+        AutoMovieEngineSolidVector.scale(
           n,
-          AutoMovieHumanHandVector.dot(
-            AutoMovieHumanHandVector.sub(c, law.anchor(q)),
+          AutoMovieEngineSolidVector.dot(
+            AutoMovieEngineSolidVector.sub(c, law.anchor(q)),
             n,
           ),
         ),
@@ -94,8 +95,8 @@ export namespace AutoMovieHumanArmLayers {
     for (let k: number = 1; k < samples.length; k++)
       stations.push(
         stations[k - 1]! +
-          AutoMovieHumanHandVector.norm(
-            AutoMovieHumanHandVector.sub(
+          AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(
               samples[k]!.frame.origin,
               samples[k - 1]!.frame.origin,
             ),
@@ -109,8 +110,8 @@ export namespace AutoMovieHumanArmLayers {
           const s: { ring: Vec3[]; frame: IAutoMovieLoftSectionFrame } = sample(
             q + dq,
           );
-          const step: number = AutoMovieHumanHandVector.norm(
-            AutoMovieHumanHandVector.sub(s.frame.origin, own.frame.origin),
+          const step: number = AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(s.frame.origin, own.frame.origin),
           );
           return {
             station: stations[k]! + Math.sign(dq) * step,

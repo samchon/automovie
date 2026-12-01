@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * A digit's law in the hand form's axes: the centre line through its anchors,
@@ -32,8 +34,8 @@ export namespace AutoMovieHumanHandDigitLaw {
     d: IAutoMovieHumanHandDigit,
     s: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieHumanHandVector.unit(
-      AutoMovieHumanHandVector.sub(
+    return AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(
         linePoint(d, s + 0.05),
         linePoint(d, s - 0.05),
       ),
@@ -45,12 +47,12 @@ export namespace AutoMovieHumanHandDigitLaw {
     t: AutoMovieVector3Tuple,
   ): IAutoMovieHumanHandDigitLaw.DigitAxesResult {
     const k: number = t[1];
-    const b: AutoMovieVector3Tuple = AutoMovieHumanHandVector.unit([
+    const b: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple([
       -k * t[0],
       1 - k * t[1],
       -k * t[2],
     ]);
-    return [b, AutoMovieHumanHandVector.cross(t, b)];
+    return [b, AutoMovieEngineSolidVector.cross(t, b)];
   }
 
   /**
@@ -95,8 +97,8 @@ export namespace AutoMovieHumanHandDigitLaw {
     for (let i: number = 1; i < points.length; i++)
       lengths.push(
         lengths[i - 1]! +
-          AutoMovieHumanHandVector.norm(
-            AutoMovieHumanHandVector.sub(points[i]!, points[i - 1]!),
+          AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(points[i]!, points[i - 1]!),
           ),
       );
     const line: IAutoMovieNaturalCubicSpline[] = [0, 1, 2].map(
@@ -137,8 +139,8 @@ export namespace AutoMovieHumanHandDigitLaw {
     for (let s: number = lengths[1]!; s < last; s += 0.25)
       if (
         Math.sqrt(size(s, 3) * size(s, 4)) >=
-        AutoMovieHumanHandVector.norm(
-          AutoMovieHumanHandVector.sub(apex, linePoint(tube, s)),
+        AutoMovieEngineSolidVector.norm(
+          AutoMovieEngineSolidVector.sub(apex, linePoint(tube, s)),
         )
       ) {
         cap = s;
@@ -167,8 +169,8 @@ export namespace AutoMovieHumanHandDigitLaw {
     }));
     tube.cap = cap;
     const tip: AutoMovieVector3Tuple = lineTangent(tube, cap - 0.05);
-    const reach: number = AutoMovieHumanHandVector.norm(
-      AutoMovieHumanHandVector.sub(apex, linePoint(tube, cap)),
+    const reach: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieEngineSolidVector.sub(apex, linePoint(tube, cap)),
     );
     const end: AutoMovieVector3Tuple = linePoint(tube, cap);
     tube.pole = [
@@ -182,13 +184,13 @@ export namespace AutoMovieHumanHandDigitLaw {
     const [b, c] = digitAxes(lineTangent(tube, 0.1));
     const plain: [number, number][] = root.map(
       (p: AutoMovieVector3Tuple): [number, number] => {
-        const v: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
+        const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
           p,
           centre,
         );
         return [
-          AutoMovieHumanHandVector.dot(v, b),
-          AutoMovieHumanHandVector.dot(v, c),
+          AutoMovieEngineSolidVector.dot(v, b),
+          AutoMovieEngineSolidVector.dot(v, c),
         ];
       },
     );

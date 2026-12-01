@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanWebCurve } from "./AutoMovieHumanWebCurve";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The third stage of a web's build: the surface's laws. Near a web a column's
  * level and its distance along the ring from the pinch are the chart `z = x +
@@ -70,17 +70,17 @@ export namespace AutoMovieHumanWebSurface {
     // the pinch above the ring for a share below zero.
     function lip(web: IAutoMovieHumanWeb, side: number, share: number): Vec3 {
       const theta: number = Math.asin(Math.min(1, Math.max(-1, share)));
-      return AutoMovieHumanHandVector.plus(
-        AutoMovieHumanHandVector.scale(
-          AutoMovieHumanHandVector.plus(web.A, web.B),
+      return AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(
+          AutoMovieEngineSolidVector.add(web.A, web.B),
           0.5,
         ),
-        AutoMovieHumanHandVector.plus(
-          AutoMovieHumanHandVector.scale(
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(
             web.xi,
             side * web.rho * Math.cos(theta),
           ),
-          AutoMovieHumanHandVector.scale(web.ea, web.rho * Math.sin(theta)),
+          AutoMovieEngineSolidVector.scale(web.ea, web.rho * Math.sin(theta)),
         ),
       );
     }
@@ -104,8 +104,11 @@ export namespace AutoMovieHumanWebSurface {
         const u: number = Math.sqrt(Math.max(0, (h + x) / 2));
         const v: number =
           Math.sign(col.side) * Math.sqrt(Math.max(0, (h - x) / 2));
-        return AutoMovieHumanHandVector.plus(
-          AutoMovieHumanHandVector.sub(own.own(col.web.rho * u * u), col.web.S),
+        return AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.sub(
+            own.own(col.web.rho * u * u),
+            col.web.S,
+          ),
           lip(col.web, Math.sign(v) || col.side, 1 - v * v),
         );
       }
@@ -126,15 +129,15 @@ export namespace AutoMovieHumanWebSurface {
       const { top, bottom, atTop, atBottom }: IEnds = end;
       const x: number = levelOf(r, own, col.web);
       const f: number = (x - top) / (bottom - top);
-      return AutoMovieHumanHandVector.plus(
+      return AutoMovieEngineSolidVector.add(
         at(x),
-        AutoMovieHumanHandVector.plus(
-          AutoMovieHumanHandVector.scale(
-            AutoMovieHumanHandVector.sub(col.p, atTop),
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineSolidVector.sub(col.p, atTop),
             1 - f,
           ),
-          AutoMovieHumanHandVector.scale(
-            AutoMovieHumanHandVector.sub(col.q, atBottom),
+          AutoMovieEngineSolidVector.scale(
+            AutoMovieEngineSolidVector.sub(col.q, atBottom),
             f,
           ),
         ),
@@ -144,8 +147,8 @@ export namespace AutoMovieHumanWebSurface {
     // A column away from the webs: the Hermite from the parent's surface to
     // the child's, its rows at the same depths as the chart's levels.
     function plainAt(col: IAutoMovieHumanWebColumnPlain): (r: number) => Vec3 {
-      const L: number = AutoMovieHumanHandVector.norm(
-        AutoMovieHumanHandVector.sub(col.q, col.p),
+      const L: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(col.q, col.p),
       );
       // The quintic Hermite between the two pieces' copied jets at the
       // column's own speed L: it meets the parent's ring and the child's
@@ -163,8 +166,8 @@ export namespace AutoMovieHumanWebSurface {
           ) as Vec3,
         col.o,
       );
-      const total: number = AutoMovieHumanHandVector.dot(
-        AutoMovieHumanHandVector.sub(col.q, col.p),
+      const total: number = AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(col.q, col.p),
         col.o,
       );
       const crest: number = Math.min(col.rho, (total * crestRow) / rows);

@@ -7,11 +7,11 @@ import {
 import assert from "node:assert/strict";
 
 import { HumanSegmentPlant } from "../../../../../packages/motions/src/perform/internal/HumanSegmentPlant";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { humanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /**
  * Keep the active distal toe socket on its authored pivot while a completed
@@ -65,7 +65,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
   const boundary = stand.transition.cut;
   const blendEnd = boundary + stand.transition.blend;
   function toeAt(take: AutoMovieMotionHumanPerformance, seconds: number) {
-    return HumanFoot.sockets(
+    return humanFootSockets(
       body,
       take.bones(person.subject, seconds),
       "right",
@@ -76,7 +76,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
   for (const time of seconds) {
     const posture = stand.plan.posture(time - stand.start);
     const raw = poseBones(body, resolveHumanPosture(body, posture).pose);
-    const told = HumanFoot.sockets(body, raw, "right").find(
+    const told = humanFootSockets(body, raw, "right").find(
       (socket) => socket.socket === "toe",
     )!.point;
     assert.ok(distance(told, toeAt(settled, time)) < 1e-9);

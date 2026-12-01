@@ -526,7 +526,7 @@ export class AutoMovieArchetype<
         part,
         this.#rest.surfaces,
       );
-    return AutoMovieArchetypeFriction.pair(
+    return AutoMovieArchetypeMaterial.friction(
       material,
       against,
       this.#rest.archetype,

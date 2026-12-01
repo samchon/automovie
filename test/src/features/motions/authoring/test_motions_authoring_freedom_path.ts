@@ -10,11 +10,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { motionHumanContactFreedom } from "../../../../../packages/motions/src/compose/internal/motionHumanContactFreedom";
-import { HumanContactFreedom } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { humanContactFreedomResolved } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomResolved";
 
 /**
  * A path freedom (`IAutoMovieMotionContactFreedomPath`) resolves at a second
@@ -56,7 +56,7 @@ export async function test_motions_authoring_freedom_path(): Promise<void> {
 
   // 1. A contact on the run.
   const on: IAutoMovieMotionContactFreedomCylinder =
-    HumanContactFreedom.resolved(
+    humanContactFreedomResolved(
       path,
       run,
       { x: 0.1, y: 1.02, z: 0.5 },
@@ -71,7 +71,7 @@ export async function test_motions_authoring_freedom_path(): Promise<void> {
 
   // 2. Beyond the far end.
   const beyond: IAutoMovieMotionContactFreedomCylinder =
-    HumanContactFreedom.resolved(path, run, { x: 0.5, y: 1, z: 0.5 }, IDENTITY);
+    humanContactFreedomResolved(path, run, { x: 0.5, y: 1, z: 0.5 }, IDENTITY);
   TestValidator.predicate(
     "a contact beyond the end is held at it",
     nclose(beyond.slide!.back, 0.6, 1e-12) &&
@@ -80,7 +80,7 @@ export async function test_motions_authoring_freedom_path(): Promise<void> {
 
   // 3. A turned run.
   const upright: IAutoMovieMotionContactFreedomCylinder =
-    HumanContactFreedom.resolved(
+    humanContactFreedomResolved(
       path,
       {
         position: run.position,

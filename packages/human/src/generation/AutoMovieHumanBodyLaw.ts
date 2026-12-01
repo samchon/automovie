@@ -13,9 +13,7 @@ import type {
   IAutoMovieHumanLegConstruction,
   IAutoMovieHumanLegIdentity,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
-  IAutoMovieHumanTrunkBuild,
   IAutoMovieHumanTrunkInputs,
 } from "@automovie/interface";
 
@@ -136,8 +134,8 @@ export namespace AutoMovieHumanBodyLaw {
     context.rawSources = rawSources;
     const lane: IAutoMovieHumanBodyLane.IDefinition =
       AutoMovieHumanBodyLane.define({
-        ...bodyInput(context),
-        preparedTrunk: trunkSource(context),
+        ...AutoMovieHumanBodyPreparation.bodyInput(context),
+        preparedTrunk: AutoMovieHumanBodyPreparation.trunkSource(context),
         preparedSources: rawSources,
         head: headLane,
       });
@@ -158,49 +156,6 @@ export namespace AutoMovieHumanBodyLaw {
         ...lane.diagnostics,
       ],
     };
-  }
-
-  /**
-   * The same call-owned lazy body input consumed by full production and
-   * selected original-source readers.
-   */
-  export function bodyInput(
-    context: IAutoMovieHumanBodySources.IOriginal,
-  ): IAutoMovieHumanBodyLane.IInput {
-    return AutoMovieHumanBodyPreparation.bodyInput(context);
-  }
-
-  /**
-   * Read the production trunk and its actual tape-pass parents without face
-   * composition, raw lofts or unrelated limb/digit originals. Actual original
-   * world2 preserves the old mass exterior clock without a raw parent surface.
-   */
-  export function trunkSource(
-    context: IAutoMovieHumanBodySources.IOriginal,
-  ): IAutoMovieHumanTrunkBuild.IOutput {
-    return AutoMovieHumanBodyPreparation.trunkSource(context);
-  }
-
-  /**
-   * Loft one requested final original once in this production context; no other
-   * part or operator is realized.
-   */
-  export function trunkLoft(
-    context: IAutoMovieHumanBodySources.IOriginal,
-    name: string,
-  ): IAutoMovieHumanSourceRealization | null {
-    return AutoMovieHumanBodyPreparation.loft(context, name);
-  }
-
-  /**
-   * Read a selected production original from this same context, without a raw
-   * loft or unrelated regional composition.
-   */
-  export function original(
-    context: IAutoMovieHumanBodySources.IOriginal,
-    name: string,
-  ): IAutoMovieHumanSourceDefinition | null {
-    return AutoMovieHumanBodyPreparation.original(context, name);
   }
 
   /**

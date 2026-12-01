@@ -25,6 +25,7 @@ import { AutoMovieHumanNativeFeatureLaw } from "../AutoMovieHumanNativeFeatureLa
 import { AutoMovieHumanNativeSourceLaw } from "../AutoMovieHumanNativeSourceLaw";
 import { AutoMovieHumanSegmentFrame } from "../AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1NativeRoots } from "./AutoMovieHumanF1NativeRoots";
+import { AutoMovieHumanNativeScaleProfile } from "../AutoMovieHumanNativeScaleProfile";
 
 /*
  * Qualified native field/source construction under one immutable original
@@ -74,18 +75,23 @@ export namespace AutoMovieHumanF1NativeBuild {
     if (fields.breastProjection <= 0)
       throw new Error("breastProjection must be positive");
     const wall: (station: number) => AutoMovieVector2Tuple =
-      AutoMovieHumanF1NativeCalibration.profile(
+      AutoMovieHumanNativeScaleProfile.create(
         AutoMovieHumanF1NativeCalibration.WALL.map(
           ([name, station]: readonly [
             keyof IFields["wall"],
             number,
           ]): readonly [number, AutoMovieVector2Tuple] => [
             station,
-            AutoMovieHumanF1NativeCalibration.ratio(fields.wall[name], zero.wall[name]),
+            AutoMovieHumanF1NativeCalibration.ratio(
+              fields.wall[name],
+              zero.wall[name],
+            ),
           ],
         ),
       );
-    const trunkAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(original.body.trunk);
+    const trunkAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(
+      original.body.trunk,
+    );
     // The person's trunk path in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
     // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
     const rootMove: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
@@ -93,17 +99,19 @@ export namespace AutoMovieHumanF1NativeBuild {
       AutoMovieHumanF1Placement.frame("pelvis").origin,
     );
     const unmoved: boolean = rootMove.every((x: number): boolean => x === 0);
-    const trunkMap: AutoMovieHumanPathRuns.IMap = AutoMovieHumanF1TrunkLength.map(bone.frames, bone.point("axisCrown"));
-    const trunkPath: IAutoMovieViewAxis.IAxis = AutoMovieHumanF1NativePath.trunk(
-      bone.body.trunk,
-      bone.frames,
-    );
+    const trunkMap: AutoMovieHumanPathRuns.IMap =
+      AutoMovieHumanF1TrunkLength.map(bone.frames, bone.point("axisCrown"));
+    const trunkPath: IAutoMovieViewAxis.IAxis =
+      AutoMovieHumanF1NativePath.trunk(bone.body.trunk, bone.frames);
     const trunkFrame: IAutoMovieLoftSectionFrame = trunkAxis.at(0);
     const tangent: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
       AutoMovieHumanSegmentFrame.cross(trunkFrame.v, trunkFrame.u),
     );
     function stationOf(point: AutoMovieVector3Tuple): number {
-      return AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(point, trunkFrame.origin), tangent);
+      return AutoMovieHumanSegmentFrame.dot(
+        AutoMovieHumanSegmentFrame.sub(point, trunkFrame.origin),
+        tangent,
+      );
     }
     /*
      * Retained wall-only datum prior for the leg, head appendages and original
@@ -113,12 +121,21 @@ export namespace AutoMovieHumanF1NativeBuild {
       const station: number = stationOf(point);
       const frame: IAutoMovieLoftSectionFrame = trunkAxis.at(station);
       const [a, b]: AutoMovieVector2Tuple = wall(station);
-      const local: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(point, frame.origin);
+      const local: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+        point,
+        frame.origin,
+      );
       return AutoMovieHumanSegmentFrame.add(
         point,
         AutoMovieHumanSegmentFrame.add(
-          AutoMovieHumanSegmentFrame.scale(frame.u, (a - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.u)),
-          AutoMovieHumanSegmentFrame.scale(frame.v, (b - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.v)),
+          AutoMovieHumanSegmentFrame.scale(
+            frame.u,
+            (a - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.u),
+          ),
+          AutoMovieHumanSegmentFrame.scale(
+            frame.v,
+            (b - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.v),
+          ),
         ),
       );
     }
@@ -129,23 +146,36 @@ export namespace AutoMovieHumanF1NativeBuild {
     function personSkinPoint(
       point: AutoMovieVector3Tuple,
     ): AutoMovieVector3Tuple {
-      if (trunkMap === AutoMovieHumanPathRuns.identity && unmoved) return skinPoint(point);
+      if (trunkMap === AutoMovieHumanPathRuns.identity && unmoved)
+        return skinPoint(point);
       const origin: AutoMovieVector3Tuple = trunkPath.at(0).origin;
       const along: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
         AutoMovieHumanSegmentFrame.sub(trunkPath.at(1).origin, origin),
       );
       const station: number = AutoMovieHumanF1TrunkLength.preimage(
         trunkMap,
-        AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(point, origin), along),
+        AutoMovieHumanSegmentFrame.dot(
+          AutoMovieHumanSegmentFrame.sub(point, origin),
+          along,
+        ),
       );
       const frame: IAutoMovieLoftSectionFrame = trunkPath.at(station);
       const [a, b]: AutoMovieVector2Tuple = wall(station);
-      const local: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(point, frame.origin);
+      const local: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
+        point,
+        frame.origin,
+      );
       return AutoMovieHumanSegmentFrame.add(
         point,
         AutoMovieHumanSegmentFrame.add(
-          AutoMovieHumanSegmentFrame.scale(frame.u, (a - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.u)),
-          AutoMovieHumanSegmentFrame.scale(frame.v, (b - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.v)),
+          AutoMovieHumanSegmentFrame.scale(
+            frame.u,
+            (a - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.u),
+          ),
+          AutoMovieHumanSegmentFrame.scale(
+            frame.v,
+            (b - 1) * AutoMovieHumanSegmentFrame.dot(local, frame.v),
+          ),
         ),
       );
     }
@@ -231,16 +261,17 @@ export namespace AutoMovieHumanF1NativeBuild {
           featureScale,
           forward,
         );
-      const result: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanNativeFamily.create({
-        original: prior,
-        bone: placed,
-        originals,
-        axis,
-        scale: scales,
-        station: forward,
-        features,
-        protection,
-      });
+      const result: IAutoMovieHumanConicLoft.IFamily =
+        AutoMovieHumanNativeFamily.create({
+          original: prior,
+          bone: placed,
+          originals,
+          axis,
+          scale: scales,
+          station: forward,
+          features,
+          protection,
+        });
       return result;
     }
     /*
@@ -274,8 +305,10 @@ export namespace AutoMovieHumanF1NativeBuild {
             mirror,
             reflectedAxis(axis),
             scale,
-            AutoMovieHumanConicLoft.mirror({ ...prior, reliefs: features }, prior.name + ".mirror")
-              .reliefs ?? [],
+            AutoMovieHumanConicLoft.mirror(
+              { ...prior, reliefs: features },
+              prior.name + ".mirror",
+            ).reliefs ?? [],
           ),
         );
       return sources;
@@ -311,20 +344,35 @@ export namespace AutoMovieHumanF1NativeBuild {
      */
     function trunkFeature(net: IAutoMovieLoftRelief): AutoMovieVector2Tuple {
       if (headNets.includes(net.name))
-        return AutoMovieHumanF1NativeCalibration.ratio(fields.wall.headSkin, zero.wall.headSkin);
+        return AutoMovieHumanF1NativeCalibration.ratio(
+          fields.wall.headSkin,
+          zero.wall.headSkin,
+        );
       if (net.name.startsWith("trunk.crotch") || net.name === "trunk.low")
-        return AutoMovieHumanF1NativeCalibration.ratio(fields.wall.hipSkin, zero.wall.hipSkin);
+        return AutoMovieHumanF1NativeCalibration.ratio(
+          fields.wall.hipSkin,
+          zero.wall.hipSkin,
+        );
       if (net.name === "trunk.collar")
-        return AutoMovieHumanF1NativeCalibration.ratio(fields.wall.neckSkin, zero.wall.neckSkin);
+        return AutoMovieHumanF1NativeCalibration.ratio(
+          fields.wall.neckSkin,
+          zero.wall.neckSkin,
+        );
       if (net.name.startsWith("trunk.fold"))
         return AutoMovieHumanF1NativeCalibration.ratio(
           fields.wall.underbustWall,
           zero.wall.underbustWall,
         );
       if (net.name.startsWith("trunk.chest"))
-        return AutoMovieHumanF1NativeCalibration.ratio(fields.wall.bustWall, zero.wall.bustWall);
+        return AutoMovieHumanF1NativeCalibration.ratio(
+          fields.wall.bustWall,
+          zero.wall.bustWall,
+        );
       if (net.name.startsWith("trunk.shoulder"))
-        return AutoMovieHumanF1NativeCalibration.ratio(fields.roots.arm, zero.roots.arm);
+        return AutoMovieHumanF1NativeCalibration.ratio(
+          fields.roots.arm,
+          zero.roots.arm,
+        );
       if (net.name === "trunk.navel")
         return AutoMovieHumanF1NativeCalibration.ratio(
           fields.wall.omphalionWall,
@@ -363,16 +411,28 @@ export namespace AutoMovieHumanF1NativeBuild {
           ([name, s]: readonly [keyof IFields["wall"], number]): readonly [
             number,
             AutoMovieVector2Tuple,
-          ] => [s, AutoMovieHumanF1NativeCalibration.ratio(fields.wall[name], zero.wall[name])],
+          ] => [
+            s,
+            AutoMovieHumanF1NativeCalibration.ratio(
+              fields.wall[name],
+              zero.wall[name],
+            ),
+          ],
         ),
       ),
-      ...(AutoMovieHumanF1NativeCalibration.same(fields.wall.headSkin, zero.wall.headSkin)
+      ...(AutoMovieHumanF1NativeCalibration.same(
+        fields.wall.headSkin,
+        zero.wall.headSkin,
+      )
         ? [
             {
               sources: originals,
               requirement: {
                 type: "interval" as const,
-                domain: [AutoMovieHumanF1NativeCalibration.WALL.at(-1)![1], crownStation] as const,
+                domain: [
+                  AutoMovieHumanF1NativeCalibration.WALL.at(-1)![1],
+                  crownStation,
+                ] as const,
               },
             },
           ]
@@ -421,15 +481,19 @@ export namespace AutoMovieHumanF1NativeBuild {
         breast: family("breast"),
       };
     const fullFields: IFields = request.fields;
-    const handScale: AutoMovieVector2Tuple = AutoMovieHumanF1NativeCalibration.ratio(
-      fullFields.extremities.hand,
-      zero.extremities.hand,
-    );
+    const handScale: AutoMovieVector2Tuple =
+      AutoMovieHumanF1NativeCalibration.ratio(
+        fullFields.extremities.hand,
+        zero.extremities.hand,
+      );
     const handProfile: (station: number) => AutoMovieVector2Tuple =
-      AutoMovieHumanF1NativeCalibration.profile([
+      AutoMovieHumanNativeScaleProfile.create([
         [
           AutoMovieHumanF1NativeCalibration.ARM.at(-1)![1],
-          AutoMovieHumanF1NativeCalibration.ratio(fullFields.arm.wrist, zero.arm.wrist),
+          AutoMovieHumanF1NativeCalibration.ratio(
+            fullFields.arm.wrist,
+            zero.arm.wrist,
+          ),
         ],
         [AutoMovieHumanF1NativeCalibration.EXTREMITIES.hand, handScale],
       ]);
@@ -441,10 +505,8 @@ export namespace AutoMovieHumanF1NativeBuild {
           handProfile((net.stations.start + net.stations.end) / 2),
         identity,
       );
-    const handPath: IAutoMovieViewAxis.IAxis = AutoMovieHumanF1NativePath.create(
-      original.body.hand,
-      bone.body.hand,
-    );
+    const handPath: IAutoMovieViewAxis.IAxis =
+      AutoMovieHumanF1NativePath.create(original.body.hand, bone.body.hand);
     generated.set(
       "hand",
       make(
@@ -455,7 +517,10 @@ export namespace AutoMovieHumanF1NativeBuild {
         measured(original.body.hand, handPath, handFeatures, [
           [
             AutoMovieHumanF1NativeCalibration.ARM.at(-1)![1],
-            AutoMovieHumanF1NativeCalibration.ratio(fullFields.arm.wrist, zero.arm.wrist),
+            AutoMovieHumanF1NativeCalibration.ratio(
+              fullFields.arm.wrist,
+              zero.arm.wrist,
+            ),
           ],
           [AutoMovieHumanF1NativeCalibration.EXTREMITIES.hand, handScale],
         ]),
@@ -465,10 +530,11 @@ export namespace AutoMovieHumanF1NativeBuild {
         handFeatures,
       ),
     );
-    const headScale: AutoMovieVector2Tuple = AutoMovieHumanF1NativeCalibration.ratio(
-      fields.wall.headSkin,
-      zero.wall.headSkin,
-    );
+    const headScale: AutoMovieVector2Tuple =
+      AutoMovieHumanF1NativeCalibration.ratio(
+        fields.wall.headSkin,
+        zero.wall.headSkin,
+      );
     function headGroup(
       prior: IAutoMovieHumanConicLoft.IFamily,
       placed: IAutoMovieHumanConicLoft.IFamily,
@@ -503,7 +569,10 @@ export namespace AutoMovieHumanF1NativeBuild {
       original.nostril,
       bone.nostril,
       (): AutoMovieVector2Tuple =>
-        AutoMovieHumanF1NativeCalibration.ratio(fullFields.roots.nose, zero.roots.nose),
+        AutoMovieHumanF1NativeCalibration.ratio(
+          fullFields.roots.nose,
+          zero.roots.nose,
+        ),
       rootPrepared
         .get(original.body.nose.name)!
         .cutterAxis(AutoMovieHumanConicLoft.axis(original.nostril)),
@@ -529,7 +598,10 @@ export namespace AutoMovieHumanF1NativeBuild {
             original.digits[k]!.family,
             digit.family,
             (): AutoMovieVector2Tuple => scale,
-            AutoMovieHumanF1NativePath.create(original.digits[k]!.family, digit.family),
+            AutoMovieHumanF1NativePath.create(
+              original.digits[k]!.family,
+              digit.family,
+            ),
           ),
         };
       },

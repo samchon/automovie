@@ -3,6 +3,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeGolfClub } from "../AutoMovieArchetypeGolfClub";
 import { AutoMovieArchetypeGolfClubData } from "./AutoMovieArchetypeGolfClubData";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 
 /*
  * The recipe values AutoMovieArchetypeGolfClub publishes. Its builders read them here, so
@@ -58,18 +59,18 @@ export namespace GolfClubRecipe {
     >
   > = {
     driver: {
-      length: AutoMovieArchetypeGolfClubData.m(
+      length: AutoMovieArchetypeBand.metres(
         45.5 * AutoMovieArchetypeUnits.INCH,
         46 * AutoMovieArchetypeUnits.INCH,
         "PING G440 MAX driver, standard 45 1/2 and 46 in by shaft (https://ping.com/clubs/drivers/g440-max), inside the R&A rule 2.1c's 48 in",
       ),
-      headWidth: AutoMovieArchetypeGolfClubData.m(
+      headWidth: AutoMovieArchetypeBand.metres(
         0.11,
         5 * AutoMovieArchetypeUnits.INCH,
         `${AutoMovieArchetypeGolfClubData.RANDA}, 2.4b(i): a wood's head at most 5 in from heel to toe; the narrower end ${AutoMovieArchetypeGolfClubData.UNREAD}`,
         true,
       ),
-      headDepth: AutoMovieArchetypeGolfClubData.m(
+      headDepth: AutoMovieArchetypeBand.metres(
         0.1,
         0.12,
         `${AutoMovieArchetypeGolfClubData.RANDA}, 2.4b(i): less than the heel to toe; the band ${AutoMovieArchetypeGolfClubData.UNREAD}`,
@@ -84,18 +85,18 @@ export namespace GolfClubRecipe {
       ),
     },
     iron: {
-      length: AutoMovieArchetypeGolfClubData.m(
+      length: AutoMovieArchetypeBand.metres(
         37 * AutoMovieArchetypeUnits.INCH,
         37 * AutoMovieArchetypeUnits.INCH,
         "PING G440 7-iron, 37 in (https://ping.com/clubs/irons/g440)",
       ),
-      headWidth: AutoMovieArchetypeGolfClubData.m(
+      headWidth: AutoMovieArchetypeBand.metres(
         0.075,
         0.085,
         AutoMovieArchetypeGolfClubData.UNREAD,
         true,
       ),
-      headDepth: AutoMovieArchetypeGolfClubData.m(
+      headDepth: AutoMovieArchetypeBand.metres(
         0.02,
         0.03,
         AutoMovieArchetypeGolfClubData.UNREAD,
@@ -110,18 +111,18 @@ export namespace GolfClubRecipe {
       ),
     },
     putter: {
-      length: AutoMovieArchetypeGolfClubData.m(
+      length: AutoMovieArchetypeBand.metres(
         33 * AutoMovieArchetypeUnits.INCH,
         35 * AutoMovieArchetypeUnits.INCH,
         "PING putters, the G Le4 Anser 2D's 33 in and the 2024 Anser D's 35 in standard lengths (https://ping.com/en-us/golf-clubs/womens/g-le4-anser-2d-putter, https://ping.com/en-us/golf-clubs/putters/2024-2023-anser-d-putter)",
       ),
-      headWidth: AutoMovieArchetypeGolfClubData.m(
+      headWidth: AutoMovieArchetypeBand.metres(
         0.1,
         0.12,
         `${AutoMovieArchetypeGolfClubData.RANDA}, 2.4b(iii): a putter's head at most 7 in from heel to toe; the band ${AutoMovieArchetypeGolfClubData.UNREAD}`,
         true,
       ),
-      headDepth: AutoMovieArchetypeGolfClubData.m(
+      headDepth: AutoMovieArchetypeBand.metres(
         0.025,
         0.08,
         AutoMovieArchetypeGolfClubData.UNREAD,

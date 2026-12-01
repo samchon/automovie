@@ -3,8 +3,6 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
-import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
-
 /**
  * The girth the arm asks for along its walk: the spans' knots laid end to end,
  * read by a monotone cubic (Fritsch and Carlson).
@@ -38,16 +36,6 @@ export namespace AutoMovieHumanArmGirth {
       }
 
     return out;
-  }
-
-  /**
-   * The girth at a walk length, held past the first and last knots.
-   *
-   * @param list The knots from {@link knots}.
-   * @param s Walk length, mm.
-   */
-  export function at(list: IAutoMovieHumanArmGirth.AtList, s: number): number {
-    return AutoMovieHumanMonotoneCubic.interpolate(list, s);
   }
 }
 

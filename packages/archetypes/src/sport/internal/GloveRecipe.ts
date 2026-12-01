@@ -46,12 +46,12 @@ export namespace GloveRecipe {
     >
   > = {
     fielder: {
-      length: AutoMovieArchetypeGloveData.m(
+      length: AutoMovieArchetypeBand.metres(
         13 * AutoMovieArchetypeUnits.INCH,
         13 * AutoMovieArchetypeUnits.INCH,
         `${AutoMovieArchetypeGloveData.OBR}, 3.06: a fielder's glove not more than 13 in from a finger's tip to the heel, the limit the model takes`,
       ),
-      width: AutoMovieArchetypeGloveData.m(
+      width: AutoMovieArchetypeBand.metres(
         7.75 * AutoMovieArchetypeUnits.INCH,
         7.75 * AutoMovieArchetypeUnits.INCH,
         `${AutoMovieArchetypeGloveData.OBR}, 3.06: not more than 7 3/4 in wide, the limit the model takes`,
@@ -65,12 +65,12 @@ export namespace GloveRecipe {
       ),
     },
     catcher: {
-      length: AutoMovieArchetypeGloveData.m(
+      length: AutoMovieArchetypeBand.metres(
         15.5 * AutoMovieArchetypeUnits.INCH,
         15.5 * AutoMovieArchetypeUnits.INCH,
         `${AutoMovieArchetypeGloveData.OBR}, 3.04: a catcher's mitt not more than 15 1/2 in from top to bottom, the limit the model takes`,
       ),
-      width: AutoMovieArchetypeGloveData.m(
+      width: AutoMovieArchetypeBand.metres(
         2 *
           ((38 * AutoMovieArchetypeUnits.INCH) / Math.PI -
             (15.5 * AutoMovieArchetypeUnits.INCH) / 2),

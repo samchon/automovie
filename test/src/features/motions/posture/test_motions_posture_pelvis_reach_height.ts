@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { hipJoints } from "../../../../../packages/motions/src/posture/internal/hipJoints";
 import { pelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 
 /** Rounding of a short forward-kinematics chain and one square root, metres. */
 const ROUNDING: number = 1e-9;
@@ -51,11 +51,11 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
       AutoMovieEngineVector3.subtract(
         { ...hips, y: height },
         AutoMovieEngineQuaternion.rotateVector(
-          HumanFrame.turn(0),
+          humanFrameTurn(0),
           body.rest.get("hips")!,
         ),
       ),
-      HumanFrame.turn(0),
+      humanFrameTurn(0),
     );
   }
   const under: IAutoMovieVector3 = { ...hip(0.95).left, y: 0 };

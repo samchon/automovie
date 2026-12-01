@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineEnvelope,
   AutoMovieEnginePlanarHull,
   AutoMovieEngineSolidVector,
   AutoMovieEngineVector3,
@@ -19,63 +18,17 @@ export namespace AutoMovieHumanHandVector {
   /** A whole turn, radians. */
   export const TWO_PI: number = 2 * Math.PI;
 
-  /** Difference. */
-  export function sub(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.sub(a, b);
-  }
-
-  /** Sum. */
-  export function plus(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.add(a, b);
-  }
-
-  /** Scalar multiple. */
-  export function scale(
-    a: AutoMovieVector3Tuple,
-    s: number,
-  ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.scale(a, s);
-  }
-
-  /** Dot product. */
-  export function dot(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): number {
-    return AutoMovieEngineSolidVector.dot(a, b);
-  }
-
-  /** Euclidean length. */
-  export function norm(a: AutoMovieVector3Tuple): number {
-    return AutoMovieEngineSolidVector.norm(a);
-  }
-
-  /** Unit vector; zero stays zero. */
-  export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return AutoMovieEngineVector3.normalizeTuple(a);
-  }
-
   /** The part of a vector across a unit heading, as a unit vector. */
   export function across(
     v: AutoMovieVector3Tuple,
     t: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    const k: number = dot(v, t);
-    return unit([v[0] - k * t[0], v[1] - k * t[1], v[2] - k * t[2]]);
-  }
-
-  /** Cross product. */
-  export function cross(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.cross(a, b);
+    const k: number = AutoMovieEngineSolidVector.dot(v, t);
+    return AutoMovieEngineVector3.normalizeTuple([
+      v[0] - k * t[0],
+      v[1] - k * t[1],
+      v[2] - k * t[2],
+    ]);
   }
 
   /** Mean of one coordinate of a ring of points. */
@@ -86,16 +39,6 @@ export namespace AutoMovieHumanHandVector {
         0,
       ) / ring.length
     );
-  }
-
-  /** Smoothstep clamped to [0, 1]: no slope at either end. */
-  export function smooth(x: number): number {
-    return AutoMovieEngineEnvelope.smooth(x);
-  }
-
-  /** Quintic smoothstep clamped to [0, 1]: no slope and no curvature at either end. */
-  export function smoother(x: number): number {
-    return AutoMovieEngineEnvelope.smoother(x);
   }
 
   /**

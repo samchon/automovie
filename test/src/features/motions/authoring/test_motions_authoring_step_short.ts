@@ -15,13 +15,13 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { readHumanFoot } from "../../../../../packages/motions/src/posture/internal/readHumanFoot";
+import { humanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 60;
@@ -52,7 +52,7 @@ const FLOOR: number = 0.002;
  * 3. In both walks, each foot's lowest displayed sole point never goes below
  *    the floor by more than 2 mm, and lies within 2 mm of it while the foot's
  *    plant window is open.
- * 4. In the 15 cm walk, the flat-toed sole (`HumanFoot.lowest`, toes held in
+ * 4. In the 15 cm walk, the flat-toed sole (`humanFootLowest`, toes held in
  *    line with the foot) never goes 5 mm below the floor. A 7.5 cm step's push
  *    is `asin(sin 55° x 0.011) = 0.5°`, about 0.6 mm at the toe tip.
  *
@@ -144,7 +144,12 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
     { ...route, phases, from: "walk", to: "end" },
   );
   const first: number = plan.posture(0).root.y;
-  const out: IWalk = { dip: 0, lowest: Infinity, planted: 0, flatToed: Infinity };
+  const out: IWalk = {
+    dip: 0,
+    lowest: Infinity,
+    planted: 0,
+    flatToed: Infinity,
+  };
   for (let t: number = 0; t <= plan.duration; t += STEP) {
     const posture: IAutoMovieMotionHumanPosture = plan.posture(t);
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
@@ -154,7 +159,9 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
     out.dip = Math.max(out.dip, first - posture.root.y);
     for (const side of ["left", "right"] as const) {
       const sole: number = Math.min(
-        ...readHumanFoot(body, bones).base([side]).map(({ y }) => y),
+        ...readHumanFoot(body, bones)
+          .base([side])
+          .map(({ y }) => y),
       );
       out.lowest = Math.min(out.lowest, sole);
       if (planted(plan, side, t / plan.duration))
@@ -162,7 +169,7 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
       const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
       out.flatToed = Math.min(
         out.flatToed,
-        HumanFoot.lowest(body, side, {
+        humanFootLowest(body, side, {
           ankle: foot.worldPosition,
           rotation: foot.worldRotation,
         }),

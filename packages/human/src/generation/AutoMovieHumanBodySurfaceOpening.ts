@@ -17,6 +17,7 @@ import { AutoMovieHumanBodyRoots } from "./AutoMovieHumanBodyRoots";
 import { AutoMovieHumanBodySurfaceLoft } from "./AutoMovieHumanBodySurfaceLoft";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
 import { AutoMovieHumanEyelidSurface } from "./AutoMovieHumanEyelidSurface";
+import { AutoMovieHumanBodyStrip } from "./AutoMovieHumanBodyStrip";
 
 /**
  * An opening closed from its trim (`AutoMovieHumanApertureSpan`): the rim's
@@ -179,7 +180,7 @@ export namespace AutoMovieHumanBodySurfaceOpening {
       const a: [number, number] = near(-1);
       const b: [number, number] = near(1);
       const sense: number = senses.get(p.chain) ?? senses.get(base.name) ?? 1;
-      return AutoMovieHumanBodyRoots.across(
+      return AutoMovieHumanBodyStrip.across(
         AutoMovieHumanBodySurfaceRead.chain(context, p.chain),
         p.s,
         p.t,

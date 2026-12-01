@@ -1,7 +1,9 @@
-import {
-  HumanMersenneTwister
-} from "../../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
 import { TestValidator } from "@nestia/e2e";
+import type { IHumanMersenneTwisterState } from "../../../../../packages/motions/src/posture/internal/IHumanMersenneTwisterState";
+import { humanMersenneTwisterUniformInt } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterUniformInt";
+import { humanMersenneTwisterCreate } from "../../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
+import { humanMersenneTwisterNext } from "../../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
+import { humanMersenneTwisterUniform01 } from "../../../../../packages/motions/src/posture/internal/HumanMersenneTwister";
 
 /**
  * `HumanMersenneTwister` is MT19937 (Matsumoto and Nishimura 1998): seeded by
@@ -23,12 +25,12 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_posture_mersenne_twister(): void {
   // 1. The reference outputs.
-  const state: HumanMersenneTwister.IState = HumanMersenneTwister.create(5489);
-  const first: number = HumanMersenneTwister.next(state);
-  const second: number = HumanMersenneTwister.next(state);
+  const state: IHumanMersenneTwisterState = humanMersenneTwisterCreate(5489);
+  const first: number = humanMersenneTwisterNext(state);
+  const second: number = humanMersenneTwisterNext(state);
   let last: number = second;
   for (let k: number = 3; k <= 10000; ++k)
-    last = HumanMersenneTwister.next(state);
+    last = humanMersenneTwisterNext(state);
   TestValidator.equals(
     "the reference outputs",
     [first, second, last],
@@ -36,18 +38,18 @@ export function test_motions_posture_mersenne_twister(): void {
   );
 
   // 2. Two words make one double.
-  const fresh: HumanMersenneTwister.IState = HumanMersenneTwister.create(5489);
+  const fresh: IHumanMersenneTwisterState = humanMersenneTwisterCreate(5489);
   const two32: number = 4294967296;
   TestValidator.equals(
     "a double from the low word and the high word",
-    HumanMersenneTwister.uniform01(fresh),
+    humanMersenneTwisterUniform01(fresh),
     (3499211612 + 581869302 * two32) / (two32 * two32),
   );
 
   // 3. Integers within bounds.
-  const ints: HumanMersenneTwister.IState = HumanMersenneTwister.create(7);
+  const ints: IHumanMersenneTwisterState = humanMersenneTwisterCreate(7);
   const drawn: number[] = Array.from({ length: 200 }, (): number =>
-    HumanMersenneTwister.uniformInt(ints, -2, 3),
+    humanMersenneTwisterUniformInt(ints, -2, 3),
   );
   TestValidator.predicate(
     "every integer lies within its bounds",

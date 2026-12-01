@@ -17,8 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
-import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
 import { AutoMovieHumanBodySurfaceRead } from "./AutoMovieHumanBodySurfaceRead";
+import { AutoMovieEngineLoftStations } from "@automovie/engine";
 
 /**
  * The skin of the solids: every chain a merge or diff names, and every face of
@@ -200,8 +200,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     // step by the events' ring loft) keeps that ring: the face's grid stops
     // one station short of it and its edge there is bridged to the ring's
     // shared vertices.
-    const poles: IDrawPole[] =
-      [];
+    const poles: IDrawPole[] = [];
     const bridges: IDrawBridge[] = [];
     for (const [name, trims] of loops) {
       const chain: IAutoMovieLoftChain = context.chains.get(name)!;
@@ -233,7 +232,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
       // Retained positive cap sections share the actual public Point0 owner.
       // Only the exact collapsed tips are left to the endpoint fan; event
       // boundaries do not restore an end that assembly already cut away.
-      let stations: number[] = AutoMovieHumanLoftStations.bisect(
+      let stations: number[] = AutoMovieEngineLoftStations.bisect(
         chain,
         grid?.stations[0] ?? bottomTip ?? first,
         grid?.stations[1] ?? topTip ?? last,
@@ -265,16 +264,19 @@ export namespace AutoMovieHumanBodySurfaceSolids {
                   (chain.samples - 1)),
       );
       groups.push({ name: `${name}/solid`, start: mesh.indices.length });
-      const open: IAutoMovieSolidMesh.IOpen[] = AutoMovieEngineSolidMesh.face(mesh, {
-        surface: s,
-        stations,
-        phases,
-        loops: trims,
-        domainLoops: domains.get(name),
-        inverted: inverted.has(name),
-        onFailure: (detail: string): void =>
-          report("face triangulation", `${name}: ${detail}`),
-      });
+      const open: IAutoMovieSolidMesh.IOpen[] = AutoMovieEngineSolidMesh.face(
+        mesh,
+        {
+          surface: s,
+          stations,
+          phases,
+          loops: trims,
+          domainLoops: domains.get(name),
+          inverted: inverted.has(name),
+          onFailure: (detail: string): void =>
+            report("face triangulation", `${name}: ${detail}`),
+        },
+      );
 
       // An open end meets its event's ring, closes on the chain's pole, or is reported.
       for (const boundary of open) {
@@ -379,9 +381,17 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     return diagnostics;
   }
 
-  interface IDrawGroup { name: string; start: number }
+  interface IDrawGroup {
+    name: string;
+    start: number;
+  }
 
-  interface IDrawPole { at: number; chain: string; station: number; point: Vec3 }
+  interface IDrawPole {
+    at: number;
+    chain: string;
+    station: number;
+    point: Vec3;
+  }
 
   interface IDrawBridge {
     chain: string;
@@ -390,7 +400,10 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     out: Vec3;
   }
 
-  interface IDrawRings { bottom: number[] | null; top: number[] | null }
+  interface IDrawRings {
+    bottom: number[] | null;
+    top: number[] | null;
+  }
 }
 
 type Vec3 = AutoMovieVector3Tuple;

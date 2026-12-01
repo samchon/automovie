@@ -8,12 +8,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFitTargets
-} from "../../../../../packages/motions/src/posture/internal/HumanFitTargets";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import type { IHumanFitTargetsReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitTargetsReading";
+import { humanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsTilt";
+import { humanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/HumanFitTargets";
+import { humanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/HumanFitTargets";
+import { humanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/HumanFitTargets";
 
 /** Rounding of a few products and one quaternion's angle, metres or radians. */
 const ROUNDING: number = 1e-12;
@@ -40,14 +42,14 @@ const MOTIONS: IAutoMovieMotionHumanJacobian.IMotion[] = [
 function reading(
   point: IAutoMovieVector3,
   bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(),
-): HumanFitTargets.IReading {
+): IHumanFitTargetsReading {
   return { points: [point], turns: [IDENTITY], bones };
 }
 
 /** One row the builder was handed. */
 interface IRow {
   key: string;
-  f: (r: HumanFitTargets.IReading) => number;
+  f: (r: IHumanFitTargetsReading) => number;
   goal: number;
   coef: number[];
 }
@@ -55,10 +57,10 @@ interface IRow {
 /** The rows a target gives at a reading. */
 function rows(
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
-  at: HumanFitTargets.IReading,
-): { equal: IRow[]; bounded: ReturnType<typeof HumanFitTargets.rows> } {
+  at: IHumanFitTargetsReading,
+): { equal: IRow[]; bounded: ReturnType<typeof humanFitTargetsRows> } {
   const equal: IRow[] = [];
-  const bounded: ReturnType<typeof HumanFitTargets.rows> = HumanFitTargets.rows(
+  const bounded: ReturnType<typeof humanFitTargetsRows> = humanFitTargetsRows(
     {
       at,
       motions: MOTIONS,
@@ -69,7 +71,7 @@ function rows(
     },
     (
       key: string,
-      f: (r: HumanFitTargets.IReading) => number,
+      f: (r: IHumanFitTargetsReading) => number,
       goal: number,
       coef: number[],
     ): void => {
@@ -125,7 +127,7 @@ function agree(a: readonly number[], b: readonly number[]): boolean {
  * @evidence contracts/development/testing.md#independent-expectations A +0.05 m goal yields 50 mm residual; radius 0.02 m permits only 20 mm and leaves 30 mm. Explicit twists and a quarter-turn frame determine signed slope entries.
  */
 export function test_motions_posture_fit_targets(): void {
-  const at: HumanFitTargets.IReading = reading(P);
+  const at: IHumanFitTargetsReading = reading(P);
   const goal: IAutoMovieVector3 = { x: 0.3, y: 1, z: 0.25 };
 
   // 1. An exact contact.
@@ -149,8 +151,8 @@ export function test_motions_posture_fit_targets(): void {
       agree(point.equal[1]!.coef, [0, 0]) &&
       agree(point.equal[2]!.coef, [0, -300]) &&
       nclose(point.equal[2]!.f(reading({ ...P, z: 0.21 })), 0.21, ROUNDING) &&
-      agree(HumanFitTargets.misses(exact, at, 0), [0, 0, -0.05]) &&
-      nclose(HumanFitTargets.residual(exact, at, 0).point, 50, 1e-9),
+      agree(humanFitTargetsMisses(exact, at, 0), [0, 0, -0.05]) &&
+      nclose(humanFitTargetsResidual(exact, at, 0).point, 50, 1e-9),
   );
 
   // 2. A contact within a radius.
@@ -167,7 +169,7 @@ export function test_motions_posture_fit_targets(): void {
       nclose(ball.bounded[0]!.row.u, -30, 1e-9) &&
       ball.bounded[0]!.row.l === -Infinity &&
       agree(ball.bounded[0]!.row.coef, [0, 300]) &&
-      agree(HumanFitTargets.misses(within, at, 0), [0.03]),
+      agree(humanFitTargetsMisses(within, at, 0), [0.03]),
   );
 
   // 3. One axis.
@@ -179,7 +181,7 @@ export function test_motions_posture_fit_targets(): void {
   TestValidator.predicate(
     "a contact held on one axis",
     rows(level, at).equal.length === 1 &&
-      agree(HumanFitTargets.misses(level, at, 0), [-0.1]),
+      agree(humanFitTargetsMisses(level, at, 0), [-0.1]),
   );
 
   // 4. A held rotation.
@@ -190,14 +192,8 @@ export function test_motions_posture_fit_targets(): void {
   };
   TestValidator.predicate(
     "a held rotation",
-    agree(HumanFitTargets.misses(turned, at, 0), [
-      0,
-      0,
-      0,
-      0,
-      0,
-      Math.PI / 2,
-    ]) && nclose(HumanFitTargets.residual(turned, at, 0).turn, 90, 1e-9),
+    agree(humanFitTargetsMisses(turned, at, 0), [0, 0, 0, 0, 0, Math.PI / 2]) &&
+      nclose(humanFitTargetsResidual(turned, at, 0).turn, 90, 1e-9),
   );
 
   // 5. A planar contact's normal.
@@ -207,12 +203,12 @@ export function test_motions_posture_fit_targets(): void {
     axes: [],
     normal: { local: { x: 0, y: 1, z: 0 }, world: { x: 0, y: 0, z: 1 } },
   };
-  const tilt: IAutoMovieVector3 = HumanFitTargets.tilt(flat, IDENTITY);
+  const tilt: IAutoMovieVector3 = humanFitTargetsTilt(flat, IDENTITY);
   TestValidator.predicate(
     "a planar contact's normal",
     agree([tilt.x, tilt.y, tilt.z], [-Math.PI / 2, 0, 0]) &&
-      agree(HumanFitTargets.misses(flat, at, 0), [0, Math.PI / 2]) &&
-      nclose(HumanFitTargets.residual(flat, at, 0).turn, 90, 1e-9),
+      agree(humanFitTargetsMisses(flat, at, 0), [0, Math.PI / 2]) &&
+      nclose(humanFitTargetsResidual(flat, at, 0).turn, 90, 1e-9),
   );
 
   // 6. A plant on a moving bone.
@@ -220,7 +216,7 @@ export function test_motions_posture_fit_targets(): void {
     { x: 0, y: 1, z: 0 },
     90,
   );
-  const carried: HumanFitTargets.IReading = reading(
+  const carried: IHumanFitTargetsReading = reading(
     P,
     new Map([
       [
@@ -237,7 +233,7 @@ export function test_motions_posture_fit_targets(): void {
   TestValidator.predicate(
     "a plant held in its support's frame",
     agree(
-      HumanFitTargets.misses(
+      humanFitTargetsMisses(
         { bone: "leftHand", on: "hips", goal: { x: -0.2, y: 0, z: 0.3 } },
         carried,
         0,
@@ -271,12 +267,12 @@ export function test_motions_posture_fit_targets(): void {
     lateral,
     at,
   ).bounded[0]!;
-  const attained: HumanFitTargets.IReading = reading({ x: 0.35, y: 1, z: 0.22 });
+  const attained: IHumanFitTargetsReading = reading({ x: 0.35, y: 1, z: 0.22 });
   const centredRow: ReturnType<typeof rows>["bounded"][number] = rows(
     lateral,
     attained,
   ).bounded[0]!;
-  const below: HumanFitTargets.IReading = reading({ ...P, z: 0.23 });
+  const below: IHumanFitTargetsReading = reading({ ...P, z: 0.23 });
   const requiredRow: ReturnType<typeof rows>["bounded"][number] = rows(
     { ...lateral, required: true, price: 7 },
     attained,
@@ -285,8 +281,8 @@ export function test_motions_posture_fit_targets(): void {
     "fixed goal axes transform point, normal, rotation and Jacobian together",
     agree(exactRows.equal[0]!.coef, [0, 0]) &&
       agree(exactRows.equal[1]!.coef, [1000, 200]) &&
-      HumanFitTargets.misses(fixed, attained, 0).every(
-        (miss: number): boolean => nclose(miss, 0, ROUNDING),
+      humanFitTargetsMisses(fixed, attained, 0).every((miss: number): boolean =>
+        nclose(miss, 0, ROUNDING),
       ),
   );
   TestValidator.predicate(
@@ -299,8 +295,8 @@ export function test_motions_posture_fit_targets(): void {
       agree([centredRow.row.l, centredRow.row.u], [-5, 5]) &&
       requiredRow.row.weight === undefined &&
       agree([requiredRow.row.l, requiredRow.row.u], [-5, 5]) &&
-      agree(HumanFitTargets.misses(lateral, at, 0), [0.015]) &&
-      agree(HumanFitTargets.misses(lateral, below, 0), [0.005]) &&
-      agree(HumanFitTargets.misses(lateral, attained, 0), [0]),
+      agree(humanFitTargetsMisses(lateral, at, 0), [0.015]) &&
+      agree(humanFitTargetsMisses(lateral, below, 0), [0.005]) &&
+      agree(humanFitTargetsMisses(lateral, attained, 0), [0]),
   );
 }

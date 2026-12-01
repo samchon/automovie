@@ -19,6 +19,7 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanTrunkAxis } from "./AutoMovieHumanTrunkAxis";
 import { AutoMovieHumanTrunkConnection } from "./AutoMovieHumanTrunkConnection";
 import { AutoMovieHumanTrunkSectionFamily } from "./AutoMovieHumanTrunkSectionFamily";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * The trunk base as a part lofted from its own views (campaign #3044,
@@ -166,7 +167,8 @@ export namespace AutoMovieHumanTrunkViewPart {
       }
       if (
         plane.fullness !== authored &&
-        (plane.fullness.type !== "girth" || plane.fullness.girth !== authored.girth)
+        (plane.fullness.type !== "girth" ||
+          plane.fullness.girth !== authored.girth)
       ) {
         diagnostics.push({
           producer: `view.${NAME}`,
@@ -187,10 +189,7 @@ export namespace AutoMovieHumanTrunkViewPart {
 
     const last: IAutoMovieHumanTrunkViews.ISite =
       views.sites[views.sites.length - 1]!;
-    if (
-      top !== undefined &&
-      top.y <= last.y
-    )
+    if (top !== undefined && top.y <= last.y)
       return {
         part: null,
         view: null,
@@ -304,7 +303,7 @@ export namespace AutoMovieHumanTrunkViewPart {
     const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> =
       AutoMovieHumanTrunkAxis.create(
         back,
-        AutoMovieHumanSiteViewPart.outline(definition, 0),
+        AutoMovieHumanSiteDefinition.outline(definition, 0),
         {
           bottom: views.perineum.y,
           ...(top === undefined ? {} : { top: top.y }),
@@ -326,7 +325,7 @@ export namespace AutoMovieHumanTrunkViewPart {
       };
     const axis: IAutoMovieHumanTrunkAxis.IResult = axisResult.value;
     const built: IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanSiteViewPart.define({
+      AutoMovieHumanSiteDefinition.of({
         name: NAME,
         axis: axis.axis,
         ...definition,

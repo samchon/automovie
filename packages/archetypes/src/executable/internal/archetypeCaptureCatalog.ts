@@ -5,7 +5,6 @@ import type {
 
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeHorseRide } from "../../animals/AutoMovieArchetypeHorseRide";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
@@ -82,6 +81,7 @@ import { archetypeCaptureReferenceAnimals } from "./archetypeCaptureReferenceAni
 import { archetypeCaptureRest } from "./archetypeCaptureRest";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 import { archetypeCaptureSupportProps } from "./archetypeCaptureSupportProps";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 
 /*
  * The archetypes the capture subjects module draws, by subject name: subjects
@@ -130,7 +130,7 @@ export function archetypeCaptureCatalog(): Readonly<
   for (const gait of AutoMovieArchetypeEquineGait.GAITS)
     gaits[`ride-horse-${gait}`] = archetypeCaptureSubject.moving(
       "horse",
-      AutoMovieArchetypeHorseRide.ride(
+      AutoMovieArchetypeQuadruped.ride(
         horse,
         {
           ...archetypeCaptureTrajectory,

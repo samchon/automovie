@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /**
  * The two curve readings a web's surface needs: a station curve's jet at a
@@ -57,8 +58,8 @@ export namespace AutoMovieHumanWebCurve {
     );
     const start: AutoMovieVector3Tuple = samples[0]!;
     const depth: number[] = samples.map((p: AutoMovieVector3Tuple): number =>
-      AutoMovieHumanHandVector.dot(
-        AutoMovieHumanHandVector.sub(p, start),
+      AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(p, start),
         direction,
       ),
     );
@@ -67,8 +68,8 @@ export namespace AutoMovieHumanWebCurve {
       depth[i] = Math.max(depth[i]!, depth[i - 1]!);
     const end: number = depth[LEVEL_SAMPLES]!;
     function along(i: number, j: number): AutoMovieVector3Tuple {
-      return AutoMovieHumanHandVector.unit(
-        AutoMovieHumanHandVector.sub(samples[j]!, samples[i]!),
+      return AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(samples[j]!, samples[i]!),
       );
     }
     return (goal: number): AutoMovieVector3Tuple => {
@@ -78,12 +79,12 @@ export namespace AutoMovieHumanWebCurve {
           LEVEL_SAMPLES - 1,
           LEVEL_SAMPLES,
         );
-        return AutoMovieHumanHandVector.plus(
+        return AutoMovieEngineSolidVector.add(
           samples[LEVEL_SAMPLES]!,
-          AutoMovieHumanHandVector.scale(
+          AutoMovieEngineSolidVector.scale(
             t,
             (goal - end) /
-              Math.max(0.2, AutoMovieHumanHandVector.dot(t, direction)),
+              Math.max(0.2, AutoMovieEngineSolidVector.dot(t, direction)),
           ),
         );
       }
@@ -101,13 +102,13 @@ export namespace AutoMovieHumanWebCurve {
       let a: number = lo / LEVEL_SAMPLES;
       let b: number = hi / LEVEL_SAMPLES;
       let fa: number =
-        AutoMovieHumanHandVector.dot(
-          AutoMovieHumanHandVector.sub(samples[lo]!, start),
+        AutoMovieEngineSolidVector.dot(
+          AutoMovieEngineSolidVector.sub(samples[lo]!, start),
           direction,
         ) - goal;
       let fb: number =
-        AutoMovieHumanHandVector.dot(
-          AutoMovieHumanHandVector.sub(samples[hi]!, start),
+        AutoMovieEngineSolidVector.dot(
+          AutoMovieEngineSolidVector.sub(samples[hi]!, start),
           direction,
         ) - goal;
       if (fa >= 0 || fb < 0) {
@@ -115,8 +116,8 @@ export namespace AutoMovieHumanWebCurve {
         for (let i: number = 0; i < STEPS; i++) {
           const m: number = (a + b) / 2;
           if (
-            AutoMovieHumanHandVector.dot(
-              AutoMovieHumanHandVector.sub(curve(m), start),
+            AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(curve(m), start),
               direction,
             ) < goal
           )
@@ -131,8 +132,8 @@ export namespace AutoMovieHumanWebCurve {
         const m: number = (a * fb - b * fa) / (fb - fa);
         point = curve(m);
         const fm: number =
-          AutoMovieHumanHandVector.dot(
-            AutoMovieHumanHandVector.sub(point, start),
+          AutoMovieEngineSolidVector.dot(
+            AutoMovieEngineSolidVector.sub(point, start),
             direction,
           ) - goal;
         if (Math.abs(fm) <= LEVEL || b - a <= 1e-15) return point;

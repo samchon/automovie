@@ -10,7 +10,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFrameForward } from "../../../../../packages/motions/src/posture/internal/humanFrameForward";
 
 const ACTOR = "a";
 const CLEARANCE = 0.02;
@@ -81,7 +81,7 @@ export function test_motions_sport_swim_supine_clearance(): void {
         return take.bones(ACTOR, t);
       }
       const start = frames(0);
-      const direction = HumanFrame.forward(yaw);
+      const direction = humanFrameForward(yaw);
       const hip = start.get("hips")!.worldPosition;
       const steps: number = Math.ceil(take.duration * 240);
       let clearance: number = Infinity;

@@ -11,12 +11,12 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
 import { motionHumanBody } from "../internal/motionHumanBody";
 import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";
 import { environmentLiftActor } from "./environmentLiftActor";
 import { environmentLiftFixture } from "./environmentLiftFixture";
+import { humanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /**
  * The same geometry and clip frames locate the lift, both doors and the rider.
@@ -90,7 +90,7 @@ export function test_location_lift(): void {
   function soles(time: number): IAutoMovieVector3[] {
     const bones: ReturnType<typeof film.bones> = film.bones(actor.node, time);
     return (["left", "right"] as const).flatMap((side: "left" | "right") =>
-      HumanFoot.sockets(body, bones, side).map(
+      humanFootSockets(body, bones, side).map(
         (socket): IAutoMovieVector3 => socket.point,
       ),
     );

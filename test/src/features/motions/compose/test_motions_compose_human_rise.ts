@@ -11,12 +11,17 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanRiseFoot, humanRiseLegs, humanRiseLift } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRise";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
+import {
+  humanRiseFoot,
+  humanRiseLegs,
+  humanRiseLift,
+} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRise";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../../../../../packages/motions/src/posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 
 /** Rounding of a pivot, metres or degrees. */
 const ROUNDING: number = 1e-9;
@@ -63,8 +68,12 @@ export async function test_motions_compose_human_rise(): Promise<void> {
   };
 
   // 1. A raised foot.
-  const raised: IAutoMovieMotionHumanFoot.IPlacement =
-    humanRiseFoot(body, "right", stance.right, 35);
+  const raised: IAutoMovieMotionHumanFoot.IPlacement = humanRiseFoot(
+    body,
+    "right",
+    stance.right,
+    35,
+  );
   TestValidator.predicate(
     "turned about the toes' joint",
     vclose(
@@ -72,8 +81,8 @@ export async function test_motions_compose_human_rise(): Promise<void> {
       prepareHumanFootPoint(body, "right", "mtp")(stance.right),
       ROUNDING,
     ) &&
-      nclose(HumanFoot.pitch(raised.rotation), -35, 1e-6) &&
-      nclose(HumanFoot.heading(raised.rotation), -10, 1e-6) &&
+      nclose(humanFootPitch(raised.rotation), -35, 1e-6) &&
+      nclose(humanFootHeading(raised.rotation), -10, 1e-6) &&
       raised.ankle.y > stance.right.ankle.y,
   );
 

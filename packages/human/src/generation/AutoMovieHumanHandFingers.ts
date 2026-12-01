@@ -13,8 +13,8 @@ import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanFingerBones } from "./AutoMovieHumanFingerBones";
 import { AutoMovieHumanHandJoints } from "./AutoMovieHumanHandJoints";
 import { AutoMovieHumanHandMap } from "./AutoMovieHumanHandMap";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanThumbBones } from "./AutoMovieHumanThumbBones";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * Every digit of a hand on its bones, thumb first, composed from the finger's
  * and the thumb's own pieces: which web each finger parts at and how long it
@@ -44,8 +44,8 @@ export namespace AutoMovieHumanHandFingers {
     const reach3: number =
       measures.length -
       AutoMovieHumanHandJoints.STYLION -
-      AutoMovieHumanHandVector.norm(
-        AutoMovieHumanHandVector.sub(joints.mcps[2]!, law.crease),
+      AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(joints.mcps[2]!, law.crease),
       );
     const crests: Vec3[] = hand.crests.map((c: Vec3): Vec3 => map(c));
     function own(

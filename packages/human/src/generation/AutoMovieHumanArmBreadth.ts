@@ -1,4 +1,7 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewOutline,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanSectionSite,
@@ -8,8 +11,7 @@ import type {
   IAutoMovieRootSearch,
   IAutoMovieViewOutline,
 } from "@automovie/interface";
-
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * The bideltoid owner in an explicitly straight, arms-down measuring frame.
@@ -38,13 +40,15 @@ export namespace AutoMovieHumanArmBreadth {
             : { top: pole.station };
     const curveResult: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(
-        AutoMovieHumanSiteViewPart.outline(input, quarter),
+        AutoMovieHumanSiteDefinition.outline(input, quarter),
         ends,
       );
     if (!curveResult.success) return fail(curveResult.detail);
     const curve: IAutoMovieViewOutline.IOutline = curveResult.value;
     if (
-      domain[0] < curve.domain[0] || domain[1] > curve.domain[1] || domain[1] <= domain[0]
+      domain[0] < curve.domain[0] ||
+      domain[1] > curve.domain[1] ||
+      domain[1] <= domain[0]
     )
       return fail("Deltoid source domain lies outside its original curve");
     const stations: number[] = [
@@ -82,25 +86,27 @@ export namespace AutoMovieHumanArmBreadth {
   ): IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult> {
     const target: number = breadth / 2 - lateral;
     if (target <= 0)
-      return fail("Bideltoid leaves no positive outward support at the independently placed GH");
+      return fail(
+        "Bideltoid leaves no positive outward support at the independently placed GH",
+      );
     function family(scale: number): IAutoMovieHumanSectionSource {
-      return ({
-      ...input,
-      sites: input.sites.map(
-        (site: IAutoMovieHumanSectionSite): IAutoMovieHumanSectionSite =>
-          site.site === "deltoid" || site.site === "biceps"
-            ? {
-                ...site,
-                edges: [
-                  site.edges[0],
-                  site.edges[1] * scale,
-                  site.edges[2],
-                  site.edges[3] * scale,
-                ],
-              }
-            : site,
-      ),
-    });
+      return {
+        ...input,
+        sites: input.sites.map(
+          (site: IAutoMovieHumanSectionSite): IAutoMovieHumanSectionSite =>
+            site.site === "deltoid" || site.site === "biceps"
+              ? {
+                  ...site,
+                  edges: [
+                    site.edges[0],
+                    site.edges[1] * scale,
+                    site.edges[2],
+                    site.edges[3] * scale,
+                  ],
+                }
+              : site,
+        ),
+      };
     }
     // A refused support has no residual; its refusal is kept for the caller.
     let failure: IAutoMovieResultFailure | null = null;
@@ -122,11 +128,7 @@ export namespace AutoMovieHumanArmBreadth {
     const lower: number | null = residual(0);
     let upper: number = 1;
     let value: number | null = residual(upper);
-    for (
-      let step: number = 0;
-      step < 32 && value !== null && value < 0;
-      step++
-    )
+    for (let step: number = 0; step < 32 && value !== null && value < 0; step++)
       value = residual((upper *= 2));
     if (lower === null || value === null) return refused();
     if (lower >= 0 || value < 0)

@@ -2,8 +2,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
 import { HumanKnotTimingExcess } from "../../../../../packages/motions/src/posture/internal/HumanKnotTimingExcess";
-import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import type { IHumanKnotTimingExcessExcess } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingExcessExcess";
+import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
+import { humanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 
 /** The grid's chord error, metres: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;
@@ -36,9 +38,9 @@ const SUBFRAME: number = 1 / 24 / 1000;
 function derivatives(timed: HumanKnotTiming.ITimed, s: number): number[] {
   let j: number = 0;
   while (j + 1 < timed.segments.length && timed.stations[j + 1]! <= s) ++j;
-  const segment: HumanQuinticSegment.ISegment = timed.segments[j]!;
+  const segment: IHumanQuinticSegmentSegment = timed.segments[j]!;
   const local: number = s - timed.stations[j]!;
-  const state: HumanQuinticSegment.IState = HumanQuinticSegment.state(
+  const state: IHumanQuinticSegmentState = humanQuinticSegmentState(
     segment,
     local,
   );
@@ -142,7 +144,7 @@ export function test_motions_posture_knot_timing_bound(): void {
         (_: unknown, k: number): number =>
           from + (span * k) / (CHECK_POINTS - 1),
       ).every((t: number): boolean => {
-        const state: HumanQuinticSegment.IState = HumanKnotTiming.state(
+        const state: IHumanQuinticSegmentState = HumanKnotTiming.state(
           timed,
           t,
         );

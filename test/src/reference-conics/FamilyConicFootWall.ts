@@ -1,3 +1,4 @@
+import { AutoMovieHumanBodyPreparation } from "@automovie/human";
 import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineSolidVector as V,
@@ -320,7 +321,7 @@ async function parameterized(output: string): Promise<void> {
   ];
   started = performance.now();
   const originals = names.map((name) =>
-    AutoMovieHumanBodyLaw.original(context, name),
+    AutoMovieHumanBodyPreparation.original(context, name),
   );
   const originalsMs: number = performance.now() - started;
   const partial = {

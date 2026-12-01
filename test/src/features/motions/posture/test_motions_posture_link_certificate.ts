@@ -11,8 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanLinkCertificate } from "../../../../../packages/motions/src/posture/internal/HumanLinkCertificate";
 import { nclose } from "../../internal/nclose";
+import { humanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateCertify";
+import { humanLinkCertificateClearance } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateClearance";
 
 /** Rounding of a sphere pair's distance, metres. */
 const ROUNDING: number = 1e-12;
@@ -88,12 +89,12 @@ export function test_motions_posture_link_certificate(): void {
   TestValidator.predicate(
     "the least distance less the offset",
     nclose(
-      HumanLinkCertificate.certify([a], 0.05, b, -Infinity),
+      humanLinkCertificateCertify([a], 0.05, b, -Infinity),
       0.65,
       ROUNDING,
     ) &&
       nclose(
-        HumanLinkCertificate.certify([a, near], 0.05, b, -Infinity),
+        humanLinkCertificateCertify([a, near], 0.05, b, -Infinity),
         0.15,
         ROUNDING,
       ),
@@ -113,7 +114,7 @@ export function test_motions_posture_link_certificate(): void {
   TestValidator.predicate(
     "two segments' clearance",
     nclose(
-      HumanLinkCertificate.clearance(
+      humanLinkCertificateClearance(
         placed(0, 0.1),
         part(0.05),
         placed(1, 0.2),
@@ -123,7 +124,7 @@ export function test_motions_posture_link_certificate(): void {
       ROUNDING,
     ) &&
       nclose(
-        HumanLinkCertificate.clearance(
+        humanLinkCertificateClearance(
           placed(0, 0.1),
           part(0.05),
           placed(0.2, 0.2),
@@ -132,7 +133,7 @@ export function test_motions_posture_link_certificate(): void {
         -0.18,
         ROUNDING,
       ) &&
-      HumanLinkCertificate.clearance(
+      humanLinkCertificateClearance(
         placed(0, 0.1),
         part(0.05),
         placed(0, 0.2),

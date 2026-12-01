@@ -2,10 +2,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/HumanKnot";
 import { HumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
-import { HumanQuinticSegment } from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { nclose } from "../../internal/nclose";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
 
 /** The grid's chord error, the coordinate's units: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;
@@ -99,7 +99,7 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
   );
 
   // 2. The hold and the ends.
-  function rest(state: HumanQuinticSegment.IState, at: number): boolean {
+  function rest(state: IHumanQuinticSegmentState, at: number): boolean {
     return (
       state.position[0] === at &&
       state.velocity[0] === 0 &&
@@ -135,7 +135,7 @@ export function test_motions_posture_knot_trajectory_optimal(): void {
   TestValidator.predicate(
     "each piece within its limits past a hundredth at most",
     grid.every((t: number): boolean => {
-      const state: HumanQuinticSegment.IState = trajectory.state(t);
+      const state: IHumanQuinticSegmentState = trajectory.state(t);
       const limit: HumanKnotTiming.ILimit =
         t < first ? segments[0]! : segments[1]!;
       return (

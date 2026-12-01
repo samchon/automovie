@@ -9,7 +9,7 @@ import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandForm } from "./AutoMovieHumanHandForm";
 import { AutoMovieHumanHandStar } from "./AutoMovieHumanHandStar";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The wrist heel: the hand's skin from the wrist crease to the thumb's
@@ -58,7 +58,7 @@ export namespace AutoMovieHumanHandHeel {
       a,
       AutoMovieHumanHandForm.omega() - t,
     );
-    const closing: number = AutoMovieHumanHandVector.smooth(
+    const closing: number = AutoMovieEngineEnvelope.smooth(
       (a - prior.branch + prior.thenar.reach) / prior.thenar.reach,
     );
     const opening: AutoMovieVector3Tuple = input.form.opening(a, t);
@@ -67,7 +67,7 @@ export namespace AutoMovieHumanHandHeel {
       whole[1] + closing * (opening[1] - whole[1]),
       whole[2] + closing * (opening[2] - whole[2]),
     ]);
-    const v: number = AutoMovieHumanHandVector.smoother(
+    const v: number = AutoMovieEngineEnvelope.smoother(
       (a - prior.crease) / (prior.branch - prior.crease),
     );
     if (v === 1) return skin;

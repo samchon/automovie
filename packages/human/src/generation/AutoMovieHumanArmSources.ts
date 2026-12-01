@@ -21,6 +21,8 @@ import { AutoMovieHumanArmFrame } from "./AutoMovieHumanArmFrame";
 import { AutoMovieHumanArmHandControls } from "./AutoMovieHumanArmHandControls";
 import { AutoMovieHumanArmInterim } from "./AutoMovieHumanArmInterim";
 import { AutoMovieHumanArmWalk } from "./AutoMovieHumanArmWalk";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanHandParent } from "./AutoMovieHumanHandParent";
 
 /**
  * Arm and hand original factories from direct rest/attachment definitions,
@@ -142,12 +144,12 @@ export namespace AutoMovieHumanArmSources {
     const armDefinition: () => IAutoMovieHumanSourceDefinition =
       AutoMovieHumanSiteViewPart.lazy(
         (): IAutoMovieHumanSourceDefinition =>
-          AutoMovieHumanSiteViewPart.fromControls(armControls()),
+          AutoMovieHumanSiteDefinition.publish(armControls()),
       );
     const handParent: () => IAutoMovieHumanHandParent.IOutput =
       AutoMovieHumanSiteViewPart.lazy(
         (): IAutoMovieHumanHandParent.IOutput =>
-          AutoMovieHumanHandAttachment.fromControls(shared().hand),
+          AutoMovieHumanHandParent.fromControls(shared().hand),
       );
     function branch(
       walk: IAutoMovieHumanDigitWalk.IInput,

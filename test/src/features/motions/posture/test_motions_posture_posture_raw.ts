@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import {
-  HumanPostureRaw
-} from "../../../../../packages/motions/src/posture/internal/HumanPostureRaw";
-import {
   createHumanPostureCurve
 } from "../../../../../packages/motions/src/posture/internal/createHumanPostureCurve";
 import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
+import { humanPostureRawEligible } from "../../../../../packages/motions/src/posture/internal/humanPostureRawEligible";
+import { humanPostureRawTranslated } from "../../../../../packages/motions/src/posture/internal/humanPostureRawTranslated";
+import { humanPostureRawFree } from "../../../../../packages/motions/src/posture/internal/humanPostureRawFree";
 
 /** World coordinates stay below 3 m across one subtraction and one addition. */
 const TRANSLATION_ROUNDING: number = 6 * Number.EPSILON;
@@ -61,13 +61,13 @@ export function test_motions_posture_posture_raw(): void {
   // 1. Eligibility.
   TestValidator.predicate(
     "free legs only",
-    HumanPostureRaw.eligible(POSTURE) &&
-      !HumanPostureRaw.eligible({
+    humanPostureRawEligible(POSTURE) &&
+      !humanPostureRawEligible({
         ...POSTURE,
         limbs: { leftLeg: { ...leg(0.1), planted: true } },
       }) &&
-      !HumanPostureRaw.eligible({ ...POSTURE, limbs: { leftArm: leg(0.3) } }) &&
-      !HumanPostureRaw.eligible({ ...POSTURE, digits: {} }),
+      !humanPostureRawEligible({ ...POSTURE, limbs: { leftArm: leg(0.3) } }) &&
+      !humanPostureRawEligible({ ...POSTURE, digits: {} }),
   );
   const contexts: Partial<IAutoMovieHumanLimbGoal>[] = [
     { elbow: "placed" },
@@ -85,15 +85,15 @@ export function test_motions_posture_posture_raw(): void {
   ];
   TestValidator.predicate(
     "every solving context makes a goal not free",
-    HumanPostureRaw.free(leg(0)) &&
+    humanPostureRawFree(leg(0)) &&
       contexts.every(
         (context: Partial<IAutoMovieHumanLimbGoal>): boolean =>
-          !HumanPostureRaw.free({ ...leg(0), ...context }),
+          !humanPostureRawFree({ ...leg(0), ...context }),
       ),
   );
 
   // 2. Translated.
-  const moved: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
+  const moved: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(
     POSTURE,
     {
       x: 1,
@@ -113,7 +113,7 @@ export function test_motions_posture_posture_raw(): void {
   );
 
   // 3. A goal on a bone.
-  const riding: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
+  const riding: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(
     {
       ...POSTURE,
       limbs: { leftLeg: { ...leg(0.1), on: "hips" } },
@@ -133,7 +133,7 @@ export function test_motions_posture_posture_raw(): void {
 
   // 4. An aliased goal.
   const shared: IAutoMovieHumanLimbGoal = leg(0.25);
-  const aliased: IAutoMovieMotionHumanPosture = HumanPostureRaw.translated(
+  const aliased: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(
     { ...POSTURE, limbs: { leftLeg: shared, rightLeg: shared } },
     { x: 1, y: 0.9, z: 2 },
   );

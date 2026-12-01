@@ -9,10 +9,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { motionHumanFootSwing } from "../../../../../packages/motions/src/compose/internal/motionHumanFootSwing";
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { humanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
 
 /** Rounding of a slerp and a short sole reading, metres. */
 const ROUNDING: number = 1e-9;
@@ -84,8 +84,8 @@ export async function test_motions_compose_foot_swing(): Promise<void> {
       -30,
     ),
   };
-  const low0: number = HumanFoot.lowest(body, "left", from);
-  const low1: number = HumanFoot.lowest(body, "left", tipped);
+  const low0: number = humanFootLowest(body, "left", from);
+  const low1: number = humanFootLowest(body, "left", tipped);
   TestValidator.predicate(
     "the sole clears its line by the half sine",
     Array.from({ length: 11 }, (_: unknown, k: number): number => k / 10).every(
@@ -93,7 +93,7 @@ export async function test_motions_compose_foot_swing(): Promise<void> {
         const placed: IAutoMovieMotionHumanFoot.IPlacement = at(tipped, u);
         const s: number = u * u * u * (10 - 15 * u + 6 * u * u);
         return (
-          HumanFoot.lowest(body, "left", placed) >=
+          humanFootLowest(body, "left", placed) >=
           low0 +
             (low1 - low0) * s +
             CLEARANCE * Math.sin(Math.PI * u) -

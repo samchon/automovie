@@ -11,7 +11,6 @@ import type {
 import { AutoMovieMotionHumanSignature } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -19,6 +18,7 @@ import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { humanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /** Rounding of a few trigonometric readings, degrees, metres, seconds. */
 const ROUNDING: number = 1e-9;
@@ -394,7 +394,7 @@ export async function test_motions_audit_human_signature(): Promise<void> {
         ROUNDING,
       ),
   );
-  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+  const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
     body,
     AutoMovieMotionHumanSignature.bones(still, 0),
     "left",

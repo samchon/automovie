@@ -64,21 +64,6 @@ export namespace AutoMovieArchetypeArticulation {
   }
 
   /**
-   * Reads the allowed travel interval in the articulation kind's unit.
-   *
-   * @param affordance The articulation.
-   * @returns The least and greatest travel; null for an end without a limit, as
-   *   the engine's `affordanceTravelRange` gives them: a `wheel` turns `travel`
-   *   to either side, a `crank` without `travel` has no limit, a `hinge`,
-   *   `knob` or `slider` runs from minus its `reverse` to `travel`, every other
-   *   kind runs from 0 to `travel`, and one without `travel` does not move
-   *   forward.
-   */
-  export function range(affordance: IAutoMovieAffordance): IRangeResult {
-    return AutoMovieEngineValidation.affordanceTravelRange(affordance);
-  }
-
-  /**
    * Creates a caller-owned rigid motion for the supplied travel.
    *
    * @param affordance The articulation at rest.
@@ -223,7 +208,8 @@ export namespace AutoMovieArchetypeArticulation {
         reason: string,
         fix: string,
       ): AutoMovieArchetypeRefusal {
-        const { minimum, maximum } = range(affordance);
+        const { minimum, maximum } =
+          AutoMovieEngineValidation.affordanceTravelRange(affordance);
         return new AutoMovieArchetypeRefusal({
           kind: "articulation",
           archetype,
@@ -243,7 +229,8 @@ export namespace AutoMovieArchetypeArticulation {
         affordance: IAutoMovieAffordance,
         travel: number,
       ): boolean {
-        const { minimum, maximum } = range(affordance);
+        const { minimum, maximum } =
+          AutoMovieEngineValidation.affordanceTravelRange(affordance);
         return (
           (minimum === null || travel >= minimum) &&
           (maximum === null || travel <= maximum)

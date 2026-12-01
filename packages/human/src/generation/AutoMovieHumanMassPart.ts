@@ -16,6 +16,7 @@ import type {
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
 import { AutoMovieHumanMassSource } from "./AutoMovieHumanMassSource";
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * A mass that rises from its host along the host's outward normal (a breast on
@@ -293,7 +294,7 @@ export namespace AutoMovieHumanMassPart {
     const poleJets: NonNullable<IAutoMovieHumanSectionSource["poleJets"]> =
       radialJets(sites, top);
     const definition: IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanSiteViewPart.define({
+      AutoMovieHumanSiteDefinition.of({
         name: input.name,
         axis: {
           type: "straight",

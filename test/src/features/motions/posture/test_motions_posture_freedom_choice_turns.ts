@@ -1,12 +1,10 @@
-import {
-  HumanFreedomChoice
-} from "../../../../../packages/motions/src/posture/internal/HumanFreedomChoice";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
+import { humanFreedomChoiceTurns } from "../../../../../packages/motions/src/posture/internal/humanFreedomChoiceTurns";
 
 /**
- * `HumanFreedomChoice.turns` enumerates the turns a free choice tries, nearest
+ * `humanFreedomChoiceTurns` enumerates the turns a free choice tries, nearest
  * first: none, then each multiple of the step on the preferred side and the
  * other, up to the half turn, which is tried once.
  *
@@ -25,12 +23,12 @@ export function test_motions_posture_freedom_choice_turns(): void {
   // 1. The enumeration.
   TestValidator.equals(
     "the right side first",
-    HumanFreedomChoice.turns(45, "right"),
+    humanFreedomChoiceTurns(45, "right"),
     [0, 45, -45, 90, -90, 135, -135, 180],
   );
   TestValidator.equals(
     "the left side first",
-    HumanFreedomChoice.turns(45, "left"),
+    humanFreedomChoiceTurns(45, "left"),
     [0, -45, 45, -90, 90, -135, 135, 180],
   );
 
@@ -38,14 +36,14 @@ export function test_motions_posture_freedom_choice_turns(): void {
   TestValidator.predicate(
     "a step that does not advance is refused",
     [0, -15, 1e-300].every((step: number): boolean =>
-      throwsError((): unknown => HumanFreedomChoice.turns(step, "right")),
+      throwsError((): unknown => humanFreedomChoiceTurns(step, "right")),
     ),
   );
 
   // 3. An infinite step.
   TestValidator.equals(
     "an infinite step leaves no turn",
-    HumanFreedomChoice.turns(Infinity, "right"),
+    humanFreedomChoiceTurns(Infinity, "right"),
     [0],
   );
 }

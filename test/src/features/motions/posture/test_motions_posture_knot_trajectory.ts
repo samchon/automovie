@@ -2,15 +2,13 @@ import {
   HumanKnotTiming
 } from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
 import {
-  HumanQuinticSegment
-} from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
-import {
   prepareHumanKnotTrajectory
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
 
 /** Rounding of the spline solve and one quintic, coordinate units. */
 const ROUNDING: number = 1e-9;
@@ -66,7 +64,7 @@ export function test_motions_posture_knot_trajectory(): void {
   );
 
   // 2. On the piece's quintic.
-  const mid: HumanQuinticSegment.IState = trajectory.state(1.5);
+  const mid: IHumanQuinticSegmentState = trajectory.state(1.5);
   TestValidator.predicate(
     "the piece is its rest-to-rest quintic",
     nclose(trajectory.position(1)[0]!, 0.20703125, ROUNDING) &&

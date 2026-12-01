@@ -25,6 +25,10 @@ import { AutoMovieHumanArmGirth } from "./AutoMovieHumanArmGirth";
 import { AutoMovieHumanArmGuides } from "./AutoMovieHumanArmGuides";
 import { AutoMovieHumanArmPieces } from "./AutoMovieHumanArmPieces";
 import { AutoMovieHumanArmTube } from "./AutoMovieHumanArmTube";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The arm's law of one side: its bones, walk and tube from the arm's pieces,
@@ -107,7 +111,7 @@ export namespace AutoMovieHumanArmLaw {
       inputs.lower,
       inputs.acromionProjection,
     );
-    const shift: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
+    const shift: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       elbow,
       placed.elbow,
     );
@@ -122,7 +126,7 @@ export namespace AutoMovieHumanArmLaw {
    * @returns The unit direction.
    */
   function direction(v: readonly number[]): AutoMovieVector3Tuple {
-    return AutoMovieHumanHandVector.unit([v[0]!, v[1]!, v[2]!]);
+    return AutoMovieEngineVector3.normalizeTuple([v[0]!, v[1]!, v[2]!]);
   }
 
   /**
@@ -197,7 +201,7 @@ export namespace AutoMovieHumanArmLaw {
       axis,
       AutoMovieHumanArmGuides.shape(pieces),
       [],
-      (s: number): number => AutoMovieHumanArmGirth.at(knots, s),
+      (s: number): number => AutoMovieHumanMonotoneCubic.interpolate(knots, s),
       knots[0]![0],
       knots[knots.length - 1]![0],
       hulls,
@@ -223,8 +227,8 @@ export namespace AutoMovieHumanArmLaw {
       normal: AutoMovieVector3Tuple,
       theta: number,
     ): number {
-      return AutoMovieHumanHandVector.dot(
-        AutoMovieHumanHandVector.sub(tube.surface(s, theta), point),
+      return AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(tube.surface(s, theta), point),
         normal,
       );
     }
@@ -281,8 +285,8 @@ export namespace AutoMovieHumanArmLaw {
       for (let i: number = 0; i < BISECTIONS; i++) {
         const mid: number = (lo + hi) / 2;
         if (
-          AutoMovieHumanHandVector.dot(
-            AutoMovieHumanHandVector.sub(axis.at(mid), point),
+          AutoMovieEngineSolidVector.dot(
+            AutoMovieEngineSolidVector.sub(axis.at(mid), point),
             normal,
           ) > 0
         )
@@ -297,7 +301,7 @@ export namespace AutoMovieHumanArmLaw {
     // whatever the hand's scales.
     const handPrior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
-    const origin: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
+    const origin: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       wrist,
       AutoMovieHumanHandMap.handPoint(shape.creaseCentre, hand, [0, 0, 0]),
     );
@@ -381,8 +385,8 @@ export namespace AutoMovieHumanArmLaw {
           c: IAutoMovieHumanLimbRootStrip.IJet,
           m: number,
         ): AutoMovieVector3Tuple => [
-          AutoMovieHumanHandVector.norm(
-            AutoMovieHumanHandVector.sub(ends[m]!.point, c.point),
+          AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(ends[m]!.point, c.point),
           ),
           0,
           0,
@@ -397,13 +401,13 @@ export namespace AutoMovieHumanArmLaw {
     // square plane by the quintic smoothstep, with no step in their slope or
     // curvature at either end.
     const level: AutoMovieVector3Tuple = [0, 1, 0];
-    const squareOwn: AutoMovieVector3Tuple = AutoMovieHumanHandVector.scale(
+    const squareOwn: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
       axis.heading(ownWalk),
       -1,
     );
     function stripNormal(w: number): AutoMovieVector3Tuple {
-      const x: number = AutoMovieHumanHandVector.smoother(w);
-      return AutoMovieHumanHandVector.unit([
+      const x: number = AutoMovieEngineEnvelope.smoother(w);
+      return AutoMovieEngineVector3.normalizeTuple([
         level[0] + x * (squareOwn[0] - level[0]),
         level[1] + x * (squareOwn[1] - level[1]),
         level[2] + x * (squareOwn[2] - level[2]),
@@ -426,14 +430,14 @@ export namespace AutoMovieHumanArmLaw {
       if (q <= join) return square;
       if (q > qOwn) return stripNormal(wOf(q));
       const s: number = walkOf(q);
-      const bone: AutoMovieVector3Tuple = AutoMovieHumanHandVector.scale(
+      const bone: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
         axis.heading(s),
         -1,
       );
-      const w: number = AutoMovieHumanHandVector.smooth(
+      const w: number = AutoMovieEngineEnvelope.smooth(
         (q - join) / (WRIST_TURN * inputs.scale),
       );
-      return AutoMovieHumanHandVector.unit([
+      return AutoMovieEngineVector3.normalizeTuple([
         square[0] + w * (bone[0] - square[0]),
         square[1] + w * (bone[1] - square[1]),
         square[2] + w * (bone[2] - square[2]),
@@ -503,13 +507,13 @@ export namespace AutoMovieHumanArmLaw {
         [1, 0, 0],
         n,
       );
-      const v: AutoMovieVector3Tuple = AutoMovieHumanHandVector.cross(n, u);
+      const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, u);
       const walk: number = crossing(at, n);
       return AutoMovieHumanHandVector.hull(
         Array.from(
           { length: GIRTH_PHASES },
           (_: unknown, i: number): [number, number] => {
-            const p: AutoMovieVector3Tuple = AutoMovieHumanHandVector.sub(
+            const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
               cut(
                 at,
                 n,
@@ -519,8 +523,8 @@ export namespace AutoMovieHumanArmLaw {
               at,
             );
             return [
-              AutoMovieHumanHandVector.dot(p, u),
-              AutoMovieHumanHandVector.dot(p, v),
+              AutoMovieEngineSolidVector.dot(p, u),
+              AutoMovieEngineSolidVector.dot(p, v),
             ];
           },
         ),

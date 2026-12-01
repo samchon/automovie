@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The nasal root and dorsum as a relief window in the nose's frame: the
@@ -40,7 +41,7 @@ export namespace AutoMovieHumanHeadNoseBridge {
     const v: number = frame.v;
     return v > knots[0]! && v < 1
       ? Math.max(0, AutoMovieEngineNaturalSpline.evaluate(compiled.profile, v)) *
-          AutoMovieHumanHeadMath.smooth((1 - v) / ROOT) *
+          AutoMovieEngineEnvelope.smoother((1 - v) / ROOT) *
           frame.lead *
           AutoMovieHumanHeadMath.bell(
             a /

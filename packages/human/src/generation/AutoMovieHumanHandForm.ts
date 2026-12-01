@@ -12,6 +12,9 @@ import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandStar } from "./AutoMovieHumanHandStar";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanHandWeb } from "./AutoMovieHumanHandWeb";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 /**
  * The hand as one form in its own axes, shared by every person and mapped to
  * each by `AutoMovieHumanHandMap`: the heel and palm skin, the thenar joined
@@ -29,24 +32,24 @@ export namespace AutoMovieHumanHandForm {
    * across the hand toward its back, the star's the other way.
    */
   export function omega(): number {
-    const t: Vec3 = AutoMovieHumanHandVector.unit([
+    const t: Vec3 = AutoMovieEngineVector3.normalizeTuple([
       AutoMovieHumanArmPrior.PRIOR.arm.lower[0]!,
       AutoMovieHumanArmPrior.PRIOR.arm.lower[1]!,
       AutoMovieHumanArmPrior.PRIOR.arm.lower[2]!,
     ]);
     const seed: Vec3 = [1, 0, 0];
-    const k: number = AutoMovieHumanHandVector.dot(seed, t);
-    const f: Vec3 = AutoMovieHumanHandVector.unit([
+    const k: number = AutoMovieEngineSolidVector.dot(seed, t);
+    const f: Vec3 = AutoMovieEngineVector3.normalizeTuple([
       seed[0] - k * t[0],
       seed[1] - k * t[1],
       seed[2] - k * t[2],
     ]);
     return (
       Math.atan2(
-        AutoMovieHumanHandVector.dot(f, [
+        AutoMovieEngineSolidVector.dot(f, [
           ...AutoMovieHumanArmPrior.PRIOR.hand.through,
         ]),
-        AutoMovieHumanHandVector.dot(f, [
+        AutoMovieEngineSolidVector.dot(f, [
           ...AutoMovieHumanArmPrior.PRIOR.hand.across,
         ]),
       ) - AutoMovieHumanArmPrior.PRIOR.arm.phase
@@ -248,8 +251,8 @@ export namespace AutoMovieHumanHandForm {
       let last: Vec3 = read(0);
       for (let i: number = 1; i <= 256; i++) {
         const p: Vec3 = read(i / 256);
-        sum += AutoMovieHumanHandVector.norm(
-          AutoMovieHumanHandVector.sub(p, last),
+        sum += AutoMovieEngineSolidVector.norm(
+          AutoMovieEngineSolidVector.sub(p, last),
         );
         last = p;
       }
@@ -376,8 +379,8 @@ export namespace AutoMovieHumanHandForm {
       const along: number = wrap(t - palmar);
       const own: number =
         along < inner
-          ? AutoMovieHumanHandVector.smooth(along / OWN_FADE) *
-            AutoMovieHumanHandVector.smooth((inner - along) / OWN_FADE)
+          ? AutoMovieEngineEnvelope.smooth(along / OWN_FADE) *
+            AutoMovieEngineEnvelope.smooth((inner - along) / OWN_FADE)
           : 0;
       const line: Vec3 = AutoMovieHumanHandDigitLaw.lineTangent(
         digits[0]!,
@@ -406,16 +409,16 @@ export namespace AutoMovieHumanHandForm {
     // and its webs' crests, each read with the parent's own surface there, so
     // every column of the webs descends from the ring to the child.
     function armOutward(t: number): Vec3 {
-      return AutoMovieHumanHandVector.unit(
-        AutoMovieHumanHandVector.sub(
+      return AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(
           opening(prior.branch, t),
           opening(prior.branch - OUTWARD_STEP, t),
         ),
       );
     }
     function palmOutward(t: number): Vec3 {
-      return AutoMovieHumanHandVector.unit(
-        AutoMovieHumanHandVector.sub(
+      return AutoMovieEngineVector3.normalizeTuple(
+        AutoMovieEngineSolidVector.sub(
           fingerRing(t),
           AutoMovieHumanHandStar.palmPoint(palm, 1 - OUTWARD_STEP / toward, -t),
         ),

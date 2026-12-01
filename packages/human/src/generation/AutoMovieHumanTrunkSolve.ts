@@ -1,4 +1,7 @@
-import { AutoMovieEngineEnvelope, AutoMovieEngineStationHermite } from "@automovie/engine";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineStationHermite,
+} from "@automovie/engine";
 import type { IAutoMovieHumanTrunkSolve } from "@automovie/interface";
 
 /**
@@ -41,16 +44,6 @@ export namespace AutoMovieHumanTrunkSolve {
     const x: number = (a + b) / 2;
     f(x);
     return x;
-  }
-
-  /**
-   * Smoothstep clamped to [0, 1]: flat to the first derivative at both ends.
-   *
-   * @param x Position over the fade, 0 at its start and 1 at its end.
-   * @returns The fade's weight.
-   */
-  export function smooth(x: number): number {
-    return AutoMovieEngineEnvelope.smooth(x);
   }
 
   /**
@@ -119,7 +112,12 @@ export namespace AutoMovieHumanTrunkSolve {
       b.value,
     ];
     function read(order: 0 | 1 | 2): number {
-      const w: number[] = AutoMovieEngineStationHermite.weights(u, H, order, true);
+      const w: number[] = AutoMovieEngineStationHermite.weights(
+        u,
+        H,
+        order,
+        true,
+      );
 
       return w.reduce(
         (s: number, weight: number, k: number): number => s + weight * ends[k]!,

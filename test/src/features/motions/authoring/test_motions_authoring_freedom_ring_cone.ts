@@ -8,10 +8,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { HumanContactFreedom } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { humanContactFreedomMirrored } from "../../../../../packages/motions/src/posture/internal/humanContactFreedomMirrored";
+import { humanContactFreedomHeld } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
+import { humanContactFreedomPoint } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
+import { humanContactFreedomResidual } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
+import { humanContactFreedomAxis } from "../../../../../packages/motions/src/posture/internal/HumanContactFreedom";
 
 /**
  * The contact freedoms `ring`, `cone` and the slab's `bias`, read by the one
@@ -51,12 +55,12 @@ export function test_motions_authoring_freedom_ring_cone(): void {
   TestValidator.predicate(
     "ring: a turn about the axis is free and slides the contact",
     qclose(
-      HumanContactFreedom.held(identity, ring, turned30),
+      humanContactFreedomHeld(identity, ring, turned30),
       turned30,
       1e-12,
     ) &&
       vclose(
-        HumanContactFreedom.point(site, identity, ring, site, turned30),
+        humanContactFreedomPoint(site, identity, ring, site, turned30),
         // The contact at (0, 0, 0) turns +30° about +Z round the centre (0, -0.19, 0).
         { x: -0.19 * sin30, y: -0.19 + 0.19 * cos30, z: 0 },
         1e-12,
@@ -69,15 +73,15 @@ export function test_motions_authoring_freedom_ring_cone(): void {
   const at20: IAutoMovieQuaternion = about({ x: 0, y: 0, z: 1 }, 20);
   TestValidator.predicate(
     "ring: the arc bounds the slide",
-    qclose(HumanContactFreedom.held(identity, bounded, turned30), at20, 1e-12),
+    qclose(humanContactFreedomHeld(identity, bounded, turned30), at20, 1e-12),
   );
   const rolled: IAutoMovieQuaternion = about({ x: 1, y: 0, z: 0 }, 25);
   TestValidator.predicate(
     "ring: a roll about the rim is free",
-    qclose(HumanContactFreedom.held(identity, ring, rolled), rolled, 1e-12),
+    qclose(humanContactFreedomHeld(identity, ring, rolled), rolled, 1e-12),
   );
   const held: readonly IAutoMovieVector3[] | undefined =
-    HumanContactFreedom.residual(ring);
+    humanContactFreedomResidual(ring);
   TestValidator.predicate(
     "ring: only the direction to the centre is held",
     held !== undefined &&
@@ -98,7 +102,7 @@ export function test_motions_authoring_freedom_ring_cone(): void {
     [10, 20],
   ] as const) {
     const hand: IAutoMovieQuaternion = about({ x: 1, y: 0, z: 0 }, slope);
-    const result: IAutoMovieQuaternion = HumanContactFreedom.held(
+    const result: IAutoMovieQuaternion = humanContactFreedomHeld(
       identity,
       cone,
       hand,
@@ -109,7 +113,7 @@ export function test_motions_authoring_freedom_ring_cone(): void {
         qclose(result, about({ x: 1, y: 0, z: 0 }, expected), 1e-9),
     );
   }
-  const onLine: IAutoMovieQuaternion = HumanContactFreedom.held(
+  const onLine: IAutoMovieQuaternion = humanContactFreedomHeld(
     identity,
     cone,
     identity,
@@ -125,12 +129,12 @@ export function test_motions_authoring_freedom_ring_cone(): void {
   TestValidator.predicate(
     "cone: the turn about the line is free and the point stays",
     qclose(
-      HumanContactFreedom.held(identity, cone, twistedHand),
+      humanContactFreedomHeld(identity, cone, twistedHand),
       twistedHand,
       1e-9,
     ) &&
       vclose(
-        HumanContactFreedom.point(
+        humanContactFreedomPoint(
           site,
           identity,
           cone,
@@ -149,12 +153,12 @@ export function test_motions_authoring_freedom_ring_cone(): void {
     bias: 10,
   };
   const mirroredSlab: IAutoMovieMotionContactFreedom =
-    HumanContactFreedom.mirrored(slab, flip);
+    humanContactFreedomMirrored(slab, flip);
   const mirroredRing: IAutoMovieMotionContactFreedom =
-    HumanContactFreedom.mirrored(bounded, flip);
+    humanContactFreedomMirrored(bounded, flip);
   TestValidator.predicate(
     "bias starts the fit and mirrors",
-    HumanContactFreedom.axis(slab)?.start === 10 &&
+    humanContactFreedomAxis(slab)?.start === 10 &&
       mirroredSlab.type === "slab" &&
       mirroredSlab.bias === -10 &&
       mirroredRing.type === "ring" &&
