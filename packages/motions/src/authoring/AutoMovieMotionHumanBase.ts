@@ -2091,13 +2091,29 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Glide on a moving deck, worn runners or carved edges, leaning against the turn.
+   * Glide on a moving deck, on worn runners or on their carved edges.
    *
-   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Vehicle/MotorcycleController.h`: lean against the turn.
+   * Use it for skateboards, surfboards, water skis, roller skates, ice skates and
+   * skis. For standing on a vehicle that only carries the body use `ride`.
+   *
+   * The soles stay on their sites or runners. The body leans by `atan(v² κ / g)`
+   * into a turn of curvature κ, and against a tow's pull. A stroke's foot pushes
+   * out and back while the other carries the body.
+   *
+   * Result: every channel over the phases, the arms left to the act; a plant per
+   * foot while it bears; events `push1`, `push2` and on at each stroke. It ends
+   * `standing`. It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Vehicle/MotorcycleController.h`:
+   * lean against the turn.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, what the body glides on and the crouch.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `on.feet` for a site the
+   *   prop lacks: name its sites; `parameter` on `on.speed` when the lean passes
+   *   the edge's grip, with the feasible range: slow down or widen the turn;
+   *   `reach` on `on.feet` beyond the stance: bring them nearer.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function glide<Instant extends string>(
@@ -2112,13 +2128,29 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Push off, drift and catch a hold without weight.
+   * Push off a surface, drift without weight and catch a hold.
    *
-   * Modeled on Newton's first law; no open source models a weightless push-off and catch.
+   * Use it in a spacecraft or under water at neutral buoyancy. For a weightless
+   * body that stays in place use `float`; for a flight under gravity use
+   * `AutoMovieMotionHumanFlight`.
+   *
+   * The limbs extend until `push.at`, and the centre of mass then drifts at a
+   * constant velocity. At the catch the hands or feet meet their holds and fold
+   * until the body stops.
+   *
+   * Result: every channel over the phases; a contact window per hold; events
+   * `pushed`, `caught` and `stopped`. It ends `airborne`, or `hanging` after a
+   * catch. It reports no defaults. Skill and seed change nothing.
+   *
+   * Source: Newton's first law. No open source models a weightless push-off and
+   * catch.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, the push, the catch and the spin.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `push.holds` or `catch.holds`
+   *   beyond the limbs: bring them nearer; `parameter` on `catch.at` when the
+   *   drift does not meet the hold then, with the feasible range: move the instant.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function coast<Instant extends string>(
@@ -2133,13 +2165,26 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Pump a swing from its seat, the trunk and knees locked to its phase.
+   * Pump a swing from its seat.
    *
-   * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`: a pendulum driven at its phase.
+   * The trunk leans back and the knees extend on the forward swing, and both
+   * reverse on the way back, locked to the swing's own cycle. Use
+   * `AutoMovieMotionHumanFlight.leap` to jump off, and `ride` to sit still on it.
+   *
+   * Result: every channel over the phases; contact windows on the seat and on each
+   * gripped site; an event `turn1`, `turn2` and on at each turning point. It ends
+   * `seated`. It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`: a pendulum
+   * driven at its own phase. Source: Case and Swanson 1990 (seated pumping).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, seat, grips, lean and window.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` on `seat` when its prop
+   *   publishes no `swing` cycle: author the swing first; `reach` on `hands`
+   *   beyond the arms: move the sites nearer; `parameter` on `lean` outside 0 to
+   *   45 degrees: give one inside.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function pump<Instant extends string>(
@@ -2154,13 +2199,29 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Swing from a bar, rings or a trapeze, by a partial swing or a giant.
+   * Swing from a bar, rings or a trapeze, part way or all the way round.
    *
-   * Modeled on drake `a09e193`, `examples/acrobot/acrobot_plant.h`: an under-actuated body swung on a bar.
+   * Read the period from `measureSwing` before timing the phases. For a swing on a
+   * rope that lands on a spot use `AutoMovieMotionHumanFlight.swing`; for hanging
+   * still use `hang`; for hand-over-hand travel use `climb`.
+   *
+   * The body swings as a physical pendulum about its grips. `keys` shape it as it
+   * passes, such as a tap under the bar. With `release` the hands let go at `to`,
+   * ready for `AutoMovieMotionHumanFlight.rotate`.
+   *
+   * Result: every channel over `[from, to]`; a grip window per hand; events
+   * `bottom1`, `bottom2` and on, and `release`. It ends `hanging`, or `airborne`
+   * after a release. It reports no defaults. Skill and seed change nothing.
+   *
+   * Modeled on drake `a09e193`, `examples/acrobot/acrobot_plant.h`: an
+   * under-actuated body swung about a bar.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The phases, grips, amplitude, window, release and shapes.
+   * @returns The prepared part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when not hanging: hang
+   *   first; `parameter` on `amplitude` outside 0 to 180 degrees: give one inside;
+   *   `reach` on `holds` beyond the arms: move the grips nearer.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function swing<Instant extends string>(
@@ -2175,13 +2236,20 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Read a hanging swing's period, seconds, and the hips' greatest speed, m/s.
+   * Read a hanging swing's period and the hips' greatest speed for this body.
    *
-   * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`.
+   * Use it to time the phases `swing` takes. The inputs are `swing`'s own.
+   *
+   * The result gives seconds and metres per second, or the refusal `swing` would
+   * raise. Skill and seed change nothing.
+   *
+   * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`. Source: the
+   * physical pendulum's period (Landau and Lifshitz, Mechanics, §11).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The result.
+   * @param props The grips and the amplitude.
+   * @returns The measure, or why it cannot be taken: `parameter` on `amplitude`
+   *   outside its range, or `reach` on `holds` beyond the arms.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureSwing(
