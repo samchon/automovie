@@ -422,6 +422,7 @@ function submit(
         body.supportTracking?.pattern ??
         body.balance?.pattern ?? { limbs: [] }
       ).limbs,
+      profile: body.profile,
       segments: bound.segments[bound.ids.indexOf(body.id)]!,
       stance: limbs,
       requested: input.requested ?? [],

@@ -1,8 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
-import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
-import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /** Return a warm support seed's redundant coordinates to the authored posture. */
 export namespace IAutoMovieResolvePhysicalSupportRedundancy {
@@ -34,9 +32,9 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
    * follows the update.
    */
   export interface IInput {
-    /** Parent-first, run-owned tree order. */ order: readonly IAutoMoviePhysicalSegment[];
-    /** Declared parent joints, indexed by child bone. */ joints: readonly IAutoMovieEntry<string, IAutoMoviePhysicalJoint>[];
-    /** Exact descendant lists, indexed by subtree root bone. */ descendants: readonly IAutoMovieEntry<string, readonly string[]>[];
+
+    /** The run-owned tree's joints, parent first. */ joints: readonly IAutoMoviePhysicalJoint[];
+    /** The bones each joint carries, its child first, in the joints' order. */ descendants: readonly (readonly string[])[];
     /** Coordinates owned by the support fit. */ selected: readonly string[];
     /** Support endpoints and their optional planted witnesses. */ pattern: IAutoMovieFootfallPattern;
     /** Endpoints whose declared floor witnesses join the task. */ planted: readonly string[];

@@ -188,6 +188,7 @@ import type { IPhysicalContactPoseReference } from "./internal/IPhysicalContactP
 import { AutoMovieEnginePhysicalRecoverySupportGoals } from "./AutoMovieEnginePhysicalRecoverySupportGoals";
 import { preparePhysicalContactTargetRows } from "./internal/preparePhysicalContactTargetRows";
 import { physicalContactTargetBones } from "./internal/physicalContactTargetBones";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 import { AutoMovieEnginePhysicalFloorChainTarget } from "./AutoMovieEnginePhysicalFloorChainTarget";
 import type { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 
@@ -957,7 +958,7 @@ export namespace AutoMovieEnginePhysics {
      */
     let total: number = 0;
     let weighted: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const bones: Map<string, IAutoMovieRigidTransform> =
+    const bones: readonly IPhysicalRestBone[] =
       AutoMovieEnginePhysics.physicalModelRestTransforms(model);
     for (const part of model.parts) {
       if (part.geometry.type !== "primitive") continue;
@@ -970,7 +971,9 @@ export namespace AutoMovieEnginePhysics {
         AutoMovieEnginePhysics.primitiveCentroid(part.geometry.shape),
       );
       if (part.attachedBone !== null && part.attachedBone !== undefined) {
-        const bone: ReturnType<typeof bones.get> = bones.get(part.attachedBone);
+        const bone: IAutoMovieRigidTransform | undefined = bones.find(
+          (rest: IPhysicalRestBone): boolean => rest.bone === part.attachedBone,
+        )?.neutral;
         if (!bone)
           throw new Error(
             `Center of mass references missing bone ${part.attachedBone}`,
@@ -1277,10 +1280,11 @@ export namespace AutoMovieEnginePhysics {
         // (FCL's distance broad phase, `segmentBoxBound`); the wires keep
         // their order, so the contact is the same to the bit.
         if (best !== null) {
-          bounds ??= physicalShapeBoundsImplementation.physicalShapeBounds(
-            otherPose,
-            other,
-          );
+          if (bounds === undefined)
+            bounds = physicalShapeBoundsImplementation.physicalShapeBounds(
+              otherPose,
+              other,
+            );
           if (segmentBoxBound(bounds, from, to) - wires.radius >= best.distance)
             continue;
         }
@@ -1341,8 +1345,8 @@ export namespace AutoMovieEnginePhysics {
   /**
    * Projects the support shapes of one limb onto the floor plane.
    *
-   * Poses come from a lookup callback, a body map (any structural
-   * `ReadonlyMap`) or fixed world transforms by bone.
+   * Poses come from a lookup callback, a list of the profile's segment
+   * bodies or fixed world transforms by bone.
    */
   export function supportFootprint(
     profile: IAutoMoviePhysicalProfile,
@@ -1352,7 +1356,7 @@ export namespace AutoMovieEnginePhysics {
   ): IAutoMovieVector3[] {
     return physicalSupportFootprint(
       profile,
-      physicalSupportFootprint.lookup(poses),
+      physicalSupportFootprint.lookup(profile, poses),
       limb,
       floor,
     );
@@ -1392,42 +1396,45 @@ export namespace AutoMovieEnginePhysics {
     }
     if (!geometry.segments.length)
       throw new Error("Invalid motion geometry population");
-    const materials: Map<string, IAutoMovieMotionGeometry["materials"][number]> =
-      new Map();
-    for (const material of geometry.materials) {
+    for (const [index, material] of geometry.materials.entries()) {
       if (
         !name(material.id) ||
-        materials.has(material.id) ||
+        geometry.materials
+          .slice(0, index)
+          .some((earlier): boolean => earlier.id === material.id) ||
         !nonnegative(material.compliance) ||
         (material.maximumCompression !== undefined &&
           !positive(material.maximumCompression)) ||
         (material.compliance > 0 && !positive(material.maximumCompression!))
       )
         throw new Error("Invalid motion geometry material");
-      materials.set(material.id, material);
+
     }
-    const bones: Set<string> = new Set();
+    const bones: string[] = [];
     for (const segment of geometry.segments) {
       if (
         !name(segment.bone) ||
-        bones.has(segment.bone) ||
+        bones.includes(segment.bone) ||
         !segment.shapes.length
       )
         throw new Error("Invalid motion geometry carrier");
-      bones.add(segment.bone);
-      const ids: Set<string> = new Set();
-      for (const shape of segment.shapes) {
+      bones.push(segment.bone);
+      for (const [at, shape] of segment.shapes.entries()) {
         const material:
           | IAutoMovieMotionGeometry["materials"][number]
-          | undefined = materials.get(shape.material);
+          | undefined = geometry.materials.find(
+          (candidate): boolean => candidate.id === shape.material,
+        );
         if (
           !name(shape.id) ||
-          ids.has(shape.id) ||
+          segment.shapes
+            .slice(0, at)
+            .some((earlier): boolean => earlier.id === shape.id) ||
           !material ||
           !transform(shape.transform)
         )
           throw new Error("Invalid motion geometry shape reference or frame");
-        ids.add(shape.id);
+
         let radius: number;
         if (shape.kind === "box") {
           if (
@@ -1464,35 +1471,35 @@ export namespace AutoMovieEnginePhysics {
           throw new Error("Invalid motion geometry rigid core");
       }
     }
-    const ids: Set<string> = new Set();
-    for (const joint of geometry.joints) {
+    for (const [index, joint] of geometry.joints.entries()) {
       if (
         !name(joint.id) ||
-        ids.has(joint.id) ||
-        !bones.has(joint.parent) ||
-        !bones.has(joint.child) ||
+        geometry.joints
+          .slice(0, index)
+          .some((earlier): boolean => earlier.id === joint.id) ||
+        !bones.includes(joint.parent) ||
+        !bones.includes(joint.child) ||
         joint.parent === joint.child ||
         !transform(joint.parentFrame) ||
         !transform(joint.childFrame)
       )
         throw new Error("Invalid motion geometry joint carrier or frame");
-      ids.add(joint.id);
-      const axes: Set<string> = new Set();
-      for (const axis of joint.axes) {
+      for (const [at, axis] of joint.axes.entries()) {
         if (
-          axes.has(axis.axis) ||
+          joint.axes
+            .slice(0, at)
+            .some((earlier): boolean => earlier.axis === axis.axis) ||
           axis.minimum < -Math.PI ||
           axis.maximum > Math.PI ||
           axis.minimum > axis.maximum
         )
           throw new Error("Invalid motion geometry joint axis");
-        axes.add(axis.axis);
       }
     }
     for (const witness of geometry.witnesses ?? []) {
-      if (!name(witness) || bones.has(witness))
+      if (!name(witness) || bones.includes(witness))
         throw new Error("Invalid motion geometry witness");
-      bones.add(witness);
+      bones.push(witness);
     }
   }
 
@@ -1553,22 +1560,21 @@ export namespace AutoMovieEnginePhysics {
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const unit: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-    const transforms: Map<string, IAutoMovieRigidTransform> =
-      AutoMovieEnginePhysics.physicalModelRestTransforms(model);
-    const parents: Map<string, string | null> = new Map();
-    if (model.skeleton) {
-      for (const bone of model.skeleton.bones)
-        parents.set(bone.bone, bone.parent);
-    } else {
-      transforms.set("root", { position: zero, rotation: identity });
-      parents.set("root", null);
-    }
-    const root: string = [...parents].find(
-      ([, parent]: [string, string | null]): boolean => parent === null,
-    )![0];
+    const rests: readonly IPhysicalRestBone[] = model.skeleton
+      ? AutoMovieEnginePhysics.physicalModelRestTransforms(model)
+      : [
+          {
+            bone: "root",
+            parent: null,
+            neutral: { position: zero, rotation: identity },
+          },
+        ];
+    const root: string = rests.find(
+      (rest: IPhysicalRestBone): boolean => rest.parent === null,
+    )!.bone;
 
     const segments: IAutoMoviePhysicalSegment[] = [];
-    for (const [bone, neutral] of transforms) {
+    for (const { bone, neutral } of rests) {
       const override: IAutoMoviePhysicalSegment | undefined =
         options.overrides?.[bone];
       if (override) {
@@ -1811,14 +1817,16 @@ export namespace AutoMovieEnginePhysics {
     fail(profile.mass > 0, "mass");
     fail(profile.provenance.trim().length > 0, "provenance");
     fail(profile.segments.length > 0, "segments");
-    const materials: Set<string> = new Set();
     for (const [i, material] of profile.materials.entries()) {
       const path: string = `materials[${i}]`;
       fail(
-        material.id.trim().length > 0 && !materials.has(material.id),
+        material.id.trim().length > 0 &&
+          !profile.materials
+            .slice(0, i)
+            .some((earlier): boolean => earlier.id === material.id),
         `${path}.id`,
       );
-      materials.add(material.id);
+
       fail(material.friction >= 0 && material.friction <= 1, `${path}.friction`);
       fail(
         material.restitution >= 0 && material.restitution <= 1,
@@ -1831,16 +1839,16 @@ export namespace AutoMovieEnginePhysics {
       );
       fail(material.damping >= 0, `${path}.damping`);
     }
-    const bones: Set<string> = new Set();
+    const bones: string[] = [];
     let mass: number = 0;
     let moment: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const [i, segment] of profile.segments.entries()) {
       const path: string = `segments[${i}]`;
       fail(
-        segment.bone.trim().length > 0 && !bones.has(segment.bone),
+        segment.bone.trim().length > 0 && !bones.includes(segment.bone),
         `${path}.bone`,
       );
-      bones.add(segment.bone);
+      if (!bones.includes(segment.bone)) bones.push(segment.bone);
       fail(segment.mass > 0, `${path}.mass`);
       fail(rotation(segment.inertiaRotation), `${path}.inertiaRotation`);
       const inertia: IAutoMovieVector3 = segment.inertia;
@@ -1855,7 +1863,7 @@ export namespace AutoMovieEnginePhysics {
       );
       transform(segment.neutral, `${path}.neutral`);
       fail(segment.shapes.length > 0, `${path}.shapes`);
-      const shapes: Set<string> = new Set();
+      const shapes: string[] = [];
       // The simulation-only colliders are admitted as the shapes are, their
       // ids unique across both lists.
       const lists: IShapeList[] = [
@@ -1866,11 +1874,15 @@ export namespace AutoMovieEnginePhysics {
         for (const [j, shape] of list.shapes.entries()) {
           const location: string = `${path}.${list.key}[${j}]`;
           fail(
-            shape.id.trim().length > 0 && !shapes.has(shape.id),
+            shape.id.trim().length > 0 && !shapes.includes(shape.id),
             `${location}.id`,
           );
-          shapes.add(shape.id);
-          fail(materials.has(shape.material), `${location}.material`);
+          shapes.push(shape.id);
+          fail(
+            profile.materials.some(
+              (material): boolean => material.id === shape.material,
+            ),
+             `${location}.material`);
           transform(shape.transform, `${location}.transform`);
           let hull: IAutoMoviePhysicalHullFaces.IHull | null = null;
           if (shape.kind === "box")
@@ -1933,7 +1945,7 @@ export namespace AutoMovieEnginePhysics {
       Math.abs(mass - profile.mass) <= 1e-8 * Math.max(1, profile.mass),
       "mass: segment sum",
     );
-    const exclusions: Set<string> = new Set();
+    const exclusions: string[] = [];
     for (const [index, exclusion] of (
       profile.collisionExclusions ?? []
     ).entries()) {
@@ -1943,14 +1955,14 @@ export namespace AutoMovieEnginePhysics {
         ),
       );
       fail(
-        bones.has(exclusion.a) &&
-          bones.has(exclusion.b) &&
+        bones.includes(exclusion.a) &&
+          bones.includes(exclusion.b) &&
           exclusion.a !== exclusion.b &&
           exclusion.reason.trim().length > 0 &&
-          !exclusions.has(key),
+          !exclusions.includes(key),
         `collisionExclusions[${index}]`,
       );
-      exclusions.add(key);
+      exclusions.push(key);
     }
     if (mass > 0)
       fail(
@@ -1962,20 +1974,23 @@ export namespace AutoMovieEnginePhysics {
         ) <= 1e-8,
         "centerOfMass: segment sum",
       );
-    const parents: Map<string, string> = new Map();
-    const ids: Set<string> = new Set();
     for (const [i, joint] of profile.joints.entries()) {
       const path: string = `joints[${i}]`;
-      fail(joint.id.trim().length > 0 && !ids.has(joint.id), `${path}.id`);
-      ids.add(joint.id);
-      fail(bones.has(joint.parent), `${path}.parent`);
+      const earlier: readonly IAutoMoviePhysicalJoint[] = profile.joints.slice(
+        0,
+        i,
+      );
       fail(
-        bones.has(joint.child) &&
+        joint.id.trim().length > 0 &&
+          !earlier.some((other): boolean => other.id === joint.id),
+         `${path}.id`);
+      fail(bones.includes(joint.parent), `${path}.parent`);
+      fail(
+        bones.includes(joint.child) &&
           joint.child !== joint.parent &&
-          !parents.has(joint.child),
+          !earlier.some((other): boolean => other.child === joint.child),
         `${path}.child`,
       );
-      parents.set(joint.child, joint.parent);
       transform(joint.parentFrame, `${path}.parentFrame`);
       transform(joint.childFrame, `${path}.childFrame`);
       const parent: IAutoMoviePhysicalSegment | undefined = profile.segments.find(
@@ -2008,17 +2023,22 @@ export namespace AutoMovieEnginePhysics {
           `${path}.neutralAnchors`,
         );
       }
-      const axes: Set<string> = new Set();
       // A sequential chart names each joint-frame axis once.
       if (joint.order !== undefined)
         fail(
-          joint.order.length === 3 && new Set(joint.order).size === 3,
+          joint.order.length === 3 &&
+            joint.order.every(
+              (axis, at, order): boolean => order.indexOf(axis) === at,
+            ),
           `${path}.order`,
         );
       for (const [j, axis] of joint.axes.entries()) {
         const location: string = `${path}.axes[${j}]`;
-        fail(!axes.has(axis.axis), `${location}.axis`);
-        axes.add(axis.axis);
+        fail(
+          !joint.axes
+            .slice(0, j)
+            .some((other): boolean => other.axis === axis.axis),
+           `${location}.axis`);
         fail(
           axis.minimum >= -Math.PI &&
             axis.maximum <= Math.PI &&
@@ -2048,16 +2068,21 @@ export namespace AutoMovieEnginePhysics {
         }
       }
     }
-    const roots: string[] = [...bones].filter(
-      (bone: string): boolean => !parents.has(bone),
+    function parentOf(bone: string): string | undefined {
+      return profile.joints.findLast(
+        (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
+      )?.parent;
+    }
+    const roots: string[] = bones.filter(
+      (bone: string): boolean => parentOf(bone) === undefined,
     );
     fail(roots.length === 1, "joints: exactly one root");
     for (const bone of bones) {
-      const visited: Set<string> = new Set();
+      const visited: string[] = [];
       let current: string | undefined = bone;
-      while (current !== undefined && !visited.has(current)) {
-        visited.add(current);
-        current = parents.get(current);
+      while (current !== undefined && !visited.includes(current)) {
+        visited.push(current);
+        current = parentOf(current);
       }
       fail(current === undefined, `joints: cycle at ${bone}`);
     }
@@ -2249,17 +2274,20 @@ export namespace AutoMovieEnginePhysics {
    */
   export function physicalModelRestTransforms(
     model: IAutoMovieModel,
-  ): Map<string, IAutoMovieRigidTransform> {
+  ): IPhysicalRestBone[] {
     /*
      * Neutral bone transforms in the model frame, using the same unscaled rest FK
      * as pose resolution.
      */
-    const transforms: Map<string, IAutoMovieRigidTransform> = new Map();
-    if (!model.skeleton) return transforms;
+    const rests: IPhysicalRestBone[] = [];
+    if (!model.skeleton) return rests;
     const pending: typeof model.skeleton.bones = [...model.skeleton.bones];
     if (
-      new Set(pending.map((bone: (typeof pending)[number]): string => bone.bone))
-        .size !== pending.length ||
+      pending.some((bone: (typeof pending)[number], index: number): boolean =>
+        pending
+          .slice(0, index)
+          .some((earlier): boolean => earlier.bone === bone.bone),
+      ) ||
       pending.filter(
         (bone: (typeof pending)[number]): boolean => bone.parent === null,
       ).length !== 1
@@ -2268,7 +2296,8 @@ export namespace AutoMovieEnginePhysics {
     while (pending.length) {
       const index: number = pending.findIndex(
         (bone: IAutoMovieBone): boolean =>
-          bone.parent === null || transforms.has(bone.parent),
+          bone.parent === null ||
+          rests.some((rest): boolean => rest.bone === bone.parent),
       );
       if (index < 0)
         throw new Error("Physical model skeleton is disconnected or cyclic");
@@ -2279,16 +2308,26 @@ export namespace AutoMovieEnginePhysics {
               position: { x: 0, y: 0, z: 0 },
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             }
-          : transforms.get(bone.parent)!;
-      transforms.set(bone.bone, {
-        position: AutoMovieEngineVector3.add(
-          parent.position,
-          AutoMovieEngineQuaternion.rotateVector(parent.rotation, bone.rest.translation),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, bone.rest.rotation),
+          : rests.find((rest): boolean => rest.bone === bone.parent)!.neutral;
+      rests.push({
+        bone: bone.bone,
+        parent: bone.parent,
+        neutral: {
+          position: AutoMovieEngineVector3.add(
+            parent.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              parent.rotation,
+              bone.rest.translation,
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            parent.rotation,
+            bone.rest.rotation,
+          ),
+        },
       });
     }
-    return transforms;
+    return rests;
   }
 
   /**
@@ -2626,29 +2665,23 @@ export namespace AutoMovieEnginePhysics {
      * Parameter root: The segment to hold.
      * Returns: The rerooted profile, sharing every unchanged joint and segment.
      */
-    const parentOf: Map<string, IAutoMoviePhysicalJoint> = new Map(
-      profile.joints.map(
-        (joint: IAutoMoviePhysicalJoint): [string, IAutoMoviePhysicalJoint] => [
-          joint.child,
-          joint,
-        ],
-      ),
-    );
+    function carrier(bone: string): IAutoMoviePhysicalJoint | undefined {
+      return profile.joints.find(
+        (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
+      );
+    }
     if (
       !profile.segments.some(
         (s: IAutoMoviePhysicalSegment): boolean => s.bone === root,
       )
     )
       throw new Error(`Unknown physical reroot segment ${root}`);
-    const inverted: Set<IAutoMoviePhysicalJoint> = new Set();
-    for (let bone: string = root; parentOf.has(bone); ) {
-      const joint: IAutoMoviePhysicalJoint = parentOf.get(bone)!;
-      inverted.add(joint);
-      bone = joint.parent;
-    }
+    const inverted: IAutoMoviePhysicalJoint[] = [];
+    for (let joint = carrier(root); joint; joint = carrier(joint.parent))
+      inverted.push(joint);
     const joints: IAutoMoviePhysicalJoint[] = profile.joints.map(
       (joint: IAutoMoviePhysicalJoint): IAutoMoviePhysicalJoint =>
-        inverted.has(joint)
+        inverted.includes(joint)
           ? {
               ...joint,
               parent: joint.child,
@@ -3191,9 +3224,7 @@ export namespace AutoMovieEnginePhysics {
      */
     const actual: IAutoMoviePhysicalFrame["bodies"] = frame.bodies;
     const fits: ReturnType<typeof fitPhysicalCoupledTargetGroup>[] | undefined =
-      coupling?.schedule
-        .get(step)
-        ?.map(
+      coupling?.schedule[step]?.map(
           (
             group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup,
           ): ReturnType<typeof fitPhysicalCoupledTargetGroup> => {
@@ -3245,21 +3276,15 @@ export namespace AutoMovieEnginePhysics {
             });
           },
         );
-    const grouped: Map<string, IAutoMoviePoses> | undefined =
-      fits === undefined
-        ? undefined
-        : new Map(
-            fits.flatMap(
-              (
-                fit: ReturnType<typeof fitPhysicalCoupledTargetGroup>,
-              ): [string, IAutoMoviePoses][] => Object.entries(fit.targets),
-            ),
-          );
+
     const bodies: IAutoMoviePhysicalFrame["bodies"] = { ...actual };
     for (const body of input.bodies) {
       const target: IAutoMoviePhysicalSimulationInput.ITarget =
         body.targets[step]!;
-      const coupled: IAutoMoviePoses | undefined = grouped?.get(body.id);
+      const coupled: IAutoMoviePoses | undefined = fits?.findLast(
+        (fit: ReturnType<typeof fitPhysicalCoupledTargetGroup>): boolean =>
+          Object.hasOwn(fit.targets, body.id),
+      )?.targets[body.id];
       if (target.coupledGroup !== undefined && coupled === undefined)
         throw new AutoMovieEnginePhysicalCoupledTargetError({
           step,
@@ -3323,7 +3348,7 @@ export namespace AutoMovieEnginePhysics {
         ),
       );
     }
-    const found: Set<string> = new Set();
+    const found: string[] = [];
     for (const body of input.bodies)
       for (const binding of body.targets[step]!.bindings ?? []) {
         if (binding.kind !== "contact") continue;
@@ -3360,16 +3385,14 @@ export namespace AutoMovieEnginePhysics {
           },
           frame.seconds,
         );
-        if (receipt && !found.has(receipt.id)) {
+        if (receipt && !found.includes(receipt.id)) {
           contacts.push(receipt);
-          found.add(receipt.id);
+          found.push(receipt.id);
         }
       }
-    if (fits !== undefined)
-      coupling?.record(
-        fits.map(
-          (fit: ReturnType<typeof fitPhysicalCoupledTargetGroup>) => fit.report,
-        ),
+    if (coupling !== undefined && fits !== undefined)
+      coupling.fits[step] = fits.map(
+        (fit: ReturnType<typeof fitPhysicalCoupledTargetGroup>) => fit.report,
       );
     return { ...frame, bodies };
   }
@@ -3386,9 +3409,9 @@ export namespace AutoMovieEnginePhysics {
      * Authored state remains first-class and uses finite differences only for
      * reported velocities.
      */
-    const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
     for (const body of input.bodies) {
-      bodies[body.id] = Object.create(null);
+      bodies[body.id] = {};
       for (const segment of body.profile.segments) {
         const pose: IAutoMovieRigidTransform =
           body.targets[step]!.segments[segment.bone]!;
@@ -3455,13 +3478,14 @@ export namespace AutoMovieEnginePhysics {
         );
         const rotation: IAutoMovieRigidTransform["rotation"] =
           AutoMovieEngineQuaternion.multiply(child.neutral.rotation, joint.childFrame.rotation);
-        const descendants: Set<string> = new Set([joint.child]);
-        for (let count: number = 0; count < segments.length; count++)
+        const descendants: string[] = [joint.child];
+        for (const bone of descendants)
           for (const link of joints)
-            if (descendants.has(link.parent)) descendants.add(link.child);
+            if (link.parent === bone && !descendants.includes(link.child))
+              descendants.push(link.child);
         const load: IAutoMoviePhysicalSegment[] = segments.filter(
           (segment: (typeof segments)[number]): boolean =>
-            descendants.has(segment.bone),
+            descendants.includes(segment.bone),
         );
         const mass: number = load.reduce(
           (sum: number, segment: IAutoMoviePhysicalSegment): number =>
@@ -3794,7 +3818,7 @@ export namespace AutoMovieEnginePhysics {
   export function linearizePhysicalTargetRows(
     rows: readonly IAutoMovieLinearizePhysicalTargetRows.IRows[],
     accepted: IAutoMoviePoses,
-  ): (probe: IAutoMoviePoses, moved?: ReadonlySet<string>) => number[] {
+  ): (probe: IAutoMoviePoses, moved?: readonly string[]) => number[] {
     /*
      * Freeze local witnesses once and differentiate only rows affected by the
      * probed joint subtree. Every row remains present, including invariant self
@@ -3808,18 +3832,18 @@ export namespace AutoMovieEnginePhysics {
     const baseline: number[][] = models.map(
       (model: (probe: IAutoMoviePoses) => number[]): number[] => model(accepted),
     );
-    return (probe: IAutoMoviePoses, moved?: ReadonlySet<string>): number[] =>
+    return (probe: IAutoMoviePoses, moved?: readonly string[]): number[] =>
       rows.flatMap(
         (
           row: IAutoMovieLinearizePhysicalTargetRows.IRows,
           index: number,
         ): number[] => {
           if (moved === undefined) return models[index]!(probe);
-          const affected: string[] = [...row.bones].filter(
-            (bone: string): boolean => moved.has(bone),
+          const affected: string[] = row.bones.filter((bone: string): boolean =>
+            moved.includes(bone),
           );
           return !affected.length ||
-            (row.rigidInvariant && affected.length === row.bones.size)
+            (row.rigidInvariant && affected.length === row.bones.length)
             ? baseline[index]!
             : models[index]!(probe);
         },
@@ -4126,8 +4150,9 @@ export namespace AutoMovieEnginePhysics {
    */
   export function physicalGravityTorques(
     profile: IAutoMoviePhysicalProfile,
-    order: readonly IAutoMoviePhysicalJoint[],
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>,
+    order: readonly number[],
+    links: readonly IAutoMovieEnginePhysicalBinding.ILink[],
+    segments: readonly AutoMovieEngineXpbdBody[],
     gravity: IAutoMovieVector3,
   ): IAutoMoviePhysicalGravityTorques.IResult {
     /*
@@ -4137,27 +4162,25 @@ export namespace AutoMovieEnginePhysics {
      * actuator demand, not an additional unbounded force or a change to any
      * physical mass or gravity.
      */
-    const loads: Map<string, IPhysicalGravityTorquesLoadsEntry> = new Map(
-      profile.segments.map(
-        (
-          segment: (typeof profile.segments)[number],
-        ): [string, { mass: number; moment: IAutoMovieVector3 }] => [
-          segment.bone,
-          {
-            mass: segment.mass,
-            moment: AutoMovieEngineVector3.scale(
-              segments.get(segment.bone)!.worldCom(),
-              segment.mass,
-            ),
-          },
-        ],
-      ),
+    const loads: IPhysicalGravityTorquesLoadsEntry[] = profile.segments.map(
+      (
+        segment: (typeof profile.segments)[number],
+        index: number,
+      ): IPhysicalGravityTorquesLoadsEntry => ({
+        mass: segment.mass,
+        moment: AutoMovieEngineVector3.scale(
+          segments[index]!.worldCom(),
+          segment.mass,
+        ),
+      }),
     );
-    const result: Map<string, IAutoMovieVector3> = new Map();
-    for (const joint of order) {
-      const child: AutoMovieEngineXpbdBody = segments.get(joint.child)!;
-      const parent: AutoMovieEngineXpbdBody = segments.get(joint.parent)!;
-      const load: IPhysicalGravityTorquesLoad = loads.get(joint.child)!;
+    const result: IAutoMovieVector3[] = [];
+    for (const index of order) {
+      const joint: IAutoMoviePhysicalJoint = profile.joints[index]!;
+      const link: IAutoMovieEnginePhysicalBinding.ILink = links[index]!;
+      const child: AutoMovieEngineXpbdBody = segments[link.child]!;
+      const parent: AutoMovieEngineXpbdBody = segments[link.parent]!;
+      const load: IPhysicalGravityTorquesLoad = loads[link.child]!;
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         child.translation(),
         AutoMovieEngineQuaternion.rotateVector(
@@ -4175,34 +4198,28 @@ export namespace AutoMovieEnginePhysics {
         ),
         -1,
       );
-      result.set(
-        joint.id,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
-              parent.rotation(),
-              joint.parentFrame.rotation,
-            ),
+      result[index] = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineQuaternion.multiply(
+            parent.rotation(),
+            joint.parentFrame.rotation,
           ),
-          torque,
         ),
+        torque,
       );
-      const ancestor: IPhysicalGravityTorquesAncestor = loads.get(joint.parent)!;
+      const ancestor: IPhysicalGravityTorquesAncestor = loads[link.parent]!;
       ancestor.mass += load.mass;
       ancestor.moment = AutoMovieEngineVector3.add(ancestor.moment, load.moment);
     }
-    const root: IAutoMoviePhysicalSegment = profile.segments.find(
-      (segment: (typeof profile.segments)[number]): boolean =>
-        !profile.joints.some(
-          (joint: (typeof profile.joints)[number]): boolean =>
-            joint.child === segment.bone,
-        ),
-    )!;
-    const load: IPhysicalGravityTorquesLoadShape = loads.get(root.bone)!;
+    const root: number = profile.segments.findIndex(
+      (_: (typeof profile.segments)[number], index: number): boolean =>
+        !links.some((link): boolean => link.child === index),
+    );
+    const load: IPhysicalGravityTorquesLoadShape = loads[root]!;
     const moment: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       load.moment,
       AutoMovieEngineVector3.scale(
-        segments.get(root.bone)!.worldCom(),
+        segments[root]!.worldCom(),
         load.mass,
       ),
     );
@@ -4598,19 +4615,13 @@ export namespace AutoMovieEnginePhysics {
     const targets: Record<string, IAutoMovieRigidTransform> = {
       ...input.targets,
     };
-    const owned: Set<string> = new Set();
-    const parents: Map<string, IAutoMoviePhysicalJoint> = new Map();
-    const children: Map<string, string[]> = new Map();
-    for (const joint of input.profile.joints) {
-      parents.set(joint.child, joint);
-      const list: string[] = children.get(joint.parent) ?? [];
-      list.push(joint.child);
-      children.set(joint.parent, list);
-    }
+    const owned: string[] = [];
     const endpoint: string = input.chain.at(-1)!;
     const joints: IAutoMoviePhysicalJoint[] = input.chain
       .map((bone: string): IAutoMoviePhysicalJoint | undefined =>
-        parents.get(bone),
+        input.profile.joints.findLast(
+          (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
+        ),
       )
       .flatMap(
         (
@@ -4618,18 +4629,19 @@ export namespace AutoMovieEnginePhysics {
         ): IAutoMoviePhysicalJoint[] => (joint === undefined ? [] : [joint]),
       )
       .reverse();
-    const descendants: Map<string, string[]> = new Map(
-      joints.map((joint: (typeof joints)[number]): [string, string[]] => {
-        const bones: Set<string> = new Set();
+    const descendants: string[][] = joints.map(
+      (joint: (typeof joints)[number]): string[] => {
+        const bones: string[] = [];
         const pending: string[] = [joint.child];
         while (pending.length) {
           const bone: string = pending.pop()!;
-          if (bones.has(bone)) continue;
-          bones.add(bone);
-          pending.push(...(children.get(bone) ?? []));
+          if (bones.includes(bone)) continue;
+          bones.push(bone);
+          for (const link of input.profile.joints)
+            if (link.parent === bone) pending.push(link.child);
         }
-        return [joint.id, [...bones]];
-      }),
+        return bones;
+      },
     );
     function gap(): number {
       return AutoMovieEngineVector3.length(
@@ -4783,15 +4795,15 @@ export namespace AutoMovieEnginePhysics {
         );
       const admitted: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, candidate);
-      for (const bone of descendants.get(joint.id)!)
-        if (!owned.has(bone)) {
+      for (const bone of descendants[joints.indexOf(joint)]!)
+        if (!owned.includes(bone)) {
           targets[bone] = { ...targets[bone]! };
           owned.add(bone);
         }
       AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
         targets,
         joint,
-        descendants.get(joint.id)!,
+        descendants[joints.indexOf(joint)]!,
         admitted,
       );
     }
@@ -4916,7 +4928,7 @@ export namespace AutoMovieEnginePhysics {
       (body.maximumBindings ?? 16)
     )
       throw new Error(body.id + ": invalid contact binding budget");
-    const ids: Set<string> = new Set();
+    const ids: string[] = [];
     for (const binding of bindings ?? []) {
       const receiver: IAutoMoviePhysicalSimulationInput.IBody | undefined =
         input.bodies.find(
@@ -4960,7 +4972,7 @@ export namespace AutoMovieEnginePhysics {
         (receiver ? allowance(receiver.profile, target) : 0);
       if (
         !binding.id.trim() ||
-        ids.has(binding.id) ||
+        ids.includes(binding.id) ||
         !receiver ||
         !source ||
         !target ||
@@ -4980,7 +4992,7 @@ export namespace AutoMovieEnginePhysics {
         (receiver === body && binding.source.bone === binding.target.bone)
       )
         throw new Error(body.id + ": invalid contact binding " + binding.id);
-      ids.add(binding.id);
+      ids.push(binding.id);
       if (
         binding.target.normal !== undefined &&
         (Math.hypot(
@@ -5018,9 +5030,7 @@ export namespace AutoMovieEnginePhysics {
           0,
         )
       : 0;
-    const supportRows: Map<string, IAutoMovieFootfallPattern["limbs"][number]> =
-      new Map(
-        [body.balance?.pattern, body.supportTracking?.pattern]
+    const endpoints: number = [body.balance?.pattern, body.supportTracking?.pattern]
           .flatMap(
             (
               pattern: IAutoMovieFootfallPattern | undefined,
@@ -5032,21 +5042,17 @@ export namespace AutoMovieEnginePhysics {
               pattern: IAutoMovieFootfallPattern,
             ): IAutoMovieFootfallPattern["limbs"] => pattern.limbs,
           )
-          .map(
-            (
-              limb: IAutoMovieFootfallPattern["limbs"][number],
-            ): [string, IAutoMovieFootfallPattern["limbs"][number]] => [
-              JSON.stringify([
-                limb.bone,
-                limb.localPoint,
-                limb.contacts,
-                limb.floorPoints,
-              ]),
-              limb,
-            ],
-          ),
-      );
-    const endpoints: number = [...supportRows.values()].reduce(
+          .filter(
+        (
+          limb: IAutoMovieFootfallPattern["limbs"][number],
+          index: number,
+          limbs: IAutoMovieFootfallPattern["limbs"],
+        ): boolean =>
+          limbs.findIndex(
+            (other): boolean => supportIdentity(other) === supportIdentity(limb),
+          ) === index,
+      )
+      .reduce(
       (sum: number, limb: IAutoMovieFootfallPattern["limbs"][number]): number =>
         sum + 4 + (limb.floorPoints?.length ?? 0),
       0,
@@ -5073,12 +5079,11 @@ export namespace AutoMovieEnginePhysics {
       rows > 1024
     )
       throw new Error(body.id + ": contact target residual budget exceeded");
-    const bones: Set<string> = new Set(
-      body.selfAvoidance
-        ? body.profile.joints.map(
-            (joint: IAutoMoviePhysicalJoint): string => joint.child,
-          )
-        : [
+    const bones: string[] = body.selfAvoidance
+      ? body.profile.joints.map(
+          (joint: IAutoMoviePhysicalJoint): string => joint.child,
+        )
+      : [
             ...(bindings ?? [])
               .filter(
                 (binding: IAutoMoviePhysicalContactBinding): boolean =>
@@ -5091,10 +5096,9 @@ export namespace AutoMovieEnginePhysics {
             ...(pointBounds ?? []).flatMap(
               (bound: IAutoMoviePhysicalPointBound): string[] => bound.chain,
             ),
-          ],
-    );
+          ];
     const coordinates: number = body.profile.joints
-      .filter((joint: IAutoMoviePhysicalJoint): boolean => bones.has(joint.child))
+      .filter((joint: IAutoMoviePhysicalJoint): boolean => bones.includes(joint.child))
       .reduce(
         (sum: number, joint: IAutoMoviePhysicalJoint): number =>
           sum +
@@ -5121,15 +5125,15 @@ export namespace AutoMovieEnginePhysics {
      * Admit shared support geometry before tracking or recovery can dereference a
      * carrier.
      */
-    const known: Set<string> = new Set(
-      profile.segments.map(
-        (segment: IAutoMoviePhysicalSegment): string => segment.bone,
-      ),
+    const known: string[] = profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment): string => segment.bone,
     );
     function names(values: string[]): boolean {
       return (
-        new Set(values).size === values.length &&
-        values.every((bone: string): boolean => known.has(bone))
+        values.every(
+          (bone: string, index: number): boolean =>
+            values.indexOf(bone) === index && known.includes(bone),
+        )
       );
     }
     if (
@@ -5139,11 +5143,12 @@ export namespace AutoMovieEnginePhysics {
       pattern.minimumSupports > pattern.limbs.length - (stepping ? 1 : 0)
     )
       throw new Error("Invalid physical support pattern");
-    const endpoints: Set<string> = new Set();
-    for (const limb of pattern.limbs) {
+    for (const [index, limb] of pattern.limbs.entries()) {
       if (
-        !known.has(limb.bone) ||
-        endpoints.has(limb.bone) ||
+        !known.includes(limb.bone) ||
+        pattern.limbs
+          .slice(0, index)
+          .some((earlier): boolean => earlier.bone === limb.bone) ||
         !names(limb.chain) ||
         !limb.chain.length ||
         limb.chain.at(-1) !== limb.bone ||
@@ -5158,7 +5163,7 @@ export namespace AutoMovieEnginePhysics {
         (limb.contacts !== undefined && !names(limb.contacts))
       )
         throw new Error("Invalid physical support carrier or chain");
-      endpoints.add(limb.bone);
+
       if (limb.reach) {
         const root: number = limb.chain.indexOf(limb.reach.root);
         if (
@@ -5173,7 +5178,7 @@ export namespace AutoMovieEnginePhysics {
           throw new Error("Invalid physical support-plane witnesses");
         for (const point of limb.floorPoints)
           if (
-            !known.has(point.bone) ||
+            !known.includes(point.bone) ||
             !(limb.contacts ?? [limb.bone]).includes(point.bone)
           )
             throw new Error("Invalid physical support-plane witness carrier");
@@ -5229,8 +5234,8 @@ export namespace AutoMovieEnginePhysics {
     bound: IAutoMovieEnginePhysicalBinding,
     seconds: number,
     contacts: IAutoMovieContactReceipt[],
-    active: Map<string, IAutoMovieContactReceipt>,
-    found: Set<string>,
+    active: IAutoMovieContactReceipt[],
+    found: IAutoMovieContactReceipt[],
   ): void {
     /*
      * Record the rigid contacts the world's last step solved, one receipt sample
@@ -5259,12 +5264,12 @@ export namespace AutoMovieEnginePhysics {
      * Parameter found: Pair keys touched in this cache frame, added to.
      */
     for (const manifold of world.manifolds()) {
-      const a: IAutoMovieContactReceipt["a"] | undefined = bound.colliders.get(
-        manifold.a.handle,
-      );
-      const b: IAutoMovieContactReceipt["a"] | undefined = bound.colliders.get(
-        manifold.b.handle,
-      );
+      const a: IAutoMovieContactReceipt["a"] | undefined = bound.colliders[
+        manifold.a.handle
+      ];
+      const b: IAutoMovieContactReceipt["a"] | undefined = bound.colliders[
+        manifold.b.handle
+      ];
       if (!a || !b || a.body === b.body || manifold.points.length === 0) continue;
       let impulse: number = 0;
       let separation: number = Infinity;
@@ -5290,9 +5295,9 @@ export namespace AutoMovieEnginePhysics {
       });
 
       // The first collider took -impulse along the normal, the second +impulse.
-      for (const [side, sign] of [
-        [a, -1],
-        [b, 1],
+      for (const [side, collider, sign] of [
+        [a, manifold.a, -1],
+        [b, manifold.b, 1],
       ] as const) {
         const policy: IAutoMoviePerformanceMode | undefined = input.bodies.find(
           (candidate: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
@@ -5300,8 +5305,8 @@ export namespace AutoMovieEnginePhysics {
         )?.mode;
         if (policy?.kind !== "exaggerated") continue;
         const extra: number = sign * impulse * (policy.impulse - 1);
-        bound.bodies
-          .get(`${side.body}/${side.bone}`)!
+        collider
+          .parent()
           .applyImpulseAtPoint(
             AutoMovieEngineVector3.scale(normal, extra),
             point,
@@ -5543,12 +5548,12 @@ export namespace AutoMovieEnginePhysics {
     // moment like the forces carries the requested moment by the load shared
     // between supports first.
     const supports: number[][] = [
-      ...new Set(
-        input.points.map(
-          (point: (typeof input.points)[number]): string => point.bone,
-        ),
+      ...input.points.map(
+        (point: (typeof input.points)[number]): string => point.bone,
       ),
-    ].map((bone: string): number[] =>
+    ]
+      .filter((bone, index, list) => list.indexOf(bone) === index)
+      .map((bone: string): number[] =>
       input.points
         .map((point: (typeof input.points)[number], index: number): number =>
           point.bone === bone ? index : -1,
@@ -5724,9 +5729,9 @@ export namespace AutoMovieEnginePhysics {
      * contact.
      */
     const a: IAutoMovieContactReceipt["a"] | undefined =
-      bound.colliders.get(first);
+      bound.colliders[first];
     const b: IAutoMovieContactReceipt["a"] | undefined =
-      bound.colliders.get(second);
+      bound.colliders[second];
     return (
       !!a &&
       !!b &&
@@ -5824,7 +5829,7 @@ export namespace AutoMovieEnginePhysics {
      * claim.
      */
     const result: IAutoMoviePhysicalContactSupportRows.ISupport[] = [];
-    const identities: Set<string> = new Set();
+    const identities: string[] = [];
     const patterns: IAutoMovieFootfallPattern[] = [
       ...(state && body.balance ? [body.balance.pattern] : []),
       ...(body.supportTracking ? [body.supportTracking.pattern] : []),
@@ -5838,14 +5843,9 @@ export namespace AutoMovieEnginePhysics {
           (target.supportStrength?.[limb.bone] ?? 0) <= 0
         )
           continue;
-        const identity: string = JSON.stringify([
-          limb.bone,
-          limb.localPoint,
-          limb.contacts,
-          limb.floorPoints,
-        ]);
-        if (identities.has(identity)) continue;
-        identities.add(identity);
+        const identity: string = supportIdentity(limb);
+        if (identities.includes(identity)) continue;
+        identities.push(identity);
         const point: IAutoMovieVector3 = goals[limb.bone]!;
         const previous: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
           body.targets[Math.max(0, step - 1)]!.segments[limb.bone]!,
@@ -5938,7 +5938,7 @@ export namespace AutoMovieEnginePhysics {
                 });
               }
               return {
-                bones: new Set([segment.bone]),
+                bones: [segment.bone],
                 measure: (poses: Poses): number[] => [
                   Math.min(0, minimum(poses) - input.floor),
                 ],
@@ -5957,7 +5957,7 @@ export namespace AutoMovieEnginePhysics {
         (
           support: IAutoMoviePhysicalContactSupportRows.ISupport,
         ): IAutoMovieLinearizePhysicalTargetRows.IRows => {
-          const names: Set<string> = new Set([support.bone]);
+          const names: string[] = [support.bone];
           const patch: IAutoMoviePhysicalContactSupportRows.ISupport["patch"] =
             support.patch;
           if (
@@ -5967,7 +5967,10 @@ export namespace AutoMovieEnginePhysics {
             ) ||
             (patch !== undefined &&
               (!patch.contacts.length ||
-                new Set(patch.contacts).size !== patch.contacts.length ||
+                patch.contacts.some(
+                  (bone: string, index: number): boolean =>
+                    patch.contacts.indexOf(bone) !== index,
+                ) ||
                 patch.contacts.some(
                   (bone: string): boolean =>
                     !profile.segments.some(
@@ -5985,7 +5988,8 @@ export namespace AutoMovieEnginePhysics {
                     )))))
           )
             throw new Error("Invalid physical contact support patch");
-          for (const bone of patch?.contacts ?? []) names.add(bone);
+          for (const bone of patch?.contacts ?? [])
+            if (!names.includes(bone)) names.push(bone);
           const carriers: IAutoMoviePhysicalSegment[] = profile.segments.filter(
             (segment: IAutoMoviePhysicalSegment): boolean =>
               patch?.contacts.includes(segment.bone) ?? false,
@@ -6237,7 +6241,7 @@ export namespace AutoMovieEnginePhysics {
       preparePhysicalContactTargetRows(input);
     const bones: string[] = physicalContactTargetBones(input);
     if (!bones.length)
-      return { targets: prepared.initial, residuals: Object.create(null) };
+      return { targets: prepared.initial, residuals: {} };
     const result: IAutoMovieSolvePhysicalArticulationTargets.IResult =
       AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
         profile: input.profiles[input.body]!,
@@ -6252,7 +6256,7 @@ export namespace AutoMovieEnginePhysics {
           ),
         linearize: (
           poses: IAutoMoviePoses,
-        ): ((probe: IAutoMoviePoses, moved?: ReadonlySet<string>) => number[]) =>
+        ): ((probe: IAutoMoviePoses, moved?: readonly string[]) => number[]) =>
           AutoMovieEnginePhysics.linearizePhysicalTargetRows(prepared.rows, poses),
       });
     return {
@@ -6444,7 +6448,7 @@ export namespace AutoMovieEnginePhysics {
       (limb: (typeof policy.pattern.limbs)[number]): boolean =>
         limb.chain.length >= 2 &&
         !limb.chain.some(
-          (bone: string): boolean => input.excluded?.has(bone) ?? false,
+          (bone: string): boolean => input.excluded?.includes(bone) ?? false,
         ),
     );
     if (!limbs.length || (policy.iterations ?? 24) === 0) return input.targets;
@@ -6552,35 +6556,34 @@ export namespace AutoMovieEnginePhysics {
      * Parameter bound: The world's binding: collider identities by handle.
      * Returns: The filter `AutoMovieEngineXpbdWorld.step` takes; true admits the pair.
      */
-    const bodies: Map<string, Map<string, ISegment>> = new Map();
-    for (const { id, profile } of input.bodies) {
-      const segments: Map<string, ISegment> = new Map();
-      for (const [ordinal, segment] of profile.segments.entries())
-        segments.set(segment.bone, { body: id, ordinal });
+    // By body, then by two of its segments: whether they never touch.
+    const apart: boolean[][][] = input.bodies.map(
+      ({ profile }, body): boolean[][] => {
+        const pairs: boolean[][] = profile.segments.map((): boolean[] =>
+          profile.segments.map((): boolean => false),
+        );
+        function add(a: string, b: string): void {
+          const first: number = bound.bones[body]!.indexOf(a);
+          const second: number = bound.bones[body]!.indexOf(b);
+          pairs[first]![second] = true;
+          pairs[second]![first] = true;
+        }
+        for (const joint of profile.joints) add(joint.parent, joint.child);
+        for (const pair of profile.collisionExclusions ?? [])
+          add(pair.a, pair.b);
+        return pairs;
+      },
+    );
 
-      for (const joint of profile.joints) add(joint.parent, joint.child);
-      for (const pair of profile.collisionExclusions ?? []) add(pair.a, pair.b);
-      bodies.set(id, segments);
-
-      /*
-       * Store a pair under the earlier segment in admitted profile order.
-       */
-      function add(a: string, b: string): void {
-        const left: ISegment = segments.get(a)!;
-        const right: ISegment = segments.get(b)!;
-        if (left.ordinal < right.ordinal)
-          (left.excluded ??= new Set()).add(right.ordinal);
-        else (right.excluded ??= new Set()).add(left.ordinal);
-      }
-    }
-
-    const owners: Map<number, ISegment> = new Map();
-    for (const [handle, identity] of bound.colliders) {
-      const owner: ISegment | undefined = bodies
-        .get(identity.body)
-        ?.get(identity.bone);
-      if (owner !== undefined) owners.set(handle, owner);
-    }
+    // The body and segment of each collider, by its handle.
+    const owners: (ISegment | undefined)[] = bound.colliders.map(
+      (identity: IAutoMovieContactReceipt["a"]): ISegment | undefined => {
+        const body: number = bound.ids.indexOf(identity.body);
+        const segment: number =
+          bound.bones[body]?.indexOf(identity.bone) ?? -1;
+        return segment < 0 ? undefined : { body, segment };
+      },
+    );
 
     return (
       first: AutoMovieEngineXpbdCollider,
@@ -6592,15 +6595,13 @@ export namespace AutoMovieEnginePhysics {
      * handles.
      */
     function excluded(first: number, second: number): boolean {
-      const left: ISegment | undefined = owners.get(first);
-      const right: ISegment | undefined = owners.get(second);
+      const left: ISegment | undefined = owners[first];
+      const right: ISegment | undefined = owners[second];
       if (left === undefined || right === undefined)
         return AutoMovieEnginePhysics.isPhysicalPairExcluded(input, bound, first, second);
       if (left.body !== right.body) return false;
-      if (left === right) return true;
-      return left.ordinal < right.ordinal
-        ? left.excluded?.has(right.ordinal) === true
-        : right.excluded?.has(left.ordinal) === true;
+      if (left.segment === right.segment) return true;
+      return apart[left.body]![left.segment]![right.segment]!;
     }
   }
 
@@ -6772,16 +6773,19 @@ export namespace AutoMovieEnginePhysics {
     const appliedImpulse: typeof actual = forward
       ? { ...actual }
       : { a: actual.b, b: actual.a };
-    input.found.add(key);
-    let receipt: IAutoMovieContactReceipt | undefined = input.active.get(key);
+    const [a, b] = forward ? [input.a, input.b] : [input.b, input.a];
+    let receipt: IAutoMovieContactReceipt | undefined = input.active.find(
+      (open: IAutoMovieContactReceipt): boolean =>
+        sameContactSide(open.a, a) && sameContactSide(open.b, b),
+    );
     if (!receipt) {
       receipt = {
         id: `contact:${key}:${input.seconds}:${input.contacts.length}`,
         source: "solver",
         seconds: input.seconds,
         endSeconds: input.seconds,
-        a: { ...(forward ? input.a : input.b) },
-        b: { ...(forward ? input.b : input.a) },
+        a: { ...a },
+        b: { ...b },
         point: { ...input.point },
         normal,
         impulse: 0,
@@ -6789,9 +6793,10 @@ export namespace AutoMovieEnginePhysics {
         compression: 0,
         samples: [],
       };
-      input.active.set(key, receipt);
+      input.active.push(receipt);
       input.contacts.push(receipt);
     }
+    if (!input.found.includes(receipt)) input.found.push(receipt);
     receipt.endSeconds = input.seconds;
     receipt.impulse = (receipt.impulse ?? 0) + input.impulse;
     receipt.separation = Math.min(receipt.separation, input.separation);
@@ -7004,13 +7009,10 @@ export namespace AutoMovieEnginePhysics {
     if (input.tolerance <= 0)
       throw new Error("Invalid support redundancy tolerance");
     const coordinates: IResolvePhysicalSupportRedundancyCoordinate[] = [];
-    for (const segment of input.order) {
-      const joint: IAutoMoviePhysicalJoint | undefined = input.joints.get(
-        segment.bone,
-      );
-      if (!joint || !input.selected.has(segment.bone)) continue;
+    for (const [at, joint] of input.joints.entries()) {
+      if (!input.selected.includes(joint.child)) continue;
       for (const axis of joint.axes)
-        if (axis.maximum > axis.minimum) coordinates.push({ joint, axis });
+        if (axis.maximum > axis.minimum) coordinates.push({ at, joint, axis });
     }
     if (!coordinates.length) return { ...input.seed };
     if (coordinates.length > 64)
@@ -7055,20 +7057,6 @@ export namespace AutoMovieEnginePhysics {
     if (difference.every((value: number): boolean => value === 0))
       return { ...input.seed };
 
-    // Each coordinate's index by its joint and axis, read by `rotation`.
-    const indices: Map<
-      IAutoMoviePhysicalJoint,
-      Map<IAutoMoviePhysicalJointAxis, number>
-    > = new Map();
-    coordinates.forEach(
-      (coordinate: (typeof coordinates)[number], index: number): void => {
-        let axes: Map<IAutoMoviePhysicalJointAxis, number> | undefined =
-          indices.get(coordinate.joint);
-        if (!axes) indices.set(coordinate.joint, (axes = new Map()));
-        axes.set(coordinate.axis, index);
-      },
-    );
-
     // Central-difference support-task Jacobian at the seed, one column per
     // coordinate. A probe moves only its joint's descendants, so a limb whose
     // endpoint and floor witnesses lie outside them reads the same poses in both
@@ -7084,9 +7072,7 @@ export namespace AutoMovieEnginePhysics {
     }
     const columns: number[][] = coordinates.map(
       (coordinate: (typeof coordinates)[number], index: number): number[] => {
-        const moved: ReadonlySet<string> = new Set(
-          input.descendants.get(coordinate.joint.child)!,
-        );
+        const moved: readonly string[] = input.descendants[coordinate.at]!;
         const column: number[] = new Array<number>(count).fill(0);
         const plus: Record<string, IAutoMovieRigidTransform> = build(
           seed,
@@ -7167,27 +7153,14 @@ export namespace AutoMovieEnginePhysics {
     const result: Record<string, IAutoMovieRigidTransform> = {
       ...input.seed,
     };
-    const changed: Set<IAutoMoviePhysicalJoint> = new Set(
-      coordinates.flatMap(
-        (
-          coordinate: (typeof coordinates)[number],
-          index: number,
-        ): IAutoMoviePhysicalJoint[] =>
-          update[index] !== 0 ? [coordinate.joint] : [],
-      ),
-    );
-    const owned: Set<string> = new Set();
-    for (const segment of input.order) {
-      const joint: IAutoMoviePhysicalJoint | undefined = input.joints.get(
-        segment.bone,
+    for (const [at, joint] of input.joints.entries()) {
+      const changed: boolean = coordinates.some(
+        (coordinate: (typeof coordinates)[number], index: number): boolean =>
+          coordinate.at === at && update[index] !== 0,
       );
-      if (!joint || !changed.has(joint)) continue;
-      const descendants: readonly string[] = input.descendants.get(joint.child)!;
-      for (const bone of descendants)
-        if (!owned.has(bone)) {
-          result[bone] = { ...result[bone]! };
-          owned.add(bone);
-        }
+      if (!changed) continue;
+      const descendants: readonly string[] = input.descendants[at]!;
+      for (const bone of descendants) result[bone] = { ...result[bone]! };
       AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
         result,
         joint,
@@ -7240,7 +7213,7 @@ export namespace AutoMovieEnginePhysics {
     function witnesses(
       limb: IAutoMovieFootfallPattern["limbs"][number],
     ): IResolvePhysicalSupportRedundancyWitnessesResultItem[] {
-      return input.planted.has(limb.bone) ? (limb.floorPoints ?? []) : [];
+      return input.planted.includes(limb.bone) ? (limb.floorPoints ?? []) : [];
     }
 
     /*
@@ -7248,12 +7221,12 @@ export namespace AutoMovieEnginePhysics {
      */
     function touches(
       limb: IAutoMovieFootfallPattern["limbs"][number],
-      moved: ReadonlySet<string>,
+      moved: readonly string[],
     ): boolean {
       return (
-        moved.has(limb.bone) ||
+        moved.includes(limb.bone) ||
         witnesses(limb).some((point: { bone: string }): boolean =>
-          moved.has(point.bone),
+          moved.includes(point.bone),
         )
       );
     }
@@ -7269,8 +7242,8 @@ export namespace AutoMovieEnginePhysics {
     ): Record<string, IAutoMovieRigidTransform> {
       const values: number[] = [...base];
       values[index] = values[index]! + delta;
-      const joint: IAutoMoviePhysicalJoint = coordinates[index]!.joint;
-      const descendants: readonly string[] = input.descendants.get(joint.child)!;
+      const { at, joint }: (typeof coordinates)[number] = coordinates[index]!;
+      const descendants: readonly string[] = input.descendants[at]!;
       const poses: Record<string, IAutoMovieRigidTransform> = {
         ...input.seed,
       };
@@ -7298,9 +7271,12 @@ export namespace AutoMovieEnginePhysics {
         z: 0,
       };
       for (const axis of joint.axes) {
-        const index: number | undefined = indices.get(joint)?.get(axis);
+        const index: number = coordinates.findIndex(
+          (coordinate: (typeof coordinates)[number]): boolean =>
+            coordinate.joint === joint && coordinate.axis === axis,
+        );
         tangent[axis.axis] = Math.tan(
-          (index === undefined ? axis.minimum : values[index]!) / 2,
+          (index < 0 ? axis.minimum : values[index]!) / 2,
         );
       }
       return AutoMovieEngineQuaternion.normalize({ ...tangent, w: 1 });
@@ -7925,7 +7901,6 @@ export namespace AutoMovieEnginePhysics {
     }
     const equalities: number = active.length;
 
-    const preferred: ReadonlySet<number> = new Set(problem.prefer);
     // Whether each inequality is active.
     const holding: Uint8Array = new Uint8Array(problem.inequalities.length);
     const limit: number =
@@ -7944,7 +7919,7 @@ export namespace AutoMovieEnginePhysics {
           if (value >= -rounding(row)) return;
           const norm: number = Math.hypot(...row.weights);
           const measure: number = value / norm;
-          const favoured: boolean = preferred.has(i);
+          const favoured: boolean = problem.prefer.includes(i);
           if (
             pick < 0 ||
             (favoured && !preferredPick) ||
@@ -8150,10 +8125,10 @@ export namespace AutoMovieEnginePhysics {
    */
   export function solvePhysicalCompliantContacts(
     world: AutoMovieEngineXpbdWorld,
-    surfaces: ReadonlyMap<
-      number,
-      IAutoMovieSolvePhysicalCompliantContacts.ISurface
-    >,
+    surfaces: readonly (
+      | IAutoMovieSolvePhysicalCompliantContacts.ISurface
+      | undefined
+    )[],
     seconds: number,
     dt: number,
   ): IAutoMovieSolvePhysicalCompliantContacts.IMeasurement[] {
@@ -8187,7 +8162,7 @@ export namespace AutoMovieEnginePhysics {
      * received, and the separation (m).
      */
     const results: IAutoMovieSolvePhysicalCompliantContacts.IMeasurement[] = [];
-    const visited: Set<string> = new Set();
+    const visited: (readonly [number, number])[] = [];
     for (const overlap of world.intersections())
       for (const [first, second] of [
         [overlap.a, overlap.b],
@@ -8210,13 +8185,20 @@ export namespace AutoMovieEnginePhysics {
       const handle: number = first.handle;
       const other: number = second.handle;
       const a: IAutoMovieSolvePhysicalCompliantContacts.ISurface | undefined =
-        surfaces.get(handle);
+        surfaces[handle];
       const b: IAutoMovieSolvePhysicalCompliantContacts.ISurface | undefined =
-        surfaces.get(other);
-      const key: string = `${Math.min(handle, other)}:${Math.max(handle, other)}`;
-      if (!a || a.compliance === 0 || !b || a.body === b.body || visited.has(key))
+        surfaces[other];
+      const low: number = Math.min(handle, other);
+      const high: number = Math.max(handle, other);
+      if (
+        !a ||
+        a.compliance === 0 ||
+        !b ||
+        a.body === b.body ||
+        visited.some((pair): boolean => pair[0] === low && pair[1] === high)
+      )
         return null;
-      visited.add(key);
+      visited.push([low, high]);
       const contact: IAutoMoviePhysicalShapePairContact =
         AutoMovieEnginePhysics.shapePairContact(
           first.bodyPose(),
@@ -8371,12 +8353,8 @@ export namespace AutoMovieEnginePhysics {
     const targets: Record<string, IAutoMovieRigidTransform> = {
       ...input.targets,
     };
-    const owned: Set<string> = new Set();
-    for (const segment of input.order) {
-      const joint: IAutoMoviePhysicalJoint | undefined = input.joints.get(
-        segment.bone,
-      );
-      if (!joint || !input.selected.has(segment.bone)) continue;
+    for (const [at, joint] of input.joints.entries()) {
+      if (!input.selected.includes(joint.child)) continue;
       const relative: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEnginePhysics.projectPhysicalJointRotation(
           joint,
@@ -8390,16 +8368,11 @@ export namespace AutoMovieEnginePhysics {
             AutoMovieEnginePhysics.physicalJointRelativeRotation(input.previous, joint),
           ),
         );
-      const descendants: readonly string[] = input.descendants.get(joint.child)!;
-      for (const bone of descendants)
-        if (!owned.has(bone)) {
-          targets[bone] = { ...targets[bone]! };
-          owned.add(bone);
-        }
+      const descendants: readonly string[] = input.descendants[at]!;
+      for (const bone of descendants) targets[bone] = { ...targets[bone]! };
       AutoMovieEnginePhysics.setPhysicalTargetJointRotation(targets, joint, descendants, relative);
     }
     return AutoMovieEnginePhysics.resolvePhysicalSupportRedundancy({
-      order: input.order,
       joints: input.joints,
       descendants: input.descendants,
       selected: input.selected,
@@ -8419,7 +8392,7 @@ export namespace AutoMovieEnginePhysics {
     profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>>,
     body: string,
     bounds: readonly IAutoMoviePhysicalPointBound[],
-    ids: Set<string>,
+    ids: string[],
   ): void {
     /*
      * Admit candidate-relative point intervals without inventing anatomy, axes or a
@@ -8444,7 +8417,7 @@ export namespace AutoMovieEnginePhysics {
       if (
         !profile ||
         !bound.id.trim() ||
-        ids.has(bound.id) ||
+        ids.includes(bound.id) ||
         (point.type === "shape" &&
           !reference?.segments.some(
             (segment: IAutoMoviePhysicalSegment): boolean =>
@@ -8468,7 +8441,7 @@ export namespace AutoMovieEnginePhysics {
         bound.tolerance <= 0
       )
         throw new Error("Invalid physical point relationship");
-      ids.add(bound.id);
+      ids.push(bound.id);
     }
   }
 
@@ -8688,7 +8661,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function advancePhysicalOwnership(
     input: IAdvancePhysicalOwnershipInput,
-  ): Set<string> {
+  ): string[] {
     return advancePhysicalOwnershipPhysics(input);
   }
 
@@ -8737,9 +8710,9 @@ export namespace AutoMovieEnginePhysics {
     const policy: NonNullable<
       IAutoMoviePhysicalSimulationInput.IBody["balance"]
     > = body.balance!;
-    let planned: ReturnType<typeof bound.planned.get> = bound.planned.get(
-      body.id,
-    );
+    const at: number = bound.ids.indexOf(body.id);
+    let planned: IAutoMovieEnginePhysicalBinding.IPlannedRecovery | undefined =
+      bound.planned[at];
     const revision: number = input.state.revision ?? 0;
     if (planned?.step !== input.step || planned.revision !== revision) {
       const previous: typeof planned = planned;
@@ -8764,9 +8737,8 @@ export namespace AutoMovieEnginePhysics {
           input.step / input.settings.rate,
           input.path,
         );
-      const base: AutoMovieEngineXpbdBody = bound.segments
-        .get(body.id)!
-        .get(input.root.bone)!;
+      const base: AutoMovieEngineXpbdBody =
+        bound.segments[at]![bound.order[at]![0]!]!;
       const root: ITrackPhysicalBalanceTargetsRoot = {
         bone: input.root.bone,
         pose: { position: base.translation(), rotation: base.rotation() },
@@ -8806,9 +8778,10 @@ export namespace AutoMovieEnginePhysics {
           tolerance,
         });
       }
-      const posture: ReadonlySet<string> = bound.posture.get(body.id)!;
-      const joints: ReadonlyMap<string, IAutoMoviePhysicalJoint> =
-        bound.jointByChild.get(body.id)!;
+      const posture: readonly string[] = bound.posture[at]!;
+      const bones: readonly string[] = bound.bones[at]!;
+      const carriers: readonly number[] = bound.carriers[at]!;
+      const order: readonly number[] = bound.order[at]!.slice(1);
       // A lifted swing keeps one joint-space reference, continuous through the
       // swing (design-4017-edge, S1): its fit is seeded from the previous one
       // alone, never restarted from the authored pose, whose solution, when
@@ -8823,15 +8796,20 @@ export namespace AutoMovieEnginePhysics {
       const lifting: boolean = swings.length > 0;
       const warm: Record<string, IAutoMovieRigidTransform> | undefined = reference
         ? AutoMovieEnginePhysics.warmPhysicalSupportTargets({
-            order: bound.order.get(body.id)!,
-            joints,
-            descendants: bound.descendants.get(body.id)!,
+            joints: order.map(
+              (segment: number): IAutoMoviePhysicalJoint =>
+                body.profile.joints[carriers[segment]!]!,
+            ),
+            descendants: order.map(
+              (segment: number): readonly string[] =>
+                bound.descendants[at]![segment]!,
+            ),
             selected: posture,
             targets,
             before: reference.before,
             previous: reference.completed,
             pattern: policy.pattern,
-            planted: new Set(planted),
+            planted,
             tolerance,
           })
         : undefined;
@@ -8843,9 +8821,10 @@ export namespace AutoMovieEnginePhysics {
           ],
           tolerance,
           reference: reference?.completed,
-          joints: [...posture]
-            .map((bone: string): IAutoMoviePhysicalJoint | undefined =>
-              joints.get(bone),
+          joints: posture
+            .map(
+              (bone: string): IAutoMoviePhysicalJoint | undefined =>
+                body.profile.joints[carriers[bones.indexOf(bone)] ?? -1],
             )
             .flatMap(
               (
@@ -8911,10 +8890,10 @@ export namespace AutoMovieEnginePhysics {
           );
         // The limb's whole subtree from its first joint, parent before child.
         const chain: IAutoMoviePhysicalJoint[] = [];
-        const subtree: Set<string> = new Set(limb ? [limb.chain[0]!] : []);
+        const subtree: string[] = limb ? [limb.chain[0]!] : [];
         for (const joint of limb ? body.profile.joints : [])
-          if (subtree.has(joint.child) || subtree.has(joint.parent)) {
-            subtree.add(joint.child);
+          if (subtree.includes(joint.child) || subtree.includes(joint.parent)) {
+            subtree.push(joint.child);
             chain.push(joint);
           }
         const share: number =
@@ -8924,10 +8903,9 @@ export namespace AutoMovieEnginePhysics {
             : 1;
         if (share >= 1 || !result.targets[chain[0]!.parent]) continue;
         const actual: Record<string, IAutoMovieRigidTransform> = {};
-        const segments: ReadonlyMap<string, AutoMovieEngineXpbdBody> =
-          bound.segments.get(body.id)!;
         for (const bone of [chain[0]!.parent, ...chain.map((j) => j.child)]) {
-          const rigid: AutoMovieEngineXpbdBody = segments.get(bone)!;
+          const rigid: AutoMovieEngineXpbdBody =
+            bound.segments[at]![bones.indexOf(bone)]!;
           actual[bone] = {
             position: rigid.translation(),
             rotation: rigid.rotation(),
@@ -8987,7 +8965,7 @@ export namespace AutoMovieEnginePhysics {
               ? previous.rootDrop
               : 0,
       };
-      bound.planned.set(body.id, planned);
+      bound.planned[at] = planned;
     }
     const fraction: number = AutoMovieEnginePhysicalTargetInterval.fraction(
       planned,
@@ -9078,19 +9056,19 @@ export namespace AutoMovieEnginePhysics {
       )
     )
       return;
-    const prepared: NonNullable<ReturnType<typeof bound.supportCoordinates.get>> =
-      bound.supportCoordinates.get(body.id)!;
-    const selected: ReadonlySet<string> =
-      input.excluded.size === 0
+    const at: number = bound.ids.indexOf(body.id);
+    const prepared: IAutoMovieEnginePhysicalBinding.ISupportCoordinatesEntry =
+      bound.supportCoordinates[at]!;
+    const selected: readonly string[] =
+      input.excluded.length === 0
         ? prepared.all
-        : input.excluded === bound.posture.get(body.id)
+        : input.excluded === bound.posture[at]
           ? prepared.disjoint
-          : new Set(
-              policy.pattern.limbs
+          : policy.pattern.limbs
                 .filter(
                   (limb: (typeof policy.pattern.limbs)[number]): boolean =>
                     !limb.chain.some((bone: string): boolean =>
-                      input.excluded.has(bone),
+                      input.excluded.includes(bone),
                     ),
                 )
                 .flatMap(
@@ -9098,22 +9076,26 @@ export namespace AutoMovieEnginePhysics {
                     limb: (typeof policy.pattern.limbs)[number],
                   ): readonly string[] =>
                     limb.chain
-                      .filter((bone: string): boolean =>
-                        bound.jointByChild.get(body.id)!.has(bone),
-                      )
-                      .flatMap(
-                        (bone: string): readonly string[] =>
-                          bound.descendants.get(body.id)!.get(bone)!,
-                      ),
-                ),
-            );
-    if (!selected.size) return;
-    let planned: ReturnType<typeof bound.supportPlanned.get> =
-      bound.supportPlanned.get(body.id);
+                    .map((bone: string): number =>
+                      bound.bones[at]!.indexOf(bone),
+                    )
+                    .filter(
+                      (segment: number): boolean =>
+                        (bound.carriers[at]![segment] ?? -1) >= 0,
+                    )
+                    .flatMap(
+                      (segment: number): readonly string[] =>
+                        bound.descendants[at]![segment]!,
+                    ),
+              )
+              .filter((bone, index, list) => list.indexOf(bone) === index);
+    if (!selected.length) return;
+    let planned: IAutoMoviePhysicalTargetInterval.IPlan | undefined =
+      bound.supportPlanned[at];
     if (planned?.step !== input.step || planned.revision !== input.revision) {
-      const balance: ReturnType<typeof bound.planned.get> = bound.planned.get(
-        body.id,
-      );
+      const balance:
+        | IAutoMovieEnginePhysicalBinding.IPlannedRecovery
+        | undefined = bound.planned[at];
       const targets: Record<string, IAutoMovieRigidTransform> =
         balance?.step === input.step && balance.revision === input.revision
           ? balance.targets
@@ -9133,7 +9115,7 @@ export namespace AutoMovieEnginePhysics {
           excluded: input.excluded,
         }),
       });
-      bound.supportPlanned.set(body.id, planned);
+      bound.supportPlanned[at] = planned;
     }
     Object.assign(
       goals,
@@ -9244,7 +9226,7 @@ export namespace AutoMovieEnginePhysics {
         ? (limb.contacts ?? [limb.bone]).flatMap(
             (carrier: string): AutoMovieEngineXpbdBody[] => {
               const rigid: AutoMovieEngineXpbdBody | undefined =
-                input.segments.get(carrier);
+                input.segments[physicalSegmentIndex(input.profile, carrier)];
               return rigid ? [rigid] : [];
             },
           )
@@ -9276,7 +9258,9 @@ export namespace AutoMovieEnginePhysics {
     );
     return {
       ...(bounds.length > 0 ? { bounds } : {}),
-      ...(released.length > 0 ? { released: new Set(released) } : {}),
+      ...(released.length > 0 ? { released: released.filter(
+              (rigid, index): boolean => released.indexOf(rigid) === index,
+            ) } : {}),
       ...(stance.length > 0 ? { stance } : {}),
     };
   }
@@ -9305,20 +9289,17 @@ export namespace AutoMovieEnginePhysics {
   /** The `input` argument of `accumulatePhysicalMotorTorques`. */
   export interface IAccumulatePhysicalMotorTorquesInput {
     /** Admitted articulated geometry. */ profile: IAutoMoviePhysicalProfile;
-    /** Current actual native segments. */ segments: ReadonlyMap<
-      string,
-      AutoMovieEngineXpbdBody
-    >;
+    /** Current actual native segments. */ segments: readonly AutoMovieEngineXpbdBody[];
     /** Actuator path from proximal to distal. */ chain: readonly string[];
     /** Segment carrying the application point. */ carrier: string;
     /** World point controlled by the force. */ point: IAutoMovieVector3;
     /** Bounded Cartesian demand, newtons. */ force: IAutoMovieVector3;
     /** Bounded world moment at that point, N m. */ torque: IAutoMovieVector3;
     /** Control the proximal root relative to a distal support when true. */ reverse: boolean;
-    /** Existing joint-frame feed-forward demands to accumulate. */ torques: Map<
-      string,
-      IAutoMovieVector3
-    >;
+    /** Existing joint-frame feed-forward demands, in profile joint order. */ torques: (
+      | IAutoMovieVector3
+      | undefined
+    )[];
   }
 
   /** The `input` argument of `configurePhysicalJointMotor`. */
@@ -9480,6 +9461,44 @@ interface IPhysicalAuthoredCenterResult {
  * Borrowed world transforms for one candidate.
  */
 type Poses = Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+/*
+ * A model bone at rest, in the model frame.
+ */
+interface IPhysicalRestBone {
+  bone: string;
+  parent: string | null;
+  neutral: IAutoMovieRigidTransform;
+}
+
+/*
+ * Whether two contact sides name the same shape.
+ */
+function sameContactSide(
+  a: IAutoMovieContactReceipt["a"],
+  b: IAutoMovieContactReceipt["a"],
+): boolean {
+  return (
+    a.body === b.body &&
+    a.bone === b.bone &&
+    a.shape === b.shape &&
+    a.material === b.material
+  );
+}
+
+/*
+ * What two support limbs share when their floor rows are the same.
+ */
+function supportIdentity(
+  limb: IAutoMovieFootfallPattern["limbs"][number],
+): string {
+  return JSON.stringify([
+    limb.bone,
+    limb.localPoint,
+    limb.contacts,
+    limb.floorPoints,
+  ]);
+}
 
 interface IPhysicalGravityTorquesLoadsEntry {
   mass: number;
@@ -9959,23 +9978,11 @@ const AXES: readonly IAutoMovieVector3[] = [
 ];
 
 /*
- * A bound segment owns its provider order and pairs with higher ordinals.
+ * A bound segment, by its scene body's and its own position.
  */
 interface ISegment {
-  /*
-   * Scene identity of the body the segment belongs to.
-   */
-  body: string;
-
-  /*
-   * The segment's index in its profile's admitted segment order.
-   */
-  ordinal: number;
-
-  /*
-   * Ordinals of later segments of the same body this one never touches.
-   */
-  excluded?: Set<number>;
+  body: number;
+  segment: number;
 }
 
 interface IProjectPhysicalJointRotationCoordinates {
@@ -10050,6 +10057,10 @@ function angle(
 }
 
 interface IResolvePhysicalSupportRedundancyCoordinate {
+  /*
+   * The joint's position among the input's joints.
+   */
+  at: number;
   joint: IAutoMoviePhysicalJoint;
   axis: IAutoMoviePhysicalJointAxis;
 }

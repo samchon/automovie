@@ -2,6 +2,7 @@ import type {
   IAutoMovieAdvancePhysicalBalance,
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
@@ -178,6 +179,9 @@ export namespace AutoMovieEnginePhysicsTrackingTypes {
   export interface IRootTransitionsInput {
     /** The footfall pattern's limbs. */
     pattern: readonly IAutoMovieFootfallPattern.ILimb[];
+
+    /** The body's profile, whose segments the native ones follow. */
+    profile: IAutoMoviePhysicalProfile;
 
     /** The body's native segments. */
     segments: readonly AutoMovieEngineXpbdBody[];

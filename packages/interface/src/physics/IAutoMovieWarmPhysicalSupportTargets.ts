@@ -1,8 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
-import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
-import type { IAutoMovieEntry } from "../core/IAutoMovieEntry";
 
 /**
  * Carry the previous local support correction through an authored change
@@ -19,9 +17,9 @@ export namespace IAutoMovieWarmPhysicalSupportTargets {
    * root intent and ROM remain the fitting constraints.
    */
   export interface IInput {
-    /** Parent-first, run-owned tree order. */ order: readonly IAutoMoviePhysicalSegment[];
-    /** Declared parent joints, indexed once. */ joints: readonly IAutoMovieEntry<string, IAutoMoviePhysicalJoint>[];
-    /** Run-owned exact descendant sets. */ descendants: readonly IAutoMovieEntry<string, readonly string[]>[];
+
+    /** The run-owned tree's joints, parent first. */ joints: readonly IAutoMoviePhysicalJoint[];
+    /** The bones each joint carries, its child first, in the joints' order. */ descendants: readonly (readonly string[])[];
     /** Coordinates actually owned by this support fit. */ selected: readonly string[];
     /** Current authored placements before fitting. */ targets: Readonly<
       Record<string, IAutoMovieRigidTransform>
