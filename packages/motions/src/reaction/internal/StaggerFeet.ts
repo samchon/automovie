@@ -70,7 +70,7 @@ export class StaggerFeet {
   /*
    * One fixed swing reader and nonzero-travel direction per recovery step.
    */
-  private readonly swings: Map<staggerRecover.IStep, IStaggerFeetSwingsEntry> =
+  private readonly swings: Map<staggerRecover.IStep, ISwingOfResult> =
     new Map();
 
   /*
@@ -485,25 +485,12 @@ type ISolveResult = {
   feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
   settled: IWalkReachGround;
   reached: Record<AutoMovieHumanSide, IWalkFootEnd>;
-  trunk: ISolveTrunkResult;
+  trunk: ISolveTrunk;
   ease: number;
 };
 
-/*
- * The record of `ISolveTrunkResult`'s site.
- */
-type ISolveTrunkResult = { pitch: number; roll: number };
 
 /*
  * The alternatives of `StaggerFeetBendEntry`'s site.
  */
 type StaggerFeetBendEntry = "pitch" | "roll";
-
-/*
- * The record of `IStaggerFeetSwingsEntry`'s site.
- */
-type IStaggerFeetSwingsEntry = {
-  from: IWalkFootEnd;
-  normal: IAutoMovieVector3 | undefined;
-  at: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
-};

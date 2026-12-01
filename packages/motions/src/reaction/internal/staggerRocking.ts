@@ -79,7 +79,7 @@ export function staggerRocking(
       // Keep the exact foot rocker and its matching toe articulation.
       // Only the knee pole can blend from the entry without moving the
       // lowest socket. The fitting branch then follows each landing key.
-      const entered: IAutoMovieMotionHumanPosture["limbs"][typeof key] =
+      const entered: IAutoMovieMotionHumanPosture["limbs"][AutoMovieHumanLimb] =
         entryLegs[key];
       const step: staggerRecover.IStep | undefined = latest.find(
         (candidate: staggerRecover.IStep): boolean =>

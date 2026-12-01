@@ -138,7 +138,7 @@ export class StaggerPendulum {
    * One exact placement snapshot per foot; the body's sole geometry is fixed.
    */
   private readonly footprints: Partial<
-    Record<AutoMovieHumanSide, IFootprintsEntryItem>
+    Record<AutoMovieHumanSide, IFootprintResult>
   > = {};
 
   /*
@@ -515,13 +515,6 @@ type IFootprintResult = {
  */
 type OfEntryItem = "forward" | "side" | "backward";
 
-/*
- * The record of `IFootprintsEntryItem`'s site.
- */
-type IFootprintsEntryItem = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  relative: IAutoMovieVector3[];
-};
 
 /*
  * The alternatives of `StaggerPendulumBendEntry`'s site.

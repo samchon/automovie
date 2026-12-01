@@ -35,7 +35,7 @@ export function staggerPendulumTrajectories(
   // A span's state u seconds in: a weight shift's closed form up to its
   // end (`staggerTransfer`), then the held pressure at its end; a held span
   // in closed form throughout.
-  function stateAt(seconds: number): IStaggerPendulumTrajectoriesStateAt {
+  function stateAt(seconds: number): IStaggerPendulumTrajectoriesStateAtStart {
     const { phase, u }: ReturnType<typeof phaseAt> = phaseAt(seconds);
     let start: IStaggerPendulumTrajectoriesStateAtStart = phase;
     let rest: number = u;
@@ -93,14 +93,6 @@ type IStaggerPendulumTrajectoriesStateAtStart = {
   p: IAutoMovieVector3;
 };
 
-/*
- * The record of `IStaggerPendulumTrajectoriesStateAt`'s site.
- */
-type IStaggerPendulumTrajectoriesStateAt = {
-  s: IAutoMovieVector3;
-  v: IAutoMovieVector3;
-  p: IAutoMovieVector3;
-};
 
 /*
  * The record of `IStaggerPendulumTrajectoriesPhaseAt`'s site.

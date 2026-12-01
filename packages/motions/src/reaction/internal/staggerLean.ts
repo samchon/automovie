@@ -58,7 +58,7 @@ export function staggerLean(
   entry: IAutoMovieMotionHumanActionContext["entry"],
   walk: IStaggerLeanWalk,
   bend: Record<StaggerLeanBendEntry, IAutoMovieVector3>,
-): (seconds: number) => IStaggerLeanResult {
+): (seconds: number) => IStaggerLeanResult2 {
   const forward: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
     { x: 0, y: 0, z: 1 },
@@ -124,29 +124,13 @@ type IStaggerLeanTrunk = { pitch: number; roll: number };
  * The record of `IStaggerLeanResult2`'s site.
  */
 type IStaggerLeanResult2 = {
-  trunk: IStaggerLeanTrunkResult2;
+  trunk: IStaggerLeanTrunk;
   root: IAutoMovieVector3;
   ease: number;
 };
 
-/*
- * The record of `IStaggerLeanTrunkResult2`'s site.
- */
-type IStaggerLeanTrunkResult2 = { pitch: number; roll: number };
 
-/*
- * The record of `IStaggerLeanResult`'s site.
- */
-type IStaggerLeanResult = {
-  trunk: IStaggerLeanTrunkResult;
-  root: IAutoMovieVector3;
-  ease: number;
-};
 
-/*
- * The record of `IStaggerLeanTrunkResult`'s site.
- */
-type IStaggerLeanTrunkResult = { pitch: number; roll: number };
 
 /*
  * The alternatives of `StaggerLeanBendEntry`'s site.
