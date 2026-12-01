@@ -6,6 +6,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieVector3,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
@@ -13,7 +16,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
 import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
@@ -73,7 +75,13 @@ export namespace gestureTouch {
       side,
       kind,
       padding: padding(body, side),
-      region: { name, read: prepareHumanTrunkRegion(body, name) },
+      region: { name, read: (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanTrunk.IRegionResult =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: [name], casts: false }),
+    name,
+  ) },
     };
   }
 
@@ -274,7 +282,10 @@ type TouchKind = "touchFace" | "pushGlasses" | "scratchHead";
  */
 type IPreparedRegion = {
   name: AutoMovieHumanoidRegion;
-  read: ReturnType<typeof prepareHumanTrunkRegion>;
+  read: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieMotionHumanTrunk.IRegionResult);
 };
 
 /*

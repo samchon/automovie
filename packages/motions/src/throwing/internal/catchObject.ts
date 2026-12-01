@@ -43,7 +43,6 @@ import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
 import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -464,8 +463,17 @@ export namespace catchObject {
         seconds,
       );
     }
-    const sternumAt: ReturnType<typeof prepareHumanTrunkRegion> =
-      prepareHumanTrunkRegion(body, "sternum");
+    const sternumAt: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieMotionHumanTrunk.IRegionResult) =
+      (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanTrunk.IRegionResult =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["sternum"], casts: false }),
+    "sternum",
+  );
     function object(
       seconds: number,
       posture: IAutoMovieMotionHumanPosture,

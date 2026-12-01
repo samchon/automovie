@@ -18,7 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
-import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -257,8 +258,17 @@ export namespace embraceFromBehindSolve {
       0,
       false,
     );
-    const chin: ReturnType<typeof prepareHumanTrunkPoint> =
-      prepareHumanTrunkPoint(body, "chin");
+    const chin: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieVector3) =
+      (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["chin"], casts: false }),
+    "chin",
+  ).point;
     function posed(s: ISolved): IAutoMovieMotionHumanPosture {
       return neck(
         leaned({

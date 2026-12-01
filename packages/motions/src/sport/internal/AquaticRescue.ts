@@ -20,7 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -526,8 +527,20 @@ export namespace AquaticRescue {
       entry.posture,
       back,
     );
-    const mouthAt = prepareHumanTrunkPoint(body, "mouth");
-    const sternumAt = prepareHumanTrunkPoint(body, "sternum");
+    const mouthAt = (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["mouth"], casts: false }),
+    "mouth",
+  ).point;
+    const sternumAt = (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["sternum"], casts: false }),
+    "sternum",
+  ).point;
     const first = sternumAt(lie(0));
     const settled = lie(1);
     const settledMouth: number = mouthAt(settled).y;

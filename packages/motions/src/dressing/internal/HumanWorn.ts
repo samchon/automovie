@@ -17,7 +17,6 @@ import type {
 
 import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
 import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
@@ -99,8 +98,17 @@ export namespace HumanWorn {
     resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieRigidTransform {
     const wear: IAutoMovieAffordance = socketOf(prop);
-    const read: ReturnType<typeof prepareHumanTrunkRegion> =
-      prepareHumanTrunkRegion(body, region);
+    const read: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieMotionHumanTrunk.IRegionResult) =
+      (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanTrunk.IRegionResult =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: [region], casts: false }),
+    region,
+  );
     const align: ReturnType<typeof alignment> = alignment(wear);
     return (
       posture: IAutoMovieMotionHumanPosture,

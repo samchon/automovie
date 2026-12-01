@@ -12,12 +12,13 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_GAZE_HEAD } from "../../compose/internal/HUMAN_GAZE_HEAD";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import type { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { kissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
 import { kissPose } from "./kissPose";
@@ -50,7 +51,10 @@ export function kissPresentedHand(
   lifted: IAutoMovieMotionHumanKiss.ISolved,
   heldHand: kissPresentedHand.IHand,
   postureAt: ReturnType<typeof kissPose>,
-  mouth: ReturnType<typeof prepareHumanTrunkPoint>,
+  mouth: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieVector3),
   resolution: IAutoMoviePoseResolution.Getter,
   NEAR: number,
   RAISE: number,
@@ -144,8 +148,17 @@ export function kissPresentedHand(
   }
   const aim: number = localYaw(to);
   const face: number = localYaw(desired);
-  const region: ReturnType<typeof prepareHumanTrunkRegion> =
-    prepareHumanTrunkRegion(body, "mouth");
+  const region: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieMotionHumanTrunk.IRegionResult) =
+    (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanTrunk.IRegionResult =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["mouth"], casts: false }),
+    "mouth",
+  );
   let best: IAutoMovieMotionHumanKiss.ISolved = lifted;
   let worst: number =
     best.miss <= NEAR ? Math.max(...observe(best).depths) : Infinity;

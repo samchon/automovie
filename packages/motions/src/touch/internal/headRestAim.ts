@@ -14,7 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
-import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kiss } from "./kiss";
 import { kissPose } from "./kissPose";
@@ -111,8 +112,17 @@ export namespace headRestAim {
       0,
       seated,
     );
-    const point: ReturnType<typeof prepareHumanTrunkPoint> =
-      prepareHumanTrunkPoint(body, own);
+    const point: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieVector3) =
+      (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: [own], casts: false }),
+    own,
+  ).point;
     function posed(s: ISolved): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = leaned(s);
       const bend: IAutoMovieMotionHumanJoints.Angles =

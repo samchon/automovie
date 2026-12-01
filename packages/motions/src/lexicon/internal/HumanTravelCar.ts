@@ -25,7 +25,8 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
-import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
@@ -92,7 +93,7 @@ import { humanFramePoint } from "../../posture/internal/HumanFrame";
  * crown's duck.
  *
  * The crown is read by one reader prepared for the entry
- * (`prepareHumanTrunkPoint`). Each sampled instant's search resolves the
+ * (`prepareHumanTrunkReading`). Each sampled instant's search resolves the
  * entry's posture there once and bisects the duck's share, each trial changing
  * the bowing joints' flexion alone; a refusal reports the excess the full duck
  * leaves.
@@ -619,8 +620,17 @@ export namespace HumanTravelCar {
             },
           };
         }
-        const crownOf: ReturnType<typeof prepareHumanTrunkPoint> =
-          prepareHumanTrunkPoint(body, "crown");
+        const crownOf: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieVector3) =
+          (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["crown"], casts: false }),
+    "crown",
+  ).point;
         function over(
           posture: IAutoMovieMotionHumanPosture,
           resolution: IAutoMoviePoseResolution.Getter,

@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -73,7 +74,13 @@ export function prepareSurfaceSwimTransfer(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
   );
-  const mouth = prepareHumanTrunkPoint(body, "mouth");
+  const mouth = (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["mouth"], casts: false }),
+    "mouth",
+  ).point;
   const level: number = mouth(start).y;
   const reversing: boolean = PITCH[mode] * PITCH[params.kind] < 0;
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

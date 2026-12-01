@@ -23,7 +23,8 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -118,8 +119,17 @@ function planBackToBack(
   };
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const own: ReturnType<typeof prepareHumanTrunkPoint> =
-    prepareHumanTrunkPoint(body, "upperBack");
+  const own: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieVector3) =
+    (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body, posture, regions: ["upperBack"], casts: false }),
+    "upperBack",
+  ).point;
   function leaned(pitch: number): IAutoMovieMotionHumanPosture {
     return kissBody(body, entry, stance, { pitch, roll: 0, raise: 0 }, 1, true);
   }

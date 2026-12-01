@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionMeetingTiming,
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
+  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
@@ -30,7 +31,8 @@ import { humanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
 import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
+import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -247,8 +249,17 @@ export namespace kissHandMeeting {
         rotation: kisser.bones.get("rightFoot")!.worldRotation,
       },
     };
-    const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
-      prepareHumanTrunkRegion(kisser.body, "mouth");
+    const mouth: ((
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieMotionHumanTrunk.IRegionResult) =
+      (
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanTrunk.IRegionResult =>
+  readHumanTrunkRegion(
+    prepareHumanTrunkReading({ body: kisser.body, posture, regions: ["mouth"], casts: false }),
+    "mouth",
+  );
     const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
     function placed(pitch: number): IHumanTrunkSurface {
