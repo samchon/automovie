@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 
@@ -36,7 +36,7 @@ export function test_motions_compose_root_event_receipts(): void {
     joints: {},
     limbs: {},
   };
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.still(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseStill(
     4,
     posture,
   );

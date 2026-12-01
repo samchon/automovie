@@ -26,12 +26,13 @@ import type {
   IAutoMovieProjectile,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmTargetFromWrist, humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -202,7 +203,7 @@ export namespace throwObject {
     const releasedAt: number = clock.at("release");
     const followedAt: number = clock.at("followThrough");
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
+      humanBaseUnder(context, duration);
 
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const accelerating: number = releasedAt - throwObjectForm.CARRY - cockedAt;
@@ -216,14 +217,14 @@ export namespace throwObject {
       still,
       following,
     );
-    const restBones: ReturnType<typeof poseBones> = poseBones(
+    const restBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
       undefined,
       new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
     );
     const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-      AutoMovieMotionHumanArmTarget.origin(
+      humanArmTargetOrigin(
         body,
         restBones,
         { origin: context.entry.posture.root, yaw: context.entry.posture.yaw },
@@ -248,7 +249,7 @@ export namespace throwObject {
     type GripFrame = Pick<IAutoMovieMotionHumanArmTarget.ITarget, GripFrame2>;
     function restAt(posture: IAutoMovieMotionHumanPosture): GripFrame {
       return {
-        point: AutoMovieMotionHumanArmTarget.point(posture, origin),
+        point: humanArmTargetPoint(posture, origin),
         rotation: AutoMovieEngineQuaternion.multiply(
           HumanFrame.turn(posture.yaw),
           origin.rotation,
@@ -360,7 +361,7 @@ export namespace throwObject {
           seconds,
         );
         const goal: IAutoMovieHumanLimbGoal =
-          AutoMovieMotionHumanArmTarget.fromWrist(
+          humanArmTargetFromWrist(
             wrist,
             elbow.elbow(posture, seconds, wrist),
             { ...gripOffset! },

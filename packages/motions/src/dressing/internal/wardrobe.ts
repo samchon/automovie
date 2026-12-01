@@ -15,8 +15,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanBase, humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { wardrobeCollar } from "./wardrobeCollar";
@@ -213,7 +213,7 @@ function jacket(
   ] as const)
     wardrobeHands.verify(context, posture(t), acting, goal, wardrobeHands.MISS);
   const time: number = finish / durationSeconds;
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     durationSeconds,
   );
@@ -365,7 +365,7 @@ function thread(
   return trajectoryArmGoal({
     context,
     side,
-    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, side),
+    rest: humanArmAnglesAngles(entry.pose, side),
     span: { start: 0, ready: prepare, relax: total, end },
     plan: {
       ...AutoMovieMotionHumanBase.under(context, end),

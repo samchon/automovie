@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { stretchHoldInputs } from "./stretchHoldInputs";
@@ -101,7 +101,7 @@ export namespace stretchHoldClock {
     const original: IAutoMovieMotionHumanActionPlan = build(clock, false);
     const held: ICompressed | undefined = compress(
       clock,
-      AutoMovieMotionHumanArmTrajectory.STEP,
+      HUMAN_ARM_TRAJECTORY_STEP,
     );
     if (held === undefined) return original;
     if (!stretchHoldInputs(context) || context.params.kind === "neckSide")

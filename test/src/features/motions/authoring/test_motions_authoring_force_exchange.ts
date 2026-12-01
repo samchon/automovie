@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanForceExchange } from "../../../../../packages/motions/src/compose/internal/HumanForceExchange";
+import { humanForceExchangeEdge, humanForceExchangeSite, humanForceExchangeSustained, humanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/HumanForceExchange";
+import type { IHumanForceExchangeSwing, IHumanForceExchangeSwingState } from "../../../../../packages/motions/src/compose/internal/HumanForceExchange";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -76,7 +77,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
     direction: IAutoMovieVector3,
     support: readonly IAutoMovieVector3[] = SQUARE,
   ): number {
-    return HumanForceExchange.edge(centre, direction, support);
+    return humanForceExchangeEdge(centre, direction, support);
   }
   TestValidator.predicate(
     "the hull's extent along a direction",
@@ -95,7 +96,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   function within(value: number, expected: number, slack: number): boolean {
     return value >= expected - slack && value <= expected + slack;
   }
-  const free: HumanForceExchange.ISwing | null = HumanForceExchange.swing({
+  const free: IHumanForceExchangeSwing | null = humanForceExchangeSwing({
     mass: 70,
     inertia: 10,
     radius: 1,
@@ -104,7 +105,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
     gravity: 10,
   });
   const freeRate: number = Math.sqrt(0.25 + 2 * K * Math.cos(0.2));
-  const released: HumanForceExchange.ISwingState | undefined = free?.sample(
+  const released: IHumanForceExchangeSwingState | undefined = free?.sample(
     free.release,
   );
   TestValidator.predicate(
@@ -116,7 +117,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
       JSON.stringify(free.sample(free.release + 1)) ===
         JSON.stringify(released),
   );
-  const driven: HumanForceExchange.ISwing | null = HumanForceExchange.swing({
+  const driven: IHumanForceExchangeSwing | null = humanForceExchangeSwing({
     mass: 70,
     inertia: 10,
     radius: 1,
@@ -141,7 +142,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   );
   TestValidator.equals(
     "a swing falling back with no drive stalls",
-    HumanForceExchange.swing({
+    humanForceExchangeSwing({
       mass: 70,
       inertia: 10,
       radius: 1,
@@ -163,7 +164,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   } as const;
   TestValidator.equals(
     "an equal share per grip",
-    HumanForceExchange.sustained(pull),
+    humanForceExchangeSustained(pull),
     pull.sites.map((at) => ({
       kind: "sustained" as const,
       subject: "uke",
@@ -175,12 +176,12 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   );
   TestValidator.equals(
     "no site gives no record",
-    HumanForceExchange.sustained({ ...pull, sites: [] }),
+    humanForceExchangeSustained({ ...pull, sites: [] }),
     [],
   );
 
   // 4. Determinism, sampled forward and in reverse.
-  const again: HumanForceExchange.ISwing = HumanForceExchange.swing({
+  const again: IHumanForceExchangeSwing = humanForceExchangeSwing({
     mass: 70,
     inertia: 10,
     radius: 1,
@@ -222,7 +223,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
   TestValidator.predicate(
     "a bone's point and a region",
     vclose(
-      HumanForceExchange.site({ surfaces }, bones, {
+      humanForceExchangeSite({ surfaces }, bones, {
         type: "bone",
         bone: "leftLowerArm",
         point: { x: 0.1, y: 0, z: 0 },
@@ -231,7 +232,7 @@ export async function test_motions_authoring_force_exchange(): Promise<void> {
       1e-12,
     ) &&
       vclose(
-        HumanForceExchange.site({ surfaces }, bones, {
+        humanForceExchangeSite({ surfaces }, bones, {
           type: "region",
           region: "abdomen",
         }),

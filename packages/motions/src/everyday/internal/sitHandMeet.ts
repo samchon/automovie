@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -31,7 +31,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
  * that rests against its thigh as the body stands is not met by it. A seated
  * person's hands land on the thighs as the thighs come up under them, so a sit
  * opens a hand's rest there rather than hanging it inside the thigh. Read at
- * the plan's frame grid (`AutoMovieMotionHumanArmTrajectory.STEP`), the resolution
+ * the plan's frame grid (`HUMAN_ARM_TRAJECTORY_STEP`), the resolution
  * every trajectory of the plan is read at, from the plan's start, and at the last
  * second asked.
  * Parameter props: The body, the lowering, the entry, the side and the last second.
@@ -176,7 +176,7 @@ function firstMeets(
     const pose: IAutoMoviePose = resolveHumanPosture(body, {
       ...posture,
       joints: { ...posture.joints, ...arms },
-    });
+    }).pose;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       pose,
@@ -201,7 +201,7 @@ function firstMeets(
   }
 
   // Every grid instant before the last second, then the last second itself.
-  const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
+  const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   for (let k: number = 0; remaining > 0 && k * step < until; ++k)
     read(k * step);
   if (remaining > 0) read(until);

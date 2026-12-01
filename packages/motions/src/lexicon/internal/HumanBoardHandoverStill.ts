@@ -10,10 +10,11 @@ import type {
   IAutoMovieMotionHumanBoard,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedStands } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -26,7 +27,7 @@ import { HumanUnseatPose } from "./HumanUnseatPose";
  * as the plan's posture writes a hand on the partner (the hand reached to its
  * point on the boarding, the partner's body as the audit's one model segments
  * it the rests the arm keeps clear of), admitted by the arm trajectory's own still
- * problem there (`AutoMovieMotionHumanArmPlanned.stands`) once the boarding's
+ * problem there (`humanArmPlannedStands`) once the boarding's
  * own arm fit lays every hand on its point.
  * Parameter context: The boarding's context.
  * Parameter hand: The holding hand, on a partner.
@@ -44,7 +45,7 @@ export function HumanBoardHandoverStill(
     // fails slowly through all its starts, is not asked (a necessary
     // condition tested first, as the planner tests its hold before
     // its trajectory).
-    const fitted: ReturnType<typeof poseBones> = poseBones(
+    const fitted: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       resolveHumanPosture(
         context.body,
@@ -56,7 +57,7 @@ export function HumanBoardHandoverStill(
             HumanUnseatPose.reach(posture, held.side, held.point, 1),
           boarding(t),
         ),
-      ),
+      ).pose,
       undefined,
       new Set<AutoMovieHumanoidBone>(
         holds.map(
@@ -83,7 +84,7 @@ export function HumanBoardHandoverStill(
         other.body,
         HumanAuditModel.segments(other.body),
       )(other.bones(context.start + t, HumanAuditModel.segments(other.body)));
-    return AutoMovieMotionHumanArmPlanned.stands(
+    return humanArmPlannedStands(
       context.body,
       {
         seconds: t,
@@ -92,7 +93,7 @@ export function HumanBoardHandoverStill(
             held: HumanBoardHandover.IHold,
           ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({
             side: held.side,
-            rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, held.side),
+            rest: humanArmAnglesAngles(context.entry.pose, held.side),
             weight: (): number => 1,
             goal: (
               _posture: IAutoMovieMotionHumanPosture,

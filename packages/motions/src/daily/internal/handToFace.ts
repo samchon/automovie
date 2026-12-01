@@ -22,19 +22,21 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
-import { AutoMovieMotionHumanVariationDraw } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmObservationReachingGoal } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanJointsAdd, humanJointsChannels, humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
+import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormCurled, humanTouchFormPeriod } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanVariationDrawUniforms } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -200,7 +202,7 @@ export namespace handToFace {
       hold =
         lower +
         (upper - lower) *
-          AutoMovieMotionHumanVariationDraw.uniforms(
+          humanVariationDrawUniforms(
             context.series("seconds"),
             1,
           )[0]!;
@@ -216,7 +218,7 @@ export namespace handToFace {
       p.manner,
     );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
     );
@@ -235,7 +237,7 @@ export namespace handToFace {
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanTouchEffector.IEffector {
       if (p.prop === undefined || side !== first)
-        return AutoMovieMotionHumanTouchForm.curled(
+        return humanTouchFormCurled(
           phone ?? row.effector,
           row.kind,
         );
@@ -277,7 +279,7 @@ export namespace handToFace {
         ? handToFaceSheet.head(context, entry, first)
         : row.head;
     const turn: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(0, head * modifiers.extent);
+      humanHeadShare(0, head * modifiers.extent);
     const rises: readonly [string, string] =
       row.upright === true ? ["ready", "strokeEnd"] : ["start", "ready"];
 
@@ -286,9 +288,9 @@ export namespace handToFace {
     // the turn added to the entry's own head and neck as the pulse adds it.
     // A drinker's head turns after the vessel arrives, so the vessel must
     // also be held there (`turned`).
-    const turned: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanJoints.add(
+    const turned: IAutoMovieMotionHumanPosture = humanJointsAdd(
       {
-        channels: AutoMovieMotionHumanJoints.channels(turn),
+        channels: humanJointsChannels(turn),
         from: 0,
         to: 0,
         delta: (): IAutoMovieMotionHumanJoints.Angles => turn,
@@ -370,7 +372,7 @@ export namespace handToFace {
     let far: number = 0;
     for (const { side, place } of hands) {
       const at: IAutoMovieVector3 = place(entry, 0).point;
-      const from: IAutoMovieVector3 = AutoMovieMotionHumanTouchEffector.point(
+      const from: IAutoMovieVector3 = humanTouchEffectorPoint(
         body,
         bones,
         side,
@@ -406,7 +408,7 @@ export namespace handToFace {
 
     // The transport lasts at least as long as each arm needs to keep within
     // the audit's travel bound on the way to its place at the face
-    // (`AutoMovieMotionHumanArmObservation.reachingGoal`): the default time reads
+    // (`humanArmObservationReachingGoal`): the default time reads
     // the hand's straight distance alone, and an arm whose fingertips sweep
     // an arc half again as long was asked to pass the bound whatever path
     // it took.
@@ -415,21 +417,21 @@ export namespace handToFace {
       const laid: IAutoMovieMotionHumanHandToFaceArm.IArm = arms[i]!;
       reach = Math.max(
         reach,
-        AutoMovieMotionHumanArmObservation.reachingGoal(
+        humanArmObservationReachingGoal(
           body,
           atFace,
           side,
-          AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+          humanArmAnglesAngles(context.entry.pose, side),
           { ...laid.goal, reference: laid.reference },
         ),
       );
     });
     const transport: number = Math.max(motionHumanTiming.transport(far), reach);
-    const repetition: number = AutoMovieMotionHumanTouchForm.period(
+    const repetition: number = humanTouchFormPeriod(
       body,
       row.kind,
       motionHumanTiming.seconds(
-        AutoMovieMotionHumanTouchForm.FORMS[row.kind].period,
+        HUMAN_TOUCH_FORM_FORMS[row.kind].period,
       ),
     );
     const support: boolean =
@@ -455,12 +457,12 @@ export namespace handToFace {
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     if (head !== 0)
       primitives.push(
-        AutoMovieMotionHumanJoints.pulse(clock, rises, ["relax", "end"], turn),
+        humanJointsPulse(clock, rises, ["relax", "end"], turn),
       );
     // Direct touches can share a trajectory. A tool's secondary grip is
     // prepared separately against the already posed holding arm.
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
-      AutoMovieMotionHumanArmPlanned.together(
+      humanArmPlannedTogether(
         context.handover,
         true,
         context.tempo,
@@ -474,7 +476,7 @@ export namespace handToFace {
         body,
         clock,
         side,
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+        rest: humanArmAnglesAngles(context.entry.pose, side),
         effector: effector(side),
         region: place,
         kind: row.kind,
@@ -521,8 +523,8 @@ export namespace handToFace {
       };
       primitives.push(...touchPrimitive(stroke));
     }
-    const base: ReturnType<typeof AutoMovieMotionHumanBase.under> =
-      AutoMovieMotionHumanBase.under(context, clock.duration);
+    const base: ReturnType<typeof humanBaseUnder> =
+      humanBaseUnder(context, clock.duration);
     if (support && p.prop !== undefined && p.other !== undefined) {
       // Preparation publishes the lead group's trajectory. The final composer
       // reuses that trajectory and adds the independently admitted support.

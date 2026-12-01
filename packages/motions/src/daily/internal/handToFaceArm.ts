@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTouchDrink } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanTouchDrinkDrinking, humanTouchDrinkHeld } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
+import { humanTouchLaidBend, humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { HumanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
 
 /*
  * One hand's arm at the face.
@@ -48,7 +49,7 @@ export function handToFaceArm(
   const vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined =
     props.drink ??
     (props.upright && own === null
-      ? AutoMovieMotionHumanTouchDrink.drinking(
+      ? humanTouchDrinkDrinking(
           body,
           atFace,
           side,
@@ -62,7 +63,7 @@ export function handToFaceArm(
     own === null
       ? undefined
       : props.upright
-        ? AutoMovieMotionHumanTouchDrink.held(
+        ? humanTouchDrinkHeld(
             body,
             atFace,
             side,
@@ -80,7 +81,7 @@ export function handToFaceArm(
   const bend: IAutoMovieVector3 =
     own?.bend ??
     vessel?.bend ??
-    AutoMovieMotionHumanTouchLaid.bend(
+    humanTouchLaidBend(
       body,
       atFace,
       side,
@@ -93,7 +94,7 @@ export function handToFaceArm(
     );
   const goal: IAutoMovieHumanLimbGoal =
     tipped === undefined
-      ? AutoMovieMotionHumanTouchLaid.rest(
+      ? humanTouchLaidRest(
           body,
           atFace,
           side,
@@ -109,7 +110,7 @@ export function handToFaceArm(
         )
       : tipped.goal;
   const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
-    AutoMovieMotionHumanTouchLaid.reference(body, atFace, side, goal);
+    HumanTouchArmReference.reference(body, atFace, side, goal);
   return {
     lay,
     bend,

@@ -13,13 +13,13 @@ import type {
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmObservationSite } from "./AutoMovieMotionHumanArmObservation";
 import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmRide } from "./AutoMovieMotionHumanArmRide";
 import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * The trajectory problem of an arms' plan
@@ -190,7 +190,7 @@ export function motionHumanArmPlannedProblem(
     let found: IAutoMovieMotionHumanArmAngles.IAngles | undefined = ends.get(a);
     if (found === undefined) {
       found = humanArmAnglesAngles(
-        HumanLimbFit.fit(
+        fitHumanLimb(
           body,
           at(t).pose,
           `${c.side}Arm`,

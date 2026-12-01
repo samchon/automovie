@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -124,7 +124,7 @@ export function martialArtCases(
           function reach(t: number, side: AutoMovieHumanSide): number {
             return AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                AutoMovieMotionHumanTouchEffector.point(
+                humanTouchEffectorPoint(
                   body,
                   performance.bones("a", t),
                   side,
@@ -179,7 +179,7 @@ export function martialArtCases(
           let ahead: number = Infinity;
           for (const side of ["left", "right"] as const) {
             const p: IAutoMovieVector3 =
-              AutoMovieMotionHumanTouchEffector.point(
+              humanTouchEffectorPoint(
                 body,
                 performance.bones("a", end),
                 side,
@@ -199,13 +199,13 @@ export function martialArtCases(
               t + 1 / 24 <= performance.duration;
               t += 1 / 24
             ) {
-              const a = AutoMovieMotionHumanTouchEffector.point(
+              const a = humanTouchEffectorPoint(
                 body,
                 performance.bones("a", t),
                 side,
                 palm,
               );
-              const b = AutoMovieMotionHumanTouchEffector.point(
+              const b = humanTouchEffectorPoint(
                 body,
                 performance.bones("a", t + 1 / 24),
                 side,

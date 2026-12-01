@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { kneelKeys } from "./kneelKeys";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -38,9 +38,9 @@ export function kneelTrailingFoot(
 ): kneelKeys.IFoot {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const range: number =
-    AutoMovieMotionHumanRange.limit(`${side}Foot`, "flexion") ?? 20;
+    humanRangeLimit(`${side}Foot`, "flexion") ?? 20;
   const extension: number =
-    AutoMovieMotionHumanRange.limit(`${side}Toes`, "flexion") ?? 60;
+    humanRangeLimit(`${side}Toes`, "flexion") ?? 60;
   const toe: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
       humanFootOffset(body, side, "toe"),

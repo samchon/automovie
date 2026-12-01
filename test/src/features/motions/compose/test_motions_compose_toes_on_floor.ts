@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanToesOnFloor } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { HUMAN_TOES_ON_FLOOR_TOUCH, humanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanToesOnFloor";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -16,7 +16,7 @@ import { prepareHumanFootPoint } from "../../../../../packages/motions/src/postu
 const ROUNDING: number = 1e-9;
 
 /**
- * `AutoMovieMotionHumanToesOnFloor.bend` bends a risen foot's toes back onto
+ * `humanToesOnFloorBend` bends a risen foot's toes back onto
  * the support: by the heel's lift in full once the ball is down, fading on a
  * smoothstep over `TOUCH` above the support, and at least as far as keeps the
  * toes' tip from passing under the support, the arcsine of the tip's drop below
@@ -53,7 +53,7 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
     );
   }
   function bend(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
-    return AutoMovieMotionHumanToesOnFloor.bend(body, "left", foot, 0);
+    return humanToesOnFloorBend(body, "left", foot, 0);
   }
 
   // 1. Flat.
@@ -69,7 +69,7 @@ export async function test_motions_compose_toes_on_floor(): Promise<void> {
   );
 
   // 3. Half the touch above.
-  const half: number = AutoMovieMotionHumanToesOnFloor.TOUCH / 2;
+  const half: number = HUMAN_TOES_ON_FLOOR_TOUCH / 2;
   const foot: IAutoMovieMotionHumanFoot.IPlacement = at(half, -20);
   const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "ball")(foot);
   const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "toe")(foot);

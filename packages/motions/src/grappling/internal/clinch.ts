@@ -24,12 +24,10 @@ import type {
   IAutoMovieVector3,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanArmPhraseVisit } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+import { humanArmTargetOrigin } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -39,6 +37,7 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * Taking a clinch grip on a partner standing within reach and holding it: the
@@ -229,7 +228,7 @@ export namespace clinch {
     const duration: number = clock.duration;
     // The body stands under the clinch, its sway signed in the gripping
     // hand's frame, so a left clinch mirrors a right one (`stand.plan`).
-    const base: IAutoMovieMotionHumanActionPlan = stand.plan(
+    const base: IAutoMovieMotionHumanActionPlan = planStand(
       { ...context, params: { hold: duration } },
       context.params.hand ?? "right",
     );
@@ -244,11 +243,11 @@ export namespace clinch {
       requested,
     );
     function arm(side: AutoMovieHumanSide) {
-      return AutoMovieMotionHumanArmPhrase.visit({
+      return humanArmPhraseVisit({
         body,
         clock,
         side,
-        origin: AutoMovieMotionHumanArmTarget.origin(
+        origin: humanArmTargetOrigin(
           body,
           bones,
           {
@@ -298,7 +297,7 @@ export namespace clinch {
                 closest = witness;
             }
           }
-          return AutoMovieMotionHumanTarget.hand(
+          return humanTargetHand(
             body,
             posture,
             side,

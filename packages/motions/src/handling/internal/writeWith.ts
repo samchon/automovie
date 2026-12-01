@@ -23,9 +23,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import type { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
@@ -118,7 +118,7 @@ export namespace writeWith {
     facing: IAutoMovieQuaternion,
     clock: IAutoMovieMotionClock,
     turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity(),
-    together?: ReturnType<typeof AutoMovieMotionHumanArmPlanned.together>,
+    together?: ReturnType<typeof humanArmPlannedTogether>,
   ): writeWith.ISteadied {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const aim: writeWith.IAim = steadyAim(
@@ -152,7 +152,7 @@ export namespace writeWith {
     );
     const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
     return {
-      primitive: AutoMovieMotionHumanArmCarry.carried({
+      primitive: humanArmCarryCarried({
         body: context.body,
         side: other,
         from: 0,
@@ -164,7 +164,7 @@ export namespace writeWith {
           relax: clock.at("strokeEnd"),
           end: clock.duration,
         },
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, other),
+        rest: humanArmAnglesAngles(context.entry.pose, other),
         disc: radius,
         weight: (seconds: number): number =>
           clock.envelope(["start", "ready"], ["relax", "end"], seconds),

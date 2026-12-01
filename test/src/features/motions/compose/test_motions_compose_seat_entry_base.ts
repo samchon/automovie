@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
 import { HumanSegmentEntry } from "../../../../../packages/motions/src/perform/internal/HumanSegmentEntry";
 import { nclose } from "../../internal/nclose";
 
@@ -53,7 +53,7 @@ export function test_motions_compose_seat_entry_base(): void {
     },
   };
   function enter(seconds: number): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanBase.under(
+    return humanBaseUnder(
       {
         entry: {
           posture,

@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -27,7 +27,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
-import { AutoMovieMotionHumanArmAngles } from "../internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
 import { toolWorkPhase } from "./toolWorkPhase";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
@@ -186,10 +186,10 @@ export function motionHumanLongTool(
   );
   const alignLead: ReturnType<typeof alignHumanHandSurface.prepare> =
     alignHumanHandSurface.prepare(leadGrip);
-  const leftFoot: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal> =
-    AutoMovieMotionHumanLeg.prepareGoal(body, "left", entry.feet.left, true);
-  const rightFoot: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal> =
-    AutoMovieMotionHumanLeg.prepareGoal(body, "right", entry.feet.right, true);
+  const leftFoot: ReturnType<typeof prepareHumanLegGoal> =
+    prepareHumanLegGoal(body, "left", entry.feet.left, true);
+  const rightFoot: ReturnType<typeof prepareHumanLegGoal> =
+    prepareHumanLegGoal(body, "right", entry.feet.right, true);
 
   function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const pose: LongToolStroke.IPose = stroke.pose(phaseAt(seconds));
@@ -242,12 +242,12 @@ export function motionHumanLongTool(
     context,
     plan,
     side: trail,
-    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, trail),
+    rest: humanArmAnglesAngles(entry.pose, trail),
     grasp: ["hand"],
     with: [
       {
         side: lead,
-        rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, lead),
+        rest: humanArmAnglesAngles(entry.pose, lead),
         grasp: ["hand"],
       },
     ],

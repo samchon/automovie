@@ -20,8 +20,8 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -235,7 +235,7 @@ function planBackToBack(
     return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
   }
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: AutoMovieMotionHumanBase.under(context, duration),
+    base: humanBaseUnder(context, duration),
     clock,
     primitives: [
       {
@@ -268,7 +268,7 @@ function planBackToBack(
           seconds: number,
         ): IAutoMovieMotionHumanPosture => {
           const upright: IAutoMovieMotionHumanJoints.Angles =
-            AutoMovieMotionHumanHead.share(0, -pitch * share(seconds));
+            humanHeadShare(0, -pitch * share(seconds));
           function added(
             bone: PlanAddedBone,
           ): readonly [number, number, number] {

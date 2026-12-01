@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -509,10 +509,10 @@ export namespace kneelKeys {
    * has none.
    */
   function required(
-    bone: Parameters<typeof AutoMovieMotionHumanRange.limit>[0],
-    motion: Parameters<typeof AutoMovieMotionHumanRange.limit>[1],
+    bone: Parameters<typeof humanRangeLimit>[0],
+    motion: Parameters<typeof humanRangeLimit>[1],
   ): number {
-    const end: number | null = AutoMovieMotionHumanRange.limit(bone, motion);
+    const end: number | null = humanRangeLimit(bone, motion);
     if (end === null) throw new Error(`${bone} has no ${motion} limit`);
     return end;
   }

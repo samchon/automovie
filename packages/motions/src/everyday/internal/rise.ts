@@ -23,7 +23,7 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { stand } from "../../compose/locomotion/stand";
@@ -42,6 +42,7 @@ import { riseBody } from "./riseBody";
 import { riseSeatOff } from "./riseSeatOff";
 import { seated } from "./seated";
 import { seatedTrajectory } from "./seatedTrajectory";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -185,7 +186,7 @@ export namespace rise {
       seatedTrajectory.descent(r) *
       motionManner(context, context.params.manner).tempo;
     const yaw: number = context.entry.posture.yaw;
-    const legged: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
+    const legged: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
       body,
       yaw,
     );
@@ -489,7 +490,7 @@ export namespace rise {
             {
               root: HumanBalance.TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
-              step: AutoMovieMotionHumanArmTrajectory.STEP,
+              step: HUMAN_ARM_TRAJECTORY_STEP,
             },
           );
     return {

@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanLegGoal, placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
@@ -86,7 +86,7 @@ export namespace exerciseLunge {
     const low: number = stance[lead].ankle.y + m.shank;
     const sink: number = Math.max(0, hip.y - low) * extent;
     const heel: number =
-      90 - (AutoMovieMotionHumanRange.limit(`${trail}Foot`, "flexion") ?? 0);
+      90 - (humanRangeLimit(`${trail}Foot`, "flexion") ?? 0);
     const pivot: ReturnType<typeof prepareHumanFootPivot> =
       prepareHumanFootPivot(
         body,
@@ -122,8 +122,8 @@ export namespace exerciseLunge {
       ),
       rotation: stance[lead].rotation,
     };
-    const step: ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc> =
-      AutoMovieMotionHumanLeg.prepareArc(
+    const step: ReturnType<typeof prepareHumanLegArc> =
+      prepareHumanLegArc(
         stance[lead],
         stepped,
         0.05 * m.stature,
@@ -153,7 +153,7 @@ export namespace exerciseLunge {
           ),
         }),
       },
-      AutoMovieMotionHumanLeg.place({
+      placeHumanLeg({
         body,
         side: lead,
         from: 0,
@@ -183,7 +183,7 @@ export namespace exerciseLunge {
             },
             limbs: {
               ...posture.limbs,
-              [`${trail}Leg`]: AutoMovieMotionHumanLeg.goal(
+              [`${trail}Leg`]: humanLegGoal(
                 body,
                 posture,
                 trail,

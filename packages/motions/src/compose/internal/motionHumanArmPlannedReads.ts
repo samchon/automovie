@@ -16,7 +16,6 @@ import type {
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmObservationLongest } from "./AutoMovieMotionHumanArmObservation";
@@ -24,6 +23,7 @@ import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
 import { humanArmPlayedGrasp, prepareHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmAimed } from "./motionHumanArmAimed";
 import { motionHumanArmBase } from "./motionHumanArmBase";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),
@@ -152,7 +152,7 @@ export function motionHumanArmPlannedReads(
         );
       found = humanArmAnglesAngles(
         carries.length === 1
-          ? HumanLimbFit.fit(
+          ? fitHumanLimb(
               body,
               at(t).pose,
               `${c.side}Arm`,
@@ -163,7 +163,7 @@ export function motionHumanArmPlannedReads(
               resolution,
             ).pose
           : apart
-            ? HumanLimbFit.fit(
+            ? fitHumanLimb(
                 body,
                 at(t).pose,
                 `${c.side}Arm`,

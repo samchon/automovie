@@ -15,7 +15,7 @@ import type {
 
 import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { bendLower } from "./bendLower";
 import { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
@@ -166,7 +166,7 @@ export namespace bend {
     // The law's candidates in its order of preference, the trunk unaligned
     // first, each strategy at the comfortable reach and then at the relaxed
     // elbow's span; the first whose whole arm trajectory admits is the stance
-    // (`AutoMovieMotionHumanTouchStance.choose`).
+    // (`chooseHumanTouchStance`).
     const lowerings: bend.ICandidate[] = [false, true].flatMap(
       (alignTrunk: boolean): bend.ICandidate[] =>
         [...candidates].flatMap(
@@ -180,7 +180,7 @@ export namespace bend {
             ),
         ),
     );
-    return AutoMovieMotionHumanTouchStance.choose<
+    return chooseHumanTouchStance<
       bend.ICandidate,
       IAutoMovieMotionHumanActionPlan
     >({
@@ -267,8 +267,8 @@ export namespace bend {
       );
     }
     // An `auto` semi-squat that cannot reach declares the squat after it
-    // (`AutoMovieMotionHumanTouchStance.choose`).
-    return AutoMovieMotionHumanTouchStance.choose<
+    // (`chooseHumanTouchStance`).
+    return chooseHumanTouchStance<
       typeof chosen,
       IAutoMovieMotionHumanBendLower.ISolved
     >({

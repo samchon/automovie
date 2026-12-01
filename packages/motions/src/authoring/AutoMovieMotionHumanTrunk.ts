@@ -38,8 +38,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHead } from "../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
+import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
+import { placeHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
 import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
@@ -972,7 +972,7 @@ export namespace AutoMovieMotionHumanTrunk {
     const turn: IAutoMovieMotionHumanJoints.Angles | undefined =
       props.turn === undefined || props.turn === 0
         ? undefined
-        : AutoMovieMotionHumanHead.share(2, props.turn);
+        : humanHeadShare(2, props.turn);
     // The posture the chain starts from at a weight: turned, then hinged at
     // the hips by the weight of the hinge that carries the head point nearest
     // the goal.
@@ -1270,7 +1270,7 @@ export namespace AutoMovieMotionHumanTrunk {
           write: (
             write: IAutoMovieMotionHumanModifier.IWrite,
           ): IAutoMovieMotionHumanPosture =>
-            AutoMovieMotionHumanRoot.place(write.posture, {
+            placeHumanRoot(write.posture, {
               point: { x: 0, y: 0, z: -back },
               yaw: 0,
             }),

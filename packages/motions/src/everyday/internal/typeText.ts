@@ -27,8 +27,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
+import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -348,15 +348,15 @@ export namespace typeText {
     }) as [AutoMovieHumanoidBone, readonly [number, number, number]][];
     const goalAt: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof AutoMovieMotionHumanArmTarget.prepareSurfaceGoal>
+      ReturnType<typeof prepareHumanArmTargetSurfaceGoal>
     > = {
-      left: AutoMovieMotionHumanArmTarget.prepareSurfaceGoal(
+      left: prepareHumanArmTargetSurfaceGoal(
         body,
         "left",
         "indexTip",
         "point",
       ),
-      right: AutoMovieMotionHumanArmTarget.prepareSurfaceGoal(
+      right: prepareHumanArmTargetSurfaceGoal(
         body,
         "right",
         "indexTip",
@@ -390,7 +390,7 @@ export namespace typeText {
     // instant is an instant of that trajectory, so its full key travel is
     // reached rather than blended away between two frames.
     const typing: (seconds: number) => IAutoMovieMotionHumanPosture =
-      AutoMovieMotionHumanArmChain.continued(
+      humanArmChainContinued(
         body,
         duration,
         (seconds: number): IAutoMovieMotionHumanPosture => {

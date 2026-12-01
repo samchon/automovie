@@ -22,12 +22,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
+import { humanLegPhraseSwing } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -38,6 +36,7 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanBall } from "./HumanBall";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * Kicking the ball prop lying beside the support foot with the instep, from
@@ -51,7 +50,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
  * al. 2002, Med Sci Sports Exerc 34:2028, compare the instep and side-foot
  * kicks). The backswing draws the foot back and up behind the ball (`CHAMBER`,
  * in shank lengths, provisional), the swing
- * (`AutoMovieMotionHumanLegPhrase.swing`) passes the contact at speed and runs
+ * (`humanLegPhraseSwing`) passes the contact at speed and runs
  * on through the follow-through along the leg's arc about the hip, at the
  * swing's own angular rate, so the leg keeps its length and the knee its bend
  * instead of locking straight on a placement past reach; with no hold, the knee
@@ -155,8 +154,7 @@ export namespace kickBall {
       context,
       context.params.manner,
     );
-    const standing: IAutoMovieMotionHumanPosture = stand
-      .plan({ ...context, params: { hold: 1 } })
+    const standing: IAutoMovieMotionHumanPosture = planStand({ ...context, params: { hold: 1 } })
       .posture(0);
     const clock: IAutoMovieMotionClock = motionManner.time(
       motionClock.phrase({
@@ -287,15 +285,15 @@ export namespace kickBall {
     const stance: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
     // The body stands under the kick, its sway signed in the kicking side's
     // frame, so a left kick mirrors a right one (`stand.plan`).
-    const base: IAutoMovieMotionHumanActionPlan = stand.plan(
+    const base: IAutoMovieMotionHumanActionPlan = planStand(
       { ...context, params: { hold: duration } },
       side,
     );
     const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       // The kicking foot stands on its stance at the two ends of the swing
-      // (`AutoMovieMotionHumanLegPhrase.swing`), so it is planted there:
+      // (`humanLegPhraseSwing`), so it is planted there:
       // the action after the kick keeps it where it landed.
-      base: AutoMovieMotionHumanBase.still(duration, base.posture(0), [
+      base: humanBaseStill(duration, base.posture(0), [
         {
           part: support === "left" ? "leftFoot" : "rightFoot",
           kind: "plant",
@@ -316,7 +314,7 @@ export namespace kickBall {
       clock,
       contact: "stroke",
       primitives: [
-        AutoMovieMotionHumanLegPhrase.swing({
+        humanLegPhraseSwing({
           body,
           clock,
           side,
@@ -371,7 +369,7 @@ export namespace kickBall {
           },
         }),
         // The opposite arm swings out for balance (provisional angles).
-        AutoMovieMotionHumanJoints.pulse(
+        humanJointsPulse(
           clock,
           ["start", "stroke"],
           ["relax", "end"],

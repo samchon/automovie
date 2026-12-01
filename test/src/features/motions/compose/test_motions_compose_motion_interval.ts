@@ -1,6 +1,5 @@
-import {
-  AutoMovieMotionInterval
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionInterval";
+import { motionIntervalLinear, motionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionInterval";
+import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionInterval";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
@@ -31,11 +30,11 @@ export function test_motions_compose_motion_interval(): void {
   // 1. Uniform and minimum-jerk shares.
   TestValidator.predicate(
     "clamped uniform and minimum-jerk progress",
-    AutoMovieMotionInterval.linear(1, 3, 0) === 0 &&
-      nclose(AutoMovieMotionInterval.linear(1, 3, 1.5), 0.25, ROUNDING) &&
-      AutoMovieMotionInterval.linear(1, 3, 4) === 1 &&
+    motionIntervalLinear(1, 3, 0) === 0 &&
+      nclose(motionIntervalLinear(1, 3, 1.5), 0.25, ROUNDING) &&
+      motionIntervalLinear(1, 3, 4) === 1 &&
       nclose(
-        AutoMovieMotionInterval.progress(1, 3, 1.5),
+        motionIntervalProgress(1, 3, 1.5),
         0.103515625,
         ROUNDING,
       ),
@@ -44,12 +43,12 @@ export function test_motions_compose_motion_interval(): void {
   // 2. A window of no length.
   TestValidator.predicate(
     "an empty window steps at its close",
-    AutoMovieMotionInterval.linear(2, 2, 1.999) === 0 &&
-      AutoMovieMotionInterval.linear(2, 2, 2) === 1,
+    motionIntervalLinear(2, 2, 1.999) === 0 &&
+      motionIntervalLinear(2, 2, 2) === 1,
   );
 
   // 3. A named window.
-  const named: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+  const named: IMotionIntervalPrepared = motionClock.prepare(
     motionClock(3, [
       { name: "reach", seconds: 0.5 },
       { name: "hold", seconds: 2.5 },

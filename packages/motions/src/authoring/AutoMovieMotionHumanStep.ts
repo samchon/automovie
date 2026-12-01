@@ -28,11 +28,9 @@ import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
 import { motionHumanStepping } from "../compose/internal/motionHumanStepping";
 import { walk } from "../compose/locomotion/walk";
-import { walkApproach } from "../compose/locomotion/walkApproach";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
 import { walkPlayback } from "../compose/locomotion/walkPlayback";
-import { climbStairsStep } from "../compose/stairs/climbStairsStep";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -40,6 +38,10 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { walkApproachChest } from "../compose/locomotion/walkApproach";
+import { planWalkApproach } from "../compose/locomotion/walkApproach";
+import { climbStairsStepTiming } from "../compose/stairs/climbStairsStep";
+import { climbStairsStepPart } from "../compose/stairs/climbStairsStep";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame, catching
@@ -85,7 +87,7 @@ export namespace AutoMovieMotionHumanStep {
    * @returns Metres, positive.
    */
   export function chest(body: IAutoMovieMotionHumanBody): number {
-    return walkApproach.chest(body);
+    return walkApproachChest(body);
   }
 
   /**
@@ -366,7 +368,7 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanApproach.IParams,
   ): IAutoMovieMotionHumanActionPlan {
-    return walkApproach.plan({ ...context, params: props });
+    return planWalkApproach({ ...context, params: props });
   }
 
   /**
@@ -696,7 +698,7 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimbing,
   ): IAutoMovieMotionHumanStep.IClimbed {
-    const timed: { steps: number; period: number } = climbStairsStep.timing(
+    const timed: { steps: number; period: number } = climbStairsStepTiming(
       context.body,
       props,
     );
@@ -789,7 +791,7 @@ export namespace AutoMovieMotionHumanStep {
     const start: IAutoMovieMotionHumanDefault.INumbered = read("stairs.start");
     // Each step's own time, drawn step by step around the cadence's.
     const durations: IAutoMovieMotionHumanVariation.IQuantified[] = Array.from(
-      { length: climbStairsStep.timing(context.body, props).steps },
+      { length: climbStairsStepTiming(context.body, props).steps },
       (_: unknown, j: number): IAutoMovieMotionHumanVariation.IQuantified =>
         AutoMovieMotionHumanVariation.quantity(context, {
           range: STAIR_STEP,
@@ -797,7 +799,7 @@ export namespace AutoMovieMotionHumanStep {
         }),
     );
     return AutoMovieMotionHumanAuthoring.part({
-      ...climbStairsStep.part(context, props, {
+      ...climbStairsStepPart(context, props, {
         clearance: clearance.value,
         edge: edge.value,
         swing: swing.value,

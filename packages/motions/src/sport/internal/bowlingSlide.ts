@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -300,14 +300,14 @@ function plan(
         ...posture,
         limbs: {
           ...posture.limbs,
-          [`${lead}Leg`]: AutoMovieMotionHumanLeg.goal(
+          [`${lead}Leg`]: humanLegGoal(
             body,
             posture,
             lead,
             { ...feet[lead], ankle: slidingAnkle },
             time >= to,
           ),
-          [`${trail}Leg`]: AutoMovieMotionHumanLeg.goal(
+          [`${trail}Leg`]: humanLegGoal(
             body,
             posture,
             trail,

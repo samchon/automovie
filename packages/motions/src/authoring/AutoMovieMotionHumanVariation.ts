@@ -13,7 +13,7 @@ import type {
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariationDraw } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_TRUNCATE, humanVariationDrawNormals } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { motionHumanReaction } from "../compose/internal/motionHumanReaction";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -366,13 +366,13 @@ export namespace AutoMovieMotionHumanVariation {
     nonNegative("deviation", props.deviation, "");
     nonNegative("bound", props.bound, "");
     const reach: number =
-      AutoMovieMotionHumanVariationDraw.TRUNCATE * Math.sqrt(props.dimensions);
+      HUMAN_VARIATION_DRAW_TRUNCATE * Math.sqrt(props.dimensions);
     const sigma: number =
       props.deviation * Math.min(1, props.bound / (reach * props.deviation || 1));
     const normals: number[] =
       sigma === 0
         ? Array.from({ length: props.dimensions }, (): number => 0)
-        : AutoMovieMotionHumanVariationDraw.normals(
+        : humanVariationDrawNormals(
             {
               random: context.random(`variation/${props.key}/offset`),
               index: 0,
@@ -1039,7 +1039,7 @@ function style(
   context: IAutoMovieMotionHumanActionContext,
   key: string,
 ): number {
-  return AutoMovieMotionHumanVariationDraw.normals(
+  return humanVariationDrawNormals(
     {
       random:
         context.styleSeed === undefined
@@ -1063,7 +1063,7 @@ function instance(
   key: string,
   index: number,
 ): number {
-  return AutoMovieMotionHumanVariationDraw.normals(
+  return humanVariationDrawNormals(
     { random: context.random(`variation/${key}/${index}`), index: 0 },
     1,
   )[0]!;

@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -249,7 +249,7 @@ export namespace gestureTouch {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): number {
-    return AutoMovieMotionHumanTouchEffector.pad(body, side, {
+    return humanTouchEffectorPad(body, side, {
       surface: "indexTip",
       shape: "flat",
     });

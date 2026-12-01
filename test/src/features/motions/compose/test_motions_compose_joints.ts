@@ -6,9 +6,7 @@ import type {
 import {
   motionClock
 } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  AutoMovieMotionHumanJoints
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanJoints";
+import { humanJointsAdd, humanJointsPulse } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanJoints";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -31,7 +29,7 @@ function scenario_test_motions_compose_joints_add(): void {
     joints: { head: [10, 3, -4], spine: [1, 2, 3] },
     limbs: {},
   };
-  const part: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanJoints.add({
+  const part: IAutoMovieMotionHumanPrimitive = humanJointsAdd({
     channels: ["head"],
     from: 0,
     to: 1,
@@ -75,7 +73,7 @@ function scenario_test_motions_compose_joints_pulse(): void {
     limbs: {},
   };
   const primitive: IAutoMovieMotionHumanPrimitive =
-    AutoMovieMotionHumanJoints.pulse(
+    humanJointsPulse(
       clock,
       ["start", "apex"],
       ["release", "end"],

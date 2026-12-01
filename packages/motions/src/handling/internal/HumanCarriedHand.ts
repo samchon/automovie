@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { poseBones } from "../../posture/internal/poseBones";
 
 /*
@@ -70,7 +70,7 @@ export namespace HumanCarriedHand {
           );
     }
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, plan.duration);
+      humanBaseUnder(context, plan.duration);
     return {
       ...plan,
       contacts: [

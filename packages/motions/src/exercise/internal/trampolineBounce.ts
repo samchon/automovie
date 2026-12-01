@@ -27,8 +27,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -360,7 +360,7 @@ export namespace trampolineBounce {
             rotation: stand.rotation,
           };
           limbs[side === "left" ? "leftLeg" : "rightLeg"] =
-            AutoMovieMotionHumanLeg.goal(
+            humanLegGoal(
               body,
               { ...turned, root },
               side,
@@ -372,7 +372,7 @@ export namespace trampolineBounce {
       },
     };
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+      base: humanBaseStill(duration, entry, contacts),
       clock: motionClock(duration, instants),
       primitives: [writer],
     });

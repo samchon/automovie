@@ -16,12 +16,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRoot,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanLegArc, humanLegGoal, humanLegPlant, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanRoot, travelHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -110,7 +112,7 @@ function plan(
   const rearLocal: IAutoMovieVector3 = HumanFrame.local(frame, rearEntry.ankle);
   const frontSole: IAutoMovieVector3[] = prepareHumanFootSole(body, lead)(front);
   const rearSole: IAutoMovieVector3[] = prepareHumanFootSole(body, rear)(rearEntry);
-  const entryBones: ReturnType<typeof poseBones> = poseBones(body, entry.pose);
+  const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, entry.pose);
   const entryLead: IAutoMovieVector3[] = solePoints(body, entryBones, lead);
   const entryRear: IAutoMovieVector3[] = solePoints(body, entryBones, rear);
   const sockets: IAutoMovieMotionHumanFoot.ISocket[] = [
@@ -177,19 +179,19 @@ function plan(
     trailing: IAutoMovieMotionHumanFoot.IPlacement,
   ): number {
     const carried: IAutoMovieMotionHumanPosture =
-      AutoMovieMotionHumanRoot.place(entry.posture, { point: offset, yaw: 0 });
+      placeHumanRoot(entry.posture, { point: offset, yaw: 0 });
     const ready: IAutoMovieMotionHumanPosture = lowerHumanPosture(body, {
       ...carried,
       limbs: {
         ...carried.limbs,
-        [`${lead}Leg`]: AutoMovieMotionHumanLeg.goal(
+        [`${lead}Leg`]: humanLegGoal(
           body,
           carried,
           lead,
           front,
           true,
         ),
-        [`${rear}Leg`]: AutoMovieMotionHumanLeg.goal(
+        [`${rear}Leg`]: humanLegGoal(
           body,
           carried,
           rear,
@@ -257,7 +259,7 @@ function plan(
   function rearAt(seconds: number): IAutoMovieMotionHumanFoot.IPlacement {
     const share: number = stepping(seconds);
     const arc: IAutoMovieMotionHumanFoot.IPlacement =
-      AutoMovieMotionHumanLeg.arc(rearEntry, crossed, 0.2 * length, share);
+      humanLegArc(rearEntry, crossed, 0.2 * length, share);
     return {
       ...arc,
       ankle: AutoMovieEngineVector3.subtract(
@@ -281,14 +283,14 @@ function plan(
   }
   const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     clock,
-    base: AutoMovieMotionHumanBase.still(duration, entry.posture, [
+    base: humanBaseStill(duration, entry.posture, [
       plant(lead, "start", "end"),
       plant(rear, "start", "stepOff"),
       plant(rear, "crossed", "uncrossOff"),
       plant(rear, "uncrossed", "end"),
     ]),
     primitives: [
-      AutoMovieMotionHumanRoot.travel({
+      travelHumanRoot({
         from: 0,
         to: duration,
         offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset => {
@@ -319,8 +321,8 @@ function plan(
           };
         },
       }),
-      AutoMovieMotionHumanLeg.plant(body, clock, lead, ["start", "end"], front),
-      AutoMovieMotionHumanLeg.place({
+      humanLegPlant(body, clock, lead, ["start", "end"], front),
+      placeHumanLeg({
         body,
         side: rear,
         from: 0,
@@ -343,7 +345,7 @@ function plan(
     witnesses.push((witnesses[i - 1]! + witnesses[i]!) / 2);
   for (const seconds of witnesses) {
     const sample: IAutoMovieMotionHumanPosture = planned.posture(seconds);
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       resolveHumanPosture(body, {
         ...sample,
@@ -352,7 +354,7 @@ function plan(
           rightLeg: sample.limbs.rightLeg,
         },
         digits: undefined,
-      }),
+      }).pose,
     );
     if (
       fitsFoot(
@@ -387,7 +389,7 @@ function plan(
  */
 function solePoints(
   body: IAutoMovieMotionHumanBody,
-  bones: ReturnType<typeof poseBones>,
+  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3[] {
   return [

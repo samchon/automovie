@@ -12,14 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBendSearch } from "../compose/internal/AutoMovieMotionHumanBendSearch";
-import { AutoMovieMotionHumanKneeBend } from "../compose/internal/AutoMovieMotionHumanKneeBend";
+import { humanBendSearchHanging, humanBendSearchStrainOf, searchHumanBendSearch } from "../compose/internal/AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../compose/internal/AutoMovieMotionHumanBendSearch";
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { motionHumanBendPreparation } from "../compose/internal/motionHumanBendPreparation";
 import { motionHumanBendTrack } from "../compose/internal/motionHumanBendTrack";
-import { motionHumanBendTurn } from "../compose/internal/motionHumanBendTurn";
 import { restCrossedArms } from "../compose/internal/restCrossedArms";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanFrame } from "../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 
 /**
@@ -211,28 +211,16 @@ export namespace AutoMovieMotionHumanBend {
     heading: number = posture.yaw,
     splay: number = 0,
   ): IAutoMovieVector3 {
-    return AutoMovieMotionHumanKneeBend.at(body, posture, side, heading, splay);
-  }
-
-  /**
-   * A knee hint prepared for a fixed foot heading, read on a moving body frame
-   * without recomputing the body's own part: the same point `knee` gives.
-   *
-   * No refusal; skill and seed change nothing here.
-   *
-   * @param body The body.
-   * @param side The leg.
-   * @param heading Where the foot points, degrees about +Y.
-   * @param splay Degrees the knee opens away from the midline; 0 when absent.
-   * @returns The prepared hint, read per posture.
-   */
-  export function prepareKnee(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    heading: number,
-    splay: number = 0,
-  ): IAutoMovieMotionHumanBend.IKneeHint {
-    return AutoMovieMotionHumanKneeBend.prepare(body, side, heading, splay);
+    return HumanFrame.point(
+      {
+        origin: HumanFrame.point(
+          { origin: posture.root, yaw: posture.yaw },
+          body.rest.get(`${side}LowerLeg`)!,
+        ),
+        yaw: heading + (side === "left" ? splay : -splay),
+      },
+      { x: 0, y: 0, z: 1 },
+    );
   }
 
   /**
@@ -319,7 +307,7 @@ export namespace AutoMovieMotionHumanBend {
       "level",
       "upper arm",
       (chain: motionHumanBendChain.IChain): number => chain.shoulder.y,
-      (candidate: AutoMovieMotionHumanBendSearch.ICandidate): number =>
+      (candidate: IHumanBendSearchCandidate): number =>
         Math.min(candidate.strain, 10),
     );
   }
@@ -357,7 +345,7 @@ export namespace AutoMovieMotionHumanBend {
       "forearm",
       "forearm",
       (): number => props.point.y,
-      (candidate: AutoMovieMotionHumanBendSearch.ICandidate): number =>
+      (candidate: IHumanBendSearchCandidate): number =>
         // Upper-arm lengths in from the farthest out an elbow stands.
         1 -
         AutoMovieEngineVector3.dot(
@@ -404,7 +392,46 @@ export namespace AutoMovieMotionHumanBend {
     elbow: IAutoMovieVector3,
     degrees: number,
   ): IAutoMovieVector3 {
-    return motionHumanBendTurn(props, elbow, degrees);
+    const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+      props.body,
+      props.posture,
+      props.side,
+    );
+    if (chain === null) return elbow;
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      props.point,
+      chain.shoulder,
+    );
+    if (AutoMovieEngineVector3.length(axis) <= 1e-9) return elbow;
+    // Rodrigues' rotation of the elbow's radial offset about the unit line
+    // from the shoulder to the wrist; the foot of the perpendicular stays.
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      chain.shoulder,
+      AutoMovieEngineVector3.scale(
+        line,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(elbow, chain.shoulder),
+          line,
+        ),
+      ),
+    );
+    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      elbow,
+      foot,
+    );
+    if (AutoMovieEngineVector3.length(radial) <= 1e-9) return elbow;
+    const angle: number = (degrees * Math.PI) / 180;
+    return AutoMovieEngineVector3.add(
+      foot,
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(radial, Math.cos(angle)),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.cross(line, radial),
+          Math.sin(angle),
+        ),
+      ),
+    );
   }
 
   /**
@@ -429,7 +456,7 @@ export namespace AutoMovieMotionHumanBend {
         lowerWorld: IAutoMovieQuaternion,
       ) => number)
     | null {
-    return AutoMovieMotionHumanBendSearch.strainOf(
+    return humanBendSearchStrainOf(
       props.body,
       props.side,
       props.rotation,
@@ -453,7 +480,7 @@ export namespace AutoMovieMotionHumanBend {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): IAutoMovieResolvedJointAngles | null {
-    return AutoMovieMotionHumanBendSearch.hanging(
+    return humanBendSearchHanging(
       body,
       side,
       arm(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }, side, "hang"),
@@ -498,20 +525,20 @@ function levelled(
   value: string,
   segment: string,
   height: (chain: motionHumanBendChain.IChain) => number,
-  tie: (candidate: AutoMovieMotionHumanBendSearch.ICandidate) => number,
+  tie: (candidate: IHumanBendSearchCandidate) => number,
 ): IAutoMovieVector3 {
-  const found: AutoMovieMotionHumanBendSearch.ICandidate | string =
-    AutoMovieMotionHumanBendSearch.search(
+  const found: IHumanBendSearchCandidate | string =
+    searchHumanBendSearch(
       props,
       (
         chain: motionHumanBendChain.IChain,
       ): ((
-        candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-      ) => AutoMovieMotionHumanBendSearch.IScore) => {
+        candidate: IHumanBendSearchCandidate,
+      ) => IHumanBendSearchScore) => {
         const held: number = height(chain);
         return (
-          candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-        ): AutoMovieMotionHumanBendSearch.IScore => ({
+          candidate: IHumanBendSearchCandidate,
+        ): IHumanBendSearchScore => ({
           get overshoot(): number {
             return candidate.overshoot;
           },

@@ -13,7 +13,7 @@ import type {
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
+import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
 
 /*
  * A carried body's pelvis set back off the bearer's neck. A seat on the yoke
@@ -36,8 +36,8 @@ import type { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
 export function HumanCarriedNeckClear(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
-  read: HumanCarriedCouplingFit.IRead,
-): HumanCarriedCouplingFit.IRead {
+  read: IHumanCarriedCouplingFitRead,
+): IHumanCarriedCouplingFitRead {
   const pelvis: IAutoMovieResolvedBone | undefined = read.mine.get("hips");
   const neck: IAutoMovieResolvedBone | undefined = read.theirs.get("neck");
   const chest: IAutoMovieResolvedBone | undefined = read.theirs.get("chest");

@@ -1,7 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanBendSearch
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBendSearch";
 import {
   motionHumanBendSide
 } from "../../../../../packages/motions/src/compose/internal/motionHumanBendSide";
@@ -13,15 +11,15 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 1e-12;
 
 /** A candidate's score. */
-type Score = AutoMovieMotionHumanBendSearch.IScore;
+type Score = IHumanBendSearchScore;
 
 /** A ranking of candidates. */
-type Rank = (candidate: AutoMovieMotionHumanBendSearch.ICandidate) => Score;
+type Rank = (candidate: IHumanBendSearchCandidate) => Score;
 
 /** An elbow candidate at a place, with an overshoot and a strain. */
 function candidate(
   elbow: IAutoMovieVector3,
-): AutoMovieMotionHumanBendSearch.ICandidate {
+): IHumanBendSearchCandidate {
   return {
     elbow,
     angles: { flexion: 0, abduction: 0, twist: 0 },

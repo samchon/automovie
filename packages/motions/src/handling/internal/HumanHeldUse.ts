@@ -25,10 +25,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanHandForm } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { motionHumanArmStated } from "../../compose/internal/motionHumanArmStated";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -225,7 +225,7 @@ export namespace HumanHeldUse {
   /*
    * The other hand on a held tool's other handle: its reach, hold and return
    * planned as one trajectory over the span the act's own weight states
-   * (`AutoMovieMotionHumanArmPlanned.stated`), from its entry angles to the grasp of
+   * (`motionHumanArmStated`), from its entry angles to the grasp of
    * that handle where the holding hand's goal puts the tool at each second, so
    * it meets the tool as the tool arrives and leaves it as it goes. The turn
    * about the handle is chosen once, the one the arm reaches best with the tool
@@ -306,14 +306,14 @@ export namespace HumanHeldUse {
     );
     // The other hand's reach, hold and return, as its weight states them.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan | undefined =
-      AutoMovieMotionHumanArmPlanned.stated(props.weight, 0, clock.duration);
-    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried(
+      motionHumanArmStated(props.weight, 0, clock.duration);
+    const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried(
       {
         body,
         side: other,
         from: 0,
         to: clock.duration,
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, other),
+        rest: humanArmAnglesAngles(context.entry.pose, other),
         weight: props.weight,
         ...(span === undefined ? {} : { span }),
         goal: (
@@ -360,7 +360,7 @@ export namespace HumanHeldUse {
           } satisfies IAutoMovieMotionHumanContactWindow,
         ],
       },
-      AutoMovieMotionHumanHand.form(
+      humanHandForm(
         clock,
         other,
         ["start", "ready"],

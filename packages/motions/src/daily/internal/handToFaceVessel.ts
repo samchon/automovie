@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
-import { AutoMovieMotionHumanTouchDrink } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { AutoMovieMotionHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
+import { humanTouchDrinkDrinking } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
+import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { HUMAN_TOUCH_UPRIGHT_SPAN, HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
 
 /*
  * The first side whose drink is admitted.
@@ -41,9 +41,9 @@ export function handToFaceVessel(
   // cover only half the turn between two neighbouring sides, rounded up to
   // the facings' step; head on stays the first tried.
   const span: number =
-    AutoMovieMotionHumanTouchUpright.STEP *
+    HUMAN_TOUCH_UPRIGHT_STEP *
     Math.ceil(
-      180 / sides.length / AutoMovieMotionHumanTouchUpright.STEP - 1e-9,
+      180 / sides.length / HUMAN_TOUCH_UPRIGHT_STEP - 1e-9,
     );
   const pool: motionHumanDrinkingPool.IPool =
     motionHumanDrinkingPool(
@@ -51,12 +51,12 @@ export function handToFaceVessel(
       posture,
       side,
       sides.length,
-      Math.min(span, AutoMovieMotionHumanTouchUpright.SPAN),
+      Math.min(span, HUMAN_TOUCH_UPRIGHT_SPAN),
     );
   // The rim's sides are the law's candidates in their order; the first one
   // the drinking arm reaches is drunk from
-  // (`AutoMovieMotionHumanTouchStance.choose`).
-  return AutoMovieMotionHumanTouchStance.choose<
+  // (`chooseHumanTouchStance`).
+  return chooseHumanTouchStance<
     IAutoMovieMotionHumanTouchEffector.IEffector,
     handToFaceVessel.IVessel
   >({
@@ -65,7 +65,7 @@ export function handToFaceVessel(
       effector: IAutoMovieMotionHumanTouchEffector.IEffector,
     ): handToFaceVessel.IVessel => ({
       effector,
-      drink: AutoMovieMotionHumanTouchDrink.drinking(
+      drink: humanTouchDrinkDrinking(
         body,
         posture,
         side,
@@ -81,7 +81,7 @@ export function handToFaceVessel(
 
 /*
  * The side of a held vessel's rim a drink is taken from, found by the drink's
- * own admission (`AutoMovieMotionHumanTouchDrink.drinking`): the first side, in
+ * own admission (`humanTouchDrinkDrinking`): the first side, in
  * the order the held prop lists them (`HumanHeld.sides`, the act's own side
  * first, then alternately either way), at which a lean and a facing let the arm
  * hold the vessel as a person drinks.

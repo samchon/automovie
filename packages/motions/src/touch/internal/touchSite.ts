@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariationDraw } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawUniforms } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -33,7 +33,7 @@ function fixSite(
   let polar: readonly [number, number] | undefined;
   if (site.type === "draw") {
     AutoMovieMotionHumanRefusal.Bound.least("site.draw", site.draw, 0, "m");
-    const drawn: readonly number[] = AutoMovieMotionHumanVariationDraw.uniforms(
+    const drawn: readonly number[] = humanVariationDrawUniforms(
       context.series("site"),
       2,
     );

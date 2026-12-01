@@ -26,9 +26,9 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
-import { AutoMovieMotionHumanTouchPath } from "../../compose/internal/AutoMovieMotionHumanTouchPath";
+import { humanTouchEffectorGoal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormTangent } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { layHumanTouchPath } from "../../compose/internal/AutoMovieMotionHumanTouchPath";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -217,7 +217,7 @@ export namespace touchHold {
 
   /*
    * How a touch lays its hand on its region: its along axis on the arm's own
-   * direction across the region (`AutoMovieMotionHumanTouchPath.lay`), or the
+   * direction across the region (`layHumanTouchPath`), or the
    * forefinger end on (`reach`), and the tangent its travel runs on: the row's,
    * else `up`. A hand on the performer's own region whose travel up and down
    * sinks it into another part of the body travels across instead when that
@@ -240,7 +240,7 @@ export namespace touchHold {
   ): Lay {
     const p: IAutoMovieMotionHumanTouch.IParams = context.params;
     const travel: number =
-      AutoMovieMotionHumanTouchForm.FORMS[p.kind ?? "pat"].travel *
+      HUMAN_TOUCH_FORM_FORMS[p.kind ?? "pat"].travel *
       context.body.measure.hand *
       motionManner(context, p.manner).extent;
     return (
@@ -433,13 +433,13 @@ function rubbed(
   // of its travel on a tangent, laid along the arm's direction as the
   // stroke's goal lays it there.
   function sink(tangent: IAutoMovieMotionHumanTouchForm.Tangent): number {
-    const way: IAutoMovieVector3 = AutoMovieMotionHumanTouchForm.tangent(
+    const way: IAutoMovieVector3 = humanTouchFormTangent(
       normal,
       posture.yaw,
       tangent,
       side,
     );
-    const along: IAutoMovieVector3 = AutoMovieMotionHumanTouchPath.lay(
+    const along: IAutoMovieVector3 = layHumanTouchPath(
       body,
       posture,
       side,
@@ -451,7 +451,7 @@ function rubbed(
     let deepest: number = 0;
     for (const share of SWEEP) {
       const goal: IAutoMovieHumanLimbGoal =
-        AutoMovieMotionHumanTouchEffector.goal(
+        humanTouchEffectorGoal(
           body,
           side,
           effector,

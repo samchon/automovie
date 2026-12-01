@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanClearance } from "../../compose/internal/AutoMovieMotionHumanClearance";
+import { humanClearancePath } from "../../compose/internal/AutoMovieMotionHumanClearance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -229,8 +229,8 @@ export function stepOverPathSwing(
     const forward: number = Math.max(1e-9, b.z - a.z);
     // The folded trail shank turns the foot through a large arc. Its
     // measured ankle-to-socket radius bounds every pitch and heading.
-    const line: ReturnType<typeof AutoMovieMotionHumanClearance.path> =
-      AutoMovieMotionHumanClearance.path(
+    const line: ReturnType<typeof humanClearancePath> =
+      humanClearancePath(
         { z: a.z, y: a.y },
         { z: b.z, y: b.y },
         (z: number): number => {

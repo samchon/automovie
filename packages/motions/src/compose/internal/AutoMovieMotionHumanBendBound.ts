@@ -13,9 +13,11 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBendEnclosure } from "./AutoMovieMotionHumanBendEnclosure";
-import type { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
-import { AutoMovieMotionHumanBendUnmadeBound } from "./AutoMovieMotionHumanBendUnmadeBound";
+import { HUMAN_BEND_ENCLOSURE_FLOOR, HUMAN_BEND_ENCLOSURE_SLACK, humanBendEnclosureAt, humanBendEnclosureCircular, humanBendEnclosureMiddle, humanBendEnclosureOuter } from "./AutoMovieMotionHumanBendEnclosure";
+import type { IHumanBendEnclosureInterval } from "./AutoMovieMotionHumanBendEnclosure";
+import type { IHumanBendSearchAngles } from "./AutoMovieMotionHumanBendSearch";
+import { prepareHumanBendUnmadeBound } from "./AutoMovieMotionHumanBendUnmadeBound";
+import type { IHumanBendUnmadeBoundProps } from "./AutoMovieMotionHumanBendUnmadeBound";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 
 /*
@@ -55,12 +57,12 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
  * - Gimbal lock: the decomposition pins an outer angle where the projected
  *   cosine, the length of either outer vector, falls to about 1.5e-8. An arc
  *   where either outer vector or the middle angle's cosine may fall under
- *   `AutoMovieMotionHumanBendEnclosure.FLOOR` is never certified, so the pinned
+ *   `HUMAN_BEND_ENCLOSURE_FLOOR` is never certified, so the pinned
  *   branch never lies in a certified arc, and there the `asin` slope is at most
  *   `1 / FLOOR`.
  * - Rounding: the fit and the decomposition err by about 1e-15 in an entry, at
  *   most `1e-15 / FLOOR` radians in an angle; every interval is widened by
- *   `AutoMovieMotionHumanBendEnclosure.SLACK` degrees, many orders above that,
+ *   `HUMAN_BEND_ENCLOSURE_SLACK` degrees, many orders above that,
  *   and the squares and their sum are taken of non-negative distances, which
  *   rounding to nearest keeps monotone.
  *
@@ -76,87 +78,86 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
  * more swivels against the decomposition itself) is bounded by 0, the strain's
  * own floor, and the search scores it exactly.
  */
-export namespace AutoMovieMotionHumanBendBound {
+
+/*
+ * The fixed joint and strain terms a bound reads.
+ */
+export interface IHumanBendBoundProps {
   /*
-   * The fixed joint and strain terms a bound reads.
+   * The upper arm's clinical basis, admitted and normalized.
    */
-  export interface IProps {
-    /*
-     * The upper arm's clinical basis, admitted and normalized.
-     */
-    basis: IAutoMovieJointAxes;
-
-    /*
-     * The upper arm's rest frame, lifting rest-relative degrees to clinical
-     * ones.
-     */
-    frame: IAutoMovieRestFrame | undefined;
-
-    /*
-     * The upper arm's range, whose half widths the strain divides by.
-     */
-    range: IAutoMovieJointConstraint | null;
-
-    /*
-     * The hanging arm's clinical shoulder angles, degrees.
-     */
-    neutral: AutoMovieMotionHumanBendSearch.IAngles;
-
-    /*
-     * The hand's turn the strain adds, whose unmade excess bounds an unmade
-     * place from below (`AutoMovieMotionHumanBendUnmadeBound`); absent where
-     * the goal asks no rotation.
-     */
-    hand: AutoMovieMotionHumanBendUnmadeBound.IProps | undefined;
-  }
+  basis: IAutoMovieJointAxes;
 
   /*
-   * Prepare the bound of one sweep's joint and strain.
-   * Parameter props: The fixed joint and strain terms.
-   * Returns: The engine's bound reader: given a branch's upper-arm rotation by
-   * swivel (degrees) and its poser, the bound of every candidate's strain at
-   * a swivel from `low` to `high` degrees.
+   * The upper arm's rest frame, lifting rest-relative degrees to clinical
+   * ones.
    */
-  export function prepare(
-    props: IProps,
-  ): NonNullable<
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
-  > {
-    const halves: motionHumanBendStrain.IHalves =
-      motionHumanBendStrain.halvesOf(props.range);
-    const unmade: ReturnType<
-      typeof AutoMovieMotionHumanBendUnmadeBound.prepare
-    > =
-      props.hand === undefined
-        ? null
-        : AutoMovieMotionHumanBendUnmadeBound.prepare(props.hand);
-    return (
-      upper: (swivel: number) => IAutoMovieQuaternion,
-      posed: Parameters<
-        NonNullable<
-          AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
-        >
-      >[1],
-    ): ((low: number, high: number) => number) => {
-      const shoulder: (low: number, high: number) => number = shoulderOf(
-        props,
-        halves,
-        upper,
-      );
-      if (props.hand === undefined) return shoulder;
-      const excess: ((low: number, high: number) => number) | null =
-        unmade === null ? null : unmade(upper, posed(0).lower);
-      // Where the turn is certified unmade on the whole arc, the strain is
-      // `UNMADE` plus an excess at least the certified one; elsewhere it is
-      // at least the shoulder's share or `UNMADE`, whichever is less.
-      return (low: number, high: number): number => {
-        const left: number = excess === null ? 0 : excess(low, high);
-        return left > 0
-          ? motionHumanBendStrain.UNMADE + left
-          : Math.min(shoulder(low, high), motionHumanBendStrain.UNMADE);
-      };
+  frame: IAutoMovieRestFrame | undefined;
+
+  /*
+   * The upper arm's range, whose half widths the strain divides by.
+   */
+  range: IAutoMovieJointConstraint | null;
+
+  /*
+   * The hanging arm's clinical shoulder angles, degrees.
+   */
+  neutral: IHumanBendSearchAngles;
+
+  /*
+   * The hand's turn the strain adds, whose unmade excess bounds an unmade
+   * place from below (`AutoMovieMotionHumanBendUnmadeBound`); absent where
+   * the goal asks no rotation.
+   */
+  hand: IHumanBendUnmadeBoundProps | undefined;
+}
+
+/*
+ * Prepare the bound of one sweep's joint and strain.
+ * Parameter props: The fixed joint and strain terms.
+ * Returns: The engine's bound reader: given a branch's upper-arm rotation by
+ * swivel (degrees) and its poser, the bound of every candidate's strain at
+ * a swivel from `low` to `high` degrees.
+ */
+export function prepareHumanBendBound(
+  props: IHumanBendBoundProps,
+): NonNullable<
+  AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+> {
+  const halves: motionHumanBendStrain.IHalves =
+    motionHumanBendStrain.halvesOf(props.range);
+  const unmade: ReturnType<
+    typeof prepareHumanBendUnmadeBound
+  > =
+    props.hand === undefined
+      ? null
+      : prepareHumanBendUnmadeBound(props.hand);
+  return (
+    upper: (swivel: number) => IAutoMovieQuaternion,
+    posed: Parameters<
+      NonNullable<
+        AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
+      >
+    >[1],
+  ): ((low: number, high: number) => number) => {
+    const shoulder: (low: number, high: number) => number = shoulderOf(
+      props,
+      halves,
+      upper,
+    );
+    if (props.hand === undefined) return shoulder;
+    const excess: ((low: number, high: number) => number) | null =
+      unmade === null ? null : unmade(upper, posed(0).lower);
+    // Where the turn is certified unmade on the whole arc, the strain is
+    // `UNMADE` plus an excess at least the certified one; elsewhere it is
+    // at least the shoulder's share or `UNMADE`, whichever is less.
+    return (low: number, high: number): number => {
+      const left: number = excess === null ? 0 : excess(low, high);
+      return left > 0
+        ? motionHumanBendStrain.UNMADE + left
+        : Math.min(shoulder(low, high), motionHumanBendStrain.UNMADE);
     };
-  }
+  };
 }
 
 /*
@@ -164,7 +165,7 @@ export namespace AutoMovieMotionHumanBendBound {
  * certified.
  */
 function shoulderOf(
-  props: AutoMovieMotionHumanBendBound.IProps,
+  props: IHumanBendBoundProps,
   halves: motionHumanBendStrain.IHalves,
   upper: (swivel: number) => IAutoMovieQuaternion,
 ): (low: number, high: number) => number {
@@ -179,10 +180,10 @@ function shoulderOf(
       const axis: AutoMovieEngineSwivelJointReadings.Axis =
         AutoMovieEngineSwivelJointReadings.AXES[i]!;
       const read: AutoMovieEngineSwivelJointReadings.IRead = readings[axis];
-      const enclosed: AutoMovieMotionHumanBendEnclosure.IInterval | null =
+      const enclosed: IHumanBendEnclosureInterval | null =
         read.type === "middle"
-          ? AutoMovieMotionHumanBendEnclosure.middle(read.sine, low, high)
-          : AutoMovieMotionHumanBendEnclosure.outer(
+          ? humanBendEnclosureMiddle(read.sine, low, high)
+          : humanBendEnclosureOuter(
               read.y,
               read.x,
               read.turn,
@@ -226,16 +227,16 @@ const DEGREES: number = 180 / Math.PI;
  */
 function distance(
   neutral: number,
-  rig: AutoMovieMotionHumanBendEnclosure.IInterval,
+  rig: IHumanBendEnclosureInterval,
   middle: boolean,
   frame: IAutoMovieAxisFrame | undefined,
 ): number {
-  const alternate: AutoMovieMotionHumanBendEnclosure.IInterval = middle
+  const alternate: IHumanBendEnclosureInterval = middle
     ? [180 - rig[1], 180 - rig[0]]
     : [rig[0] + 180, rig[1] + 180];
   return Math.min(
-    AutoMovieMotionHumanBendEnclosure.circular(neutral, lifted(rig, frame)),
-    AutoMovieMotionHumanBendEnclosure.circular(
+    humanBendEnclosureCircular(neutral, lifted(rig, frame)),
+    humanBendEnclosureCircular(
       neutral,
       lifted(alternate, frame),
     ),
@@ -247,11 +248,11 @@ function distance(
  * ordered.
  */
 function lifted(
-  rig: AutoMovieMotionHumanBendEnclosure.IInterval,
+  rig: IHumanBendEnclosureInterval,
   frame: IAutoMovieAxisFrame | undefined,
-): AutoMovieMotionHumanBendEnclosure.IInterval {
+): IHumanBendEnclosureInterval {
   if (frame === undefined) return rig;
-  const ends: AutoMovieMotionHumanBendEnclosure.IInterval = [
+  const ends: IHumanBendEnclosureInterval = [
     frame.sign * rig[0] + frame.neutral,
     frame.sign * rig[1] + frame.neutral,
   ];
@@ -281,24 +282,24 @@ function premised(
       const read: AutoMovieEngineSwivelJointReadings.IRead = readings[axis];
       let fitted: number;
       if (read.type === "middle") {
-        const s: number = AutoMovieMotionHumanBendEnclosure.at(
+        const s: number = humanBendEnclosureAt(
           read.sine,
           swivel,
         );
-        if (Math.abs(s) > 1 - AutoMovieMotionHumanBendEnclosure.FLOOR)
+        if (Math.abs(s) > 1 - HUMAN_BEND_ENCLOSURE_FLOOR)
           return false;
         fitted = Math.asin(s) * DEGREES;
       } else {
-        const x: number = AutoMovieMotionHumanBendEnclosure.at(read.x, swivel);
-        const y: number = AutoMovieMotionHumanBendEnclosure.at(read.y, swivel);
-        if (Math.hypot(x, y) < AutoMovieMotionHumanBendEnclosure.FLOOR)
+        const x: number = humanBendEnclosureAt(read.x, swivel);
+        const y: number = humanBendEnclosureAt(read.y, swivel);
+        if (Math.hypot(x, y) < HUMAN_BEND_ENCLOSURE_FLOOR)
           return false;
         fitted = read.turn * Math.atan2(y, x) * DEGREES;
       }
       const gap: number = Math.abs(
         AutoMovieEngineMath.wrapDegrees(fitted - actual[axis]),
       );
-      if (gap > AutoMovieMotionHumanBendEnclosure.SLACK / 100) return false;
+      if (gap > HUMAN_BEND_ENCLOSURE_SLACK / 100) return false;
     }
   }
   return true;

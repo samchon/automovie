@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanVariationDraw } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
+import { AutoMovieMotionHumanVariationDraw, humanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
 import { motionHumanVariation } from "../../../../../packages/motions/src/compose/internal/motionHumanVariation";
 import { motionComplaints } from "../../internal/motionComplaints";
 import { motionVariationSource } from "../../internal/motionVariationSource";
@@ -37,7 +37,7 @@ import { motionVariationSource } from "../../internal/motionVariationSource";
  */
 export function test_motions_compose_variation_draw(): void {
   function sample(seed: string, key: string): number {
-    return AutoMovieMotionHumanVariationDraw.normals(
+    return humanVariationDrawNormals(
       motionVariationSource({ seed }).series(key),
       1,
     )[0]!;

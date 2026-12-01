@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanArmMove } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmMove";
+import { humanArmMoveMove } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmMove";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -59,8 +59,8 @@ export async function test_motions_compose_arm_move_shapes(): Promise<void> {
     }),
   };
   const dynamic: IAutoMovieMotionHumanPrimitive =
-    AutoMovieMotionHumanArmMove.move(inputs);
-  const fixed: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmMove.move({
+    humanArmMoveMove(inputs);
+  const fixed: IAutoMovieMotionHumanPrimitive = humanArmMoveMove({
     ...inputs,
     fixedShape: "flat",
   });

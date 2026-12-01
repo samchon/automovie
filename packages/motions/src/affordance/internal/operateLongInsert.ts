@@ -26,9 +26,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -343,13 +343,13 @@ export function operateLongInsert(
     side: AutoMovieHumanSide,
     goal: (seconds: number) => IAutoMovieMotionHumanArmTarget.ITarget,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanArmCarry.carried({
+    return humanArmCarryCarried({
       body,
       side,
       from: 0,
       to: duration,
       span: { start: 0, ready, relax, end: duration },
-      rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+      rest: humanArmAnglesAngles(context.entry.pose, side),
       // The hands carry the rigid staff, so a hand off its site moves the
       // insertion off its line by as much: the hand may land within half the
       // width the insertion is aimed at, the width its movement time reads.
@@ -360,7 +360,7 @@ export function operateLongInsert(
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
       ): IAutoMovieHumanLimbGoal =>
-        AutoMovieMotionHumanArmTarget.goal(body, side, {
+        humanArmTargetGoal(body, side, {
           ...goal(seconds),
           bend: AutoMovieMotionHumanBend.hang(body, posture, side),
         }),

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanJoints } from "./AutoMovieMotionHumanJoints";
+import { humanJointsPulse } from "./AutoMovieMotionHumanJoints";
 
 /*
  * Head phrases: the head moved on the neck by joint angles, with no target to
@@ -13,50 +13,49 @@ import { AutoMovieMotionHumanJoints } from "./AutoMovieMotionHumanJoints";
  * the cervical chain the rig has. A head aimed at something is the gaze
  * primitive's.
  */
-export namespace AutoMovieMotionHumanHead {
-  /*
-   * The neck's share of a head angle; the head joint takes the rest.
-   */
-  export const NECK: number = 0.5;
 
-  /*
-   * A head angle shared between the neck and the head.
-   * Parameter axis: Which of the clinical `[flexion, abduction, twist]`.
-   * Parameter degrees: The whole angle, degrees.
-   * Returns: The two joints' angles.
-   */
-  export function share(
-    axis: ShareAxis,
-    degrees: number,
-  ): IAutoMovieMotionHumanJoints.Angles {
-    const neck: [number, number, number] = [0, 0, 0];
-    neck[axis] = NECK * degrees;
-    const head: [number, number, number] = [0, 0, 0];
-    head[axis] = (1 - NECK) * degrees;
-    return { neck, head };
-  }
+/*
+ * The neck's share of a head angle; the head joint takes the rest.
+ */
+export const HUMAN_HEAD_NECK: number = 0.5;
 
-  /*
-   * A tilt: the head leans to one side and comes back.
-   * Parameter clock: The action's clock.
-   * Parameter rise: The instants the tilt starts growing and is full at.
-   * Parameter fall: The instants the tilt starts shrinking and is gone at.
-   * Parameter degrees: The lateral flexion at its fullest, degrees.
-   * Returns: The primitive, on the head.
-   */
-  export function tilt(
-    clock: IAutoMovieMotionClock,
-    rise: readonly [string, string],
-    fall: readonly [string, string],
-    degrees: number,
-  ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanJoints.pulse(
-      clock,
-      rise,
-      fall,
-      share(1, degrees),
-    );
-  }
+/*
+ * A head angle shared between the neck and the head.
+ * Parameter axis: Which of the clinical `[flexion, abduction, twist]`.
+ * Parameter degrees: The whole angle, degrees.
+ * Returns: The two joints' angles.
+ */
+export function humanHeadShare(
+  axis: ShareAxis,
+  degrees: number,
+): IAutoMovieMotionHumanJoints.Angles {
+  const neck: [number, number, number] = [0, 0, 0];
+  neck[axis] = HUMAN_HEAD_NECK * degrees;
+  const head: [number, number, number] = [0, 0, 0];
+  head[axis] = (1 - HUMAN_HEAD_NECK) * degrees;
+  return { neck, head };
+}
+
+/*
+ * A tilt: the head leans to one side and comes back.
+ * Parameter clock: The action's clock.
+ * Parameter rise: The instants the tilt starts growing and is full at.
+ * Parameter fall: The instants the tilt starts shrinking and is gone at.
+ * Parameter degrees: The lateral flexion at its fullest, degrees.
+ * Returns: The primitive, on the head.
+ */
+export function humanHeadTilt(
+  clock: IAutoMovieMotionClock,
+  rise: readonly [string, string],
+  fall: readonly [string, string],
+  degrees: number,
+): IAutoMovieMotionHumanPrimitive {
+  return humanJointsPulse(
+    clock,
+    rise,
+    fall,
+    humanHeadShare(1, degrees),
+  );
 }
 
 /*

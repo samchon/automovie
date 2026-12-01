@@ -21,7 +21,6 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
@@ -35,6 +34,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * Physical observations used by arm planning and target feedback: travel
@@ -181,7 +181,7 @@ export function humanArmObservationReachingGoal(
     resolution,
   ).pose;
   const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
-    ? HumanLimbFit.fit(
+    ? fitHumanLimb(
         body,
         base,
         limb,

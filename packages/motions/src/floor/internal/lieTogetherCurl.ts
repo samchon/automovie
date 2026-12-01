@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 
 /*
@@ -130,7 +130,7 @@ export namespace lieTogetherCurl {
     const flexion: number = Math.max(
       0,
       Math.min(
-        AutoMovieMotionHumanRange.degrees("spine", "flexion", "full"),
+        humanRangeDegrees("spine", "flexion", "full"),
         ((Math.asin(goal) - Math.atan2(out, up)) * 180) / Math.PI,
       ),
     );

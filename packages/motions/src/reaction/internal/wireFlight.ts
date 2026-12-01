@@ -26,10 +26,10 @@ import { StandData } from "../../compose/locomotion/StandData";
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanJointsAdd } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
+import { placeHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -333,7 +333,7 @@ export namespace wireFlight {
     );
 
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(
+      base: humanBaseStill(
         seconds,
         {
           root: entry.root,
@@ -361,7 +361,7 @@ export namespace wireFlight {
               root(t),
               entry.root,
             );
-            return AutoMovieMotionHumanRoot.place(posture, {
+            return placeHumanRoot(posture, {
               point: {
                 ...HumanFrame.local(
                   { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
@@ -389,7 +389,7 @@ export namespace wireFlight {
             roll: 0,
           }),
         }),
-        AutoMovieMotionHumanJoints.add({
+        humanJointsAdd({
           channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
           from: 0,
           to: seconds,

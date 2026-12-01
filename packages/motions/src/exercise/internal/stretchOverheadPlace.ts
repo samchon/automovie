@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanPlacedCarried, humanPlacedCarryFrom, humanPlacedGrid } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 
 /*
@@ -22,16 +22,16 @@ export function stretchOverheadPlace(
   prepared: boolean,
 ): (side: AutoMovieHumanSide) => Place {
   const carry:
-    | ReturnType<typeof AutoMovieMotionHumanPlaced.carryFrom>
+    | ReturnType<typeof humanPlacedCarryFrom>
     | undefined = prepared
-    ? AutoMovieMotionHumanPlaced.carryFrom(body, entry)
+    ? humanPlacedCarryFrom(body, entry)
     : undefined;
   return (side: AutoMovieHumanSide): Place => {
     /*
      * The overhead point in the standing body's grid.
      */
     function overhead(): IAutoMovieVector3 {
-      return AutoMovieMotionHumanPlaced.grid(body, entry, side, {
+      return humanPlacedGrid(body, entry, side, {
         height: "overhead",
         lateral: "inside",
         distance: "close",
@@ -53,7 +53,7 @@ export function stretchOverheadPlace(
       return (posture, _seconds, resolution) => {
         const point: IAutoMovieVector3 = overhead();
         function ride(x: IAutoMovieVector3): IAutoMovieVector3 {
-          return AutoMovieMotionHumanPlaced.carried(
+          return humanPlacedCarried(
             body,
             entry,
             posture,

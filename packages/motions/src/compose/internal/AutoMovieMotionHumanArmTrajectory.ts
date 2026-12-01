@@ -18,11 +18,12 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/HumanArmTrajectoryContactContinuation";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_PLANNED_STEP } from "./AutoMovieMotionHumanArmPlannedData";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * An arm group's action laid without trajectory optimisation: kept when it
@@ -32,7 +33,7 @@ import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajector
  * On the frame grid of the span (and its `ready`, `relax` and knots, `grid`):
  *
  * - The hold: every arm's goal at the instant, each arm on the base the planner
- *   already solved (`HumanLimbFit.fit`), the riding arm after the one it rides,
+ *   already solved (`fitHumanLimb`), the riding arm after the one it rides,
  *   on the pose that one placed: fitted at every frame, each continuing the
  *   frame before it (`IAutoMovieSwivelNear`), the first continuing the law's
  *   own fit of its goal where the law gives its seed (`hold`), or with no reach
@@ -410,10 +411,10 @@ function solver(
     > = {};
     for (const a of order) {
       const limb: AutoMovieHumanLimb = `${props.arms[a]!.side}Arm`;
-      // The fit itself, not `HumanLimbFit.fit`'s independent
+      // The fit itself, not `fitHumanLimb`'s independent
       // copy of it: the trajectory only reads the pose it returns and spreads its
       // seed, and a fit leaves its input pose's records as they are.
-      const fitted: IAutoMovieSeededChainFit = HumanLimbFit.fit(
+      const fitted: IAutoMovieSeededChainFit = fitHumanLimb(
         props.body,
         pose,
         limb,
@@ -471,7 +472,7 @@ interface IEntered {
  * that fit, one model between the law's search and its trajectory. With no reach
  * before the hold (the hold from the trajectory's start), an arm continues the arm
  * the trajectory leaves from: its rest posed on the base the planner solved at that
- * instant, and the swivel and branch it shows there (`HumanLimbFit.seed`, in
+ * instant, and the swivel and branch it shows there (`readHumanLimbSeed`, in
  * closed form), the solution of its goal nearest the arm shown, which a plan
  * starts from (its displayed entry), rather than a cold fit's, which may place
  * the same hand with the elbow elsewhere: with no reach between them that
@@ -507,7 +508,7 @@ function entered(
   for (const arm of props.arms) {
     const limb: AutoMovieHumanLimb = `${arm.side}Arm`;
     const seed: IAutoMovieSwivelSeed | null =
-      arm.hold ?? (reached ? null : HumanLimbFit.seed(props.body, pose, limb));
+      arm.hold ?? (reached ? null : readHumanLimbSeed(props.body, pose, limb));
     if (seed !== null)
       near[limb] = {
         ...seed,

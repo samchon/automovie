@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorLocal, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -110,7 +110,7 @@ export function ballSportCases(
             t <= strokeEnd + 1e-9;
             t += 1 / 96
           ) {
-            const y: number = AutoMovieMotionHumanTouchEffector.point(
+            const y: number = humanTouchEffectorPoint(
               body,
               performance.bones("a", t),
               "right",
@@ -131,7 +131,7 @@ export function ballSportCases(
           let worst: number = 0;
           for (const t of lows) {
             const hand = performance.bones("a", t).get("rightHand")!;
-            const local = AutoMovieMotionHumanTouchEffector.local(
+            const local = humanTouchEffectorLocal(
               body,
               "right",
               palm,

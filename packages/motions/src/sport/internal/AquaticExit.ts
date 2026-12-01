@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticPosture } from "./AquaticPosture";
@@ -135,7 +135,7 @@ export namespace AquaticExit {
           limbs: { ...shaped.limbs },
         };
         for (const side of ["left", "right"] as const)
-          posture.limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
+          posture.limbs[`${side}Leg`] = humanLegGoal(
             body,
             posture,
             side,

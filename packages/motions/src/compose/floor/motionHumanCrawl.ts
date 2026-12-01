@@ -18,11 +18,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { stand } from "../../compose/locomotion/stand";
 import { supportBalance } from "../../compose/locomotion/supportBalance";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
 import { CrawlData } from "../../floor/internal/CrawlData";
@@ -53,6 +52,8 @@ import { floorEntry } from "./floorEntry";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { floorEntryStart } from "./floorEntry";
+import { planStand } from "../locomotion/stand";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -75,12 +76,12 @@ export function motionHumanCrawl(
 
   // Entered on the knees or crouched over the hands, the crawl measures
   // from a stance over the entry's hips and gets down from the entry.
-  const { standing, entered }: floorEntry.IStart = floorEntry.start(
+  const { standing, entered }: floorEntry.IStart = floorEntryStart(
     context,
     "crawl",
     "hips",
     (): IAutoMovieMotionHumanPosture =>
-      stand.plan({ ...context, params: { hold: 1 } }).posture(0),
+      planStand({ ...context, params: { hold: 1 } }).posture(0),
   );
   const yaw: number = standing.yaw;
   const measured: IAutoMovieMotionHumanFrame = {
@@ -337,7 +338,7 @@ export function motionHumanCrawl(
   // and the feet, and the next act is entered on that base.
   return prepareDryKneeSupport(context, {
     ...composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
+      base: humanBaseStill(duration, standing, contacts),
       clock,
       contact: "down",
       primitives: [

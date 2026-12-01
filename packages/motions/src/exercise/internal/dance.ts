@@ -19,8 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -201,7 +201,7 @@ export namespace dance {
     }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let contacts: IAutoMovieMotionHumanContactWindow[] =
-      AutoMovieMotionHumanBase.plants();
+      humanBasePlants();
 
     switch (p.kind) {
       case "bounce": {
@@ -345,14 +345,14 @@ export namespace dance {
             };
           },
           legs: (s: number) => ({
-            leftLeg: AutoMovieMotionHumanLeg.goal(
+            leftLeg: humanLegGoal(
               body,
               entry,
               "left",
               placed("left", s),
               true,
             ),
-            rightLeg: AutoMovieMotionHumanLeg.goal(
+            rightLeg: humanLegGoal(
               body,
               entry,
               "right",
@@ -387,14 +387,14 @@ export namespace dance {
                   };
                   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
                     ...turned.limbs,
-                    leftLeg: AutoMovieMotionHumanLeg.goal(
+                    leftLeg: humanLegGoal(
                       body,
                       turned,
                       "left",
                       placed("left", s),
                       true,
                     ),
-                    rightLeg: AutoMovieMotionHumanLeg.goal(
+                    rightLeg: humanLegGoal(
                       body,
                       turned,
                       "right",
@@ -416,7 +416,7 @@ export namespace dance {
         );
         for (const foot of ["left", "right"] as const)
           primitives.push(
-            AutoMovieMotionHumanLeg.place({
+            placeHumanLeg({
               body,
               side: foot,
               from: 0,
@@ -464,7 +464,7 @@ export namespace dance {
       duration,
     );
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(
+      base: humanBaseStill(
         duration,
         entry,
         contacts.map(

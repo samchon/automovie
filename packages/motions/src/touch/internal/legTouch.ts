@@ -22,9 +22,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { HUMAN_TARGET_DEFAULTS, resolveHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
@@ -128,12 +128,12 @@ export namespace legTouch {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const foot = context.entry.feet[side];
     const place: IAutoMovieMotionHumanTarget.IPlace =
-      AutoMovieMotionHumanTarget.resolve(
+      resolveHumanTarget(
         context,
         p.target,
         context.start,
         entry,
-        AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+        HUMAN_TARGET_DEFAULTS.ahead,
       );
     function level(v: IAutoMovieVector3): IAutoMovieVector3 {
       return {
@@ -319,7 +319,7 @@ export namespace legTouch {
     const relax: number = clock.at("relax");
     const duration: number = clock.duration;
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
+      humanBaseUnder(context, duration);
     const lift: number = 0.05;
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
       { name: "ready", share: reach / duration },
@@ -399,7 +399,7 @@ export namespace legTouch {
             {
               root: HumanBalance.TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
-              step: AutoMovieMotionHumanArmTrajectory.STEP,
+              step: HUMAN_ARM_TRAJECTORY_STEP,
             },
           );
     return {

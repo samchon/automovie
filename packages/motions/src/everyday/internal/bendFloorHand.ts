@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanHandShape } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { bendFloorThumb } from "./bendFloorThumb";
 
 /*
@@ -27,7 +27,7 @@ export function bendFloorHand(
   to: number,
   weight: (seconds: number) => number,
 ): IAutoMovieMotionHumanPrimitive {
-  const flat: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanHand.shape({
+  const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
     side,
     shape: "flat",
     from: 0,

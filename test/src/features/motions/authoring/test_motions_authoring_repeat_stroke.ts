@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanVariationDraw } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
 import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -116,8 +116,8 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
     [loose, tight].every((c) =>
       c.amplitudes.every((a: number) => a > 0 && a <= 1),
     ) &&
-      spread(tight) <= AutoMovieMotionHumanVariationDraw.TRUNCATE * 0.03 + 1e-12 &&
-      spread(loose) <= AutoMovieMotionHumanVariationDraw.TRUNCATE * 0.12 + 1e-12 &&
+      spread(tight) <= HUMAN_VARIATION_DRAW_TRUNCATE * 0.03 + 1e-12 &&
+      spread(loose) <= HUMAN_VARIATION_DRAW_TRUNCATE * 0.12 + 1e-12 &&
       spread(tight) < spread(loose),
   );
 

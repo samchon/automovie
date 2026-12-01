@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionClock } from "../../compose/internal/motionClock";
 import { bendFloorHand } from "./bendFloorHand";
 import { braceOnThigh } from "./braceOnThigh";
@@ -59,12 +59,12 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
     return 1 - handUp.progress(seconds);
   }
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
-    AutoMovieMotionHumanArmPlanned.together(context.handover, true, context.tempo);
+    humanArmPlannedTogether(context.handover, true, context.tempo);
   function hand(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
     return braceOnThigh(
       context,
       side,
-      AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+      humanArmAnglesAngles(context.entry.pose, side),
       duration,
       lowered,
       armSpan,

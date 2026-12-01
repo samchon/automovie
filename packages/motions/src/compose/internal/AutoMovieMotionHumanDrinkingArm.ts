@@ -25,7 +25,6 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -33,6 +32,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { humanTouchEffectorLocal } from "./AutoMovieMotionHumanTouchEffector";
 import { HumanTouchArmReference } from "./HumanTouchArmReference";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * The arm a held vessel is brought to the lips with, read as a person drinks:
@@ -124,7 +124,7 @@ export function readHumanDrinkingArm(
     lent === undefined
       ? undefined
       : (fitted: IAutoMovieHumanLimbGoal): IAutoMoviePose =>
-          HumanLimbFit.fit(
+          fitHumanLimb(
             body,
             lent(posture),
             limb,

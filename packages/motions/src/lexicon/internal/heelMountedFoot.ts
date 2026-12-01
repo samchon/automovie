@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 
 /*
  * A foot bearing on its ball, turned toes-down about the ball by as much as the
@@ -37,7 +37,7 @@ export function heelMountedFoot(
   limit?: number,
 ): IAutoMovieHumanLimbGoal {
   const range: number | null =
-    limit ?? AutoMovieMotionHumanRange.limit(`${side}Foot`, "flexion");
+    limit ?? humanRangeLimit(`${side}Foot`, "flexion");
   if (
     goal.contact === undefined ||
     goal.rotation === undefined ||

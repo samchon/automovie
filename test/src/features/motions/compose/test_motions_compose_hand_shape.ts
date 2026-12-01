@@ -6,9 +6,7 @@ import type {
 import {
   motionClock
 } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  AutoMovieMotionHumanHand
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHand";
+import { humanHandFingers, humanHandForm, humanHandShape, prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHand";
 import {
   HumanHand
 } from "../../../../../packages/motions/src/posture/internal/HumanHand";
@@ -57,9 +55,9 @@ export function test_motions_compose_hand_shape(): void {
     "relaxed",
   );
   const full: IAutoMovieMotionHumanPosture["joints"] =
-    AutoMovieMotionHumanHand.fingers("left", "fist", 0, 1);
+    humanHandFingers("left", "fist", 0, 1);
   const none: IAutoMovieMotionHumanPosture["joints"] =
-    AutoMovieMotionHumanHand.fingers("left", "fist", 0, 0);
+    humanHandFingers("left", "fist", 0, 0);
   TestValidator.predicate(
     "the fist and the cascade",
     Object.keys(full).length === 15 &&
@@ -71,7 +69,7 @@ export function test_motions_compose_hand_shape(): void {
       none.leftThumbProximal![0] === relaxed.leftThumbProximal![0],
   );
   const half: IAutoMovieMotionHumanPosture["joints"] =
-    AutoMovieMotionHumanHand.fingers("left", "fist", 10, 0.5);
+    humanHandFingers("left", "fist", 10, 0.5);
   const index: number = fist.leftIndexProximal![0];
   const thumb: number = fist.leftThumbProximal![0];
   const r: number = relaxed.leftIndexProximal![0];
@@ -81,7 +79,7 @@ export function test_motions_compose_hand_shape(): void {
     nclose(half.leftIndexProximal![0], r + (index + 10 - r) / 2, 1e-12) &&
       nclose(half.leftThumbProximal![0], rt + (thumb - rt) / 2, 1e-12) &&
       nclose(
-        AutoMovieMotionHumanHand.prepareFingers("left", "fist")(10, 0.5)
+        prepareHumanHandFingers("left", "fist")(10, 0.5)
           .leftIndexProximal![0],
         half.leftIndexProximal![0],
         0,
@@ -89,7 +87,7 @@ export function test_motions_compose_hand_shape(): void {
   );
 
   const primitive: IAutoMovieMotionHumanPrimitive =
-    AutoMovieMotionHumanHand.shape({
+    humanHandShape({
       side: "left",
       shape: "fist",
       from: 0,
@@ -114,7 +112,7 @@ export function test_motions_compose_hand_shape(): void {
     { name: "release", seconds: 3 },
     { name: "released", seconds: 3.5 },
   ]);
-  const formed: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanHand.form(
+  const formed: IAutoMovieMotionHumanPrimitive = humanHandForm(
     clock,
     "left",
     ["open", "formed"],

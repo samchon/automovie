@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { poseBones } from "../../posture/internal/poseBones";
 
@@ -37,7 +37,7 @@ export function HeldRideArms(
       continue;
     const chain: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]);
-    const shown: ReturnType<typeof poseBones> = poseBones(
+    const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       context.body,
       context.entry.pose,
       undefined,
@@ -50,7 +50,7 @@ export function HeldRideArms(
       bend: shown.get(`${side}LowerArm`)!.worldPosition,
     };
     const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-      AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
+      humanArmAnglesAngles(context.entry.pose, side);
     joints = { ...joints, ...angles.fingers };
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,

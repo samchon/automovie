@@ -1,7 +1,7 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, AutoMovieMotionHumanRangeLevel, IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieMotionHumanRange, IAutoMovieMotionHumanRangeExplicit, IAutoMovieMotionHumanRangeLevelSource } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { HUMAN_REACH_LEAN_LIMIT } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -29,110 +29,109 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * An amount has three rungs: a level, a level with a scale in [0.5, 1.5], or
  * explicit degrees (a magnitude, signed by the motion) with their source.
  */
-export namespace AutoMovieMotionHumanRange {
-  /*
-   * The levels of AutoMovieMotionHumanRangeLevel, as data.
-   */
-  export const LEVEL_NAMES = [
-    "slight",
-    "light",
-    "half",
-    "deep",
-    "full",
-  ] as const satisfies readonly NonNullable<AutoMovieMotionHumanRangeLevel>[];
 
-  /*
-   * The share of each level (provisional; checked by the fit of the gesture
-   * amplitudes and the reaction sizes that were converted onto them, listed in
-   * the campaign's pull request).
-   */
-  export const LEVELS: Readonly<
-    Record<AutoMovieMotionHumanRangeLevel, number>
-  > = {
-    slight: 0.1,
-    light: 0.25,
-    half: 0.5,
-    deep: 0.75,
-    full: 0.9,
-  };
+/*
+ * The levels of AutoMovieMotionHumanRangeLevel, as data.
+ */
+export const HUMAN_RANGE_LEVEL_NAMES = [
+  "slight",
+  "light",
+  "half",
+  "deep",
+  "full",
+] as const satisfies readonly NonNullable<AutoMovieMotionHumanRangeLevel>[];
 
-  /*
-   * The motions of IAutoMovieMotionHumanRange.Motion, as data.
-   */
-  export const MOTIONS = [
-    "flexion",
-    "extension",
-    "abduction",
-    "adduction",
-    "external",
-    "internal",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanRange.Motion>[];
+/*
+ * The share of each level (provisional; checked by the fit of the gesture
+ * amplitudes and the reaction sizes that were converted onto them, listed in
+ * the campaign's pull request).
+ */
+export const HUMAN_RANGE_LEVELS: Readonly<
+  Record<AutoMovieMotionHumanRangeLevel, number>
+> = {
+  slight: 0.1,
+  light: 0.25,
+  half: 0.5,
+  deep: 0.75,
+  full: 0.9,
+};
 
-  /*
-   * The clinical degrees of a joint's motion by an amount.
-   * Parameter bone: The joint.
-   * Parameter motion: The motion.
-   * Parameter input: The amount, on any rung.
-   * Returns: Signed degrees, as the posture's clinical angles are.
-   * When the joint has no range, the motion's axis is locked or
-   * has no room, explicit degrees are negative or past the limit, or an
-   * explicit source is empty.
-   */
-  export function degrees(
-    bone: AutoMovieHumanoidBone,
-    motion: IAutoMovieMotionHumanRange.Motion,
-    input: IAutoMovieMotionHumanRange.Amount,
-  ): number {
-    const end: number | null = limit(bone, motion);
-    if (end === null) throw new Error(`${bone} has no range in ${motion}`);
-    const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
-    if (amount.type !== "explicit") return shareOf(amount) * end;
-    checked(amount, Math.abs(end), `${bone} ${motion}`);
-    return Math.sign(end) * amount.degrees;
-  }
+/*
+ * The motions of IAutoMovieMotionHumanRange.Motion, as data.
+ */
+export const HUMAN_RANGE_MOTIONS = [
+  "flexion",
+  "extension",
+  "abduction",
+  "adduction",
+  "external",
+  "internal",
+] as const satisfies readonly NonNullable<IAutoMovieMotionHumanRange.Motion>[];
 
-  /*
-   * The signed limit a motion of a joint reads.
-   * Parameter bone: The joint.
-   * Parameter motion: The motion.
-   * Returns: Signed degrees, or null when the joint has no range, the motion's
-   * axis is locked or the limit is 0.
-   */
-  export function limit(
-    bone: AutoMovieHumanoidBone,
-    motion: IAutoMovieMotionHumanRange.Motion,
-  ): number | null {
-    const joint: IAutoMovieJointConstraint | undefined =
-      AutoMovieEngineDefaultHumanoidRom[bone];
-    if (joint === undefined) return null;
-    const axis: IAutoMovieAngleRange | null =
-      motion === "flexion" || motion === "extension"
-        ? joint.flexion
-        : motion === "abduction" || motion === "adduction"
-          ? joint.abduction
-          : joint.twist;
-    if (axis === null) return null;
-    const end: number =
-      motion === "flexion" || motion === "abduction" || motion === "external"
-        ? axis.max
-        : axis.min;
-    return end === 0 ? null : end;
-  }
+/*
+ * The clinical degrees of a joint's motion by an amount.
+ * Parameter bone: The joint.
+ * Parameter motion: The motion.
+ * Parameter input: The amount, on any rung.
+ * Returns: Signed degrees, as the posture's clinical angles are.
+ * When the joint has no range, the motion's axis is locked or
+ * has no room, explicit degrees are negative or past the limit, or an
+ * explicit source is empty.
+ */
+export function humanRangeDegrees(
+  bone: AutoMovieHumanoidBone,
+  motion: IAutoMovieMotionHumanRange.Motion,
+  input: IAutoMovieMotionHumanRange.Amount,
+): number {
+  const end: number | null = humanRangeLimit(bone, motion);
+  if (end === null) throw new Error(`${bone} has no range in ${motion}`);
+  const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
+  if (amount.type !== "explicit") return shareOf(amount) * end;
+  checked(amount, Math.abs(end), `${bone} ${motion}`);
+  return Math.sign(end) * amount.degrees;
+}
 
-  /*
-   * The trunk's lean by an amount: a share of the reach's lean limit.
-   * Parameter input: The amount, on any rung.
-   * Returns: Degrees, not negative.
-   * When explicit degrees are negative or past the limit, or an
-   * explicit source is empty.
-   */
-  export function lean(input: IAutoMovieMotionHumanRange.Amount): number {
-    const end: number = AutoMovieMotionHumanReach.LEAN_LIMIT;
-    const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
-    if (amount.type !== "explicit") return shareOf(amount) * end;
-    checked(amount, end, "the trunk's lean");
-    return amount.degrees;
-  }
+/*
+ * The signed limit a motion of a joint reads.
+ * Parameter bone: The joint.
+ * Parameter motion: The motion.
+ * Returns: Signed degrees, or null when the joint has no range, the motion's
+ * axis is locked or the limit is 0.
+ */
+export function humanRangeLimit(
+  bone: AutoMovieHumanoidBone,
+  motion: IAutoMovieMotionHumanRange.Motion,
+): number | null {
+  const joint: IAutoMovieJointConstraint | undefined =
+    AutoMovieEngineDefaultHumanoidRom[bone];
+  if (joint === undefined) return null;
+  const axis: IAutoMovieAngleRange | null =
+    motion === "flexion" || motion === "extension"
+      ? joint.flexion
+      : motion === "abduction" || motion === "adduction"
+        ? joint.abduction
+        : joint.twist;
+  if (axis === null) return null;
+  const end: number =
+    motion === "flexion" || motion === "abduction" || motion === "external"
+      ? axis.max
+      : axis.min;
+  return end === 0 ? null : end;
+}
+
+/*
+ * The trunk's lean by an amount: a share of the reach's lean limit.
+ * Parameter input: The amount, on any rung.
+ * Returns: Degrees, not negative.
+ * When explicit degrees are negative or past the limit, or an
+ * explicit source is empty.
+ */
+export function humanRangeLean(input: IAutoMovieMotionHumanRange.Amount): number {
+  const end: number = HUMAN_REACH_LEAN_LIMIT;
+  const amount: IAutoMovieMotionHumanRange.IAmountSource = admitAmount(input);
+  if (amount.type !== "explicit") return shareOf(amount) * end;
+  checked(amount, end, "the trunk's lean");
+  return amount.degrees;
 }
 
 /*

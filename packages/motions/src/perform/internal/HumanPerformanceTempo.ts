@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanActionPlan,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedWithin } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import type { IHumanArmPlannedRefusal } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 
@@ -77,12 +78,12 @@ export namespace HumanPerformanceTempo {
     const sampled: Map<string | undefined, ISample> = new Map();
     const first: number = context.tempo ?? 1;
     for (;;) {
-      const refusal: AutoMovieMotionHumanArmPlanned.IRefusal = {};
+      const refusal: IHumanArmPlannedRefusal = {};
       try {
         // The plan's arm groups read the last plan's solutions and write
-        // their own (`AutoMovieMotionHumanArmPlanned.within`), so a replan at
+        // their own (`humanArmPlannedWithin`), so a replan at
         // the slower time starts where this one ended.
-        return AutoMovieMotionHumanArmPlanned.within(
+        return humanArmPlannedWithin(
           context.handover,
           (): IAutoMovieMotionHumanActionPlan => prepare(context),
           refusal,

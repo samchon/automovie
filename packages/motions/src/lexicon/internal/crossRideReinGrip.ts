@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
+import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -27,7 +27,7 @@ import type { HumanRideHands } from "./HumanRideHands";
  * against that attitude its own way, so two laws holding the same rein show the
  * arm on two branches. The crossing is chosen once per plan. A hand that takes
  * the rein takes the reachable turn nearest the square
- * (`AutoMovieMotionHumanArmReach.attitude`). A hand already holding where the
+ * (`humanArmReachAttitude`). A hand already holding where the
  * plan begins keeps the turn it was held with: the twist about the normal, from
  * the square hold, of the rotation its arm's goal asked in the law before (the
  * displayed hand's where that law gave none), so the goal continues across the
@@ -42,7 +42,7 @@ import type { HumanRideHands } from "./HumanRideHands";
  * Returns: The turn about the hold's outward normal, degrees.
  * When no turn about the normal brings the asked
  * attitude within the forearm's twist and wrist ranges at the hand's place
- * (`AutoMovieMotionHumanArmReach.attitude`).
+ * (`humanArmReachAttitude`).
  */
 export function crossRideReinGrip(
   body: IAutoMovieMotionHumanBody,
@@ -90,7 +90,7 @@ export function crossRideReinGrip(
     grip.normal,
     grip.radius ?? 0,
   );
-  return AutoMovieMotionHumanArmReach.attitude({
+  return humanArmReachAttitude({
     body,
     posture,
     side,

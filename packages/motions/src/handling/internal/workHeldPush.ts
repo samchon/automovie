@@ -23,8 +23,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -207,7 +207,7 @@ export function workHeldPush(
       clock: IAutoMovieMotionClock,
       drives: readonly IAutoMovieMotionPropDrive[],
     ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanArmCarry.carried({
+      humanArmCarryCarried({
         body: context.body,
         side: other,
         from: 0,
@@ -218,7 +218,7 @@ export function workHeldPush(
           relax: clock.at("strokeEnd"),
           end: clock.duration,
         },
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, other),
+        rest: humanArmAnglesAngles(context.entry.pose, other),
         weight: (seconds: number): number =>
           clock.envelope(["start", "ready"], ["relax", "end"], seconds),
         goal: (
@@ -441,13 +441,13 @@ function present(
     context.entry.posture,
     side,
   );
-  return AutoMovieMotionHumanArmCarry.carried({
+  return humanArmCarryCarried({
     body: context.body,
     side,
     from: 0,
     to: clock.duration,
     span: { start: 0, ready, relax: clock.duration, end: clock.duration },
-    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+    rest: humanArmAnglesAngles(context.entry.pose, side),
     weight: (seconds: number): number => {
       const u: number =
         ready > 0 ? Math.min(1, Math.max(0, seconds / ready)) : 1;

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -303,14 +303,14 @@ export namespace AquaticDive {
           return {
             ...dry,
             limbs: {
-              leftLeg: AutoMovieMotionHumanLeg.goal(
+              leftLeg: humanLegGoal(
                 body,
                 dry,
                 "left",
                 entry.feet.left,
                 true,
               ),
-              rightLeg: AutoMovieMotionHumanLeg.goal(
+              rightLeg: humanLegGoal(
                 body,
                 dry,
                 "right",

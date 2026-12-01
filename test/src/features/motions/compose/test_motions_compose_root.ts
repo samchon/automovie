@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRoot } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRoot";
+import { AutoMovieMotionHumanRoot, humanRootExcursion, humanRootScale, placeHumanRoot, travelHumanRoot } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRoot";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { vclose } from "../../internal/vclose";
@@ -16,7 +16,7 @@ import { vclose } from "../../internal/vclose";
 const ROUNDING: number = 1e-12;
 
 /**
- * `AutoMovieMotionHumanRoot.excursion` displaces the root by the clock's
+ * `humanRootExcursion` displaces the root by the clock's
  * envelope share of a displacement, rising over one window and falling over a
  * later one, and writes the root from the rise's first instant to the fall's
  * last.
@@ -39,7 +39,7 @@ function scenario_test_motions_compose_root_excursion(): void {
     { name: "peak", seconds: 1 },
   ]);
   const primitive: IAutoMovieMotionHumanPrimitive =
-    AutoMovieMotionHumanRoot.excursion(
+    humanRootExcursion(
       clock,
       ["start", "peak"],
       ["peak", "end"],
@@ -148,7 +148,7 @@ function scenario_test_motions_compose_root_face(): void {
 const ROUNDING_ROOT_PLACE: number = 1e-12;
 
 /**
- * `AutoMovieMotionHumanRoot.place` moves a posture's root by an offset given in
+ * `placeHumanRoot` moves a posture's root by an offset given in
  * the posture's own floor frame, then turns its heading.
  *
  * The frame is the performer's: `x` left, `y` up, `z` forward, rotated about +Y
@@ -177,7 +177,7 @@ function scenario_test_motions_compose_root_place(): void {
   const offset: IAutoMovieVector3 = { x: 0.3, y: 0.1, z: 0.5 };
 
   // 1. Heading 0: the frames agree.
-  const straight: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanRoot.place(
+  const straight: IAutoMovieMotionHumanPosture = placeHumanRoot(
     posture(0),
     { point: offset, yaw: 15 },
   );
@@ -188,7 +188,7 @@ function scenario_test_motions_compose_root_place(): void {
   );
 
   // 2. Heading 90: forward to +X, left to -Z.
-  const turned: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanRoot.place(
+  const turned: IAutoMovieMotionHumanPosture = placeHumanRoot(
     posture(90),
     { point: offset, yaw: 15 },
   );
@@ -202,7 +202,7 @@ function scenario_test_motions_compose_root_place(): void {
   );
 
   // 3. A zero offset.
-  const still: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanRoot.place(
+  const still: IAutoMovieMotionHumanPosture = placeHumanRoot(
     posture(90),
     { point: { x: 0, y: 0, z: 0 }, yaw: 0 },
   );
@@ -224,7 +224,7 @@ function scenario_test_motions_compose_root_place(): void {
 const ROUNDING_ROOT_SCALE: number = 1e-15;
 
 /**
- * `AutoMovieMotionHumanRoot.scale` takes a share of a root displacement: the
+ * `humanRootScale` takes a share of a root displacement: the
  * move's three components and the turn, each multiplied by the share.
  *
  * Scenarios:
@@ -245,7 +245,7 @@ function scenario_test_motions_compose_root_scale(): void {
     expected: IAutoMovieMotionHumanRoot.IOffset,
   ): boolean {
     const scaled: IAutoMovieMotionHumanRoot.IOffset =
-      AutoMovieMotionHumanRoot.scale(offset, share);
+      humanRootScale(offset, share);
     return (
       vclose(scaled.point, expected.point, ROUNDING_ROOT_SCALE) &&
       nclose(scaled.yaw, expected.yaw, ROUNDING_ROOT_SCALE)
@@ -331,7 +331,7 @@ function scenario_test_motions_compose_root_shift(): void {
 const ROUNDING_ROOT_TRAVEL: number = 1e-12;
 
 /**
- * `AutoMovieMotionHumanRoot.travel` is a root primitive over a window whose
+ * `travelHumanRoot` is a root primitive over a window whose
  * write displaces the entry posture by the offset it is given at that second,
  * in the posture's own floor frame.
  *
@@ -348,7 +348,7 @@ const ROUNDING_ROOT_TRAVEL: number = 1e-12;
  */
 function scenario_test_motions_compose_root_travel(): void {
   const primitive: IAutoMovieMotionHumanPrimitive =
-    AutoMovieMotionHumanRoot.travel({
+    travelHumanRoot({
       from: 0.5,
       to: 2,
       offset: (seconds: number): IAutoMovieMotionHumanRoot.IOffset => ({

@@ -17,8 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { AutoMovieMotionHumanPlaced, humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { exercise } from "../../exercise/internal/exercise";
@@ -100,7 +100,7 @@ export function baseballGroundBall(
     const planted: IAutoMovieMotionHumanPosture = plants(entry);
     const read: ReturnType<typeof HumanTrunk.prepareResolve> =
       HumanTrunk.prepareResolve(body, HumanBoneGroups.SHOULDERS);
-    const wristFromPalm: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.wrist(
+    const wristFromPalm: IAutoMovieVector3 = humanPlacedWrist(
       body,
       "left",
       {
@@ -151,7 +151,7 @@ export function baseballGroundBall(
             tolerance,
           );
     const together: IAutoMovieMotionHumanArmPlanned.ITogether =
-      AutoMovieMotionHumanArmPlanned.together(
+      humanArmPlannedTogether(
         context.handover,
         true,
         context.tempo,

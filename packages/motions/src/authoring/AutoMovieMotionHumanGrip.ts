@@ -46,11 +46,12 @@ import type {
 } from "@automovie/interface";
 
 import { operateDrive } from "../affordance/internal/operateDrive";
-import { AutoMovieMotionHumanArmAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanGripCandidates } from "../compose/internal/AutoMovieMotionHumanGripCandidates";
-import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
-import { HumanCustody } from "../compose/internal/HumanCustody";
+import { humanArmAnglesAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../compose/internal/AutoMovieMotionHumanArmCarry";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/AutoMovieMotionHumanGripCandidates";
+import { humanGripOnAt } from "../compose/internal/AutoMovieMotionHumanGripOn";
+import type { IHumanGripOnHeld } from "../compose/internal/AutoMovieMotionHumanGripOn";
+import { humanCustodyFrame, humanCustodyPlaced } from "../compose/internal/HumanCustody";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { motionHumanOperate } from "../compose/internal/motionHumanOperate";
 import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
@@ -594,7 +595,7 @@ export namespace AutoMovieMotionHumanGrip {
             ]
           : props.place === undefined
             ? []
-            : HumanCustody.placed(
+            : humanCustodyPlaced(
                 context,
                 prop!,
                 props.place.target,
@@ -752,8 +753,8 @@ export namespace AutoMovieMotionHumanGrip {
   ): IAutoMovieMotionHumanGrip.IHeld {
     const subject: string = propOf(props.target);
     const wrist: number = context.body.measure.forearm;
-    const read: AutoMovieMotionHumanGripOn.IHeld =
-      AutoMovieMotionHumanGripOn.at(
+    const read: IHumanGripOnHeld =
+      humanGripOnAt(
         context,
         context.body,
         {
@@ -862,7 +863,7 @@ export namespace AutoMovieMotionHumanGrip {
     // The freedom is in the closed hand's frame, where it is the same at every
     // second, so the grip at the action's start is read.
     return (
-      AutoMovieMotionHumanGripOn.at(
+      humanGripOnAt(
         context,
         context.body,
         {
@@ -942,7 +943,7 @@ export namespace AutoMovieMotionHumanGrip {
         fix: "name an affordance the prop declares",
       });
     if ((reader.prop.shapes ?? []).length !== 0)
-      return AutoMovieMotionHumanGripOn.at(
+      return humanGripOnAt(
         context,
         context.body,
         {
@@ -1101,13 +1102,13 @@ export namespace AutoMovieMotionHumanGrip {
       },
     );
     const end: number = to ?? duration;
-    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried(
+    const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried(
       {
         body: context.body,
         side,
         from: start,
         to: end,
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+        rest: humanArmAnglesAngles(context.entry.pose, side),
         goal: (
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
@@ -1885,7 +1886,7 @@ function laid(
       prop,
       ...(place.via === undefined ? {} : { site: place.via }),
     },
-    target: HumanCustody.frame(place.target),
+    target: humanCustodyFrame(place.target),
     align: flat ? "contact" : "frame",
     setback,
     retreat: setback,
@@ -2086,7 +2087,7 @@ function clearPreshape(
     joints: IAutoMovieMotionHumanPosture["joints"],
     at: IKnot,
   ): boolean {
-    const floor: number = -AutoMovieMotionHumanGripCandidates.CONTACT;
+    const floor: number = -HUMAN_GRIP_CANDIDATES_CONTACT;
     return (
       at.part.length === 0 ||
       clearance(joints, at.hand, at.part, floor) >= floor

@@ -5,9 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanLeg
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegPlacement } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLeg";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -49,8 +47,8 @@ export async function test_motions_compose_leg_placement_preparation(): Promise<
     root: { x: 1, y: 1, z: 1 },
     yaw: 0,
   };
-  const read: ReturnType<typeof AutoMovieMotionHumanLeg.preparePlacement> =
-    AutoMovieMotionHumanLeg.preparePlacement(body, "left", position.rotation);
+  const read: ReturnType<typeof prepareHumanLegPlacement> =
+    prepareHumanLegPlacement(body, "left", position.rotation);
   knee.x += 0.75;
   toes.z += 0.125;
   const first: IAutoMovieHumanLimbGoal = read(posture, position, true);

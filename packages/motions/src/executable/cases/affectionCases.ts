@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorPad, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { touch } from "../../touch/internal/touch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -123,7 +123,7 @@ export function affectionCases(
         body,
         region: params.target.region,
       };
-      const pad: number = AutoMovieMotionHumanTouchEffector.pad(
+      const pad: number = humanTouchEffectorPad(
         body,
         "right",
         effector,
@@ -155,7 +155,7 @@ export function affectionCases(
         );
       }
       const form: IAutoMovieMotionHumanTouchForm.IForm =
-        AutoMovieMotionHumanTouchForm.FORMS[kind];
+        HUMAN_TOUCH_FORM_FORMS[kind];
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
         ...everydayVerdicts.standard(performance, "b", body),
@@ -323,13 +323,13 @@ export function affectionCases(
           surface: "palm",
           shape: "flat",
         };
-        const pad: number = AutoMovieMotionHumanTouchEffector.pad(
+        const pad: number = humanTouchEffectorPad(
           body,
           "right",
           palm,
         );
         function at(subject: string) {
-          return AutoMovieMotionHumanTouchEffector.point(
+          return humanTouchEffectorPoint(
             body,
             performance.bones(subject, meet),
             "right",

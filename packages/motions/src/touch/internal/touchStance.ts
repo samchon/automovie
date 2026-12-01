@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { chooseHumanTouchStance, humanTouchStanceReaches, solveHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /*
  * A touch's stance, chosen between two candidates in this order as Vahrenkamp
  * et al. 2013's Algorithm 1 tries base poses
- * (`AutoMovieMotionHumanTouchStance.choose`): the existing base, and, for a
+ * (`chooseHumanTouchStance`): the existing base, and, for a
  * grounded performer with an external target, one step. The arm keeps the very
  * same target and the step uses the pick-up's reach adjustment, on the reach
  * and return portions of the touch's clock.
@@ -32,7 +32,7 @@ export function touchStance(
   mayStep: boolean,
 ): touchStance.IChosen {
   const feet: IAutoMovieMotionHumanRise.Stance | undefined = props.feet;
-  return AutoMovieMotionHumanTouchStance.choose<
+  return chooseHumanTouchStance<
     touchStance.Base,
     touchStance.IChosen
   >({
@@ -41,7 +41,7 @@ export function touchStance(
     reach: (base: touchStance.Base): touchStance.IChosen =>
       base === "planted"
         ? {
-            stance: AutoMovieMotionHumanTouchStance.solve(props),
+            stance: solveHumanTouchStance(props),
             base: planted,
           }
         : stepped(props, feet!),
@@ -91,7 +91,7 @@ function planted(
   context: touchStance.IContext,
   clock: IAutoMovieMotionClock,
 ): IAutoMovieMotionHumanActionPlan {
-  return AutoMovieMotionHumanBase.under(context, clock.duration);
+  return humanBaseUnder(context, clock.duration);
 }
 
 /*
@@ -130,7 +130,7 @@ function stepped(
     posture: IAutoMovieMotionHumanPosture,
     heels?: IAutoMovieMotionHumanTouchStance.IProps["heels"],
   ): IAutoMovieMotionHumanTouchStance.IStance {
-    return AutoMovieMotionHumanTouchStance.solve({
+    return solveHumanTouchStance({
       ...props,
       standing: posture,
       feet: placements(posture),
@@ -152,7 +152,7 @@ function stepped(
     undefined,
     share * length,
     (posture: IAutoMovieMotionHumanPosture): boolean =>
-      AutoMovieMotionHumanTouchStance.reaches(candidate, posture),
+      humanTouchStanceReaches(candidate, posture),
   );
   if (stride === null || stride.step === undefined)
     throw new AutoMovieMotionHumanRefusal({

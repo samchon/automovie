@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanGripCandidates } from "../../compose/internal/AutoMovieMotionHumanGripCandidates";
+import { HUMAN_GRIP_CANDIDATES_TURNS, humanGripCandidatesTilts } from "../../compose/internal/AutoMovieMotionHumanGripCandidates";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGrasp } from "./HumanGrasp";
@@ -284,15 +284,15 @@ export function pickUpSearch(
 export namespace pickUpSearch {
   /*
    * The turns about the wrapped axis a grip is taken at without a use, degrees,
-   * by its declared symmetry (`AutoMovieMotionHumanGripCandidates.TURNS`).
+   * by its declared symmetry (`HUMAN_GRIP_CANDIDATES_TURNS`).
    */
   export const TURNS: Readonly<
     Record<NonNullable<IAutoMovieAffordance["symmetry"]>, readonly number[]>
-  > = AutoMovieMotionHumanGripCandidates.TURNS;
+  > = HUMAN_GRIP_CANDIDATES_TURNS;
 
   /*
    * The tilts a round handle is taken at in a power grip, degrees
-   * (`AutoMovieMotionHumanGripCandidates.tilts`): every one a candidate from
+   * (`humanGripCandidatesTilts`): every one a candidate from
    * the start, ranked by the fit as the turns are, so a grasp whose untilted
    * attitude the arm cannot reach loses to a tilted one it reaches.
    * Parameter body: The body.
@@ -303,7 +303,7 @@ export namespace pickUpSearch {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): number[] {
-    return AutoMovieMotionHumanGripCandidates.tilts(body, side);
+    return humanGripCandidatesTilts(body, side);
   }
 
   /*

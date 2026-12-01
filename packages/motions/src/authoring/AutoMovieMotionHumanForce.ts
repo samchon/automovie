@@ -18,7 +18,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { HumanForceExchange } from "../compose/internal/HumanForceExchange";
+import { humanForceExchangeAnswer, humanForceExchangeDrawn, humanForceExchangeEdge, humanForceExchangeEntry, humanForceExchangePartner, humanForceExchangeSustained, humanForceExchangeThrown } from "../compose/internal/HumanForceExchange";
+import type { IHumanForceExchangeAnswer, IHumanForceExchangeStance, IHumanForceExchangeThrow } from "../compose/internal/HumanForceExchange";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
@@ -136,7 +137,7 @@ export namespace AutoMovieMotionHumanForce {
       });
     return AutoMovieMotionHumanAuthoring.part({
       ...lean,
-      forces: HumanForceExchange.sustained({
+      forces: humanForceExchangeSustained({
         subject: props.subject,
         sites: props.sites,
         direction,
@@ -187,7 +188,7 @@ export namespace AutoMovieMotionHumanForce {
         fix: "name a break instant after the start",
       });
     const direction: IAutoMovieVector3 = horizontal(props.direction);
-    const partner: HumanForceExchange.IStance = HumanForceExchange.partner(
+    const partner: IHumanForceExchangeStance = humanForceExchangePartner(
       context.performer(props.subject),
       context.start + from,
     );
@@ -200,7 +201,7 @@ export namespace AutoMovieMotionHumanForce {
       force: breaking({
         mass: partner.model.mass,
         frequency: partner.frequency,
-        edge: HumanForceExchange.edge(partner.centre, direction, partner.base),
+        edge: humanForceExchangeEdge(partner.centre, direction, partner.base),
         seconds: until - from,
       }),
       from: props.from,
@@ -274,7 +275,7 @@ export namespace AutoMovieMotionHumanForce {
         peak: 1,
       },
       prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
-        gap = HumanForceExchange.entry(context, {
+        gap = humanForceExchangeEntry(context, {
           posture: prepare.before(from),
           seconds: context.start + from,
           partner: props.partner,
@@ -335,7 +336,7 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    const answered: HumanForceExchange.IAnswer = HumanForceExchange.answer(
+    const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
       context,
       from,
       props.outcome,
@@ -398,7 +399,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IResponseProps,
   ): IAutoMovieMotionHumanForce.IResponse {
-    const answered: HumanForceExchange.IAnswer = HumanForceExchange.answer(
+    const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
       context,
       props.from,
       props.pivot === undefined ? props.outcome : "drawn",
@@ -411,7 +412,7 @@ export namespace AutoMovieMotionHumanForce {
       broken: answered.broken,
     };
     if (props.pivot === undefined) return read;
-    const thrown: HumanForceExchange.IThrow = HumanForceExchange.thrown(
+    const thrown: IHumanForceExchangeThrow = humanForceExchangeThrown(
       context,
       answered,
       props.pivot,
@@ -455,12 +456,12 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
     const duration: number = props.phases.duration;
-    const answered: HumanForceExchange.IAnswer = HumanForceExchange.answer(
+    const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
       context,
       from,
       "drawn",
     );
-    const thrown: HumanForceExchange.IThrow = HumanForceExchange.thrown(
+    const thrown: IHumanForceExchangeThrow = humanForceExchangeThrown(
       context,
       answered,
       props,
@@ -635,7 +636,7 @@ export namespace AutoMovieMotionHumanForce {
   export function drawn(
     props: IAutoMovieMotionHumanForce.IDrawnProps,
   ): IAutoMovieMotionHumanForce.IDrawnResult {
-    return HumanForceExchange.drawn(props);
+    return humanForceExchangeDrawn(props);
   }
 
   /**

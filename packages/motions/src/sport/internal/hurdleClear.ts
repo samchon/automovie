@@ -18,8 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
@@ -475,7 +475,7 @@ export namespace hurdleClear {
           };
         },
       },
-      AutoMovieMotionHumanLeg.place({
+      placeHumanLeg({
         body,
         side: take,
         from: 0,
@@ -493,7 +493,7 @@ export namespace hurdleClear {
               ),
         planted: (seconds: number): boolean => seconds <= off,
       }),
-      AutoMovieMotionHumanLeg.place({
+      placeHumanLeg({
         body,
         side: lead,
         from: 0,
@@ -506,7 +506,7 @@ export namespace hurdleClear {
       }),
     ];
     const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, [
+      base: humanBaseStill(duration, entry, [
         {
           part: `${take}Foot`,
           kind: "plant",

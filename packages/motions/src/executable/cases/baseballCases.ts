@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -99,7 +99,7 @@ export function baseballCases(
       switch (kind) {
         case "catcherCrouch": {
           const glove: IAutoMovieVector3 =
-            AutoMovieMotionHumanTouchEffector.point(body, bones, "left", palm);
+            humanTouchEffectorPoint(body, bones, "left", palm);
           const ahead: number = glove.z - at("chest").z;
           verdicts.push({
             name: "glove half an arm ahead of the chest",
@@ -110,7 +110,7 @@ export function baseballCases(
         }
         case "groundBall": {
           const glove: IAutoMovieVector3 =
-            AutoMovieMotionHumanTouchEffector.point(body, bones, "left", palm);
+            humanTouchEffectorPoint(body, bones, "left", palm);
           // Above the floor and within 100 mm of it: a palm under the floor
           // is not near it.
           verdicts.push({

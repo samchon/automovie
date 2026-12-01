@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPartnerClear } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
+import { humanPartnerClearOnto } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
 
@@ -86,8 +86,8 @@ export function placeOverHeadPartner(
       const rests: IAutoMovieMotionHumanColliders.IPlaced[] = [];
       for (const segment of segments)
         (resting(segment) ? rests : clear).push(segment);
-      return AutoMovieMotionHumanPartnerClear.onto(
-        AutoMovieMotionHumanPartnerClear.onto(shown, "leftArm", clear, rests),
+      return humanPartnerClearOnto(
+        humanPartnerClearOnto(shown, "leftArm", clear, rests),
         "rightArm",
         clear,
         rests,

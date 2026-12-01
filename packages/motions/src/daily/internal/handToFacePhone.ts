@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -51,7 +51,7 @@ export function handToFacePhone(
     undefined,
     requested,
   );
-  const palm: IAutoMovieVector3 = AutoMovieMotionHumanTouchEffector.point(
+  const palm: IAutoMovieVector3 = humanTouchEffectorPoint(
     body,
     bones,
     side,
@@ -59,7 +59,7 @@ export function handToFacePhone(
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     bones.get(wrist)!.worldRotation,
-    AutoMovieMotionHumanTouchEffector.axis(side, "palm"),
+    humanTouchEffectorAxis(side, "palm"),
   );
   let extension: number = 0;
   for (const part of HumanColliders.placed(body, bones))

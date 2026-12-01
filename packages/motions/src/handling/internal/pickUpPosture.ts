@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { bendLowerFold } from "../../everyday/internal/bendLowerFold";
@@ -146,7 +146,7 @@ export namespace pickUpPosture {
         : 0;
     // The lowerings are the law's candidates in its order, the automatic
     // strategy and then the squat, each checked as Algorithm 1 checks a base
-    // (`AutoMovieMotionHumanTouchStance.choose`): its arm reaches the grip
+    // (`chooseHumanTouchStance`): its arm reaches the grip
     // and its key keeps the trunk out of the thighs within the tangle
     // audit's skin, since the pick-up shows its key as solved. A squat
     // lowers the trunk on the knees and hips rather than folding the lumbar
@@ -189,7 +189,7 @@ export namespace pickUpPosture {
     }
     let solved: IAutoMovieMotionHumanBendLower.ISolved;
     try {
-      solved = AutoMovieMotionHumanTouchStance.choose<
+      solved = chooseHumanTouchStance<
         pickUpPosture.Lowering,
         IAutoMovieMotionHumanBendLower.ISolved
       >({ candidates: ["auto", "squat"], reach: lowering });

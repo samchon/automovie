@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -138,7 +138,7 @@ function plan(
     side,
   );
   const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     clock.duration,
   );

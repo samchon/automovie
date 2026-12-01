@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { gestureSignal } from "./gestureSignal";
 
 /*
@@ -35,17 +35,17 @@ export namespace gestureJoints {
     /*
      * The head's flexion in a nod.
      */
-    nod: AutoMovieMotionHumanRange.degrees("head", "flexion", "light"),
+    nod: humanRangeDegrees("head", "flexion", "light"),
 
     /*
      * The head's turn either way in a shake.
      */
-    shake: AutoMovieMotionHumanRange.degrees("head", "external", "light"),
+    shake: humanRangeDegrees("head", "external", "light"),
 
     /*
      * The girdles' rise in a shrug.
      */
-    shrug: AutoMovieMotionHumanRange.degrees("leftShoulder", "abduction", {
+    shrug: humanRangeDegrees("leftShoulder", "abduction", {
       level: "half",
       scale: 1.2,
     }),
@@ -53,12 +53,12 @@ export namespace gestureJoints {
     /*
      * The head's tilt in a shrug.
      */
-    shrugHead: AutoMovieMotionHumanRange.degrees("head", "abduction", "slight"),
+    shrugHead: humanRangeDegrees("head", "abduction", "slight"),
 
     /*
      * The head's extension in a chin lift.
      */
-    chinLift: AutoMovieMotionHumanRange.degrees("head", "extension", {
+    chinLift: humanRangeDegrees("head", "extension", {
       level: "light",
       scale: 1.2,
     }),
@@ -66,7 +66,7 @@ export namespace gestureJoints {
     /*
      * The girdles' retraction in squared shoulders.
      */
-    square: AutoMovieMotionHumanRange.degrees("leftShoulder", "extension", {
+    square: humanRangeDegrees("leftShoulder", "extension", {
       level: "deep",
       scale: 0.9,
     }),
@@ -74,7 +74,7 @@ export namespace gestureJoints {
     /*
      * The chest's extension in squared shoulders.
      */
-    squareChest: AutoMovieMotionHumanRange.degrees("chest", "extension", {
+    squareChest: humanRangeDegrees("chest", "extension", {
       level: "light",
       scale: 0.8,
     }),
@@ -82,7 +82,7 @@ export namespace gestureJoints {
     /*
      * The chest's flexion in a slump.
      */
-    slumpChest: AutoMovieMotionHumanRange.degrees("chest", "flexion", {
+    slumpChest: humanRangeDegrees("chest", "flexion", {
       level: "light",
       scale: 1.2,
     }),
@@ -90,7 +90,7 @@ export namespace gestureJoints {
     /*
      * The spine's flexion in a slump.
      */
-    slumpSpine: AutoMovieMotionHumanRange.degrees("spine", "flexion", {
+    slumpSpine: humanRangeDegrees("spine", "flexion", {
       level: "slight",
       scale: 0.75,
     }),
@@ -98,7 +98,7 @@ export namespace gestureJoints {
     /*
      * The head's flexion in a slump.
      */
-    slumpHead: AutoMovieMotionHumanRange.degrees("head", "flexion", {
+    slumpHead: humanRangeDegrees("head", "flexion", {
       level: "light",
       scale: 0.9,
     }),
@@ -106,7 +106,7 @@ export namespace gestureJoints {
     /*
      * The girdles' protraction in a slump.
      */
-    slumpGirdle: AutoMovieMotionHumanRange.degrees("leftShoulder", "flexion", {
+    slumpGirdle: humanRangeDegrees("leftShoulder", "flexion", {
       level: "light",
       scale: 1.3,
     }),
@@ -114,7 +114,7 @@ export namespace gestureJoints {
     /*
      * The fingers' curl in a beckon.
      */
-    beckon: AutoMovieMotionHumanRange.degrees(
+    beckon: humanRangeDegrees(
       "leftIndexProximal",
       "flexion",
       "deep",

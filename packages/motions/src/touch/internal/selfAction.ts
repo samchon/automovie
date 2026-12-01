@@ -18,23 +18,24 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanHandForm } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmObservationReaching } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanJointsAdd, humanJointsChannels } from "../../compose/internal/AutoMovieMotionHumanJoints";
+import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanTargetFallback, humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A whole-body self action while standing: the yawn-and-stretch with both arms
@@ -45,11 +46,11 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * Each action is a phrase: the parts rise to their place over the free-space
  * transport of the hand's travel (`motionHumanTiming.transport`), and
  * at least as long as each raised arm's path needs to keep within the audit's
- * travel bound (`AutoMovieMotionHumanArmPlanned.reaching`), or 0.4 s for the
+ * travel bound (`humanArmObservationReaching`), or 0.4 s for the
  * head and the shoulders, perform the stroke, hold and return in the rise's
  * time. Each arm's raise, hold and lowering are planned as one trajectory over
- * the clock's instants (`AutoMovieMotionHumanArmCarry.carried`), from the entry's
- * angles to a named place of the air (`AutoMovieMotionHumanTargetGrid.place`):
+ * the clock's instants (`humanArmCarryCarried`), from the entry's
+ * angles to a named place of the air (`placeHumanTargetGrid`):
  * overhead above the shoulders for the stretch, palms up; overhead and outside
  * them for victory, the hands fists, as winners raise their arms above the
  * shoulders and away from the body with fists clenched (Hwang and Matsumoto
@@ -109,7 +110,7 @@ export namespace selfAction {
     const kind: IAutoMovieMotionHumanSelfAction.Kind = p.kind;
     const count: number =
       p.count ?? (kind === "fistPump" ? 3 : kind.endsWith("Roll") ? 2 : 1);
-    HumanBound.whole("count", count);
+    AutoMovieMotionHumanRefusal.Bound.whole("count", count);
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
@@ -149,15 +150,15 @@ export namespace selfAction {
       r: IRaised,
       drop: number,
     ): IAutoMovieHumanLimbGoal {
-      const place = AutoMovieMotionHumanTarget.fallback(
+      const place = humanTargetFallback(
         body,
         posture,
-        AutoMovieMotionHumanTargetGrid.place(body, r.side, r.grid),
+        placeHumanTargetGrid(body, r.side, r.grid),
       );
-      return AutoMovieMotionHumanArmTarget.goal(
+      return humanArmTargetGoal(
         body,
         r.side,
-        AutoMovieMotionHumanTarget.hand(
+        humanTargetHand(
           body,
           posture,
           r.side,
@@ -165,10 +166,10 @@ export namespace selfAction {
             point: { ...place.point, y: place.point.y - drop },
             normal: r.pump
               ? AutoMovieEngineVector3.subtract(
-                  AutoMovieMotionHumanTarget.fallback(
+                  humanTargetFallback(
                     body,
                     posture,
-                    AutoMovieMotionHumanTargetGrid.place(body, r.side, ELBOW),
+                    placeHumanTargetGrid(body, r.side, ELBOW),
                   ).point,
                   place.point,
                 )
@@ -185,7 +186,7 @@ export namespace selfAction {
 
     // The rise lasts the free-space transport of the hand's travel, and at
     // least as long as each raised arm's path needs to keep within the
-    // audit's travel bound (`AutoMovieMotionHumanArmPlanned.reaching`), from
+    // audit's travel bound (`humanArmObservationReaching`), from
     // its arm at the entry to the arm on its place.
     const rise: number =
       kind === "neckRoll" || kind === "shoulderRoll"
@@ -193,19 +194,19 @@ export namespace selfAction {
         : Math.max(
             motionHumanTiming.transport(arm * 1.5),
             ...raised.map((r: IRaised): number =>
-              AutoMovieMotionHumanArmPlanned.reaching(
+              humanArmObservationReaching(
                 body,
                 entry,
                 r.side,
-                AutoMovieMotionHumanArmAngles.angles(context.entry.pose, r.side),
-                AutoMovieMotionHumanArmAngles.angles(
+                humanArmAnglesAngles(context.entry.pose, r.side),
+                humanArmAnglesAngles(
                   resolveHumanPosture(body, {
                     ...entry,
                     limbs: {
                       ...entry.limbs,
                       [`${r.side}Arm`]: placed(entry, r, 0),
                     },
-                  }),
+                  }).pose,
                   r.side,
                 ),
               ),
@@ -239,7 +240,7 @@ export namespace selfAction {
     // their mirror places (measured). As one problem of both arms they
     // mirrored, at several times the cost of two.
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
-      AutoMovieMotionHumanArmPlanned.together(
+      humanArmPlannedTogether(
         context.handover,
         true,
         context.tempo,
@@ -247,13 +248,13 @@ export namespace selfAction {
     function raise(r: IRaised): void {
       const side: AutoMovieHumanSide = r.side;
       primitives.push(
-        AutoMovieMotionHumanArmCarry.carried({
+        humanArmCarryCarried({
           body,
           side,
           ...(together === undefined ? {} : { beside: together }),
           from: 0,
           to: clock.duration,
-          rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+          rest: humanArmAnglesAngles(context.entry.pose, side),
           weight: (seconds: number): number =>
             clock.envelope(["start", "ready"], ["relax", "end"], seconds),
           // The raise, the hold and the lowering, planned over the clock's
@@ -286,7 +287,7 @@ export namespace selfAction {
                 : 0,
             ),
         }),
-        AutoMovieMotionHumanHand.form(
+        humanHandForm(
           clock,
           side,
           ["start", "ready"],
@@ -299,8 +300,8 @@ export namespace selfAction {
       angles: (cos: number, sin: number) => IAutoMovieMotionHumanJoints.Angles,
     ): IAutoMovieMotionHumanPrimitive {
       const probe: IAutoMovieMotionHumanJoints.Angles = angles(1, 1);
-      return AutoMovieMotionHumanJoints.add({
-        channels: AutoMovieMotionHumanJoints.channels(probe),
+      return humanJointsAdd({
+        channels: humanJointsChannels(probe),
         from: 0,
         to: clock.duration,
         delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles => {
@@ -326,12 +327,12 @@ export namespace selfAction {
         raised.forEach(raise);
         break;
       case "neckRoll": {
-        const flex: number = AutoMovieMotionHumanRange.degrees(
+        const flex: number = humanRangeDegrees(
           "neck",
           "flexion",
           "light",
         );
-        const side: number = AutoMovieMotionHumanRange.degrees(
+        const side: number = humanRangeDegrees(
           "neck",
           "abduction",
           "light",
@@ -349,7 +350,7 @@ export namespace selfAction {
           motion: IAutoMovieMotionHumanRange.Motion,
         ): number {
           return (
-            AutoMovieMotionHumanRange.degrees(bone, motion, "light") *
+            humanRangeDegrees(bone, motion, "light") *
             modifiers.extent
           );
         }
@@ -371,7 +372,7 @@ export namespace selfAction {
       }
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
+      base: humanBaseUnder(context, clock.duration),
       clock,
       primitives,
       contact: "stroke",

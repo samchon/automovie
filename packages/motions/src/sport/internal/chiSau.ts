@@ -18,9 +18,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -190,7 +191,7 @@ export namespace chiSau {
       const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
       // The arm leaves from the entry's goal, or from its displayed wrist and
       // elbow when the entry wrote none.
-      const shown: ReturnType<typeof poseBones> = poseBones(
+      const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         context.entry.pose,
         undefined,
@@ -318,7 +319,7 @@ export namespace chiSau {
       },
     ];
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+      base: humanBaseStill(duration, entry, contacts),
       clock,
       primitives: [arm("left"), arm("right")],
     });

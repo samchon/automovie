@@ -21,10 +21,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanPlacedArm, humanPlacedGrid, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -147,7 +147,7 @@ export namespace AutoMovieMotionHumanRacket {
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let held: IAutoMovieMotionHumanHeld.IHeld | undefined;
     let contacts: IAutoMovieMotionHumanContactWindow[] =
-      AutoMovieMotionHumanBase.plants();
+      humanBasePlants();
     function grip(
       hand: AutoMovieHumanSide,
       place: (
@@ -156,17 +156,17 @@ export namespace AutoMovieMotionHumanRacket {
       ) => IAutoMovieVector3,
       bend: PlanGripBend,
     ): IAutoMovieMotionHumanPrimitive[] {
-      return AutoMovieMotionHumanPlaced.arm({
+      return humanPlacedArm({
         body,
         side: hand,
         from: 0,
         to: clock.duration,
-        rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, hand),
+        rest: humanArmAnglesAngles(context.entry.pose, hand),
         weight: into,
         span,
         // The clock is the law's own and a slower tempo lengthens it, except
         // a split step's, whose stroke start is fixed.
-        together: AutoMovieMotionHumanArmPlanned.together(
+        together: humanArmPlannedTogether(
           context.handover,
           p.kind !== "splitStep",
           context.tempo,
@@ -199,18 +199,18 @@ export namespace AutoMovieMotionHumanRacket {
         limbs: {},
       };
       const handle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieMotionHumanPlaced.grid(body, standing, side, {
+        humanPlacedGrid(body, standing, side, {
           height: "waist",
           lateral: "centre",
           distance: "mid",
         }),
-        AutoMovieMotionHumanPlaced.shoulders(body, standing),
+        humanPlacedShoulders(body, standing),
       );
       function racketPlace(
         posture: IAutoMovieMotionHumanPosture,
       ): IAutoMovieVector3 {
         return AutoMovieEngineVector3.add(
-          AutoMovieMotionHumanPlaced.shoulders(body, posture),
+          humanPlacedShoulders(body, posture),
           AutoMovieEngineQuaternion.rotateVector(
             humanPostureHeading(posture),
             handle,
@@ -267,7 +267,7 @@ export namespace AutoMovieMotionHumanRacket {
             (posture: IAutoMovieMotionHumanPosture, s: number) => {
               // Hanging below the shoulders: their midpoint dropped by `HANG` of the arm, which leaves the lower hand's wrist inside the arm's reach through the waggle.
               const shoulder: IAutoMovieVector3 =
-                AutoMovieMotionHumanPlaced.shoulders(body, posture);
+                humanPlacedShoulders(body, posture);
               return AutoMovieEngineVector3.add(
                 { x: shoulder.x, y: shoulder.y - arm * HANG, z: shoulder.z },
                 AutoMovieEngineVector3.add(
@@ -286,7 +286,7 @@ export namespace AutoMovieMotionHumanRacket {
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
       ...composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+        base: humanBaseStill(clock.duration, entry, contacts),
         clock,
         primitives,
         contact: "stroke",

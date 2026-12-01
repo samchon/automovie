@@ -24,9 +24,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { handGoals } from "../../everyday/internal/handGoals";
@@ -120,7 +120,7 @@ export namespace relayPass {
     const relax: number = at + HOLD;
     const duration: number = relax + REACH;
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
+      humanBaseUnder(context, duration);
     // The pass must fall inside the takeover zone (World Athletics
     // TR24.19): the runner's root at `at`, projected on the zone's line.
     if (p.zone !== undefined) {
@@ -201,7 +201,7 @@ export namespace relayPass {
     // resolves no posture.
     function runArm(t: number): number[] {
       const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-        AutoMovieMotionHumanArmAngles.angles(
+        humanArmAnglesAngles(
           resolveHumanPosture(body, base.posture(t)).pose,
           side,
         );
@@ -216,7 +216,7 @@ export namespace relayPass {
           kind: "absolute",
           absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
         },
-        step: AutoMovieMotionHumanArmTrajectory.STEP,
+        step: HUMAN_ARM_TRAJECTORY_STEP,
       });
     }
     const into: (t: number) => number[] = blend(Math.max(0, at - REACH), at);

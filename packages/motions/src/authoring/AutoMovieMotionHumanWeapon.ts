@@ -34,6 +34,7 @@ import type {
 
 import { HumanWeapon } from "../compose/internal/HumanWeapon";
 import { HumanWeaponDefence } from "../compose/internal/HumanWeaponDefence";
+import { HumanWeaponGirth } from "../compose/internal/HumanWeaponGirth";
 import { HumanWeaponRide } from "../compose/internal/HumanWeaponRide";
 import { HumanWeaponStop } from "../compose/internal/HumanWeaponStop";
 import { HumanWeaponTable } from "../compose/internal/HumanWeaponTable";
@@ -174,8 +175,8 @@ export namespace AutoMovieMotionHumanWeapon {
       ),
       limb,
       radii: leg
-        ? HumanWeapon.legRadii(context.body)
-        : HumanWeapon.armRadii(context.body),
+        ? HumanWeaponGirth.legRadii(context.body)
+        : HumanWeaponGirth.armRadii(context.body),
       from: context.start + opened,
       to: context.start + closed + (tail.value as number),
       ends: (seconds: number): IAutoMovieVector3[] => ends(seconds),
@@ -604,9 +605,9 @@ export namespace AutoMovieMotionHumanWeapon {
     const aim: IAutoMovieMotionHumanWeapon.IAim = props.aim ?? { x: 0, z: 0 };
     // A graze passes one effector width beside the aim: the end segment's
     // girth across, twice its capsule's radius.
-    const radii: ReturnType<typeof HumanWeapon.armRadii> = leg
-      ? HumanWeapon.legRadii(context.body)
-      : HumanWeapon.armRadii(context.body);
+    const radii: ReturnType<typeof HumanWeaponGirth.armRadii> = leg
+      ? HumanWeaponGirth.legRadii(context.body)
+      : HumanWeaponGirth.armRadii(context.body);
     const place: IAutoMovieVector3 = landing(
       outcome,
       through,

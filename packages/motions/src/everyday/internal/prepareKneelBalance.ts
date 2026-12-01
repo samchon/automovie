@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrajectory } from "../../compose/internal/AutoMovieMotionHumanTrajectory";
+import { solveHumanTrajectory } from "../../compose/internal/AutoMovieMotionHumanTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanBalance } from "./HumanBalance";
 import type { kneelKeys } from "./kneelKeys";
@@ -65,7 +65,7 @@ export function prepareKneelBalance(props: IInputs): Solver {
     start: number,
     through: number,
   ): Trajectory =>
-    AutoMovieMotionHumanTrajectory.solve(
+    solveHumanTrajectory(
       {
         body,
         yaw,

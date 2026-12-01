@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import type { IMotionIntervalPrepared } from "../../compose/internal/AutoMovieMotionInterval";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -56,12 +56,12 @@ function plan(
   const schedule: stageBladeFootworkSchedule.ISchedule =
     stageBladeFootworkSchedule(params, body.measure, entry.yaw, feet);
   const { profile, duration, first, travel, clock } = schedule;
-  const firstPath: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+  const firstPath: IMotionIntervalPrepared = motionClock.prepare(
     clock,
     "firstLift",
     "firstSettle",
   );
-  const followingPath: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+  const followingPath: IMotionIntervalPrepared = motionClock.prepare(
     clock,
     "followLift",
     "followSettle",

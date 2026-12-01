@@ -14,12 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * The ground plant after a dismount. At touchdown a leg acquires its own
@@ -105,7 +105,7 @@ export function prepareMountOffFloor(
     knots.push({
       bend: asked.bend,
       rotation: readFoot(placed.pose, resolution()).get(foot)!.worldRotation,
-      seed: HumanLimbFit.seed(body, placed.pose, limb),
+      seed: readHumanLimbSeed(body, placed.pose, limb),
       joints,
     });
   }

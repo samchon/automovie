@@ -19,10 +19,11 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
@@ -334,12 +335,12 @@ export namespace AquaticScull {
     const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>(["leftUpperArm", "rightUpperArm"]);
     function shoulders(legs: number, trunk: number): IAutoMovieVector3 {
-      const bones: ReturnType<typeof poseBones> = poseBones(
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
         body,
         resolveHumanPosture(
           body,
           shaped(0, still(0, legs, trunk), ["leftLeg", "rightLeg"]),
-        ),
+        ).pose,
         undefined,
         shoulderBones,
       );
@@ -483,18 +484,18 @@ export namespace AquaticScull {
     const first: IAutoMoviePose = resolveHumanPosture(
       context.body,
       prepared.posture(0),
-    );
+    ).pose;
     const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
       plan: prepared,
       side: "left",
-      rest: AutoMovieMotionHumanArmAngles.angles(first, "left"),
+      rest: humanArmAnglesAngles(first, "left"),
       span: { start: 0, ready: 0, relax: PERIOD, end: PERIOD },
       pace,
       with: [
         {
           side: "right",
-          rest: AutoMovieMotionHumanArmAngles.angles(first, "right"),
+          rest: humanArmAnglesAngles(first, "right"),
         },
       ],
     });

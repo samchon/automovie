@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanHead } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHead";
+import { AutoMovieMotionHumanHead, humanHeadTilt } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHead";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
@@ -155,7 +155,7 @@ const CARRIER: IAutoMovieMotionHumanPosture = {
 };
 
 /**
- * `AutoMovieMotionHumanHead.tilt` rolls the head to one side over the cervical
+ * `humanHeadTilt` rolls the head to one side over the cervical
  * joints and back, on whatever posture the carrier gives it.
  *
  * A 3 s clock rises from `start` to `full` at 1 s and falls from `relax` at 2 s
@@ -173,7 +173,7 @@ function scenario_test_motions_compose_head_tilt(): void {
     { name: "full", seconds: 1 },
     { name: "relax", seconds: 2 },
   ]);
-  const tilt: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanHead.tilt(
+  const tilt: IAutoMovieMotionHumanPrimitive = humanHeadTilt(
     clock,
     ["start", "full"],
     ["relax", "end"],
@@ -241,7 +241,7 @@ function scenario_test_motions_compose_head_tilt_pulse(): void {
     limbs: {},
   };
   const primitive: IAutoMovieMotionHumanPrimitive =
-    AutoMovieMotionHumanHead.tilt(
+    humanHeadTilt(
       clock,
       ["start", "apex"],
       ["release", "end"],

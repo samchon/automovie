@@ -9,8 +9,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanTouchEffectorPad, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -118,7 +118,7 @@ export function stretchCases(
               StanceVerdicts.joint(performance, "a", "head", mid)[1],
           );
           const want: number = Math.abs(
-            AutoMovieMotionHumanRange.degrees("neck", "abduction", "deep"),
+            humanRangeDegrees("neck", "abduction", "deep"),
           );
           verdicts.push({
             name: "neck and head lateral flexion within 2 deg of the declared share",
@@ -159,7 +159,7 @@ export function stretchCases(
         case "quadriceps": {
           const grip: number = AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              AutoMovieMotionHumanTouchEffector.point(body, bones, "right", {
+              humanTouchEffectorPoint(body, bones, "right", {
                 surface: "grip",
                 shape: "fist",
               }),
@@ -194,13 +194,13 @@ export function stretchCases(
           const gap: number =
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                AutoMovieMotionHumanTouchEffector.point(
+                humanTouchEffectorPoint(
                   body,
                   bones,
                   "left",
                   palm,
                 ),
-                AutoMovieMotionHumanTouchEffector.point(
+                humanTouchEffectorPoint(
                   body,
                   bones,
                   "right",
@@ -208,8 +208,8 @@ export function stretchCases(
                 ),
               ),
             ) -
-            AutoMovieMotionHumanTouchEffector.pad(body, "left", palm) -
-            AutoMovieMotionHumanTouchEffector.pad(body, "right", palm);
+            humanTouchEffectorPad(body, "left", palm) -
+            humanTouchEffectorPad(body, "right", palm);
           verdicts.push(
             everydayVerdicts.within(
               "palms' skins apart",

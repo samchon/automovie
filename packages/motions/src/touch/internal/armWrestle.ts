@@ -22,8 +22,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -388,9 +388,9 @@ export namespace armWrestle {
     const relax: number = pin + 0.5;
     const duration: number = relax + arrive;
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
+      humanBaseUnder(context, duration);
     const begin: IAutoMovieMotionHumanArmAngles.IAngles =
-      AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
+      humanArmAnglesAngles(context.entry.pose, side);
 
     // The loser's trunk at the pin: its shoulder's resisting torque, at its
     // eccentric peak per body mass, held by the trunk's side-bending

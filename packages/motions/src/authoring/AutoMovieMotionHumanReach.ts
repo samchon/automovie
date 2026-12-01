@@ -44,13 +44,13 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmPlanned } from "../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmAnglesAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmPlannedTogether } from "../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
-import { AutoMovieMotionHumanArmPlannedData } from "../compose/internal/AutoMovieMotionHumanArmPlannedData";
-import { AutoMovieMotionHumanHand } from "../compose/internal/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach as HumanReachCheck } from "../compose/internal/AutoMovieMotionHumanReach";
+import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/AutoMovieMotionHumanArmPlannedData";
+import { prepareHumanHandFingerWriter } from "../compose/internal/AutoMovieMotionHumanHand";
+import { checkHumanReach } from "../compose/internal/AutoMovieMotionHumanReach";
 import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
 import { HumanTrunkReach } from "../compose/internal/HumanTrunkReach";
 import { motionHumanClearanceSubjects } from "../compose/internal/motionHumanClearanceSubjects";
@@ -679,7 +679,7 @@ export namespace AutoMovieMotionHumanReach {
     pose: IAutoMoviePose,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
-    return AutoMovieMotionHumanArmAngles.angles(pose, side);
+    return humanArmAnglesAngles(pose, side);
   }
 
   /**
@@ -804,7 +804,7 @@ export namespace AutoMovieMotionHumanReach {
         sharedPlace(props.left, props.right)
           ? "together"
           : "beside",
-      plan: AutoMovieMotionHumanArmPlanned.together(),
+      plan: humanArmPlannedTogether(),
     };
     // The arm riding the other is fitted after it; on a cycle the left goes
     // first, reading the right as the posture so far holds it, and rides
@@ -1305,7 +1305,7 @@ export namespace AutoMovieMotionHumanReach {
       if (props.time === undefined)
         time =
           (1.875 * AutoMovieEngineVector3.length(step)) /
-          AutoMovieMotionHumanArmPlannedData.PEAK;
+          HUMAN_ARM_PLANNED_PEAK;
       return step;
     }
     const modifier: IAutoMovieMotionHumanModifier = {
@@ -1838,7 +1838,7 @@ function shared(trajectory: ITrajectory, duration: number): IAutoMovieMotionEven
  * peak speed: 1.875 times the stretch over the peak.
  */
 function straight(metres: number): number {
-  return (1.875 * metres) / AutoMovieMotionHumanArmPlannedData.PEAK;
+  return (1.875 * metres) / HUMAN_ARM_PLANNED_PEAK;
 }
 
 /*
@@ -1904,12 +1904,12 @@ function planArm(
     props.keep === undefined
       ? undefined
       : motionHumanClearanceSubjects.keeper(context, props.keep);
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried({
+  const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body: context.body,
     side: props.side,
     from: trajectory.start,
     to: trajectory.end ?? props.phases.duration,
-    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, props.side),
+    rest: humanArmAnglesAngles(context.entry.pose, props.side),
     goal:
       kept === undefined
         ? (posture: IAutoMovieMotionHumanPosture, seconds: number) =>
@@ -1955,8 +1955,8 @@ function planArm(
   const primitives: IAutoMovieMotionHumanPrimitive[] = [judged];
   if (props.shape !== undefined) {
     const fingers: ReturnType<
-      typeof AutoMovieMotionHumanHand.prepareFingerWriter
-    > = AutoMovieMotionHumanHand.prepareFingerWriter(props.side, props.shape);
+      typeof prepareHumanHandFingerWriter
+    > = prepareHumanHandFingerWriter(props.side, props.shape);
     primitives.push({
       channels: [`${props.side}Hand`],
       from: trajectory.start,
@@ -2423,7 +2423,7 @@ function gapOf(
     before: (): IAutoMovieMotionHumanPosture => posture,
   }).position;
   return {
-    shoulder: HumanReachCheck.check(context.body, posture, `${side}Arm`, target)
+    shoulder: checkHumanReach(context.body, posture, `${side}Arm`, target)
       .root,
     pivot: posture.root,
     target,
@@ -2524,7 +2524,7 @@ function targetAboveShoulder(
   }).position;
   return (
     target.y >
-    HumanReachCheck.check(context.body, posture, `${side}Arm`, target).root.y
+    checkHumanReach(context.body, posture, `${side}Arm`, target).root.y
   );
 }
 
@@ -2803,7 +2803,7 @@ function judge(
           seconds: at,
           before: (seconds: number) => before(seconds),
         }).position;
-        const shoulder: IAutoMovieVector3 = HumanReachCheck.check(
+        const shoulder: IAutoMovieVector3 = checkHumanReach(
           context.body,
           before(at),
           `${props.side}Arm`,
@@ -2847,7 +2847,7 @@ function farthest(
   );
   for (const point of trace.points) {
     const world: IAutoMovieVector3 = motionHumanTrace.place(frame, point);
-    const d: number = HumanReachCheck.check(
+    const d: number = checkHumanReach(
       context.body,
       context.entry.posture,
       `${side}Arm`,
@@ -2998,7 +2998,7 @@ function measured(
       : share === 0
         ? upper
         : marginReach(margin, upper, share * lower);
-  const check: IAutoMovieMotionHumanReach.ICheck = HumanReachCheck.check(
+  const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(
     context.body,
     posture,
     props.limb,
@@ -3020,7 +3020,7 @@ function measured(
   const limit: number = defaulted(context, "reach.lean", uses);
   function short(pitch: number): number {
     return (
-      HumanReachCheck.check(
+      checkHumanReach(
         context.body,
         HumanTrunkPose.tip(context.body, posture, pitch, 0),
         props.limb,

@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { handReach } from "./handReach";
@@ -235,7 +235,7 @@ export namespace seatedHandsThighs {
       ),
       palm: AutoMovieEngineVector3.scale(normal, -1),
     });
-    return AutoMovieMotionHumanArmTarget.goal(body, side, {
+    return humanArmTargetGoal(body, side, {
       surface: "palm",
       shape: "flat",
       point: laid(

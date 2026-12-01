@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./AutoMovieMotionHumanArmTrajectory";
 import { trajectoryArmGoal } from "./trajectoryArmGoal";
 import { trajectoryLimbSwivels } from "./trajectoryLimbSwivels";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * The arms a display shows as trajectories that start after their action take them
@@ -95,7 +95,7 @@ export function trajectoryArmGoalShownRests(
     );
   const entry: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
   for (const arm of written) {
-    const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
       body,
       entered,
       limb(arm),

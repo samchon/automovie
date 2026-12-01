@@ -23,8 +23,8 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { AutoMovieMotionHumanBase, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
@@ -384,7 +384,7 @@ export namespace juggle {
               body,
               posture,
               side,
-              AutoMovieMotionHumanArmTarget.goal(body, side, palm(t)),
+              humanArmTargetGoal(body, side, palm(t)),
               elbowPole,
             ),
           },
@@ -409,7 +409,7 @@ export namespace juggle {
       ),
     ];
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(end, entry, contacts),
+      base: humanBaseStill(end, entry, contacts),
       clock: motionClock(end, instants),
       primitives: [prepareArm("left"), prepareArm("right")],
     });

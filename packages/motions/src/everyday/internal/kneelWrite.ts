@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { kneelKeys } from "./kneelKeys";
@@ -188,7 +188,7 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
               );
       // A foot rolling on its toe pads bears, but its goal is free to turn
       // over them; it is held as planted once it rests at its key.
-      const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanLeg.goal(
+      const goal: IAutoMovieHumanLimbGoal = humanLegGoal(
         body,
         placed,
         side,

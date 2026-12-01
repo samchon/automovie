@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrip } from "./HumanGrip";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
@@ -73,7 +73,7 @@ export function drawFromCarrierOver(
       AutoMovieEngineQuaternion.multiply(inverse, q),
     );
   }
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     duration,
   );

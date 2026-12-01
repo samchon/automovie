@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
@@ -58,8 +58,8 @@ export namespace handshakeMeeting {
       name: `handshake-${props.side}`,
       roles: [ROLE, ROLE],
       contacts: {
-        meet: AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-        along: AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+        meet: HUMAN_TARGET_DEFAULTS.ahead,
+        along: HUMAN_TARGET_DEFAULTS.ahead,
       },
       place: (
         roles: readonly IAutoMovieMotionMeetingRole[],

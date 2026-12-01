@@ -27,12 +27,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -53,7 +53,7 @@ import { writeWith } from "./writeWith";
  * entry wrist attitude as its goal, turned about the line from the wrist to the
  * tip (which keeps the tip on the stroke) to the turn nearest it that the
  * forearm and the wrist meet on an arc of swivels at the stroke's first point
- * (`AutoMovieMotionHumanArmReach.attitude`). The target gives each edge time
+ * (`humanArmReachAttitude`). The target gives each edge time
  * proportional to its length and zero speed at each vertex, using Flash and
  * Hogan's planar minimum-jerk law (1985,
  * doi:10.1523/JNEUROSCI.05-07-01688.1985). The arm plans against that target.
@@ -287,14 +287,14 @@ function planWrite(
   // where the stroke puts it, so that turn is the hand's to choose: the one
   // nearest the asked attitude that the forearm's twist and the wrist meet on
   // an arc of swivels at the stroke's first point is taken at plan time
-  // (`AutoMovieMotionHumanArmReach.attitude`; Tolani, Goswami and Badler 2000,
+  // (`humanArmReachAttitude`; Tolani, Goswami and Badler 2000,
   // section 3.2.4), not the pick-up's attitude carried into a stroke its arm
   // meets only at an arc's edge.
   const reach: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     asked,
     contact,
   );
-  const holding: IAutoMovieQuaternion = AutoMovieMotionHumanArmReach.attitude({
+  const holding: IAutoMovieQuaternion = humanArmReachAttitude({
     body: context.body,
     posture: context.entry.posture,
     side,
@@ -318,8 +318,8 @@ function planWrite(
   // The whole clock is the law's own, lengthened by a slower tempo. A
   // steadying arm is planned in the stroking arm's group, the two one
   // problem over one span (writeWith.steady).
-  const group: ReturnType<typeof AutoMovieMotionHumanArmPlanned.together> =
-    AutoMovieMotionHumanArmPlanned.together(context.handover, true, context.tempo);
+  const group: ReturnType<typeof humanArmPlannedTogether> =
+    humanArmPlannedTogether(context.handover, true, context.tempo);
   const steadied: writeWith.ISteadied | undefined =
     p.steady === undefined
       ? undefined
@@ -333,14 +333,14 @@ function planWrite(
           turns?.steady,
           group,
         );
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmCarry.carried({
+  const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body: context.body,
     side,
     from: 0,
     to: clock.duration,
     span: { start: 0, ready, relax: done, end: clock.duration },
     together: group,
-    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+    rest: humanArmAnglesAngles(context.entry.pose, side),
     // The mark is as wide as the tip that makes it: the stroke's point may
     // land within the radius the tip declares; a tip declaring none is a point.
     disc: site.radius ?? 0,
@@ -375,7 +375,7 @@ function planWrite(
     seconds: number,
   ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
     heldDigits(context, held, p.drive ?? [], toolDrives);
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     clock.duration,
   );
@@ -463,7 +463,7 @@ function strokePoint(
         const blend: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
           AutoMovieEngineVector3.prepareLerp(start.point, end.point);
         return (distance: number): IAutoMovieVector3 =>
-          blend(AutoMovieMotionInterval.progress(from, to, distance));
+          blend(motionIntervalProgress(from, to, distance));
       },
     );
   function length(index: number): number {

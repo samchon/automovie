@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
@@ -234,7 +234,7 @@ export namespace HumanIceGlide {
       "heel",
       params.heel,
       0,
-      AutoMovieMotionHumanRange.limit(
+      humanRangeLimit(
         params.lead === "left" ? "rightToes" : "leftToes",
         "flexion",
       ) ?? 90,

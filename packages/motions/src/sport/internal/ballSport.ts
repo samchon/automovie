@@ -24,11 +24,11 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPlaced, humanPlacedGrid, humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanTouchEffectorLocal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -259,12 +259,12 @@ export namespace ballSport {
     function rest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
+      return humanArmAnglesAngles(context.entry.pose, side);
     }
     // Each arm's group: the clock is the law's own, lengthened by a slower
     // tempo, so a trajectory too fast for its pace is handed back at once.
     function stretching(): IAutoMovieMotionHumanArmPlanned.ITogether {
-      return AutoMovieMotionHumanArmPlanned.together(
+      return humanArmPlannedTogether(
         context.handover,
         true,
         context.tempo,
@@ -316,7 +316,7 @@ export namespace ballSport {
                 arm *
                 modifiers.extent *
                 Math.sin(Math.PI * count * u) ** 2;
-              const at: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.grid(
+              const at: IAutoMovieVector3 = humanPlacedGrid(
                 body,
                 posture,
                 side,
@@ -373,7 +373,7 @@ export namespace ballSport {
                 return {
                   point: AutoMovieEngineVector3.add(
                     AutoMovieEngineVector3.add(
-                      AutoMovieMotionHumanPlaced.shoulders(
+                      humanPlacedShoulders(
                         body,
                         posture,
                         resolution,
@@ -414,12 +414,12 @@ export namespace ballSport {
               together: stretching(),
               place: (posture: IAutoMovieMotionHumanPosture, s: number) => ({
                 point: AutoMovieEngineVector3.lerp(
-                  AutoMovieMotionHumanPlaced.grid(body, posture, side, {
+                  humanPlacedGrid(body, posture, side, {
                     height: "crown",
                     lateral: "inside",
                     distance: "close",
                   }),
-                  AutoMovieMotionHumanPlaced.grid(body, posture, side, {
+                  humanPlacedGrid(body, posture, side, {
                     height: "overhead",
                     lateral: "inside",
                     distance: "close",
@@ -453,7 +453,7 @@ export namespace ballSport {
               together: stretching(),
               shape: "relaxed",
               place: (posture: IAutoMovieMotionHumanPosture) => ({
-                point: AutoMovieMotionHumanPlaced.grid(body, posture, side, {
+                point: humanPlacedGrid(body, posture, side, {
                   height: "waist",
                   lateral: "shoulder",
                   distance: "far",
@@ -490,7 +490,7 @@ export namespace ballSport {
         }
         // Behind the head as the arched trunk carries it, at the head's middle.
         const drawn: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieMotionHumanPlaced.joint(body, tilted(-ARCH), "head"),
+          humanPlacedJoint(body, tilted(-ARCH), "head"),
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(heading, -BEHIND * arm),
             {
@@ -508,7 +508,7 @@ export namespace ballSport {
         );
         const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           drawn,
-          AutoMovieMotionHumanPlaced.shoulders(body, tilted(FLEX)),
+          humanPlacedShoulders(body, tilted(FLEX)),
         );
         const b: number = AutoMovieEngineVector3.dot(from, line);
         const travel: number =
@@ -564,10 +564,10 @@ export namespace ballSport {
     }
     const planned: IAutoMovieMotionHumanActionPlan = {
       ...composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(
+        base: humanBaseStill(
           clock.duration,
           entry,
-          AutoMovieMotionHumanBase.plants(),
+          humanBasePlants(),
         ),
         clock,
         primitives,
@@ -603,7 +603,7 @@ function palmExtent(
   side: AutoMovieHumanSide,
 ): number {
   const palm: IAutoMovieMotionHumanTouchEffector.ILocalResult =
-    AutoMovieMotionHumanTouchEffector.local(body, side, {
+    humanTouchEffectorLocal(body, side, {
       surface: "palm",
       shape: "flat",
     });

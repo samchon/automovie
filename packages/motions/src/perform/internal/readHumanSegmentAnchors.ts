@@ -11,20 +11,20 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { HUMAN_ARM_PLANNED_LEAST } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryHumanElbowPath } from "../../compose/internal/trajectoryHumanElbowPath";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
 import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { readHumanSegmentLeaf } from "./readHumanSegmentLeaf";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * The anchor trajectory of a displayed second's arm fits: each fit's swivel and
  * branch, prescribed (`IAutoMovieSwivelNear.prescribed`), as
  * `trajectoryLimbSwivels` gives the plan's own arms. Anchors lie on a fixed grid of
- * the plan's clock, `1 / AutoMovieMotionHumanArmPlanned.LEAST` seconds apart:
+ * the plan's clock, `1 / HUMAN_ARM_PLANNED_LEAST` seconds apart:
  * the least waypoint spacing of a planned arm, between which a goal at a daily
  * reach's peak speed travels at most that plan's spacing. The anchors are
  * solved when the performance is prepared
@@ -51,7 +51,7 @@ export function readHumanSegmentAnchors(
   const anchors: readonly IAutoMovieMotionHumanSegment.IAnchorFits[] =
     segment.prepared?.anchors ?? [];
   if (anchors.length === 0) return undefined;
-  const spacing: number = 1 / AutoMovieMotionHumanArmPlanned.LEAST;
+  const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
   const local: number = Math.min(
     segment.plan.duration,
     Math.max(0, t - segment.start),
@@ -160,7 +160,7 @@ export namespace readHumanSegmentAnchors {
 
   /*
    * Every anchor's arm fits of an action, chained from its start: the first
-   * continues the leaf arms the entry displays (`HumanLimbFit.seed` on its
+   * continues the leaf arms the entry displays (`readHumanLimbSeed` on its
    * pose), the rest of its fits read cold, and each later one continues the one
    * before it (each fit refined from that anchor's seed of it, keeping its
    * branch and swivel where they stay legal), the warm start from the previous
@@ -177,7 +177,7 @@ export namespace readHumanSegmentAnchors {
     segment: IAutoMovieMotionHumanSegment,
     prepared: prepareHumanSegmentPose.IPrepared,
   ): IAutoMovieMotionHumanSegment.IAnchorFits[] {
-    const spacing: number = 1 / AutoMovieMotionHumanArmPlanned.LEAST;
+    const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
     const last: number = Math.ceil(segment.plan.duration / spacing - 1e-9);
     const body: IAutoMovieMotionHumanSegment.IPerson["performer"]["body"] =
       person.performer.body;
@@ -230,7 +230,7 @@ export namespace readHumanSegmentAnchors {
     }
 
     // The first anchor continues the arms the entry displays (the cut's own
-    // swivel and branch, `HumanLimbFit.seed`), so the anchors leave the cut
+    // swivel and branch, `readHumanLimbSeed`), so the anchors leave the cut
     // where the display showed each arm rather than from a cold fit, which
     // may take another solution of the same goal. Where an arm's admitted arc
     // vanishes between two anchors while another elbow path takes the hand's
@@ -255,7 +255,7 @@ export namespace readHumanSegmentAnchors {
           _k: number,
           limb: trajectoryHumanElbowPath.Limb,
         ): IAutoMovieMotionHumanArmAngles.IAngles =>
-          AutoMovieMotionHumanArmAngles.angles(
+          humanArmAnglesAngles(
             knot.pose,
             trajectoryHumanElbowPath.side(limb),
           ),
@@ -347,7 +347,7 @@ function entered(
 ): IAutoMovieMotionHumanSegment.IAnchorFits {
   const seeds: Map<string, IAutoMovieSwivelSeed | null> = new Map();
   for (const limb of ARMS) {
-    const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
       person.performer.body,
       segment.context.entry.pose,
       limb,

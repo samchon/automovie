@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPad, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -74,7 +74,7 @@ export function gymnasticsCases(
     const release: number = TouchVerdicts.event(performance, "a", "release");
     const palm = { surface: "palm", shape: "flat" } as const;
     function palmAt(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return AutoMovieMotionHumanTouchEffector.point(
+      return humanTouchEffectorPoint(
         body,
         performance.bones("a", t),
         side,
@@ -111,7 +111,7 @@ export function gymnasticsCases(
           (t: number): number =>
             Math.abs(
               palmAt(t, side).y -
-                AutoMovieMotionHumanTouchEffector.pad(body, side, palm),
+                humanTouchEffectorPad(body, side, palm),
             ),
           hold,
           0.01,

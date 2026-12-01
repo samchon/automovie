@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanResolve } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanResolve } from "../compose/internal/AutoMovieMotionHumanResolve";
+import { humanResolveSwivel, humanResolveTable } from "../compose/internal/AutoMovieMotionHumanResolve";
 import { MotionBodies } from "./internal/MotionBodies";
 import type { humanPolygonMan } from "./internal/humanPolygonMan";
 
@@ -19,7 +19,7 @@ function main(): void {
       MotionBodies.population(name),
   );
   console.log(
-    AutoMovieMotionHumanResolve.table(
+    humanResolveTable(
       men.map(
         (
           man: humanPolygonMan.IPolygonMan,
@@ -32,7 +32,7 @@ function main(): void {
   );
   console.log("");
   console.log(
-    AutoMovieMotionHumanResolve.swivel(
+    humanResolveSwivel(
       men.map((man: humanPolygonMan.IPolygonMan) => ({
         name: man.id,
         body: AutoMovieMotionHumanBody.create(

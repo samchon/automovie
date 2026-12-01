@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DanceFootwork } from "./DanceFootwork";
 import { balletJete } from "./balletJete";
@@ -26,7 +26,7 @@ import { prepareDanceBeats } from "./prepareDanceBeats";
  * (`balletPirouette`) and a grand jeté (`balletJete`).
  *
  * Each step reads the dancer's hips: a turnout beyond the hip's external
- * rotation (`AutoMovieMotionHumanRange.limit`) is refused with that limit, and
+ * rotation (`humanRangeLimit`) is refused with that limit, and
  * a jeté's split beyond the leading hip's flexion and the other's extension is
  * refused with their sum. The turnout is `TURNOUT` degrees when absent, a
  * trained dancer's hip share of a working turnout (provisional).
@@ -146,21 +146,21 @@ export namespace balletStep {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
     const outward: number = Math.min(
-      AutoMovieMotionHumanRange.limit("leftUpperLeg", "external") ?? 0,
-      AutoMovieMotionHumanRange.limit("rightUpperLeg", "external") ?? 0,
+      humanRangeLimit("leftUpperLeg", "external") ?? 0,
+      humanRangeLimit("rightUpperLeg", "external") ?? 0,
     );
     const { turnout, turns }: balletStep.IAdmitted = admit(p, outward);
     if (p.kind === "grandJete") {
       const leading: AutoMovieHumanSide = p.side ?? "right";
       const reach: number =
-        (AutoMovieMotionHumanRange.limit(
+        (humanRangeLimit(
           leading === "left" ? "leftUpperLeg" : "rightUpperLeg",
           "flexion",
         ) ?? 0) +
         // The extension's limit is signed (the range's low end): the split
         // adds its magnitude.
         Math.abs(
-          AutoMovieMotionHumanRange.limit(
+          humanRangeLimit(
             leading === "left" ? "rightUpperLeg" : "leftUpperLeg",
             "extension",
           ) ?? 0,

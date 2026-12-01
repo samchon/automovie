@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -284,7 +284,7 @@ function planHumanCaneSweep(
     limb,
     side === "left" ? "leftHand" : "rightHand",
   ];
-  const under: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const under: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     duration,
   );

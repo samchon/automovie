@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPad, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { athletics } from "../../sport/internal/athletics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -117,12 +117,12 @@ export function athleticsCases(
           `${side} palm on the floor`,
           (t: number): number =>
             Math.abs(
-              AutoMovieMotionHumanTouchEffector.point(
+              humanTouchEffectorPoint(
                 body,
                 performance.bones("a", t),
                 side,
                 palm,
-              ).y - AutoMovieMotionHumanTouchEffector.pad(body, side, palm),
+              ).y - humanTouchEffectorPad(body, side, palm),
             ),
           window,
           0.01,

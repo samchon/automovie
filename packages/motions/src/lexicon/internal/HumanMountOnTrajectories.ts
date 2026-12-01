@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import type { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
@@ -113,7 +113,7 @@ export function HumanMountOnTrajectories(
     side: "left",
     span: span("left"),
     disc,
-    beside: AutoMovieMotionHumanArmPlanned.together(),
+    beside: humanArmPlannedTogether(),
     with: [
       {
         side: "right",

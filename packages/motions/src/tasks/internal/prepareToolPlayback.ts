@@ -16,9 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmTrajectoryGrid } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { humanArmObservationSite } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -186,7 +186,7 @@ function trajectory(
     return undefined;
   const prepared = prepareHumanSegmentPose(body);
   const limb: AutoMovieHumanLimb = `${side}Arm`;
-  const times = AutoMovieMotionHumanArmTrajectory.grid({
+  const times = humanArmTrajectoryGrid({
     start: 0,
     ready,
     relax: recover,
@@ -220,7 +220,7 @@ function trajectory(
     const target =
       seconds < ready || seconds > recover
         ? undefined
-        : AutoMovieMotionHumanArmObservation.site(
+        : humanArmObservationSite(
             body,
             pose,
             { side, disc: 0 },
@@ -246,8 +246,8 @@ function trajectory(
     waypoints.set(seconds, point);
     return point;
   }
-  const rest = AutoMovieMotionHumanArmAngles.angles(at(0).pose, side);
-  const back = AutoMovieMotionHumanArmAngles.angles(
+  const rest = humanArmAnglesAngles(at(0).pose, side);
+  const back = humanArmAnglesAngles(
     at(plan.duration).pose,
     side,
   );
@@ -270,7 +270,7 @@ function trajectory(
       knots.map(({ pose, site }) =>
         site === undefined
           ? undefined
-          : AutoMovieMotionHumanArmAngles.angles(pose, side),
+          : humanArmAnglesAngles(pose, side),
       ),
     ]);
     if (!laid.admitted) {

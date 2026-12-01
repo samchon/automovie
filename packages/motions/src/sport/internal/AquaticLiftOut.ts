@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -392,7 +392,7 @@ export namespace AquaticLiftOut {
           ...placed.limbs,
         };
         for (const side of ["left", "right"] as const)
-          limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
+          limbs[`${side}Leg`] = humanLegGoal(
             body,
             placed,
             side,

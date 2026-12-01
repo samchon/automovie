@@ -1,8 +1,8 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRange } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRange";
-import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRange, HUMAN_RANGE_LEVEL_NAMES, humanRangeDegrees, humanRangeLean } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRange";
+import { HUMAN_REACH_LEAN_LIMIT } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanReach";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -38,8 +38,8 @@ export function test_motions_compose_human_range(): void {
   // 1. Shares.
   TestValidator.equals(
     "the level shares",
-    AutoMovieMotionHumanRange.LEVEL_NAMES.map(
-      (l: (typeof AutoMovieMotionHumanRange.LEVEL_NAMES)[number]): number =>
+    HUMAN_RANGE_LEVEL_NAMES.map(
+      (l: (typeof HUMAN_RANGE_LEVEL_NAMES)[number]): number =>
         AutoMovieMotionHumanRange.share(l),
     ),
     [0.1, 0.25, 0.5, 0.75, 0.9],
@@ -72,16 +72,16 @@ export function test_motions_compose_human_range(): void {
   TestValidator.predicate(
     "degrees from the joint's own range",
     nclose(
-      AutoMovieMotionHumanRange.degrees("neck", "flexion", "light"),
+      humanRangeDegrees("neck", "flexion", "light"),
       0.25 * neck.max,
       ROUNDING,
     ) &&
       nclose(
-        AutoMovieMotionHumanRange.degrees("neck", "extension", "half"),
+        humanRangeDegrees("neck", "extension", "half"),
         0.5 * neck.min,
         ROUNDING,
       ) &&
-      AutoMovieMotionHumanRange.degrees("neck", "extension", {
+      humanRangeDegrees("neck", "extension", {
         degrees: 10,
         source: "a cue",
       }) === -10,
@@ -91,14 +91,14 @@ export function test_motions_compose_human_range(): void {
   TestValidator.predicate(
     "explicit degrees past the limit or unsourced, and a missing range, are refused",
     throwsError((): unknown =>
-      AutoMovieMotionHumanRange.degrees("neck", "flexion", {
+      humanRangeDegrees("neck", "flexion", {
         degrees: 500,
         source: "a cue",
       }),
     ) &&
       throwsError(
         (): unknown =>
-          AutoMovieMotionHumanRange.degrees("neck", "flexion", {
+          humanRangeDegrees("neck", "flexion", {
             degrees: 5,
             source: " ",
           }),
@@ -106,7 +106,7 @@ export function test_motions_compose_human_range(): void {
       ) &&
       throwsError(
         (): unknown =>
-          AutoMovieMotionHumanRange.degrees(
+          humanRangeDegrees(
             "leftLowerLeg",
             "abduction",
             "light",
@@ -131,7 +131,7 @@ export function test_motions_compose_human_range(): void {
         0.3,
         ROUNDING,
       ) &&
-      AutoMovieMotionHumanRange.degrees("neck", "extension", {
+      humanRangeDegrees("neck", "extension", {
         type: "explicit",
         degrees: 10,
         source: "score",
@@ -142,8 +142,8 @@ export function test_motions_compose_human_range(): void {
   TestValidator.predicate(
     "a lean",
     nclose(
-      AutoMovieMotionHumanRange.lean("half"),
-      0.5 * AutoMovieMotionHumanReach.LEAN_LIMIT,
+      humanRangeLean("half"),
+      0.5 * HUMAN_REACH_LEAN_LIMIT,
       ROUNDING,
     ),
   );

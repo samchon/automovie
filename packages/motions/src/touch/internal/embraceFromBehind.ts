@@ -35,9 +35,9 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRise } from "../../compose/internal/AutoMovieMotionHumanRise";
+import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanRiseLegs } from "../../compose/internal/AutoMovieMotionHumanRise";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -288,7 +288,7 @@ function planEmbraceFromBehind(
         reason: `the ${side} palm on the abdomen leaves ${Math.round(1000 * room)} mm for its flat fingers to face the midline`,
         fix: "place the embrace lower on a wider part of the abdomen",
       });
-    return AutoMovieMotionHumanArmTarget.prepareTarget(
+    return prepareHumanArmTargetTarget(
       body,
       side,
       "palm",
@@ -349,7 +349,7 @@ function planEmbraceFromBehind(
         body,
         clock,
         side,
-        origin: AutoMovieMotionHumanArmTarget.origin(
+        origin: humanArmTargetOrigin(
           body,
           pose,
           frame,
@@ -362,7 +362,7 @@ function planEmbraceFromBehind(
     };
   }
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: AutoMovieMotionHumanBase.under(context, duration),
+    base: humanBaseUnder(context, duration),
     clock,
     primitives: [
       {
@@ -391,7 +391,7 @@ function planEmbraceFromBehind(
       },
       // Risen heels, the feet on their forefeet, as the kiss rises.
       ...(solved.raise > 0
-        ? AutoMovieMotionHumanRise.legs({
+        ? humanRiseLegs({
             body,
             stance,
             from: 0,

@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
-import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
+import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
+import { humanCarriedCouplingPoseRegion } from "./HumanCarriedCouplingPose";
 
 /*
  * A borne body pitched forward over its supports. The key's rigid registration
@@ -41,8 +41,8 @@ export function HumanCarriedPitch(
     AutoMovieHumanoidRegion | null,
     AutoMovieHumanoidRegion | null,
   ],
-  read: HumanCarriedCouplingFit.IRead,
-): HumanCarriedCouplingFit.IRead {
+  read: IHumanCarriedCouplingFitRead,
+): IHumanCarriedCouplingFitRead {
   // Only a straddling ride is off its feet; a body walking beside its helper
   // stands on its own feet, which bear what its contacts on the helper do not.
   const chest: IAutoMovieResolvedBone | undefined = read.theirs.get("chest");
@@ -67,7 +67,7 @@ export function HumanCarriedPitch(
     .map(
       (region: AutoMovieHumanoidRegion): IAutoMovieVector3 =>
         read.fit.place(
-          HumanCarriedCouplingPose.region(borne, read.mine, region),
+          humanCarriedCouplingPoseRegion(borne, read.mine, region),
         ),
     );
   const centre: IAutoMovieVector3 = read.fit.place(

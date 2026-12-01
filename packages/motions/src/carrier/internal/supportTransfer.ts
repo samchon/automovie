@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -548,7 +548,7 @@ function plant(
  * Progress within an individual swing or load transfer.
  */
 function progress(share: number, from: number, to: number): number {
-  return AutoMovieMotionInterval.progress(from, to, share);
+  return motionIntervalProgress(from, to, share);
 }
 
 /*

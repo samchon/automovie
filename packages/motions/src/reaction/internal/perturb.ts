@@ -31,7 +31,7 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -435,7 +435,7 @@ export namespace perturb {
     const legsAt: ReturnType<typeof StrikingStance.prepareLegs> =
       StrikingStance.prepareLegs(body, feet);
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, {
+      base: humanBaseStill(duration, {
         root: entry.root,
         yaw: entry.yaw,
         pitch: entry.pitch,

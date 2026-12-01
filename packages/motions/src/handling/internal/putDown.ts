@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { HumanCustody } from "../../compose/internal/HumanCustody";
+import { humanCustodyDemands } from "../../compose/internal/HumanCustody";
 import { admitPutDown } from "./admitPutDown";
 import { putDownPlan } from "./putDownPlan";
 
@@ -119,7 +119,7 @@ export namespace putDown {
   export function demands(
     input: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.IParams>,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
-    return HumanCustody.demands({
+    return humanCustodyDemands({
       ...input,
       params: admitPutDown(input.params),
     });

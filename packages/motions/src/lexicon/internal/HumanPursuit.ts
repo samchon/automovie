@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGaze } from "../../compose/internal/HumanGaze";
+import { humanGazeLayer } from "../../compose/internal/HumanGaze";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
 import { approach } from "../../everyday/internal/approach";
 import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
@@ -19,6 +19,7 @@ import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
 import { run } from "../../compose/locomotion/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planRun } from "../../compose/locomotion/run";
 
 /*
  * Travel relative to another person, each a row of `approach`: the composition
@@ -103,7 +104,7 @@ export namespace HumanPursuit {
           const there: IAutoMovieVector3 = leader.root(seconds).position;
           const far: number = Math.hypot(there.x - here.x, there.z - here.z);
           const short: number = Math.max(0, far - gap) / Math.max(far, 1e-9);
-          return run.plan({
+          return planRun({
             ...context,
             params: {
               to: {
@@ -171,7 +172,7 @@ export namespace HumanPursuit {
     at: string,
     seconds: readonly number[],
   ): IAutoMovieMotionHumanLayer {
-    return HumanGaze.layer(
+    return humanGazeLayer(
       seconds.map(
         (from: number): IAutoMovieMotionHumanGaze.ILayer => ({
           target: { kind: "person", subject: at, region: "forehead" },
@@ -259,7 +260,7 @@ export namespace HumanPursuit {
         layer: (
           window: IAutoMovieMotionHumanLayer.IWindow,
         ): IAutoMovieMotionHumanLayer =>
-          HumanGaze.layer(
+          humanGazeLayer(
             [
               {
                 target: { kind: "point", at: to(1), frame: "performer" },
@@ -317,7 +318,7 @@ export namespace HumanPursuit {
             reason: `the performer stands where ${context.params.from} does, so no direction leads away`,
             fix: "flee from a person who stands somewhere else",
           });
-        return run.plan({
+        return planRun({
           ...context,
           params: {
             to: {

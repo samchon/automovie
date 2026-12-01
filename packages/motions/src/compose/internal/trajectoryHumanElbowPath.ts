@@ -8,11 +8,11 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmPlannedPlanned } from "./AutoMovieMotionHumanArmPlanned";
 import { humanArmPlayedWritten } from "./AutoMovieMotionHumanArmPlayed";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * An arm's change of elbow path over a stretch of a continued trajectory, planned
@@ -294,7 +294,7 @@ export namespace trajectoryHumanElbowPath {
   /*
    * The swivel and branch of the planned arm at a second, read in closed form
    * from the plan's posture with the arm written as the plan plays it
-   * (`HumanLimbFit.seed`).
+   * (`readHumanLimbSeed`).
    * Parameter body: The body.
    * Parameter posture: The plan's posture at the second.
    * Parameter limb: The arm.
@@ -307,7 +307,7 @@ export namespace trajectoryHumanElbowPath {
     limb: Limb,
     arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
   ): IAutoMovieSwivelSeed | null {
-    return HumanLimbFit.seed(
+    return readHumanLimbSeed(
       body,
       resolveHumanPosture(
         body,

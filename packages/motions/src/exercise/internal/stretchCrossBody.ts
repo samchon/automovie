@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { AutoMovieMotionHumanPlaced, humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
@@ -96,7 +96,7 @@ export namespace stretchCrossBody {
           posture: IAutoMovieMotionHumanPosture,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
           const floor: ReturnType<typeof HumanFrame.prepare> = frame(posture);
-          const at: Parameters<typeof AutoMovieMotionHumanPlaced.wrist>[2] = {
+          const at: Parameters<typeof humanPlacedWrist>[2] = {
             point: reach(posture, floor),
             facing: floor === fixed ? { ...facing } : floor.direction(back),
             forward: floor === fixed ? { ...fingers } : floor.direction(across),
@@ -105,7 +105,7 @@ export namespace stretchCrossBody {
             at.point,
             floor === fixed
               ? wrist(at.point).point
-              : AutoMovieMotionHumanPlaced.wrist(body, side, at),
+              : humanPlacedWrist(body, side, at),
           );
           return { ...at, point: AutoMovieEngineVector3.add(at.point, off) };
         },

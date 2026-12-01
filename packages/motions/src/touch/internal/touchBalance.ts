@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
-import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { placeHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
@@ -60,7 +60,7 @@ export function touchBalance(
     posture: IAutoMovieMotionHumanPosture,
     back: number,
   ): IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionHumanRoot.place(posture, {
+    return placeHumanRoot(posture, {
       point: { x: 0, y: 0, z: -back },
       yaw: 0,
     });
@@ -95,7 +95,7 @@ export function touchBalance(
         {
           root: HumanBalance.TOLERANCE,
           angle: AutoMovieEngineRomTolerance,
-          step: AutoMovieMotionHumanArmTrajectory.STEP,
+          step: HUMAN_ARM_TRAJECTORY_STEP,
         },
       );
     return {
@@ -128,7 +128,7 @@ export function touchBalance(
       ];
     },
     tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE },
-    step: AutoMovieMotionHumanArmTrajectory.STEP,
+    step: HUMAN_ARM_TRAJECTORY_STEP,
   });
   return {
     channel: "root",

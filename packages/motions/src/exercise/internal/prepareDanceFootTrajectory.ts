@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 
 /*
  * Prepare a dance foot's fixed footfalls and rigid swing geometry. Each
@@ -36,7 +36,7 @@ export function prepareDanceFootTrajectory(
       from,
       at,
       placements: ends,
-      arc: AutoMovieMotionHumanLeg.prepareArc(ends[0], ends[1], clearance),
+      arc: prepareHumanLegArc(ends[0], ends[1], clearance),
     };
   }
   const held: IInterval[] = offsets.map(
@@ -119,7 +119,7 @@ interface IInterval {
   /*
    * The swing's arc between the two placements, prepared with the trajectory.
    */
-  arc: ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc>;
+  arc: ReturnType<typeof prepareHumanLegArc>;
 }
 /*
  * A current interval selection; it is released with this one observation.

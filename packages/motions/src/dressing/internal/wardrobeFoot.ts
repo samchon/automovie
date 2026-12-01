@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanGrasp } from "../../handling/internal/HumanGrasp";
@@ -388,7 +388,7 @@ export function wardrobeFoot(
     const shown: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
       side: hand,
-      rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, hand),
+      rest: humanArmAnglesAngles(entry.pose, hand),
       span: { start: 0, ready: gripTime, relax: finish, end: base.duration },
       plan: {
         ...base,

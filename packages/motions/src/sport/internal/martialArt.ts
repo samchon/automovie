@@ -20,14 +20,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { humanLegArc, humanLegGoal, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanPlaced, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { HUMAN_TARGET_GRID_DISTANCES, HUMAN_TARGET_GRID_LATERALS, humanTargetGridHeight } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -198,7 +198,7 @@ export namespace martialArt {
       by: IAutoMovieVector3,
       s: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
-      return AutoMovieMotionHumanLeg.arc(
+      return humanLegArc(
         stance[side],
         {
           ankle: AutoMovieEngineVector3.add(stance[side].ankle, by),
@@ -215,7 +215,7 @@ export namespace martialArt {
       side: AutoMovieHumanSide,
       by: IAutoMovieVector3,
     ): IAutoMovieMotionHumanPrimitive {
-      return AutoMovieMotionHumanLeg.place({
+      return placeHumanLeg({
         body,
         side,
         from: 0,
@@ -230,7 +230,7 @@ export namespace martialArt {
     function rest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
+      return humanArmAnglesAngles(context.entry.pose, side);
     }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     // The right foot stands throughout; the left steps out over the way into
@@ -308,7 +308,7 @@ export namespace martialArt {
         ),
         y: m.waistHeight - m.shoulderHeight,
         z:
-          AutoMovieMotionHumanTargetGrid.DISTANCES.close *
+          HUMAN_TARGET_GRID_DISTANCES.close *
             (m.upperArm + m.forearm) +
           m.forearmRadius / 2,
       };
@@ -332,7 +332,7 @@ export namespace martialArt {
             weight: into,
             span,
             // The clock is the law's own, lengthened by a slower tempo.
-            together: AutoMovieMotionHumanArmPlanned.together(
+            together: humanArmPlannedTogether(
               context.handover,
               true,
               context.tempo,
@@ -351,7 +351,7 @@ export namespace martialArt {
                 yaw: posture.yaw,
               };
               const shoulder: IAutoMovieVector3 =
-                AutoMovieMotionHumanPlaced.joint(
+                humanPlacedJoint(
                   body,
                   posture,
                   `${side}UpperArm`,
@@ -369,7 +369,7 @@ export namespace martialArt {
                 {
                   x: 0,
                   y:
-                    AutoMovieMotionHumanTargetGrid.height(body, "chest") *
+                    humanTargetGridHeight(body, "chest") *
                     m.stature,
                   z: m.upperArm + m.forearm,
                 },
@@ -398,10 +398,10 @@ export namespace martialArt {
     if (p.kind === "taiChiPush") {
       const stride: number = 0.35 * m.stature * modifiers.extent;
       const arm: number = m.upperArm + m.forearm;
-      const near: number = AutoMovieMotionHumanTargetGrid.DISTANCES.near * arm;
-      const far: number = AutoMovieMotionHumanTargetGrid.DISTANCES.far * arm;
+      const near: number = HUMAN_TARGET_GRID_DISTANCES.near * arm;
+      const far: number = HUMAN_TARGET_GRID_DISTANCES.far * arm;
       const inside: number =
-        (1 - AutoMovieMotionHumanTargetGrid.LATERALS.inside) *
+        (1 - HUMAN_TARGET_GRID_LATERALS.inside) *
         m.shoulderHalfWidth;
       const below: number = m.chestHeight - m.shoulderHeight;
       function shift(s: number): number {
@@ -428,14 +428,14 @@ export namespace martialArt {
             z: stride * (0.5 * into(s) + 0.1 * shift(s)),
           }),
           legs: (s: number) => ({
-            leftLeg: AutoMovieMotionHumanLeg.goal(
+            leftLeg: humanLegGoal(
               body,
               entry,
               "left",
               lead("left", AutoMovieEngineVector3.scale(forward, stride), s),
               bearing(s),
             ),
-            rightLeg: AutoMovieMotionHumanLeg.goal(
+            rightLeg: humanLegGoal(
               body,
               entry,
               "right",
@@ -456,7 +456,7 @@ export namespace martialArt {
             rest: rest(side),
             weight: into,
             span,
-            together: AutoMovieMotionHumanArmPlanned.together(
+            together: humanArmPlannedTogether(
               context.handover,
               true,
               context.tempo,
@@ -469,7 +469,7 @@ export namespace martialArt {
               >[2],
             ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
               point: AutoMovieEngineVector3.add(
-                AutoMovieMotionHumanPlaced.joint(
+                humanPlacedJoint(
                   body,
                   posture,
                   `${side}UpperArm`,
@@ -495,7 +495,7 @@ export namespace martialArt {
         );
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.duration, entry, contacts),
       clock,
       primitives,
     });

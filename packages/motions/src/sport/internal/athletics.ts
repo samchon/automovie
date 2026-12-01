@@ -20,11 +20,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -277,11 +277,11 @@ export namespace athletics {
         );
       }
       const recovery:
-        | ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc>
+        | ReturnType<typeof prepareHumanLegArc>
         | undefined =
         p.drive === undefined || side === front
           ? undefined
-          : AutoMovieMotionHumanLeg.prepareArc(
+          : prepareHumanLegArc(
               block,
               {
                 ankle: AutoMovieEngineVector3.add(block.ankle, {
@@ -301,7 +301,7 @@ export namespace athletics {
       function share(seconds: number): number {
         return Math.min(1, Math.max(0, (seconds - a) / (b - a)));
       }
-      const leg: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place(
+      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg(
         {
           body,
           side,
@@ -397,12 +397,12 @@ export namespace athletics {
           side,
           from: 0,
           to: clock.duration,
-          rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+          rest: humanArmAnglesAngles(context.entry.pose, side),
           weight: (seconds: number): number =>
             into(seconds) * (1 - drive(seconds)),
           span,
           // The clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArmPlanned.together(
+          together: humanArmPlannedTogether(
             context.handover,
             true,
             context.tempo,
@@ -417,7 +417,7 @@ export namespace athletics {
     const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
       p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, [
+      base: humanBaseStill(clock.duration, entry, [
         {
           part: "leftFoot",
           kind: "plant",

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDanceBeats,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariationDraw } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawNormals } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*
@@ -18,7 +18,7 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
  * mean runs from `MEAN`'s novice value to its elite one and the spread from
  * `SPREAD`'s on the `timing` axis; each beat's asynchrony is the mean plus the
  * spread times a standard normal truncated at
- * `AutoMovieMotionHumanVariationDraw.TRUNCATE` (that many spreads stay under
+ * `HUMAN_VARIATION_DRAW_TRUNCATE` (that many spreads stay under
  * the mean at every skill, so every asynchrony is an anticipation), and no
  * larger than a quarter
  * of the time since the movement met the previous beat (the start, for the
@@ -56,7 +56,7 @@ export function danceAsynchrony(
   const moved: number[] = [0];
   for (let k: number = 1; k <= beats.count; k++) {
     const beat: number = beats.at(k);
-    const z: number = AutoMovieMotionHumanVariationDraw.normals(
+    const z: number = humanVariationDrawNormals(
       { random: context.random(`asynchrony${k}`), index: 0 },
       1,
     )[0]!;

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -74,7 +74,7 @@ export function layGymnasticsWheelFoot(
         resolveHumanPosture(body, {
           ...posture,
           limbs: {
-            [`${side}Leg`]: AutoMovieMotionHumanLeg.goal(
+            [`${side}Leg`]: humanLegGoal(
               body,
               posture,
               side,
@@ -82,12 +82,12 @@ export function layGymnasticsWheelFoot(
               true,
             ),
           },
-        }),
+        }).pose,
         undefined,
         bones,
       ),
     )[0]!;
-    return AutoMovieMotionHumanLeg.goal(
+    return humanLegGoal(
       body,
       posture,
       side,

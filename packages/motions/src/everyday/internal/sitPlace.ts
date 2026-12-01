@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -49,7 +49,7 @@ export namespace sitPlace {
     side: AutoMovieHumanSide,
   ): readonly [number, number] {
     const m: Pick<IAutoMovieBodyMeasure, "thigh" | "shank"> = body.measure;
-    const limit: number | null = AutoMovieMotionHumanRange.limit(
+    const limit: number | null = humanRangeLimit(
       `${side}LowerLeg`,
       "flexion",
     );

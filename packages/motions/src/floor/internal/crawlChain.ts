@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -45,12 +45,12 @@ export function crawlChain(
 ): crawlChain.IChain {
   const yaw: number = frame.yaw;
   const DEG: number = 180 / Math.PI;
-  const upright: ReturnType<typeof poseBones> = poseBones(
+  const upright: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolveHumanPosture(body, {
       ...crawlFrame.posed(body, yaw, 0, 0, 0, 0),
       root: standing.root,
-    }),
+    }).pose,
     undefined,
     CrawlChainData.MEASURED,
   );
@@ -87,7 +87,7 @@ export function crawlChain(
   };
   const ballY: number = (balls.left.y + balls.right.y) / 2;
   const extension: number =
-    AutoMovieMotionHumanRange.limit("leftToes", "flexion") ?? 90;
+    humanRangeLimit("leftToes", "flexion") ?? 90;
   // How much further forward than the leg's line the shank leans, the
   // knee bent toward the front to shorten the leg to `l`.
   const kappa: number =
@@ -274,7 +274,7 @@ export function crawlChain(
       ),
     ) * DEG;
   const range: number =
-    AutoMovieMotionHumanRange.limit("leftUpperLeg", "flexion") ?? 120;
+    humanRangeLimit("leftUpperLeg", "flexion") ?? 120;
   const fold: number =
     180 -
     lean -

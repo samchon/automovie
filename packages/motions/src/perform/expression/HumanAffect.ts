@@ -11,7 +11,7 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import type { IMotionIntervalPrepared } from "../../compose/internal/AutoMovieMotionInterval";
 import { motionClock } from "../../compose/internal/motionClock";
 import { affectHeldHands } from "./affectHeldHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -415,7 +415,7 @@ const BREATH_DISPLAY_CLOCK: IAutoMovieMotionClock = motionClock(1, [
 /*
  * Minimum-jerk progress up to the end of inhalation.
  */
-const INHALE: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+const INHALE: IMotionIntervalPrepared = motionClock.prepare(
   BREATH_DISPLAY_CLOCK,
   "start",
   "inhaled",
@@ -424,7 +424,7 @@ const INHALE: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
 /*
  * Minimum-jerk progress from the end of inhalation to the display's end.
  */
-const EXHALE: AutoMovieMotionInterval.IPrepared = motionClock.prepare(
+const EXHALE: IMotionIntervalPrepared = motionClock.prepare(
   BREATH_DISPLAY_CLOCK,
   "inhaled",
   "end",

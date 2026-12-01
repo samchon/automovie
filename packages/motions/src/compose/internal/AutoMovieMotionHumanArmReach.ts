@@ -17,12 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanLimbAt } from "../../posture/internal/HumanLimbAt";
 import { HumanSequentialConvex } from "../../posture/internal/HumanSequentialConvex";
 import { HumanSequentialConvexFunctions } from "../../posture/internal/HumanSequentialConvexFunctions";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmReachJointsAliased, humanArmReachJointsBeyond, humanArmReachJointsClampsOf, humanArmReachJointsDisplaced, humanArmReachJointsRangesOf, humanArmReachJointsTerms } from "./AutoMovieMotionHumanArmReachJoints";
 import type { IHumanArmReachJointsClamps, IHumanArmReachJointsDisplaced, IHumanArmReachJointsFreeAngles, IHumanArmReachJointsPast, IHumanArmReachJointsRanges } from "./AutoMovieMotionHumanArmReachJoints";
+import { readHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFreeAngles";
 
 /*
  * A hand attitude a law asks up to a freedom it declares, read as the
@@ -40,7 +40,7 @@ import type { IHumanArmReachJointsClamps, IHumanArmReachJointsDisplaced, IHumanA
  * theta_i* the middle of joint i's range, which keeps every joint as near the
  * middle of its range as it can be. Here theta_1 to theta_3 are the shoulder's
  * three angles and theta_5 to theta_7 the wrist's, read as one spherical joint
- * relative to the hinge-only forearm (`HumanLimbAt.free`): the hand's flexion
+ * relative to the hinge-only forearm (`readHumanLimbFreeAngles`): the hand's flexion
  * and abduction and the distal twist, which the rig takes in the forearm, so
  * the twist's range is the forearm's. The shoulder's and the wrist's angles
  * each have two families of solutions, the two Euler charts of one rotation
@@ -205,7 +205,7 @@ function resolve(request: IHumanArmReachRequest): IResolved {
     family: IFamily,
   ): IHumanArmReachJointsFreeAngles {
     const free: AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null =
-      HumanLimbAt.free(
+      readHumanLimbFreeAngles(
         request.body,
         fitted.pose,
         limb,

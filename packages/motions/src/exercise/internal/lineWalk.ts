@@ -26,10 +26,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanToesOnFloor } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanToesOnFloorRow } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
@@ -360,7 +360,7 @@ export namespace lineWalk {
             t <= f.at - SWING * PERIOD || t >= f.at || f.at === 0,
         );
       }
-      const leg: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place(
+      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg(
         {
           body,
           side,
@@ -385,7 +385,7 @@ export namespace lineWalk {
       // A foot risen on its ball bends its toes back onto the line, so their
       // tips never pass under it and slide as the heel rises.
       primitives.push(
-        AutoMovieMotionHumanToesOnFloor.row(
+        humanToesOnFloorRow(
           body,
           side,
           leg,
@@ -491,7 +491,7 @@ export namespace lineWalk {
       ),
     );
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+      base: humanBaseStill(duration, entry, contacts),
       clock,
       primitives,
     });

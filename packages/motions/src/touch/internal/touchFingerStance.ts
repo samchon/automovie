@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis, humanTouchEffectorLocal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
@@ -35,12 +35,12 @@ export function touchFingerStance<T>(
     return [requested, fit(requested)];
   } catch (original) {
     if (!mayRoll || !reachFailure(original)) throw original;
-    const distal: ReturnType<typeof AutoMovieMotionHumanTouchEffector.local> =
-      AutoMovieMotionHumanTouchEffector.local(body, side, requested);
+    const distal: ReturnType<typeof humanTouchEffectorLocal> =
+      humanTouchEffectorLocal(body, side, requested);
     function axis(
       name: AutoMovieMotionHumanTouchEffectorAxis,
     ): IAutoMovieVector3 {
-      return AutoMovieMotionHumanTouchEffector.axis(side, name);
+      return humanTouchEffectorAxis(side, name);
     }
     const pad: IAutoMovieMotionHumanTouchEffector.IEffector = {
       ...requested,

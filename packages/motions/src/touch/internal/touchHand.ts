@@ -20,9 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import type { AutoMovieMotionHumanTouchContacts } from "../../compose/internal/AutoMovieMotionHumanTouchContacts";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import type { humanTouchContactsSided } from "../../compose/internal/AutoMovieMotionHumanTouchContacts";
+import { humanTouchLaidBend, humanTouchLaidLaid, humanTouchLaidSettled } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { HumanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchHold } from "./touchHold";
@@ -115,7 +116,7 @@ export function touchHand(
   // elbow's place is settled with the hand and serves as the hint too.
   const from: IAutoMovieVector3 | undefined =
     lay === "reach"
-      ? AutoMovieMotionHumanTouchLaid.settled(
+      ? humanTouchLaidSettled(
           body,
           reached,
           side,
@@ -130,7 +131,7 @@ export function touchHand(
   const bend: IAutoMovieVector3 =
     from ??
     own?.bend ??
-    AutoMovieMotionHumanTouchLaid.bend(
+    humanTouchLaidBend(
       body,
       reached,
       side,
@@ -145,7 +146,7 @@ export function touchHand(
     body,
     clock,
     side,
-    rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+    rest: humanArmAnglesAngles(context.entry.pose, side),
     effector,
     region: touchHold.region(clock, region(target), felt(target, leaning)),
     kind,
@@ -155,7 +156,7 @@ export function touchHand(
     bend,
     reference:
       own === null
-        ? AutoMovieMotionHumanTouchLaid.laid(
+        ? humanTouchLaidLaid(
             body,
             reached,
             side,
@@ -168,7 +169,7 @@ export function touchHand(
             p.elbow,
             from,
           )
-        : AutoMovieMotionHumanTouchLaid.reference(body, reached, side, {
+        : HumanTouchArmReference.reference(body, reached, side, {
             point: own.wrist.point,
             rotation: own.wrist.rotation,
             bend,
@@ -308,7 +309,7 @@ export namespace touchHand {
     /*
      * Each hand's rests.
      */
-    resting: ReturnType<typeof AutoMovieMotionHumanTouchContacts.sided>;
+    resting: ReturnType<typeof humanTouchContactsSided>;
 
     /*
      * The hand's stand-off from its region, metres.

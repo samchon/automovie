@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
@@ -83,7 +83,7 @@ export function operateCorrection(
       {
         root: HumanBalance.TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
-        step: AutoMovieMotionHumanArmTrajectory.STEP,
+        step: HUMAN_ARM_TRAJECTORY_STEP,
       },
     );
   return {

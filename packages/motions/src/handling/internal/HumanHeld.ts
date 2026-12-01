@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
-import { AutoMovieMotionHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
+import { humanTouchLaidBend } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanTouchUprightTilt, solveHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHeldEffector } from "./HumanHeldEffector";
 
@@ -168,7 +168,7 @@ export namespace HumanHeld {
     for (const turn of turns(side)) {
       const candidate: IAutoMovieMotionHumanTouchEffector.IEffector =
         effect(turn);
-      const facing: IAutoMovieVector3 = AutoMovieMotionHumanTouchUpright.solve(
+      const facing: IAutoMovieVector3 = solveHumanTouchUpright(
         context.body,
         posture,
         side,
@@ -179,13 +179,13 @@ export namespace HumanHeld {
 
       // The tilt the stroke itself will show: the arm laid with the elbow
       // hint the stroke solves for this side and facing.
-      const tilt: number = AutoMovieMotionHumanTouchUpright.tilt(
+      const tilt: number = humanTouchUprightTilt(
         context.body,
         posture,
         side,
         candidate,
         place,
-        AutoMovieMotionHumanTouchLaid.bend(
+        humanTouchLaidBend(
           context.body,
           posture,
           side,

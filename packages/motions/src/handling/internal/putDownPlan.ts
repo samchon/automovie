@@ -28,7 +28,6 @@ import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionIn
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";

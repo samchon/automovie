@@ -19,8 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanReach as AutoMovieMotionHumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
+import { prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { prepareHumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { motionHumanBendPreparation } from "../../compose/internal/motionHumanBendPreparation";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -86,8 +86,8 @@ export function operateHand(
   const strokeStart: number = props.clock.at("strokeStart");
   const strokeEnd: number = props.clock.at("strokeEnd");
   // The hand's target rows, the surface's offset read once.
-  const emit: ReturnType<typeof AutoMovieMotionHumanArmTarget.prepareTarget> =
-    AutoMovieMotionHumanArmTarget.prepareTarget(
+  const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
+    prepareHumanArmTargetTarget(
       context.body,
       side,
       options.surface!,
@@ -339,8 +339,8 @@ export namespace operateHand {
   ): Bend {
     const body: IAutoMovieMotionHumanBody = context.body;
     const check: ReturnType<
-      typeof AutoMovieMotionHumanReachCheck.prepareCheck
-    > = AutoMovieMotionHumanReachCheck.prepareCheck(body, `${side}Arm`);
+      typeof prepareHumanReachCheck
+    > = prepareHumanReachCheck(body, `${side}Arm`);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
     // The elbow's place in the arm's frame on a posture with a wrist.

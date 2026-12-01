@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis, humanTouchEffectorDirection } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -77,7 +77,7 @@ export function HumanHeldEffector(
     direction: IAutoMovieMotionHumanTouchEffector.Direction | undefined,
     otherwise: AutoMovieMotionHumanTouchEffectorAxis,
   ): IAutoMovieVector3 {
-    return AutoMovieMotionHumanTouchEffector.direction(
+    return humanTouchEffectorDirection(
       side,
       direction ?? otherwise,
     );
@@ -136,9 +136,9 @@ export function HumanHeldEffector(
     scale: 1 / context.body.measure.hand,
     ring,
     axes: {
-      fingers: AutoMovieMotionHumanTouchEffector.axis(side, "fingers"),
-      palm: AutoMovieMotionHumanTouchEffector.axis(side, "palm"),
-      thumb: AutoMovieMotionHumanTouchEffector.axis(side, "thumb"),
+      fingers: humanTouchEffectorAxis(side, "fingers"),
+      palm: humanTouchEffectorAxis(side, "palm"),
+      thumb: humanTouchEffectorAxis(side, "thumb"),
     },
   });
 }
@@ -251,7 +251,7 @@ function across(
   const spare: IAutoMovieVector3 = (["fingers", "palm", "thumb"] as const)
     .map(
       (axis: AcrossSpareAxis): IAutoMovieVector3 =>
-        AutoMovieMotionHumanTouchEffector.axis(side, axis),
+        humanTouchEffectorAxis(side, axis),
     )
     .sort(
       (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>

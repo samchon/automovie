@@ -12,7 +12,6 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
@@ -21,6 +20,7 @@ import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
 import { trajectoryLimbSwivelKnots } from "./trajectoryLimbSwivelKnots";
 import { trajectorySwivelStrides } from "./trajectorySwivelStrides";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * The swivel-and-branch trajectory of a plan's limb goals, read by a display that
@@ -123,7 +123,7 @@ export namespace trajectoryLimbSwivels {
    * continued fit's own bounded step and no knot depends on a farther one. The
    * other limbs a knot's resolve fits (a seated leg on its rest) continue the
    * knot before's fits too, so no knot after the first sweeps any limb. Where a
-   * continued arm's admitted arc vanishes, its fit refuses (`HumanLimbFit`)
+   * continued arm's admitted arc vanishes, its fit refuses (`fitHumanLimb`)
    * rather than jumping, and the arm's change to the elbow path that takes the
    * turn is planned over the stretch between the plan's instants about it
    * (`trajectoryHumanElbowPath`). A second between two knots lies on the minimum-jerk
@@ -247,7 +247,7 @@ export namespace trajectoryLimbSwivels {
           )
             continue;
           shown ??= resolveHumanPosture(body, { ...posture, limbs: {} }).pose;
-          const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+          const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
             body,
             shown,
             limb,
@@ -286,7 +286,7 @@ export namespace trajectoryLimbSwivels {
       // bend planes, the legal reach shell missed) keeps the knot before's
       // seed, the continuation the fallback's other solution must not break;
       // with none before, it is seeded by the swivel and branch its fitted arm
-      // shows, read in closed form (`HumanLimbFit.seed`). So the trajectory leaves
+      // shows, read in closed form (`readHumanLimbSeed`). So the trajectory leaves
       // no second a read would fill from another solution, and the next knot
       // continues the arm, never cold.
       for (const limb of limbs) {
@@ -295,7 +295,7 @@ export namespace trajectoryLimbSwivels {
           (posture.limbs[limb] === undefined
             ? undefined
             : (from?.seeds.get(limb) ??
-              HumanLimbFit.seed(body, solved.pose, limb)));
+              readHumanLimbSeed(body, solved.pose, limb)));
         if (seed !== undefined && seed !== null) seeds.set(limb, seed);
       }
       const fits: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();

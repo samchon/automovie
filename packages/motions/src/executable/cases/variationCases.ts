@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { AutoMovieMotionHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
+import { HUMAN_TARGET_DEFAULTS, humanTargetFallback } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { varyHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -377,8 +377,8 @@ function reached(
 ): IAutoMovieVector3 {
   const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
   const record: IAutoMovieMotionHumanTarget.IDefault =
-    AutoMovieMotionHumanTarget.DEFAULTS.ahead;
-  const named: IAutoMovieVector3 = AutoMovieMotionHumanTarget.fallback(
+    HUMAN_TARGET_DEFAULTS.ahead;
+  const named: IAutoMovieVector3 = humanTargetFallback(
     body,
     posture,
     record,
@@ -405,10 +405,10 @@ function reached(
       },
       { variation },
     );
-  return AutoMovieMotionHumanTarget.fallback(
+  return humanTargetFallback(
     body,
     posture,
-    AutoMovieMotionHumanVariationPlace.vary(
+    varyHumanVariationPlace(
       source,
       "reach.place",
       body,

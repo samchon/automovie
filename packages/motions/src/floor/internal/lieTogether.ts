@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -389,7 +389,7 @@ function planLieTogether(
   // into the partner. The fold takes the free-space time of the hand's
   // arc about the shoulder, the arm's reach times the upper arm's largest
   // turn; the slide follows in its own transport time.
-  const was: readonly [number, number, number] = AutoMovieMotionHumanArmAngles.angles(
+  const was: readonly [number, number, number] = humanArmAnglesAngles(
     context.entry.pose,
     lower,
   ).upper;

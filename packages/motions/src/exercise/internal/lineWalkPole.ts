@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -58,7 +58,7 @@ export function lineWalkPole(
           frame,
           grips[side].point,
         );
-        return AutoMovieMotionHumanArmTarget.goal(context.body, side, {
+        return humanArmTargetGoal(context.body, side, {
           surface: "grip",
           shape: "fist",
           point,

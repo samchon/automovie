@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
@@ -35,7 +35,7 @@ export function placeOverHeadHandGap(
   props: placeOverHeadHandGap.IProps,
 ): placeOverHeadPath.IHandGap {
   const { body, partner, side, other }: placeOverHeadHandGap.IProps = props;
-  const otherBones: ReturnType<typeof poseBones> = poseBones(
+  const otherBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     assembleHumanPosture(body, {
       ...props.posture,
@@ -106,7 +106,7 @@ export function placeOverHeadHandGap(
     target: IAutoMovieMotionHumanArmTarget.ITarget,
   ): IAutoMovieRigidTransform {
     return {
-      position: AutoMovieMotionHumanArmTarget.goal(body, hand, target).point,
+      position: humanArmTargetGoal(body, hand, target).point,
       rotation: target.rotation,
     };
   }

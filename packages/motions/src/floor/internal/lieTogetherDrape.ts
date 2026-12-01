@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
@@ -171,7 +171,7 @@ export namespace lieTogetherDrape {
       )(bones);
     const lies: (segment: IAutoMovieMotionHumanColliders.IPlaced) => boolean =
       touchHoldRests(partner, top, body.measure.hand)(bones);
-    const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanArmTarget.goal(
+    const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
       body,
       side,
       {

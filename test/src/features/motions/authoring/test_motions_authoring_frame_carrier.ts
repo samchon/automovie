@@ -13,15 +13,14 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanTarget } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS, humanTargetFallback } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTarget";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** The circle the carrier's root travels, metres. */
 const RADIUS: number = 1;
@@ -56,7 +55,7 @@ const TURN: number = 40;
  */
 export async function test_motions_authoring_frame_carrier(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+  const rest: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
     0,
@@ -189,10 +188,10 @@ export async function test_motions_authoring_frame_carrier(): Promise<void> {
     target: { type: "place", name: "ahead" },
     seconds: 0,
   });
-  const expected = AutoMovieMotionHumanTarget.fallback(
+  const expected = humanTargetFallback(
     body,
     rest,
-    AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+    HUMAN_TARGET_DEFAULTS.ahead,
   );
   TestValidator.predicate(
     "the place `ahead` is its point, its normal +Y",

@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -84,7 +84,7 @@ export namespace crawlFeet {
     const from: number = HumanFoot.heading(standing.rotation);
     const extension: number = Math.min(
       lift,
-      AutoMovieMotionHumanRange.limit(`${side}Toes`, "flexion") ?? lift,
+      humanRangeLimit(`${side}Toes`, "flexion") ?? lift,
     );
     const mtpAt: ReturnType<typeof prepareHumanFootPoint> =
       prepareHumanFootPoint(body, side, "mtp");

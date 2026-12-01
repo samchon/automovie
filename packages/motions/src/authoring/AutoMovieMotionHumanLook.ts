@@ -27,7 +27,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHead } from "../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../compose/internal/AutoMovieMotionHumanHead";
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
@@ -35,7 +35,8 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { HumanGaze } from "../compose/internal/HumanGaze";
+import { humanGazeAim, humanGazeDirection, humanGazeSaccade, humanGazeTurn, splitHumanGaze } from "../compose/internal/HumanGaze";
+import type { IHumanGazeShares, IHumanGazeTiming } from "../compose/internal/HumanGaze";
 import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -271,8 +272,8 @@ export namespace AutoMovieMotionHumanLook {
             { target: props.target, seconds, delay: props.delay },
           ).position;
           const now: IAutoMovieMotionHumanGaze.IDirectionResult =
-            HumanGaze.direction(context.body, entry, target);
-          const aimed: IAutoMovieMotionHumanPosture = HumanGaze.aim(
+            humanGazeDirection(context.body, entry, target);
+          const aimed: IAutoMovieMotionHumanPosture = humanGazeAim(
             context.body,
             entry,
             target,
@@ -421,7 +422,7 @@ export namespace AutoMovieMotionHumanLook {
     // The side bend is about each cervical joint's +Z, negative toward the
     // performer's left (`AutoMovieEngineHumanoidJointAxes`), so a roll to the
     // left is a negative abduction.
-    const added: IAutoMovieMotionHumanJoints.Angles = AutoMovieMotionHumanHead.share(
+    const added: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
       1,
       -(typeof roll === "number" ? roll : roll.value),
     );
@@ -873,8 +874,8 @@ function quieted<Instant extends string>(
  * lag.
  */
 interface IGaze {
-  shares: HumanGaze.IShares;
-  timing: HumanGaze.ITiming;
+  shares: IHumanGazeShares;
+  timing: IHumanGazeTiming;
   lag: number;
 }
 
@@ -924,11 +925,11 @@ function shift(
   props: IAutoMovieMotionHumanLook.IMeasure,
   read: IGaze,
 ): IShift {
-  const split: HumanGaze.IShares = read.shares;
+  const split: IHumanGazeShares = read.shares;
   const posture: IAutoMovieMotionHumanPosture =
     props.posture ?? context.entry.posture;
   const direction: IAutoMovieMotionHumanGaze.IDirectionResult =
-    HumanGaze.direction(
+    humanGazeDirection(
       context.body,
       posture,
       AutoMovieMotionHumanFrame.at(context, {
@@ -936,7 +937,7 @@ function shift(
         seconds: props.seconds,
       }).position,
     );
-  const parts: IAutoMovieMotionHumanGaze.ISplit = HumanGaze.split(
+  const parts: IAutoMovieMotionHumanGaze.ISplit = splitHumanGaze(
     direction.yaw,
     direction.pitch,
     props.recruit ?? "auto",
@@ -948,15 +949,15 @@ function shift(
       pitch: direction.pitch,
       // The eye's own saccade saturates near twice its share in head-free
       // gaze shifts, the head carrying the rest (Freedman and Sparks 1997).
-      eyes: HumanGaze.saccade(
+      eyes: humanGazeSaccade(
         Math.min(Math.hypot(direction.yaw, direction.pitch), 2 * split.eyes),
         read.timing,
       ),
-      head: HumanGaze.turn(
+      head: humanGazeTurn(
         Math.hypot(parts.head.yaw, parts.head.pitch),
         read.timing,
       ),
-      trunk: HumanGaze.turn(parts.trunk, read.timing),
+      trunk: humanGazeTurn(parts.trunk, read.timing),
     },
     split: parts,
   };

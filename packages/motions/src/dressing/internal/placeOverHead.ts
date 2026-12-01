@@ -25,7 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -245,7 +245,7 @@ function planPlaceOverHead(
     );
 
   // The hands' highest places, above the crown, within each arm's reach.
-  const pose: ReturnType<typeof poseBones> = poseBones(
+  const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );
@@ -291,14 +291,14 @@ function planPlaceOverHead(
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmTarget.IOrigin
   > = {
-    left: AutoMovieMotionHumanArmTarget.origin(
+    left: humanArmTargetOrigin(
       body,
       pose,
       frame,
       "left",
       "grip",
     ),
-    right: AutoMovieMotionHumanArmTarget.origin(
+    right: humanArmTargetOrigin(
       body,
       pose,
       frame,
@@ -308,7 +308,7 @@ function planPlaceOverHead(
   };
   const prepare: number = motionHumanTiming.transport(
     AutoMovieEngineVector3.distance(
-      AutoMovieMotionHumanArmTarget.point(entry, origins[other]),
+      humanArmTargetPoint(entry, origins[other]),
       grasping(presented).point,
     ),
   );
@@ -320,11 +320,11 @@ function planPlaceOverHead(
       Math.max(
         AutoMovieEngineVector3.distance(
           holding(path.worn).point,
-          AutoMovieMotionHumanArmTarget.point(entry, origins[side]),
+          humanArmTargetPoint(entry, origins[side]),
         ),
         AutoMovieEngineVector3.distance(
           grasping(path.worn).point,
-          AutoMovieMotionHumanArmTarget.point(entry, origins[other]),
+          humanArmTargetPoint(entry, origins[other]),
         ),
       ),
     ),

@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetGoal } from "../compose/internal/AutoMovieMotionHumanArmTarget";
 import { HumanTracePath } from "../compose/internal/HumanTracePath";
 import { motionHumanTrace } from "../compose/internal/motionHumanTrace";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -226,7 +226,7 @@ export namespace AutoMovieMotionHumanTrace {
           ...posture,
           limbs: {
             ...posture.limbs,
-            [limb]: AutoMovieMotionHumanArmTarget.goal(context.body, side, {
+            [limb]: humanArmTargetGoal(context.body, side, {
               surface,
               shape: "relaxed",
               point: motionHumanTrace.place(frame, traced.local(seconds)),

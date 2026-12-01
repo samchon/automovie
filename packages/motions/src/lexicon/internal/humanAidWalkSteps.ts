@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariationDraw } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawDisc } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*
@@ -96,7 +96,7 @@ export namespace humanAidWalkSteps {
   /*
    * Where a stepping foot lands: its authored mark moved by endpoint scatter,
    * `HumanSkill.scatter` of the step's distance over its swing (Schmidt et al.
-   * 1979), drawn on a disc of `AutoMovieMotionHumanVariationDraw.TRUNCATE`
+   * 1979), drawn on a disc of `HUMAN_VARIATION_DRAW_TRUNCATE`
    * spreads on the floor.
    * Parameter context: The walk's skill and draw streams.
    * Parameter index: The station's place in the route.
@@ -119,7 +119,7 @@ export namespace humanAidWalkSteps {
       Math.hypot(to.x - from.x, to.z - from.z),
       (2 * seconds) / 3,
     );
-    const [x, z]: [number, number] = AutoMovieMotionHumanVariationDraw.disc({
+    const [x, z]: [number, number] = humanVariationDrawDisc({
       random: context.random(`land${index}/${side}`),
       index: 0,
     });

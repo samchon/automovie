@@ -10,12 +10,14 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMoviePose,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanTouchEffectorGoal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -64,7 +66,7 @@ export function touchPresented(
     HumanFrame.turn(entry.yaw),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
-  const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanTouchEffector.goal(
+  const goal: IAutoMovieHumanLimbGoal = humanTouchEffectorGoal(
     body,
     other,
     { surface: "palm", shape: "flat" },
@@ -81,7 +83,7 @@ export function touchPresented(
       resolveHumanPosture(body, {
         ...entry,
         limbs: { ...entry.limbs, [`${other}Arm`]: goal },
-      }),
+      }).pose,
     ),
   };
 }
@@ -106,12 +108,12 @@ export namespace touchPresented {
     shown: IPresented,
     clock: IAutoMovieMotionClock,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanArmCarry.carried({
+    return humanArmCarryCarried({
       body,
       side: shown.side,
       from: 0,
       to: clock.duration,
-      rest: AutoMovieMotionHumanArmAngles.angles(entry, shown.side),
+      rest: humanArmAnglesAngles(entry, shown.side),
       goal: (): IAutoMovieHumanLimbGoal => shown.goal,
       weight: (seconds: number): number =>
         clock.envelope(["start", "ready"], ["relax", "end"], seconds),
@@ -141,7 +143,7 @@ export namespace touchPresented {
     /*
      * The body's bones with that arm at its goal.
      */
-    bones: ReturnType<typeof poseBones>;
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
   }
 }
 

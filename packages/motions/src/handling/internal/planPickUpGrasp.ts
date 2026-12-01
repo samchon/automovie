@@ -27,8 +27,8 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -388,7 +388,7 @@ function plan(
     return AutoMovieEngineVector3.scale(
       velocity,
       elapsed < 0
-        ? elapsed * AutoMovieMotionInterval.progress(peak, 1, at / reach)
+        ? elapsed * motionIntervalProgress(peak, 1, at / reach)
         : load * (1 - load / (2 * loading)),
     );
   }
@@ -404,7 +404,7 @@ function plan(
     HumanPrehension.prepareShape(shapes, peak);
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side);
+    humanArmAnglesAngles(context.entry.pose, side);
   const hand: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
   // The feet the entry bears on, and the frame each bears on.

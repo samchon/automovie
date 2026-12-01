@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { humanTargetGridHeight } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 
 /*
@@ -39,7 +39,7 @@ export function prepareChokuZukiPath(
   // length ahead of the root, in the shoulder's frame.
   const across: number = chamber.x + Math.abs(shoulder.x);
   const up: number =
-    AutoMovieMotionHumanTargetGrid.height(body, "chest") * m.stature -
+    humanTargetGridHeight(body, "chest") * m.stature -
     m.shoulderHeight -
     chamber.y;
   const forward: number = m.upperArm + m.forearm - shoulder.z - chamber.z;

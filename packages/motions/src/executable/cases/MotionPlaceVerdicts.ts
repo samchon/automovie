@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { humanTargetFallback } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanTargetGridNearest, placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 
@@ -41,7 +41,7 @@ export namespace MotionPlaceVerdicts {
     point: IAutoMovieVector3,
     expected: IAutoMovieMotionHumanTargetGridGrid,
   ): IMotionCaptureCase.IVerdict {
-    const found = AutoMovieMotionHumanTargetGrid.nearest(
+    const found = humanTargetGridNearest(
       body,
       posture,
       side,
@@ -54,10 +54,10 @@ export namespace MotionPlaceVerdicts {
     const local: IAutoMovieVector3 = HumanFrame.local(frame, point);
     const named: IAutoMovieVector3 = HumanFrame.local(
       frame,
-      AutoMovieMotionHumanTarget.fallback(
+      humanTargetFallback(
         body,
         posture,
-        AutoMovieMotionHumanTargetGrid.place(body, side, expected),
+        placeHumanTargetGrid(body, side, expected),
       ).point,
     );
     const arm: number = body.measure.upperArm + body.measure.forearm;

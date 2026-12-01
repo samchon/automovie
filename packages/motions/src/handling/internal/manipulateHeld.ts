@@ -28,7 +28,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegment } from "../../perform/internal/HumanSegment";
@@ -273,7 +273,7 @@ export function manipulateHeld(
     channels: [`${side}Thumb`],
     posture: (seconds: number): IAutoMovieMotionHumanPosture => {
       const [before, after]: readonly [IKnot, IKnot] = bracket(knots, seconds);
-      const share: number = AutoMovieMotionInterval.progress(
+      const share: number = motionIntervalProgress(
         before.time,
         after.time,
         seconds,

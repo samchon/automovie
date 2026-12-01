@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -42,8 +42,8 @@ import { useToolClock } from "../../tasks/internal/useToolClock";
 import { useToolCycle } from "../../tasks/internal/useToolCycle";
 import { useToolPose } from "../../tasks/internal/useToolPose";
 import { useToolTarget } from "../../tasks/internal/useToolTarget";
-import { AutoMovieMotionHumanArmMove } from "../internal/AutoMovieMotionHumanArmMove";
-import { AutoMovieMotionHumanArmTarget } from "../internal/AutoMovieMotionHumanArmTarget";
+import { humanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
+import { humanArmTargetOrigin, humanArmTargetPoint } from "../internal/AutoMovieMotionHumanArmTarget";
 import { ToolCycleData } from "./ToolCycleData";
 import { toolWorkPhase } from "./toolWorkPhase";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
@@ -179,7 +179,7 @@ export function motionHumanToolCycles(
 
   // The clock: reach, the cycles, return.
   const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    AutoMovieMotionHumanArmTarget.origin(
+    humanArmTargetOrigin(
       body,
       poseBones(
         body,
@@ -198,7 +198,7 @@ export function motionHumanToolCycles(
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         pose.grip,
-        AutoMovieMotionHumanArmTarget.point(context.entry.posture, origin),
+        humanArmTargetPoint(context.entry.posture, origin),
       ),
     ),
     {
@@ -307,7 +307,7 @@ export function motionHumanToolCycles(
   const hand: IAutoMovieMotionHumanArmTarget.Frame = (posture, seconds) =>
     target(posture, seconds);
 
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     duration,
   );
@@ -323,7 +323,7 @@ export function motionHumanToolCycles(
       clock,
       contact: "contact1",
       primitives: [
-        AutoMovieMotionHumanArmMove.move({
+        humanArmMoveMove({
           fixedShape: "relaxed",
           body,
           side,
@@ -434,7 +434,4 @@ export function motionHumanToolCycles(
  */
 const PALM: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
-/*
- * The record of `IPlanFace`'s site.
- */
-type IPlanFace = { point: IAutoMovieVector3; direction: IAutoMovieVector3 };
+interface IPlanFace { point: IAutoMovieVector3; direction: IAutoMovieVector3 }

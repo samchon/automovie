@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { HumanGrasp } from "./HumanGrasp";
@@ -156,7 +156,7 @@ export namespace HumanHandoverMeeting {
     return {
       name: "handover",
       roles: [GIVER, RECEIVER],
-      contacts: { meet: AutoMovieMotionHumanTarget.DEFAULTS.ahead },
+      contacts: { meet: HUMAN_TARGET_DEFAULTS.ahead },
       place: (
         roles: readonly IAutoMovieMotionMeetingRole[],
       ): Record<string, IAutoMovieVector3> => {

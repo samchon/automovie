@@ -12,7 +12,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanGripCandidates } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripCandidates";
+import { HUMAN_GRIP_CANDIDATES_TURNS, humanGripCandidatesOblique, humanGripCandidatesOf, humanGripCandidatesTilts } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripCandidates";
+import type { IHumanGripCandidatesClosed, IHumanGripCandidatesFamily } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripCandidates";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -44,19 +45,19 @@ import { vclose } from "../../internal/vclose";
 export async function test_motions_authoring_grip_candidates(): Promise<void> {
   TestValidator.predicate(
     "round, half and none turns",
-    AutoMovieMotionHumanGripCandidates.TURNS.round.length === 24 &&
-      AutoMovieMotionHumanGripCandidates.TURNS.round[0] === -180 &&
-      AutoMovieMotionHumanGripCandidates.TURNS.round[1] === -165 &&
-      JSON.stringify(AutoMovieMotionHumanGripCandidates.TURNS.half) ===
+    HUMAN_GRIP_CANDIDATES_TURNS.round.length === 24 &&
+      HUMAN_GRIP_CANDIDATES_TURNS.round[0] === -180 &&
+      HUMAN_GRIP_CANDIDATES_TURNS.round[1] === -165 &&
+      JSON.stringify(HUMAN_GRIP_CANDIDATES_TURNS.half) ===
         JSON.stringify([0, 180]) &&
-      JSON.stringify(AutoMovieMotionHumanGripCandidates.TURNS.none) ===
+      JSON.stringify(HUMAN_GRIP_CANDIDATES_TURNS.none) ===
         JSON.stringify([0]),
   );
   for (const name of ["m-average", "f-small"] as const) {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
-    const left: number[] = AutoMovieMotionHumanGripCandidates.tilts(body, "left");
-    const right: number[] = AutoMovieMotionHumanGripCandidates.tilts(body, "right");
-    const diagonal: number = AutoMovieMotionHumanGripCandidates.oblique(body, "left");
+    const left: number[] = humanGripCandidatesTilts(body, "left");
+    const right: number[] = humanGripCandidatesTilts(body, "right");
+    const diagonal: number = humanGripCandidatesOblique(body, "left");
     TestValidator.predicate(
       `${name}: the tilts run from 0 to the diagonal (${diagonal.toFixed(1)} degrees), mirrored`,
       left[0] === 0 &&
@@ -81,7 +82,7 @@ export async function test_motions_authoring_grip_candidates(): Promise<void> {
       TestValidator.predicate(
         `${name} ${side}: a hook grip is not tilted`,
         JSON.stringify(
-          AutoMovieMotionHumanGripCandidates.of(body, {
+          humanGripCandidatesOf(body, {
             target: hook,
             side,
             grip: "hook",
@@ -94,14 +95,14 @@ export async function test_motions_authoring_grip_candidates(): Promise<void> {
         y: -0.035,
         z: 0,
       });
-      const family: AutoMovieMotionHumanGripCandidates.IFamily =
-        AutoMovieMotionHumanGripCandidates.of(body, {
+      const family: IHumanGripCandidatesFamily =
+        humanGripCandidatesOf(body, {
           target: below,
           side,
           grip: "power",
           symmetry: "round",
         });
-      const closed: AutoMovieMotionHumanGripCandidates.IClosed | null =
+      const closed: IHumanGripCandidatesClosed | null =
         family.closed(wrist);
       TestValidator.predicate(
         `${name} ${side}: a bar under the palm is admitted, its line in the rest frame`,
@@ -122,8 +123,8 @@ export async function test_motions_authoring_grip_candidates(): Promise<void> {
         y: 0,
         z: 0,
       });
-      const bar: AutoMovieMotionHumanGripCandidates.IFamily =
-        AutoMovieMotionHumanGripCandidates.of(body, {
+      const bar: IHumanGripCandidatesFamily =
+        humanGripCandidatesOf(body, {
           target: below,
           side,
           grip: "power",
@@ -133,7 +134,7 @@ export async function test_motions_authoring_grip_candidates(): Promise<void> {
       TestValidator.predicate(
         `${name} ${side}: a straight bar keeps its declared end first, the other end apart`,
         JSON.stringify(bar.tilts) ===
-          JSON.stringify(AutoMovieMotionHumanGripCandidates.tilts(body, side)) &&
+          JSON.stringify(humanGripCandidatesTilts(body, side)) &&
           bar.other.length === bar.tilts.length &&
           bar.other.every((t: number, i: number): boolean =>
             nclose(t, bar.tilts[i]! + 180, EPSILON),
@@ -142,7 +143,7 @@ export async function test_motions_authoring_grip_candidates(): Promise<void> {
       );
       TestValidator.predicate(
         `${name} ${side}: a bar through the knuckles is refused`,
-        AutoMovieMotionHumanGripCandidates.of(body, {
+        humanGripCandidatesOf(body, {
           target: through,
           side,
           grip: "power",

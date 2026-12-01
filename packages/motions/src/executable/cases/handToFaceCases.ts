@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorAxis, humanTouchEffectorPad, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { handToFace } from "../../daily/internal/handToFace";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -109,12 +109,12 @@ export function handToFaceCases(
           body,
           region: row.region,
         };
-        const standoff: number = AutoMovieMotionHumanTouchEffector.pad(
+        const standoff: number = humanTouchEffectorPad(
           body,
           "right",
           row.effector,
         );
-        if (AutoMovieMotionHumanTouchForm.FORMS[row.kind].travel === 0)
+        if (HUMAN_TOUCH_FORM_FORMS[row.kind].travel === 0)
           verdicts.push(
             TouchVerdicts.within(
               `tip on the ${row.region} from arrival to leave`,
@@ -162,7 +162,7 @@ export function handToFaceCases(
         const cup: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineQuaternion.rotateVector(
             hand.worldRotation,
-            AutoMovieMotionHumanTouchEffector.axis("right", "grasp"),
+            humanTouchEffectorAxis("right", "grasp"),
           ),
         );
         const tilt: number = (Math.acos(Math.min(1, cup.y)) * 180) / Math.PI;
@@ -186,7 +186,7 @@ export function handToFaceCases(
           0.5,
         );
         const sheet: IAutoMovieVector3 =
-          AutoMovieMotionHumanTouchEffector.point(
+          humanTouchEffectorPoint(
             body,
             bones,
             "right",

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegGoal, prepareHumanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
@@ -62,7 +62,7 @@ export namespace WorkoutFeet {
           ? {
               side,
               kind: "plant",
-              goal: AutoMovieMotionHumanLeg.prepareGoal(
+              goal: prepareHumanLegGoal(
                 context.body,
                 side,
                 stance,
@@ -87,7 +87,7 @@ export namespace WorkoutFeet {
         limbs[`${side}Leg`] =
           plan.kind === "plant"
             ? plan.goal(placed)
-            : AutoMovieMotionHumanLeg.goal(
+            : humanLegGoal(
                 context.body,
                 placed,
                 side,
@@ -147,7 +147,7 @@ interface IPlan3 {
    * The fixed entry placement's goal reader, with its current-root knee
    * hint.
    */
-  goal: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal>;
+  goal: ReturnType<typeof prepareHumanLegGoal>;
 }
 
 /*

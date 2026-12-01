@@ -22,7 +22,7 @@ import { trajectoryLimbSwivelKnots } from "../../compose/internal/trajectoryLimb
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * Arms that hold a moving control (a tiller, a scull's handle) through a span,
@@ -83,7 +83,7 @@ export namespace AquaticHeld {
      * The arm that passes beneath the other where two held hands cross (a
      * sculler's right, under the leading left): after both arms are fitted
      * as a pair, it is fitted again on the pose with the other arm placed,
-     * which it keeps clear of (`HumanLimbFit.fit`). None when
+     * which it keeps clear of (`fitHumanLimb`). None when
      * absent.
      */
     beneath?: AutoMovieHumanSide;
@@ -175,7 +175,7 @@ export namespace AquaticHeld {
       if (under !== undefined && goal !== undefined) {
         const paired: IAutoMovieSwivelSeed | null | undefined =
           solved.seeds[under];
-        const refit: IAutoMovieSeededChainFit = HumanLimbFit.fit(body, solved.pose, under, goal, ["left", "right"], undefined, near[under] ??
+        const refit: IAutoMovieSeededChainFit = fitHumanLimb(body, solved.pose, under, goal, ["left", "right"], undefined, near[under] ??
             (paired === undefined || paired === null
               ? undefined
               : {

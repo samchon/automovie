@@ -19,8 +19,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { handReach } from "./handReach";
 import { palmSagitta } from "./palmSagitta";
@@ -67,14 +67,14 @@ export function braceOnThigh(
     segmentShare,
   );
   const goal: ReturnType<
-    typeof AutoMovieMotionHumanArmTarget.prepareSurfaceGoal
-  > = AutoMovieMotionHumanArmTarget.prepareSurfaceGoal(
+    typeof prepareHumanArmTargetSurfaceGoal
+  > = prepareHumanArmTargetSurfaceGoal(
     body,
     side,
     "palm",
     "flat",
   );
-  return AutoMovieMotionHumanArmCarry.carried({
+  return humanArmCarryCarried({
     body,
     side,
     from: 0,

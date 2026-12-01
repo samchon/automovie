@@ -23,16 +23,13 @@ import type {
   IAutoMoviePose,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
-import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
@@ -49,6 +46,8 @@ import { pushSledStance } from "./pushSledStance";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { planWalk } from "../../compose/locomotion/walk";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * Plan a push.
@@ -100,8 +99,8 @@ export function pushSledPlan(
   // Take the handles before moving the load, or stand against it throughout.
   const base: IAutoMovieMotionHumanActionPlan =
     p.duration === undefined
-      ? walkDelayed(walk.plan(walking), pushSled.SETTLE)
-      : stand.plan({
+      ? walkDelayed(planWalk(walking), pushSled.SETTLE)
+      : planStand({
           ...context,
           params: { hold: p.duration },
         } as IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>);
@@ -384,7 +383,7 @@ export function pushSledPlan(
       kind: "absolute",
       absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
     },
-    step: AutoMovieMotionHumanArmTrajectory.STEP,
+    step: HUMAN_ARM_TRAJECTORY_STEP,
     sample: (t: number): number[] => {
       const walked: IAutoMoviePose =
         resolveHumanPosture(
@@ -399,7 +398,7 @@ export function pushSledPlan(
       const out: number[] = [];
       for (const side of ["left", "right"] as const) {
         const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-          AutoMovieMotionHumanArmAngles.angles(walked, side);
+          humanArmAnglesAngles(walked, side);
         out.push(...angles.upper, ...angles.lower, ...angles.hand);
       }
       return out;

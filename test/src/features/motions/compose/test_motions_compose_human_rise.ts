@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRise } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRise";
+import { humanRiseFoot, humanRiseLegs, humanRiseLift } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanRise";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -64,7 +64,7 @@ export async function test_motions_compose_human_rise(): Promise<void> {
 
   // 1. A raised foot.
   const raised: IAutoMovieMotionHumanFoot.IPlacement =
-    AutoMovieMotionHumanRise.foot(body, "right", stance.right, 35);
+    humanRiseFoot(body, "right", stance.right, 35);
   TestValidator.predicate(
     "turned about the toes' joint",
     vclose(
@@ -81,12 +81,12 @@ export async function test_motions_compose_human_rise(): Promise<void> {
   function travel(
     side: "left" | "right",
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    return AutoMovieMotionHumanRise.foot(body, side, stance[side], 35);
+    return humanRiseFoot(body, side, stance[side], 35);
   }
   TestValidator.predicate(
     "the mean of the ankles' travel",
     vclose(
-      AutoMovieMotionHumanRise.lift(body, stance, 35),
+      humanRiseLift(body, stance, 35),
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.subtract(
@@ -101,11 +101,11 @@ export async function test_motions_compose_human_rise(): Promise<void> {
         0.5,
       ),
       ROUNDING,
-    ) && AutoMovieMotionHumanRise.lift(body, stance, 35).y > 0.03,
+    ) && humanRiseLift(body, stance, 35).y > 0.03,
   );
 
   // 3. The legs.
-  const rows: IAutoMovieMotionHumanPrimitive[] = AutoMovieMotionHumanRise.legs({
+  const rows: IAutoMovieMotionHumanPrimitive[] = humanRiseLegs({
     body,
     stance,
     from: 0,
@@ -128,7 +128,7 @@ export async function test_motions_compose_human_rise(): Promise<void> {
       written.limbs.rightLeg!.planted === true &&
       vclose(
         written.limbs.rightLeg!.point,
-        AutoMovieMotionHumanRise.foot(body, "right", stance.right, 10).ankle,
+        humanRiseFoot(body, "right", stance.right, 10).ankle,
         ROUNDING,
       ),
   );

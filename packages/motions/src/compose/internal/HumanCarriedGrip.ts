@@ -23,12 +23,12 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanCarriedWristCircle } from "./HumanCarriedWristCircle";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 
 /*
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
@@ -144,7 +144,7 @@ export function HumanCarriedGrip(
       rests,
     };
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      read(HumanLimbFit.fit(body, source, `${side}Arm`, goal, placed).pose);
+      read(fitHumanLimb(body, source, `${side}Arm`, goal, placed).pose);
     const wrist: IAutoMovieResolvedBone = bones.get(hand)!;
     const met: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(

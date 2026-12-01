@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { attemptHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
@@ -134,7 +134,7 @@ export namespace humanReachStance {
    * the arm (Sha and Thomas 2011, arXiv:1108.1940), and a hand's refusal of a
    * place beyond the arm asks the person to bend, turn or step closer first.
    * A standing body's lowering is one candidate of several, left behind on a
-   * reach refusal (`AutoMovieMotionHumanTouchStance.attempt`); a seated one's
+   * reach refusal (`attemptHumanTouchStance`); a seated one's
    * refusal stands.
    * Parameter context: The action's context; its entry is the body's start.
    * Parameter side: The working arm.
@@ -161,7 +161,7 @@ export namespace humanReachStance {
         return pickUpPosture.lowered(context, side, grip, reach);
       }
       const tried: pickUpPosture.IStance | null = standing
-        ? (AutoMovieMotionHumanTouchStance.attempt(lowering, choice.lower) ??
+        ? (attemptHumanTouchStance(lowering, choice.lower) ??
           null)
         : lowering(choice.lower);
       if (tried === null) break;

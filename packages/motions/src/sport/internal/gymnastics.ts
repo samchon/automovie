@@ -20,12 +20,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { AutoMovieMotionHumanPlaced, humanPlacedGirdle, humanPlacedPitch, humanPlacedRoot, humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -159,13 +159,13 @@ export namespace gymnastics {
       { x: 0, y: 0, z: 1 },
     );
     // The wrist of a palm laid flat on the floor, from the palm's point.
-    const laid: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.wrist(
+    const laid: IAutoMovieVector3 = humanPlacedWrist(
       body,
       "left",
       { point: { x: 0, y: 0, z: 0 }, facing: { x: 0, y: -1, z: 0 }, forward },
     );
     const height: number = laid.y + REACH * (m.upperArm + m.forearm);
-    const girdle: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.girdle(body);
+    const girdle: IAutoMovieVector3 = humanPlacedGirdle(body);
     const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
     const standing: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
@@ -207,7 +207,7 @@ export namespace gymnastics {
       ),
     );
     // The pitch that stands the hips straight above the shoulders.
-    const inverted: number = AutoMovieMotionHumanPlaced.pitch(body, -Infinity);
+    const inverted: number = humanPlacedPitch(body, -Infinity);
     // The share of the way into the inverted pose: the fold over the entry's
     // first half and the swing over its second, then the swing undone over
     // the exit's first half and the fold over its second, so at every
@@ -241,7 +241,7 @@ export namespace gymnastics {
             ...pitched,
             root:
               swung > 0
-                ? AutoMovieMotionHumanPlaced.root(pitched, girdle, shoulders)
+                ? humanPlacedRoot(pitched, girdle, shoulders)
                 : AutoMovieEngineVector3.subtract(
                     AutoMovieEngineVector3.lerp(standing, down, folded),
                     AutoMovieEngineQuaternion.rotateVector(
@@ -260,7 +260,7 @@ export namespace gymnastics {
           side,
           from: 0,
           to: clock.duration,
-          rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+          rest: humanArmAnglesAngles(context.entry.pose, side),
           weight: fold,
           place: (
             posture: IAutoMovieMotionHumanPosture,
@@ -285,7 +285,7 @@ export namespace gymnastics {
       };
       const ankleRest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
       primitives.push(
-        AutoMovieMotionHumanLeg.place({
+        placeHumanLeg({
           body,
           side,
           from: 0,
@@ -303,7 +303,7 @@ export namespace gymnastics {
               ),
               rotation: turn,
             };
-            return AutoMovieMotionHumanLegPhrase.between(
+            return humanLegPhraseBetween(
               stance,
               carried,
               swing(s),
@@ -314,7 +314,7 @@ export namespace gymnastics {
       );
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, [
+      base: humanBaseStill(clock.duration, entry, [
         {
           part: "leftHand",
           kind: "plant",

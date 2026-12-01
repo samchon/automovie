@@ -19,8 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -336,7 +336,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     ? 0
     : ((): number => {
         const lain: IAutoMovieMotionHumanPosture = reaching(land);
-        return AutoMovieMotionHumanArmReach.attitude({
+        return humanArmReachAttitude({
           body: context.body,
           posture: lain,
           side,
@@ -422,7 +422,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     plan: goals,
     side,
     // The trajectory leaves from the arm shown at the release: the carried seat's, not the entry's.
-    rest: AutoMovieMotionHumanArmAngles.angles(
+    rest: humanArmAnglesAngles(
       resolveHumanPosture(context.body, seatedAt(leave)).pose,
       side,
     ),

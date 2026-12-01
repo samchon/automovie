@@ -2,6 +2,7 @@ import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { agreeMotionJointTiming } from "../../../../../packages/motions/src/compose/internal/agreeMotionJointTiming";
+import type { IAgreeMotionJointTimingRole } from "../../../../../packages/motions/src/compose/internal/agreeMotionJointTiming";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { nclose } from "../../internal/nclose";
 
@@ -27,7 +28,7 @@ import { nclose } from "../../internal/nclose";
  *    are refused as `parameter` on `needs`.
  */
 export function test_motions_compose_joint_timing_agreement(): void {
-  const helped: agreeMotionJointTiming.IRole = {
+  const helped: IAgreeMotionJointTimingRole = {
     subject: "helped",
     start: 2.0,
     needs: [
@@ -36,7 +37,7 @@ export function test_motions_compose_joint_timing_agreement(): void {
       { name: "seated", least: 0.5 },
     ],
   };
-  const helper: agreeMotionJointTiming.IRole = {
+  const helper: IAgreeMotionJointTimingRole = {
     subject: "helper",
     start: 2.2,
     needs: [
@@ -96,7 +97,7 @@ export function test_motions_compose_joint_timing_agreement(): void {
   );
 
   // 3. Refusals.
-  function refusedOnNeeds(roles: agreeMotionJointTiming.IRole[]): boolean {
+  function refusedOnNeeds(roles: IAgreeMotionJointTimingRole[]): boolean {
     try {
       agreeMotionJointTiming(roles);
       return false;

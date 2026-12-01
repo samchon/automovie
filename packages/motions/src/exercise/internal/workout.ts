@@ -25,13 +25,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { floorEntry } from "../../compose/floor/floorEntry";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionManner } from "../../compose/internal/motionManner";
-import { stand } from "../../compose/locomotion/stand";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -59,6 +57,8 @@ import { ExerciseKey } from "./ExerciseKey";
 import { hangRings } from "./hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planStand } from "../../compose/locomotion/stand";
+import { floorEntryDown } from "../../compose/floor/floorEntry";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,
@@ -147,7 +147,7 @@ export namespace workout {
       p.manner,
     );
     const restoresStance: boolean = entered !== null && !stay;
-    const standPlan: IAutoMovieMotionHumanActionPlan = stand.plan({
+    const standPlan: IAutoMovieMotionHumanActionPlan = planStand({
       ...context,
       params: restoresStance ? { hold: 1, sway: 0 } : { hold: 1 },
     });
@@ -383,7 +383,7 @@ export namespace workout {
     const enterPosture: IAutoMovieMotionHumanPrimitive["write"] =
       entered === null
         ? workoutPosture
-        : floorEntry.down(
+        : floorEntryDown(
             body,
             entered,
             workAt,
@@ -485,7 +485,7 @@ export namespace workout {
         }),
       );
     const posed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
+      base: humanBaseStill(duration, standing, contacts),
       clock,
       primitives,
     });

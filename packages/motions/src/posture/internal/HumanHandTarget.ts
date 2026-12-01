@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { HumanFrame } from "./HumanFrame";
 import { HumanHand } from "./HumanHand";
 import { assembleHumanHandTarget } from "./assembleHumanHandTarget";
@@ -357,7 +357,7 @@ export namespace HumanHandTarget {
           rotation,
           (): IAutoMovieVector3 => wrist().point,
         );
-      return AutoMovieMotionHumanArmTarget.fromWrist(wrist(), current.bend, {
+      return humanArmTargetFromWrist(wrist(), current.bend, {
         ...offset().point,
       });
     };
@@ -487,7 +487,7 @@ function targetEmitter(
   surface: IAutoMovieMotionHumanHand.Surface,
   shape: IAutoMovieMotionHumanHand.Shape,
 ): ITargetEmitter {
-  return AutoMovieMotionHumanArmTarget.prepareTarget(
+  return prepareHumanArmTargetTarget(
     body,
     side,
     surface,
@@ -527,5 +527,5 @@ type IPosture = Pick<IAutoMovieMotionHumanPosture, Posture> &
  * geometry.
  */
 type ITargetEmitter = ReturnType<
-  typeof AutoMovieMotionHumanArmTarget.prepareTarget
+  typeof prepareHumanArmTargetTarget
 >;

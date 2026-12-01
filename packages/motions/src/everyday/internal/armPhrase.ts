@@ -20,14 +20,15 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmPhraseOscillate, humanArmPhraseStroke, humanArmPhraseVisit } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
+import { humanArmTargetOrigin, humanArmTargetPoint, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorAxis } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -55,7 +56,7 @@ import { armPhraseFacing } from "./armPhraseFacing";
  * place in the performer's frame) to the target and back, by the vocabulary's
  * own arm phrases (`AutoMovieMotionHumanArmPhrase`: `visit`, `stroke`,
  * `oscillate`), and the composition keeps every other part as the carrier or
- * the entry state has it (`AutoMovieMotionHumanBase.under`). The target is any
+ * the entry state has it (`humanBaseUnder`). The target is any
  * `AutoMovieMotionTarget`, read where it is at the phrase's start: a region of
  * one's own body or another's, a prop's point, a point in the performer's
  * frame. An `offset` moves the target's point in the performer's frame (out,
@@ -161,7 +162,7 @@ export namespace armPhrase {
       context,
       p.manner,
     );
-    const bones: ReturnType<typeof poseBones> = poseBones(
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       body,
       context.entry.pose,
       undefined,
@@ -191,7 +192,7 @@ export namespace armPhrase {
     const arms: IArmPhraseArm[] = sides.map(
       (side: AutoMovieHumanSide): IArmPhraseArm => {
         const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-          AutoMovieMotionHumanArmTarget.origin(
+          humanArmTargetOrigin(
             body,
             bones,
             { origin: hold.root, yaw: hold.yaw },
@@ -248,8 +249,8 @@ export namespace armPhrase {
           HANG_OUT,
         );
         const emit: ReturnType<
-          typeof AutoMovieMotionHumanArmTarget.prepareTarget
-        > = AutoMovieMotionHumanArmTarget.prepareTarget(
+          typeof prepareHumanArmTargetTarget
+        > = prepareHumanArmTargetTarget(
           body,
           side,
           surface,
@@ -283,7 +284,7 @@ export namespace armPhrase {
                   const aligned: IAutoMovieQuaternion = HumanHand.align(
                     {
                       normal: named.direction,
-                      forward: AutoMovieMotionHumanTouchEffector.axis(
+                      forward: humanTouchEffectorAxis(
                         side,
                         "fingers",
                       ),
@@ -293,7 +294,7 @@ export namespace armPhrase {
                       forward: { x: 0, y: 1, z: 0 },
                     },
                   );
-                  return AutoMovieMotionHumanArmReach.attitude({
+                  return humanArmReachAttitude({
                     body,
                     posture: hold,
                     side,
@@ -332,7 +333,7 @@ export namespace armPhrase {
             bend,
           });
         }
-        const start: IAutoMovieVector3 = AutoMovieMotionHumanArmTarget.point(
+        const start: IAutoMovieVector3 = humanArmTargetPoint(
           hold,
           origin,
         );
@@ -411,12 +412,12 @@ export namespace armPhrase {
         );
         const primitive: IAutoMovieMotionHumanPrimitive =
           p.phrase === "visit"
-            ? AutoMovieMotionHumanArmPhrase.visit({
+            ? humanArmPhraseVisit({
                 ...phrase,
                 target: (): IAutoMovieMotionHumanArmTarget.ITarget => visited,
               })
             : p.phrase === "stroke"
-              ? AutoMovieMotionHumanArmPhrase.stroke({
+              ? humanArmPhraseStroke({
                   ...phrase,
                   path: (
                     _posture: IAutoMovieMotionHumanPosture,
@@ -427,7 +428,7 @@ export namespace armPhrase {
                       AutoMovieEngineVector3.lerp(begin, a.place, progress),
                     ),
                 })
-              : AutoMovieMotionHumanArmPhrase.oscillate({
+              : humanArmPhraseOscillate({
                   ...phrase,
                   cycles,
                   pose: (
@@ -450,7 +451,7 @@ export namespace armPhrase {
     );
     const side: AutoMovieHumanSide = sides[0]!;
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
+      base: humanBaseUnder(context, clock.duration),
       clock,
       primitives,
       contact: "stroke",

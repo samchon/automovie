@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
@@ -64,8 +64,8 @@ export function prepareKneelFoot(
       to.heading,
       to.pitch,
     );
-    const way: ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc> =
-      AutoMovieMotionHumanLeg.prepareArc(start, end, 0);
+    const way: ReturnType<typeof prepareHumanLegArc> =
+      prepareHumanLegArc(start, end, 0);
     return (
       share: number,
       linear: number,

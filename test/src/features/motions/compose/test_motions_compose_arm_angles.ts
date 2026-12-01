@@ -2,16 +2,14 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanArmAngles
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
 import { TestValidator } from "@nestia/e2e";
 
 import { joint } from "../../internal/joint";
 import { makePose } from "../../internal/makePose";
 
 /**
- * `AutoMovieMotionHumanArmAngles.angles` reads one arm's joint angles off a
+ * `humanArmAnglesAngles` reads one arm's joint angles off a
  * solved pose: the upper arm, forearm and hand by their first records, an
  * absent angle or joint as zero, and every finger joint of that side.
  *
@@ -22,7 +20,7 @@ import { makePose } from "../../internal/makePose";
  * 2. The right arm with no hand record reads the hand as zeros.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names first-record precedence, missing values and joints, and isolation of each arm's own digit records.
- * @evidence contracts/development/testing.md#behavioral-verification Reads each side through AutoMovieMotionHumanArmAngles.angles on one typed pose containing asymmetric joints and a repeated forearm.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads each side through humanArmAnglesAngles on one typed pose containing asymmetric joints and a repeated forearm.
  * @evidence contracts/development/testing.md#independent-expectations Literal triples retain the first forearm angle of 90 degrees, fill the missing twist and right hand with zeros, and give index flexion 15 for the left and 40 for the right.
  */
 export function test_motions_compose_arm_angles(): void {
@@ -39,7 +37,7 @@ export function test_motions_compose_arm_angles(): void {
   // 1. The left arm.
   TestValidator.equals(
     "the left arm's angles",
-    AutoMovieMotionHumanArmAngles.angles(pose, "left"),
+    humanArmAnglesAngles(pose, "left"),
     {
       upper: [30, 10, 5],
       lower: [90, 0, 0],
@@ -51,7 +49,7 @@ export function test_motions_compose_arm_angles(): void {
   // 2. The right arm.
   TestValidator.equals(
     "the right arm's angles",
-    AutoMovieMotionHumanArmAngles.angles(pose, "right"),
+    humanArmAnglesAngles(pose, "right"),
     {
       upper: [0, 60, 0],
       lower: [0, 0, 0],

@@ -9,14 +9,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanContact } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanContact";
+import { HUMAN_CONTACT_HOOK_DIAGONAL, humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanContact";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieMotionHumanContact.freedom` derives a held hand's freedom from the
+ * `humanContactFreedom` derives a held hand's freedom from the
  * affordance alone, so every law holding an affordance declares the same one.
  *
  * Scenarios:
@@ -73,7 +73,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
   for (const side of sides)
     for (const hand of hands)
       for (const axis of axes) {
-        const f: IAutoMovieMotionContactFreedom = AutoMovieMotionHumanContact.freedom({
+        const f: IAutoMovieMotionContactFreedom = humanContactFreedom({
           body,
           side,
           affordance: affordance({ symmetry: "round" }),
@@ -96,7 +96,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
   for (const side of sides) {
     const half: number = HumanHand.halfBreadth(body, side)!;
     for (const length of [0.5, 0.3, 2 * half + 0.01]) {
-      const f: IAutoMovieMotionContactFreedom = AutoMovieMotionHumanContact.freedom({
+      const f: IAutoMovieMotionContactFreedom = humanContactFreedom({
         body,
         side,
         affordance: affordance({ symmetry: "round", length }),
@@ -111,7 +111,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
         nclose(f.slide.back, expected, 1e-12) &&
         nclose(f.slide.ahead, expected, 1e-12);
     }
-    const narrow: IAutoMovieMotionContactFreedom = AutoMovieMotionHumanContact.freedom({
+    const narrow: IAutoMovieMotionContactFreedom = humanContactFreedom({
       body,
       side,
       affordance: affordance({ symmetry: "round", length: 2 * half }),
@@ -127,7 +127,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
   );
 
   // 3. A round hook.
-  const hooked: IAutoMovieMotionContactFreedom = AutoMovieMotionHumanContact.freedom({
+  const hooked: IAutoMovieMotionContactFreedom = humanContactFreedom({
     body,
     side: "right",
     affordance: affordance({ symmetry: "round" }),
@@ -144,14 +144,14 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
         V.normalize(HumanHand.offset(body, "right", "palm", "relaxed").normal),
         1e-12,
       ) &&
-      hooked.diagonal === AutoMovieMotionHumanContact.HOOK_DIAGONAL,
+      hooked.diagonal === HUMAN_CONTACT_HOOK_DIAGONAL,
   );
 
   // 4. A flat surface.
   let flat: boolean = true;
   for (const side of sides)
     for (const kind of ["surface", "ledge", "stack-top"] as const) {
-      const f: IAutoMovieMotionContactFreedom = AutoMovieMotionHumanContact.freedom({
+      const f: IAutoMovieMotionContactFreedom = humanContactFreedom({
         body,
         side,
         affordance: affordance({ kind }),
@@ -172,7 +172,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
 
   // 5. Grips that hold the whole frame.
   const held: boolean = [
-    AutoMovieMotionHumanContact.freedom({
+    humanContactFreedom({
       body,
       side: "left",
       affordance: affordance({ symmetry: "round" }),
@@ -180,7 +180,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
       axis: axes[0]!,
       hand: hands[0]!,
     }),
-    AutoMovieMotionHumanContact.freedom({
+    humanContactFreedom({
       body,
       side: "left",
       affordance: affordance({ symmetry: "half" }),
@@ -188,7 +188,7 @@ export async function test_motions_compose_contact_freedom_derived(): Promise<vo
       axis: axes[0]!,
       hand: hands[0]!,
     }),
-    AutoMovieMotionHumanContact.freedom({
+    humanContactFreedom({
       body,
       side: "left",
       affordance: affordance({ kind: "button" }),

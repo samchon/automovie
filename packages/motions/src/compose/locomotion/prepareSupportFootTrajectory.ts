@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegPlacement } from "../internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { supportTrajectory } from "./supportTrajectory";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
@@ -75,8 +75,8 @@ export function prepareSupportFootTrajectory(
     0,
   );
   const rotation: IAutoMovieQuaternion = HumanFootRotation(yaw, 0);
-  const goal: ReturnType<typeof AutoMovieMotionHumanLeg.preparePlacement> =
-    AutoMovieMotionHumanLeg.preparePlacement(body, side, rotation);
+  const goal: ReturnType<typeof prepareHumanLegPlacement> =
+    prepareHumanLegPlacement(body, side, rotation);
   const contact: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
   const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
   const toes: AutoMovieHumanoidBone =

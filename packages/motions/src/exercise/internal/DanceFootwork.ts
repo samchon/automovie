@@ -14,12 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanToesOnFloor } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
+import { humanLegArc, placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanToesOnFloorRow } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -111,7 +111,7 @@ export namespace DanceFootwork {
             next.clearance,
             u,
           )
-        : AutoMovieMotionHumanLeg.arc(
+        : humanLegArc(
             dwelt(key, key.leave),
             dwelt(next, next.at),
             next.clearance,
@@ -163,7 +163,7 @@ export namespace DanceFootwork {
     }
     // The floor under the feet, read at the first key's ball.
     const floor: number = prepareHumanFootPoint(body, side, "ball")(keys[0]!.place).y;
-    const leg: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place({
+    const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
       body,
       side,
       from: 0,
@@ -198,7 +198,7 @@ export namespace DanceFootwork {
     // A foot risen on its ball at the floor bends its toes back by the heel's
     // lift, so they lie on the floor (as `AutoMovieMotionHumanRise` does).
     return {
-      primitive: AutoMovieMotionHumanToesOnFloor.row(
+      primitive: humanToesOnFloorRow(
         body,
         side,
         leg,
@@ -254,7 +254,7 @@ export namespace DanceFootwork {
             ...(placed.left === undefined
               ? {}
               : {
-                  leftArm: AutoMovieMotionHumanArmTarget.goal(
+                  leftArm: humanArmTargetGoal(
                     body,
                     "left",
                     placed.left,
@@ -263,7 +263,7 @@ export namespace DanceFootwork {
             ...(placed.right === undefined
               ? {}
               : {
-                  rightArm: AutoMovieMotionHumanArmTarget.goal(
+                  rightArm: humanArmTargetGoal(
                     body,
                     "right",
                     placed.right,
@@ -309,7 +309,7 @@ export namespace DanceFootwork {
       support,
     );
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(trajectory.duration, entry, [
+      base: humanBaseStill(trajectory.duration, entry, [
         ...left.contacts,
         ...right.contacts,
         ...(trajectory.holds ?? []).map(

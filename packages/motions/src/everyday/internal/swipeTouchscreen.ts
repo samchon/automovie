@@ -16,10 +16,10 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { humanArmPhraseStroke } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
+import { humanArmTargetOrigin, humanArmTargetPoint } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -116,7 +116,7 @@ function planSwipeTouchscreen(
       fix: "stage the performer in front of the display",
     });
   const handOrigin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    AutoMovieMotionHumanArmTarget.origin(
+    humanArmTargetOrigin(
       body,
       bones,
       { origin: entry.posture.root, yaw: entry.posture.yaw },
@@ -136,7 +136,7 @@ function planSwipeTouchscreen(
       ),
     ),
   };
-  const rest: IAutoMovieVector3 = AutoMovieMotionHumanArmTarget.point(
+  const rest: IAutoMovieVector3 = humanArmTargetPoint(
     entry.posture,
     origin,
   );
@@ -149,12 +149,12 @@ function planSwipeTouchscreen(
       start,
       tempo: context.tempo ?? 1,
     });
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     clock.duration,
   );
   const target: IAutoMovieMotionHumanArmTarget.ITarget =
-    AutoMovieMotionHumanTarget.hand(
+    humanTargetHand(
       body,
       entry.posture,
       side,
@@ -210,7 +210,7 @@ function planSwipeTouchscreen(
   function weight(seconds: number): number {
     return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
   }
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArmPhrase.stroke({
+  const arm: IAutoMovieMotionHumanPrimitive = humanArmPhraseStroke({
     body,
     clock,
     side,

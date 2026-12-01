@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { touch } from "../../touch/internal/touch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -119,7 +119,7 @@ export function selfCases(
       const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
       const form: IAutoMovieMotionHumanTouchForm.IForm =
-        AutoMovieMotionHumanTouchForm.FORMS[kind];
+        HUMAN_TOUCH_FORM_FORMS[kind];
       const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
         touch.EFFECTORS[params.effector ?? "palm"];
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
@@ -152,7 +152,7 @@ export function selfCases(
           : []),
       ];
       for (const [side, region] of hands) {
-        const pad: number = AutoMovieMotionHumanTouchEffector.pad(
+        const pad: number = humanTouchEffectorPad(
           body,
           side,
           effector,

@@ -28,10 +28,11 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
+import { StandData } from "../../compose/locomotion/StandData";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
@@ -50,6 +51,7 @@ import { HumanMountPush } from "./HumanMountPush";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
+import { prepareStandLegs } from "../../compose/locomotion/stand";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -160,7 +162,7 @@ export namespace HumanMountOff {
             ...exitHeading,
             root: carriedSeat.end.position,
           });
-    const legged: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
+    const legged: ReturnType<typeof prepareStandLegs> = prepareStandLegs(
       body,
       yaw,
     );
@@ -541,7 +543,7 @@ export namespace HumanMountOff {
               {
                 ankle: landing[side],
                 bend: down.bend,
-                yaw: yaw + (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT),
+                yaw: yaw + (side === "left" ? StandData.TOE_OUT : -StandData.TOE_OUT),
               },
               share,
               walk.LIFT * m.hipHeight,
@@ -772,7 +774,7 @@ export namespace HumanMountOff {
       plan: released,
       side: "left",
       span: release,
-      beside: AutoMovieMotionHumanArmPlanned.together(),
+      beside: humanArmPlannedTogether(),
       with: [{ side: "right", span: release }],
     });
 

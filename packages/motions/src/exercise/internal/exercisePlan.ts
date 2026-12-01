@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanBase, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanLegPhraseBetween, prepareHumanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { AutoMovieMotionHumanPlaced, humanPlacedGrid } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -316,7 +316,7 @@ export function exercisePlan(
       );
       for (const side of ["left", "right"] as const)
         primitives.push(
-          AutoMovieMotionHumanLeg.place({
+          placeHumanLeg({
             body,
             side,
             from: 0,
@@ -325,7 +325,7 @@ export function exercisePlan(
               _: IAutoMovieMotionHumanPosture,
               s: number,
             ): IAutoMovieMotionHumanFoot.IPlacement =>
-              AutoMovieMotionHumanLegPhrase.between(
+              humanLegPhraseBetween(
                 stance[side],
                 raised(side),
                 lifted(side, s),
@@ -379,10 +379,10 @@ export function exercisePlan(
           ),
         );
         const open: ReturnType<
-          typeof AutoMovieMotionHumanLegPhrase.prepareBetween
-        > = AutoMovieMotionHumanLegPhrase.prepareBetween(stance[side], out);
+          typeof prepareHumanLegPhraseBetween
+        > = prepareHumanLegPhraseBetween(stance[side], out);
         primitives.push(
-          AutoMovieMotionHumanLeg.place({
+          placeHumanLeg({
             body,
             side,
             from: 0,
@@ -404,10 +404,10 @@ export function exercisePlan(
             side,
             from: 0,
             to: clock.duration,
-            rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+            rest: humanArmAnglesAngles(context.entry.pose, side),
             weight: any,
             place: (posture: IAutoMovieMotionHumanPosture) => ({
-              point: AutoMovieMotionHumanPlaced.grid(body, posture, side, {
+              point: humanPlacedGrid(body, posture, side, {
                 height: "overhead",
                 lateral: "outside",
                 distance: "close",
@@ -435,7 +435,7 @@ export function exercisePlan(
     }
   }
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+    base: humanBaseStill(clock.duration, entry, contacts),
     clock,
     primitives,
   });

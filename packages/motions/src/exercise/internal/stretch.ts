@@ -22,15 +22,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanBasePlants, humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanHeadTilt } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanJointsPulse } from "../../compose/internal/AutoMovieMotionHumanJoints";
+import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
+import { AutoMovieMotionHumanPlaced, humanPlacedGrid, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanRangeDegrees } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -237,11 +237,11 @@ export namespace stretch {
     function rest(
       s: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return AutoMovieMotionHumanArmAngles.angles(context.entry.pose, s);
+      return humanArmAnglesAngles(context.entry.pose, s);
     }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let contacts: IAutoMovieMotionHumanContactWindow[] =
-      AutoMovieMotionHumanBase.plants();
+      humanBasePlants();
     function facing(
       posture: IAutoMovieMotionHumanPosture,
       local: IAutoMovieVector3,
@@ -297,9 +297,9 @@ export namespace stretch {
       placement: IAutoMovieMotionHumanFoot.IPlacement,
     ): IAutoMovieMotionHumanPrimitive {
       const lift: ReturnType<
-        typeof AutoMovieMotionHumanLegPhrase.prepareBetween
-      > = AutoMovieMotionHumanLegPhrase.prepareBetween(stance[side], placement);
-      return AutoMovieMotionHumanLeg.place({
+        typeof prepareHumanLegPhraseBetween
+      > = prepareHumanLegPhraseBetween(stance[side], placement);
+      return placeHumanLeg({
         body,
         side,
         from: 0,
@@ -352,12 +352,12 @@ export namespace stretch {
     switch (p.kind) {
       case "neckSide":
         primitives.push(
-          AutoMovieMotionHumanHead.tilt(
+          humanHeadTilt(
             clock,
             ["start", "ready"],
             ["relax", "end"],
             -sign *
-              AutoMovieMotionHumanRange.degrees("neck", "abduction", level) *
+              humanRangeDegrees("neck", "abduction", level) *
               modifiers.extent,
           ),
         );
@@ -382,13 +382,13 @@ export namespace stretch {
           return [
             0,
             -sign *
-              AutoMovieMotionHumanRange.degrees(bone, "abduction", level) *
+              humanRangeDegrees(bone, "abduction", level) *
               modifiers.extent,
             0,
           ];
         }
         primitives.push(
-          AutoMovieMotionHumanJoints.pulse(
+          humanJointsPulse(
             clock,
             ["start", "ready"],
             ["relax", "end"],
@@ -417,7 +417,7 @@ export namespace stretch {
           body,
           side,
           hip,
-          shoulder: AutoMovieMotionHumanPlaced.joint(
+          shoulder: humanPlacedJoint(
             body,
             {
               ...entry,
@@ -478,7 +478,7 @@ export namespace stretch {
         };
         primitives.push(balance(other), lifted(placement));
         for (const s of ["left", "right"] as const) {
-          const pad: number = AutoMovieMotionHumanTouchEffector.pad(body, s, {
+          const pad: number = humanTouchEffectorPad(body, s, {
             surface: "palm",
             shape: "flat",
           });
@@ -492,7 +492,7 @@ export namespace stretch {
               weight,
               place: (posture: IAutoMovieMotionHumanPosture) => ({
                 point: AutoMovieEngineVector3.add(
-                  AutoMovieMotionHumanPlaced.grid(body, posture, s, {
+                  humanPlacedGrid(body, posture, s, {
                     height: "chest",
                     lateral: "centre",
                     distance: "near",
@@ -519,7 +519,7 @@ export namespace stretch {
       }
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.duration, entry, contacts),
       clock,
       primitives,
       contact: "reachEnd",

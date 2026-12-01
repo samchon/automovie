@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -103,7 +103,7 @@ export namespace TouchVerdicts {
     );
     return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        AutoMovieMotionHumanTouchEffector.point(
+        humanTouchEffectorPoint(
           body,
           performance.bones(subject, seconds),
           side,
@@ -142,7 +142,7 @@ export namespace TouchVerdicts {
     return (
       AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(
-          AutoMovieMotionHumanTouchEffector.point(
+          humanTouchEffectorPoint(
             body,
             performance.bones(subject, seconds),
             side,

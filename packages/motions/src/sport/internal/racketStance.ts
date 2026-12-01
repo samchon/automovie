@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg, prepareHumanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { motionClock } from "../../compose/internal/motionClock";
 import { racketStanceTransfer } from "./racketStanceTransfer";
 
@@ -154,14 +154,14 @@ export function racketStance(
       approach.swings[foot === lead ? 0 : 1];
     const inward: racketStanceTransfer.Window =
       recovery.swings[foot === follow ? 0 : 1];
-    const stepOut: ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc> =
-      AutoMovieMotionHumanLeg.prepareArc(
+    const stepOut: ReturnType<typeof prepareHumanLegArc> =
+      prepareHumanLegArc(
         rest,
         open,
         widening > 0 ? clearance : 0,
       );
-    const stepBack: ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc> =
-      AutoMovieMotionHumanLeg.prepareArc(
+    const stepBack: ReturnType<typeof prepareHumanLegArc> =
+      prepareHumanLegArc(
         landed,
         rest,
         widening + spread > 0 ? clearance : 0,
@@ -171,7 +171,7 @@ export function racketStance(
     if (split) departures.push(flight);
     if (widening + spread > 0) departures.push(inward);
     primitives.push(
-      AutoMovieMotionHumanLeg.place({
+      placeHumanLeg({
         body,
         side: foot,
         from: 0,

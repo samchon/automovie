@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -265,7 +265,7 @@ export namespace HumanSwordParry {
                 follow: (seconds: number): IAutoMovieVector3 =>
                   AutoMovieEngineVector3.scale(
                     met.aside,
-                    AutoMovieMotionInterval.progress(sweep, relax, seconds),
+                    motionIntervalProgress(sweep, relax, seconds),
                   ),
               }),
           path: (

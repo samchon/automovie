@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
+import { placeHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "./gestureSignal";
@@ -66,11 +66,11 @@ import { gestureTouch } from "./gestureTouch";
     named?: IAutoMovieMotionHumanTargetGrid.Place,
   ): IAutoMovieVector3 {
     const shares: IAutoMovieMotionHumanTarget.IDefault =
-      AutoMovieMotionHumanTargetGrid.place(body, side, place);
+      placeHumanTargetGrid(body, side, place);
     const base: IAutoMovieMotionHumanTarget.IDefault | undefined =
       named === undefined || input.vary === undefined
         ? undefined
-        : AutoMovieMotionHumanTargetGrid.place(body, side, named);
+        : placeHumanTargetGrid(body, side, named);
     const varied: IAutoMovieMotionHumanTarget.IDefault | undefined =
       base === undefined ? undefined : input.vary!(base);
     function offset(key: PutOffsetKey): number {

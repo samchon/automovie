@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
@@ -55,7 +55,7 @@ export function placeOverHeadLean(
   const stride: pickUpPosture.IStance | null = stance.stride;
   const base: IAutoMovieMotionHumanActionPlan =
     stride === null
-      ? AutoMovieMotionHumanBase.under(context, clock.duration)
+      ? humanBaseUnder(context, clock.duration)
       : {
           duration: clock.duration,
           events: [],
@@ -128,7 +128,7 @@ export function placeOverHeadLean(
   ): HumanTrunkPose.IWrist {
     return {
       side: arm,
-      point: AutoMovieMotionHumanArmTarget.goal(body, arm, target).point,
+      point: humanArmTargetGoal(body, arm, target).point,
       rotation: target.rotation,
     };
   }

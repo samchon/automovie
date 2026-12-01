@@ -19,9 +19,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
@@ -29,6 +27,7 @@ import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { prepareSkateboardPhrase } from "./prepareSkateboardPhrase";
 import { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
+import { standLegs } from "../../compose/locomotion/stand";
 
 /*
  * Carry a two-foot stance on the actual board's film-clock trajectory. Either
@@ -133,7 +132,7 @@ export function HumanSurfaceBoard(
     right: entry.feet.right.ankle,
   };
   const placed: IAutoMovieMotionHumanPosture = entry.posture;
-  const knee: IAutoMovieMotionHumanPosture["limbs"] = stand.legs(
+  const knee: IAutoMovieMotionHumanPosture["limbs"] = standLegs(
     body,
     placed.root,
     placed.yaw,
@@ -228,12 +227,12 @@ export function HumanSurfaceBoard(
     context,
     plan: carried,
     side: first.side,
-    rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, first.side),
+    rest: humanArmAnglesAngles(entry.pose, first.side),
     span,
     with: others.map(
       ({ side }: IRideGrip): trajectoryArmGoal.IArm => ({
         side,
-        rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, side),
+        rest: humanArmAnglesAngles(entry.pose, side),
       }),
     ),
   });

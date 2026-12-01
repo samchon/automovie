@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanHandShape } from "../../compose/internal/AutoMovieMotionHumanHand";
 
 /*
  * A seated hand laid flat by a share: the flat shape with its thumb's
@@ -25,7 +25,7 @@ export function seatedFlatHand(
   side: AutoMovieHumanSide,
   share: number,
 ): IAutoMovieMotionHumanPosture {
-  const flat: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanHand.shape({
+  const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
     side,
     shape: "flat",
     from: 0,

@@ -11,14 +11,15 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormPeriod } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import type { poseBones } from "../../posture/internal/poseBones";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import type { touchHold } from "./touchHold";
 import { touchReach } from "./touchReach";
@@ -57,7 +58,7 @@ export function touchClock(
   let far: number = 0;
   for (const [side, target] of hands) {
     const at: IAutoMovieVector3 = region(target)(entry, 0).point;
-    const from: IAutoMovieVector3 = AutoMovieMotionHumanTouchEffector.point(
+    const from: IAutoMovieVector3 = humanTouchEffectorPoint(
       body,
       bones,
       side,
@@ -84,11 +85,11 @@ export function touchClock(
   );
   const repetition: number =
     repeated ??
-    AutoMovieMotionHumanTouchForm.period(
+    humanTouchFormPeriod(
       body,
       kind,
       motionHumanTiming.seconds(
-        AutoMovieMotionHumanTouchForm.FORMS[kind].period,
+        HUMAN_TOUCH_FORM_FORMS[kind].period,
       ),
     );
   return touchClock.phrase(context, {
@@ -168,7 +169,7 @@ export namespace touchClock {
     /*
      * The entry's bones, a presented arm's as presented.
      */
-    bones: ReturnType<typeof poseBones>;
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
     /*
      * Each touching hand and its region.

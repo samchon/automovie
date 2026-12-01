@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { kissBody } from "./kissBody";
 
 /*
@@ -30,15 +30,15 @@ export function kissPose(
 ): (
   s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseSResult>,
 ) => IAutoMovieMotionHumanPosture {
-  const initialTurn: ReturnType<typeof AutoMovieMotionHumanHead.share> =
-    AutoMovieMotionHumanHead.share(2, twist);
+  const initialTurn: ReturnType<typeof humanHeadShare> =
+    humanHeadShare(2, twist);
   return (
     s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseS>,
   ): IAutoMovieMotionHumanPosture => {
-    const turn: ReturnType<typeof AutoMovieMotionHumanHead.share> =
+    const turn: ReturnType<typeof humanHeadShare> =
       s.twist === undefined
         ? initialTurn
-        : AutoMovieMotionHumanHead.share(2, s.twist);
+        : humanHeadShare(2, s.twist);
     const leaned: IAutoMovieMotionHumanPosture = kissBody(
       body,
       entry,
@@ -47,8 +47,8 @@ export function kissPose(
       1,
       seated,
     );
-    const head: ReturnType<typeof AutoMovieMotionHumanHead.share> =
-      AutoMovieMotionHumanHead.share(0, s.flexion);
+    const head: ReturnType<typeof humanHeadShare> =
+      humanHeadShare(0, s.flexion);
     function held(bone: KissPoseHeldBone): readonly [number, number, number] {
       return leaned.joints[bone] ?? [0, 0, 0];
     }

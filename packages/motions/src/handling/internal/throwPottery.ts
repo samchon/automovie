@@ -23,11 +23,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -196,19 +196,19 @@ function plan(
     side: AutoMovieHumanSide,
     id: string,
   ): IAutoMovieMotionHumanPrimitive {
-    return AutoMovieMotionHumanArmCarry.carried({
+    return humanArmCarryCarried({
       body: context.body,
       side,
       from: 0,
       to: clock.duration,
       span: { start: 0, ready, relax: done, end: clock.duration },
       // The whole clock is the law's own, lengthened by a slower tempo.
-      together: AutoMovieMotionHumanArmPlanned.together(
+      together: humanArmPlannedTogether(
         context.handover,
         true,
         context.tempo,
       ),
-      rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, side),
+      rest: humanArmAnglesAngles(context.entry.pose, side),
       weight: (seconds: number): number =>
         clock.envelope(["start", "ready"], ["relax", "end"], seconds),
       goal: (
@@ -226,7 +226,7 @@ function plan(
       }),
     });
   }
-  const under: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const under: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     clock.duration,
   );

@@ -37,13 +37,13 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
+import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,
@@ -560,7 +560,7 @@ export namespace HumanTravelCar {
             undefined,
             new Set([hand, elbow]),
           );
-          const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+          const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
             body,
             pose,
             arm,

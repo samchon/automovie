@@ -4,7 +4,6 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,7 +15,6 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLimits,
-  IAutoMovieMotionInfluence,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -35,6 +33,7 @@ import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+import { influenceWeightKeys } from "./internal/influenceWeightKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanFootOffset } from "../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
@@ -424,7 +423,9 @@ export namespace AutoMovieMotionHumanFoot {
           from,
           to,
           ...(live ? { input } : {}),
-          ...ramp(props.phases.influence({ from: props.from, to: props.to })),
+          ...influenceWeightKeys(
+            props.phases.influence({ from: props.from, to: props.to }),
+          ),
           command: "AutoMovieMotionHumanFoot.plant",
           ...(context.work === undefined ? {} : { work: context.work }),
           keys: [from, to].map(
@@ -727,40 +728,6 @@ function forward(instant: string, from: number, to: number): void {
       reason: `the window ends at ${to.toFixed(3)} s, not after its start at ${from.toFixed(3)} s`,
       fix: "end the window after its start",
     });
-}
-
-/*
- * A track's weight keys from an influence: its peak between the ramps and 0
- * at an end a ramp opens or closes, each ramp between two stops and so the
- * minimum-jerk quintic, as the stack weighed an influence
- * (`AutoMovieEngineMotionStack.weight`). Full weight needs no keys.
- */
-function ramp(influence: IAutoMovieMotionInfluence): {
-  weight?: AutoMovieEngineMotionKeyCurve.IKey[];
-} {
-  if (influence.rise === 0 && influence.fall === 0 && influence.peak === 1)
-    return {};
-  const rise: number = Math.min(influence.rise, influence.to - influence.from);
-  const fall: number = Math.min(
-    influence.fall,
-    influence.to - influence.from - rise,
-  );
-  const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [
-    {
-      type: "stop",
-      time: influence.from,
-      value: rise > 0 ? 0 : influence.peak,
-    },
-    { type: "stop", time: influence.from + rise, value: influence.peak },
-    { type: "stop", time: influence.to - fall, value: influence.peak },
-    { type: "stop", time: influence.to, value: fall > 0 ? 0 : influence.peak },
-  ];
-  return {
-    weight: keys.filter(
-      (key: AutoMovieEngineMotionKeyCurve.IKey, i: number): boolean =>
-        i === 0 || key.time > keys[i - 1]!.time,
-    ),
-  };
 }
 
 /*

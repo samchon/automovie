@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { resolveHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*
@@ -32,7 +32,7 @@ export namespace ReactionSource {
    * Parameter posture: The performer's posture then.
    * Parameter place: The default place when there is no source.
    * Returns: The place: a person's region as that person's bones show it at the
-   * second; any other target as `AutoMovieMotionHumanTarget.resolve` reads
+   * second; any other target as `resolveHumanTarget` reads
    * it.
    */
   export function at(
@@ -43,7 +43,7 @@ export namespace ReactionSource {
     place: IAutoMovieMotionHumanTarget.IDefault,
   ): IAutoMovieMotionHumanTarget.IPlace {
     if (from?.kind !== "person")
-      return AutoMovieMotionHumanTarget.resolve(
+      return resolveHumanTarget(
         context,
         from,
         seconds,

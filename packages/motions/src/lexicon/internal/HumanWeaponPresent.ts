@@ -15,7 +15,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -304,7 +304,7 @@ export namespace HumanWeaponPresent {
             end: presented.duration,
           },
           // The clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArmPlanned.together(
+          together: humanArmPlannedTogether(
             context.handover,
             true,
             context.tempo,

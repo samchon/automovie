@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { AutoMovieMotionHumanTarget, HUMAN_TARGET_DEFAULTS } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -43,7 +43,7 @@ export function staggerRecovery(
         p.target,
         context.start - StrikingTarget.LOOK,
         entry,
-        AutoMovieMotionHumanTarget.DEFAULTS.ahead,
+        HUMAN_TARGET_DEFAULTS.ahead,
       ),
       entry.root,
       entry.yaw,

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanRise } from "../../compose/internal/AutoMovieMotionHumanRise";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanRiseFoot, humanRiseLift } from "../../compose/internal/AutoMovieMotionHumanRise";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 
 /*
@@ -42,7 +42,7 @@ export function kissBody(
   const lateral: number = (solved.shift ?? 0) * share;
   const forward: number = (solved.advance ?? 0) * share;
   const yaw: number = (posture.yaw * Math.PI) / 180;
-  const feet: IAutoMovieVector3 = AutoMovieMotionHumanRise.lift(
+  const feet: IAutoMovieVector3 = humanRiseLift(
     body,
     stance,
     raise,
@@ -66,12 +66,12 @@ export function kissBody(
   // their risen feet.
   function goal(
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof AutoMovieMotionHumanLeg.goal> {
-    return AutoMovieMotionHumanLeg.goal(
+  ): ReturnType<typeof humanLegGoal> {
+    return humanLegGoal(
       body,
       leaned,
       side,
-      AutoMovieMotionHumanRise.foot(body, side, stance[side], raise),
+      humanRiseFoot(body, side, stance[side], raise),
       true,
     );
   }

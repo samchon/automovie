@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanTrajectory } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrajectory";
+import { solveHumanTrajectory } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrajectory";
 import { HumanBalance } from "../../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -17,7 +17,7 @@ const INTERVALS: number = 48;
 const CLAMP_TOLERANCE: number = 0;
 
 /**
- * `AutoMovieMotionHumanTrajectory.solve` traces the hips so the body's
+ * `solveHumanTrajectory` traces the hips so the body's
  * extrapolated centre of mass stays on a target (Hof, Gazendam and Sinke 2005):
  * the centre obeys `c' = ω (T − c)`, `ω` the inverted pendulum's eigenfrequency
  * at 1.34 hip heights, integrated exactly over each knot step for a target held
@@ -70,7 +70,7 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
     start: 0,
   };
   const trajectory: (seconds: number) => number =
-    AutoMovieMotionHumanTrajectory.solve(props);
+    solveHumanTrajectory(props);
   const dt: number = 1 / INTERVALS;
   const decay: number = Math.exp(-omega * dt);
   /**
@@ -109,7 +109,7 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
   // 3. Solved through a second.
   const cut: number = (24 + 0.5) / INTERVALS;
   const preparedTargets: number[] = [];
-  const through: (seconds: number) => number = AutoMovieMotionHumanTrajectory.solve(
+  const through: (seconds: number) => number = solveHumanTrajectory(
     {
       ...props,
       target: (seconds: number): number => {
@@ -145,7 +145,7 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
   );
 
   // 5. A ramp target, held at each step's midpoint.
-  const ramp: (seconds: number) => number = AutoMovieMotionHumanTrajectory.solve({
+  const ramp: (seconds: number) => number = solveHumanTrajectory({
     ...props,
     target: (seconds: number): number => 0.3 * seconds,
   });
@@ -172,7 +172,7 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
   const correctionTolerance: number =
     (slope ** 3 * Math.abs(0.3 - k) * (1 - decay)) / (1 - slope ** 2) +
     trajectoryRounding;
-  const geared: (seconds: number) => number = AutoMovieMotionHumanTrajectory.solve({
+  const geared: (seconds: number) => number = solveHumanTrajectory({
     ...props,
     posture: (seconds: number, along: number): IAutoMovieMotionHumanPosture =>
       posture(seconds, gain * along),
@@ -188,7 +188,7 @@ export async function test_motions_compose_human_trajectory(): Promise<void> {
   );
 
   // 7. A trajectory with no positive time interval.
-  const held: (seconds: number) => number = AutoMovieMotionHumanTrajectory.solve({
+  const held: (seconds: number) => number = solveHumanTrajectory({
     ...props,
     from: 1,
     to: 1,

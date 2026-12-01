@@ -6,7 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanClearance } from "../internal/AutoMovieMotionHumanClearance";
+import { humanClearancePath } from "../internal/AutoMovieMotionHumanClearance";
+import type { IHumanClearancePath } from "../internal/AutoMovieMotionHumanClearance";
 import type { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 
@@ -42,8 +43,8 @@ export function climbStairsSwing(
     const to: IAutoMovieVector3 = framed.local(b.ankle);
     const across: number = to.x - from.x;
     const forward: number = Math.max(1e-9, to.z - from.z);
-    const path: AutoMovieMotionHumanClearance.IPath =
-      AutoMovieMotionHumanClearance.path(
+    const path: IHumanClearancePath =
+      humanClearancePath(
         { z: from.z, y: a.ankle.y },
         { z: to.z, y: b.ankle.y },
         required(side),

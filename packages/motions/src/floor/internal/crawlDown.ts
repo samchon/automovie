@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -56,8 +56,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: AutoMovieMotionHumanArmAngles.angles(props.entry, "left"),
-    right: AutoMovieMotionHumanArmAngles.angles(props.entry, "right"),
+    left: humanArmAnglesAngles(props.entry, "left"),
+    right: humanArmAnglesAngles(props.entry, "right"),
   };
   function middle(pair: Record<AutoMovieHumanSide, IAutoMovieVector3>) {
     return AutoMovieEngineVector3.lerp(pair.left, pair.right, 0.5);
@@ -354,8 +354,8 @@ export function crawlDown(props: ICrawlDownProps): crawlDown.IDown {
       back: { sat: satBack, leant: leantBack },
       lean,
       angles: {
-        left: AutoMovieMotionHumanArmAngles.angles(solved, "left"),
-        right: AutoMovieMotionHumanArmAngles.angles(solved, "right"),
+        left: humanArmAnglesAngles(solved, "left"),
+        right: humanArmAnglesAngles(solved, "right"),
       },
       ends,
     };

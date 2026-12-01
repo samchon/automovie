@@ -14,9 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanHandFingers } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { humanLegArc, humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -270,13 +270,13 @@ export namespace AquaticEdgeExit {
         const from = shown.get(name)!;
         const finish = nominal.get(name)!;
         limbs[side === "left" ? "leftLeg" : "rightLeg"] =
-          AutoMovieMotionHumanLeg.goal(
+          humanLegGoal(
             body,
             posture,
             side,
             settled
               ? { ankle: finish.worldPosition, rotation: finish.worldRotation }
-              : AutoMovieMotionHumanLeg.arc(
+              : humanLegArc(
                   { ankle: from.worldPosition, rotation: from.worldRotation },
                   {
                     ankle: finish.worldPosition,
@@ -411,11 +411,11 @@ export namespace AquaticEdgeExit {
       context,
       plan,
       side: "left",
-      rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, "left"),
+      rest: humanArmAnglesAngles(entry.pose, "left"),
       with: [
         {
           side: "right",
-          rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, "right"),
+          rest: humanArmAnglesAngles(entry.pose, "right"),
         },
       ],
       span: {
@@ -425,8 +425,8 @@ export namespace AquaticEdgeExit {
         end: LET_GO * DURATION,
       },
     });
-    const leftFingers = AutoMovieMotionHumanHand.prepareFingers("left", "flat");
-    const rightFingers = AutoMovieMotionHumanHand.prepareFingers(
+    const leftFingers = prepareHumanHandFingers("left", "flat");
+    const rightFingers = prepareHumanHandFingers(
       "right",
       "flat",
     );

@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
@@ -123,7 +123,7 @@ export function kneelLiftedFoot(
   // the toes' joint; past their range the toes turn with the foot about
   // their pads' tip, which stays.
   const range: number =
-    AutoMovieMotionHumanRange.limit(`${side}Toes`, "flexion") ?? toes;
+    humanRangeLimit(`${side}Toes`, "flexion") ?? toes;
   const turn: number = excess * weight;
   const extend: number = Math.min(turn, Math.max(0, range - toes));
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, forward);

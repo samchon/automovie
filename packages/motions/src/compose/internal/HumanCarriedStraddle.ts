@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import type { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
-import { HumanCarriedStraddleData } from "./HumanCarriedStraddleData";
+import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
+import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HumanCarriedStraddleData";
 
 /*
  * A straddling carry wraps the borne knees outside the bearer's thighs. This
@@ -25,7 +25,7 @@ import { HumanCarriedStraddleData } from "./HumanCarriedStraddleData";
 export function HumanCarriedStraddle(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
-  reading: HumanCarriedCouplingFit.IRead,
+  reading: IHumanCarriedCouplingFitRead,
 ): number[] {
   const hips: IAutoMovieResolvedBone = reading.theirs.get("hips")!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hips.worldRotation);
@@ -33,7 +33,7 @@ export function HumanCarriedStraddle(
     bearer.measure.hipHalfWidth +
     bearer.measure.thighRadius +
     borne.measure.shankRadius;
-  return HumanCarriedStraddleData.KNEES.map((knee: AutoMovieHumanoidBone, index: number): number => {
+  return HUMAN_CARRIED_STRADDLE_KNEES.map((knee: AutoMovieHumanoidBone, index: number): number => {
     const point: IAutoMovieVector3 = reading.fit.place(
       reading.mine.get(knee)!.worldPosition,
     );
@@ -51,26 +51,26 @@ export function HumanCarriedStraddle(
 /*
  * The exact collision check for the straddling key pose.
  */
-export namespace HumanCarriedStraddle {
-  /*
-   * The measured knee clearance when the side envelope is inconclusive.
-   */
-  export function clear(
-    bearer: IAutoMovieMotionHumanBody,
-    reading: HumanCarriedCouplingFit.IRead,
-  ): boolean {
-    const shapes: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
-      ["hips", reading.theirs.get("hips")!],
-      ["leftUpperLeg", reading.theirs.get("leftUpperLeg")!],
-      ["rightUpperLeg", reading.theirs.get("rightUpperLeg")!],
-    ]);
-    const distance: ReturnType<typeof HumanColliders.reading>["segment"] =
-      HumanColliders.reading(bearer, shapes).segment;
-    return HumanCarriedStraddleData.KNEES.every((knee: AutoMovieHumanoidBone): boolean => {
-      const point: IAutoMovieVector3 = reading.fit.place(
-        reading.mine.get(knee)!.worldPosition,
-      );
-      return distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF;
-    });
-  }
+
+/*
+ * The measured knee clearance when the side envelope is inconclusive.
+ */
+export function humanCarriedStraddleClear(
+  bearer: IAutoMovieMotionHumanBody,
+  reading: IHumanCarriedCouplingFitRead,
+): boolean {
+  const shapes: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
+    ["hips", reading.theirs.get("hips")!],
+    ["leftUpperLeg", reading.theirs.get("leftUpperLeg")!],
+    ["rightUpperLeg", reading.theirs.get("rightUpperLeg")!],
+  ]);
+  const distance: ReturnType<typeof HumanColliders.reading>["segment"] =
+    HumanColliders.reading(bearer, shapes).segment;
+  return HUMAN_CARRIED_STRADDLE_KNEES.every((knee: AutoMovieHumanoidBone): boolean => {
+    const point: IAutoMovieVector3 = reading.fit.place(
+      reading.mine.get(knee)!.worldPosition,
+    );
+    return distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF;
+  });
 }
+

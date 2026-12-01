@@ -16,11 +16,12 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { poseBones } from "../../posture/internal/poseBones";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
@@ -46,7 +47,7 @@ export function touchSide(
       : "right";
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     context.entry.pose,
   );
@@ -94,7 +95,7 @@ export function touchSide(
       effector,
       placed,
     )(side, target);
-    const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanTouchLaid.rest(
+    const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
       body,
       entry,
       side,

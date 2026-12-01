@@ -20,9 +20,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -37,6 +35,7 @@ import { handshakeOffer } from "./handshakeOffer";
 import { handshakePlayback } from "./handshakePlayback";
 import { handshakeStance } from "./handshakeStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { planStand } from "../../compose/locomotion/stand";
 
 /*
  * Shaking hands with a partner: both bring the same hand's palm to one shared
@@ -233,8 +232,8 @@ export namespace handshake {
         s.kind === "seat",
     );
     const standing: IAutoMovieMotionHumanActionPlan = seated
-      ? AutoMovieMotionHumanBase.under(context, duration)
-      : stand.plan({ ...context, params: { hold: duration } }, side);
+      ? humanBaseUnder(context, duration)
+      : planStand({ ...context, params: { hold: duration } }, side);
     // The pair's one clock, published by every outcome: the hands meet, or
     // would, at `ready`, and start back at `relax`.
     const clock: IAutoMovieMotionHumanActionPlan["events"] = [

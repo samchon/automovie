@@ -11,8 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanContact } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanContact";
-import { AutoMovieMotionHumanGripOn } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripOn";
+import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanContact";
+import { humanGripOnAt } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripOn";
+import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanGripOn";
 import { HumanGrasp } from "../../../../../packages/motions/src/handling/internal/HumanGrasp";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
@@ -21,7 +22,7 @@ import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieMotionHumanGripOn.at` resolves a hand holding a prop's affordance
+ * `humanGripOnAt` resolves a hand holding a prop's affordance
  * at a second into the arm's goal: the wrist and hand from the grasp, the
  * contact on the grasped part and the contact's freedom from the affordance.
  *
@@ -91,7 +92,7 @@ export async function test_motions_compose_grip_on(): Promise<void> {
   let opened: boolean = true;
   for (const side of sides)
     for (const frame of poses) {
-      const held: AutoMovieMotionHumanGripOn.IHeld = AutoMovieMotionHumanGripOn.at(
+      const held: IHumanGripOnHeld = humanGripOnAt(
         context(frame),
         body,
         { subject: "carton", affordance: "rail", side, bend },
@@ -106,7 +107,7 @@ export async function test_motions_compose_grip_on(): Promise<void> {
           1e-12,
         ) && vclose(held.goal.bend, bend, 0);
       // 2. The freedom is the helper's, about the wrapped axis.
-      const expected = AutoMovieMotionHumanContact.freedom({
+      const expected = humanContactFreedom({
         body,
         side,
         affordance: rail,
@@ -133,7 +134,7 @@ export async function test_motions_compose_grip_on(): Promise<void> {
   TestValidator.predicate("the opening is the grasped width", opened);
 
   // 4. A law's grip kind overrides the affordance's.
-  const pinch: AutoMovieMotionHumanGripOn.IHeld = AutoMovieMotionHumanGripOn.at(
+  const pinch: IHumanGripOnHeld = humanGripOnAt(
     context(poses[0]!),
     body,
     { subject: "carton", affordance: "rail", side: "right", kind: "precision", bend },
@@ -149,7 +150,7 @@ export async function test_motions_compose_grip_on(): Promise<void> {
     "an affordance the prop does not declare refuses, naming it",
     throwsError(
       () =>
-        AutoMovieMotionHumanGripOn.at(
+        humanGripOnAt(
           context(poses[0]!),
           body,
           { subject: "carton", affordance: "lid", side: "left", bend },

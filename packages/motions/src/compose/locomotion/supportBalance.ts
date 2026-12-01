@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPostureCorrection } from "../internal/prepareHumanPostureCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
@@ -71,7 +71,7 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
       {
         root: HumanBalance.TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
-        step: AutoMovieMotionHumanArmTrajectory.STEP,
+        step: HUMAN_ARM_TRAJECTORY_STEP,
       },
     );
   return {

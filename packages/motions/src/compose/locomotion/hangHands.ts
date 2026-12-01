@@ -10,7 +10,7 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { AutoMovieMotionHumanArmTarget } from "../internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*
@@ -66,7 +66,7 @@ export function hangHands(
       side,
       "hang",
     );
-    return AutoMovieMotionHumanArmTarget.fromWrist(wrist, pole, {
+    return humanArmTargetFromWrist(wrist, pole, {
       ...contacts[side],
     });
   };

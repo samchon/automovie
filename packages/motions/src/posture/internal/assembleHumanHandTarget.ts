@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import type { prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanBendPreparation } from "../../compose/internal/motionHumanBendPreparation";
 
@@ -65,5 +65,5 @@ export function assembleHumanHandTarget(
  * Existing surface-offset emitter retained only by the prepared hand owner.
  */
 type ITargetEmitter = ReturnType<
-  typeof AutoMovieMotionHumanArmTarget.prepareTarget
+  typeof prepareHumanArmTargetTarget
 >;

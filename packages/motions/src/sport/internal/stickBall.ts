@@ -25,10 +25,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanPlaced, humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -165,7 +165,7 @@ export namespace stickBall {
     const seconds: number = clock.at("stroke");
     const filmSecond: number = context.start + seconds;
     const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, clock.duration);
+      humanBaseUnder(context, clock.duration);
     const cue: IAutoMovieMotionHumanPosture = base.posture(seconds);
 
     const ballFrame: IAutoMovieRigidTransform = ball.frame(filmSecond);
@@ -257,7 +257,7 @@ export namespace stickBall {
         : AutoMovieMotionHumanRefusal.Bound.above("rim", (rim.width ?? 0) / 2, 0, "m");
     const strokePoint: IAutoMovieVector3 = pocketPass
       ? AutoMovieEngineVector3.add(
-          AutoMovieMotionHumanPlaced.shoulders(body, cue),
+          humanPlacedShoulders(body, cue),
           AutoMovieEngineVector3.scale(line, 0.4 * arm),
         )
       : scoop
@@ -395,7 +395,7 @@ export namespace stickBall {
     for (const hand of [head, rear]) {
       const grip: IAutoMovieVector3 = gripOf(hand);
       const takes: boolean = taking !== undefined && reaching.includes(hand);
-      const shoulder: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.joint(
+      const shoulder: IAutoMovieVector3 = humanPlacedJoint(
         body,
         cue,
         `${hand}UpperArm`,
@@ -423,7 +423,7 @@ export namespace stickBall {
           side: hand,
           from: 0,
           to: clock.duration,
-          rest: AutoMovieMotionHumanArmAngles.angles(context.entry.pose, hand),
+          rest: humanArmAnglesAngles(context.entry.pose, hand),
           weight: (at: number): number => (takes ? taking!.progress(at) : 1),
           surface: "grip",
           shape: "fist",

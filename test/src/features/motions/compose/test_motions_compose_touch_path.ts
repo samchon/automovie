@@ -4,9 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanTouchPath
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTouchPath";
+import { humanTouchPathReach, layHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTouchPath";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -63,7 +61,7 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "laid across the region's normal",
     vclose(
-      AutoMovieMotionHumanTouchPath.lay(
+      layHumanTouchPath(
         body,
         posture,
         "left",
@@ -80,7 +78,7 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "the fallback along the normal",
     vclose(
-      AutoMovieMotionHumanTouchPath.lay(
+      layHumanTouchPath(
         body,
         posture,
         "left",
@@ -97,12 +95,12 @@ export async function test_motions_compose_touch_path(): Promise<void> {
   TestValidator.predicate(
     "reached end on, or straight up on the elbow",
     vclose(
-      AutoMovieMotionHumanTouchPath.reach(body, posture, "left", place),
+      humanTouchPathReach(body, posture, "left", place),
       AutoMovieEngineVector3.normalize({ x: 0.2, y: 0.1, z: 0.3 }),
       ROUNDING,
     ) &&
       vclose(
-        AutoMovieMotionHumanTouchPath.reach(
+        humanTouchPathReach(
           body,
           posture,
           "left",

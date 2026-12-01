@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { agreeMotionJointTiming } from "../../compose/internal/agreeMotionJointTiming";
+import type { IAgreeMotionJointTimingRole } from "../../compose/internal/agreeMotionJointTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
 
@@ -125,7 +126,7 @@ export namespace HumanPerformanceJoint {
       > = self.meetings.get(key)?.timing?.needs ?? stated;
       const record: IAutoMovieMotionJointTiming = agreeMotionJointTiming(
         cast.map(
-          (of: string): agreeMotionJointTiming.IRole =>
+          (of: string): IAgreeMotionJointTimingRole =>
             all[of] === undefined
               ? {
                   subject: of,

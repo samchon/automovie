@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
+import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
@@ -275,7 +275,7 @@ function planHumanSittingVolley(
         const wrist: ReturnType<ReturnType<typeof palmFrame>["place"]> =
           palmFrame(supported).place(floorPoint);
         const held: IAutoMovieHumanLimbGoal =
-          AutoMovieMotionHumanArmTarget.fromWrist(wrist, bend, handOffset);
+          humanArmTargetFromWrist(wrist, bend, handOffset);
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
           restingPoint,
           held.point,

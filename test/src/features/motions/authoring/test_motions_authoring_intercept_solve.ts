@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanIntercept } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
@@ -24,6 +23,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { observeThrownValue } from "../../internal/observeThrownValue";
 import { vclose } from "../../internal/vclose";
+import { planStand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 
 /** Standard gravity, metres per second squared. */
 const G: number = 9.80665;
@@ -123,7 +123,7 @@ export async function test_motions_authoring_intercept_solve(): Promise<void> {
         family: "stand",
         params: {},
         plan: {
-          ...stand.plan({ ...plain, params: { hold: 1 } }),
+          ...planStand({ ...plain, params: { hold: 1 } }),
           launches: [...launches],
         },
         start: 0,

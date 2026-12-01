@@ -16,11 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanLegArc } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanPlaced, humanPlacedJoint } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -168,7 +168,7 @@ export function MartialArtStancePhrase(
         [lead]: StrikingFootPoint(
           body,
           lead,
-          AutoMovieMotionHumanLeg.arc(
+          humanLegArc(
             feet[lead],
             finish,
             (form.lift ?? 0.025) * m.stature,
@@ -257,12 +257,12 @@ export function MartialArtStancePhrase(
         to: clock.duration,
         span,
         // The clock is the law's own, lengthened by a slower tempo.
-        together: AutoMovieMotionHumanArmPlanned.together(
+        together: humanArmPlannedTogether(
           context.handover,
           true,
           context.tempo,
         ),
-        rest: AutoMovieMotionHumanArmAngles.angles(entry.pose, side),
+        rest: humanArmAnglesAngles(entry.pose, side),
         weight: open,
         surface: fist ? "fist" : "palm",
         shape: fist ? "fist" : "flat",
@@ -278,7 +278,7 @@ export function MartialArtStancePhrase(
           // heights would lift the hands relative to the shoulders as the
           // stance sinks, especially when the fist leaves the waist chamber.
           const frame: IAutoMovieMotionHumanFrame = {
-            origin: AutoMovieMotionHumanPlaced.joint(
+            origin: humanPlacedJoint(
               body,
               posture,
               `${side}UpperArm`,
@@ -341,7 +341,7 @@ export function MartialArtStancePhrase(
       }),
     );
   return composeMotionHumanAction({
-    base: AutoMovieMotionHumanBase.still(clock.duration, start, contact),
+    base: humanBaseStill(clock.duration, start, contact),
     clock,
     primitives,
   });

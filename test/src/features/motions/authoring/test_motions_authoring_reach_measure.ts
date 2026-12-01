@@ -134,7 +134,7 @@ export async function test_motions_authoring_reach_measure(): Promise<void> {
     resolveHumanPosture(
       body,
       HumanTrunkPose.tip(body, context.entry.posture, leaning.lean, 0),
-    ),
+    ).pose,
     undefined,
     new Set<AutoMovieHumanoidBone>(["rightUpperArm"]),
   ).get("rightUpperArm")!.worldPosition;

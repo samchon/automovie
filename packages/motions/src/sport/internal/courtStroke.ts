@@ -18,11 +18,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
+import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
+import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanPlaced, humanPlacedJoint, humanPlacedShoulders } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -204,14 +204,14 @@ export function courtStroke(
         lowerHumanPosture(body, {
           ...touchdown,
           limbs: {
-            leftLeg: AutoMovieMotionHumanLeg.goal(
+            leftLeg: humanLegGoal(
               body,
               touchdown,
               "left",
               landings.left,
               true,
             ),
-            rightLeg: AutoMovieMotionHumanLeg.goal(
+            rightLeg: humanLegGoal(
               body,
               touchdown,
               "right",
@@ -293,7 +293,7 @@ export function courtStroke(
     0.5,
   );
   function centre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return AutoMovieMotionHumanPlaced.shoulders(body, posture);
+    return humanPlacedShoulders(body, posture);
   }
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
     options.implement === undefined
@@ -364,7 +364,7 @@ export function courtStroke(
     posture: IAutoMovieMotionHumanPosture,
     s: number,
   ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> {
-    const shoulder: IAutoMovieVector3 = AutoMovieMotionHumanPlaced.joint(
+    const shoulder: IAutoMovieVector3 = humanPlacedJoint(
       body,
       posture,
       `${other}UpperArm`,
@@ -390,8 +390,8 @@ export function courtStroke(
   }
 
   for (const hand of [side, other]) {
-    const rest: ReturnType<typeof AutoMovieMotionHumanArmAngles.angles> =
-      AutoMovieMotionHumanArmAngles.angles(context.entry.pose, hand);
+    const rest: ReturnType<typeof humanArmAnglesAngles> =
+      humanArmAnglesAngles(context.entry.pose, hand);
     const strikes: boolean = hand === side || profile.paired === true;
     const place: IAutoMovieVector3 = hand === side ? dominant : partner;
     if (hand === side && racket !== undefined) {
@@ -410,7 +410,7 @@ export function courtStroke(
         { name: "contactEnd", seconds: contactEnd },
       ]);
       primitives.push(
-        AutoMovieMotionHumanArmCarry.carried({
+        humanArmCarryCarried({
           body,
           side: hand,
           from: 0,
@@ -454,7 +454,7 @@ export function courtStroke(
   }
 
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+    base: humanBaseStill(duration, entry, contacts),
     clock,
     primitives,
     contact: "stroke",

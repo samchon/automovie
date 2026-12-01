@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { motionIntervalProgress } from "../../compose/internal/AutoMovieMotionInterval";
 import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*
@@ -34,7 +34,7 @@ export function pianoScoreHand(
   const previous: resolvePianoScoreVoicing.Voicing | undefined =
     timeline[first - 1];
   const start: number = previous?.score.to ?? 0;
-  const transport: number = AutoMovieMotionInterval.progress(
+  const transport: number = motionIntervalProgress(
     start,
     note.score.from,
     seconds,

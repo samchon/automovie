@@ -5,81 +5,80 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
+import { humanBendSearchContinued } from "./AutoMovieMotionHumanBendSearch";
 
 /*
  * An elbow search continued along a sequence of requests, each from the seed of
- * the one before (`AutoMovieMotionHumanBendSearch.continued`): the continuation
+ * the one before (`humanBendSearchContinued`): the continuation
  * a plan's knot track takes along its knots (`motionHumanBendTrack`).
  */
-export namespace AutoMovieMotionHumanBendWalk {
-  /*
-   * A solved request: its candidate and the seed it was chosen at.
-   */
-  export type ISolved = Exclude<
-    ReturnType<ReturnType<typeof AutoMovieMotionHumanBendSearch.continued>>,
-    string
-  >;
 
-  /*
-   * One allowed solve continued from a seed, walked while the refinement stops
-   * at its bracket's end (the minimum lies beyond the step it may move), at
-   * most a turn; none when it leaves the allowed places.
-   * Parameter solve: The request.
-   * Parameter seed: The seed continued.
-   * Returns: The allowed candidate and its seed, or null.
-   */
-  export function walk(
-    solve: IAutoMovieMotionHumanBend.ISolve,
-    seed: IAutoMovieSwivelSeed,
-  ): ISolved | null {
-    return walked(AutoMovieMotionHumanBendSearch.continued(solve), seed);
-  }
+/*
+ * A solved request: its candidate and the seed it was chosen at.
+ */
+export type IHumanBendWalkSolved = Exclude<
+  ReturnType<ReturnType<typeof humanBendSearchContinued>>,
+  string
+>;
 
-  /*
-   * The next request of a sequence: continued from the last one's seed, else
-   * solved cold; none where no place is allowed. A cold swivel is read on the
-   * turn nearest the last seed's, so two seeds of one branch interpolate the
-   * short way.
-   * Parameter solve: The request.
-   * Parameter last: The last request's seed, or null for the first.
-   * Returns: The allowed candidate and its seed, or null.
-   */
-  export function next(
-    solve: IAutoMovieMotionHumanBend.ISolve,
-    last: IAutoMovieSwivelSeed | null,
-  ): ISolved | null {
-    const search: ISearch = AutoMovieMotionHumanBendSearch.continued(solve);
-    const kept: ISolved | null = last === null ? null : walked(search, last);
-    if (kept !== null) return kept;
-    const cold: ReturnType<ISearch> = search();
-    if (typeof cold === "string" || cold.candidate.overshoot !== 0) return null;
-    return last === null || last.branch !== cold.seed.branch
-      ? cold
-      : {
-          candidate: cold.candidate,
-          seed: {
-            branch: cold.seed.branch,
-            swivel:
-              cold.seed.swivel -
-              360 * Math.round((cold.seed.swivel - last.swivel) / 360),
-          },
-        };
-  }
+/*
+ * One allowed solve continued from a seed, walked while the refinement stops
+ * at its bracket's end (the minimum lies beyond the step it may move), at
+ * most a turn; none when it leaves the allowed places.
+ * Parameter solve: The request.
+ * Parameter seed: The seed continued.
+ * Returns: The allowed candidate and its seed, or null.
+ */
+export function walkHumanBendWalk(
+  solve: IAutoMovieMotionHumanBend.ISolve,
+  seed: IAutoMovieSwivelSeed,
+): IHumanBendWalkSolved | null {
+  return walked(humanBendSearchContinued(solve), seed);
 }
 
 /*
- * A request's prepared search (`AutoMovieMotionHumanBendSearch.continued`).
+ * The next request of a sequence: continued from the last one's seed, else
+ * solved cold; none where no place is allowed. A cold swivel is read on the
+ * turn nearest the last seed's, so two seeds of one branch interpolate the
+ * short way.
+ * Parameter solve: The request.
+ * Parameter last: The last request's seed, or null for the first.
+ * Returns: The allowed candidate and its seed, or null.
  */
-type ISearch = ReturnType<typeof AutoMovieMotionHumanBendSearch.continued>;
+export function humanBendWalkNext(
+  solve: IAutoMovieMotionHumanBend.ISolve,
+  last: IAutoMovieSwivelSeed | null,
+): IHumanBendWalkSolved | null {
+  const search: ISearch = humanBendSearchContinued(solve);
+  const kept: IHumanBendWalkSolved | null = last === null ? null : walked(search, last);
+  if (kept !== null) return kept;
+  const cold: ReturnType<ISearch> = search();
+  if (typeof cold === "string" || cold.candidate.overshoot !== 0) return null;
+  return last === null || last.branch !== cold.seed.branch
+    ? cold
+    : {
+        candidate: cold.candidate,
+        seed: {
+          branch: cold.seed.branch,
+          swivel:
+            cold.seed.swivel -
+            360 * Math.round((cold.seed.swivel - last.swivel) / 360),
+        },
+      };
+}
 
 /*
- * The walk of `AutoMovieMotionHumanBendWalk.walk` on a prepared search.
+ * A request's prepared search (`humanBendSearchContinued`).
+ */
+type ISearch = ReturnType<typeof humanBendSearchContinued>;
+
+/*
+ * The walk of `walkHumanBendWalk` on a prepared search.
  */
 function walked(
   search: ISearch,
   seed: IAutoMovieSwivelSeed,
-): AutoMovieMotionHumanBendWalk.ISolved | null {
+): IHumanBendWalkSolved | null {
   let near: IAutoMovieSwivelNear = {
     ...seed,
     tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,

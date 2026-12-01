@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
+import { humanArmReachAttitude } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -31,7 +31,7 @@ import { putDown } from "./putDown";
  * grip keeps (the displayed hand and prop at the start), then the hand that
  * holds the prop at its destination by that offset. A declared resting attitude
  * is laid exactly, at the asked heading or the nearest the arm meets
- * (`AutoMovieMotionHumanArmReach.attitude`); a placement on the performer's
+ * (`humanArmReachAttitude`); a placement on the performer's
  * bone or another prop's socket is laid on that frame; a free placement keeps
  * an authored heading, or rests at whichever heading the arm can lay it down at
  * exactly (`HumanGraspSearch` over `putDown.HEADINGS`).
@@ -170,7 +170,7 @@ export function putDownWrist(
           const r: IAutoMovieQuaternion =
             context.params.yaw !== undefined
               ? asked
-              : AutoMovieMotionHumanArmReach.attitude({
+              : humanArmReachAttitude({
                   body,
                   posture: held,
                   side,
