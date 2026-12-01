@@ -30,7 +30,7 @@ Move a reaching hand between keys on a straight minimum-jerk path in its target'
 
 ## Fitting a path
 
-When fitting a path, fix its branch and contact times as keys first. Then add keys only where the curve's error against the path exceeds its bound. Add one at the deepest error and measure again (AutoKnots, Vitenti et al. 2024). Measure that error in the goal's task space, such as the hand's distance from its path, against the channel's film tolerance. Split no interval below a finest width that the channel's readings resolve; the paper sets none.
+When fitting a path, fix its branch and contact times as keys first. Then add keys only where the curve's error against the path exceeds its bound. Add one at the deepest error and measure again (AutoKnots, Vitenti et al. 2024). Measure that error in the goal's task space, such as the hand's distance from its path, against the channel's film tolerance. Split no interval below a finest width that the channel's readings resolve; the paper sets none. AutoKnots reads only that error at its test points. Collision and contact checks run only at keys, and the certification under [curves between keys](#curves-between-keys) covers the span between them.
 
 Retime a path to rate and acceleration limits with TOPP-RA (Pham and Pham 2018). Locate a bracketed one-dimensional extremum or root by Brent's method (Brent 1973).
 
