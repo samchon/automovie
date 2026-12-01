@@ -12,6 +12,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { AutoMovieMotionHumanAuditSkin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -166,9 +167,14 @@ export async function test_motions_sport_two_foot_vertical_contest(): Promise<vo
       1e-9,
     ),
   );
-  assert.equal(
-    AutoMovieMotionHumanAuditTangle.measure(take, "a", body, 42).worst.value,
-    0,
+  // The jump has no tangle finding: its deepest own-body reading stays within
+  // the audit's limit, the skin's give. The audit reads exact convex depth,
+  // so a hanging hand's fingertip resting on its thigh reads a fraction of a
+  // millimetre (0.36 mm) where its corner probes read none.
+  const tangle = AutoMovieMotionHumanAuditTangle.measure(take, "a", body, 42);
+  assert.ok(
+    tangle.worst.value <= AutoMovieMotionHumanAuditSkin.BUILT,
+    `tangle ${tangle.worst.where} ${tangle.worst.value} m at ${tangle.worst.seconds} s`,
   );
 
   const ordinary = AutoMovieMotionHumanJump.jump.plan({
