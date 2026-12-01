@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -42,12 +43,12 @@ export function test_motions_handling_pickup_digit_course(): void {
   for (const population of ["f-small", "m-average", "m-tall"]) {
     const { body } = FamilyCaseKit.body(population);
     const actor = AutoMovieMotionHumanChain.subject(SUBJECT);
-    const performer = {
+    const performer: IAutoMovieMotionHumanPerformer = {
       subject: SUBJECT,
       body,
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
-      proficiency: { type: "level", level: "trained" as const },
+      proficiency: { type: "level", level: "trained" },
     };
     const rehearsal = new AutoMovieMotionHumanPerformance({
       seed: "qa-static-body",

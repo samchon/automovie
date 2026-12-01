@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanPerformer } from "@automovie/interface";
 import {
   AutoMovieMotionHumanAcrobatics,
   AutoMovieMotionHumanChain,
@@ -29,12 +30,12 @@ const LANDING = { x: 0, y: 0, z: 0.3 };
  */
 export async function test_motions_sport_salto(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const performer = {
+  const performer: IAutoMovieMotionHumanPerformer = {
     subject: "a",
     body,
     at: { x: 0, y: 0, z: 0 },
     yaw: 0,
-    proficiency: { type: "level", level: "elite" as const },
+    proficiency: { type: "level", level: "elite" },
   };
   const take: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({

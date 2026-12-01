@@ -79,7 +79,7 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
     seed: string = "unit",
   ): IAutoMovieMotionHumanActionContext => ({
     ...motionActionContext(body, {}, { seed }),
-    skill: HumanSkill.resolve({ p }, seed),
+    skill: HumanSkill.resolve({ type: "continuous", p }, seed),
     discipline: BOXING,
   });
   const guard: IAutoMovieMotionHumanModifier = {

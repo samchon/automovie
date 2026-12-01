@@ -71,7 +71,7 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
     subject: string = "a",
   ): IAutoMovieMotionHumanActionContext => {
     const base = motionActionContext(body, {}, { seed, subject });
-    const skill = HumanSkill.resolve({ p }, seed);
+    const skill = HumanSkill.resolve({ type: "continuous", p }, seed);
     return {
       ...base,
       skill,

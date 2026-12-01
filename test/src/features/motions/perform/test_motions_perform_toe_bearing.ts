@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPerformer } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
@@ -22,12 +23,12 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  */
 export async function test_motions_perform_toe_bearing(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const person = {
+  const person: IAutoMovieMotionHumanPerformer = {
     subject: "d2",
     body,
     at: { x: 2, y: 0, z: 1.3 },
     yaw: 205,
-    proficiency: { type: "level", level: "elite" as const },
+    proficiency: { type: "level", level: "elite" },
   };
   const walk = AutoMovieMotionHumanChain.subject(person.subject)
     .stand({ hold: 2.1 })
@@ -40,7 +41,7 @@ export async function test_motions_perform_toe_bearing(): Promise<void> {
       "arrive",
     );
   const timer = AutoMovieMotionHumanChain.subject("timer").stand({ hold: 8 });
-  const cast = [
+  const cast: IAutoMovieMotionHumanPerformer[] = [
     person,
     { ...person, subject: "timer", at: { x: 13, y: 0, z: 0 }, yaw: 0 },
   ];

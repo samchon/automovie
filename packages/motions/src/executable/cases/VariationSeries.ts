@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformer,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,28 +33,26 @@ export namespace VariationSeries {
     chain: AutoMovieMotionHumanChain,
     partner?: IPerformPartner,
   ): AutoMovieMotionHumanPerformance.IView {
+    const performers: IAutoMovieMotionHumanPerformer[] = [
+      {
+        subject: "a",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ];
+    if (partner !== undefined)
+      performers.push({
+        subject: "b",
+        body: partner.body,
+        at: { x: 0, y: 0, z: partner.gap },
+        yaw: 180,
+        proficiency: { type: "level", level: "trained" },
+      });
     return new AutoMovieMotionHumanPerformance({
       seed: "variation",
-      performers: [
-        {
-          subject: "a",
-          body,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { type: "level", level: "trained" },
-        },
-        ...(partner === undefined
-          ? []
-          : [
-              {
-                subject: "b",
-                body: partner.body,
-                at: { x: 0, y: 0, z: partner.gap },
-                yaw: 180,
-                proficiency: { type: "level", level: "trained" as const },
-              },
-            ]),
-      ],
+      performers,
       composition: chain.node,
     });
   }
