@@ -1,6 +1,6 @@
 # Human supervision
 
-Apply this policy with [multi-agent supervision](../multi-agent/SKILL.md#supervision) whenever supervising Human work, and read it again after a resume or handoff. The owner of each Human change does the work it names. The supervisor checks that work in the owner's diff, records and captures, and sends each violation to the owner as a finding.
+Apply this policy with the multi-agent [supervisor](../multi-agent/supervisor.md) and [audit](../multi-agent/audits.md) rules whenever supervising Human work, and read it again after a resume or handoff. The owner of each Human change does the work it names. The supervisor checks that work in the owner's diff, records and captures, and sends each violation to the owner as a finding.
 
 ## Audit checks
 

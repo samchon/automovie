@@ -36,8 +36,9 @@ const ROOT: string = repositoryRoot();
  *    repository's range.
  * 2. Only `production` and `workspace` carry `AGENTS.md` and a
  *    `pnpm-workspace.yaml`, which lists packages only for `workspace`. Both
- *    omit source notes, preserve heading spacing, and transclude shared
- *    sections. Each kind omits the legacy Claude entry file.
+ *    omit source notes, preserve heading spacing, and ship the shared
+ *    continuation page unchanged. Each kind omits the legacy Claude entry
+ *    file.
  * 3. Only `production` and `workspace-production` carry `evidence.config.ts`,
  *    which names a skills root only inside a workspace.
  * 4. Rejected directory syntax throws. A name that resembles a replacement or
@@ -49,7 +50,7 @@ const ROOT: string = repositoryRoot();
  *    packages, and `isInstruction` claims exactly the files a workspace member
  *    lacks besides `pnpm-workspace.yaml`, the shipped instructions.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public generator for every kind and checks the selected files, name, catalog ranges, installed guide and shared section. Leaking a citation, marker or dropping part of the section changes the expected output.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public generator for every kind and checks the selected files, name, catalog ranges, installed guide and shared continuation page. Leaking a citation or dropping part of the page changes the expected output.
  * @evidence contracts/development/testing.md#independent-expectations Ranges come from the repository catalogs and template manifest. The expected guide is the authored Markdown with its source paragraph omitted. The three layouts differ in shared files and Evidence roots. A literal admitted name and a refused path distinguish substitution from admission.
  * @evidence contracts/development/common.md#meaningful-documentation The comment states the behavior under test and lists each scenario with the property it pins.
  */
@@ -173,32 +174,19 @@ export function test_template_create_scaffold(): void {
     );
   }
 
-  const continuationPath: string = ".agents/skills/multi-agent/SKILL.md";
-  const rootSkill: string = fs
+  const continuationPath: string = ".agents/skills/multi-agent/continuing.md";
+  const continuation: string = fs
     .readFileSync(path.join(ROOT, continuationPath), "utf8")
     .replaceAll("\r\n", "\n");
-  const continuationStart: number = rootSkill.indexOf("\n## Continuing\n");
-  if (continuationStart < 0)
-    throw new Error("root multi-agent skill lacks its Continuing section");
-  const continuation: string = rootSkill.slice(continuationStart + 1);
-  for (const files of [production, workspace]) {
-    const installed: string = files[continuationPath]!;
-    const installedStart: number = installed.indexOf("\n## Continuing\n");
-    if (installedStart < 0)
-      throw new Error(
-        "installed multi-agent skill lacks its Continuing section",
-      );
+  for (const [kind, files] of [
+    ["production", production],
+    ["workspace", workspace],
+  ] as const)
     TestValidator.equals(
-      "transcluded continuation section",
-      installed.slice(installedStart + 1),
+      `${kind} shared continuation page`,
+      files[continuationPath],
       continuation,
     );
-    TestValidator.equals(
-      "continuation marker is expanded",
-      installed.includes("## $" + "{Continuing}"),
-      false,
-    );
-  }
 
   // 3. Evidence configuration.
   TestValidator.equals(
