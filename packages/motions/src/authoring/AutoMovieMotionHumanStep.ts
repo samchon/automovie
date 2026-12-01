@@ -836,6 +836,13 @@ export namespace AutoMovieMotionHumanStep {
    * reverses it. The chest keeps `facing` while the feet follow the path. Wind,
    * water and slopes lean the body; water, loose ground and a load slow it.
    *
+   * Cases: turning in place (no path, a `facing` target); a defensive slide
+   * (`shuffle`, fast); strafing with a weapon (`walk`, `facing` a target); a
+   * belly crawl (`prone`); hopscotch (`hop`); a child's skip (`skip` with
+   * `profile`); wading, wind and snow (`medium`); a laden walk (`load`); rough
+   * ground or stepping stones (`ground`); a chase along a planned route
+   * (`path`).
+   *
    * Result: the base over the phases; a plant per foot between its landings;
    * events `leftHeelStrike1`, `rightHeelStrike1` and on, the markers
    * `AutoMovieMotionHumanCut.phase` matches. It ends `standing`, or `lying` when
@@ -903,6 +910,9 @@ export namespace AutoMovieMotionHumanStep {
    * The leading foot lands on its frame at `at` with that frame's velocity, the
    * weight moves over it, and the trailing foot lands at `to`. Each foot then
    * stays planted in its support's frame.
+   *
+   * Cases: boarding a boat or train; stepping off a moving walkway; stepping
+   * between two carts.
    *
    * Result: every channel over the phases; a plant per foot in its support's
    * frame; a grip window per hand; events `lead` and `boarded`. It ends

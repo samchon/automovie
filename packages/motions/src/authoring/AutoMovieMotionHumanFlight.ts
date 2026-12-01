@@ -474,6 +474,9 @@ export namespace AutoMovieMotionHumanFlight {
    * The pushing feet stay planted until they roll off the toes at `at`. The hips,
    * knees and ankles extend together and reach the velocity exactly then.
    *
+   * Cases: a vertical or broad jump (`both`); a hurdle, long jump or lay-up
+   * (one foot); a kip or drop from a hang needs none.
+   *
    * Result: every channel over `[from, at]`; a plant per pushing foot; an event
    * `takeoff`. It ends `airborne`. It reports no defaults. Skill and seed change
    * nothing.
@@ -548,6 +551,11 @@ export namespace AutoMovieMotionHumanFlight {
    * constant, so a tighter shape turns faster. A twist comes from the tilt the
    * arms set as they close.
    *
+   * Cases: a salto (1 somersault); a back handspring (-1, then hands on
+   * `AutoMovieMotionHumanBase.support`); a cartwheel flight (`sagittal`); a
+   * figure-skating jump (twists alone); a high jump (`arch`); a platform dive
+   * (`pike`).
+   *
    * Result: every channel over `[from, to]`; no contact window; events `closed`,
    * `apex` and `opened`. It ends `airborne`. It reports no defaults. Skill and
    * seed change nothing.
@@ -610,6 +618,9 @@ export namespace AutoMovieMotionHumanFlight {
    * The speed follows `dv/dt = g − ρ Cd A v² / 2m`. The canopy's drag area grows over
    * its inflation and slows the body to its own terminal speed. `keys` shape the
    * body throughout.
+   *
+   * Cases: a skydive (`canopy`); a base jump (`canopy` opened low); a stunt
+   * high fall (none); a squirrel suit (a larger `drag`).
    *
    * Result: every channel over `[from, to]`; no contact window; events `opened`,
    * `inflated` and `touchdown`. It ends `airborne`; add `land`. It reports no
@@ -698,6 +709,10 @@ export namespace AutoMovieMotionHumanFlight {
    * The centre of mass then rides its parabola to the surface, and the landing
    * part gives until the body rests or rolls on.
    *
+   * Cases: a vehicle's hit (`impulse`, `back`); a judo throw's victim
+   * (`velocity`, `back`); a dive to the floor (`velocity`, `hands`); a window
+   * crash (`velocity`, `front`).
+   *
    * Result: every channel over `[from, to]`; a contact window on the landing part
    * from `at`; events `launched` and `landed`. It ends `lying`, `crouched` or
    * `standing` by the part. It reports no defaults. Skill and seed change nothing.
@@ -732,6 +747,9 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * The body keeps the seat's velocity at `from`, adds `push` and rides the
    * parabola. It lands on both feet and absorbs into a stand by `to`.
+   *
+   * Cases: a leap from a swing; a dismount from a galloping horse; a jump from
+   * a moving vehicle.
    *
    * Result: every channel over `[from, to]`; a plant per foot from `at`; events
    * `left`, `touchdown` and `stood`. It ends `standing`. It reports no defaults.
@@ -792,6 +810,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * The body falls free until the cord is taut, then oscillates on it as a damped
    * spring that never pushes.
+   *
+   * Cases: a bungee jump; a trampoline harness.
    *
    * Result: the root over `[from, to]`; no contact window; events `taut`, `lowest`
    * and `rebound`. It ends `airborne`. It reports no defaults. Skill and seed
