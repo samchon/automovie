@@ -89,9 +89,9 @@ export function AirborneShapeReduction(
       );
     },
     tensor(posed: AutoMovieEngineKinematics.IPosedBody): number[][] {
-      return AutoMovieEngineKinematics.prepareAutoMovieMassModelInertia(
-        model,
-        posed,
+      return AutoMovieEnginePhysicalInertiaTensor.compute(
+        posed.parts,
+        posed.centre,
       );
     },
     rates(

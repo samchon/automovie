@@ -32,7 +32,6 @@ import { describeInvalidValue } from "../validation/internal/describeInvalidValu
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
 import { authoredRotationCriticalTimes } from "./internal/authoredRotationCriticalTimes";
 import { refuseUnbendableArm } from "./internal/refuseUnbendableArm";
-import { seconds } from "./internal/seconds";
 import { AutoMovieEngineMotionTrajectory } from "../motion/AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineProp } from "./AutoMovieEngineProp";
 import { AutoMovieEngineShot } from "./AutoMovieEngineShot";

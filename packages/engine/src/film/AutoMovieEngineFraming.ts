@@ -37,12 +37,9 @@ import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMea
 import { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSubjectHeight";
 import type { IInterval } from "./internal/IInterval";
 import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
-import { actorAt } from "./internal/actorAt";
 import { actorMovementOf } from "./internal/actorMovementOf";
 import { bakedTransformFromChannels } from "./internal/bakedTransformFromChannels";
-import { frame } from "./internal/frame";
 import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
-import { seconds } from "./internal/seconds";
 import { skeletonRestFrames } from "./internal/skeletonRestFrames";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 

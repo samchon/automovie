@@ -174,7 +174,6 @@ export namespace AutoMovieEngineEditorial {
           return;
         }
         const shot: IAutoMovieShot = found.shot;
-        const shotIndex: number = found.index;
         const validShotDuration: boolean = shot.duration > 0;
         if (!validShotDuration)
           out.push(

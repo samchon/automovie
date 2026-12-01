@@ -3,7 +3,6 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
-import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanLayerSource } from "./IAutoMovieMotionHumanLayerSource";

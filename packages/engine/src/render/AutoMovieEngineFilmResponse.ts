@@ -557,18 +557,6 @@ export namespace AutoMovieEngineFilmResponse {
       : 1.055 * value ** (1 / 2.4) - 0.055;
   }
 
-  interface IRespondFilmColorProps {
-    /*
-     * Linear scene value, nits per channel.
-     */
-    color: readonly [number, number, number];
-
-    /*
-     * The film's optics at the drawn second.
-     */
-    optics: IAutoMovieFilmOptics;
-  }
-
   /*
    * `ACESInputMat`: sRGB to XYZ, D65 to D60, AP1 and the RRT saturation.
    */

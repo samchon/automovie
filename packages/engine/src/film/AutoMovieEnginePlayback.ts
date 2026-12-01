@@ -11,7 +11,6 @@ import type {
 import type { IAuthoredShot } from "./internal/IAuthoredShot";
 import { playbackSampleAt } from "./internal/playbackSampleAt";
 import { resumesShot } from "./internal/resumesShot";
-import { seconds } from "./internal/seconds";
 import { AutoMovieEngineEditorial } from "./AutoMovieEngineEditorial";
 
 /** Prepare a playback timeline and read its entries, layers and boundaries. */

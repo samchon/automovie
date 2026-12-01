@@ -26,7 +26,7 @@ export function admitStageSupport(
   )
     return admitted;
 
-  const walkable: string[] = [...space?.walkable];
+  const walkable: string[] = [...(space?.walkable ?? [])];
   const surfaces: Map<string, IAutoMoviePreparedSurface> = new Map(
     space?.surfaces
       .filter((surface): boolean => walkable.includes(surface.id))

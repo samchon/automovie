@@ -339,28 +339,6 @@ export namespace AutoMovieEngineFlame {
    */
   const KEY_RATE: number = 120;
 
-  interface ICompileFlameFlickerResult {
-    /*
-     * Strictly increasing key times, seconds.
-     */
-    times: number[];
-
-    /*
-     * Silhouette area at each key, square metres.
-     */
-    areas: number[];
-
-    /*
-     * Whether each key lies inside the cue's `[start, end)` interval.
-     */
-    inside: boolean[];
-
-    /*
-     * Mean area over the keys inside the interval, square metres.
-     */
-    mean: number;
-  }
-
   /*
    * Meridian samples from the flame's base to its tip.
    */
@@ -407,9 +385,4 @@ export namespace AutoMovieEngineFlame {
    * Noise lattice cells per flame height, so features are a few per flame.
    */
   const CELLS_PER_HEIGHT: number = 3;
-
-  interface ISampleFlameResult {
-    mesh: IAutoMovieMesh;
-    area: number;
-  }
 }

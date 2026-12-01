@@ -39,7 +39,6 @@ import { UP } from "./internal/UP";
 import { WHIP_SECONDS } from "./internal/WHIP_SECONDS";
 import { frameKeyTimes } from "./internal/frameKeyTimes";
 import { samePose } from "./internal/samePose";
-import { seconds } from "./internal/seconds";
 import { AutoMovieEngineProduction } from "./AutoMovieEngineProduction";
 
 /** Compile camera moves and coverage and resolve a camera and its lens over time. */

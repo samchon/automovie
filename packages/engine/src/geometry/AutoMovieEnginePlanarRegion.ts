@@ -36,7 +36,7 @@ export namespace AutoMovieEnginePlanarRegion {
    */
   export function failure(
     region: IAutoMoviePlanarRegion,
-    label: string,
+    label: string = "polygon",
   ): string | null {
     const holes: ReadonlyArray<readonly IAutoMoviePlanarPoint[]> =
       region.holes ?? [];

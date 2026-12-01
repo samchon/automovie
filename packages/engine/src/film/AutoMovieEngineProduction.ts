@@ -20,7 +20,6 @@ import { roundProductionGridTick } from "./internal/roundProductionGridTick";
 import { frame } from "./internal/frame";
 import { greatestCommonDivisor } from "./internal/greatestCommonDivisor";
 import { resolveProductionLighting } from "./internal/resolveProductionLighting";
-import { seconds } from "./internal/seconds";
 import { AutoMovieEngineStory } from "./AutoMovieEngineStory";
 
 /** Resolve production frame rates, frame grids, render layers and lighting. */

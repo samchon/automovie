@@ -15,10 +15,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { EMITTER_FORWARD } from "./internal/EMITTER_FORWARD";
 import { SPOT_FORWARD } from "./internal/SPOT_FORWARD";
-import { frame } from "./internal/frame";
 import { practicalPropWorld } from "./internal/practicalPropWorld";
 import { practicalTrack } from "./internal/practicalTrack";
-import { seconds } from "./internal/seconds";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 
 /** Compile practical lights and sample practical surface materials. */

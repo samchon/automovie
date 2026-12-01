@@ -9,7 +9,6 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { IAutoMovieHumanoidSurfaceExtents } from "../../../../interface/src/production/IAutoMovieHumanoidSurfaceExtents";
 
 /*
  * The extent of every region of a body: the radius of the disc about the

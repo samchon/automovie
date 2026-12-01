@@ -8,6 +8,7 @@ import {
   IAutoMovieWorldDesign,
 } from "@automovie/interface";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieGeometryActorReader,
   IAutoMovieResolvedBone,
   IAutoMovieSampledChannel,
@@ -90,7 +91,7 @@ function resolveSelector(
       AutoMovieEngineHumanoidJointAxes,
       undefined,
       undefined,
-      [selector.bone],
+      [selector.bone as AutoMovieHumanoidBone],
     );
   if (bone === undefined)
     throw new Error(

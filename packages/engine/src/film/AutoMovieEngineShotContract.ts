@@ -37,7 +37,6 @@ import { compactFormationPasses } from "./internal/compactFormationPasses";
 import { createShotContractSubjectReader } from "./internal/createShotContractSubjectReader";
 import { errorText } from "./internal/errorText";
 import { evaluateShotPredicate } from "./internal/evaluateShotPredicate";
-import { frame } from "./internal/frame";
 import { fromViolations } from "./internal/fromViolations";
 import { heroesMaterialized } from "./internal/heroesMaterialized";
 import { resumeOpeningSnapshot } from "./internal/resumeOpeningSnapshot";

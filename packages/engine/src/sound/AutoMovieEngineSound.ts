@@ -1376,15 +1376,6 @@ export namespace AutoMovieEngineSound {
       throw new Error(`${label} must be an integer at least ${minimum}`);
   }
 
-  interface IDeriveSoundPropagationResult {
-    profile: string;
-    arrivalFrame: number;
-    arrivalTimeSeconds: number;
-    distanceGain: number;
-    highFrequencyGain: number | null;
-    boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
-  }
-
   /*
    * One audible instant of a shot before it is placed on the film: a sampled
    * contract event or a recorded footfall. Its source mass and contact are

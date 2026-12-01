@@ -698,7 +698,7 @@ export namespace AutoMovieEngineCurve {
     return {
       boundary,
       fanVertices,
-      norm: Math.hypot,
+      norm: AutoMovieEngineSolidVector.norm,
       cross: AutoMovieEngineSolidVector.cross,
       plans,
     };
