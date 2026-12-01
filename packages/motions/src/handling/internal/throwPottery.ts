@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -18,7 +18,7 @@ import type {
   IAutoMovieMotionHumanThrowPottery,
   IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -133,10 +133,12 @@ function plan(
       ),
     );
   }
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
+  const bones: IAutoMovieResolvedBones = poseBones(
+    context.body,
+    context.entry.pose,
+  );
   function turn(side: AutoMovieHumanSide): IAutoMovieQuaternion {
-    return bones.get(`${side}Hand`)!.worldRotation;
+    return bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
   }
   function local(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return HumanHand.offset(context.body, side, "palm").point;
@@ -172,7 +174,7 @@ function plan(
     return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         wrist(side, id, 0),
-        bones.get(`${side}Hand`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
       ),
     );
   }
@@ -206,11 +208,7 @@ function plan(
       to: clock.duration,
       span: { start: 0, ready, relax: done, end: clock.duration },
       // The whole clock is the law's own, lengthened by a slower tempo.
-      together: humanArmPlannedTogether(
-        context.handover,
-        true,
-        context.tempo,
-      ),
+      together: humanArmPlannedTogether(context.handover, true, context.tempo),
       rest: humanArmAnglesAngles(context.entry.pose, side),
       weight: (seconds: number): number =>
         clock.envelope(["start", "ready"], ["relax", "end"], seconds),

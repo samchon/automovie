@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -35,7 +36,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { humanGraspAround, humanGraspAt } from "../../compose/internal/HumanGrasp";
+import {
+  humanGraspAround,
+  humanGraspAt,
+} from "../../compose/internal/HumanGrasp";
 import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
 import { humanGripBones } from "../../compose/internal/humanGripBones";
 import { humanGripFingers } from "../../compose/internal/humanGripFingers";
@@ -191,7 +195,9 @@ function plan(
       : undefined;
   let chosenStance = original;
   let fingers = first?.joints;
-  let preparedDigits: ReturnType<typeof preparePickUpDigitTrajectory> | undefined;
+  let preparedDigits:
+    | ReturnType<typeof preparePickUpDigitTrajectory>
+    | undefined;
   if (candidate !== undefined) {
     const settled = pickUpStance(
       context,
@@ -312,11 +318,9 @@ function plan(
     closed,
     target.width,
   ).joints;
-  const entry: IAutoMovieResolvedBone = poseBones(
-    body,
-    context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  ).get(`${side}Hand`)!;
+  const entry: IAutoMovieResolvedBone = poseBones(body, context.entry.pose, [
+    `${side}Hand`,
+  ])[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
 
   // Timing: reach, load, lift.
   const reach: number =
@@ -404,8 +408,10 @@ function plan(
   const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
     HumanPrehension.prepareShape(shapes, peak);
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-    humanArmAnglesAngles(context.entry.pose, side);
+  const rest: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
+    context.entry.pose,
+    side,
+  );
   const hand: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
   // The feet the entry bears on, and the frame each bears on.
@@ -499,8 +505,7 @@ function plan(
                 Math.min(1, Math.max(0, (t - liftOff) / rise)),
               )
             : 0;
-        if (k > 0)
-          base = raisedAt(1 - (1 - raise.share) * k, k, projection);
+        if (k > 0) base = raisedAt(1 - (1 - raise.share) * k, k, projection);
       } else {
         const m: number =
           1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / up);
@@ -601,13 +606,19 @@ function plan(
   if (preparedDigits === undefined) return traced;
   const fit = preparedDigits;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
-  const wristDemand: ReadonlySet<AutoMovieHumanoidBone> = new Set([handBone]);
-  const handDemand: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const wristDemand: readonly AutoMovieHumanoidBone[] = [handBone];
+  const handDemand: readonly AutoMovieHumanoidBone[] = [
     handBone,
     ...(["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
       (digit) => humanGripBones(side, digit),
     ),
-  ]);
+  ].filter(
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
   const readWrist = preparePoseBones(body, wristDemand);
   const readHand = preparePoseBones(body, handDemand);
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
@@ -616,12 +627,7 @@ function plan(
     projection,
     evaluation,
   ) => {
-    const laid = traced.posture(
-      seconds,
-      channels,
-      projection,
-      evaluation,
-    );
+    const laid = traced.posture(seconds, channels, projection, evaluation);
     const digits = digitTrajectory?.(seconds / reach);
     return digits === undefined
       ? laid
@@ -668,7 +674,7 @@ function plan(
         wrist: (share) => {
           const old = cache.get(share);
           if (old !== undefined) return old;
-          const hand = world(share, true).get(handBone)!;
+          const hand = world(share, true)[AutoMovieEngineBoneIndex[handBone]]!;
           const at = {
             point: hand.worldPosition,
             rotation: hand.worldRotation,
@@ -685,9 +691,7 @@ function plan(
       if (frames === undefined) throw cannotGrip();
     },
     verifyDisplayed: (bones) => {
-      if (
-        !fit.verifies((share) => bones(context.start + reach * share), peak)
-      )
+      if (!fit.verifies((share) => bones(context.start + reach * share), peak))
         throw cannotGrip();
     },
   };

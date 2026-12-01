@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -97,18 +99,26 @@ export function HumanGraspUsePreparation(
     | IAutoMovieMotionHumanBody["surfaces"]["regions"]["mouth"]
     | undefined =
     at === undefined ? undefined : context.body.surfaces.regions[at];
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([
+    [
       `${props.side}UpperArm`,
       `${props.side}LowerArm`,
       `${props.side}Hand`,
       ...(region === undefined ? [] : [region.bone]),
-    ]),
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    ),
   );
   const bearer: IAutoMovieResolvedBone | undefined =
-    region === undefined ? undefined : bones.get(region.bone);
+    region === undefined
+      ? undefined
+      : bones[AutoMovieEngineBoneIndex[region.bone]];
   const placed: IOfPlaced | undefined =
     region !== undefined && bearer !== undefined
       ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(

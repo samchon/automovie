@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
@@ -23,9 +23,9 @@ import type {
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionMeeting,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -155,23 +155,17 @@ export namespace handOver {
         side,
         bones: context
           .performer(context.subject)
-          .bones(
-            context.start,
-            new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-          ),
+          .bones(context.start, [`${side}Hand`]),
       },
       receiver: {
         body: receiver.body,
         side: receiverSide,
-        bones: receiver.bones(
-          context.start,
-          new Set<AutoMovieHumanoidBone>([
-            "hips",
-            "leftFoot",
-            "rightFoot",
-            `${receiverSide}Hand`,
-          ]),
-        ),
+        bones: receiver.bones(context.start, [
+          "hips",
+          "leftFoot",
+          "rightFoot",
+          `${receiverSide}Hand`,
+        ]),
       },
       prop,
       frame,
@@ -188,13 +182,12 @@ export namespace handOver {
     // Seated, the trunk leans forward over the seat as far as the offer
     // needs, the hand's target first (`HumanSeatedReach.need`), with the
     // arm's own trajectory in and out; standing, it leans none.
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const entered: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
     );
-    const shoulder: IAutoMovieVector3 = entered.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      entered[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const lean: IPlanLean = HumanSeatedReach.need(
       {
         name: HumanHandoverMeeting.GIVER,

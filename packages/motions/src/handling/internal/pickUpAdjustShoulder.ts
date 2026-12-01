@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Actual holding shoulder through its same-body fixed-name reader, world
@@ -15,5 +16,6 @@ export function pickUpAdjustShoulder(
   posture: IAutoMovieMotionHumanPosture,
   read: ReturnType<typeof prepareHumanTrunkResolve>,
 ): IAutoMovieVector3 {
-  return read(posture).get(`${side}UpperArm`)!.worldPosition;
+  return read(posture)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
+    .worldPosition;
 }

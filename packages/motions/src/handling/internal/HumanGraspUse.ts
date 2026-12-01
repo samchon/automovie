@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,6 +14,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
@@ -99,15 +101,21 @@ export namespace HumanGraspUse {
    * Returns: The grip socket's place, world metres.
    */
   export function place(
-    bones: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      Pick<IAutoMovieResolvedBone, "worldPosition">
-    >,
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, "worldPosition">
+      | undefined
+    )[],
     side: AutoMovieHumanSide,
     yaw: number,
   ): IAutoMovieVector3 {
     function joint(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      return bones.get(bone)?.worldPosition ?? { x: 0, y: 0, z: 0 };
+      return (
+        bones[AutoMovieEngineBoneIndex[bone]]?.worldPosition ?? {
+          x: 0,
+          y: 0,
+          z: 0,
+        }
+      );
     }
     const shoulder: IAutoMovieVector3 = joint(`${side}UpperArm`);
     const elbow: IAutoMovieVector3 = joint(`${side}LowerArm`);
@@ -324,10 +332,9 @@ export namespace HumanGraspUse {
         posture: context.entry.posture,
         wrist,
         bend: hang,
-        judge: (
-          bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-        ): number => {
-          const hand: IAutoMovieResolvedBone = bones.get(`${props.side}Hand`)!;
+        judge: (bones: IAutoMovieResolvedBones): number => {
+          const hand: IAutoMovieResolvedBone =
+            bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!;
           return AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               AutoMovieEngineVector3.add(
@@ -389,13 +396,11 @@ export namespace HumanGraspUse {
       );
       // Both judges read the hand bone alone (the grip socket and the held
       // point ride it), so only the hand is placed.
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
-          context.body,
-          arm.pose,
-          new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]),
-        );
-      const hand: IAutoMovieResolvedBone = bones.get(`${props.side}Hand`)!;
+      const bones: IAutoMovieResolvedBones = poseBones(context.body, arm.pose, [
+        `${props.side}Hand`,
+      ]);
+      const hand: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!;
       const kept: number =
         props.clear === undefined
           ? 0

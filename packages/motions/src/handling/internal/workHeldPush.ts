@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -103,12 +104,14 @@ export function workHeldPush(
   const entry: IAutoMovieRigidTransform = context
     .prop(subject)
     .frame(context.entry.seconds);
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
-  const hand: IAutoMovieResolvedBone = bones.get(`${other}Hand`)!;
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${other}UpperArm`,
-  )!.worldPosition;
+  const bones: IAutoMovieResolvedBones = poseBones(
+    context.body,
+    context.entry.pose,
+  );
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${other}Hand`]]!;
+  const shoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
   const start: number =
     context.prop(subject).state?.(context.start)?.[joint.id] ?? 0;
   const end: number = pushed.to;
@@ -128,7 +131,8 @@ export function workHeldPush(
   const kept: boolean = [start, end].every((travel: number): boolean =>
     reaches({ point: still.wrist(travel), rotation: still.turn }),
   );
-  const holding: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const holding: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const moved: IAutoMovieRigidTransform | undefined = kept
     ? undefined
     : presentation(context, other, shoulder, still, start, end);

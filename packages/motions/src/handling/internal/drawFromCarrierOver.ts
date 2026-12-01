@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -57,8 +58,8 @@ export function drawFromCarrierOver(
   const at: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([frame]),
-  ).get(frame)!;
+    [frame],
+  )[AutoMovieEngineBoneIndex[frame]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     at.worldRotation,
   );

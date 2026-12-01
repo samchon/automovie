@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineCompositionPose,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
@@ -19,7 +20,10 @@ import type {
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { humanGraspAt, humanGraspSpan } from "../../compose/internal/HumanGrasp";
+import {
+  humanGraspAt,
+  humanGraspSpan,
+} from "../../compose/internal/HumanGrasp";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshake } from "./handshake";
 
@@ -87,7 +91,9 @@ export namespace HumanHandoverMeeting {
     function sternum(person: IAutoMovieMotionHumanHandover.IPerson): number {
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         person.body.surfaces.regions.sternum,
-        person.bones.get(person.body.surfaces.regions.sternum.bone)!,
+        person.bones[
+          AutoMovieEngineBoneIndex[person.body.surfaces.regions.sternum.bone]
+        ]!,
       ).point.y;
     }
     const [bottom, top]: readonly [number, number] = humanGraspSpan(
@@ -123,15 +129,18 @@ export namespace HumanHandoverMeeting {
         input.giver.body,
         input.giver.side,
         AutoMovieEngineVector3.subtract(
-          input.giver.bones.get(`${input.giver.side}UpperArm`)!.worldPosition,
+          input.giver.bones[
+            AutoMovieEngineBoneIndex[`${input.giver.side}UpperArm`]
+          ]!.worldPosition,
           held,
         ),
       ),
       b: handshake.arm(
         input.receiver.body,
         input.receiver.side,
-        input.receiver.bones.get(`${input.receiver.side}UpperArm`)!
-          .worldPosition,
+        input.receiver.bones[
+          AutoMovieEngineBoneIndex[`${input.receiver.side}UpperArm`]
+        ]!.worldPosition,
       ),
     };
   }
@@ -201,7 +210,8 @@ export namespace HumanHandoverMeeting {
           handshake.arm(
             role.body,
             side,
-            role.bones.get(`${side}UpperArm`)!.worldPosition,
+            role.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
+              .worldPosition,
           ).reach,
           0,
         );

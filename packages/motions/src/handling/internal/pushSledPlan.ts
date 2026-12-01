@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
@@ -65,7 +66,13 @@ export function pushSledPlan(
   const p: IAutoMovieMotionHumanPushSled.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const lean: number = p.lean ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within("lean", lean, 0, pushSledStance.RANGE, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "lean",
+    lean,
+    0,
+    pushSledStance.RANGE,
+    "degrees",
+  );
   if (p.incline !== undefined)
     AutoMovieMotionHumanRefusal.Bound.within(
       "incline",
@@ -106,7 +113,12 @@ export function pushSledPlan(
           params: { hold: p.duration },
         } as IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>);
   const duration: number = base.duration;
-  AutoMovieMotionHumanRefusal.Bound.above("walk", duration, pushSled.SETTLE, "s");
+  AutoMovieMotionHumanRefusal.Bound.above(
+    "walk",
+    duration,
+    pushSled.SETTLE,
+    "s",
+  );
 
   // The trunk inclined into the push by a hinge at the hips, the pelvis
   // and the spine sharing it by the lumbopelvic rhythm
@@ -136,12 +148,9 @@ export function pushSledPlan(
   function chest(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieResolvedBone {
-    return resolveHumanTrunk(
-      body,
-      posture,
-      undefined,
-      HUMAN_BONES_CHEST,
-    ).get("chest")!;
+    return resolveHumanTrunk(body, posture, undefined, HUMAN_BONES_CHEST)[
+      AutoMovieEngineBoneIndex.chest
+    ]!;
   }
 
   const taking: IAutoMovieMotionHumanPosture = leaned(
@@ -164,30 +173,20 @@ export function pushSledPlan(
       bend: hold.bend,
     };
   }
-  const readHand: Record<
-    AutoMovieHumanSide,
-    IHumanPoseBones
-  > = {
-    left: preparePoseBones(body, new Set<AutoMovieHumanoidBone>(["leftHand"])),
-    right: preparePoseBones(
-      body,
-      new Set<AutoMovieHumanoidBone>(["rightHand"]),
-    ),
+  const readHand: Record<AutoMovieHumanSide, IHumanPoseBones> = {
+    left: preparePoseBones(body, ["leftHand"]),
+    right: preparePoseBones(body, ["rightHand"]),
   };
   function fit(
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     hold: pushSledCarry.IHold,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     limbs[`${side}Arm`] = goal(side, hold);
     return readHand[side](
-      resolveHumanPosture(
-        body,
-        { ...posture, limbs },
-        undefined,
-        undefined,
-      ).pose,
+      resolveHumanPosture(body, { ...posture, limbs }, undefined, undefined)
+        .pose,
     );
   }
 
@@ -253,9 +252,9 @@ export function pushSledPlan(
         rotation: wrist.rotation,
         fallback: "hang",
       });
-      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        fit(taking, side, { wrist, bend });
-      const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+      const bones: IAutoMovieResolvedBones = fit(taking, side, { wrist, bend });
+      const hand: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       const result: Grasp = {
         point,
         hold: {
@@ -370,17 +369,17 @@ export function pushSledPlan(
   // arXiv:2412.13423) to the film's angular refinement
   // (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`) and read from their
   // trajectory (`prepareHumanSampledTrajectory`), so a read resolves no posture.
-  const settling: (seconds: number) => number[] = prepareHumanSampledTrajectory({
-    from: 0,
-    to: pushSled.SETTLE,
-    tolerance: {
-      kind: "absolute",
-      absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
-    },
-    step: HUMAN_ARM_TRAJECTORY_STEP,
-    sample: (t: number): number[] => {
-      const walked: IAutoMoviePose =
-        resolveHumanPosture(
+  const settling: (seconds: number) => number[] = prepareHumanSampledTrajectory(
+    {
+      from: 0,
+      to: pushSled.SETTLE,
+      tolerance: {
+        kind: "absolute",
+        absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      },
+      step: HUMAN_ARM_TRAJECTORY_STEP,
+      sample: (t: number): number[] => {
+        const walked: IAutoMoviePose = resolveHumanPosture(
           body,
           leaned(
             base.posture(t),
@@ -389,15 +388,16 @@ export function pushSledPlan(
             ),
           ),
         ).pose;
-      const out: number[] = [];
-      for (const side of ["left", "right"] as const) {
-        const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-          humanArmAnglesAngles(walked, side);
-        out.push(...angles.upper, ...angles.lower, ...angles.hand);
-      }
-      return out;
+        const out: number[] = [];
+        for (const side of ["left", "right"] as const) {
+          const angles: IAutoMovieMotionHumanArmAngles.IAngles =
+            humanArmAnglesAngles(walked, side);
+          out.push(...angles.upper, ...angles.lower, ...angles.hand);
+        }
+        return out;
+      },
     },
-  });
+  );
   // The settle's joint-space carry, solved at its branch points once the
   // performance is prepared.
   const carrier: IHumanArmJointTrajectoryCarrier =

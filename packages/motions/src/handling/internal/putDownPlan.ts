@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -77,8 +78,7 @@ export function putDownPlan(
   // The hanging hand the return ends on.
   const hanging: IAutoMovieMotionHumanPosture["limbs"] = { ...held.limbs };
   delete hanging[side === "left" ? "leftArm" : "rightArm"];
-  const handBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
+  const handBones: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
   const home: IAutoMovieResolvedBone = poseBones(
     body,
     resolveHumanPosture(
@@ -89,7 +89,7 @@ export function putDownPlan(
       handBones,
     ).pose,
     handBones,
-  ).get(`${side}Hand`)!;
+  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   // Carry down, open, return, from the entry's wrist to a laid wrist.
   function travelOf(wrist: putDownWrist.IWrist): putDownTravel.ITravel {
     return putDownTravel(
@@ -397,10 +397,7 @@ export function putDownPlan(
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));
-      const standing: IAutoMovieMotionHumanPosture = stood(
-        t,
-        projection,
-      );
+      const standing: IAutoMovieMotionHumanPosture = stood(t, projection);
       let wrist: IAutoMovieVector3;
       let turned: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"];
@@ -425,8 +422,7 @@ export function putDownPlan(
             ? motionIntervalProgress(0, down, t)
             : t <= down + putDown.OPEN
               ? 1
-              : 1 -
-                motionIntervalProgress(duration - back, duration, t);
+              : 1 - motionIntervalProgress(duration - back, duration, t);
         wrist = AutoMovieEngineVector3.add(
           wrist,
           AutoMovieEngineVector3.scale(displacement(t), follow),

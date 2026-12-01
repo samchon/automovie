@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
@@ -119,10 +118,7 @@ export namespace pickUpAdjust {
       };
     }
     const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
-      prepareHumanTrunkResolve(
-        context.body,
-        new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
-      );
+      prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]);
     function far(degrees: number): number {
       return AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(

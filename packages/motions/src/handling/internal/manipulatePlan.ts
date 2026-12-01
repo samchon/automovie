@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -62,11 +67,8 @@ export function manipulatePlan(
       { side, from: hold.root, point: mine[0]!.site, normal: mine[0]!.normal },
     );
     const handBone: AutoMovieHumanoidBone = `${side}Hand`;
-    const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set([handBone]);
-    const handFrame: IHumanPoseBones = preparePoseBones(
-      body,
-      bones,
-    );
+    const bones: readonly AutoMovieHumanoidBone[] = [handBone];
+    const handFrame: IHumanPoseBones = preparePoseBones(body, bones);
     const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
       body,
       hold,
@@ -85,13 +87,18 @@ export function manipulatePlan(
             travel: press.depth,
           },
         );
-        const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(rotation),
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.addScaled(press.site, press.normal, -press.depth),
-            wrist,
-          ),
-        );
+        const contact: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(rotation),
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.addScaled(
+                press.site,
+                press.normal,
+                -press.depth,
+              ),
+              wrist,
+            ),
+          );
         const goal: IAutoMovieHumanLimbGoal = {
           point: wrist,
           rotation,
@@ -104,14 +111,8 @@ export function manipulatePlan(
           limbs: { ...hold.limbs, [`${side}Arm`]: goal },
         };
         const achieved: IAutoMovieResolvedBone = handFrame(
-          resolveHumanPosture(
-            body,
-            posed,
-            undefined,
-            {},
-            bones,
-          ).pose,
-        ).get(handBone)!;
+          resolveHumanPosture(body, posed, undefined, {}, bones).pose,
+        )[AutoMovieEngineBoneIndex[handBone]]!;
         const shape: IAutoMovieMotionHumanHand.IPressShaped =
           AutoMovieMotionHumanHand.pressShape(
             body,
@@ -136,16 +137,15 @@ export function manipulatePlan(
         };
       },
     );
-    const windows: IWindow[] = mine
-      .map(
-        (
-          press: IAutoMovieMotionHumanManipulate.IPress,
-          index: number,
-        ): IWindow => ({
-          from: press.time - reach * span,
-          index,
-        }),
-      );
+    const windows: IWindow[] = mine.map(
+      (
+        press: IAutoMovieMotionHumanManipulate.IPress,
+        index: number,
+      ): IWindow => ({
+        from: press.time - reach * span,
+        index,
+      }),
+    );
     windows.sort((a: IWindow, b: IWindow): number => a.from - b.from);
     let latest: number = 0;
     for (const window of windows) {
@@ -196,7 +196,11 @@ export function manipulatePlan(
           ),
         );
         limbs[`${hand.side}Arm`] = {
-          point: AutoMovieEngineVector3.lerp(previous.wrist, current.wrist, approach),
+          point: AutoMovieEngineVector3.lerp(
+            previous.wrist,
+            current.wrist,
+            approach,
+          ),
           rotation: hand.rotation,
           bend: hand.bend,
           elbow: "strain",
@@ -212,7 +216,10 @@ export function manipulatePlan(
         const lift: number =
           typeText.HOVER - (typeText.HOVER + press.depth) * down;
         digits[current.digit] = {
-          point: AutoMovieEngineVector3.add(press.site, AutoMovieEngineVector3.scale(press.normal, lift)),
+          point: AutoMovieEngineVector3.add(
+            press.site,
+            AutoMovieEngineVector3.scale(press.normal, lift),
+          ),
           normal: press.normal,
           surface: "tip",
           contact: lift <= 0,

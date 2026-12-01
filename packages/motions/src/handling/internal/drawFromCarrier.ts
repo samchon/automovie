@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -202,8 +203,8 @@ function plan(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([bone]),
-  ).get(bone)!;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
@@ -280,7 +281,12 @@ function plan(
     pulled === null && context.carrier === undefined
       ? humanReachStance(context, side, end.rotation, [end.position])
       : null;
-  pickUpPosture.reachable(context, side, end.position, stance?.posture ?? turnedAway);
+  pickUpPosture.reachable(
+    context,
+    side,
+    end.position,
+    stance?.posture ?? turnedAway,
+  );
 
   // One loaded, aligned movement along the line: straight for a carrier
   // that holds still, along the pivoting line for a pulled one, on the

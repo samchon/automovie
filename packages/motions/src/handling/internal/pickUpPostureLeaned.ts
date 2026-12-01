@@ -1,16 +1,18 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -53,14 +55,13 @@ export function pickUpPostureLeaned(
     reach ?? context.body.measure.upperArm + context.body.measure.forearm;
   const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const freeArm: Arm = `${free}Arm`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      `${free}UpperArm`,
-      `${free}LowerArm`,
-      `${free}Hand`,
-    ]);
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    `${free}UpperArm`,
+    `${free}LowerArm`,
+    `${free}Hand`,
+  ];
   // The free arm as the entry shows it, the rest it slides on from.
-  const initial: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const initial: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,
     requested,
@@ -73,7 +74,10 @@ export function pickUpPostureLeaned(
   ): IAutoMovieMotionHumanPosture {
     if (pitch <= 0) return posture;
     const socket: IAutoMovieVector3 = seated.socket(context.body, posture);
-    const tilt: ILeanedLeanBodyTilt = humanTrunkPoseIncline(posture.joints, pitch);
+    const tilt: ILeanedLeanBodyTilt = humanTrunkPoseIncline(
+      posture.joints,
+      pitch,
+    );
     const heading: Pick<IAutoMovieMotionHumanPosture, LeanedLeanBodyHeading> = {
       yaw: posture.yaw,
       pitch: posture.pitch + tilt.pitch,
@@ -97,10 +101,7 @@ export function pickUpPostureLeaned(
   ): IAutoMovieMotionHumanPosture => {
     const angle: number = pitch * share;
     if (angle <= 0) return posture;
-    const leant: IAutoMovieMotionHumanPosture = leanBody(
-      posture,
-      angle,
-    );
+    const leant: IAutoMovieMotionHumanPosture = leanBody(posture, angle);
     if (
       context.entry.holds[free] !== undefined ||
       base.seat?.armrests?.[free] !== undefined
@@ -140,8 +141,10 @@ export function pickUpPostureLeaned(
     };
     const goal: FreeGoal = rested.limbs[freeArm];
     if (goal === undefined) return leant;
-    const wrist: IAutoMovieResolvedBone = initial.get(`${free}Hand`)!;
-    const elbow: IAutoMovieResolvedBone = initial.get(`${free}LowerArm`)!;
+    const wrist: IAutoMovieResolvedBone =
+      initial[AutoMovieEngineBoneIndex[`${free}Hand`]]!;
+    const elbow: IAutoMovieResolvedBone =
+      initial[AutoMovieEngineBoneIndex[`${free}LowerArm`]]!;
     const slide: number = Math.min(
       0.5 * context.body.measure.thigh,
       Math.max(
@@ -149,7 +152,7 @@ export function pickUpPostureLeaned(
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(
             pickUpPostureShoulder(context, free, leant),
-            initial.get(`${free}UpperArm`)!.worldPosition,
+            initial[AutoMovieEngineBoneIndex[`${free}UpperArm`]]!.worldPosition,
           ),
           ahead,
         ),
@@ -239,8 +242,7 @@ export function pickUpPostureLeaned(
   const at: pickUpPosture.IStance["at"] = (
     share: number,
     projection?: IROM,
-  ): IAutoMovieMotionHumanPosture =>
-    lower(entry, share, projection);
+  ): IAutoMovieMotionHumanPosture => lower(entry, share, projection);
   return {
     posture: at(1),
     at,

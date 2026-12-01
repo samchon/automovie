@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -18,6 +21,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolveMutualGoal,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -175,7 +179,10 @@ export namespace handshake {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandshake.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
-    const pumps: number = AutoMovieMotionHumanRefusal.Bound.whole("count", context.params.count ?? 2);
+    const pumps: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      context.params.count ?? 2,
+    );
     const outcome: IAutoMovieMotionHumanHandshake.Outcome =
       context.params.outcome ?? "shake";
     const body: IAutoMovieMotionHumanBody = context.body;
@@ -186,25 +193,25 @@ export namespace handshake {
 
     // The meeting point from both acting shoulders at the start, read from
     // the one record both partners share (`handshakeMeeting`).
-    const observed: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        "hips",
-        "leftFoot",
-        "rightFoot",
-        `${side}UpperArm`,
-        `${side}Hand`,
-      ]);
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, observed);
-    const mine: IAutoMovieVector3 = entered.get(
+    const observed: readonly AutoMovieHumanoidBone[] = [
+      "hips",
+      "leftFoot",
+      "rightFoot",
       `${side}UpperArm`,
-    )!.worldPosition;
+      `${side}Hand`,
+    ];
+    const entered: IAutoMovieResolvedBones = poseBones(
+      body,
+      context.entry.pose,
+      observed,
+    );
+    const mine: IAutoMovieVector3 =
+      entered[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const otherBones: ReturnType<
       IAutoMovieMotionHumanPerformerReader["bones"]
     > = other.bones(context.start, observed);
-    const theirs: IAutoMovieVector3 = otherBones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const theirs: IAutoMovieVector3 =
+      otherBones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const shake: number = pumps / FREQUENCY;
     const { meeting, lean }: handshakeMeeting.IRead = handshakeMeeting.read(
       context,
@@ -294,12 +301,13 @@ export namespace handshake {
     const turn: IAutoMovieQuaternion = clasp.rotation;
 
     // Where the hand starts and where it returns to.
-    const entry: IAutoMovieResolvedBone = entered.get(`${side}Hand`)!;
+    const entry: IAutoMovieResolvedBone =
+      entered[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const rest: IAutoMovieResolvedBone = poseBones(
       body,
       resolveHumanPosture(body, base.posture(duration)).pose,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    ).get(`${side}Hand`)!;
+      [`${side}Hand`],
+    )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const out: IAutoMovieMotionHumanPrehension.ITransport =
       HumanPrehension.transport(
         entry.worldPosition,

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -208,10 +210,7 @@ function plan(
     context,
     duration,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    context.body,
-    entry.pose,
-  );
+  const bones: IAutoMovieResolvedBones = poseBones(context.body, entry.pose);
   const byHand: Record<AutoMovieHumanSide, resolvePianoScoreVoicing.Voicing[]> =
     {
       left: [],
@@ -252,8 +251,8 @@ function plan(
   ): IAutoMovieHumanLimbGoal {
     return movingArm(
       hand,
-      bones.get(`${side}Hand`)!,
-      bones.get(`${side}LowerArm`)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
+      bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     );
   }
 
@@ -285,7 +284,12 @@ function plan(
     };
     for (const side of hands)
       arms[`${side}Arm`] = arm(side, sample(side, seconds));
-    const pose: IAutoMoviePose = refitHumanPosture(context.body, entry.pose, arms, {}).pose;
+    const pose: IAutoMoviePose = refitHumanPosture(
+      context.body,
+      entry.pose,
+      arms,
+      {},
+    ).pose;
     for (const { voicing, end } of contacts) {
       const joints: IAutoMovieMotionHumanPosture["joints"] =
         fitPianoScoreContact(context.body, pose, voicing, end === undefined);

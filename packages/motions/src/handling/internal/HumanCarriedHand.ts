@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -52,11 +53,9 @@ export namespace HumanCarriedHand {
     const at: IAutoMovieResolvedBone | undefined =
       frame === undefined
         ? undefined
-        : poseBones(
-            context.body,
-            context.entry.pose,
-            new Set<AutoMovieHumanoidBone>([frame]),
-          ).get(frame);
+        : poseBones(context.body, context.entry.pose, [frame])[
+            AutoMovieEngineBoneIndex[frame]
+          ];
     const inverse: IAutoMovieQuaternion =
       at === undefined
         ? AutoMovieEngineQuaternion.identity()
@@ -69,8 +68,10 @@ export namespace HumanCarriedHand {
             AutoMovieEngineVector3.subtract(p, at.worldPosition),
           );
     }
-    const base: IAutoMovieMotionHumanActionPlan =
-      humanBaseUnder(context, plan.duration);
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      plan.duration,
+    );
     return {
       ...plan,
       contacts: [

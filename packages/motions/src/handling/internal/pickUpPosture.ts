@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -79,10 +80,7 @@ export namespace pickUpPosture {
     /*
      * The body at a share down, entry at zero and bottom at one.
      */
-    at: (
-      share: number,
-      projection?: IROM,
-    ) => IAutoMovieMotionHumanPosture;
+    at: (share: number, projection?: IROM) => IAutoMovieMotionHumanPosture;
 
     /*
      * Carry the lowering onto a current posture of the same base.
@@ -139,7 +137,7 @@ export namespace pickUpPosture {
     // sagittal trajectory.
     const lateral: number =
       humanFrameLocal({ origin: entry.root, yaw: entry.yaw }, grip).z <=
-      context.body.rest.get(`${side}UpperArm`)!.z
+      context.body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.z
         ? bendLowerLateralTilt(context.body, entry, grip, side)
         : 0;
     // The lowerings are the law's candidates in its order, the automatic
@@ -217,9 +215,8 @@ export namespace pickUpPosture {
         solved.lean * Math.sin((solved.pitch * share * Math.PI) / 180),
         lateral,
       );
-    const at: IStance["at"] = (
-      share: number,
-    ): IAutoMovieMotionHumanPosture => lower(entry, share);
+    const at: IStance["at"] = (share: number): IAutoMovieMotionHumanPosture =>
+      lower(entry, share);
     return { posture: at(1), at, lower };
   }
 

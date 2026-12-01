@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -23,8 +23,8 @@ import type {
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionMeeting,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -144,25 +144,19 @@ export namespace receive {
       giver: {
         body: giver.body,
         side: giverSide,
-        bones: giver.bones(
-          context.start,
-          new Set<AutoMovieHumanoidBone>([`${giverSide}Hand`]),
-        ),
+        bones: giver.bones(context.start, [`${giverSide}Hand`]),
       },
       receiver: {
         body,
         side,
         bones: context
           .performer(context.subject)
-          .bones(
-            context.start,
-            new Set<AutoMovieHumanoidBone>([
-              "hips",
-              "leftFoot",
-              "rightFoot",
-              `${side}Hand`,
-            ]),
-          ),
+          .bones(context.start, [
+            "hips",
+            "leftFoot",
+            "rightFoot",
+            `${side}Hand`,
+          ]),
       },
       prop: prop.prop,
       frame: prop.frame(context.start),
@@ -179,13 +173,12 @@ export namespace receive {
     // Seated, the trunk leans forward over the seat as far as the grasp
     // needs, the hand's target first (`HumanSeatedReach.need`), with the
     // arm's own trajectory in and out; standing, or declining, it leans none.
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const entered: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
     );
-    const shoulder: IAutoMovieVector3 = entered.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      entered[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const lean: IPlanLean =
       shared.outcome === "decline"
         ? { share: 0, joints: [] }

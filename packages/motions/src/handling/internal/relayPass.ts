@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -122,8 +123,10 @@ export namespace relayPass {
     AutoMovieMotionHumanRefusal.Bound.least("at", at, REACH, "s");
     const relax: number = at + HOLD;
     const duration: number = relax + REACH;
-    const base: IAutoMovieMotionHumanActionPlan =
-      humanBaseUnder(context, duration);
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      duration,
+    );
     // The pass must fall inside the takeover zone (World Athletics
     // TR24.19): the runner's root at `at`, projected on the zone's line.
     if (p.zone !== undefined) {
@@ -148,10 +151,8 @@ export namespace relayPass {
         });
     }
     const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-    const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
-    const palmBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
+    const shoulderBones: readonly AutoMovieHumanoidBone[] = [`${side}UpperArm`];
+    const palmBones: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
 
     // The baton's end in the incoming hand's frame.
     let end: IAutoMovieVector3 | undefined;
@@ -242,7 +243,7 @@ export namespace relayPass {
         posture,
         undefined,
         shoulderBones,
-      ).get(`${side}UpperArm`)!.worldPosition;
+      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const arm: number = body.measure.upperArm + body.measure.forearm;
       if (p.role === "outgoing") {
         const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
@@ -326,7 +327,7 @@ export namespace relayPass {
         passing,
         undefined,
         shoulderBones,
-      ).get(`${side}UpperArm`)!.worldPosition;
+      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const arm: number = body.measure.upperArm + body.measure.forearm;
       const apart: number = AutoMovieEngineVector3.distance(
         shoulder,

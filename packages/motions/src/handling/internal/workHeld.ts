@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -129,12 +130,9 @@ function plan(
   const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare:
       tempo *
-      humanTimingTransport(
-        Math.max(goal?.travel ?? 0, push?.travel ?? 0),
-      ),
+      humanTimingTransport(Math.max(goal?.travel ?? 0, push?.travel ?? 0)),
     attack: tempo * p.duration,
-    retract:
-      push === undefined ? 0 : tempo * humanTimingTransport(push.travel),
+    retract: push === undefined ? 0 : tempo * humanTimingTransport(push.travel),
   });
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
@@ -214,7 +212,7 @@ function place(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-  ).get(bone)!;
+  )[AutoMovieEngineBoneIndex[bone]]!;
   const prop: IAutoMovieRigidTransform = context
     .prop(subject)
     .frame(context.entry.seconds);
@@ -351,7 +349,7 @@ function taking(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-  ).get(`${side}Hand`)!;
+  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const frame: IAutoMovieRigidTransform = reader.frame(context.entry.seconds);
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
@@ -405,11 +403,7 @@ function taking(
     to: clock.duration,
     span: { start: 0, ready, relax: clock.duration, end: clock.duration },
     // The whole clock is the law's own, lengthened by a slower tempo.
-    together: humanArmPlannedTogether(
-      context.handover,
-      true,
-      context.tempo,
-    ),
+    together: humanArmPlannedTogether(context.handover, true, context.tempo),
     rest: humanArmAnglesAngles(context.entry.pose, side),
     weight: (seconds: number): number => {
       const u: number =

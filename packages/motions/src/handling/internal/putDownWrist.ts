@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -53,11 +53,9 @@ export function putDownWrist(
   rested?: IAutoMovieVector3,
 ): putDownWrist.IWrist {
   // The hand-to-prop offset the grip keeps, from the displayed frames now.
-  const hand: IAutoMovieResolvedBone = poseBones(
-    body,
-    context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  ).get(`${side}Hand`)!;
+  const hand: IAutoMovieResolvedBone = poseBones(body, context.entry.pose, [
+    `${side}Hand`,
+  ])[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const prop: IAutoMovieRigidTransform = context
     .prop(context.params.prop)
     .frame(context.start);

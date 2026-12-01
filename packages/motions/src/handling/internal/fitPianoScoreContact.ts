@@ -9,9 +9,8 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -68,7 +67,7 @@ export function fitPianoScoreContact(
     goals,
   );
   if (notes.length > 1) {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, fitted);
+    const bones: IAutoMovieResolvedBones = poseBones(body, fitted);
     for (const { score, digit } of notes) {
       const goal: IAutoMovieHumanDigitGoal = goals[digit]!;
       const tip: IAutoMovieVector3 = HumanHand.frame(

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -54,9 +56,7 @@ export namespace HumanClaspClearance {
   export function prepareDigits(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-  ): (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ) => readonly IPhalanx[] {
+  ): (bones: IAutoMovieResolvedBones) => readonly IPhalanx[] {
     const chains: Map<
       IAutoMovieMotionHumanGrip.Digit,
       IAutoMovieCurlChainUntilContact.IChain
@@ -72,9 +72,8 @@ export namespace HumanClaspClearance {
       }
       return current;
     }
-    return (
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    ): readonly IPhalanx[] => placedDigits(bones, chain);
+    return (bones: IAutoMovieResolvedBones): readonly IPhalanx[] =>
+      placedDigits(bones, chain);
   }
 
   /*
@@ -85,15 +84,21 @@ export namespace HumanClaspClearance {
    */
   export function bones(
     side: AutoMovieHumanSide,
-  ): ReadonlySet<AutoMovieHumanoidBone> {
-    return new Set<AutoMovieHumanoidBone>([
+  ): readonly AutoMovieHumanoidBone[] {
+    return [
       `${side}LowerArm`,
       `${side}Hand`,
       ...HumanGrip.CLOSING.power.flatMap(
         (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
           humanGripBones(side, digit),
       ),
-    ]);
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   }
 
   /*
@@ -105,11 +110,14 @@ export namespace HumanClaspClearance {
    */
   export function forearm(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
   ): ReturnType<typeof humanCollidersReading> {
     const bone: AutoMovieHumanoidBone = `${side}LowerArm`;
-    return humanCollidersReading(body, new Map([[bone, bones.get(bone)!]]));
+    return humanCollidersReading(
+      body,
+      new Map([[bone, bones[AutoMovieEngineBoneIndex[bone]]!]]),
+    );
   }
 
   /*
@@ -137,7 +145,7 @@ export namespace HumanClaspClearance {
  * frames, in closing order.
  */
 function placedDigits(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   chainAt: (
     digit: IAutoMovieMotionHumanGrip.Digit,
   ) => IAutoMovieCurlChainUntilContact.IChain,
@@ -148,7 +156,8 @@ function placedDigits(
     const count: number = chain.bones.length;
     for (let index: number = 0; index < count; ++index) {
       const bone: AutoMovieHumanoidBone = chain.bones[index]!;
-      const from: IAutoMovieResolvedBone = bones.get(bone)!;
+      const from: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[bone]]!;
       const next: AutoMovieHumanoidBone | undefined = chain.bones[index + 1];
       out.push({
         from: from.worldPosition,
@@ -161,7 +170,7 @@ function placedDigits(
                   chain.tip,
                 ),
               )
-            : bones.get(next)!.worldPosition,
+            : bones[AutoMovieEngineBoneIndex[next]]!.worldPosition,
         radius: chain.radii[index]!,
       });
     }

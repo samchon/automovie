@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,7 +42,13 @@ export function preparePickUpDigitTrajectory(
   const others = (["Middle", "Ring", "Little"] as const).map((d) =>
     humanGripBones(side, d),
   );
-  const bones = new Set([hand, ...thumb, ...index, ...others.flat()]);
+  const bones = [hand, ...thumb, ...index, ...others.flat()].filter(
+    (
+      value: AutoMovieHumanoidBone,
+      at: number,
+      list: readonly AutoMovieHumanoidBone[],
+    ): boolean => list.indexOf(value) === at,
+  );
   const bind = body.poseResolution.prepareTuples(bones);
   function shape(x: readonly number[]): IShape {
     return {
@@ -81,7 +89,7 @@ export function preparePickUpDigitTrajectory(
     }
     return bind(admitted)({ skeleton: body.skeleton.id, root: null });
   }
-  const rest = resolve({}).get(hand)!;
+  const rest = resolve({})[AutoMovieEngineBoneIndex[hand]]!;
   const shapes = new Map<AutoMovieHumanoidBone, Capsule>();
   for (const bone of [...thumb, ...index, ...others.flat()]) {
     const capsule = body.profile.segments
@@ -89,15 +97,15 @@ export function preparePickUpDigitTrajectory(
       ?.shapes.find((s): s is Capsule => s.kind === "capsule");
     if (capsule === undefined)
       throw new Error(`A pickup needs the collider of ${bone}`);
-    shapes.set(bone, capsule);
+    shapes[AutoMovieEngineBoneIndex[bone]] = capsule;
   }
   function capsules(
     frames: Layer,
     digits: readonly AutoMovieHumanoidBone[],
   ): ICapsuleCore[] {
     return digits.map((name) => {
-      const bone = frames.get(name)!;
-      const cap = shapes.get(name)!;
+      const bone = frames[AutoMovieEngineBoneIndex[name]]!;
+      const cap = shapes[AutoMovieEngineBoneIndex[name]]!;
       const center = AutoMovieEngineVector3.add(
         bone.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(
@@ -192,8 +200,8 @@ export function preparePickUpDigitTrajectory(
         switch (r) {
           case 0:
             return AutoMovieEngineVector3.distance(
-              tip(f.get(thumb[2])!, thumbTip),
-              tip(f.get(index[2])!, indexTip),
+              tip(f[AutoMovieEngineBoneIndex[thumb[2]]]!, thumbTip),
+              tip(f[AutoMovieEngineBoneIndex[index[2]]]!, indexTip),
             );
           case 1:
             return thumbGap();
@@ -231,8 +239,8 @@ export function preparePickUpDigitTrajectory(
     const i = gap(indexCapsules);
     return [
       AutoMovieEngineVector3.distance(
-        tip(frames.get(thumb[2])!, thumbTip),
-        tip(frames.get(index[2])!, indexTip),
+        tip(frames[AutoMovieEngineBoneIndex[thumb[2]]]!, thumbTip),
+        tip(frames[AutoMovieEngineBoneIndex[index[2]]]!, indexTip),
       ),
       t,
       i,
@@ -512,7 +520,7 @@ type Capsule = IAutoMoviePhysicalShapeCapsule;
 
 type Curve = (share: number) => number[];
 
-type Layer = Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+type Layer = IAutoMovieResolvedBones;
 
 type ICapsuleCore = [IAutoMovieVector3, IAutoMovieVector3, number];
 

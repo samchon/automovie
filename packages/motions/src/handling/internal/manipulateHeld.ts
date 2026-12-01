@@ -197,7 +197,9 @@ export function manipulateHeld(
       prop.point !== undefined ||
       (prop.articulate !== undefined &&
         (affordance.rides !== undefined ||
-          AutoMovieEngineAffordanceArticulation.KINDS.has(affordance.kind)))
+          AutoMovieEngineAffordanceArticulation.KINDS.includes(
+            affordance.kind,
+          )))
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",

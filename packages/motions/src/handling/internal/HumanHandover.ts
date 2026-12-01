@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineCompositionPose,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -20,7 +20,11 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanGraspAround, humanGraspReachable, humanGraspStanding } from "../../compose/internal/HumanGrasp";
+import {
+  humanGraspAround,
+  humanGraspReachable,
+  humanGraspStanding,
+} from "../../compose/internal/HumanGrasp";
 import { humanGraspHandTurns } from "../../compose/internal/humanGraspHandTurns";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
@@ -98,9 +102,8 @@ export namespace HumanHandover {
       bones: IAutoMovieMotionHumanHandover.IPerson["bones"],
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanHand.IWrist {
-      const b: Pick<IAutoMovieResolvedBone, PlanHandB> = bones.get(
-        `${side}Hand`,
-      )!;
+      const b: Pick<IAutoMovieResolvedBone, PlanHandB> =
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       return { point: b.worldPosition, rotation: b.worldRotation };
     }
     const giverFrom: IAutoMovieMotionHumanHand.IWrist = hand(
@@ -242,8 +245,8 @@ export namespace HumanHandover {
       body,
       posture,
       undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
-    ).get(`${side}UpperArm`)!.worldPosition;
+      [`${side}UpperArm`],
+    )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const yaw: number = posture.yaw;
     const upper: number = body.measure.upperArm;
     const forearm: number = body.measure.forearm;
@@ -317,8 +320,8 @@ export namespace HumanHandover {
     const reached: IAutoMovieQuaternion | undefined = poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    ).get(`${side}Hand`)?.worldRotation;
+      [`${side}Hand`],
+    )[AutoMovieEngineBoneIndex[`${side}Hand`]]?.worldRotation;
     return HumanHandoverUpright.angle(asked, reached);
   }
 }

@@ -1,10 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -16,8 +17,8 @@ import type {
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
-  IAutoMovieResolvedBone,
   IAutoMovieResolveMutualGoal,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -53,7 +54,8 @@ export namespace handshakeMeeting {
    */
   export function kind(props: IKindProps): IAutoMovieMotionMeetingKind {
     function shoulder(role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
-      return role.bones.get(`${props.side}UpperArm`)!.worldPosition;
+      return role.bones[AutoMovieEngineBoneIndex[`${props.side}UpperArm`]]!
+        .worldPosition;
     }
     return {
       name: `handshake-${props.side}`,
@@ -148,28 +150,32 @@ export namespace handshakeMeeting {
       (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         support.kind === "seat",
     );
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([
-        `${side}UpperArm`,
-        ...(seated
-          ? ([
-              "hips",
-              "chest",
-              "neck",
-              "leftUpperLeg",
-              "leftLowerLeg",
-              ...HumanSeatedReach.SPINE,
-            ] as const)
-          : []),
-      ]);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const requested: readonly AutoMovieHumanoidBone[] = [
+      `${side}UpperArm`,
+      ...(seated
+        ? ([
+            "hips",
+            "chest",
+            "neck",
+            "leftUpperLeg",
+            "leftLowerLeg",
+            ...HumanSeatedReach.SPINE,
+          ] as const)
+        : []),
+    ].filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
+    const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       context.entry.pose,
       requested,
     );
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     return {
       meeting: {
         point,

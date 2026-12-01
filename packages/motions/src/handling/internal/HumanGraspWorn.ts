@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -125,8 +126,8 @@ export namespace HumanGraspWorn {
       const hand: IAutoMovieResolvedBone = poseBones(
         context.body,
         resolveHumanPosture(context.body, { ...posture, limbs }).pose,
-        new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]),
-      ).get(`${props.side}Hand`)!;
+        [`${props.side}Hand`],
+      )[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!;
       const kept: number =
         props.clear === undefined ? 0 : Math.min(0, props.clear(wrist));
       const miss: number =
@@ -170,10 +171,9 @@ export namespace HumanGraspWorn {
       bend: hang,
       // Judged as dress judges it: the fitted hand's wear socket off the
       // region it is worn on.
-      judge: (
-        bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-      ): number => {
-        const hand: IAutoMovieResolvedBone = bones.get(`${props.side}Hand`)!;
+      judge: (bones: IAutoMovieResolvedBones): number => {
+        const hand: IAutoMovieResolvedBone =
+          bones[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!;
         return AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
             AutoMovieEngineVector3.add(

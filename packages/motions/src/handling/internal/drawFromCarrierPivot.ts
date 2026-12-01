@@ -1,17 +1,17 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -97,22 +97,17 @@ export function drawFromCarrierPivot(
   }
 
   // The shoulders the two hands work from, and the reach of each arm.
-  const shoulders: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    resolveHumanTrunk(
-      context.body,
-      posture,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([
-        `${side}UpperArm`,
-        `${pulled.side}UpperArm`,
-      ]),
-    );
-  const shoulder: IAutoMovieVector3 = shoulders.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
-  const holding: IAutoMovieVector3 = shoulders.get(
-    `${pulled.side}UpperArm`,
-  )!.worldPosition;
+  const shoulders: IAutoMovieResolvedBones = resolveHumanTrunk(
+    context.body,
+    posture,
+    undefined,
+    [`${side}UpperArm`, `${pulled.side}UpperArm`],
+  );
+  const shoulder: IAutoMovieVector3 =
+    shoulders[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+  const holding: IAutoMovieVector3 =
+    shoulders[AutoMovieEngineBoneIndex[`${pulled.side}UpperArm`]]!
+      .worldPosition;
   const reach: number =
     operate.REACH *
     (context.body.measure.upperArm + context.body.measure.forearm);

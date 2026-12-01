@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The other hand's pull, when the draw asks for one: the hand already holds the
@@ -55,8 +56,8 @@ export function drawFromCarrierPulling(
   const hand: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([bone]),
-  ).get(bone)!;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!;
   return {
     side: other,
     part: other === "left" ? "leftHand" : "rightHand",

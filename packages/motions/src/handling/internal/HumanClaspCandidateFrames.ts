@@ -1,10 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanClaspClearance } from "./HumanClaspClearance";
@@ -40,20 +42,22 @@ export function HumanClaspCandidateFrames(
   );
   let indices: number[] = all;
   if (within.length !== 0) {
-    const readBand: IHumanPoseBones = preparePoseBones(
-      body,
-      new Set<AutoMovieHumanoidBone>([`${side}UpperArm`, `${side}LowerArm`]),
-    );
+    const readBand: IHumanPoseBones = preparePoseBones(body, [
+      `${side}UpperArm`,
+      `${side}LowerArm`,
+    ]);
     const band: number[] = within.map((index: number): number => {
-      const frames: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        readBand(reaches[index]!.pose);
+      const frames: IAutoMovieResolvedBones = readBand(reaches[index]!.pose);
       const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        frames.get(`${side}LowerArm`)!.worldPosition,
-        frames.get(`${side}UpperArm`)!.worldPosition,
+        frames[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+        frames[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
       );
       const raised: number =
         (Math.acos(
-          Math.max(-1, Math.min(1, -upper.y / AutoMovieEngineVector3.length(upper))),
+          Math.max(
+            -1,
+            Math.min(1, -upper.y / AutoMovieEngineVector3.length(upper)),
+          ),
         ) *
           180) /
         Math.PI;
@@ -74,14 +78,10 @@ export function HumanClaspCandidateFrames(
   return {
     indices,
     bones: new Map(
-      indices.map(
-        (
-          index: number,
-        ): [number, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>] => [
-          index,
-          readContact(reaches[index]!.pose),
-        ],
-      ),
+      indices.map((index: number): [number, IAutoMovieResolvedBones] => [
+        index,
+        readContact(reaches[index]!.pose),
+      ]),
     ),
   };
 }
@@ -98,5 +98,5 @@ type IHumanClaspCandidateFramesResult = {
   /*
    * Lower arm, hand and digit frames of each admitted fit, world metres.
    */
-  bones: Map<number, Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>;
+  bones: Map<number, IAutoMovieResolvedBones>;
 };

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,7 +10,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -136,25 +139,25 @@ export namespace pushSledStance {
 
     // The sink that keeps each wrist within reach of its risen shoulder.
     const reach: number = body.measure.upperArm + body.measure.forearm;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const requested: readonly AutoMovieHumanoidBone[] = [
       "leftUpperArm",
       "rightUpperArm",
-    ]);
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
+    ];
+    const bones: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(
         body,
-        resolveHumanPosture(
-          body,
-          humanTrunkPoseSunk(body, standing, 0, inclined, 0),
-          undefined,
-          {},
-          requested,
-        ).pose,
+        humanTrunkPoseSunk(body, standing, 0, inclined, 0),
+        undefined,
+        {},
         requested,
-      );
+      ).pose,
+      requested,
+    );
     let sink: number = 0;
     for (const side of ["left", "right"] as const) {
-      const at: IAutoMovieVector3 = bones.get(`${side}UpperArm`)!.worldPosition;
+      const at: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const flat: number = Math.hypot(
         asked[side].x - at.x,
         asked[side].z - at.z,

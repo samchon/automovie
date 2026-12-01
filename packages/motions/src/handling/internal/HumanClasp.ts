@@ -17,7 +17,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -400,18 +400,14 @@ export namespace HumanClasp {
       IAutoMovieMotionHumanGrasp.IReach,
       IAutoMovieMotionHumanGrasp.IReach,
     ] = swapped ? [choice.theirs, choice.mine] : [choice.mine, choice.theirs];
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
+    const requested: readonly AutoMovieHumanoidBone[] =
       HumanClaspClearance.bones(side);
     const first: IAutoMovieMotionHumanPosture["joints"] = closeHumanGrip(
       one.body,
       side,
       "power",
       a.shown,
-      colliders(
-        two.body,
-        poseBones(two.body, b.pose, requested),
-        side,
-      ),
+      colliders(two.body, poseBones(two.body, b.pose, requested), side),
       open(one.body, side),
     ).joints;
     if (!swapped) return first;
@@ -441,11 +437,7 @@ export namespace HumanClasp {
       side,
       "power",
       b.shown,
-      colliders(
-        one.body,
-        poseBones(one.body, closed, requested),
-        side,
-      ),
+      colliders(one.body, poseBones(one.body, closed, requested), side),
       open(two.body, side),
     ).joints;
   }
@@ -460,21 +452,19 @@ export namespace HumanClasp {
    */
   export function colliders(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
   ): IAutoMovieCurlChainUntilContact.ICollider[] {
-    const digits: Set<AutoMovieHumanoidBone> = new Set(
-      HUMAN_GRIP_CLOSING.power.flatMap(
-        (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-          humanGripBones(side, digit),
-      ),
+    const digits: AutoMovieHumanoidBone[] = HUMAN_GRIP_CLOSING.power.flatMap(
+      (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+        humanGripBones(side, digit),
     );
     return HumanColliderPlacement(body, bones)
       .filter(
         (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           p.bone === `${side}Hand` ||
           p.bone === `${side}LowerArm` ||
-          digits.has(p.bone),
+          digits.includes(p.bone),
       )
       .flatMap(
         (

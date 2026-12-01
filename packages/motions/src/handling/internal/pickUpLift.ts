@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
@@ -103,14 +104,11 @@ export namespace pickUpLift {
     const body: IAutoMovieMotionHumanBody = context.body;
     const arm: number = body.measure.upperArm + body.measure.forearm;
     const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
-      prepareHumanTrunkResolve(
-        body,
-        new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
-      );
+      prepareHumanTrunkResolve(body, [`${side}UpperArm`]);
     function shoulder(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieVector3 {
-      return readShoulder(posture).get(`${side}UpperArm`)!
+      return readShoulder(posture)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
         .worldPosition;
     }
     function far(posture: IAutoMovieMotionHumanPosture): number {
@@ -226,21 +224,13 @@ export namespace pickUpLift {
   ) => IAutoMovieMotionHumanPosture {
     const trunk: IRaise["trunk"] = raise.trunk;
     if (trunk === null)
-      return (share, _inclined, projection) =>
-        at(share, projection);
+      return (share, _inclined, projection) => at(share, projection);
     const lower: ReturnType<typeof prepareBendLower> = prepareBendLower(
       body,
       trunk.strategy,
     );
-    return (
-      share,
-      inclined,
-      projection,
-    ): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = at(
-        share,
-        projection,
-      );
+    return (share, inclined, projection): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = at(share, projection);
       if (inclined <= 0) return posture;
       const pitch: number = trunk.pitch * inclined;
       return lower(
@@ -282,12 +272,8 @@ export namespace pickUpLift {
   ): void {
     if (lift <= 0) return;
     const body: IAutoMovieMotionHumanBody = context.body;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-    const readHand: IHumanPoseBones = preparePoseBones(
-      body,
-      requested,
-    );
+    const requested: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
+    const readHand: IHumanPoseBones = preparePoseBones(body, requested);
     function wrist(seconds: number): number {
       return readHand(
         resolveHumanPosture(
@@ -296,7 +282,7 @@ export namespace pickUpLift {
           undefined,
           undefined,
         ).pose,
-      ).get(`${side}Hand`)!.worldPosition.y;
+      )[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition.y;
     }
     const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
     const allowed: number = 1000 * AutoMovieEngineFilmTolerance.SELF;

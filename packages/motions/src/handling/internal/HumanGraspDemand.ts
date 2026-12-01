@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,7 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStrikingHeld,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -58,15 +62,14 @@ export namespace HumanGraspDemand {
     closure?: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanActionLaw.IGrip {
     const held: IAutoMovieMotionHumanPropReader = context.prop(prop);
-    const grasped: IAutoMovieMotionHumanHeld.IHeld =
-      humanHeldGrasped(
-        context.body,
-        side,
-        prop,
-        closure ?? held.frame(context.start),
-        held.prop.affordances ?? [],
-        shown,
-      );
+    const grasped: IAutoMovieMotionHumanHeld.IHeld = humanHeldGrasped(
+      context.body,
+      side,
+      prop,
+      closure ?? held.frame(context.start),
+      held.prop.affordances ?? [],
+      shown,
+    );
     return {
       prop,
       side,
@@ -132,16 +135,14 @@ export namespace HumanGraspDemand {
         bend,
       ),
       reference: false,
-      judge: (
-        bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-      ): number =>
+      judge: (bones: IAutoMovieResolvedBones): number =>
         Math.max(
           demand.least ?? 0,
           StrikingHeld.strayed(
             demand.tool,
             {
               point: point(bones),
-              rotation: bones.get(hand)!.worldRotation,
+              rotation: bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
             },
             demand.frame,
             demand.back,

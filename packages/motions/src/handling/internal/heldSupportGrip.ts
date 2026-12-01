@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,6 +14,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -104,7 +106,7 @@ export namespace heldSupportGrip {
    */
   export function handMaterial(
     body: IAutoMovieMotionHumanBody,
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     hand: AutoMovieHumanoidBone,
   ): IMaterial[] {
     return HumanColliderPlacement(body, bones)
@@ -132,11 +134,9 @@ export namespace heldSupportGrip {
     side: AutoMovieHumanSide,
   ): (wrist: IAutoMovieMotionHumanHand.IWrist) => IMaterial[] {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      pose,
-    );
-    const reference: IAutoMovieResolvedBone = bones.get(hand)!;
+    const bones: IAutoMovieResolvedBones = poseBones(body, pose);
+    const reference: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[hand]]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       reference.worldRotation,
     );

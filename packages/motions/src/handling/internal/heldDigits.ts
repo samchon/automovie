@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionHumanActionContext,
@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionPropDrive,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -52,9 +53,12 @@ export function heldDigits(
 ): (
   seconds: number,
 ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> {
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
-  const hand: IAutoMovieResolvedBone = bones.get(`${held.side}Hand`)!;
+  const bones: IAutoMovieResolvedBones = poseBones(
+    context.body,
+    context.entry.pose,
+  );
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${held.side}Hand`]]!;
   const worked: IWorked[] = [];
   drive.forEach((d: IAutoMovieMotionHumanHeldWork.IDrive, k: number): void => {
     if (d.by === undefined) return;
@@ -182,7 +186,7 @@ export namespace heldDigits {
   ): IAutoMovieVector3 {
     const rest: IAutoMovieVector3 = site.frame.translation;
     const pivot: IAutoMovieVector3 = joint.frame.translation;
-    return TURNING.has(joint.kind)
+    return TURNING.includes(joint.kind)
       ? AutoMovieEngineVector3.add(
           pivot,
           AutoMovieEngineQuaternion.rotateVector(
@@ -215,12 +219,7 @@ export namespace heldDigits {
  * The articulation kinds whose travel is a turn about the frame's `+Y`,
  * degrees; every other moves along `+X`.
  */
-const TURNING: ReadonlySet<string> = new Set([
-  "hinge",
-  "wheel",
-  "knob",
-  "crank",
-]);
+const TURNING: readonly string[] = ["hinge", "wheel", "knob", "crank"];
 
 /*
  * Each hand's digits by name.

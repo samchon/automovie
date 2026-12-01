@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -86,12 +87,11 @@ function plan(
   const first: number = presses[0]!.from;
   const last: number = presses[presses.length - 1]!.to;
   const pedal: ReturnType<typeof readPianoPedal> = readPianoPedal(context);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    entry.pose,
-  );
-  const foot: IAutoMovieResolvedBone = bones.get("rightFoot")!;
-  const bend: IAutoMovieVector3 = bones.get("rightLowerLeg")!.worldPosition;
+  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
+  const foot: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex.rightFoot]!;
+  const bend: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
   const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
     body,
     bones,
@@ -258,14 +258,11 @@ function plan(
 
   // Check the realised fit at three angles of the shared rocker.
   for (const degrees of [0, pedal.travel / 2, pedal.travel]) {
-    const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
-        body,
-        resolveHumanPosture(
-          body,
-          withFoot(entry.posture, placed(degrees), true),
-        ).pose,
-      );
+    const resolved: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(body, withFoot(entry.posture, placed(degrees), true))
+        .pose,
+    );
     const actual: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       resolved,
@@ -300,12 +297,12 @@ function plan(
   // The approach and recovery share the same raised path in reverse.
   for (const progress of [0.25, 0.5, 0.75]) {
     const target: IAutoMovieMotionHumanFoot.IPlacement = move(progress);
-    const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(
-        body,
-        resolveHumanPosture(body, withFoot(entry.posture, target, false)).pose,
-      );
-    const actual: IAutoMovieVector3 = resolved.get("rightFoot")!.worldPosition;
+    const resolved: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(body, withFoot(entry.posture, target, false)).pose,
+    );
+    const actual: IAutoMovieVector3 =
+      resolved[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
     if (
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(actual, target.ankle),

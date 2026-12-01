@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -26,6 +27,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,7 +37,10 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanArmPlannedPlanned, humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import {
+  humanArmPlannedPlanned,
+  humanArmPlannedTogether,
+} from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -81,11 +86,8 @@ export function planHumanHeldSupport(
   const body: IAutoMovieMotionHumanBody = context.body;
   const other: AutoMovieHumanSide = props.side === "right" ? "left" : "right";
   const leadBone: AutoMovieHumanoidBone = `${props.side}Hand`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([leadBone]);
-  const readLead: IHumanPoseBones = preparePoseBones(
-    body,
-    requested,
-  );
+  const requested: readonly AutoMovieHumanoidBone[] = [leadBone];
+  const readLead: IHumanPoseBones = preparePoseBones(body, requested);
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
     context,
     props.side,
@@ -149,8 +151,9 @@ export function planHumanHeldSupport(
   }
   const at: IAutoMovieMotionHumanPosture = lead.posture(span.ready);
   const presented: IAutoMoviePose = resolveHumanPosture(body, at).pose;
-  const visible: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, presented);
-  const wrist: IAutoMovieResolvedBone = visible.get(leadBone)!;
+  const visible: IAutoMovieResolvedBones = poseBones(body, presented);
+  const wrist: IAutoMovieResolvedBone =
+    visible[AutoMovieEngineBoneIndex[leadBone]]!;
   const presentedTool: IAutoMovieRigidTransform = tool(wrist);
   const used: IAutoMovieMotionHumanGrasp.ITarget = target.at(presentedTool);
   const holding: heldSupportGrip.IMaterial[] = heldSupportGrip.handMaterial(
@@ -175,11 +178,11 @@ export function planHumanHeldSupport(
   }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
   const supportBone: AutoMovieHumanoidBone = `${other}Hand`;
-  const supportArm: ReadonlySet<string> = new Set([
+  const supportArm: readonly string[] = [
     supportBone,
     `${other}UpperArm`,
     `${other}LowerArm`,
-  ]);
+  ];
   // A digit of the support hand, which its closure moves.
   function supportDigit(bone: string): boolean {
     return (
@@ -189,11 +192,8 @@ export function planHumanHeldSupport(
       ) === supportBone
     );
   }
-  const demand: ReadonlySet<AutoMovieHumanoidBone> = new Set([supportBone]);
-  const supportFit: IHumanPoseBones = preparePoseBones(
-    body,
-    demand,
-  );
+  const demand: readonly AutoMovieHumanoidBone[] = [supportBone];
+  const supportFit: IHumanPoseBones = preparePoseBones(body, demand);
   function palmPoint(
     hand: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieVector3 {
@@ -217,7 +217,8 @@ export function planHumanHeldSupport(
           [limb]: { ...target, bend, contact: palm.point, elbow: "strain" },
         },
       }).pose;
-      const shown: IAutoMovieResolvedBone = supportFit(pose).get(supportBone)!;
+      const shown: IAutoMovieResolvedBone =
+        supportFit(pose)[AutoMovieEngineBoneIndex[supportBone]]!;
       const reached: IAutoMovieMotionHumanHand.IWrist = {
         point: shown.worldPosition,
         rotation: shown.worldRotation,
@@ -236,13 +237,13 @@ export function planHumanHeldSupport(
       // test is rejected before its closure and quality are computed
       // (`SearchEnergy::analyzeState`, graspit 83a6d4c,
       // src/EGPlanner/energy/searchEnergy.cpp).
-      const shownBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, pose);
+      const shownBones: IAutoMovieResolvedBones = poseBones(body, pose);
       if (
         AutoMovieMotionHumanAuditTangle.pose(body, shownBones).some(
           (pair): boolean =>
             pair.depth > AutoMovieEngineFilmTolerance.SELF &&
-            ((supportArm.has(pair.a) && !supportDigit(pair.b)) ||
-              (supportArm.has(pair.b) && !supportDigit(pair.a))),
+            ((supportArm.includes(pair.a) && !supportDigit(pair.b)) ||
+              (supportArm.includes(pair.b) && !supportDigit(pair.a))),
         )
       )
         continue;
@@ -340,8 +341,12 @@ export function planHumanHeldSupport(
         poseBones(body, closedPose),
       ).filter(
         (pair) =>
-          supportArm.has(AutoMovieMotionHumanAuditTangleModel.group(pair.a)) ||
-          supportArm.has(AutoMovieMotionHumanAuditTangleModel.group(pair.b)),
+          supportArm.includes(
+            AutoMovieMotionHumanAuditTangleModel.group(pair.a),
+          ) ||
+          supportArm.includes(
+            AutoMovieMotionHumanAuditTangleModel.group(pair.b),
+          ),
       );
       if (
         issues.some(
@@ -424,11 +429,7 @@ export function planHumanHeldSupport(
     }),
   };
   const group: IAutoMovieMotionHumanArmPlanned.ITogether =
-    humanArmPlannedTogether(
-      context.handover,
-      true,
-      context.tempo,
-    );
+    humanArmPlannedTogether(context.handover, true, context.tempo);
   const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side: other,
@@ -438,16 +439,15 @@ export function planHumanHeldSupport(
     weight,
     span,
     together: group,
-    goal: (
-      posture,
-      _seconds,
-      projection,
-    ): IAutoMovieHumanLimbGoal => {
-      const shown: IAutoMoviePose = resolveHumanPosture(body, posture, undefined, undefined).pose;
+    goal: (posture, _seconds, projection): IAutoMovieHumanLimbGoal => {
+      const shown: IAutoMoviePose = resolveHumanPosture(
+        body,
+        posture,
+        undefined,
+        undefined,
+      ).pose;
       const frame: IAutoMovieRigidTransform = tool(
-        readLead(
-          shown,
-        ).get(leadBone)!,
+        readLead(shown)[AutoMovieEngineBoneIndex[leadBone]]!,
       );
       return {
         point: AutoMovieEngineVector3.add(
@@ -463,10 +463,7 @@ export function planHumanHeldSupport(
         ),
         contact: palm.point,
         limits,
-        bend: humanFramePoint(
-          { origin: posture.root, yaw: posture.yaw },
-          hint,
-        ),
+        bend: humanFramePoint({ origin: posture.root, yaw: posture.yaw }, hint),
         elbow: "strain",
         reference: chosen.reference,
       };
