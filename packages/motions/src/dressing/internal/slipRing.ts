@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -83,7 +84,11 @@ function planSlipRing(
   const finger: IAutoMovieMotionHumanSlipRing.Finger = params.finger ?? "ring";
   const Hand: "Left" | "Right" = hand === "left" ? "Left" : "Right";
   const base: AutoMovieHumanoidBone = `${hand}${SlipRingData.PHALANX_NAME[finger]}Proximal`;
-  if (!context.performer(params.partner).body.bones.has(base))
+  if (
+    context.performer(params.partner).body.bones[
+      AutoMovieEngineBoneIndex[base]
+    ] === undefined
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
       axis: "finger",

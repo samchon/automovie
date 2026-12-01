@@ -1,12 +1,13 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -15,7 +16,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -78,17 +79,13 @@ export namespace wardrobeHands {
     posture: IAutoMovieMotionHumanPosture,
     name: AutoMovieHumanoidBone,
   ): IAutoMovieRigidTransform {
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([name]);
+    const requested: readonly AutoMovieHumanoidBone[] = [name];
     const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(
-        body,
-        posture,
-        undefined,
-        {},
-        requested,
-      );
+      resolveHumanPosture(body, posture, undefined, {}, requested);
     return AutoMovieEngineRigidTransform.bone(
-      poseBones(body, resolution.pose, requested).get(name)!,
+      poseBones(body, resolution.pose, requested)[
+        AutoMovieEngineBoneIndex[name]
+      ]!,
     );
   }
 
@@ -100,26 +97,22 @@ export namespace wardrobeHands {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): IAutoMovieRigidTransform {
-    const selected: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      HumanHand.frameBones(body, side, "grip"),
-    );
+    const selected: readonly AutoMovieHumanoidBone[] = [
+      ...HumanHand.frameBones(body, side, "grip"),
+    ];
     const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(
-        body,
-        posture,
-        undefined,
-        {},
-        selected,
-      );
-    const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      resolveHumanPosture(body, posture, undefined, {}, selected);
+    const posed: IAutoMovieResolvedBones = poseBones(
       body,
       resolution.pose,
       selected,
     );
     return {
       position: HumanHand.frame(body, posed, side, "grip").point,
-      rotation: posed.get(side === "left" ? "leftHand" : "rightHand")!
-        .worldRotation,
+      rotation:
+        posed[
+          AutoMovieEngineBoneIndex[side === "left" ? "leftHand" : "rightHand"]
+        ]!.worldRotation,
     };
   }
 
@@ -311,10 +304,11 @@ export namespace wardrobeHands {
     displayed?: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
     if (fraction <= 0) return STILL;
-    const turn: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineRigidTransform.relative(
-      displayed ?? grip(body, posture, side),
-      desired,
-    ).rotation;
+    const turn: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineRigidTransform.relative(
+        displayed ?? grip(body, posture, side),
+        desired,
+      ).rotation;
     return {
       ...STILL,
       rotation: AutoMovieEngineQuaternion.slerp(
@@ -472,11 +466,7 @@ function gripGoal(
     ...posture,
     limbs: {
       ...posture.limbs,
-      [`${side}Arm`]: humanArmTargetFromWrist(
-        { point, rotation },
-        bend,
-        site,
-      ),
+      [`${side}Arm`]: humanArmTargetFromWrist({ point, rotation }, bend, site),
     },
   };
 }

@@ -19,7 +19,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -156,8 +156,7 @@ function planPlaceOverHead(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    partner.bones(context.start);
+  const bones: IAutoMovieResolvedBones = partner.bones(context.start);
   const loop: ReturnType<typeof context.prop> = context.prop(p.prop);
   // The loop's inside: its centre half the opening's length in from its
   // back edge, and its half-breadth.
@@ -248,10 +247,7 @@ function planPlaceOverHead(
     );
 
   // The hands' highest places, above the crown, within each arm's reach.
-  const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const pose: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
   const path: placeOverHeadPath.IPath = placement.path(
     presented,
     placeOverHeadHandGap({
@@ -268,8 +264,10 @@ function planPlaceOverHead(
     }),
   );
   const reach: number = body.measure.upperArm + body.measure.forearm;
-  const shoulders: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(["leftUpperArm", "rightUpperArm"]);
+  const shoulders: readonly AutoMovieHumanoidBone[] = [
+    "leftUpperArm",
+    "rightUpperArm",
+  ];
 
   const { on, stance }: placeOverHeadStance.IChosen = placeOverHeadStance({
     context,
@@ -294,20 +292,8 @@ function planPlaceOverHead(
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmTarget.IOrigin
   > = {
-    left: humanArmTargetOrigin(
-      body,
-      pose,
-      frame,
-      "left",
-      "grip",
-    ),
-    right: humanArmTargetOrigin(
-      body,
-      pose,
-      frame,
-      "right",
-      "grip",
-    ),
+    left: humanArmTargetOrigin(body, pose, frame, "left", "grip"),
+    right: humanArmTargetOrigin(body, pose, frame, "right", "grip"),
   };
   const prepare: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,9 +10,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
@@ -68,14 +71,10 @@ export function placeOverHeadStance(
   function crowned(
     stance: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const placed: IAutoMovieResolvedBones =
       stance === entry
         ? pose
-        : poseBones(
-            body,
-            resolveHumanPosture(body, stance).pose,
-            shoulders,
-          );
+        : poseBones(body, resolveHumanPosture(body, stance).pose, shoulders);
     const from: IAutoMovieMotionHumanActionContext<object> = on(stance);
     const targets: readonly (readonly [
       AutoMovieHumanSide,
@@ -85,9 +84,8 @@ export function placeOverHeadStance(
       [other, grasping(path.apex)],
     ];
     for (const [arm, target] of targets) {
-      const shoulder: IAutoMovieVector3 = placed.get(
-        `${arm}UpperArm`,
-      )!.worldPosition;
+      const shoulder: IAutoMovieVector3 =
+        placed[AutoMovieEngineBoneIndex[`${arm}UpperArm`]]!.worldPosition;
       const miss: number =
         AutoMovieEngineVector3.distance(shoulder, target.point) - reach;
       if (miss <= 0) continue;
@@ -144,10 +142,7 @@ export function placeOverHeadStance(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => posture,
   };
-  const stance: IStance = chooseHumanTouchStance<
-    Stance,
-    IStance
-  >({
+  const stance: IStance = chooseHumanTouchStance<Stance, IStance>({
     candidates: ["standing", "stepped"],
     reach: (candidate: Stance): IStance => {
       if (candidate === "standing") {
@@ -157,8 +152,7 @@ export function placeOverHeadStance(
       const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
         context,
         side,
-        humanArmTargetGoal(body, side, holding(path.apex))
-          .point,
+        humanArmTargetGoal(body, side, holding(path.apex)).point,
         standing,
         undefined,
         reach,
@@ -222,12 +216,12 @@ export namespace placeOverHeadStance {
     /*
      * The entry pose's bones.
      */
-    pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    pose: IAutoMovieResolvedBones;
 
     /*
      * The shoulder joints a stance is read at.
      */
-    shoulders: ReadonlySet<AutoMovieHumanoidBone>;
+    shoulders: readonly AutoMovieHumanoidBone[];
 
     /*
      * The arm's reach, metres.

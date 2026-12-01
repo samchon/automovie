@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -14,7 +15,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,7 +37,7 @@ export function placeOverHeadHandGap(
   props: placeOverHeadHandGap.IProps,
 ): placeOverHeadPath.IHandGap {
   const { body, partner, side, other }: placeOverHeadHandGap.IProps = props;
-  const otherBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const otherBones: IAutoMovieResolvedBones = poseBones(
     body,
     assembleHumanPosture(body, {
       ...props.posture,
@@ -59,7 +60,7 @@ export function placeOverHeadHandGap(
   const shoulders: IShapeReading[] = [];
   const clear: IShapeReading[] = [];
   for (const part of upper) {
-    const atShoulder: boolean = SHOULDERS.has(part.bone);
+    const atShoulder: boolean = SHOULDERS.includes(part.bone);
     if (!atShoulder && shapes.length === 0) continue;
     for (const shape of part.shapes) {
       const reading: IShapeReading = prepareShape(part.pose, shape);
@@ -174,7 +175,7 @@ export namespace placeOverHeadHandGap {
     shapes: readonly IAutoMoviePhysicalShape[];
     wear: IAutoMovieVector3;
     posture: IAutoMovieMotionHumanPosture;
-    pose: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    pose: IAutoMovieResolvedBones;
     side: AutoMovieHumanSide;
     other: AutoMovieHumanSide;
     holding: Target;
@@ -185,7 +186,7 @@ export namespace placeOverHeadHandGap {
   /** The `partner` of `IProps`. */
   export interface IPropsPartner {
     body: IAutoMovieMotionHumanBody;
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
   }
 }
 
@@ -265,34 +266,42 @@ const ORIGIN: IAutoMovieRigidTransform = {
 /*
  * The partner-facing colliders bordering the loop's descent past the neck.
  */
-const SHOULDERS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const SHOULDERS: readonly AutoMovieHumanoidBone[] = [
   "chest",
   "upperChest",
   "leftShoulder",
   "rightShoulder",
   "leftUpperArm",
   "rightUpperArm",
-]);
+];
 
 /*
  * The head, neck and shoulders that bracket the whole descent.
  */
-const UPPER: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const UPPER: readonly AutoMovieHumanoidBone[] = [
   ...SHOULDERS,
   "neck",
   "head",
-]);
+].filter(
+  (
+    value: AutoMovieHumanoidBone,
+    at: number,
+    list: readonly AutoMovieHumanoidBone[],
+  ): boolean => list.indexOf(value) === at,
+);
 
 /*
  * The tangle model's own hand and digit probes in the wrist's frame.
  */
 function probes(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3[] {
   const name: AutoMovieHumanoidBone = `${side}Hand`;
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(bones.get(name)!);
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
+    bones[AutoMovieEngineBoneIndex[name]]!,
+  );
   return HumanColliderPlacement(body, bones).flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
@@ -300,10 +309,8 @@ function probes(
     ): IAutoMovieVector3[] => {
       if (AutoMovieMotionHumanAuditTangleModel.group(part.bone) !== name)
         return [];
-      const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-        wrist,
-        part.pose,
-      );
+      const local: IAutoMovieRigidTransform =
+        AutoMovieEngineRigidTransform.relative(wrist, part.pose);
       const model: IAutoMovieMotionHumanAuditTangleModel.IPart =
         body.tangle.parts[i]!;
       return model.probes.map(

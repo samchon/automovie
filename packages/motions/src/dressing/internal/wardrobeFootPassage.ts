@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
@@ -23,6 +24,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -146,13 +148,17 @@ export function wardrobeFootPassage(
   const pulled: number = pull.frame.translation.y - seatHeight;
 
   // The foot as entered, the seat socket the lean keeps, and the phases.
-  const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const entered: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, start).pose,
   );
-  const ankle: IAutoMovieResolvedBone = entered.get(part)!;
-  const [heel0, , toe0]: ReturnType<typeof humanFootSockets> =
-    humanFootSockets(body, entered, side);
+  const ankle: IAutoMovieResolvedBone =
+    entered[AutoMovieEngineBoneIndex[part]]!;
+  const [heel0, , toe0]: ReturnType<typeof humanFootSockets> = humanFootSockets(
+    body,
+    entered,
+    side,
+  );
   const plantFoot: IFootPose = {
     point: ankle.worldPosition,
     rotation: ankle.worldRotation,
@@ -256,11 +262,12 @@ export function wardrobeFootPassage(
         [knee]: [flexion, joints[knee]![1], joints[knee]![2]],
       },
     };
-    const bent: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bent: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, flexed).pose,
     );
-    const reached: IAutoMovieVector3 = bent.get(part)!.worldPosition;
+    const reached: IAutoMovieVector3 =
+      bent[AutoMovieEngineBoneIndex[part]]!.worldPosition;
     const shift: IAutoMovieVector3 = {
       x: reached.x - ankle.worldPosition.x,
       y: remove ? 0 : seatHeight,
@@ -324,12 +331,14 @@ export function wardrobeFootPassage(
         rotation: AutoMovieEngineQuaternion.multiply(turn, worn.rotation),
       };
     }
-    const bend: IAutoMovieVector3 = bent.get(knee)!.worldPosition;
+    const bend: IAutoMovieVector3 =
+      bent[AutoMovieEngineBoneIndex[knee]]!.worldPosition;
     // The footwear on the floor where the foot wears it, and the hand's grip.
-    const placed: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
-      wardrobeFootPassage.fitted(body, posed(0, 0, worn, bend), side),
-      wardrobeHands.frame(wear),
-    );
+    const placed: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.parent(
+        wardrobeFootPassage.fitted(body, posed(0, 0, worn, bend), side),
+        wardrobeHands.frame(wear),
+      );
     const held: IAutoMovieVector3 = site(placed);
     const found: IFooting = {
       worn,
@@ -591,15 +600,19 @@ export namespace wardrobeFootPassage {
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): IAutoMovieRigidTransform {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
     );
-    const [rear, ball]: ReturnType<typeof humanFootSockets> =
-      humanFootSockets(body, bones, side);
-    const ankle: IAutoMovieVector3 = bones.get(
-      side === "left" ? "leftFoot" : "rightFoot",
-    )!.worldPosition;
+    const [rear, ball]: ReturnType<typeof humanFootSockets> = humanFootSockets(
+      body,
+      bones,
+      side,
+    );
+    const ankle: IAutoMovieVector3 =
+      bones[
+        AutoMovieEngineBoneIndex[side === "left" ? "leftFoot" : "rightFoot"]
+      ]!.worldPosition;
     const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(ball!.point, rear!.point),
     );
@@ -739,7 +752,7 @@ interface IPlacedSegment {
  */
 function placed(
   body: IAutoMovieMotionHumanActionContext["body"],
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
   frame: IAutoMovieRigidTransform,
 ): IPlacedSegment[] {
@@ -749,9 +762,8 @@ function placed(
         segment.bone === `${side}Foot` || segment.bone === `${side}Toes`,
     )
     .map((segment: IAutoMoviePhysicalSegment): IPlacedSegment => {
-      const bone: IAutoMovieResolvedBone = bones.get(
-        segment.bone as AutoMovieHumanoidBone,
-      )!;
+      const bone: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]]!;
       return {
         segment,
         pose: AutoMovieEngineRigidTransform.relative(frame, {
