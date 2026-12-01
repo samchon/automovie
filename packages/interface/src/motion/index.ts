@@ -787,7 +787,7 @@ export type * from "./IAutoMovieMotionHumanLexiconCarriedParams";
 export type * from "./IAutoMovieMotionHumanLexiconDefenceParams";
 export type * from "./IAutoMovieMotionHumanLexiconDrillParams";
 export type * from "./IAutoMovieMotionHumanLexiconEmblemParams";
-export type * from "./IAutoMovieMotionHumanLexiconFamilies";
+export type * from "./IAutoMovieMotionHumanLexiconRow";
 export type * from "./IAutoMovieMotionHumanLexiconFirearmParams";
 export type * from "./IAutoMovieMotionHumanLexiconFloorFallParams";
 export type * from "./IAutoMovieMotionHumanLexiconFloorRollParams";
