@@ -5,7 +5,7 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { loadProductionModule } from "../../production/internal/loadProductionModule";
+import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
 import type { AutoMovieCliMotionTake } from "../AutoMovieCliMotionTake";
 import type { IAutoMovieCliMotionTakeSource } from "../IAutoMovieCliMotionTakeSource";
 
@@ -23,7 +23,7 @@ export function replayMotionTake(
   anchor: IAutoMovieMotionTakeAnchor,
   parent?: IAutoMovieCliMotionTakeSource,
 ): AutoMovieCliMotionTake.IReplay {
-  const motions: IMotionTakeRuntime = loadProductionModule(
+  const motions: IMotionTakeRuntime = AutoMovieCliProduction.loadModule(
     root,
     "@automovie/motions",
   );

@@ -19,15 +19,14 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type * as Playwright from "playwright-core";
 
+import { AutoMovieCliPage } from "../page/AutoMovieCliPage";
 import { readPageTimeout } from "../page/internal/readPageTimeout";
-import { serveDrawPageImplementation } from "../page/internal/serveDrawPageImplementation";
-import { loadProductionModule } from "../production/internal/loadProductionModule";
-import { readRevisionImplementation } from "../production/internal/readRevisionImplementation";
+import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
+import { AutoMovieCliCapture } from "./AutoMovieCliCapture";
 import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
 import type { IAutoMovieCliCaptureHostInput } from "./IAutoMovieCliCaptureHostInput";
 import type { IAutoMovieCliCaptureSessionInput } from "./IAutoMovieCliCaptureSessionInput";
 import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
-import { launchChromiumImplementation } from "./internal/launchChromiumImplementation";
 
 /**
  * The Node host that draws a production's subjects in headless Chromium: one
@@ -122,24 +121,24 @@ export class AutoMovieCliCaptureHost {
     const timeout: number = readPageTimeout(props.timeout);
 
     const render: AutoMovieCliCaptureHost.IRender =
-      loadProductionModule<AutoMovieCliCaptureHost.IRender>(
+      AutoMovieCliProduction.loadModule<AutoMovieCliCaptureHost.IRender>(
         props.root,
         "@automovie/render",
       );
-    const chromium: IAutoMovieCliChromium = loadProductionModule<
+    const chromium: IAutoMovieCliChromium = AutoMovieCliProduction.loadModule<
       typeof Playwright
     >(props.root, "playwright-core").chromium;
 
     // Vite's CommonJS entry warns once per load; the command loads it on purpose.
     process.env.VITE_CJS_IGNORE_WARNING = "true";
-    const page: IServedDrawPage = await serveDrawPageImplementation({
+    const page: IServedDrawPage = await AutoMovieCliPage.serveDrawPage({
       root: props.root,
       module: props.module,
-      vite: loadProductionModule(props.root, "vite"),
+      vite: AutoMovieCliProduction.loadModule(props.root, "vite"),
     });
     try {
-      const launched: Awaited<ReturnType<typeof launchChromiumImplementation>> =
-        await launchChromiumImplementation({
+      const launched: Awaited<ReturnType<typeof AutoMovieCliCapture.launchChromium>> =
+        await AutoMovieCliCapture.launchChromium({
           chromium,
           backend: props.backend,
           env: props.env,
@@ -288,7 +287,7 @@ export class AutoMovieCliCaptureHost {
           cell: IAutoMovieCaptureCell,
         ): Promise<IAutoMovieCaptureDrawing> => session.drawing(cell, plan),
         folder,
-        revision: readRevisionImplementation(this.root),
+        revision: AutoMovieCliProduction.readRevision(this.root),
         match: "cell",
         ...(props.section === undefined ? {} : { section: props.section }),
         ...(props.resume === undefined ? {} : { resume: props.resume }),

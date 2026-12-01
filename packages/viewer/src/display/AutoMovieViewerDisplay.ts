@@ -1,14 +1,10 @@
-import type * as THREE from "three";
+import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
+import * as THREE from "three";
 
-import { applyCaptureCanvasSize as applyViewerCaptureCanvasSize } from "./internal/applyCaptureCanvasSize";
-import { createViewerDisplayClock } from "./internal/createViewerDisplayClock";
-import { createViewerDisplaySave } from "./internal/createViewerDisplaySave";
-import { createViewerFrameControl } from "./internal/createViewerFrameControl";
-import { createViewerViewportResize } from "./internal/createViewerViewportResize";
+import { createViewerCameraState } from "./internal/createViewerCameraState";
+import { createViewerDisplayPublication } from "./internal/createViewerDisplayPublication";
+
 import "./internal/declareCompletedFrameEvent";
-import { publishViewerCompletedFrame } from "./internal/publishViewerCompletedFrame";
-import { redrawViewerCompletedFrame } from "./internal/redrawViewerCompletedFrame";
-
 /** Owns Viewer display clocks, completed-frame publication and saving. */
 export namespace AutoMovieViewerDisplay {
   /** A completed display clock that distinguishes requests from drawn frames. */
@@ -126,34 +122,355 @@ export namespace AutoMovieViewerDisplay {
   }
 
   /** Create the clock, staging, saving and frame-control owners. */
-  export function createClock(): IClock {
-    return createViewerDisplayClock();
+  export function createClock(): AutoMovieViewerDisplay.IClock {
+    let displayed: number = 0;
+    let producing: number | undefined;
+    function validate(seconds: number): void {
+      if (seconds < 0)
+        throw new Error(
+          "A completed display clock requires nonnegative seconds.",
+        );
+    }
+    return {
+      current: (): number => displayed,
+      run: (seconds: number, produce: () => void): void => {
+        validate(seconds);
+        const previous: number | undefined = producing;
+        producing = seconds;
+        try {
+          produce();
+        } finally {
+          producing = previous;
+        }
+      },
+      complete: (seconds?: number): number => {
+        const next: number = seconds ?? producing ?? displayed;
+        validate(next);
+        displayed = next;
+        return displayed;
+      },
+    };
   }
 
   /** Copy completed pixels and save them asynchronously with bounded work. */
-  export function createSave(request: ISaveRequest): IPublication {
-    return createViewerDisplaySave(request);
+  export function createSave(
+    props: AutoMovieViewerDisplay.ISaveRequest,
+  ): AutoMovieViewerDisplay.IPublication {
+    /*
+     * Copy a completed display before asynchronously encoding and saving it. The
+     * caller owns completion, facts and commitment. One encoder/upload and one
+     * latest pending bitmap bound work; failed snapshots retain the previous
+     * pending and published frame. Owned superseded surfaces are released. Prepare
+     * copies a provisional visible frame without starting an upload; commit admits
+     * the same staged bitmap, or copies a direct active display. Commit/change
+     * return whether synchronous copying succeeded; asynchronous encoding or HTTP
+     * failures are reported separately and do not certify IO.
+     */
+    let sequence: number = 0;
+    let running: boolean = false;
+    const cancellation: AbortController = new AbortController();
+    let reader: FileReader | undefined;
+    function snapshot(): ICreateViewerDisplaySaveSnapshotResult | undefined {
+      const observed: AutoMovieViewerDisplay.IDisplayMetadata | undefined =
+        props.observe();
+      if (observed === undefined) return undefined;
+      const facts: AutoMovieViewerDisplay.IDisplayMetadata =
+        structuredClone(observed);
+      const surface: HTMLCanvasElement = document.createElement("canvas");
+      try {
+        if (props.paint !== undefined) props.paint(surface);
+        else {
+          surface.width = props.canvas.width;
+          surface.height = props.canvas.height;
+          const context: CanvasRenderingContext2D | null =
+            surface.getContext("2d");
+          if (context === null)
+            throw new Error(
+              "A 2D surface is required to retain the completed display.",
+            );
+          context.drawImage(props.canvas, 0, 0);
+        }
+        return {
+          surface,
+          metadata: {
+            ...facts,
+            width: surface.width,
+            height: surface.height,
+            displayedAt: new Date().toISOString(),
+          },
+        };
+      } catch (cause) {
+        surface.width = 0;
+        surface.height = 0;
+        throw cause;
+      }
+    }
+    let pending: ReturnType<typeof snapshot>;
+    async function flush(): Promise<void> {
+      if (pending === undefined || running || !publication.active()) return;
+      const {
+        surface,
+        metadata,
+      }: {
+        surface: HTMLCanvasElement;
+        metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
+          session?: string;
+          generation?: number;
+          width: number;
+          height: number;
+          displayedAt: string;
+        };
+      } = pending;
+      pending = undefined;
+      running = true;
+      const sequenceId: number = ++sequence;
+      try {
+        const blob: Blob = await new Promise<Blob>(
+          (
+            resolve: (value: Blob | PromiseLike<Blob>) => void,
+            reject: (reason?: unknown) => void,
+          ): void => {
+            surface.toBlob(
+              (value: Blob | null): void =>
+                value === null
+                  ? reject(new Error("The displayed frame could not be encoded."))
+                  : resolve(value),
+              "image/png",
+            );
+            // The standard copies pixels before asynchronous serialization.
+            surface.width = 0;
+            surface.height = 0;
+          },
+        );
+        if (!publication.active()) return;
+        props.retain?.(blob);
+        const data: string = await new Promise<string>(
+          (
+            resolve: (value: string | PromiseLike<string>) => void,
+            reject: (reason?: unknown) => void,
+          ): void => {
+            const reading: FileReader = new FileReader();
+            reader = reading;
+            reading.onload = (): void => resolve(String(reading.result));
+            reading.onerror = (): void =>
+              reject(
+                new Error("The encoded display could not be read.", {
+                  cause: reading.error,
+                }),
+              );
+            reading.onabort = (): void => reject(cancellation.signal.reason);
+            reading.readAsDataURL(blob);
+          },
+        );
+        reader = undefined;
+        if (!publication.active()) return;
+        const response: Response = await fetch("/display", {
+          signal: cancellation.signal,
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...metadata, sequence: sequenceId, png: data }),
+        });
+        if (!response.ok) throw new Error(await response.text());
+      } catch (cause) {
+        if (!cancellation.signal.aborted)
+          console.warn("AUTOMOVIE_DISPLAY_SAVE " + String(cause));
+      } finally {
+        reader = undefined;
+        surface.width = 0;
+        surface.height = 0;
+        running = false;
+        if (pending !== undefined && publication.active()) void flush();
+      }
+    }
+    function copy(): boolean {
+      try {
+        const completed: ICreateViewerDisplaySaveCompleted | undefined =
+          snapshot();
+        if (completed === undefined) return false;
+        if (pending !== undefined) {
+          pending.surface.width = 0;
+          pending.surface.height = 0;
+        }
+        pending = completed;
+        return true;
+      } catch (cause) {
+        console.warn("AUTOMOVIE_DISPLAY_SAVE " + String(cause));
+        return false;
+      }
+    }
+    const publication: AutoMovieViewerDisplay.IPublication =
+      createViewerDisplayPublication({
+        copy,
+        start: (session: string, generation: number): void => {
+          // The lifecycle calls start only after a successful original copy.
+          pending!.metadata.session = session;
+          pending!.metadata.generation = generation;
+          void flush();
+        },
+        release: (): void => {
+          cancellation.abort();
+          reader?.abort();
+          if (pending !== undefined) {
+            pending.surface.width = 0;
+            pending.surface.height = 0;
+          }
+          pending = undefined;
+        },
+      });
+    return publication;
   }
 
   /** Create controls for mounted frame playback, restoration and freezing. */
   export function createFrameControl(
-    request: IFrameControlRequest,
-  ): IFrameControl {
-    return createViewerFrameControl(request);
+    options: AutoMovieViewerDisplay.IFrameControlRequest,
+  ): AutoMovieViewerDisplay.IFrameControl {
+    const cameraState: ReturnType<typeof createViewerCameraState> =
+      createViewerCameraState({ camera: options.camera });
+    let leases: number = 0;
+    let releaseProducer: ((resume: boolean) => void) | undefined;
+    let closed: boolean = false;
+    let failure: ICreateViewerFrameControlFailure | undefined;
+    function active(): void {
+      if (closed) throw new Error("The viewer frame controller is closed.");
+      if (failure !== undefined) throw failure.error;
+      options.assertActive();
+    }
+    const control: NonNullable<
+      AutoMovieViewerDisplay.ICompletedFrame["control"]
+    > = {
+      capture: (): AutoMovieViewerDisplay.IFrameTransfer => {
+        active();
+        return {
+          camera: cameraState.capture(),
+          elapsedSeconds: options.currentSeconds(),
+        };
+      },
+      restore: (state: AutoMovieViewerDisplay.IFrameTransfer): void => {
+        active();
+        const seconds: number = state.elapsedSeconds;
+        if (seconds < 0) throw new Error("Viewer transfer has no valid time.");
+        const previousCamera: AutoMovieViewerDisplay.ICameraStateSnapshot =
+          cameraState.capture();
+        const previousSeconds: number = options.currentSeconds();
+        cameraState.restore(state.camera);
+        try {
+          options.rebase(seconds);
+          options.redraw(seconds);
+        } catch (error) {
+          AutoMovieRenderSceneRenderMode.restoreState(
+            [
+              (): void => cameraState.restore(previousCamera),
+              (): void => options.rebase(previousSeconds),
+            ],
+            { error },
+          );
+        }
+      },
+      redraw: (): void => {
+        active();
+        options.redraw(options.currentSeconds());
+      },
+      freeze: (): (() => void) => {
+        active();
+        if (leases === 0) releaseProducer = options.freezeCompleted?.();
+        ++leases;
+        return AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+          if (closed || --leases !== 0) return;
+          const release: ((resume: boolean) => void) | undefined =
+            releaseProducer;
+          releaseProducer = undefined;
+          try {
+            AutoMovieRenderSceneRenderMode.restoreState([
+              (): void => options.rebase(options.currentSeconds()),
+              (): void => {
+                release?.(true);
+              },
+            ]);
+          } catch (error) {
+            failure = { error };
+            throw error;
+          }
+        });
+      },
+    };
+    return {
+      control,
+      frame: (produce: () => void): void => {
+        active();
+        if (leases === 0) produce();
+      },
+      dispose: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+        closed = true;
+        leases = 0;
+        const release: ((resume: boolean) => void) | undefined = releaseProducer;
+        releaseProducer = undefined;
+        release?.(false);
+      }),
+    };
   }
 
   /** Notify an opted-in canvas that the original producer completed a frame. */
   export function publishCompletedFrame(
-    request: IPublishCompletedFrameRequest,
+    request: AutoMovieViewerDisplay.IPublishCompletedFrameRequest,
   ): void {
-    publishViewerCompletedFrame(request);
+    /*
+     * Notify a supported canvas subscriber from the actual draw-completion owner.
+     * The application explicitly subscribes with the public canvas attribute;
+     * ordinary unobserved renders allocate no event. Native synchronous DOM
+     * delivery avoids SDK replacements and also works across separately bundled
+     * consumers. An explicit original redraw is meaningful even when camera, clock
+     * and model facts match the preceding frame: graphics recovery still needs new
+     * pixels. Ordinary producers retain their supplied idle/change classification.
+     *
+     * A canvas's own `dispatchEvent` serves, and its listeners receive the event
+     * typed through `HTMLElementEventMap`.
+     *
+     * Completion belongs to the original draw producer. This publisher contributes
+     * capture authority without implementing validation or delivery gates.
+     */
+    const { canvas, frame, explicitDraw = false } = request;
+    if (canvas.getAttribute?.("data-automovie-frame-observer") !== "on") return;
+    canvas.dispatchEvent?.(
+      new CustomEvent<AutoMovieViewerDisplay.ICompletedFrame>(
+        "automovie:completed-frame",
+        { detail: explicitDraw ? { ...frame, changed: true } : frame },
+      ),
+    );
   }
 
   /** Validate and perform an original synchronous redraw at one scene time. */
   export function redrawCompletedFrame(
-    request: IRedrawCompletedFrameRequest,
+    request: AutoMovieViewerDisplay.IRedrawCompletedFrameRequest,
   ): void {
-    redrawViewerCompletedFrame(request);
+    const { seconds, options } = request;
+    if (seconds < 0) throw new Error("A redraw requires nonnegative seconds.");
+    const before: number = options.completedCount();
+    const previous: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control"> | undefined =
+      options.readFrame();
+    options.produce(seconds);
+    if (options.completedCount() === before) {
+      const current: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control"> | undefined =
+        options.readFrame();
+      if (current === undefined || current === previous)
+        throw new Error(
+          "The original viewer producer did not complete a new redraw.",
+        );
+      if (
+        current.elapsedSeconds !== undefined &&
+        current.elapsedSeconds !== seconds
+      )
+        throw new Error(
+          "The original viewer producer completed a different scene time.",
+        );
+      options.publish(current, seconds);
+    }
+    if (
+      options.completedCount() === before ||
+      options.completedSeconds() !== seconds
+    )
+      throw new Error(
+        "The original viewer producer did not complete the requested scene time.",
+      );
   }
 
   /**
@@ -410,9 +727,35 @@ export namespace AutoMovieViewerDisplay {
 
   /** Create a synchronizer for CSS viewport dimensions and renderer raster. */
   export function createViewportResize(
-    request: IViewportResizeRequest,
-  ): IViewportResizer {
-    return createViewerViewportResize(request);
+    request: AutoMovieViewerDisplay.IViewportResizeRequest,
+  ): AutoMovieViewerDisplay.IViewportResizer {
+    const { renderer, camera } = request;
+    const size: THREE.Vector2 = new THREE.Vector2();
+    return (width: number, height: number, pixelRatio: number): boolean => {
+      if (width <= 0 || height <= 0 || pixelRatio <= 0)
+        throw new Error(
+          "Viewer viewport requires positive CSS dimensions and a positive pixel ratio.",
+        );
+      if (
+        ![Math.floor(width * pixelRatio), Math.floor(height * pixelRatio)].every(
+          (extent: number): boolean => extent > 0 && extent <= 0xffffffff,
+        )
+      )
+        throw new Error(
+          "Viewer drawing-buffer dimensions must fit positive canvas unsigned-long extents.",
+        );
+      renderer.getSize(size);
+      const rasterChanged: boolean =
+        size.x !== width ||
+        size.y !== height ||
+        renderer.getPixelRatio() !== pixelRatio;
+      const projectionChanged: boolean = camera.aspect !== width / height;
+      if (!rasterChanged && !projectionChanged) return false;
+      if (rasterChanged) renderer.setDrawingBufferSize(width, height, pixelRatio);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      return true;
+    };
   }
 
   /**
@@ -420,8 +763,36 @@ export namespace AutoMovieViewerDisplay {
    * leave it unchanged.
    */
   export function applyCaptureCanvasSize(
-    request: IApplyCaptureCanvasSizeRequest,
+    request: AutoMovieViewerDisplay.IApplyCaptureCanvasSizeRequest,
   ): void {
-    applyViewerCaptureCanvasSize(request);
+    if (request.width <= 0 || request.height <= 0) return;
+    request.canvas.style.width = `${request.width}px`;
+    request.canvas.style.height = `${request.height}px`;
   }
+}
+
+interface ICreateViewerDisplaySaveSnapshotResult {
+  surface: HTMLCanvasElement;
+  metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
+    session?: string;
+    generation?: number;
+    width: number;
+    height: number;
+    displayedAt: string;
+  };
+}
+
+interface ICreateViewerDisplaySaveCompleted {
+  surface: HTMLCanvasElement;
+  metadata: AutoMovieViewerDisplay.IDisplayMetadata & {
+    session?: string;
+    generation?: number;
+    width: number;
+    height: number;
+    displayedAt: string;
+  };
+}
+
+interface ICreateViewerFrameControlFailure {
+  error: unknown;
 }

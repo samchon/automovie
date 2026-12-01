@@ -1,4 +1,4 @@
-import type { IAutoMovieRetainedWorldRootComparison as Root } from "@automovie/interface";
+import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -37,7 +37,7 @@ export async function sealWorldRoot(
   const manifest: IPackageManifest = JSON.parse(
     await fs.readFile(path.join(root, "package.json"), "utf8"),
   );
-  const source: Root.ISource = {
+  const source: IAutoMovieRetainedWorldRootComparison.ISource = {
     role: query.role,
     entity: query.path.split("/")[0]!,
     rootPath: query.path,
@@ -59,16 +59,16 @@ export async function sealWorldRoot(
       recordFile: string,
       recordText: string,
     ): Promise<sealWorldRoot.IWritten> {
-      const inputs: Root.IInputFile[] = await Promise.all(
+      const inputs: IAutoMovieRetainedWorldRootComparison.IInputFile[] = await Promise.all(
         names.map(
-          async (name: string, k: number): Promise<Root.IInputFile> => ({
+          async (name: string, k: number): Promise<IAutoMovieRetainedWorldRootComparison.IInputFile> => ({
             file: name,
             beforeSha256: before[k]!,
             afterSha256: await hashFile(path.join(root, name)),
           }),
         ),
       );
-      const sealed: Root.IManifest = {
+      const sealed: IAutoMovieRetainedWorldRootComparison.IManifest = {
         version: 1,
         recordSha256: hashText(recordText),
         source,
@@ -94,7 +94,7 @@ export namespace sealWorldRoot {
 
   /* The record section a retained comparison reads its root source from. */
   export interface ISection {
-    worldRoot: Root.ISource;
+    worldRoot: IAutoMovieRetainedWorldRootComparison.ISource;
   }
 
   /* The written manifest and the digest a later comparison expects. */

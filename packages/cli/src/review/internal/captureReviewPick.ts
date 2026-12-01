@@ -1,4 +1,4 @@
-import { captureProduction } from "../../capture/internal/captureProduction";
+import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
 import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
 
 /*
@@ -18,7 +18,7 @@ export function captureReviewPick(
   ): Promise<AutoMovieCliReviewTypes.IPickCaptureRecord> => {
     let output: string = "";
     let written: AutoMovieCliReviewTypes.IPickCaptureRecord | undefined;
-    const status: number = await captureProduction({
+    const status: number = await AutoMovieCliCapture.capture({
       root,
       args,
       env,

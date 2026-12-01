@@ -1,7 +1,7 @@
 import type { BigIntStats } from "node:fs";
 import * as fs from "node:fs/promises";
 
-import { hashFileContents } from "../../file/internal/hashFileContents";
+import { AutoMovieCliFile } from "../../file/AutoMovieCliFile";
 
 /*
  * Reuse a media digest within one verification while the file identity is
@@ -17,7 +17,7 @@ export function createProductionCheckMediaHash(): (
     const retained: ICreateProductionCheckMediaHashRetained | undefined =
       cache.get(file);
     if (retained?.stamp === before) return retained.digest;
-    const digest: string = await hashFileContents(file);
+    const digest: string = await AutoMovieCliFile.hash(file);
     if ((await fingerprint(file)) !== before)
       throw new Error(
         `The media file changed while verifying its bytes: ${file}. Run check again.`,

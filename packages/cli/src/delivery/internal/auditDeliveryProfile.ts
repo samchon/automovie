@@ -1,9 +1,9 @@
 import type { IAutoMovieProductionAudioProbe } from "@automovie/interface";
 
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import { AutoMovieCliDelivery } from "../AutoMovieCliDelivery";
 import type { IAutoMovieCliDeliveryProbe } from "../IAutoMovieCliDeliveryProbe";
 import type { IAutoMovieDeliveryProfileFinding } from "./IAutoMovieDeliveryProfileFinding";
-import { readDeliveryProbe } from "./readDeliveryProbe";
 
 /*
  * Check an encoded delivery file against the profiles it must carry, before it
@@ -32,7 +32,7 @@ export async function auditDeliveryProfile(
 ): Promise<IAutoMovieDeliveryProfileFinding[]> {
   let probe: IAutoMovieCliDeliveryProbe;
   try {
-    probe = await readDeliveryProbe(
+    probe = await AutoMovieCliDelivery.readProbe(
       props.path,
       props.render.AutoMovieRenderMp4SrgbColour,
     );

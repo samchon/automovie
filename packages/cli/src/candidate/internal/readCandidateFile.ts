@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { hashFileContents } from "../../file/internal/hashFileContents";
+import { AutoMovieCliFile } from "../../file/AutoMovieCliFile";
 import { isProductionCheckPathWithin } from "../../production/internal/isProductionCheckPathWithin";
 import type { IAutoMovieCliCandidateRecord } from "../IAutoMovieCliCandidateRecord";
 import type { ICandidateCommand } from "./ICandidateCommand";
@@ -26,7 +26,7 @@ export async function readCandidateFile(
     return {
       subject: output,
       file: posix(root, file),
-      sha256: await hashFileContents(file),
+      sha256: await AutoMovieCliFile.hash(file),
       revision: null,
     };
   }
@@ -44,7 +44,7 @@ export async function readCandidateFile(
     root,
     path.join(path.dirname(reportPath), report.video),
   );
-  const sha256: string = await hashFileContents(file);
+  const sha256: string = await AutoMovieCliFile.hash(file);
   if (sha256 !== report.source?.sha256)
     throw new Error(
       `${posix(root, file)} differs from the SHA-256 in ${source.report}.`,

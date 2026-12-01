@@ -1,4 +1,4 @@
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../IAutoMovieViewerInspectorScene";
@@ -36,7 +36,7 @@ export class AutoMovieInspectorDiagnosticLog {
    * playhead state it was painted at.
    */
   public observe(
-    packet: Diagnostics,
+    packet: IAutoMovieInspectionDiagnostics,
     playhead: AutoMovieInspectorDiagnosticLog.IObservePlayhead,
   ): void {
     if (this.report.diagnosticIncident === undefined) return;
@@ -67,7 +67,7 @@ export class AutoMovieInspectorDiagnosticLog {
       ]);
       const old: IOpen | undefined = this.active.get(key);
       const fresh: boolean = this.remember(key, time);
-      const observation: Diagnostics.IObservation = {
+      const observation: IAutoMovieInspectionDiagnostics.IObservation = {
         time: finding.witness.time ?? time,
         finding,
       };
@@ -146,7 +146,7 @@ export class AutoMovieInspectorDiagnosticLog {
    * Remember one actual sample, returning whether this is a new visit in the
    * recent history.
    */
-  private remember(key: string, time: Diagnostics.ITime): boolean {
+  private remember(key: string, time: IAutoMovieInspectionDiagnostics.ITime): boolean {
     const frame: number | undefined = time.outputFrame;
     let extension: ISeen.IFrames | undefined;
     for (let index: number = this.recent.length - 1; index >= 0; --index) {
@@ -195,7 +195,7 @@ const HISTORY_LIMIT: number = 128;
 function linkOf(
   previous: IPrevious | undefined,
   scope: string,
-  time: Diagnostics.ITime,
+  time: IAutoMovieInspectionDiagnostics.ITime,
   playhead: ILinkOfPlayhead,
 ): IAutoMovieViewerInspectorScene.EpisodeBasis | undefined {
   if (
@@ -220,10 +220,10 @@ function linkOf(
 interface IOpen {
   scope: string;
   basis: IAutoMovieViewerInspectorScene.EpisodeBasis;
-  first: Diagnostics.IObservation;
-  firstSample: Diagnostics.ITime;
-  worst: Diagnostics.IObservation;
-  last: Diagnostics.ITime;
+  first: IAutoMovieInspectionDiagnostics.IObservation;
+  firstSample: IAutoMovieInspectionDiagnostics.ITime;
+  worst: IAutoMovieInspectionDiagnostics.IObservation;
+  last: IAutoMovieInspectionDiagnostics.ITime;
   samples: number;
   checked: boolean;
   fresh: boolean;
@@ -234,7 +234,7 @@ interface IOpen {
  */
 interface IPrevious {
   scope: string;
-  time: Diagnostics.ITime;
+  time: IAutoMovieInspectionDiagnostics.ITime;
   playing: boolean;
   jump: number;
 }

@@ -4,13 +4,7 @@ import {
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import type {
-  Document,
-  Node as GLTFNode,
-  Skin,
-  vec3,
-  vec4,
-} from "@gltf-transform/core";
+import type { Document, Node, Skin, vec3, vec4 } from "@gltf-transform/core";
 
 import { composeLocalTransform } from "../../internal/composeLocalTransform";
 import { humanoidBoneOfName } from "../../internal/humanoidBoneOfName";
@@ -56,8 +50,8 @@ export function humanoidSkeleton(
   const skins: Skin[] = doc.getRoot().listSkins();
   if (skins.length === 0) return null;
 
-  const slotByNode: Map<GLTFNode, AutoMovieHumanoidBone> = new Map<
-    GLTFNode,
+  const slotByNode: Map<Node, AutoMovieHumanoidBone> = new Map<
+    Node,
     AutoMovieHumanoidBone
   >();
   const used: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
@@ -73,21 +67,21 @@ export function humanoidSkeleton(
     }
   if (used.has("hips") === false) return null;
 
-  const parentNode: Map<GLTFNode, GLTFNode> = new Map<GLTFNode, GLTFNode>();
+  const parentNode: Map<Node, Node> = new Map<Node, Node>();
   for (const node of doc.getRoot().listNodes())
     for (const child of node.listChildren()) parentNode.set(child, node);
 
   const bones: IAutoMovieBone[] = [];
   for (const [node, slot] of slotByNode) {
-    const helpers: GLTFNode[] = [];
+    const helpers: Node[] = [];
 
     // glTF's node hierarchy is a set of disjoint strict trees (glTF 2.0,
     // section 3.5, "Nodes and Hierarchy"), so the walk meets each ancestor
     // once and ends after at most every node; a document whose children
     // loop, which glTF-transform's `addChild` does not prevent, is refused
     // instead of circled.
-    const walked: Set<GLTFNode> = new Set<GLTFNode>([node]);
-    let ancestor: GLTFNode | undefined = parentNode.get(node);
+    const walked: Set<Node> = new Set<Node>([node]);
+    let ancestor: Node | undefined = parentNode.get(node);
     let parent: AutoMovieHumanoidBone | null = null;
     while (ancestor !== undefined) {
       if (walked.has(ancestor))
@@ -113,7 +107,7 @@ export function humanoidSkeleton(
   return { id: skeletonId, bones };
 }
 
-function localTransform(node: GLTFNode): IAutoMovieTransform {
+function localTransform(node: Node): IAutoMovieTransform {
   const t: vec3 = node.getTranslation();
   const r: vec4 = node.getRotation();
   const s: vec3 = node.getScale();

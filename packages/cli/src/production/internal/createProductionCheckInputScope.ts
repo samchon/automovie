@@ -6,7 +6,8 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { hashFileContents } from "../../file/internal/hashFileContents";
+
+import { AutoMovieCliFile } from "../../file/AutoMovieCliFile";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
 /*
@@ -59,7 +60,7 @@ export function createProductionCheckInputScope(
     ): Promise<void> => {
       for (const [name, loaded] of sources) {
         const [relative, actual] = await resolve(name);
-        const current: string = await hashFileContents(actual);
+        const current: string = await AutoMovieCliFile.hash(actual);
         if (current !== loaded) throw changedSource(relative);
       }
     },
@@ -88,7 +89,7 @@ export function createProductionCheckInputScope(
         ...(graph?.keys() ?? (source === undefined ? [] : [source])),
       ])) {
         const [relative, actual] = await resolve(name);
-        const hash: string = await hashFileContents(actual);
+        const hash: string = await AutoMovieCliFile.hash(actual);
         const loaded: string | undefined = graph?.get(relative);
         if (loaded !== undefined && hash !== loaded)
           throw changedSource(relative);

@@ -1,9 +1,8 @@
 import { StrictMode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
+import { AutoMovieViewerInspector } from "../AutoMovieViewerInspector";
 import { AutoMovieViewerInspectorPage } from "../AutoMovieViewerInspectorPage";
-import type { AutoMovieViewerInspector } from "../AutoMovieViewerInspector";
-import { createInspectorAddressWriter } from "./createInspectorAddressWriter";
 
 /*
  * Mount the inspector as a whole page in one call: render `AutoMovieViewerInspectorPage` into `root` under StrictMode, opening on the request `location`'s query names and keeping that query equal to the request through `history`.
@@ -20,7 +19,7 @@ export function mountInspectorPage(
   props: AutoMovieViewerInspector.IPageProps,
 ): IMountInspectorPageResult {
   const onRequestChange: (text: string) => void =
-    createInspectorAddressWriter({
+    AutoMovieViewerInspector.createAddressWriter({
       location: props.location,
       history: props.history,
     });

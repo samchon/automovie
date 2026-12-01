@@ -20,7 +20,7 @@ import type { IAutoMovieDeliveryProfileFinding } from "../../delivery/internal/I
 import { auditDeliveryProfile } from "../../delivery/internal/auditDeliveryProfile";
 import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 import { readErrorCode } from "../../file/internal/readErrorCode";
-import { readRevisionImplementation } from "../../production/internal/readRevisionImplementation";
+import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
 import type { AutoMovieCliRender } from "../AutoMovieCliRender";
 import { AutoMovieRenderOutputReservation } from "./AutoMovieRenderOutputReservation";
 import { auditAlphaSamples } from "./auditAlphaSamples";
@@ -192,7 +192,7 @@ export async function renderVideoImplementation(
     const pendingReport = path.join(staging, "render-report.json");
     const attempt: IDeliveryReport = {
       subject: name,
-      revision: readRevisionImplementation(props.root),
+      revision: AutoMovieCliProduction.readRevision(props.root),
       backend: session?.backend ?? "unavailable",
       status: "failed",
       progress,
@@ -516,7 +516,7 @@ interface IDeliveryReport {
   /*
    * The production's source revision, as `readRevisionImplementation` reads it.
    */
-  revision: ReturnType<typeof readRevisionImplementation>;
+  revision: ReturnType<typeof AutoMovieCliProduction.readRevision>;
 
   /*
    * The draw session's backend.

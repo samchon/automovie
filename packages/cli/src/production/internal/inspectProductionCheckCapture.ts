@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { hashFileContents } from "../../file/internal/hashFileContents";
-import { loadProductionModule } from "./loadProductionModule";
+
+import { AutoMovieCliFile } from "../../file/AutoMovieCliFile";
+import { AutoMovieCliProduction } from "../AutoMovieCliProduction";
 
 /*
  * Read one source-owned diagnostic from a capture's selected camera and pass. A
@@ -27,7 +28,7 @@ export async function inspectProductionCheckCapture(
   check: IAutoMovieProductionCheckCapture,
   record: unknown,
   root: string,
-  hashFile: (file: string) => Promise<string> = hashFileContents,
+  hashFile: (file: string) => Promise<string> = AutoMovieCliFile.hash,
 ): Promise<
   Pick<IAutoMovieProductionCheck.IResult, "state" | "message" | "evidence">
 > {
@@ -270,7 +271,7 @@ function loadRender(root: string): Promise<typeof import("@automovie/render")> {
       const code: string | undefined = (error as NodeJS.ErrnoException).code;
       if (code !== "ERR_MODULE_NOT_FOUND" && code !== "MODULE_NOT_FOUND")
         throw error;
-      return loadProductionModule(
+      return AutoMovieCliProduction.loadModule(
         root,
         "@automovie/render",
       ) as typeof import("@automovie/render");
