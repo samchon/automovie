@@ -1,4 +1,4 @@
-import { clampUnitInterval } from "../math/internal/clampUnitInterval";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { lerp as scalarLerp } from "../math/internal/lerp";
 
 /** Stateless scalar envelopes in seconds, normalized progress and radians. */
@@ -7,7 +7,7 @@ export namespace AutoMovieEngineEnvelope {
    * Closed-unit progress, with NaN preserved.
    */
   export function unit(value: number): number {
-    return clampUnitInterval(value);
+    return AutoMovieEngineMath.clampUnitInterval(value);
   }
   /** Endpoint-exact scalar interpolation; progress may extrapolate. */
   export function lerp(from: number, to: number, progress: number): number {

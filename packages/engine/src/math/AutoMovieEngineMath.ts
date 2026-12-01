@@ -67,7 +67,6 @@ import { fitsBinary64Product as fitsBinary64ProductImplementation } from "./inte
 import { orient2d as orient2dImplementation } from "./internal/orient2d";
 import { periodicWidth as periodicWidthImplementation } from "./internal/periodicWidth";
 import { shortestDegrees as shortestDegreesImplementation } from "./internal/shortestDegrees";
-import { clampUnitInterval as clampUnitIntervalImplementation } from "./internal/clampUnitInterval";
 import { closestPointOnSegmentXZ as closestPointOnSegmentXZImplementation } from "./internal/closestPointOnSegmentXZ";
 import { closestPointsBetweenSegments as closestPointsBetweenSegmentsImplementation } from "./internal/closestPointsBetweenSegments";
 import { closestSegmentDistanceSquared } from "./internal/closestSegmentDistanceSquared";
@@ -483,7 +482,7 @@ export namespace AutoMovieEngineMath {
    * parameters and blend fractions share this one owner.
    */
   export function clampUnitInterval(value: number): number {
-    return clampUnitIntervalImplementation(value);
+    return Math.min(1, Math.max(0, value));
   }
 
   /**

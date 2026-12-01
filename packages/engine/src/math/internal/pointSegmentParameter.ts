@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { clampUnitInterval } from "./clampUnitInterval";
+import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
 import { overflowsBinary64 } from "./overflowsBinary64";
 
 /*
@@ -56,7 +56,7 @@ export function pointSegmentParameter(
     );
   let along: number = 0;
   if (length > 0) {
-    const projected: number = clampUnitInterval(
+    const projected: number = AutoMovieEngineMath.clampUnitInterval(
       -(ux * x + uy * y + uz * z) / length,
     );
     if (

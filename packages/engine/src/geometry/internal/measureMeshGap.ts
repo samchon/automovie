@@ -2,7 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
-import { clampUnitInterval } from "../../math/internal/clampUnitInterval";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
 /*
@@ -282,22 +282,26 @@ function segmentDistance2(
   if (a === 0 && e === 0) {
     s = 0;
     t = 0;
-  } else if (a === 0) t = clampUnitInterval(f / e);
+  } else if (a === 0) t = AutoMovieEngineMath.clampUnitInterval(f / e);
   else {
     const c: number = d1x * rx + d1y * ry + d1z * rz;
-    if (e === 0) s = clampUnitInterval(-c / a);
+    if (e === 0) s = AutoMovieEngineMath.clampUnitInterval(-c / a);
     else {
       const b: number = d1x * d2x + d1y * d2y + d1z * d2z;
       const denominator: number = a * e - b * b;
       s =
-        denominator > 0 ? clampUnitInterval((b * f - c * e) / denominator) : 0;
+        denominator > 0
+          ? AutoMovieEngineMath.clampUnitInterval(
+              (b * f - c * e) / denominator,
+            )
+          : 0;
       t = (b * s + f) / e;
       if (t < 0) {
         t = 0;
-        s = clampUnitInterval(-c / a);
+        s = AutoMovieEngineMath.clampUnitInterval(-c / a);
       } else if (t > 1) {
         t = 1;
-        s = clampUnitInterval((b - c) / a);
+        s = AutoMovieEngineMath.clampUnitInterval((b - c) / a);
       }
     }
   }

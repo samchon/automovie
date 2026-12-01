@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
-import { clampUnitInterval } from "./clampUnitInterval";
+import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
 import { overflowsBinary64 } from "./overflowsBinary64";
 
 /*
@@ -70,18 +70,24 @@ export function solveClosestSegmentParameters(
   const offers: IClosestSegmentParameters[] = [{ s: 0, t: 0 }];
   if (A > 0 || E > 0) {
     if (E > 0) {
-      offers.push({ s: 0, t: clampUnitInterval(F / E) });
-      offers.push({ s: 1, t: clampUnitInterval((F + B) / E) });
+      offers.push({ s: 0, t: AutoMovieEngineMath.clampUnitInterval(F / E) });
+      offers.push({
+        s: 1,
+        t: AutoMovieEngineMath.clampUnitInterval((F + B) / E),
+      });
     }
     if (A > 0) {
-      offers.push({ s: clampUnitInterval(-C / A), t: 0 });
-      offers.push({ s: clampUnitInterval((B - C) / A), t: 1 });
+      offers.push({ s: AutoMovieEngineMath.clampUnitInterval(-C / A), t: 0 });
+      offers.push({
+        s: AutoMovieEngineMath.clampUnitInterval((B - C) / A),
+        t: 1,
+      });
     }
     if (A > 0 && E > 0) {
       if (B === 0)
         offers.push({
-          s: clampUnitInterval(-C / A),
-          t: clampUnitInterval(F / E),
+          s: AutoMovieEngineMath.clampUnitInterval(-C / A),
+          t: AutoMovieEngineMath.clampUnitInterval(F / E),
         });
       else {
         const first: number = C / B,
@@ -89,8 +95,12 @@ export function solveClosestSegmentParameters(
         const low: number = Math.max(0, Math.min(first, last));
         const high: number = Math.min(1, Math.max(first, last));
         if (low <= high) {
-          const s0: number = clampUnitInterval((B * low - C) / A);
-          const s1: number = clampUnitInterval((B * high - C) / A);
+          const s0: number = AutoMovieEngineMath.clampUnitInterval(
+            (B * low - C) / A,
+          );
+          const s1: number = AutoMovieEngineMath.clampUnitInterval(
+            (B * high - C) / A,
+          );
           const qx: number = rx + ux * s0 - vx * low;
           const qy: number = ry + uy * s0 - vy * low;
           const qz: number = rz + uz * s0 - vz * low;
@@ -104,7 +114,7 @@ export function solveClosestSegmentParameters(
             const ex: number = dx / length;
             const ey: number = dy / length;
             const ez: number = dz / length;
-            const fraction: number = clampUnitInterval(
+            const fraction: number = AutoMovieEngineMath.clampUnitInterval(
               -(qx * ex + qy * ey + qz * ez) / length,
             );
             offers.push({

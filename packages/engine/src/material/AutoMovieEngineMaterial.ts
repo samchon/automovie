@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { fadeGradientNoise } from "../random/internal/fadeGradientNoise";
-import { clampUnitInterval } from "../math/internal/clampUnitInterval";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /** Deterministic material sampling and procedural surface calculations. */
 export namespace AutoMovieEngineMaterial {
@@ -232,7 +232,9 @@ export namespace AutoMovieEngineMaterial {
     switch (surface.kind) {
       case "plaster":
       case "clay":
-        return clampUnitInterval(noise(x / s, y / s, z / s));
+        return AutoMovieEngineMath.clampUnitInterval(
+          noise(x / s, y / s, z / s),
+        );
       case "stone": {
         const [f1, f2]: [number, number] = proceduralCells(
           seed,
@@ -240,8 +242,9 @@ export namespace AutoMovieEngineMaterial {
           y / s,
           z / s,
         );
-        return clampUnitInterval(
-          0.75 * clampUnitInterval(f2 - f1) + 0.25 * noise(x / s, y / s, z / s),
+        return AutoMovieEngineMath.clampUnitInterval(
+          0.75 * AutoMovieEngineMath.clampUnitInterval(f2 - f1) +
+            0.25 * noise(x / s, y / s, z / s),
         );
       }
       case "wood": {
@@ -256,7 +259,7 @@ export namespace AutoMovieEngineMaterial {
               y / (4 * s),
               z / (4 * s),
             );
-        return clampUnitInterval(
+        return AutoMovieEngineMath.clampUnitInterval(
           0.5 - 0.5 * Math.cos((2 * Math.PI * radius) / s),
         );
       }
@@ -280,11 +283,11 @@ export namespace AutoMovieEngineMaterial {
           (0.8 +
             (0.2 * proceduralHash(seed, 33, j, 0, 0)[0]) /
               4294967296);
-        return clampUnitInterval(Math.max(warp, weft));
+        return AutoMovieEngineMath.clampUnitInterval(Math.max(warp, weft));
       }
       case "brushedMetal": {
         const [along, across, normal]: [number, number, number] = axes();
-        return clampUnitInterval(
+        return AutoMovieEngineMath.clampUnitInterval(
           noise(along / s, (100 * across) / s, (100 * normal) / s),
         );
       }

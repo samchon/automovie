@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineRec709Xyz } from "./AutoMovieEngineRec709Xyz";
-import { clampUnitInterval } from "../math/internal/clampUnitInterval";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /** Public operations for Auto Movie Engine Film Response. */
 export namespace AutoMovieEngineFilmResponse {
@@ -233,15 +233,15 @@ export namespace AutoMovieEngineFilmResponse {
       m[6]! * r + m[7]! * g + m[8]! * b,
     ]);
     c = [
-      encode(clampUnitInterval(c[0])),
-      encode(clampUnitInterval(c[1])),
-      encode(clampUnitInterval(c[2])),
+      encode(AutoMovieEngineMath.clampUnitInterval(c[0])),
+      encode(AutoMovieEngineMath.clampUnitInterval(c[1])),
+      encode(AutoMovieEngineMath.clampUnitInterval(c[2])),
     ];
     const grade: IAutoMovieFilmOptics.IGrade | undefined = props.optics.grade;
     if (grade === undefined) return c;
     const graded: number[] = c.map(
       (value: number, k: number): number =>
-        clampUnitInterval(
+        AutoMovieEngineMath.clampUnitInterval(
           value * channel(grade.slope, k) + channel(grade.offset, k),
         ) ** channel(grade.power, k),
     );
@@ -433,7 +433,10 @@ export namespace AutoMovieEngineFilmResponse {
         (x * (x + 0.0245786) - 0.000090537) /
         (x * (0.983729 * x + 0.432951) + 0.238081),
     );
-    return map(transform(ACES_OUTPUT, fitted), clampUnitInterval);
+    return map(
+      transform(ACES_OUTPUT, fitted),
+      AutoMovieEngineMath.clampUnitInterval,
+    );
   }
 
   /*
@@ -451,7 +454,7 @@ export namespace AutoMovieEngineFilmResponse {
     );
     // The floor keeps log2 off zero and negative values, as the shader does.
     const encoded: [number, number, number] = map(inset, (x: number): number =>
-      clampUnitInterval(
+      AutoMovieEngineMath.clampUnitInterval(
         (Math.log2(Math.max(x, 1e-10)) - AGX_MIN_EV) / (AGX_MAX_EV - AGX_MIN_EV),
       ),
     );
@@ -475,7 +478,10 @@ export namespace AutoMovieEngineFilmResponse {
       transform(AGX_OUTSET, contrasted),
       (x: number): number => Math.max(0, x) ** 2.2,
     );
-    return map(transform(REC2020_TO_REC709, linear), clampUnitInterval);
+    return map(
+      transform(REC2020_TO_REC709, linear),
+      AutoMovieEngineMath.clampUnitInterval,
+    );
   }
 
   /*
