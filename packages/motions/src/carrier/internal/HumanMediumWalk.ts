@@ -1,12 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMoviePose,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -15,7 +14,8 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanMedium,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -204,7 +204,7 @@ export function HumanMediumWalk(
                   AutoMovieEngineVector3.cross(HumanMediumWalkData.UP, facing),
                 ),
           }),
-          body.rest.get("hips")!,
+          body.rest[AutoMovieEngineBoneIndex.hips]!,
         ),
       );
       for (const side of ["left", "right"] as const) {
@@ -280,7 +280,8 @@ export function HumanMediumWalk(
           );
           // Held forward of the chest the trunk's wading lean carries
           // forward at the hands' height, clear of it by an upper arm.
-          const hips: number = posture.root.y + body.rest.get("hips")!.y;
+          const hips: number =
+            posture.root.y + body.rest[AutoMovieEngineBoneIndex.hips]!.y;
           const ahead: number =
             body.measure.chestDepth / 2 +
             body.measure.upperArm +
@@ -379,7 +380,13 @@ export namespace HumanMediumWalk {
   ): void {
     const { depth } = medium;
     if (medium.kind !== "water") {
-      AutoMovieMotionHumanRefusal.Bound.within("medium.depth", depth, 0, measure.shank, "m");
+      AutoMovieMotionHumanRefusal.Bound.within(
+        "medium.depth",
+        depth,
+        0,
+        measure.shank,
+        "m",
+      );
       return;
     }
     if (depth <= 0 || depth > measure.chestHeight)
@@ -409,9 +416,7 @@ function wading(
   ground: number,
   depth: number,
 ): number {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
-    pose,
-  );
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
   const unit: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   function drag(level: number): number {
     return AutoMovieEngineVector3.length(

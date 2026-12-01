@@ -1,12 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -16,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPlayground,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -50,12 +50,13 @@ export function HumanSwingLeap(
 
   // The posture's root is the skeleton's origin; the pelvis flies, and the
   // root follows it by the pelvis's rest offset turned by the posture.
-  const standing: number = body.rest.get("hips")!.y;
-  const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
+  const standing: number = body.rest[AutoMovieEngineBoneIndex.hips]!.y;
+  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     context.entry.pose,
   );
-  const pelvis: IAutoMovieVector3 = entered.get("hips")!.worldPosition;
-  const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+  const pelvis: IAutoMovieVector3 =
+    entered[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
 
   // The release velocity: the velocity of the seat's material point under
   // the pelvis, a point rigid with the seat's displayed frame.
@@ -121,11 +122,11 @@ export function HumanSwingLeap(
   const flat: IAutoMovieQuaternion = heading;
   const seated: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: AutoMovieEngineVector3.subtract(
-      entered.get("leftFoot")!.worldPosition,
+      entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
       pelvis,
     ),
     right: AutoMovieEngineVector3.subtract(
-      entered.get("rightFoot")!.worldPosition,
+      entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
       pelvis,
     ),
   };
@@ -138,7 +139,10 @@ export function HumanSwingLeap(
       {
         ...AutoMovieEngineQuaternion.rotateVector(
           heading,
-          AutoMovieEngineVector3.subtract(body.rest.get(`${side}Foot`)!, rest),
+          AutoMovieEngineVector3.subtract(
+            body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
+            rest,
+          ),
         ),
         y: -drop,
       },
@@ -166,8 +170,8 @@ export function HumanSwingLeap(
     right: under("right"),
   };
   const turned: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-    left: entered.get("leftFoot")!.worldRotation,
-    right: entered.get("rightFoot")!.worldRotation,
+    left: entered[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation,
+    right: entered[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
   };
   // The arms and hands let go as the entry shows them: the ride held the
   // chains by goals its posture's joints do not carry, so the leap unfolds

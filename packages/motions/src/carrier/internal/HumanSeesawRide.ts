@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -16,7 +15,8 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPlayground,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -70,7 +70,7 @@ export function HumanSeesawRide(
       | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
       | undefined = seen.get(time);
     if (kept !== undefined) return kept;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = posed.map(
+    const bones: IAutoMovieResolvedBones = posed.map(
       resolveHumanPosture(body, ride.posture(time)).pose,
     );
     function lower(
@@ -238,12 +238,12 @@ export function HumanSeesawRide(
 /*
  * Feet and toes needed to read the displayed soles.
  */
-const SOLES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const SOLES: readonly AutoMovieHumanoidBone[] = [
   "leftFoot",
   "leftToes",
   "rightFoot",
   "rightToes",
-]);
+];
 
 /*
  * Seconds a foot takes to reach the ground or leave it (provisional staging).

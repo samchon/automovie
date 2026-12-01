@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,7 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -79,13 +80,13 @@ export function prepareSurfboardPhrase(
   for (const side of PrepareSurfboardPhraseData.SIDES)
     board.plant(palms[side], side + "Palm");
 
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const leg: number = body.measure.thigh + body.measure.shank;
   const start: IAutoMovieMotionHumanPosture = entry.posture;
   const origin: IAutoMovieRigidTransform = at(0);
-  const entryHip: IAutoMovieVector3 = body.poseResolution.resolveMap(entry.pose).get(
-    "hips",
-  )!.worldPosition;
+  const entryHip: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    entry.pose,
+  )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   const localHip: IAutoMovieVector3 = HumanSurfaceBoardContact.local(
     origin,
     entryHip,
@@ -125,8 +126,9 @@ export function prepareSurfboardPhrase(
     joints: LIE_DOWN_POSES_POSES.prone.joints,
     limbs: {},
   };
-  const proneBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    body.poseResolution.resolveMap(resolveHumanPosture(body, pronePose).pose);
+  const proneBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    resolveHumanPosture(body, pronePose).pose,
+  );
   const proneTurn: IAutoMovieQuaternion = humanPostureHeading(pronePose);
   const inverseProne: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(proneTurn);
@@ -134,7 +136,7 @@ export function prepareSurfboardPhrase(
     AutoMovieEngineQuaternion.rotateVector(proneTurn, hips).y -
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       sternum,
-      proneBones.get(sternum.bone)!,
+      proneBones[AutoMovieEngineBoneIndex[sternum.bone]]!,
     ).point.y;
   const stanceMid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
     front,

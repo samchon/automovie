@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -15,7 +15,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieMotionHumanSupportTransfer,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -118,8 +118,9 @@ export function supportTransfer(
     z: params.landing?.z ?? 0,
   });
 
-  const entryBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    body.poseResolution.resolveMap(entry.pose);
+  const entryBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    entry.pose,
+  );
   const targets: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
   > = {};
@@ -279,8 +280,8 @@ export function supportTransfer(
         bend: humanFramePoint(
           { origin: root, yaw: base.yaw },
           {
-            ...body.rest.get(`${side}LowerLeg`)!,
-            z: body.rest.get(`${side}LowerLeg`)!.z + 1,
+            ...body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
+            z: body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.z + 1,
           },
         ),
         rotation: AutoMovieEngineQuaternion.slerp(

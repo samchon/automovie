@@ -1,17 +1,17 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPlayground,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -164,9 +164,10 @@ export function HumanSwingPump(
   );
   if (full !== undefined) {
     const leaning: IAutoMovieMotionHumanPosture = pumping(full);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context.body.poseResolution.resolveMap(
-      resolveHumanPosture(context.body, leaning).pose,
-    );
+    const bones: IAutoMovieResolvedBones =
+      context.body.poseResolution.resolveMap(
+        resolveHumanPosture(context.body, leaning).pose,
+      );
     for (const side of ["left", "right"] as const) {
       const wrist: IAutoMovieVector3 | undefined =
         hands[side] === undefined
@@ -175,7 +176,7 @@ export function HumanSwingPump(
       if (wrist === undefined) continue;
       const slip: number =
         AutoMovieEngineVector3.distance(
-          bones.get(`${side}UpperArm`)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
           wrist,
         ) -
         (context.body.measure.upperArm + context.body.measure.forearm);

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -166,9 +168,14 @@ export function prepareSurfboardPosture(
           frame.rotation,
           HumanFootRotation(heading, 0),
         );
-      const ankle: IAutoMovieResolvedBone = proneBones.get(`${side}Foot`)!;
+      const ankle: IAutoMovieResolvedBone =
+        proneBones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
       const free: IAutoMovieVector3 = fromProne(
-        prepareHumanFootPoint(body, side, "sole")({
+        prepareHumanFootPoint(
+          body,
+          side,
+          "sole",
+        )({
           ankle: ankle.worldPosition,
           rotation: ankle.worldRotation,
         }),
@@ -208,7 +215,10 @@ export function prepareSurfboardPosture(
         rest.limbs[limb] = {
           ...goal,
           bend: AutoMovieEngineVector3.lerp(
-            fromProne(proneBones.get(`${side}LowerLeg`)!.worldPosition),
+            fromProne(
+              proneBones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!
+                .worldPosition,
+            ),
             legs[limb]!.bend,
             swing[side],
           ),
@@ -261,7 +271,8 @@ export function prepareSurfboardPosture(
         "flat",
       );
       const arm: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-      const proneWrist: IAutoMovieResolvedBone = proneBones.get(`${side}Hand`)!;
+      const proneWrist: IAutoMovieResolvedBone =
+        proneBones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
       const paddleStart: number = fade(
         phases.mount,
         (phases.mount + phases.palms) / 2,
@@ -278,7 +289,10 @@ export function prepareSurfboardPosture(
           paddleStart,
         ),
         bend: AutoMovieEngineVector3.lerp(
-          fromProne(proneBones.get(`${side}LowerArm`)!.worldPosition),
+          fromProne(
+            proneBones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!
+              .worldPosition,
+          ),
           world({
             ...palm,
             x: palm.x + outward * body.measure.upperArm,
@@ -353,7 +367,7 @@ export namespace prepareSurfboardPosture {
     /*
      * The prone posture's bones.
      */
-    proneBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    proneBones: IAutoMovieResolvedBones;
 
     /*
      * The prone hips' height over the sternum, metres.

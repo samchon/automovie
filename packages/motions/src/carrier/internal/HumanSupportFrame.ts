@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -19,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportFrame,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -158,7 +160,7 @@ export namespace HumanSupportFrame {
         entry.feet[side].planted && rests?.[side] === undefined,
     );
     if (planted.length === 0) return 0;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       entry.pose,
     );
     return Math.min(
@@ -332,6 +334,7 @@ function movingFrame(
     destination.type === "bone"
       ? destination.bone
       : other.body.surfaces.regions[destination.region].bone;
-  const posed: IAutoMovieResolvedBone = other.bones(seconds).get(bone)!;
+  const posed: IAutoMovieResolvedBone =
+    other.bones(seconds)[AutoMovieEngineBoneIndex[bone]]!;
   return AutoMovieEngineRigidTransform.bone(posed);
 }
