@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -12,12 +13,13 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { HumanHand } from "../../posture/internal/HumanHand";
 
 /*
  * A crouch or a squat held in place: the hips sink over the planted feet to a
@@ -161,21 +163,74 @@ function act(
     heels,
   });
   // The palm's place on the thigh: the named place on its front, half the
-  // body's own hand length above the knee; the bearing palm lies flat.
-  function rest(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
-    return AutoMovieMotionHumanBearing.bear(context, {
-      phases,
-      effector: { type: "hand", side, surface: "palm" },
-      target: { type: "place", name: "aboveKnee", side },
-      from: "lowest",
-      to: "ascend",
-    });
+  // body's own hand length above the knee; the bearing palm lies flat, free to
+  // turn about its own normal, as a bearing hand lies (`Bearing.bear`). It
+  // comes onto the thigh and leaves it in a straight line along the thigh's
+  // normal over the last and first half hand length (the goal's `setback` and
+  // `retreat` along its default approach, into the surface), as a planner
+  // approaches a grasp and retreats from it (MoveIt's pre-grasp approach and
+  // post-grasp retreat; the length is provisional, as the fist bump's), so
+  // the thumb and fingers never sweep through the thigh on the way. The rest
+  // is declared on the performer's own thigh (`thighFront`), where the hand
+  // is meant to lie.
+  function rest(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart[] {
+    const along: number = context.body.measure.hand / 2;
+    const duration: number = phases.duration;
+    return [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side,
+        shape: "flat",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side, surface: "palm" },
+              target: { type: "place", name: "aboveKnee", side },
+              align: "contact",
+              freedom: {
+                type: "slab",
+                normal: AutoMovieEngineVector3.normalize(
+                  HumanHand.offset(context.body, side, "palm", "flat").normal,
+                ),
+              },
+              setback: along,
+              retreat: along,
+            },
+            at: "lowest",
+            until: "ascend",
+          },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanAuthoring.part({
+        contacts: [
+          {
+            part: `${side}Hand`,
+            kind: "bear",
+            from: phases.at("lowest") / duration,
+            to: phases.at("ascend") / duration,
+            support: {
+              kind: "person",
+              subject: context.subject,
+              type: "region",
+              region: side === "left" ? "thighFrontLeft" : "thighFrontRight",
+            },
+          },
+        ],
+      }),
+    ];
   }
   return {
     phases,
     base: AutoMovieMotionHumanBase.stand(context, { phases }),
     decisive: "lowest",
-    parts: [lower, rest("left"), rest("right"), ...balanced(context, phases)],
+    parts: [
+      lower,
+      ...rest("left"),
+      ...rest("right"),
+      ...balanced(context, phases),
+    ],
   };
 }
 
