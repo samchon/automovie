@@ -296,17 +296,17 @@ export namespace AutoMovieEngineSolidJoin {
     host: IAutoMovieSolidSurface,
     rail: IAutoMovieSolidRail.IRail,
   ): IAutoMovieSolidJoin.IColumn {
-    const chord: number = norm(sub(rail.partPoint, rail.hostPoint));
+    const chord: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(rail.partPoint, rail.hostPoint));
     const b: IAutoMovieSolidSurface.IJet = host.jet(rail.host[0], rail.host[1]);
-    const hostSpeed: number = norm(
-      combine([
+    const hostSpeed: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieEngineSolidVector.combine([
         [rail.across[0], b.u],
         [rail.across[1], b.v],
       ]),
     );
     const a: IAutoMovieSolidSurface.IJet = part.jet(rail.s, rail.phi);
-    const partSpeed: number = norm(
-      combine([
+    const partSpeed: number = AutoMovieEngineSolidVector.norm(
+      AutoMovieEngineSolidVector.combine([
         [rail.partAcross[0], a.u],
         [rail.partAcross[1], a.v],
       ]),
@@ -329,7 +329,7 @@ export namespace AutoMovieEngineSolidJoin {
         rail.partAcross[1],
         chord / partSpeed,
       ),
-      outward: cross(b.u, b.v).map(
+      outward: AutoMovieEngineSolidVector.cross(b.u, b.v).map(
         (x: number): number => x * host.orientation,
       ) as AutoMovieVector3Tuple,
     };
@@ -345,12 +345,3 @@ export namespace AutoMovieEngineSolidJoin {
  * Shared vector operations preserve the existing arithmetic and allocation
  * owners.
  */
-const {
-  combine,
-  cross,
-  norm,
-  sub,
-}: Pick<
-  typeof AutoMovieEngineSolidVector,
-  "combine" | "cross" | "norm" | "sub"
-> = AutoMovieEngineSolidVector;

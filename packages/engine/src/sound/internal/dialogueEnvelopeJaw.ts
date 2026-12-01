@@ -13,14 +13,9 @@ import { AUTOMOVIE_DIALOGUE_ENVELOPE_JAW } from "../constants/AUTOMOVIE_DIALOGUE
  */
 export function dialogueEnvelopeJaw(level: number): number {
   if (level <= 0) return 0;
-  const {
-    floorDbfs,
-    fullDbfs,
-    maximumOpeningMm,
-  }: typeof AUTOMOVIE_DIALOGUE_ENVELOPE_JAW = AUTOMOVIE_DIALOGUE_ENVELOPE_JAW;
   const dbfs: number = 20 * Math.log10(level);
   return (
-    maximumOpeningMm *
-    Math.min(1, Math.max(0, (dbfs - floorDbfs) / (fullDbfs - floorDbfs)))
+    AUTOMOVIE_DIALOGUE_ENVELOPE_JAW.maximumOpeningMm *
+    Math.min(1, Math.max(0, (dbfs - AUTOMOVIE_DIALOGUE_ENVELOPE_JAW.floorDbfs) / (AUTOMOVIE_DIALOGUE_ENVELOPE_JAW.fullDbfs - AUTOMOVIE_DIALOGUE_ENVELOPE_JAW.floorDbfs)))
   );
 }

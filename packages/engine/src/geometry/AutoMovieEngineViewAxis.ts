@@ -52,10 +52,10 @@ export namespace AutoMovieEngineViewAxis {
     u: AutoMovieVector3Tuple,
     v: AutoMovieVector3Tuple,
   ): IAutoMovieViewAxis.IAxis {
-    const w: AutoMovieVector3Tuple = cross(v, u);
+    const w: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(v, u);
     function at(station: number): IAutoMovieLoftSectionFrame {
       return {
-        origin: add(origin, scale(w, station)),
+        origin: AutoMovieEngineSolidVector.add(origin, AutoMovieEngineSolidVector.scale(w, station)),
         u: [...u],
         v: [...v],
       };
@@ -299,8 +299,8 @@ export namespace AutoMovieEngineViewAxis {
       const x1: AutoMovieVector3Tuple = point(s + h);
       const t: AutoMovieVector3Tuple = tangent(s);
       const t1: AutoMovieVector3Tuple = tangent(s + h);
-      const v1: AutoMovieVector3Tuple = sub(x1, x0);
-      const c1: number = dot(v1, v1);
+      const v1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(x1, x0);
+      const c1: number = AutoMovieEngineSolidVector.dot(v1, v1);
       if (c1 === 0 && v1.every((value: number): boolean => value === 0))
         return r;
       const rL: AutoMovieVector3Tuple = AutoMovieEngineAxisDirection.reflect(
@@ -313,8 +313,8 @@ export namespace AutoMovieEngineViewAxis {
         v1,
         c1,
       );
-      const v2: AutoMovieVector3Tuple = sub(t1, tL);
-      const c2: number = dot(v2, v2);
+      const v2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(t1, tL);
+      const c2: number = AutoMovieEngineSolidVector.dot(v2, v2);
       return AutoMovieEngineAxisDirection.reflect(rL, v2, c2);
     }
 
@@ -328,7 +328,7 @@ export namespace AutoMovieEngineViewAxis {
       for (let i: number = 0; i < n; i++) r = reflect(s0 + i * h, r, h);
       const t: AutoMovieVector3Tuple = tangent(station);
       const ru: AutoMovieVector3Tuple = projectUnitDirection(r, t);
-      return { origin: point(station), u: ru, v: cross(ru, t) };
+      return { origin: point(station), u: ru, v: AutoMovieEngineSolidVector.cross(ru, t) };
     }
     return { at };
   }
@@ -342,15 +342,13 @@ export namespace AutoMovieEngineViewAxis {
   export function normal(
     frame: IAutoMovieLoftSectionFrame,
   ): AutoMovieVector3Tuple {
-    return cross(frame.v, frame.u);
+    return AutoMovieEngineSolidVector.cross(frame.v, frame.u);
   }
 }
 
 /*
  * Shared scale-safe vector operations used by every axis builder.
  */
-const { add, cross, dot, scale, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
 
 /*
  * A vector scaled to length 1; a zero vector stays zero, which no regular axis

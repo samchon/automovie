@@ -87,7 +87,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
        * Original normalized intersection tangent, absent at degeneracy.
        */
       const t: Vec3 | null = AutoMovieEngineSolidVector.unit(
-        cross(cross(a.u, a.v), cross(b.u, b.v)),
+        AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(a.u, a.v), AutoMovieEngineSolidVector.cross(b.u, b.v)),
       );
       if (t === null)
         return Observation.fail(
@@ -97,7 +97,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
           p.face,
           { part: a, host: b },
         );
-      return along !== null && dot(t, along) < 0 ? scale(t, -1) : t;
+      return along !== null && AutoMovieEngineSolidVector.dot(t, along) < 0 ? AutoMovieEngineSolidVector.scale(t, -1) : t;
     }
 
     /*
@@ -105,7 +105,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      */
     function across(c: Vec3, m: Vec3): IAutoMovieSolidTraceLaw.ILaw {
       return {
-        g: (p: Vec3): number => dot(sub(p, c), m),
+        g: (p: Vec3): number => AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m),
         grad: (): [Vec3, number] => [m, 0],
         gt: (): number => 0,
         extra: (): number => 0,
@@ -153,7 +153,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      * Original seed tangent before the existing correction solve.
      */
     const t0: Vec3 | null = AutoMovieEngineSolidVector.unit(
-      cross(cross(a0.u, a0.v), cross(b0.u, b0.v)),
+      AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(a0.u, a0.v), AutoMovieEngineSolidVector.cross(b0.u, b0.v)),
     );
     if (t0 === null)
       return { success: false, reason: "the surfaces touch at the seed" };
@@ -197,7 +197,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       /*
        * World tangent prediction at the requested mm chord.
        */
-      const predicted: Vec3 = add(p.point, scale(T, h));
+      const predicted: Vec3 = AutoMovieEngineSolidVector.add(p.point, AutoMovieEngineSolidVector.scale(T, h));
 
       /*
        * Accepted preimages before the original secant guess.
@@ -208,7 +208,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       const previousChord: number =
         previous === null || previous.face !== p.face
           ? 0
-          : norm(sub(p.point, previous.point));
+          : AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p.point, previous.point));
       const advance: number = previousChord === 0 ? 0 : h / previousChord;
 
       /** Same-face secant in the requested chord's scale. */
@@ -247,7 +247,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         observation,
       );
       if (next === null) return null;
-      const distance: number = norm(sub(next.point, predicted));
+      const distance: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, predicted));
       const allowance: number = 0.25 * h + 10 * tolerance;
       if (observation?.step !== undefined && observation.step !== null) {
         observation.step.distance = distance;
@@ -270,7 +270,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      * halvings.
      */
     const n: number = walkPoints * count;
-    const stride: number = (norm(a0.v) * 2 * Math.PI) / count;
+    const stride: number = (AutoMovieEngineSolidVector.norm(a0.v) * 2 * Math.PI) / count;
 
     /*
      * The walk round the loop from the seed, along `T0` times `sense`: its
@@ -294,7 +294,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       /*
        * Current consistently directed tangent.
        */
-      let T: Vec3 = scale(T0, sense);
+      let T: Vec3 = AutoMovieEngineSolidVector.scale(T0, sense);
 
       /*
        * Previous first-walk iterate used by the existing predictor.
@@ -339,9 +339,9 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         /*
          * Displacement from the current point back toward its start.
          */
-        const ahead: Vec3 = sub(start.point, p.point);
-        const closing: number = norm(ahead);
-        if (k > 2 && closing <= h && dot(ahead, T) > 0) {
+        const ahead: Vec3 = AutoMovieEngineSolidVector.sub(start.point, p.point);
+        const closing: number = AutoMovieEngineSolidVector.norm(ahead);
+        if (k > 2 && closing <= h && AutoMovieEngineSolidVector.dot(ahead, T) > 0) {
           points.push(start.point);
           distances.push(length + closing);
           return { success: true, value: { points, distances } };
@@ -367,7 +367,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
             reason: `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`,
           };
         }
-        length += norm(sub(next.point, p.point));
+        length += AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, p.point));
         points.push(next.point);
         distances.push(length);
         previous = p;
@@ -430,9 +430,9 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         const share: number =
           (target - distances[edge - 1]!) /
           (distances[edge]! - distances[edge - 1]!);
-        return add(
+        return AutoMovieEngineSolidVector.add(
           points[edge - 1]!,
-          scale(sub(points[edge]!, points[edge - 1]!), share),
+          AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sub(points[edge]!, points[edge - 1]!), share),
         );
       },
     );
@@ -454,8 +454,6 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
 /*
  * World-vector operations for the original tangent and predictor equations.
  */
-const { add, cross, dot, norm, scale, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
 /*
  * World point or direction used by the original predictor.
  */

@@ -305,10 +305,10 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
      * speeds.
      */
     const closed: number = Math.max(
-      Math.abs(current.s - first.s) * norm(a0.u),
-      Math.abs(current.phi - partShift - first.phi) * norm(a0.v),
-      same ? Math.abs(current.y - first.y) * norm(b0.u) : Infinity,
-      Math.abs(current.theta - shift - first.theta) * norm(b0.v),
+      Math.abs(current.s - first.s) * AutoMovieEngineSolidVector.norm(a0.u),
+      Math.abs(current.phi - partShift - first.phi) * AutoMovieEngineSolidVector.norm(a0.v),
+      same ? Math.abs(current.y - first.y) * AutoMovieEngineSolidVector.norm(b0.u) : Infinity,
+      Math.abs(current.theta - shift - first.theta) * AutoMovieEngineSolidVector.norm(b0.v),
     );
     if (closed > 10 * tolerance)
       return report(
@@ -466,7 +466,6 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
 /*
  * Original world-vector norm used by closure observations.
  */
-const { norm }: typeof AutoMovieEngineSolidVector = AutoMovieEngineSolidVector;
 /*
  * Original surface jet used by the closure measurement.
  */

@@ -130,8 +130,8 @@ export function gridSolidMesh(
   let second: number = 0;
   for (const row of jets)
     for (const jet of row) {
-      first += norm(jet.u) ** 2;
-      second += norm(jet.v) ** 2;
+      first += AutoMovieEngineSolidVector.norm(jet.u) ** 2;
+      second += AutoMovieEngineSolidVector.norm(jet.v) ** 2;
     }
   // A grid without second-direction jets has a zero metric, or none at all
   // when it has no first-direction jets either.
@@ -282,8 +282,8 @@ export function gridSolidMesh(
         jets[i]![j]!,
         0.5 *
           Math.min(
-            norm(jets[i]![j]!.u) * du[i]!,
-            norm(jets[i]![j]!.v) * dv[j]!,
+            AutoMovieEngineSolidVector.norm(jets[i]![j]!.u) * du[i]!,
+            AutoMovieEngineSolidVector.norm(jets[i]![j]!.v) * dv[j]!,
           ),
       ),
     ),
@@ -383,8 +383,8 @@ export function gridSolidMesh(
             : first < BEND * other
               ? "first"
               : "tie",
-        first: norm(sub(pc, pa)),
-        other: norm(sub(pd, pb)),
+        first: AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(pc, pa)),
+        other: AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(pd, pb)),
       });
       for (const edge of [
         { a, b, turn: 0 },
@@ -511,8 +511,6 @@ export function gridSolidMesh(
 /*
  * Existing vector lengths and analytic chart-cross arithmetic.
  */
-const { cross, norm, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
 
 /*
  * Share of the first-corner split's bend below which a full cell takes its
@@ -563,10 +561,10 @@ function bend(
   ): AutoMovieVector3Tuple {
     return [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
   }
-  const n1: AutoMovieVector3Tuple = cross(minus(q, p), minus(r, p));
-  const n2: AutoMovieVector3Tuple = cross(minus(r, p), minus(s, p));
-  const l1: number = norm(n1);
-  const l2: number = norm(n2);
+  const n1: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(minus(q, p), minus(r, p));
+  const n2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(minus(r, p), minus(s, p));
+  const l1: number = AutoMovieEngineSolidVector.norm(n1);
+  const l2: number = AutoMovieEngineSolidVector.norm(n2);
   if (l1 <= 0 || l2 <= 0) return 0;
   const cosine: number =
     (n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2]) / (l1 * l2);
@@ -596,7 +594,7 @@ function copy(
       value[2],
     ],
   );
-  const length: number = norm(cross(values[1]!, values[2]!));
+  const length: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.cross(values[1]!, values[2]!));
   if (length <= 0)
     return {
       success: false,

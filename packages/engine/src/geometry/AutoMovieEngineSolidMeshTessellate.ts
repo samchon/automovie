@@ -185,9 +185,9 @@ export namespace AutoMovieEngineSolidMeshTessellate {
     for (const triangle of band) {
       const normal: AutoMovieVector3Tuple =
         AutoMovieEngineSolidMeshWrite.normal(mesh, triangle);
-      if (norm(normal) > norm(best)) best = normal;
+      if (AutoMovieEngineSolidVector.norm(normal) > AutoMovieEngineSolidVector.norm(best)) best = normal;
     }
-    return dot(best, out) < 0
+    return AutoMovieEngineSolidVector.dot(best, out) < 0
       ? band.map(
           ([a, b, c]: [number, number, number]): [number, number, number] => [
             a,
@@ -213,5 +213,3 @@ function point(
 /*
  * Existing orientation arithmetic.
  */
-const { dot, norm }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;

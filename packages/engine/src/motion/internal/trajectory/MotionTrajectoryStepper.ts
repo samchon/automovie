@@ -133,7 +133,7 @@ export namespace MotionTrajectoryStepper {
         const vi: IAutoMovieVector3 | undefined = oriented
           ? sum(row, us!, h, C[i]!, i < 6 ? stage : undefined)
           : undefined;
-        const qi: IAutoMovieQuaternion | null = oriented ? turn(q, vi) : null;
+        const qi: IAutoMovieQuaternion | null = oriented ? MotionTrajectoryRotation.turn(q, vi) : null;
         const ki: IAutoMovieIntegrateMotionTrajectory.IRate = rate(
           t + C[i]! * h,
           xi,
@@ -145,7 +145,7 @@ export namespace MotionTrajectoryStepper {
           r = vi;
         }
         ks.push(ki);
-        if (oriented) us!.push(dexpinv(vi, ki.w));
+        if (oriented) us!.push(MotionTrajectoryRotation.dexpinv(vi, ki.w));
       }
 
       // Block norms cannot dilute the orientation's existing three-component
@@ -305,8 +305,6 @@ export namespace MotionTrajectoryStepper {
     return MotionTrajectoryRead.dense(t0, t1, first, steps, { x, q });
   }
 
-  const { turn, dexpinv }: typeof MotionTrajectoryRotation =
-    MotionTrajectoryRotation;
 
   /*
    * The Dormand-Prince 5(4) pair's nodes, its stages' coefficients (the last

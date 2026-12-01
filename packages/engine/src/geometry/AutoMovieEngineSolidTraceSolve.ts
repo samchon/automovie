@@ -353,7 +353,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
         (v: number, i: number): number =>
           v + current.rate[i]! * step + (current.rate2[i]! * step * step) / 2,
       ) as AutoMovieSolidChartVector4;
-      const predicted: Vec3 = combine([
+      const predicted: Vec3 = AutoMovieEngineSolidVector.combine([
         [1, current.point],
         [step, current.tangent],
         [(step * step) / 2, current.second],
@@ -371,7 +371,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
         tolerance,
         observation,
       );
-      const length: number = norm(sub(predicted, current.point));
+      const length: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(predicted, current.point));
 
       /*
        * The unchanged world-space predictor allowance, in mm.
@@ -383,7 +383,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
        * defect norm.
        */
       const defect: number =
-        next === null ? Infinity : norm(sub(next.point, predicted));
+        next === null ? Infinity : AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, predicted));
       if (next !== null && defect <= allowance) {
         current = next;
         halvings = 0;
@@ -663,7 +663,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
         -b.u[i]!,
         -b.v[i]!,
       ]),
-      [dot(gp, a.u), dot(gp, a.v) + gphi, 0, 0],
+      [AutoMovieEngineSolidVector.dot(gp, a.u), AutoMovieEngineSolidVector.dot(gp, a.v) + gphi, 0, 0],
     ];
   }
 
@@ -692,22 +692,22 @@ export namespace AutoMovieEngineSolidTraceSolve {
     if (rate === null)
       return Observation.fail(observation, "singular-first-rate", x, face);
     const [ds, dp, dy, dt] = rate as AutoMovieSolidChartVector4;
-    const qa: Vec3 = combine([
+    const qa: Vec3 = AutoMovieEngineSolidVector.combine([
       [ds * ds, a.uu],
       [2 * ds * dp, a.uv],
       [dp * dp, a.vv],
     ]);
-    const qb: Vec3 = combine([
+    const qb: Vec3 = AutoMovieEngineSolidVector.combine([
       [dy * dy, b.uu],
       [2 * dy * dt, b.uv],
       [dt * dt, b.vv],
     ]);
-    const tangent: Vec3 = combine([
+    const tangent: Vec3 = AutoMovieEngineSolidVector.combine([
       [ds, a.u],
       [dp, a.v],
     ]);
-    const qg: number = dot(law.grad(t)[0], qa) + law.extra(a.p, tangent, t);
-    const q: Vec3 = sub(qa, qb);
+    const qg: number = AutoMovieEngineSolidVector.dot(law.grad(t)[0], qa) + law.extra(a.p, tangent, t);
+    const q: Vec3 = AutoMovieEngineSolidVector.sub(qa, qb);
     const rate2: number[] | null = AutoMovieEngineSolidVector.solve(J, [
       -q[0],
       -q[1],
@@ -718,9 +718,9 @@ export namespace AutoMovieEngineSolidTraceSolve {
       return Observation.fail(observation, "singular-second-rate", x, face);
 
     // The angle between the tangent planes from the normals' cross product.
-    const na: Vec3 = cross(a.u, a.v);
-    const nb: Vec3 = cross(b.u, b.v);
-    const sine: number = norm(cross(na, nb)) / (norm(na) * norm(nb));
+    const na: Vec3 = AutoMovieEngineSolidVector.cross(a.u, a.v);
+    const nb: Vec3 = AutoMovieEngineSolidVector.cross(b.u, b.v);
+    const sine: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.cross(na, nb)) / (AutoMovieEngineSolidVector.norm(na) * AutoMovieEngineSolidVector.norm(nb));
 
     return {
       t,
@@ -731,7 +731,7 @@ export namespace AutoMovieEngineSolidTraceSolve {
       theta: x[3],
       point: a.p,
       tangent,
-      second: combine([
+      second: AutoMovieEngineSolidVector.combine([
         [1, qa],
         [rate2[0]!, a.u],
         [rate2[1]!, a.v],
@@ -757,8 +757,6 @@ export namespace AutoMovieEngineSolidTraceSolve {
   }
 }
 
-const { combine, cross, dot, norm, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
 type Vec3 = AutoMovieVector3Tuple;
 
 type IJet = IAutoMovieSolidSurface.IJet;

@@ -112,16 +112,16 @@ export namespace AutoMovieEngineConstructionPortBand {
         station,
         childPhases[k]!,
       );
-      const chord: number = norm(sub(far.p, h.p));
+      const chord: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(far.p, h.p));
       const [du, dv]: V2 = curve.inward[k]!;
-      const speed: number = norm(
-        combine([
+      const speed: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.combine([
           [du, h.u],
           [dv, h.v],
         ]),
       );
       starts.push((field[k]! * chord) / speed);
-      ends.push((field[k]! * chord) / norm(far.u));
+      ends.push((field[k]! * chord) / AutoMovieEngineSolidVector.norm(far.u));
     }
     const ga: IAutoMovieConstructionPortField.IField = Field.periodic(starts);
     const gb: IAutoMovieConstructionPortField.IField = Field.periodic(ends);
@@ -333,7 +333,7 @@ export namespace AutoMovieEngineConstructionPortBand {
           IAutoMovieSolidSurface.IJet,
         ] = [band.jet(u, c), shaped.jet(u, c), plain.jet(u, c)];
         function sum(x: Vec3, y: Vec3, z: Vec3): Vec3 {
-          return combine([
+          return AutoMovieEngineSolidVector.combine([
             [1, x],
             [1, y],
             [-1, z],
@@ -395,20 +395,20 @@ export namespace AutoMovieEngineConstructionPortBand {
     return {
       p: scale(E.p, W),
       s: scale(
-        combine([
+        AutoMovieEngineSolidVector.combine([
           [W1, E.p],
           [W * g1, E.s],
         ]),
         sign,
       ),
-      ss: combine([
+      ss: AutoMovieEngineSolidVector.combine([
         [W2, E.p],
         [2 * W1 * g1 + W * g2, E.s],
         [W * g1 * g1, E.ss],
       ]),
       v: scale(E.v, W),
       sv: scale(
-        combine([
+        AutoMovieEngineSolidVector.combine([
           [W1, E.v],
           [W * g1, E.sv],
         ]),
@@ -477,13 +477,13 @@ export namespace AutoMovieEngineConstructionPortBand {
         x.p[1] + lambda * t * m.p[1],
       );
       function J(a: V2): Vec3 {
-        return combine([
+        return AutoMovieEngineSolidVector.combine([
           [a[0], j.u],
           [a[1], j.v],
         ]);
       }
       function H(a: V2, b: V2): Vec3 {
-        return combine([
+        return AutoMovieEngineSolidVector.combine([
           [a[0] * b[0], j.uu],
           [a[0] * b[1] + a[1] * b[0], j.uv],
           [a[1] * b[1], j.vv],
@@ -495,14 +495,14 @@ export namespace AutoMovieEngineConstructionPortBand {
         v: scale(J(qc), kappa),
         ss: scale(H(qt, qt), kappa),
         sv: scale(
-          combine([
+          AutoMovieEngineSolidVector.combine([
             [1, H(qt, qc)],
             [1, J(qtc)],
           ]),
           kappa,
         ),
         vv: scale(
-          combine([
+          AutoMovieEngineSolidVector.combine([
             [1, H(qc, qc)],
             [1, J(qcc)],
           ]),
@@ -518,27 +518,27 @@ export namespace AutoMovieEngineConstructionPortBand {
    */
   function add(a: IJet2, b: IJet2): IJet2 {
     return {
-      p: combine([
+      p: AutoMovieEngineSolidVector.combine([
         [1, a.p],
         [1, b.p],
       ]),
-      s: combine([
+      s: AutoMovieEngineSolidVector.combine([
         [1, a.s],
         [1, b.s],
       ]),
-      v: combine([
+      v: AutoMovieEngineSolidVector.combine([
         [1, a.v],
         [1, b.v],
       ]),
-      ss: combine([
+      ss: AutoMovieEngineSolidVector.combine([
         [1, a.ss],
         [1, b.ss],
       ]),
-      sv: combine([
+      sv: AutoMovieEngineSolidVector.combine([
         [1, a.sv],
         [1, b.sv],
       ]),
-      vv: combine([
+      vv: AutoMovieEngineSolidVector.combine([
         [1, a.vv],
         [1, b.vv],
       ]),
@@ -559,8 +559,6 @@ export namespace AutoMovieEngineConstructionPortBand {
   }
 }
 
-const { combine, norm, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
 
 /*
  * World point or derivative, mm.

@@ -104,12 +104,12 @@ export namespace AutoMovieEngineSolidTraceLaw {
     return {
       g: (p: AutoMovieVector3Tuple, _phi: number, t: number): number => {
         const [q, q1] = at(t);
-        return dot(sub(p, q), q1);
+        return AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, q), q1);
       },
       grad: (t: number): [AutoMovieVector3Tuple, number] => [at(t)[1], 0],
       gt: (p: AutoMovieVector3Tuple, t: number): number => {
         const [q, q1, q2] = at(t);
-        return -dot(q1, q1) + dot(sub(p, q), q2);
+        return -AutoMovieEngineSolidVector.dot(q1, q1) + AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, q), q2);
       },
       extra: (
         p: AutoMovieVector3Tuple,
@@ -117,7 +117,7 @@ export namespace AutoMovieEngineSolidTraceLaw {
         t: number,
       ): number => {
         const [q, q1, q2, q3] = at(t);
-        return 2 * dot(dp, q2) - 3 * dot(q1, q2) + dot(sub(p, q), q3);
+        return 2 * AutoMovieEngineSolidVector.dot(dp, q2) - 3 * AutoMovieEngineSolidVector.dot(q1, q2) + AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, q), q3);
       },
       angle: (): number => 0,
     };
@@ -148,34 +148,33 @@ export namespace AutoMovieEngineSolidTraceLaw {
     );
     if (n === null) return null;
     const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      sub(parameter.reference, scale(n, dot(parameter.reference, n))),
+      AutoMovieEngineSolidVector.sub(parameter.reference, AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(parameter.reference, n))),
     );
     if (axis === null) return null;
     // Bound after the refusal, so the hoisted readers below see a present axis.
     const e1: AutoMovieVector3Tuple = axis;
-    const e2: AutoMovieVector3Tuple = cross(n, e1);
+    const e2: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, e1);
     const c: AutoMovieVector3Tuple = parameter.centre;
     function d(t: number): AutoMovieVector3Tuple {
-      return add(scale(e1, Math.cos(t)), scale(e2, Math.sin(t)));
+      return AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, Math.cos(t)), AutoMovieEngineSolidVector.scale(e2, Math.sin(t)));
     }
     function m(t: number): AutoMovieVector3Tuple {
-      return add(scale(e1, -Math.sin(t)), scale(e2, Math.cos(t)));
+      return AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(e1, -Math.sin(t)), AutoMovieEngineSolidVector.scale(e2, Math.cos(t)));
     }
     return {
       g: (p: AutoMovieVector3Tuple, _phi: number, t: number): number =>
-        dot(sub(p, c), m(t)),
+        AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m(t)),
       grad: (t: number): [AutoMovieVector3Tuple, number] => [m(t), 0],
       gt: (p: AutoMovieVector3Tuple, t: number): number =>
-        -dot(sub(p, c), d(t)),
+        -AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), d(t)),
       extra: (
         p: AutoMovieVector3Tuple,
         dp: AutoMovieVector3Tuple,
         t: number,
-      ): number => -2 * dot(dp, d(t)) - dot(sub(p, c), m(t)),
+      ): number => -2 * AutoMovieEngineSolidVector.dot(dp, d(t)) - AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m(t)),
       angle: (p: AutoMovieVector3Tuple): number =>
-        Math.atan2(dot(sub(p, c), e2), dot(sub(p, c), e1)),
+        Math.atan2(AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), e2), AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), e1)),
     };
   }
 }
 
-const { add, cross, dot, scale, sub } = AutoMovieEngineSolidVector;

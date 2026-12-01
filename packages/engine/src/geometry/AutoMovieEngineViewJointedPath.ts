@@ -34,7 +34,7 @@ export namespace AutoMovieEngineViewJointedPath {
     const directions: AutoMovieVector3Tuple[] = [];
     const lengths: number[] = [];
     for (let i: number = 0; i + 1 < m; i++) {
-      const d: AutoMovieVector3Tuple = sub(centres[i + 1]!, centres[i]!);
+      const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(centres[i + 1]!, centres[i]!);
       const l: number = Math.hypot(d[0], d[1], d[2]);
       // The upper bound detects overflow of this code's own separation
       // arithmetic, not an invalid input.
@@ -53,9 +53,9 @@ export namespace AutoMovieEngineViewJointedPath {
       const h: number = halves[i - 1]!;
       const a: AutoMovieVector3Tuple = directions[i - 1]!;
       const b: AutoMovieVector3Tuple = directions[i]!;
-      const n: AutoMovieVector3Tuple = cross(a, b);
+      const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
       const ln: number = Math.hypot(n[0], n[1], n[2]);
-      const angle: number = Math.atan2(ln, dot(a, b));
+      const angle: number = Math.atan2(ln, AutoMovieEngineSolidVector.dot(a, b));
       if (angle >= Math.PI - 1e-9)
         return {
           success: false,
@@ -78,8 +78,8 @@ export namespace AutoMovieEngineViewJointedPath {
       };
       if (turn.angle > 0) {
         const displacement: AutoMovieVector3Tuple = integrate(a, turn, 2 * h);
-        const bisector: AutoMovieVector3Tuple = add(a, b);
-        turn.setback = dot(displacement, bisector) / dot(bisector, bisector);
+        const bisector: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(a, b);
+        turn.setback = AutoMovieEngineSolidVector.dot(displacement, bisector) / AutoMovieEngineSolidVector.dot(bisector, bisector);
       }
       turns.push(turn);
     }
@@ -140,11 +140,11 @@ export namespace AutoMovieEngineViewJointedPath {
       let inside: boolean = false;
       for (const turn of turns) {
         if (station <= turn.start) break;
-        point = add(point, scale(tangent, turn.start - at));
+        point = AutoMovieEngineSolidVector.add(point, AutoMovieEngineSolidVector.scale(tangent, turn.start - at));
         at = turn.start;
         const share: number = Math.min(2 * turn.half, station - at);
         if (turn.angle > 0) {
-          point = add(point, integrate(tangent, turn, share));
+          point = AutoMovieEngineSolidVector.add(point, integrate(tangent, turn, share));
           const x: number = share / (2 * turn.half);
           const angle: number = turn.angle * smoothstep(x);
           u = rotate(u, turn.axis, angle);
@@ -154,14 +154,14 @@ export namespace AutoMovieEngineViewJointedPath {
             active = turn;
             offset = x;
           }
-        } else point = add(point, scale(tangent, share));
+        } else point = AutoMovieEngineSolidVector.add(point, AutoMovieEngineSolidVector.scale(tangent, share));
         at += share;
         if (share < 2 * turn.half) break;
       }
-      const v: AutoMovieVector3Tuple = cross(u, tangent);
+      const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(u, tangent);
       return {
         value: {
-          origin: inside ? point : add(point, scale(tangent, station - at)),
+          origin: inside ? point : AutoMovieEngineSolidVector.add(point, AutoMovieEngineSolidVector.scale(tangent, station - at)),
           u: [...u],
           v,
         },
@@ -192,12 +192,12 @@ export namespace AutoMovieEngineViewJointedPath {
         function derivative(
           vector: AutoMovieVector3Tuple,
         ): AutoMovieVector3Tuple {
-          return scale(cross(axis, vector), angular);
+          return AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(axis, vector), angular);
         }
         function second(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-          return add(
-            scale(cross(axis, vector), angularRate),
-            scale(cross(axis, cross(axis, vector)), angular * angular),
+          return AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(axis, vector), angularRate),
+            AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(axis, AutoMovieEngineSolidVector.cross(axis, vector)), angular * angular),
           );
         }
         return AutoMovieEngineViewAxisJet.parameter(
@@ -233,9 +233,9 @@ export namespace AutoMovieEngineViewJointedPath {
       for (const [x, w] of GAUSS) {
         const sigma: number = width * (p + (x + 1) / 2);
         const turned: number = turn.angle * smoothstep(sigma / (2 * turn.half));
-        sum = add(
+        sum = AutoMovieEngineSolidVector.add(
           sum,
-          scale(rotate(tangent, turn.axis, turned), (w * width) / 2),
+          AutoMovieEngineSolidVector.scale(rotate(tangent, turn.axis, turned), (w * width) / 2),
         );
       }
     return sum;
@@ -271,8 +271,6 @@ export namespace AutoMovieEngineViewJointedPath {
 /*
  * Shared vector arithmetic preserves the original jointed path's order.
  */
-const { add, cross, dot, scale, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
 
 /*
  * Quintic smoothstep, constant outside its closed unit span.
@@ -292,9 +290,9 @@ function rotate(
 ): AutoMovieVector3Tuple {
   const c: number = Math.cos(angle);
   const s: number = Math.sin(angle);
-  return add(
-    add(scale(a, c), scale(cross(axis, a), s)),
-    scale(axis, dot(axis, a) * (1 - c)),
+  return AutoMovieEngineSolidVector.add(
+    AutoMovieEngineSolidVector.add(AutoMovieEngineSolidVector.scale(a, c), AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(axis, a), s)),
+    AutoMovieEngineSolidVector.scale(axis, AutoMovieEngineSolidVector.dot(axis, a) * (1 - c)),
   );
 }
 

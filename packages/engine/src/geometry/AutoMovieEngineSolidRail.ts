@@ -150,13 +150,13 @@ export namespace AutoMovieEngineSolidRail {
     if (a === null) return refuse("the part has no jet at the curve point");
     if (b === null)
       return refuse("the host face has no jet at the curve point");
-    const outA: AutoMovieVector3Tuple | null = unit(cross(a.u, a.v));
-    const outB: AutoMovieVector3Tuple | null = unit(cross(b.u, b.v));
+    const outA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(a.u, a.v));
+    const outB: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(b.u, b.v));
     if (outA === null)
       return refuse("the part's normal vanishes at the curve point");
     if (outB === null)
       return refuse("the host's normal vanishes at the curve point");
-    quantities.normals = dot(outA, outB);
+    quantities.normals = AutoMovieEngineSolidVector.dot(outA, outB);
     const nA: AutoMovieVector3Tuple = [
       outA[0] * part.orientation,
       outA[1] * part.orientation,
@@ -175,9 +175,9 @@ export namespace AutoMovieEngineSolidRail {
     let sigma: number;
     if (mode === "station") {
       // A declared loop names the kept direction itself; the normals name it through the kept side.
-      const facing: number = dot(a.u, toward === undefined ? nB : toward.part);
+      const facing: number = AutoMovieEngineSolidVector.dot(a.u, toward === undefined ? nB : toward.part);
       quantities.facing = facing;
-      quantities.stationSpeed = norm(a.u);
+      quantities.stationSpeed = AutoMovieEngineSolidVector.norm(a.u);
       if (Math.abs(facing) <= 0)
         return refuse(
           "the part's station line is parallel to the host (facing 0)",
@@ -186,7 +186,7 @@ export namespace AutoMovieEngineSolidRail {
         facing > 0 === (toward !== undefined || keep === "outside") ? 1 : -1;
       quantities.side = side;
       sigma = side;
-      partAcross = [side / norm(a.u), 0];
+      partAcross = [side / AutoMovieEngineSolidVector.norm(a.u), 0];
       if (width.type === "chord") {
         const lambda: number | null = offset(
           (l: number): IJet | null =>
@@ -263,7 +263,7 @@ export namespace AutoMovieEngineSolidRail {
     quantities.hostRateY = curve.rate[2];
     quantities.hostRateTheta = curve.rate[3];
     quantities.hostToward =
-      dot(cross(b.u, b.v), nA) / (norm(cross(b.u, b.v)) || 1);
+      AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.cross(b.u, b.v), nA) / (AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.cross(b.u, b.v)) || 1);
     const across: [number, number] | null = square(
       b,
       [curve.rate[2], curve.rate[3]],
@@ -291,7 +291,7 @@ export namespace AutoMovieEngineSolidRail {
         [curve.y + hostWidth * across[0], curve.theta + hostWidth * across[1]],
         curve.point,
         plane(b, across),
-        combine([
+        AutoMovieEngineSolidVector.combine([
           [across[0], b.u],
           [across[1], b.v],
         ]),
@@ -346,11 +346,11 @@ export namespace AutoMovieEngineSolidRail {
    * [0,0,0].
    */
   function plane(j: IJet, e: readonly [number, number]): AutoMovieVector3Tuple {
-    const d: AutoMovieVector3Tuple = combine([
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
       [e[0], j.u],
       [e[1], j.v],
     ]);
-    return unit(cross(cross(j.u, j.v), d)) ?? [0, 0, 0];
+    return AutoMovieEngineSolidVector.unit(AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(j.u, j.v), d)) ?? [0, 0, 0];
   }
 
   /*
@@ -391,9 +391,9 @@ export namespace AutoMovieEngineSolidRail {
     note?: Record<string, number>,
     key: string = "",
   ): [number, number] | null {
-    const E: number = dot(j.u, j.u);
-    const F: number = dot(j.u, j.v);
-    const G: number = dot(j.v, j.v);
+    const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
+    const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
+    const G: number = AutoMovieEngineSolidVector.dot(j.v, j.v);
     const e: [number, number] | null = AutoMovieEngineSolidVector.solve2(
       E,
       F,
@@ -407,8 +407,8 @@ export namespace AutoMovieEngineSolidRail {
       E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1];
     if (squared <= 0) return null;
     const speed: number = Math.sqrt(squared);
-    const out: number = dot(
-      combine([
+    const out: number = AutoMovieEngineSolidVector.dot(
+      AutoMovieEngineSolidVector.combine([
         [e[0], j.u],
         [e[1], j.v],
       ]),
@@ -454,7 +454,5 @@ export namespace AutoMovieEngineSolidRail {
   }
 }
 
-const { combine, cross, dot, norm, unit }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
 
 type IJet = IAutoMovieSolidSurface.IJet;

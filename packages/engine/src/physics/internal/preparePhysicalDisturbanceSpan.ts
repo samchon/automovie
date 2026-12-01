@@ -101,7 +101,7 @@ export function preparePhysicalDisturbanceSpan(
             ? scope.hold.done
             : (scope.standingEnd ?? Number.POSITIVE_INFINITY);
     const next: number = Math.min(push, event);
-    scope.state = follow(pieces, {
+    scope.state = AutoMovieEnginePhysicalDisturbanceFollow.follow(pieces, {
       phase: scope.mode,
       reference: scope.reference,
       support: Response.supportOf(Response.planted(scope)),
@@ -172,7 +172,7 @@ export function preparePhysicalDisturbanceSpan(
     !branches.some((branch): boolean => branch.kind === "end")
   )
     branches.push({ kind: "end", seconds: settled });
-  return span({
+  return AutoMovieEnginePhysicalDisturbanceFollow.span({
     pieces,
     branches,
     footstep,
@@ -186,7 +186,7 @@ export function preparePhysicalDisturbanceSpan(
             (swing: ISwing): boolean =>
               swing.bone === foot.bone && swing.start < seconds,
           )
-            ? swingAt(swings, foot.bone, seconds).position
+            ? AutoMovieEnginePhysicalDisturbanceFollow.swingAt(swings, foot.bone, seconds).position
             : foot.frame.origin,
         ]),
       ),
@@ -198,11 +198,11 @@ export function preparePhysicalDisturbanceSpan(
     },
     // A planted limb's outline where its endpoint stands, the weight being
     // split over the support the pivot is held on.
-    outline: (bone: string, at: Tools.IFloor): Tools.IFloor[] => {
+    AutoMovieEnginePhysicalDisturbanceForm.outline: (bone: string, at: Tools.IFloor): Tools.IFloor[] => {
       const foot: Foot = input.feet.find(
         (f: Foot): boolean => f.bone === bone,
       )!;
-      return outline({ ...foot, frame: { ...foot.frame, origin: at } });
+      return AutoMovieEnginePhysicalDisturbanceForm.outline({ ...foot, frame: { ...foot.frame, origin: at } });
     },
   });
 }
@@ -225,10 +225,7 @@ type ISwing = AutoMovieEnginePhysicalDisturbanceFollow.ISwing;
 /*
  * The response's following and sampling.
  */
-const { follow, span, swingAt }: typeof AutoMovieEnginePhysicalDisturbanceFollow =
-  AutoMovieEnginePhysicalDisturbanceFollow;
 
 /*
  * A planted limb's outline.
  */
-const { outline }: typeof AutoMovieEnginePhysicalDisturbanceForm = AutoMovieEnginePhysicalDisturbanceForm;

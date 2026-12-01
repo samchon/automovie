@@ -59,14 +59,14 @@ export namespace AutoMovieEngineSolidMeshWrite {
       let size: number = 0;
       triangles.forEach(
         (triangle: readonly [number, number, number], index: number): void => {
-          const n: number = norm(normal(mesh, triangle));
+          const n: number = AutoMovieEngineSolidVector.norm(normal(mesh, triangle));
           if (n > size) {
             size = n;
             best = index;
           }
         },
       );
-      flip = best >= 0 && dot(normal(mesh, triangles[best]!), sign(best)) < 0;
+      flip = best >= 0 && AutoMovieEngineSolidVector.dot(normal(mesh, triangles[best]!), sign(best)) < 0;
     }
     for (const triangle of triangles) {
       const [a, b, c]: [number, number, number] = triangle;
@@ -86,9 +86,9 @@ export namespace AutoMovieEngineSolidMeshWrite {
         mesh.positions[3 * index + 2]!,
       ];
     }
-    return cross(
-      sub(point(triangle[1]), point(triangle[0])),
-      sub(point(triangle[2]), point(triangle[0])),
+    return AutoMovieEngineSolidVector.cross(
+      AutoMovieEngineSolidVector.sub(point(triangle[1]), point(triangle[0])),
+      AutoMovieEngineSolidVector.sub(point(triangle[2]), point(triangle[0])),
     );
   }
 
@@ -105,7 +105,7 @@ export namespace AutoMovieEngineSolidMeshWrite {
         mesh.coordinates[3 * vertex + 1]!,
         mesh.coordinates[3 * vertex + 2]!,
       );
-      const length: number = norm(out);
+      const length: number = AutoMovieEngineSolidVector.norm(out);
       if (length > 0)
         for (let k: number = 0; k < 3; k++)
           result[k] = result[k]! + out[k]! / length;
@@ -120,7 +120,7 @@ export namespace AutoMovieEngineSolidMeshWrite {
     v: number,
   ): AutoMovieVector3Tuple {
     const jet: IAutoMovieSolidSurface.IJet = surface.jet(u, v);
-    const value: AutoMovieVector3Tuple = cross(jet.u, jet.v);
+    const value: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(jet.u, jet.v);
     return [
       value[0] * surface.orientation,
       value[1] * surface.orientation,
@@ -132,5 +132,3 @@ export namespace AutoMovieEngineSolidMeshWrite {
 /*
  * Existing vector arithmetic, with its original evaluation order.
  */
-const { cross, dot, norm, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;

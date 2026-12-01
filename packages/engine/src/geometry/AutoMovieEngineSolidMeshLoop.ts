@@ -70,9 +70,9 @@ export namespace AutoMovieEngineSolidMeshLoop {
       jet: IAutoMovieSolidSurface.IJet,
       margin: number,
     ): boolean => {
-      const E: number = dot(jet.u, jet.u);
-      const F: number = dot(jet.u, jet.v);
-      const G: number = dot(jet.v, jet.v);
+      const E: number = AutoMovieEngineSolidVector.dot(jet.u, jet.u);
+      const F: number = AutoMovieEngineSolidVector.dot(jet.u, jet.v);
+      const G: number = AutoMovieEngineSolidVector.dot(jet.v, jet.v);
       for (const state of states) {
         if (!state.side(u, v)) return false;
 
@@ -154,9 +154,9 @@ export namespace AutoMovieEngineSolidMeshLoop {
     }
     const out: number[] = [0];
     for (let k: number = 1; k < ids.length; k++)
-      out.push(out[k - 1]! + norm(sub(p(ids[k]!), p(ids[k - 1]!))));
+      out.push(out[k - 1]! + AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(ids[k]!), p(ids[k - 1]!))));
     const total: number =
-      out[ids.length - 1]! + norm(sub(p(ids[0]!), p(ids[ids.length - 1]!)));
+      out[ids.length - 1]! + AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(ids[0]!), p(ids[ids.length - 1]!)));
     return out.map((x: number): number =>
       total > 0 ? (2 * Math.PI * x) / total : 0,
     );
@@ -191,7 +191,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
     const head: Vec3 = p(loop[0]!);
     let start: number = 0;
     cycle.forEach((v: number, k: number): void => {
-      if (norm(sub(p(v), head)) < norm(sub(p(cycle[start]!), head))) start = k;
+      if (AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(v), head)) < AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(cycle[start]!), head))) start = k;
     });
     const forward: number[] = cycle.map(
       (_: number, k: number): number => cycle[(start + k) % cycle.length]!,
@@ -203,8 +203,8 @@ export namespace AutoMovieEngineSolidMeshLoop {
       return p(ids[k < 0 ? 0 : k]!);
     }
     const target: Vec3 = quarter(loop);
-    return norm(sub(quarter(forward), target)) <=
-      norm(sub(quarter(backward), target))
+    return AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(quarter(forward), target)) <=
+      AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(quarter(backward), target))
       ? forward
       : backward;
   }
@@ -296,9 +296,9 @@ export namespace AutoMovieEngineSolidMeshLoop {
     margin: number,
     period: number | undefined,
   ): boolean {
-    const E: number = dot(jet.u, jet.u);
-    const F: number = dot(jet.u, jet.v);
-    const G: number = dot(jet.v, jet.v);
+    const E: number = AutoMovieEngineSolidVector.dot(jet.u, jet.u);
+    const F: number = AutoMovieEngineSolidVector.dot(jet.u, jet.v);
+    const G: number = AutoMovieEngineSolidVector.dot(jet.v, jet.v);
     return distance(loop, u, v, E, F, G, period) >= margin;
   }
 
@@ -363,6 +363,5 @@ export namespace AutoMovieEngineSolidMeshLoop {
   }
 }
 
-const { dot, norm, sub } = AutoMovieEngineSolidVector;
 
 type Vec3 = AutoMovieVector3Tuple;

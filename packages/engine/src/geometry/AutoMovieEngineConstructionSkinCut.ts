@@ -112,7 +112,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
           gradient[2] += weights[i]! * plane.normal[2];
         },
       );
-      return { u, jet, weights, gradient, F, Fu: dot(gradient, jet.u) };
+      return { u, jet, weights, gradient, F, Fu: AutoMovieEngineSolidVector.dot(gradient, jet.u) };
     }
 
     /* The region's Hessian along two tangent directions. */
@@ -126,10 +126,10 @@ export namespace AutoMovieEngineConstructionSkinCut {
       let sum: number = 0;
       planes.forEach(
         (plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
-          sum += weights[i]! * dot(plane.normal, a) * dot(plane.normal, b);
+          sum += weights[i]! * AutoMovieEngineSolidVector.dot(plane.normal, a) * AutoMovieEngineSolidVector.dot(plane.normal, b);
         },
       );
-      return -(sum - dot(gradient, a) * dot(gradient, b)) / round;
+      return -(sum - AutoMovieEngineSolidVector.dot(gradient, a) * AutoMovieEngineSolidVector.dot(gradient, b)) / round;
     }
 
     /*
@@ -210,13 +210,13 @@ export namespace AutoMovieEngineConstructionSkinCut {
           throw new AutoMovieEngineLoftAdmissionError(
             `${surface.name}'s cut: at phase ${psi} rad the skin is tangent to the cut`,
           );
-        const first: number = -dot(gradient, jet.v) / Fu;
+        const first: number = -AutoMovieEngineSolidVector.dot(gradient, jet.v) / Fu;
         const Fuu: number =
-          quadratic(jet.u, jet.u, gradient, weights) + dot(gradient, jet.uu);
+          quadratic(jet.u, jet.u, gradient, weights) + AutoMovieEngineSolidVector.dot(gradient, jet.uu);
         const Fuv: number =
-          quadratic(jet.u, jet.v, gradient, weights) + dot(gradient, jet.uv);
+          quadratic(jet.u, jet.v, gradient, weights) + AutoMovieEngineSolidVector.dot(gradient, jet.uv);
         const Fvv: number =
-          quadratic(jet.v, jet.v, gradient, weights) + dot(gradient, jet.vv);
+          quadratic(jet.v, jet.v, gradient, weights) + AutoMovieEngineSolidVector.dot(gradient, jet.vv);
         return [u, first, -(Fvv + 2 * Fuv * first + Fuu * first * first) / Fu];
       },
     };
@@ -233,7 +233,6 @@ export namespace AutoMovieEngineConstructionSkinCut {
   }
 }
 
-const { dot } = AutoMovieEngineSolidVector;
 
 /*
  * World point or direction, mm.

@@ -96,11 +96,11 @@ export namespace AutoMovieEngineConstructionSplitEdge {
       const [chi, chi1, chi2]: [number, number, number] = phase(c);
       const [r, r1, r2]: [number, number, number] = rail(chi);
       const j: IAutoMovieSolidSurface.IJet = child.jet(r, chi);
-      const along: Vec3 = combine([
+      const along: Vec3 = AutoMovieEngineSolidVector.combine([
         [r1, j.u],
         [1, j.v],
       ]);
-      const bend: Vec3 = combine([
+      const bend: Vec3 = AutoMovieEngineSolidVector.combine([
         [r1 * r1, j.uu],
         [2 * r1, j.uv],
         [1, j.vv],
@@ -108,8 +108,8 @@ export namespace AutoMovieEngineConstructionSplitEdge {
       ]);
       return {
         p: [j.p[0], j.p[1], j.p[2]],
-        d1: combine([[chi1, along]]),
-        d2: combine([
+        d1: AutoMovieEngineSolidVector.combine([[chi1, along]]),
+        d2: AutoMovieEngineSolidVector.combine([
           [chi1 * chi1, bend],
           [chi2, along],
         ]),
@@ -136,9 +136,9 @@ export namespace AutoMovieEngineConstructionSplitEdge {
             const last: IAutoMovieSolidSurface.IJet = strip.jet(length, c);
             const E: { p: Vec3; d1: Vec3; d2: Vec3 } = edge(c);
             [D, D1, D2] = [
-              sub(E.p, last.p),
-              sub(E.d1, last.v),
-              sub(E.d2, last.vv),
+              AutoMovieEngineSolidVector.sub(E.p, last.p),
+              AutoMovieEngineSolidVector.sub(E.d1, last.v),
+              AutoMovieEngineSolidVector.sub(E.d2, last.vv),
             ];
           }
           let [A, A1, A2]: [Vec3, Vec3, Vec3] = [zero, zero, zero];
@@ -146,38 +146,38 @@ export namespace AutoMovieEngineConstructionSplitEdge {
             const first: IAutoMovieSolidSurface.IJet = strip.jet(0, c);
             const E: IAutoMovieConstructionBandEdge.ILoopJet = start(c);
             [A, A1, A2] = [
-              sub(E.p, first.p),
-              sub(E.d1, first.v),
-              sub(E.d2, first.vv),
+              AutoMovieEngineSolidVector.sub(E.p, first.p),
+              AutoMovieEngineSolidVector.sub(E.d1, first.v),
+              AutoMovieEngineSolidVector.sub(E.d2, first.vv),
             ];
           }
           return {
-            p: combine([
+            p: AutoMovieEngineSolidVector.combine([
               [1, base.p],
               [V, D],
               [1 - V, A],
             ]),
-            u: combine([
+            u: AutoMovieEngineSolidVector.combine([
               [1, base.u],
               [V1, D],
               [-V1, A],
             ]),
-            v: combine([
+            v: AutoMovieEngineSolidVector.combine([
               [1, base.v],
               [V, D1],
               [1 - V, A1],
             ]),
-            uu: combine([
+            uu: AutoMovieEngineSolidVector.combine([
               [1, base.uu],
               [V2, D],
               [-V2, A],
             ]),
-            uv: combine([
+            uv: AutoMovieEngineSolidVector.combine([
               [1, base.uv],
               [V1, D1],
               [-V1, A1],
             ]),
-            vv: combine([
+            vv: AutoMovieEngineSolidVector.combine([
               [1, base.vv],
               [V, D2],
               [1 - V, A2],
@@ -202,7 +202,6 @@ export namespace AutoMovieEngineConstructionSplitEdge {
   }
 }
 
-const { combine, sub } = AutoMovieEngineSolidVector;
 
 /** World point or derivative, mm. */
 type Vec3 = AutoMovieVector3Tuple;

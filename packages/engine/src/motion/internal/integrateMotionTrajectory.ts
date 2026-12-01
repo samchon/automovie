@@ -193,37 +193,37 @@ export namespace integrateMotionTrajectory {
       const k1: IAutoMovieIntegrateMotionTrajectory.IRate = ks[s]!;
       const u1: IAutoMovieVector3 | undefined = k1.w;
       const v2: IAutoMovieVector3 | undefined = oriented
-        ? scaled(u1, dt / 2)
+        ? MotionTrajectoryRotation.scaled(u1, dt / 2)
         : undefined;
       const k2: IAutoMovieIntegrateMotionTrajectory.IRate = rate(
         t + dt / 2,
         add(x, k1.dx, dt / 2),
-        oriented ? turn(q, v2) : null,
+        oriented ? MotionTrajectoryRotation.turn(q, v2) : null,
       );
       const u2: IAutoMovieVector3 | undefined = oriented
-        ? dexpinv(v2, k2.w)
+        ? MotionTrajectoryRotation.dexpinv(v2, k2.w)
         : undefined;
       const v3: IAutoMovieVector3 | undefined = oriented
-        ? scaled(u2, dt / 2)
+        ? MotionTrajectoryRotation.scaled(u2, dt / 2)
         : undefined;
       const k3: IAutoMovieIntegrateMotionTrajectory.IRate = rate(
         t + dt / 2,
         add(x, k2.dx, dt / 2),
-        oriented ? turn(q, v3) : null,
+        oriented ? MotionTrajectoryRotation.turn(q, v3) : null,
       );
       const u3: IAutoMovieVector3 | undefined = oriented
-        ? dexpinv(v3, k3.w)
+        ? MotionTrajectoryRotation.dexpinv(v3, k3.w)
         : undefined;
       const v4: IAutoMovieVector3 | undefined = oriented
-        ? scaled(u3, dt)
+        ? MotionTrajectoryRotation.scaled(u3, dt)
         : undefined;
       const k4: IAutoMovieIntegrateMotionTrajectory.IRate = rate(
         t + dt,
         add(x, k3.dx, dt),
-        oriented ? turn(q, v4) : null,
+        oriented ? MotionTrajectoryRotation.turn(q, v4) : null,
       );
       const u4: IAutoMovieVector3 | undefined = oriented
-        ? dexpinv(v4, k4.w)
+        ? MotionTrajectoryRotation.dexpinv(v4, k4.w)
         : undefined;
       const xn: number[] =
         n === 0
@@ -243,7 +243,7 @@ export namespace integrateMotionTrajectory {
               z: (dt / 6) * (u1!.z + 2 * u2!.z + 2 * u3!.z + u4!.z),
             };
       const qn: IAutoMovieQuaternion | null =
-        q === null ? null : AutoMovieEngineQuaternion.normalize(turn(q, step)!);
+        q === null ? null : AutoMovieEngineQuaternion.normalize(MotionTrajectoryRotation.turn(q, step)!);
       const kn: IAutoMovieIntegrateMotionTrajectory.IRate = retained(
         next,
         xn,
@@ -345,5 +345,3 @@ export namespace integrateMotionTrajectory {
   export const STEP: number = 1 / 60;
 }
 
-const { turn, scaled, dexpinv }: typeof MotionTrajectoryRotation =
-  MotionTrajectoryRotation;
