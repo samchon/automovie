@@ -435,6 +435,13 @@ export namespace IAutoMovieMotionHumanPerformanceState {
 
     /** The line. */
     tether: IAutoMovieMotionHumanTether;
+
+    /**
+     * The film second its articulation first moves, `-Infinity` for the prop's
+     * own track and `Infinity` for an articulation nothing moves; solved once
+     * when the performance is prepared, none before.
+     */
+    begins?: number;
   }
 
   /** One weapon's resolved first contact with another person. */

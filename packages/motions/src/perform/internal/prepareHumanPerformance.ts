@@ -8,6 +8,7 @@ import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceSoft } from "./HumanPerformanceSoft";
+import { beginHumanTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
 import { prepareHumanSegments } from "./prepareHumanSegments";
@@ -31,6 +32,9 @@ export function prepareHumanPerformance(
     state.writers =
       (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] => writers;
   }
+  for (const { tethered } of self.props)
+    for (const tied of tethered)
+      tied.begins = beginHumanTether(self, tied.tether);
   const held: readonly IAutoMovieMotionHumanPerformanceState.IGrip[][] =
     self.props.map(
       (state): IAutoMovieMotionHumanPerformanceState.IGrip[] => {

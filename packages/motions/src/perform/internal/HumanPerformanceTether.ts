@@ -72,7 +72,14 @@ export namespace HumanPerformanceTether {
       tether.to.point,
       frame(tether.to.prop, seconds),
     );
-    const length: number = out(self, tether, seconds);
+    const length: number = out(
+      self,
+      tether,
+      findHumanProp(self, tether.to.prop)?.tethered.find(
+        (tied: IAutoMovieMotionHumanPerformanceState.ITethered): boolean => tied.tether === tether,
+      )?.begins ?? beginHumanTether(self, tether),
+      seconds,
+    );
     const taut: boolean =
       AutoMovieEngineVector3.distance(from, to) >= length - 1e-9;
     return {
@@ -111,14 +118,25 @@ export namespace HumanPerformanceTether {
       tied.filter(
         ({
           tether,
+          begins: from,
         }: IAutoMovieMotionHumanPerformanceState.ITethered): boolean =>
           tether.length.kind === "free" ||
-          paid(self, tether.length, seconds) > 0,
+          paid(
+            self,
+            tether.length,
+            from ?? beginHumanTether(self, tether),
+            seconds,
+          ) > 0,
       );
     if (pulling.length === 0 || carried(self, subject, seconds)) return rested;
     let placed: IAutoMovieRigidTransform = rested;
-    for (const { owner, tether } of pulling) {
-      const length: number = out(self, tether, seconds);
+    for (const { owner, tether, begins: from } of pulling) {
+      const length: number = out(
+        self,
+        tether,
+        from ?? beginHumanTether(self, tether),
+        seconds,
+      );
       const near: IAutoMovieVector3 = point(
         owner,
         tether.from,
@@ -209,13 +227,14 @@ function carried(
 function out(
   self: IAutoMovieMotionHumanPerformanceState,
   tether: IAutoMovieMotionHumanTether,
+  from: number,
   seconds: number,
 ): number {
   const length: IAutoMovieMotionHumanTether.ILength = tether.length;
   const metres: number =
     length.kind === "free"
       ? length.metres
-      : length.metres - length.per * paid(self, length, seconds);
+      : length.metres - length.per * paid(self, length, from, seconds);
   if (length.metres <= 0)
     throw refuse(
       "tether",
@@ -233,10 +252,11 @@ function out(
 function paid(
   self: IAutoMovieMotionHumanPerformanceState,
   length: IAutoMovieMotionHumanTetherDriven,
+  from: number,
   seconds: number,
 ): number {
   const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);
-  if (!begun(self, owner, length.articulation.point, seconds)) return 0;
+  if (from > seconds) return 0;
   return (
     HumanPerformanceObject.state(self, owner, seconds)[
       length.articulation.point
@@ -245,34 +265,33 @@ function paid(
 }
 
 /*
- * Whether a drive or a track on a prop's articulation starts by a second.
+ * The film second a drive or a track first moves a line's articulation:
+ * `-Infinity` for a track, `Infinity` where none does and for a free line.
  */
-function begun(
+export function beginHumanTether(
   self: IAutoMovieMotionHumanPerformanceState,
-  owner: IAutoMovieMotionHumanProp,
-  articulation: string,
-  seconds: number,
-): boolean {
+  { length }: IAutoMovieMotionHumanTether,
+): number {
+  if (length.kind === "free") return Infinity;
+  const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);
+  const articulation: string = length.articulation.point;
   if (
     (owner.tracks ?? []).some(
       (track: IAutoMovieMotionHumanProp.ITrack): boolean =>
         track.articulation === articulation,
     )
   )
-    return true;
-  // Each drive is its performer's action as placed: a read of them for the
-  // preparation that traces its readers.
+    return -Infinity;
+  let first: number = Infinity;
   for (const person of self.people)
     for (const segment of [...person.segments, ...person.overlays])
       for (const drive of segment.motion.drives)
         if (
           drive.prop === owner.subject &&
           drive.articulation === articulation
-        ) {
-          if (segment.start + drive.travel.times[0]! <= seconds)
-            return true;
-        }
-  return false;
+        )
+          first = Math.min(first, segment.start + drive.travel.times[0]!);
+  return first;
 }
 
 /*
