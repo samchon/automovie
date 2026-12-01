@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanIntercept } from "./internal/humanIntercept";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Meets a moving object with a hand, and absorbs its momentum after the
@@ -76,6 +77,12 @@ export namespace AutoMovieMotionHumanIntercept {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ISolve,
   ): IAutoMovieMotionHumanIntercept.IIntercept {
+    if (props.beneath !== undefined)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanIntercept.solve with beneath",
+        "human-primitives",
+        [context, props],
+      );
     return humanIntercept.solve(context, props);
   }
 

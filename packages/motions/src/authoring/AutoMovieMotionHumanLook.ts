@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanGaze,
@@ -24,11 +25,14 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
+  IAutoMovieRandom,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHead } from "../compose/internal/AutoMovieMotionHumanHead";
+import { HumanConversation } from "../everyday/internal/HumanConversation";
+import { conversationShare } from "../everyday/internal/conversationShare";
 import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -621,6 +625,100 @@ export namespace AutoMovieMotionHumanLook {
       leans: [],
       attachments: [],
     };
+  }
+
+  /**
+   * Plans a conversation's seeded glances: gaze layers that alternate looks at
+   * the partner's face and looks away, more on the face while listening than
+   * while speaking.
+   *
+   * Use it for the gaze of a person in a conversation, then hand the layers to
+   * the performance's gaze. Use `at` for one look at a fixed target.
+   *
+   * Each turn starts on the partner's face, as a speaker looks up at a turn's
+   * end (Kendon 1967). Dwells on and away are exponential draws, so glances
+   * form a Poisson process, with the study's means: speaking 1.82 s on the face
+   * and 0.83 s away, listening 3.89 s and 0.29 s (Acarturk et al. 2021, J Eye
+   * Mov Res 14(1):1, Table 3). A speaker looks away right 39 %, left 19 %, down
+   * 20 %, diagonally 19 % and up 3 % (Table 5); a listener diagonally down. A
+   * look away turns the eyes by the defaults' `gaze.eyeShare` to a point at
+   * the partner's distance, so the head stays put.
+   *
+   * Variation: the seed draws the dwells and directions from `random`; a turn
+   * with an `anchor` draws from its own keyed stream, so editing another turn
+   * leaves it unchanged. The same seed gives the same layers.
+   *
+   * @param props The participant, the turns, each turn's partner, the stream,
+   *   the eye height and whether the last glance releases.
+   * @returns The gaze layers, in time order.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `turns.to`) for a
+   *   turn that does not end at a finite second after its start: end each turn
+   *   after it starts. `parameter` (axis `turns.anchor`) for an empty or
+   *   repeated anchor: give each anchored turn a distinct, nonempty anchor.
+   */
+  export function glances(props: IGlances): IAutoMovieMotionHumanGaze.ILayer[] {
+    return HumanConversation.glances(
+      props.subject,
+      props.turns,
+      props.random,
+      props.eyes,
+      props.partner,
+      props.release ?? false,
+    );
+  }
+
+  /** `glances`' inputs. */
+  export interface IGlances {
+    /** The participant whose gaze is planned. */
+    subject: string;
+
+    /** The speaking turns, in time order, film seconds. */
+    turns: readonly IAutoMovieMotionHumanConversation.ITurn[];
+
+    /** The subject the participant looks at during a turn. */
+    partner: (turn: IAutoMovieMotionHumanConversation.ITurn) => string;
+
+    /** The participant's seeded stream. */
+    random: IAutoMovieRandom;
+
+    /** The participant's eye height, metres, the height a look away turns from. */
+    eyes: number;
+
+    /**
+     * Whether each turn's last glance ends at the turn's end, releasing the
+     * gaze; it holds past the turn when absent.
+     */
+    release?: boolean;
+  }
+
+  /**
+   * Measures the share of a window in which gaze layers look at a person.
+   *
+   * A layer lasts until its own end or the next layer's start, whichever comes
+   * first. It measures the authored attention, not the blended head motion. No
+   * refusal.
+   *
+   * @param props The layers and the window.
+   * @returns The share, in [0, 1].
+   */
+  export function share(props: IShare): number {
+    return conversationShare({
+      requests: props.layers,
+      from: props.from,
+      to: props.to,
+    });
+  }
+
+  /** `share`'s inputs. */
+  export interface IShare {
+    /** The gaze layers, in time order. */
+    layers: readonly IAutoMovieMotionHumanGaze.ILayer[];
+
+    /** The window's start, film seconds. */
+    from: number;
+
+    /** The window's end, film seconds, after `from`. */
+    to: number;
   }
 }
 

@@ -25,6 +25,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -104,6 +105,12 @@ export namespace AutoMovieMotionHumanRepeat {
         reason: "a repeated stroke's last cycle ends after its first begins",
         fix: "name an end instant after the start instant",
       });
+    if (props.stroke.type === "joint" && props.stroke.orbit !== undefined)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanRepeat.of with a joint stroke's orbit",
+        "human-primitives",
+        [context, props],
+      );
     if (props.stroke.type === "joint") return joint(context, props, from, to);
     return arm(context, props, from, to);
   }

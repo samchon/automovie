@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
@@ -32,6 +33,19 @@ export namespace IAutoMovieMotionHumanIntercept {
      * the earliest; refused with `reach` when the object is beyond reach then.
      */
     at?: number;
+
+    /**
+     * The receiver's posture at an action second, seconds since the action's
+     * start, for a receiver a walk or a run carries: each candidate second's
+     * reach is measured from the shoulder on that posture, and the palm's
+     * travel relative to the carried body, so the body's own transport is not
+     * hand travel. The entry posture when absent, or the carrier's under an
+     * overlay.
+     *
+     * @todo Not implemented: a solve given `beneath` throws until its body
+     *   lands.
+     */
+    beneath?: (seconds: number) => IAutoMovieMotionHumanPosture;
   }
 
   /** A solved meeting. */

@@ -19,6 +19,7 @@ import { motionHumanTiming } from "../compose/internal/motionHumanTiming";
 import { motionManner } from "../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -721,6 +722,12 @@ function measured(
     uses.push(read.use);
     return given(axis, read.value);
   }
+  if (length.type === "scaled")
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanPhases with a scaled length",
+      "human-primitives",
+      [context, axis, length, uses],
+    );
   const timed: IAutoMovieMotionHumanVariation.IAccurate =
     length.type === "aimed"
       ? AutoMovieMotionHumanVariation.accuracy(context, {

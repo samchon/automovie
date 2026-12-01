@@ -4,13 +4,17 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
@@ -24,6 +28,7 @@ import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
 import { motionHumanStepping } from "../compose/internal/motionHumanStepping";
+import { walk } from "../compose/locomotion/walk";
 import { walkApproach } from "../compose/locomotion/walkApproach";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
@@ -35,6 +40,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame, catching
@@ -47,6 +53,281 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * foot lifts, and the swinging sole clears the ground by `step.clearance`.
  */
 export namespace AutoMovieMotionHumanStep {
+  /**
+   * Read the cuts a walk declares: the actions it may be cut into, and in
+   * which windows and how. A law that walks as its own act (an approach)
+   * declares these as its `interrupts`. No refusal.
+   *
+   * @returns The walk's cut table.
+   */
+  export function cuts(): IAutoMovieMotionHumanActionLaw["interrupts"] {
+    return walk.interrupts;
+  }
+
+  /**
+   * Read the channels a walk lets an overlay take: the head, the hands and the
+   * arms it would swing. A law that walks as its own act declares these as
+   * its `yields`. No refusal.
+   *
+   * @returns The walk's yielded channels.
+   */
+  export function yields(): IAutoMovieMotionHumanActionLaw["yields"] {
+    return walk.yields;
+  }
+
+  /**
+   * Read how far the front of the chest stands ahead of the ankles' midpoint
+   * in this body's standing posture, metres: the gap a walk toward a person
+   * or a wall leaves for the chest. No refusal.
+   *
+   * @param body The body.
+   * @returns Metres, positive.
+   */
+  export function chest(body: IAutoMovieMotionHumanBody): number {
+    return walkApproach.chest(body);
+  }
+
+  /**
+   * Step over an obstacle: the lead foot swings over it and lands beyond, the
+   * trail foot follows, each sole clearing the obstacle's collider at its
+   * lowest toe and sole point.
+   *
+   * Use it for a stride over a low obstacle the feet must clear; to stand on
+   * the obstacle, step onto it with `toward`. Read the phase lengths from
+   * `measureOver`.
+   *
+   * Each swing rises to an apex above the obstacle and lands on its target,
+   * as Cheetah-Software's foot swing (two Bézier halves to an apex) does.
+   *
+   * Result: a part on the legs and the root; plants on each foot between its
+   * contact and its next toe-off; events at the four instants.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, obstacle and lead foot.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `obstacle`) for an
+   *   obstacle the performance lacks: add it; `reach` (axis `obstacle`) for an
+   *   obstacle too high or too deep for a stride: step onto it instead.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function over<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IOver<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.over",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `over`'s inputs. */
+  export interface IOver<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IOverAt<Instant>;
+
+    /** The obstacle's subject. */
+    obstacle: string;
+
+    /** The leading foot; the right when absent. */
+    lead?: AutoMovieHumanSide;
+  }
+
+  /** `over`'s instants. */
+  export interface IOverAt<Instant extends string = string> {
+    /** The lead foot leaves the floor. */
+    leadToeOff: Instant;
+
+    /** The lead foot lands beyond the obstacle. */
+    leadContact: Instant;
+
+    /** The trail foot leaves the floor. */
+    trailToeOff: Instant;
+
+    /** The trail foot lands. */
+    trailContact: Instant;
+  }
+
+  /**
+   * Read how long stepping over an obstacle takes for this body: each foot's
+   * swing, seconds, scaled by the obstacle's height and the body's size.
+   *
+   * Use it to lay the phases `over` reads.
+   *
+   * @param context The occurrence's context.
+   * @param props The obstacle.
+   * @returns The lengths.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `obstacle`) for an
+   *   obstacle the performance lacks: add it.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureOver(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IMeasureOver,
+  ): IOverMeasure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.measureOver",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `measureOver`'s inputs. */
+  export interface IMeasureOver {
+    /** The obstacle's subject. */
+    obstacle: string;
+  }
+
+  /** How long stepping over takes (`measureOver`). */
+  export interface IOverMeasure {
+    /** The lead foot's swing, seconds. */
+    lead: number;
+
+    /** The trail foot's swing, seconds. */
+    trail: number;
+  }
+
+  /**
+   * Step one foot across behind the other, both feet then planted, as a
+   * curtsy's cross-behind step.
+   *
+   * Use it for a cross step in place; pair it with `AutoMovieMotionHumanBase`
+   * for a knee dip. For travel, use `toward`.
+   *
+   * Result: a part on the stepping leg; a plant on each foot outside the
+   * step; an event at `at`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instant, side and distance.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not entered
+   *   standing: stand first; `reach` (axis `by`) for a cross beyond the leg's
+   *   reach, with the feasible range: cross less.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function cross<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ICross<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.cross",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `cross`'s inputs. */
+  export interface ICross<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The foot lands across. */
+    at: Instant;
+
+    /** The stepping foot. */
+    side: AutoMovieHumanSide;
+
+    /** Metres the foot crosses past the other's line, positive. */
+    by: number;
+  }
+
+  /**
+   * Walk with a partner, keeping this body's offset to the partner's displayed
+   * root: the feet step the same displacement in whole steps.
+   *
+   * Use it for a body led or held by another, such as a hostage walked
+   * backward by its holder. The partner is read only as earlier stages place
+   * it.
+   *
+   * Result: a part on the legs and the root; plants per step.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, partner and window.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
+   *   absent partner: add it or place it earlier.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function follow<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IFollow<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.follow",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `follow`'s inputs. */
+  export interface IFollow<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The partner's subject. */
+    partner: string;
+
+    /** The following starts. */
+    from: Instant;
+
+    /** The following ends. */
+    to: Instant;
+  }
+
+  /**
+   * Lunge: the leading foot leaves at `from` and lands `travel` metres ahead at
+   * `at`, the pelvis carried and lowered until both legs reach their feet,
+   * then both return by `back` when given.
+   *
+   * Use it for a fencing or firearm advance and a lunge stretch; for travel in
+   * several steps, use `toward`. The swing and the pelvis follow minimum-jerk
+   * courses (Flash and Hogan 1985).
+   *
+   * Result: a part on the legs and the root; plants on each foot outside its
+   * swing; events at `from` and `at`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, side, travel and instants.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `travel`) for a lunge
+   *   beyond the legs' reach, with the feasible range: lunge less.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function lunge<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ILunge<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.lunge",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `lunge`'s inputs. */
+  export interface ILunge<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The leading foot. */
+    side: AutoMovieHumanSide;
+
+    /** Metres the leading foot lands ahead, positive. */
+    travel: number;
+
+    /** The leading foot leaves. */
+    from: Instant;
+
+    /** The leading foot lands. */
+    at: Instant;
+
+    /** Both feet are back; the lunge is held to the end when absent. */
+    back?: Instant;
+  }
+
   /**
    * Prepares a complete walk or run in the given gait.
    *
