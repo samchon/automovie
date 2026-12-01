@@ -6,7 +6,6 @@ import {
   AutoMovieHumanF1Bind,
   AutoMovieHumanF1Placement as P,
   AutoMovieHumanF1Placing as T,
-  AutoMovieHumanSegmentFrame,
 } from "@automovie/human";
 import type {
   AutoMovieMatrix3Tuple,
@@ -24,7 +23,6 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { AutoMovieHumanF1EarFeatures } from "../../../packages/human/src/generation/f1/AutoMovieHumanF1EarFeatures";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
@@ -983,49 +981,34 @@ namespace FamilyConicNeutral {
   }
 
   /**
-   * The +Z ear plate's construction lines, metres: a ring at each of its knots and a line along its stations at each of 24 phases,
-   * read on its own loft, the plate as `AutoMovieHumanF1.construction` declares it.
+   * The +Z ear's construction lines, metres: a ring at each of its knots and a line along its stations at each of 24 phases, read on its own
+   * loft, as `AutoMovieHumanF1.construction` declares it.
    */
-  function plateLines(placed: IAutoMovieHumanF1.IAssembly): N.Curve[] {
-    const plate: IAutoMovieHumanConicLoft.IFamily = placed.body.ear;
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(plate, plate.knots);
+  function earLines(placed: IAutoMovieHumanF1.IAssembly): N.Curve[] {
+    const ear: IAutoMovieHumanConicLoft.IFamily = placed.body.ear;
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(ear, ear.knots);
     if (loft.chain === null) return [];
     const chain = loft.chain;
-    const [from, to]: number[] = [plate.knots[0]!, plate.knots.at(-1)!];
+    const [from, to]: number[] = [ear.knots[0]!, ear.knots.at(-1)!];
     const metres = (p: readonly number[]): N.Point => [p[0]! / 1000, p[1]! / 1000, p[2]! / 1000];
-    const rings: N.Curve[] = plate.knots.map((s: number, i: number): N.Curve => {
+    const rings: N.Curve[] = ear.knots.map((s: number, i: number): N.Curve => {
       const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(chain, s);
       return {
-        id: "plate.ring." + i,
+        id: "ear.ring." + i,
         points: Array.from({ length: 96 }, (_: unknown, k: number): N.Point => metres(at((2 * Math.PI * k) / 96))),
         closed: true,
         colour: "B73724",
       };
     });
     const along: N.Curve[] = Array.from({ length: 24 }, (_: unknown, j: number): N.Curve => ({
-      id: "plate.line." + j,
+      id: "ear.line." + j,
       points: Array.from({ length: 121 }, (_: unknown, k: number): N.Point =>
         metres(AutoMovieEngineLoftChain.point(chain, from + ((to - from) * k) / 120, (2 * Math.PI * j) / 24)),
       ),
       closed: false,
       colour: "2F5FA8",
     }));
-    // The auricle's feature templates (`AutoMovieHumanF1EarFeatures`): each ridge's landmarks on the plate's face and lifted by their
-    // heights along the ear's normal, in green, where the net should stand.
-    const ear = P.frame("ear", placed.frames);
-    const features: N.Curve[] = AutoMovieHumanF1EarFeatures.TEMPLATES.flatMap((template): N.Curve[] => {
-      const marks = template.through ?? [];
-      const heights: number[] = template.varying?.heights ?? marks.map((): number => template.height);
-      return [0, 1].map((lifted: number): N.Curve => ({
-        id: template.name + (lifted === 1 ? ".crest" : ".line"),
-        points: marks.map((m, i: number): N.Point =>
-          metres(AutoMovieHumanSegmentFrame.toWorld(ear, [m[0], m[1], m[2] + lifted * heights[i]!])),
-        ),
-        closed: false,
-        colour: lifted === 1 ? "1E9E4A" : "6FCF8A",
-      }));
-    });
-    return [...rings, ...along, ...features];
+    return [...rings, ...along];
   }
 
   /** The regions `--region` realizes alone. */
@@ -1042,8 +1025,8 @@ namespace FamilyConicNeutral {
 
   /**
    * The +Z side's subtree of one region: the split of the hand or the foot
-   * into its digits (`fan.<family>`), or the ear's joins rebuilt on the
-   * trunk's leaf alone, so neither the arms, the legs nor the rest of the
+   * into its digits (`fan.<family>`), or the ear's port on the trunk's leaf
+   * alone, so neither the arms, the legs nor the rest of the
    * figure is realized with it.
    */
   function regionRoot(
@@ -1062,7 +1045,6 @@ namespace FamilyConicNeutral {
         }
       return undefined;
     }
-    const name = (n: IAutoMovieConstructionNode): string => ("name" in n ? String(n.name) : "");
     if (region !== "ear") {
       const face: string = region === "leg" ? placed.body.leg.name : placed.body.hand.name;
       // The limb with every digit on it: the merge that holds the others and is held by none.
@@ -1070,21 +1052,9 @@ namespace FamilyConicNeutral {
       if (last === undefined) throw new Error("the construction has no digit merged onto " + face);
       return last;
     }
-    const cut = find(declared.root, (n) => n.type === "join" && name(n) === "cut." + placed.concha.name);
-    if (cut === undefined) throw new Error("the construction has no cut." + placed.concha.name);
-    const trunk: IAutoMovieConstructionNode = { type: "source", name: placed.body.trunk.name, source: placed.body.trunk.name };
-    // `--without=<join>,...`: those joins of the ear's chain are left out, so a part they merge onto is seen alone.
-    const without: string[] =
-      process.argv
-        .find((arg: string): boolean => arg.startsWith("--without="))
-        ?.slice("--without=".length)
-        .split(",") ?? [];
-    function rebuilt(node: IAutoMovieConstructionNode): IAutoMovieConstructionNode {
-      if (node.type !== "join") throw new Error("the ear's chain leaves its joins at " + name(node));
-      if (without.includes(name(node))) return rebuilt(node.host);
-      return { ...node, host: name(node).startsWith("root.") ? trunk : rebuilt(node.host) };
-    }
-    return rebuilt(cut);
+    const port = find(declared.root, (n) => n.type === "port" && n.partFace === placed.body.ear.name);
+    if (port === undefined || port.type !== "port") throw new Error("the construction has no port for " + placed.body.ear.name);
+    return { ...port, host: { type: "source", name: placed.body.trunk.name, source: placed.body.trunk.name } };
   }
 
   /** The neutral's bound joints turned on the realized skin (`AutoMovieHumanF1Bind`), the assembly built at `P.NEUTRAL`. */
@@ -1312,7 +1282,7 @@ namespace FamilyConicNeutral {
         ...(close === undefined ? [] : [["front-close", [1, 0, 0], close] as [string, N.Point, N.Point[]]]),
       ];
       // The ear's construction lines over its clay: the plate's rings at its knots and its lines at 24 phases, read on its loft.
-      const lines: N.Curve[] = region === "ear" ? plateLines(neutral) : [];
+      const lines: N.Curve[] = region === "ear" ? earLines(neutral) : [];
       for (const [view, direction, framed] of views) {
         const camera: N.Camera = aimed(view, direction, framed, 1000, 1000);
         await shoot(region + "." + view + ".clay.png", camera, clay, "f1 | " + region + " | " + view);

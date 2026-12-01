@@ -208,7 +208,7 @@ namespace FamilyConicCount {
   function partOf(name: string): string {
     if (name.startsWith("finger.")) return "fingers";
     if (name.startsWith("toe.")) return "toes";
-    if (["plate", "helix", "antihelix", "concha"].includes(name)) return "ear";
+    if (["plate", "helix", "antihelix", "concha", "auricle"].includes(name)) return "ear";
     if (name === "nostril") return "nose";
     if (name === "axilla") return "armpit";
     return name;

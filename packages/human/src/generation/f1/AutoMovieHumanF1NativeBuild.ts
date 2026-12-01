@@ -473,18 +473,6 @@ export namespace AutoMovieHumanF1NativeBuild {
       );
     }
     generated.set("ear", headGroup(original.body.ear, bone.body.ear));
-    const helix: IAutoMovieHumanConicLoft.IFamily = headGroup(
-      original.helix,
-      bone.helix,
-    );
-    const antihelix: IAutoMovieHumanConicLoft.IFamily = headGroup(
-      original.antihelix,
-      bone.antihelix,
-    );
-    const concha: IAutoMovieHumanConicLoft.IFamily = headGroup(
-      original.concha,
-      bone.concha,
-    );
     const nostril: IAutoMovieHumanConicLoft.IFamily = make(
       original.nostril,
       bone.nostril,
@@ -547,6 +535,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       arm: original.roots.arm,
       breast: [rootLoop("breast", 1), rootLoop("breast", -1)],
       nose: rootLoop("nose", 1),
+      ear: original.roots.ear,
     };
     // The seam's along coordinate belongs to the AP chord, not the trunk's
     // station map. Its normalized original controls use that same root depth;
@@ -578,9 +567,6 @@ export namespace AutoMovieHumanF1NativeBuild {
         direction: bone.direction,
         body,
         digits,
-        helix,
-        antihelix,
-        concha,
         nostril,
         roots,
         nativePorts: rootPorts,
@@ -589,14 +575,11 @@ export namespace AutoMovieHumanF1NativeBuild {
         crotchProfile,
         families: [
           ...Object.values(body),
-          helix,
-          antihelix,
           ...digits.map(
             (
               digit: IAutoMovieHumanF1.IDigit,
             ): IAutoMovieHumanConicLoft.IFamily => digit.family,
           ),
-          concha,
           nostril,
         ],
         station: (name: string, from: number, length?: number): number => {

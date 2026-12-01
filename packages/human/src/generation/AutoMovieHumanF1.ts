@@ -38,12 +38,11 @@ import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths
 import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1Antihelix } from "./f1/AutoMovieHumanF1Antihelix";
+import { AutoMovieHumanF1Auricle } from "./f1/AutoMovieHumanF1Auricle";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
-import { AutoMovieHumanF1Concha } from "./f1/AutoMovieHumanF1Concha";
 import { AutoMovieHumanF1DigitRoots } from "./f1/AutoMovieHumanF1DigitRoots";
 import { AutoMovieHumanF1FingerIndex } from "./f1/AutoMovieHumanF1FingerIndex";
 import { AutoMovieHumanF1FingerMiddle } from "./f1/AutoMovieHumanF1FingerMiddle";
@@ -51,11 +50,9 @@ import { AutoMovieHumanF1FingerPinky } from "./f1/AutoMovieHumanF1FingerPinky";
 import { AutoMovieHumanF1FingerRing } from "./f1/AutoMovieHumanF1FingerRing";
 import { AutoMovieHumanF1FingerThumb } from "./f1/AutoMovieHumanF1FingerThumb";
 import { AutoMovieHumanF1Hand } from "./f1/AutoMovieHumanF1Hand";
-import { AutoMovieHumanF1Helix } from "./f1/AutoMovieHumanF1Helix";
 import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
 import { AutoMovieHumanF1Nose } from "./f1/AutoMovieHumanF1Nose";
 import { AutoMovieHumanF1Nostril } from "./f1/AutoMovieHumanF1Nostril";
-import { AutoMovieHumanF1Plate } from "./f1/AutoMovieHumanF1Plate";
 import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
 import { AutoMovieHumanF1ToeBig } from "./f1/AutoMovieHumanF1ToeBig";
 import { AutoMovieHumanF1ToeIndex } from "./f1/AutoMovieHumanF1ToeIndex";
@@ -80,9 +77,9 @@ import { AutoMovieHumanHipSupportPlacement } from "./internal/AutoMovieHumanHipS
  * arm, each breast and the nose is attached at a port on the trunk; those bands
  * span from a curve on the trunk to a ring of the part and meet both G2 without
  * a traced intersection. Each finger and toe is a capsule merged onto its
- * limb's cap along the curve where it comes out, and each ear is its plate with
- * the helix and the antihelix merged on it as tubes, merged onto the head along
- * the curve round the plate's root. The crown, each hand, each foot, each ear,
+ * limb's cap along the curve where it comes out, and each ear is one loft
+ * of rings from the head's skin over its rim to the concha's floor, joined to the
+ * head along the first of them. The crown, each hand, each foot, each ear,
  * the nose and each digit close in a pole.
  *
  * The hand's sections leave out the thumb past where it stands free, as the
@@ -114,7 +111,7 @@ export namespace AutoMovieHumanF1 {
     ),
     hand: AutoMovieHumanF1Hand,
     leg: AutoMovieHumanF1Leg,
-    ear: AutoMovieHumanF1Plate,
+    ear: AutoMovieHumanF1Auricle,
     nose: AutoMovieHumanF1Nose,
     breast: AutoMovieHumanF1Breast,
   };
@@ -275,8 +272,6 @@ export namespace AutoMovieHumanF1 {
     { family: BODY.hand, mirrored: true },
     { family: BODY.leg, mirrored: true },
     { family: BODY.ear, mirrored: true },
-    { family: AutoMovieHumanF1Helix, mirrored: true },
-    { family: AutoMovieHumanF1Antihelix, mirrored: true },
     { family: BODY.nose, mirrored: false },
     { family: BODY.breast, mirrored: true },
     ...DIGITS.map(
@@ -289,22 +284,14 @@ export namespace AutoMovieHumanF1 {
   ];
 
   /**
-   * Every stored cutter of the figure: each ear's bowl and each nostril are
-   * lofts cut out of the skin (`construction`), so `FAMILIES` does not hold
-   * them. Each is listed as stored, with `cut`, the family the figure lofts
-   * from it: the nostril is drawn in by its rim and spread past its mouth
-   * (`drawnIn`, `spreadOut`), the others are cut as stored. A reader that
-   * changes a cutter's stored fields reads through `cut` the wall the figure
-   * would cut with them.
+   * Every stored cutter of the figure: each nostril is a loft cut out of the
+   * skin (`construction`), so `FAMILIES` does not hold it. Each is listed as
+   * stored, with `cut`, the family the figure lofts from it: the nostril is
+   * drawn in by its rim and spread past its mouth (`drawnIn`, `spreadOut`). A
+   * reader that changes a cutter's stored fields reads through `cut` the wall
+   * the figure would cut with them.
    */
   export const CUTTERS: IAutoMovieHumanF1.Cutters = [
-    {
-      family: AutoMovieHumanF1Concha,
-      mirrored: true,
-      cut: (
-        family: IAutoMovieHumanConicLoft.IFamily,
-      ): IAutoMovieHumanConicLoft.IFamily => family,
-    },
     {
       family: AutoMovieHumanF1Nostril,
       mirrored: true,
@@ -452,37 +439,23 @@ export namespace AutoMovieHumanF1 {
         family: place(digit.family),
       }),
     );
-    const [
-      helix,
-      antihelix,
-      concha,
-      nostril,
-    ]: IAutoMovieHumanConicLoft.IFamily[] = [
-      AutoMovieHumanF1Helix,
-      AutoMovieHumanF1Antihelix,
-      AutoMovieHumanF1Concha,
+    const nostril: IAutoMovieHumanConicLoft.IFamily = place(
       AutoMovieHumanF1Nostril,
-    ].map(place);
+    );
     const assembled: IAutoMovieHumanF1.IAssembly = {
       crotchProfile: CROTCH,
       frames,
       roots: AutoMovieHumanF1RootControls,
       body,
       digits,
-      helix: helix!,
-      antihelix: antihelix!,
-      concha: concha!,
-      nostril: nostril!,
+      nostril,
       families: [
         ...Object.values(body),
-        helix!,
-        antihelix!,
         ...digits.map(
           (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily =>
             digit.family,
         ),
-        concha!,
-        nostril!,
+        nostril,
       ],
       reference: (name: string): IAutoMovieHumanConicLoft.IFamily => {
         const family: IAutoMovieHumanConicLoft.IFamily | undefined =
@@ -520,6 +493,7 @@ export namespace AutoMovieHumanF1 {
             arm: [legacyArmscye(1, assembled), legacyArmscye(-1, assembled)],
             breast: [legacyMammary(1, assembled), legacyMammary(-1, assembled)],
             nose: legacyNostril(assembled),
+            ear: auricular(assembled),
           };
           return roots;
         },
@@ -714,31 +688,14 @@ export namespace AutoMovieHumanF1 {
   };
 
   /**
-   * The width of the skin faired about each of the ear's merges, mm
-   * (`IAutoMovieConstructionJoin.fair`): 4 mm round the plate's root on the
-   * head, where the auricle leaves the skull in a soft sulcus, and 1 mm about
-   * each tube's blend. At half a tube's width (3 and 2.4 mm, as the thumb's is
-   * about half the thumb's) the two tubes' fills met over the narrow scapha at
-   * 1,566 to 1,572 mm and the antihelix's walk was lost on the helix's.
+   * The band between the head and the ear: its rail on the ear, mm of the ear's
+   * course (about a millimetre of its wall), and its columns and rows.
    */
-  const EAR_FAIR_MM: { helix: number; antihelix: number; root: number } = {
-    helix: 1,
-    antihelix: 1,
-    root: 4,
+  const EAR_PORT: { rail: number; columns: number; rows: number } = {
+    rail: 0.96,
+    columns: 192,
+    rows: 8,
   };
-
-  /**
-   * How many station lines round each part the seed searches of the ear's joins
-   * walk, phase first (`IAutoMovieConstructionSearchSeed.phases`): which line
-   * of a part meets its host is a property of both surfaces, not of the part,
-   * so a fixed phase holds for one person only. On f1's lens(1) plate the
-   * helix's phase-0 line stays outside the plate over its whole search (shares
-   * 0 to 0.5) and its first crossing line of eight is 45 degrees, at station
-   * 26.8; the antihelix's is phase 0, at 6.8 (`FamilyConicEarRound.ts
-   * --crossing`). Eight lines, 45 degrees apart, leave no side of a round tube
-   * more than 22.5 degrees from a walked line.
-   */
-  const EAR_SEED_LINES: number = 8;
 
   /**
    * Station spacing of the layers and derived outlines of a sewn family, mm.
@@ -931,6 +888,7 @@ export namespace AutoMovieHumanF1 {
   const NET_LAYER_ROWS: Record<string, number> = {
     "leg.hollow.1": 18,
     "nose.under": 31,
+    "auricle.height": 163,
   };
 
   /**
@@ -1439,6 +1397,26 @@ export namespace AutoMovieHumanF1 {
       radius,
       1,
     );
+  }
+
+  /**
+   * The ear's two ports at a pose: the stored loops at the stations the trunk
+   * carries them to.
+   */
+  function auricular(
+    placed: IAutoMovieHumanF1.IAssembly,
+  ): IAutoMovieHumanF1.IRootControls["ear"] {
+    function at(
+      loop: IAutoMovieConstructionPortLoop,
+    ): IAutoMovieConstructionPortLoop {
+      const station: number = placed.station(
+        placed.body.trunk.name,
+        1000 * loop.centre.station,
+      );
+      return { ...loop, centre: { ...loop.centre, station: station / 1000 } };
+    }
+    const [left, right] = ROOT_CONTROLS.ear;
+    return [at(left), at(right)];
   }
 
   /**
@@ -2707,110 +2685,24 @@ export namespace AutoMovieHumanF1 {
         side,
       );
       root = attachArm(root, arm, side);
-      // The ear as its parts. The plate is the auricle's back sheet from its root, 6 mm inside the head, out to under the rim, the whole
-      // lobule included; at mid heights it runs from the head out to the rim, so its front face is the concha's back wall. The helix and
-      // the antihelix are round tubes along their crests, walked by their own length and seeded on their top lines, phase 0, which come up
-      // out of the plate past their buried ends; the scapha and the fossa are the plate's floor between them. The plate is merged onto the
-      // head along the curve round its root, seeded on its root end, phase pi, which leaves the head at the plate's top cap (no port, no
-      // band); then the helix, whose front end runs down its crus into the head, onto the two; then the antihelix, its lower end in the plate
-      // and its upper end inside the helix's tube, so neither tube's walk crosses the other's blend. Each merge's blend is faired over half
-      // its part's width (`IAutoMovieConstructionJoin.fair`, as the thumb's). Last the concha's bowl is cut from the head in front of the
-      // antihelix: its cutter runs square into the head to the bowl's floor and is closed at both ends; seeded on its lower side, phase pi,
-      // which is its twin's too. Its back side, phase pi / 2, only grazes the plate's front face, and its other lines meet the head only
-      // inside its cap (a scratch probe along its four quarter lines).
-      const helix: IAutoMovieHumanConicLoft.IFamily =
-        side > 0 ? placed.helix : twin(placed.helix);
-      const antihelix: IAutoMovieHumanConicLoft.IFamily =
-        side > 0 ? placed.antihelix : twin(placed.antihelix);
-      const concha: IAutoMovieHumanConicLoft.IFamily =
-        side > 0 ? placed.concha : twin(placed.concha);
-      const plate: IAutoMovieHumanConicLoft.IFamily =
+      // The ear: its first ring is joined to the head by a band across which the two skins run on.
+      const ear: IAutoMovieHumanConicLoft.IFamily =
         side > 0 ? placed.body.ear : twin(placed.body.ear);
-      function ridge(
-        host: IAutoMovieConstructionNode,
-        part: IAutoMovieHumanConicLoft.IFamily,
-        fair: number,
-      ): IAutoMovieConstructionNode {
-        return {
-          type: "join",
-          kind: "merge",
-          name: "ridge." + part.name,
-          host,
-          part: leaf(part, Infinity),
-          seed: {
-            type: "search",
-            partFace: part.name,
-            hostFace: plate.name,
-            phase: 0,
-            phases: EAR_SEED_LINES,
-            from: 0,
-            to: 0.5,
-          },
-          parameter: { type: "arc" },
-          partWidth: { type: "chord", value: 0.00025 },
-          hostWidth: { type: "chord", value: 0.00025 },
-          continuity: "G2",
-          count: 192,
-          rows: 4,
-          tolerance: 1e-12,
-          grazing: 0.04,
-          fair: fair / 1000,
-        };
-      }
       root = {
-        type: "join",
-        kind: "merge",
-        name: "root." + plate.name,
+        type: "port",
+        name: "auricular." + ear.name,
         host: root,
-        part: leaf(plate, Infinity),
-        seed: {
-          type: "search",
-          partFace: plate.name,
-          hostFace: trunk,
-          phase: Math.PI,
-          phases: EAR_SEED_LINES,
-          from: 0,
-          to: 1,
-        },
-        parameter: { type: "arc" },
-        partWidth: { type: "chord", value: 0.0005 },
-        hostWidth: { type: "chord", value: 0.0005 },
-        continuity: "G2",
-        count: 256,
-        rows: 4,
-        tolerance: 1e-12,
-        grazing: 0.04,
-        fair: EAR_FAIR_MM.root / 1000,
-      };
-      root = ridge(root, helix, EAR_FAIR_MM.helix);
-      root = ridge(root, antihelix, EAR_FAIR_MM.antihelix);
-      root = {
-        type: "join",
-        kind: "diff",
-        name: "cut." + concha.name,
-        host: root,
-        part: leaf(concha),
-        seed: {
-          type: "search",
-          partFace: concha.name,
-          hostFace: trunk,
-          phase: Math.PI,
-          phases: EAR_SEED_LINES,
-          from: 0,
-          to: 0.9,
-        },
-        parameter: { type: "arc" },
-
-        // A quarter-millimetre chord, held under half the radius of the tighter turn the rail meets (`IAutoMovieConstructionCurvatureWidth`),
-        // so each rail moves along the curve at least half as fast as the curve. At a constant 0.25 mm, allsite95's cut met a 0.21 mm turn of its
-        // curve toward the cutter's rail at the cutter's floor-front corner (t 1.11) and the rail ran backward there, a folded blend.
-        partWidth: { type: "curvature", share: 0.5, cap: 0.00025, end: null },
-        hostWidth: { type: "curvature", share: 0.5, cap: 0.00025, end: null },
-        continuity: "G2",
-        count: 192,
-        rows: 4,
-        tolerance: 1e-12,
-        grazing: 0.04,
+        hostFace: trunk,
+        loop: placed.roots.ear[side > 0 ? 0 : 1],
+        band: "band." + ear.name,
+        part: leaf(ear),
+        partFace: ear.name,
+        partEnd: "bottom",
+        rail: EAR_PORT.rail / 1000,
+        correspondence: "length",
+        ribbons: "common",
+        count: EAR_PORT.columns,
+        rows: EAR_PORT.rows,
       };
 
       // The breast, which the trunk's sections leave out: its band spans the fold under it from the chest to the breast's own wall. Its

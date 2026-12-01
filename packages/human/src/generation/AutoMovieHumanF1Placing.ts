@@ -481,50 +481,6 @@ export namespace AutoMovieHumanF1Placing {
     armpit: { frame: "thorax", local: [-68.15, -139.5, 151] },
     armRoot: { frame: "thorax", local: [-55.15, -115.5, 121] },
     armTurn: { frame: "thorax", local: [-55.15, -115.5, 203] },
-    "helix.0": {
-      frame: "ear",
-      local: [0.9376622073767451, 15.025129217183776, -5.589488491068543],
-    },
-    "helix.1": {
-      frame: "ear",
-      local: [1.6756936841377579, 23.600971060139795, -1.6007234912327988],
-    },
-    "helix.2": {
-      frame: "ear",
-      local: [1.3012077748914788, 35.15634574979207, 0.8359496681214882],
-    },
-    "helix.3": {
-      frame: "ear",
-      local: [-8.587744162036216, 40.13304664083819, 0.7278856584098499],
-    },
-    "helix.4": {
-      frame: "ear",
-      local: [-18.588039526178576, 38.65884953826587, 0.8389511016402356],
-    },
-    "helix.5": {
-      frame: "ear",
-      local: [-24.356790160568714, 31.149972400384, 1.4262161579983257],
-    },
-    "helix.6": {
-      frame: "ear",
-      local: [-26.100763916034587, 22.239291263065578, 0.5496791027168886],
-    },
-    "helix.7": {
-      frame: "ear",
-      local: [-25.416977624818394, 15.091249381640221, 2.2283492815591757],
-    },
-    "helix.8": {
-      frame: "ear",
-      local: [-23.73968610978664, 8.909579134577571, 3.0243682073290774],
-    },
-    "helix.9": {
-      frame: "ear",
-      local: [-20.55770721541718, -0.8908985748486331, 3.1494561077298364],
-    },
-    "helix.10": {
-      frame: "ear",
-      local: [-14.43927352982137, -7.710035022824171, 2.513730271493831],
-    },
     "plate.0": {
       frame: "ear",
       local: [-5.144569622048889, -24.750670740226102, -0.2996686717142625],
@@ -545,33 +501,13 @@ export namespace AutoMovieHumanF1Placing {
       frame: "ear",
       local: [-5.144569622048891, 46.02955248632214, -0.2996686717142616],
     },
-    "antihelix.0": {
+    "auricle.0": {
       frame: "ear",
-      local: [-15.073947320580924, 1.0647324431117409, -5.4292317136899495],
+      local: [-10.145761433977695, 9.329514914017869, -21.25166911683492],
     },
-    "antihelix.1": {
+    "auricle.1": {
       frame: "ear",
-      local: [-15.806184793726263, 4.495916874710212, -2.8933291762730002],
-    },
-    "antihelix.2": {
-      frame: "ear",
-      local: [-18.316652322065302, 11.423275643142164, 0.3018630374418745],
-    },
-    "antihelix.3": {
-      frame: "ear",
-      local: [-17.77108160310989, 18.073438337506907, -0.10763510553064748],
-    },
-    "antihelix.4": {
-      frame: "ear",
-      local: [-16.06165427420967, 25.433968952569884, -0.12878390998095135],
-    },
-    "antihelix.5": {
-      frame: "ear",
-      local: [-11.538888331059695, 30.118328295980916, -1.9865690873576263],
-    },
-    "antihelix.6": {
-      frame: "ear",
-      local: [-10.294035134487327, 31.570428830773455, -3.583987177852128],
+      local: [-9.016718932529658, 9.801763237054697, -9.314238716982823],
     },
     noseRoot: {
       frame: "nose",
@@ -584,10 +520,6 @@ export namespace AutoMovieHumanF1Placing {
     conchaRoot: {
       frame: "ear",
       local: [-9.434009588960976, 3.636354736777111, 5.89851568648512],
-    },
-    conchaTip: {
-      frame: "ear",
-      local: [5.855248111195641, -3.653817241748929, -18.862178800982615],
     },
     breastRoot: { frame: "breast", local: [-30.000000000000014, 0, 0] },
     breastTip: { frame: "breast", local: [7.995185221288199, 0, 0] },
@@ -827,17 +759,21 @@ export namespace AutoMovieHumanF1Placing {
       note: "window 766 to 960 mm runs from the tibia to the foot; its middle at 863 mm lies on the foot",
     },
     "leg.sole.axis": { frame: "foot", local: [0, 0.9999999999999994, 0] },
-    "plate.up": {
+    "auricle.up": {
       frame: "ear",
-      local: [-0.5096419233385538, 0.24300573261753466, 0.8253564829155912],
+      local: [0.9856313313093005, -0.14447723124684295, -0.0875054763583496],
     },
-    "helix.up": {
+    "auricle.radius.axis": {
       frame: "ear",
-      local: [-0.5096419233385538, 0.24300573261753466, 0.8253564829155912],
+      local: [0.9856313313093005, -0.14447723124684295, -0.0875054763583496],
     },
-    "antihelix.up": {
+    "auricle.radius.turn": {
       frame: "ear",
-      local: [-0.5096419233385538, 0.24300573261753466, 0.8253564829155912],
+      local: [-0.1402802148254791, -0.988725234944697, 0.05238197315938678],
+    },
+    "auricle.height.axis": {
+      frame: "ear",
+      local: [0.09408687512067143, 0.03935402691973933, 0.9947858666543405],
     },
     "nose.up": {
       frame: "nose",
@@ -901,10 +837,6 @@ export namespace AutoMovieHumanF1Placing {
       local: [-0.1775537855637081, 0.9841110980128186, 0],
     },
     "axilla.up": { frame: "thorax", local: [0, 1, 0] },
-    "concha.up": {
-      frame: "ear",
-      local: [0.3104783822632613, 0.9465920979869081, -0.08698605736514083],
-    },
     "nostril.up": {
       frame: "nose",
       local: [0.996815278536125, -0.07974522228289005, 0],
@@ -920,31 +852,9 @@ export namespace AutoMovieHumanF1Placing {
     hand: ["armRoot", "armTurn", "lowerarm", "hand", "middle1", "handEnd"],
     leg: ["thigh", "calf", "foot", "footBall", "footEnd"],
     plate: ["plate.0", "plate.1", "plate.2", "plate.3", "plate.4"],
-    helix: [
-      "helix.0",
-      "helix.1",
-      "helix.2",
-      "helix.3",
-      "helix.4",
-      "helix.5",
-      "helix.6",
-      "helix.7",
-      "helix.8",
-      "helix.9",
-      "helix.10",
-    ],
-    antihelix: [
-      "antihelix.0",
-      "antihelix.1",
-      "antihelix.2",
-      "antihelix.3",
-      "antihelix.4",
-      "antihelix.5",
-      "antihelix.6",
-    ],
+    auricle: ["auricle.0", "auricle.1"],
     nose: ["noseRoot", "noseTip"],
     breast: ["breastRoot", "breastTip"],
-    concha: ["conchaRoot", "conchaTip"],
     nostril: ["nostrilRoot", "nostrilTip"],
     axilla: ["axilla.0", "axilla.1", "axilla.2", "axilla.3"],
     vault: ["vault.0", "vault.1"],

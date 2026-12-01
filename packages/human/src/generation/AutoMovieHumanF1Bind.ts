@@ -110,7 +110,7 @@ export namespace AutoMovieHumanF1Bind {
       ["thigh'", "calf'", "foot'"],
     ],
     owners:
-      /^(?!(head|nose|plate|helix|antihelix|concha|nostril|ridge\.|root\.plate|cut\.concha|cut\.nostril|band\.nose))/,
+      /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/,
     along: true,
     // Shoulder flexion's 170.4 degrees (`AutoMovieHumanPoseChannels`), as the hip's and the ankle's. Sized at the bind's own 36.5 degrees, the
     // step and the contest wrinkled the deltoid's cap, turned the rear axillary fold inside out and drew a stair down the front one.
@@ -125,7 +125,7 @@ export namespace AutoMovieHumanF1Bind {
 
   /** Every owner but the head's. */
   const BODY: RegExp =
-    /^(?!(head|nose|plate|helix|antihelix|concha|nostril|ridge\.|root\.plate|cut\.concha|cut\.nostril|band\.nose))/;
+    /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/;
 
   /** The leg's own skin below the trunk: the leg, the toes and their blends. */
   const FOOT: RegExp =
