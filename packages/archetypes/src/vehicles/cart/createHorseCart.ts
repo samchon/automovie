@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHorseCart } from "../AutoMovieArchetypeHorseCart";
 import { buildCartConstruction } from "../internal/buildCartConstruction";
-import { CartDrawn } from "../internal/CartDrawn";
+import { buildCartHorseCart } from "../internal/buildCartHorseCart";
 import { fitCartHarness } from "../internal/fitCartHarness";
 
 /*
@@ -27,7 +27,7 @@ export function createHorseCart(
     "cart",
     params,
     seed,
-    CartDrawn.cart,
+    buildCartHorseCart,
     fitCartHarness,
   );
 }

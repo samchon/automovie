@@ -476,6 +476,16 @@ export namespace AutoMovieArchetypeCart {
    * seat to the footboard's front, from the same rules.
    */
   export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
+  /**
+   * A shaft's radius, metres: a construction estimate no act reads beyond the
+   * grip's aperture.
+   */
+  export const SHAFT_RADIUS: number = 0.025;
+  /**
+   * A rickshaw shaft's held run at its tip, metres: a hand's breadth, a
+   * construction estimate.
+   */
+  export const RICKSHAW_HOLD: number = 0.12;
 
   /**
    * The paints and materials of the drawn carriers' parts, by name: iron, bare
