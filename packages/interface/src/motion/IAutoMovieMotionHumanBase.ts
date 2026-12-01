@@ -513,6 +513,50 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /**
+   * A route measured before an act's phases are laid out
+   * (`AutoMovieMotionHumanBase.route`), from the act's entry or from a stance
+   * the act stands in before it walks.
+   */
+  export interface IRouteMeasure extends IRoute {
+    /**
+     * The standing posture the route sets out from instead of the act's entry:
+     * a stance the act reaches before its first step, such as a helped person
+     * risen from a chair before stepping to another seat. The body stands in it
+     * at rest, both feet planted on the ground where the posture puts them, and
+     * the gait law steps from there as from an entry. The act's entry when
+     * absent.
+     */
+    stance?: IAutoMovieMotionHumanPosture;
+
+    /**
+     * A floor frame the body walks to and stops on before it walks on to
+     * `target`, as a travel passes it at an instant (`ITravel.pass`): the route
+     * in two legs, the second stepped from the stance the first arrived in. The
+     * `via` frames are passed on the first leg. `seconds` measures both legs'
+     * walking and `legs` each. One leg when absent.
+     */
+    pass?: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
+   * A floor frame a travel stands on at an instant of its act (`ITravel.pass`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPass<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The frame stood on: its floor point and heading. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The instant the body stands on it and walks on from; the first leg ends
+     * at or before it, and the second fits between it and `to`.
+     */
+    at: Instant;
+  }
+
+  /**
    * A route travelled between two instants of an act's phases
    * (`AutoMovieMotionHumanBase.travel`).
    *
@@ -532,6 +576,14 @@ export namespace IAutoMovieMotionHumanBase {
      * seconds past `from`.
      */
     to: Instant;
+
+    /**
+     * A frame the body stands on at an instant, as a helper keeps beside a
+     * person at their step: the walk reaches it by `pass.at`, holds still on it
+     * until then, and walks on to `target` from it, each leg as `route` with
+     * `pass` measures it. One leg when absent.
+     */
+    pass?: IPass<Instant>;
   }
 
   /** A route's measure (`AutoMovieMotionHumanBase.route`). */
@@ -544,6 +596,13 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** Seconds from the first step to the last heel strike. */
     lastFootfall: number;
+
+    /**
+     * Each leg's seconds from its first step to rest, for a route that passes a
+     * frame (`IRouteMeasure.pass`); their sum is `seconds`. Absent for one
+     * leg.
+     */
+    legs?: number[];
   }
 
   /**

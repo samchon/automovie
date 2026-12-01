@@ -28,6 +28,7 @@ import type {
   IAutoMovieMotionRide,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -894,12 +895,17 @@ export namespace AutoMovieMotionHumanBase {
    * or running); `station`, a formation place to keep; `cadence`, a beat to
    * step to; `on`, a moving prop walked on; `elbows`, additional shoulder
    * abduction in [0, 30] degrees; `stride` and `armSwing`, scales of the pace's
-   * step and arm swing in [0.6, 1.3] and [0, 2].
+   * step and arm swing in [0.6, 1.3] and [0, 2]; `stance`, the standing posture
+   * the route sets out from instead of the entry, for an act that stands before
+   * it walks (a helped person risen from a chair): the body at rest in it, both
+   * feet planted on the ground where it puts them.
    *
    * Result: `seconds` from the first step to rest on the arrival frame,
    * `steps`, the heel strikes of both feet with the closing step, and
    * `lastFootfall`, the seconds to the last heel strike. The same route read by
-   * `travel` from the action's start plans the same walk, so the two agree.
+   * `travel` from the action's start plans the same walk, so the two agree; a
+   * route measured from a `stance` is the walk the gait law steps from that
+   * stance, and `travel` does not take one.
    *
    * Refusals: the gait law's own: `parameter` on `stride`, `armSwing` or
    * `elbows` outside its range, and a destination it cannot reach in whole
@@ -915,20 +921,46 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function route(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBase.IRoute,
+    props: IAutoMovieMotionHumanBase.IRouteMeasure,
   ): IAutoMovieMotionHumanBase.IRouted {
-    const walked: IAutoMovieMotionHumanActionPlan = routed(context, props, 0);
-    const footfall: number | undefined = walked.events.find(
+    const walks: IAutoMovieMotionHumanActionPlan[] = legged(
+      context,
+      props,
+      0,
+      (first: number): number => first,
+    );
+    const last: IAutoMovieMotionHumanActionPlan = walks.at(-1)!;
+    const before: number = walks
+      .slice(0, -1)
+      .reduce(
+        (sum: number, walk: IAutoMovieMotionHumanActionPlan): number =>
+          sum + walk.duration,
+        0,
+      );
+    const footfall: number | undefined = last.events.find(
       (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
         event.name === "lastFootfall",
     )?.share;
     return {
-      seconds: walked.duration,
-      steps: walked.events.filter(
-        (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
-          HEEL_STRIKE.test(event.name),
-      ).length,
-      lastFootfall: (footfall ?? 1) * walked.duration,
+      seconds: before + last.duration,
+      steps: walks.reduce(
+        (sum: number, walk: IAutoMovieMotionHumanActionPlan): number =>
+          sum +
+          walk.events.filter(
+            (
+              event: IAutoMovieMotionHumanActionPlan["events"][number],
+            ): boolean => HEEL_STRIKE.test(event.name),
+          ).length,
+        0,
+      ),
+      lastFootfall: before + (footfall ?? 1) * last.duration,
+      ...(walks.length > 1
+        ? {
+            legs: walks.map(
+              (walk: IAutoMovieMotionHumanActionPlan): number => walk.duration,
+            ),
+          }
+        : {}),
     };
   }
 
@@ -945,7 +977,10 @@ export namespace AutoMovieMotionHumanBase {
    * `manner`, `gait`, `station`, `cadence`, `on`, `elbows`, `stride`,
    * `armSwing`, as `route` takes them), with the target read at `from`;
    * `phases`, the act's phases, which the base lasts; `from`, the instant the
-   * first step starts; `to`, the instant by which the body has arrived.
+   * first step starts; `to`, the instant by which the body has arrived; `pass`,
+   * a frame stood on at an instant: the walk to it from `from`, a still hold on
+   * it until `pass.at`, and the walk on to `target` from `pass.at`, as `route`
+   * with `pass` measures the two legs.
    *
    * Result: the entry posture held until `from`, then the gait law's walk or
    * run shifted to start at `from`, its feet's midpoint arriving on the
@@ -961,8 +996,10 @@ export namespace AutoMovieMotionHumanBase {
    * `parameter` (axis `from`) when the route takes longer than the window from
    * `from` to `to`, with the latest second `from` may open at as the feasible
    * maximum, or no feasible value when even the act's start is too late (fix:
-   * size the travel's phase by `route`); `route`'s refusals; the gait law's own
-   * refusals.
+   * size the travel's phase by `route`); with `pass`, `parameter` on `pass.at`
+   * when the first leg takes longer than `from` to `pass.at`, and on `to` when
+   * the second takes longer than `pass.at` to `to`; `route`'s refusals; the
+   * gait law's own refusals.
    *
    * Variation: the performer's manner through the gait law; the stand's sway
    * after the arrival, as `stand` varies it.
@@ -980,6 +1017,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.ITravel<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     expect(context, "standing");
+    if (props.pass !== undefined) return passing(context, props, props.pass);
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     const walked: IAutoMovieMotionHumanActionPlan = routed(
@@ -1857,14 +1895,15 @@ function rideContacts(
 }
 
 /*
- * A route's walk or run as the gait law plans it from the entry, its target
- * read at `seconds` since the action's start. A law measures the route
- * (`route`) and then travels it (`travel`), so the plan is kept per occurrence
- * and route and planned once.
+ * A route's walk or run as the gait law plans it from the entry, or from the
+ * stance a measured route states, its target read at `seconds` since the
+ * action's start. A law measures the route (`route`) and then travels it
+ * (`travel`), so the plan is kept per occurrence and route and planned once.
  */
 function routed(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBase.IRoute,
+  props: IAutoMovieMotionHumanBase.IRoute &
+    Pick<IAutoMovieMotionHumanBase.IRouteMeasure, "stance">,
   seconds: number,
 ): IAutoMovieMotionHumanActionPlan {
   function read(target: IAutoMovieMotionFrameTarget): IAutoMovieRigidTransform {
@@ -1903,6 +1942,7 @@ function routed(
     props.elbows,
     props.stride,
     props.armSwing,
+    props.stance,
   ]);
   const known: Map<string, IAutoMovieMotionHumanActionPlan> =
     ROUTED.get(context) ?? new Map();
@@ -1937,7 +1977,13 @@ function routed(
       ? runLaw.GAITS[pace]
       : walkLaw.walking(walkLaw.FROUDE[pace ?? "normal"]);
   const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanStep.gait(
-    { ...context, params },
+    {
+      ...context,
+      ...(props.stance === undefined
+        ? {}
+        : { entry: stood(context, props.stance) }),
+      params,
+    },
     {
       gait: { ...gait, ...props.gait },
       ...(props.on === undefined ? {} : { on: props.on }),
@@ -1946,6 +1992,285 @@ function routed(
   known.set(key, plan);
   return plan;
 }
+
+/*
+ * The entry a measured route sets out from when it states a stance: the body
+ * standing at rest in that posture, its solved pose, each foot planted on the
+ * ground where the posture puts it, and nothing moving.
+ */
+function stood(
+  context: IAutoMovieMotionHumanActionContext,
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanActionContext["entry"] {
+  const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
+  const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
+    resolveHumanPosture(context.body, posture);
+  const bones: ReturnType<typeof poseBones> = poseBones(
+    context.body,
+    pose,
+    undefined,
+    FEET,
+  );
+  const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  function foot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
+    const bone: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+    return {
+      ...entry.feet[side],
+      ankle: bone.worldPosition,
+      rotation: bone.worldRotation,
+      planted: true,
+      velocity: still,
+      acceleration: still,
+      spin: still,
+    };
+  }
+  return {
+    ...entry,
+    posture,
+    pose,
+    velocity: { ...entry.velocity, linear: still },
+    feet: { left: foot("left"), right: foot("right") },
+    supports: (["left", "right"] as const).map(
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanActionContext["entry"]["supports"][number] => ({
+        part: `${side}Foot`,
+        kind: "plant",
+        support: { kind: "ground" },
+      }),
+    ),
+    base: { kind: "standing" },
+  };
+}
+
+/*
+ * A route's walks as the gait law plans them: one to the target, or, for a
+ * route that passes a frame, one to that frame (passing the `via` frames) and
+ * one on to the target stepped from the stance the first arrived in. The first
+ * reads its targets at `seconds`, the second at `seconds` plus `on` of the
+ * first's length.
+ */
+function legged(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IRouteMeasure,
+  seconds: number,
+  on: (first: number) => number,
+): IAutoMovieMotionHumanActionPlan[] {
+  if (props.pass === undefined) return [routed(context, props, seconds)];
+  const first: IAutoMovieMotionHumanActionPlan = routed(
+    context,
+    { ...props, target: props.pass },
+    seconds,
+  );
+  const onward: IAutoMovieMotionHumanBase.IRouteMeasure = {
+    ...props,
+    stance: first.posture(first.duration),
+  };
+  delete onward.via;
+  delete onward.pass;
+  return [first, routed(context, onward, seconds + on(first.duration))];
+}
+
+/*
+ * A travel that stands on a frame at an instant (`ITravel.pass`): the entry
+ * held until `from`, the first leg's walk, its arrival held still until
+ * `pass.at`, the second leg's walk from there, and a quiet stand from its
+ * arrival. Each leg's events and contact windows move with it; a numbered
+ * event of the second leg continues the first's count, and the first leg's
+ * unnumbered events the second repeats (`lastFootfall`, `arrive`) are the
+ * second's alone. A foot planted at the first leg's end stays planted to
+ * `pass.at`, and one planted at the second's start from it.
+ */
+function passing<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.ITravel<Instant>,
+  pass: IAutoMovieMotionHumanBase.IPass<Instant>,
+): IAutoMovieMotionHumanActionPlan {
+  const from: number = props.phases.at(props.from);
+  const at: number = props.phases.at(pass.at);
+  const to: number = props.phases.at(props.to);
+  const walks: IAutoMovieMotionHumanActionPlan[] = legged(
+    context,
+    { ...props, pass: pass.target },
+    from,
+    (): number => at - from,
+  );
+  const first: IAutoMovieMotionHumanActionPlan = walks[0]!;
+  const second: IAutoMovieMotionHumanActionPlan = walks[1]!;
+  const one: number = first.duration;
+  const two: number = second.duration;
+  if (at - from < one - 1e-9)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "pass.at",
+      value: pass.at,
+      feasible: null,
+      reason: `the walk to the passed frame takes ${one.toFixed(3)} s, but "${String(pass.at)}" falls ${(at - from).toFixed(3)} s after "${String(props.from)}"`,
+      fix: "pass the frame later, or size its phase by AutoMovieMotionHumanBase.route with pass (its first leg)",
+    });
+  if (to - at < two - 1e-9)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "to",
+      value: props.to,
+      feasible: null,
+      reason: `the walk on from the passed frame takes ${two.toFixed(3)} s, but "${String(props.to)}" falls ${(to - at).toFixed(3)} s after "${String(pass.at)}"`,
+      fix: "arrive later, or size its phase by AutoMovieMotionHumanBase.route with pass (its second leg)",
+    });
+  const duration: number = props.phases.duration;
+  const arrival: number = at + two;
+  const rest: number = duration - arrival;
+  const held: IAutoMovieMotionHumanPosture = first.posture(one);
+  const settled: IAutoMovieMotionHumanActionPlan | undefined =
+    rest > 0
+      ? standLaw.prepare({
+          ...context,
+          entry: arrived(context, second.posture(two)),
+          params: {},
+        })(rest)
+      : undefined;
+  // A leg's share as a share of the act.
+  function leg(opening: number, length: number): (share: number) => number {
+    return (share: number): number => (opening + share * length) / duration;
+  }
+  const early: (share: number) => number = leg(from, one);
+  const late: (share: number) => number = leg(at, two);
+  const NUMBERED: RegExp = /^(.*?)(\d+)$/;
+  const counts: Map<string, number> = new Map();
+  for (const event of first.events) {
+    const numbered: RegExpExecArray | null = NUMBERED.exec(event.name);
+    if (numbered !== null)
+      counts.set(
+        numbered[1]!,
+        Math.max(counts.get(numbered[1]!) ?? 0, Number(numbered[2])),
+      );
+  }
+  const repeated: Set<string> = new Set(
+    second.events
+      .map(
+        (event: IAutoMovieMotionHumanActionPlan["events"][number]) =>
+          event.name,
+      )
+      .filter((name: string): boolean => !NUMBERED.test(name)),
+  );
+  const variations: NonNullable<IAutoMovieMotionHumanActionPlan["variations"]> =
+    [
+      ...(first.variations ?? []),
+      ...(second.variations ?? []),
+      ...(settled?.variations ?? []),
+    ];
+  const defaults: NonNullable<IAutoMovieMotionHumanActionPlan["defaults"]> = [
+    ...(first.defaults ?? []),
+    ...(second.defaults ?? []),
+  ];
+  return {
+    duration,
+    events: [
+      ...first.events
+        .filter(
+          (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
+            !repeated.has(event.name),
+        )
+        .map(
+          (
+            event: IAutoMovieMotionHumanActionPlan["events"][number],
+          ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
+            ...event,
+            share: early(event.share),
+          }),
+        ),
+      ...second.events.map(
+        (
+          event: IAutoMovieMotionHumanActionPlan["events"][number],
+        ): IAutoMovieMotionHumanActionPlan["events"][number] => {
+          const numbered: RegExpExecArray | null = NUMBERED.exec(event.name);
+          return {
+            ...event,
+            name:
+              numbered === null
+                ? event.name
+                : `${numbered[1]}${Number(numbered[2]) + (counts.get(numbered[1]!) ?? 0)}`,
+            share: late(event.share),
+          };
+        },
+      ),
+    ],
+    contacts: [
+      ...first.contacts.map(
+        (
+          window: IAutoMovieMotionHumanContactWindow,
+        ): IAutoMovieMotionHumanContactWindow => ({
+          ...window,
+          from: window.from <= 0 ? 0 : early(window.from),
+          to: window.to >= 1 ? at / duration : early(window.to),
+        }),
+      ),
+      ...second.contacts.map(
+        (
+          window: IAutoMovieMotionHumanContactWindow,
+        ): IAutoMovieMotionHumanContactWindow => ({
+          ...window,
+          from: window.from <= 0 ? at / duration : late(window.from),
+          to: window.to >= 1 ? 1 : late(window.to),
+        }),
+      ),
+    ],
+    base: second.base ?? { kind: "standing" },
+    ...(defaults.length === 0 ? {} : { defaults }),
+    ...(variations.length === 0 ? {} : { variations }),
+    ...(first.prepare === undefined && second.prepare === undefined
+      ? {}
+      : {
+          prepare: (): void => {
+            first.prepare?.();
+            second.prepare?.();
+          },
+        }),
+    posture: (
+      seconds: number,
+      channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+    ): IAutoMovieMotionHumanPosture =>
+      seconds < from
+        ? context.entry.posture
+        : seconds < from + one
+          ? first.posture(
+              seconds - from,
+              channels,
+              resolution,
+              projection,
+              evaluation,
+            )
+          : seconds < at
+            ? held
+            : settled !== undefined && seconds > arrival
+              ? settled.posture(
+                  Math.min(seconds - arrival, rest),
+                  channels,
+                  resolution,
+                  projection,
+                  evaluation,
+                )
+              : second.posture(
+                  Math.min(two, seconds - at),
+                  channels,
+                  resolution,
+                  projection,
+                  evaluation,
+                ),
+  };
+}
+
+/*
+ * The feet a stated stance plants.
+ */
+const FEET: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
+  ["leftFoot", "rightFoot"],
+);
 
 /*
  * The entry a travel's walk leaves at its arrival, for the stand that follows
