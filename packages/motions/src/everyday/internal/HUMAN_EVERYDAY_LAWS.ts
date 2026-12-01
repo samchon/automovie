@@ -2,7 +2,6 @@ import { coverFace } from "../../daily/internal/coverFace";
 import { wipeTears } from "../../daily/internal/wipeTears";
 import { tipHat } from "../../dressing/internal/tipHat";
 import { curtsy } from "./curtsy";
-import { headTilt } from "./headTilt";
 import { swipeTouchscreen } from "./swipeTouchscreen";
 
 /*
@@ -23,7 +22,6 @@ import { swipeTouchscreen } from "./swipeTouchscreen";
 export const HUMAN_EVERYDAY_LAWS = {
   coverFace,
   curtsy,
-  headTilt,
   swipeTouchscreen,
   tipHat,
   wipeTears,

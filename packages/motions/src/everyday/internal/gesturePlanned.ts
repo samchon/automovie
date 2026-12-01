@@ -19,9 +19,9 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCarry } from "../../compose/internal/AutoMovieMotionHumanArmCarry";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
+import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -221,7 +221,7 @@ export function gesturePlanned(
       );
       return arms === undefined
         ? posture
-        : AutoMovieMotionHumanArmCarry.carry(
+        : motionHumanArmJointCarry(
             body,
             handGoals(body, posture, requests),
             t < prepare ? begin : rest,

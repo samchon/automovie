@@ -15,7 +15,6 @@ import { brace } from "../everyday/internal/brace";
 import { crouch } from "../everyday/internal/crouch";
 import { gesture } from "../everyday/internal/gesture";
 import { kneel } from "../everyday/internal/kneel";
-import { look } from "../everyday/internal/look";
 import { rest } from "../everyday/internal/rest";
 import { rise } from "../everyday/internal/rise";
 import { shift } from "../everyday/internal/shift";
@@ -86,7 +85,6 @@ export const AutoMovieMotionHumanActions: Readonly<
   run,
   jump,
   approach,
-  look,
   gesture,
   rest,
   punch,

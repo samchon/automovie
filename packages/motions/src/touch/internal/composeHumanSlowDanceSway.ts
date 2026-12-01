@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanDance } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { shiftStandingWeight } from "../../everyday/internal/shiftStandingWeight";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanEverydayTable } from "../../everyday/AutoMovieMotionHumanEverydayTable";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Stage a slow dance's sway on planted feet: the weight goes over one foot and
@@ -20,11 +20,11 @@ import { HumanBound } from "../../law/internal/HumanBound";
 export function composeHumanSlowDanceSway<
   Chain extends AutoMovieMotionHumanChainCore,
 >(chain: Chain, params: IAutoMovieMotionHumanDance.ISlowDanceSway): Chain {
-  const count: number = HumanBound.integer("count", params.count);
+  const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", params.count);
   let out: Chain = chain;
   for (let i: number = 0; i < count; ++i)
     for (const sign of [1, -1])
-      out = out.registered(shiftStandingWeight.name, {
+      out = out.registered(AutoMovieMotionHumanEverydayTable.shiftStandingWeight.descriptor.name, {
         by: sign * params.by,
         duration: params.beat / 2,
         returnSeconds: params.beat / 2,

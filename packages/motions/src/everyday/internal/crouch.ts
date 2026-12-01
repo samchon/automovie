@@ -18,7 +18,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
 /*
@@ -143,7 +142,7 @@ function act(
   const depth: IAutoMovieMotionHumanCrouch.Depth = context.params.depth ?? "partial";
   const heels: IAutoMovieMotionHumanCrouch.Heels =
     context.params.heels ?? (depth === "full" ? "up" : "flat");
-  const hold: number = HumanBound.least("hold", context.params.hold ?? 1, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", context.params.hold ?? 1, 0, "s");
   const down: number =
     DESCENT[depth] * Math.sqrt(context.body.measure.hipHeight / REFERENCE_HIP);
   const phases: IAutoMovieMotionHumanPhases<CrouchInstant> =

@@ -7,7 +7,6 @@ import type {
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { SwipeTouchscreenStrokeData } from "./SwipeTouchscreenStrokeData";
 
 /*
@@ -143,7 +142,7 @@ export namespace swipeTouchscreenStroke {
    * Admit the authored contact seconds or use Jeong's measured duration.
    */
   export function seconds(duration?: number): number {
-    return HumanBound.above("duration", duration ?? SWIPE_SECONDS, 0, "s");
+    return AutoMovieMotionHumanRefusal.Bound.above("duration", duration ?? SWIPE_SECONDS, 0, "s");
   }
 }
 

@@ -17,6 +17,7 @@ import { stand } from "../../compose/locomotion/stand";
 import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { unloadedFoot } from "../../carrier/internal/unloadedFoot";
+import { StandData } from "../../compose/locomotion/StandData";
 import { walk } from "../../compose/locomotion/walk";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -103,7 +104,7 @@ export function prepareSitWorkingFeet(
 
     // Keep the stance inside the reach band by the standing allowance,
     // reduced only when the interval or step limit leaves less room.
-    const room: number = Math.min(stand.DROP, (upper - lower) / 2);
+    const room: number = Math.min(StandData.DROP, (upper - lower) / 2);
     const nearest: number =
       lower > 0
         ? Math.min(lower + room, stepLimit)

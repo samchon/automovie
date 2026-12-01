@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * A swipe's screen in the world at the action's start (`swipeTouchscreen`): the
@@ -35,9 +34,9 @@ export function swipeTouchscreenScreen(
   >,
   start: number,
 ): swipeTouchscreenScreen.IScreen {
-  const from: number = HumanBound.within("from", params.from, -0.5, 0.5);
-  const to: number = HumanBound.within("to", params.to, -0.5, 0.5);
-  HumanBound.above("swipe distance", Math.abs(from - to), 0, "width");
+  const from: number = AutoMovieMotionHumanRefusal.Bound.within("from", params.from, -0.5, 0.5);
+  const to: number = AutoMovieMotionHumanRefusal.Bound.within("to", params.to, -0.5, 0.5);
+  AutoMovieMotionHumanRefusal.Bound.above("swipe distance", Math.abs(from - to), 0, "width");
   const screen: IAutoMovieAffordance | undefined = read.prop.affordances?.find(
     (a: IAutoMovieAffordance): boolean => a.id === params.screen,
   );

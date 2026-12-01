@@ -18,6 +18,7 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { StandData } from "../../compose/locomotion/StandData";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -310,7 +311,7 @@ export namespace brace {
       }
       const at: IAutoMovieVector3 = {
         x: settled.x - centre.x,
-        y: settled.y - m.ankleHeight - stand.DROP - (leg - bent),
+        y: settled.y - m.ankleHeight - StandData.DROP - (leg - bent),
         z: settled.z - centre.z,
       };
       // The set curve ends on the root the set feet are reachable from, so

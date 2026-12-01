@@ -22,7 +22,6 @@ import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMoti
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
@@ -180,7 +179,7 @@ function planSwipeTouchscreen(
   );
   const run: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(last, first);
   const length: number = AutoMovieEngineVector3.length(run);
-  HumanBound.above("swipe distance", length, 0, "m");
+  AutoMovieMotionHumanRefusal.Bound.above("swipe distance", length, 0, "m");
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(run);
   const nearest: number = Math.max(
     0,
