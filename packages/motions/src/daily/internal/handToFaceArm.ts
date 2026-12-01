@@ -12,7 +12,7 @@ import { humanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkD
 import { humanTouchDrinkHeld } from "../../compose/internal/humanTouchDrinkHeld";
 import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
 import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
-import { humanTouchArmReference } from "../../compose/internal/HumanTouchArmReference";
+import { humanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
 
 /*
  * One hand's arm at the face.

@@ -85,9 +85,6 @@ export interface IAutoMovieMotionHumanPrimitive {
    *   earlier primitives, optionally restricted to explicitly requested
    *   channels. A movement planned once over its span reads it, so its plan is
    *   a constant of the action; absent where no action composes the primitive.
-   * @param resolution Optional exact FK source borrowed only during this
-   *   same-body synchronous write; never retain it in a plan, output or
-   *   callback.
    * @param projection Optional genuine same-body direct ROM projector, used
    *   only for actual current solves during this write.
    * @param evaluation The explicit context of the evaluation this write is part
@@ -99,8 +96,7 @@ export interface IAutoMovieMotionHumanPrimitive {
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
     before?: IAutoMovieMotionHumanPrimitive.Reader,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture;
 

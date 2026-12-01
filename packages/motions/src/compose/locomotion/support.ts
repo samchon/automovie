@@ -17,7 +17,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportFloor } from "./prepareSupportFloor";
-import { prepareSupportPreference } from "./prepareSupportPreference";
+import { supportPreferredPosture } from "./supportPreferredPosture";
 import { standQuietKey } from "./standQuietKey";
 import { supportAssist } from "./supportAssist";
 import { supportPlan } from "./supportPlan";
@@ -181,8 +181,15 @@ export function planSupport(
 
   // Root translation may differ at the bridge and its following stance.
   // Both place the same authored angular configuration and floor shape.
-  const preference: ReturnType<typeof prepareSupportPreference> =
-    prepareSupportPreference(body, preferred);
+  function preference(
+    stance: IAutoMovieMotionHumanSupport.IStance,
+    from: IAutoMovieMotionHumanPosture,
+    place: (
+      contact: IAutoMovieMotionHumanSupport.IContact,
+    ) => IAutoMovieVector3 | null,
+  ): IAutoMovieMotionHumanPosture {
+    return supportPreferredPosture(body, preferred, stance, from, place);
+  }
 
   // A trajectory's level feet keep their heels level on their fixture.
   function heels(

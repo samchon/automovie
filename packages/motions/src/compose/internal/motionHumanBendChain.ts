@@ -10,15 +10,11 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import type { IHumanBendChain } from "./IHumanBendChain";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { humanBendChainTrunkPose } from "./humanBendChainTrunkPose";
 
 /*

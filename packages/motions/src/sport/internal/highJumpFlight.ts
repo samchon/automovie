@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,

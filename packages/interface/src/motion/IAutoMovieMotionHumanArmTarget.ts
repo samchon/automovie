@@ -1,8 +1,8 @@
+import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
@@ -71,8 +71,6 @@ export namespace IAutoMovieMotionHumanArmTarget {
    *
    * @param posture The posture so far at this second.
    * @param seconds Seconds since the action's start.
-   * @param resolution Optional same-body FK metadata borrowed only during this
-   *   target invocation.
    * @param projection Optional genuine same-body ROM projector borrowed only
    *   during this invocation.
    * @param evaluation The explicit context of the evaluation the target is read
@@ -82,9 +80,8 @@ export namespace IAutoMovieMotionHumanArmTarget {
   export type Frame = (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
-    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-    projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    evaluation?: IAutoMovieMotionHumanEvaluation,
   ) => IAutoMovieMotionHumanArmTarget.ITarget;
 
   /**

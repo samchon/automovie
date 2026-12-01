@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovi
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandspring,
   IAutoMovieMotionHumanPosture,

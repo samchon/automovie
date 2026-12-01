@@ -5,7 +5,6 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,

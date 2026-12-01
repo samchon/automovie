@@ -5,7 +5,6 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieHumanLimbGoalAxisRange } from "./IAutoMovieHumanLimbGoalAxisRange";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
@@ -343,8 +342,6 @@ export namespace IAutoMovieMotionHumanTouch {
      *
      * @param posture The posture written so far in this frame.
      * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
      * @param projection Optional genuine same-body ROM metadata borrowed only
      *   during this invocation.
      * @returns The region's point in world metres and its unit normal, pointing
@@ -353,8 +350,7 @@ export namespace IAutoMovieMotionHumanTouch {
     region(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 
     /** The kind. */
@@ -517,8 +513,6 @@ export namespace IAutoMovieMotionHumanTouch {
      *
      * @param posture The posture written so far in this frame.
      * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
      * @param projection Optional genuine same-body ROM metadata borrowed only
      *   during this invocation.
      * @returns The colliders, placed in the world, kept clear of and rested on.
@@ -526,8 +520,7 @@ export namespace IAutoMovieMotionHumanTouch {
     others?(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): Pick<IAutoMovieHumanLimbGoal, "clear" | "rests">;
   }
 }

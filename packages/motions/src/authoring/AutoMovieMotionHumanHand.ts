@@ -65,7 +65,7 @@ import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import { HumanHandDirection } from "../posture/internal/HumanHandDirection";
+import { solveHumanHandDirection } from "../posture/internal/solveHumanHandDirection";
 import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
 import { humanTypingFinger } from "../posture/internal/HumanTyping";
 
@@ -750,12 +750,12 @@ export namespace AutoMovieMotionHumanHand {
   export function facing(
     props: IAutoMovieMotionHumanHand.IFacingProps,
   ): IAutoMovieQuaternion {
-    const fingers: IAutoMovieVector3 = HumanHandDirection(
+    const fingers: IAutoMovieVector3 = solveHumanHandDirection(
       props.side,
       0,
       props.facing.fingers,
     );
-    const palm: IAutoMovieVector3 = HumanHandDirection(
+    const palm: IAutoMovieVector3 = solveHumanHandDirection(
       props.side,
       0,
       props.facing.palm,

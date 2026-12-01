@@ -209,15 +209,14 @@ export namespace IAutoMovieMotionHumanArmPhrase {
      * positive progress each write calls it both at that progress and at zero
      * with the same posture and seconds, regardless of contact or extent;
      * zero-weight writes may call it. Keep captured inputs stable; exceptions
-     * propagate. It may optionally borrow same-body FK and genuine ROM metadata
-     * as its fourth/fifth arguments only during that invocation.
+     * propagate. It may optionally borrow genuine ROM metadata as its
+     * fourth argument only during that invocation.
      */
     path: (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       progress: number,
-      resolution?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[2],
-      projection?: Parameters<IAutoMovieMotionHumanArmTarget.Frame>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ) => IAutoMovieMotionHumanArmTarget.ITarget;
   };
 

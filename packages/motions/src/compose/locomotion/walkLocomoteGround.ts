@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieEntry,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkGait,

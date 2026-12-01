@@ -1,7 +1,6 @@
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";

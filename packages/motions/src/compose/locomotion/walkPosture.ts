@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStandUpright,
@@ -15,7 +14,6 @@ import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
 import { standAbduction } from "./stand";
 import { humanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
 import { readUpright } from "./standUpright";
-import { standRelaxed } from "./standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanTrunkPoseIncline } from "../internal/humanTrunkPoseIncline";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
@@ -60,7 +58,7 @@ export function walkPosture(
 ) => IAutoMovieMotionHumanPosture {
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
     readUpright(body);
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = standRelaxed(body);
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
   const abduction: number = standAbduction(body);
   const shapes: Record<
     AutoMovieHumanSide,

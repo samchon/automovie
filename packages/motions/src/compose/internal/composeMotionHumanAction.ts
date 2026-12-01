@@ -524,7 +524,6 @@ export function composeMotionHumanAction(
           posture,
           Math.min(p.to, Math.max(p.from, t)),
           readers[previous]!,
-          resolution,
           projection,
           current.evaluation,
         ),

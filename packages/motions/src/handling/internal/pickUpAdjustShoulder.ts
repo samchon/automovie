@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import type { pickUpPosture } from "./pickUpPosture";
 
 /*
  * Actual holding shoulder through its same-body fixed-name reader, world

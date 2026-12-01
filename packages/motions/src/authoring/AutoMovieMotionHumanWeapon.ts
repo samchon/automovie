@@ -45,7 +45,6 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import type { HumanWeaponTrajectory } from "../compose/internal/HumanWeaponTrajectory";
 import { humanWeaponArm } from "../compose/internal/humanWeaponArm";
 import { humanWeaponAxis } from "../compose/internal/humanWeaponAxis";
 import { humanWeaponCapsules } from "../compose/internal/humanWeaponCapsules";

@@ -46,7 +46,7 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanHandDirection } from "../../posture/internal/HumanHandDirection";
+import { prepareHumanHandDirection } from "../../posture/internal/prepareHumanHandDirection";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*

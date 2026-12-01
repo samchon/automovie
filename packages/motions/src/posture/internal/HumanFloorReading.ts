@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { poseBones } from "./poseBones";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";

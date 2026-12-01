@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHandDirection } from "./HumanHandDirection";
+import { solveHumanHandDirection } from "./solveHumanHandDirection";
 import { humanHandTip } from "./HumanHandShape";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
@@ -375,8 +375,8 @@ export namespace HumanHand {
     facing: IAutoMovieMotionHumanHand.IFacing,
   ): IAutoMovieQuaternion {
     return rotation(side, {
-      fingers: HumanHandDirection(side, yaw, facing.fingers),
-      palm: HumanHandDirection(side, yaw, facing.palm),
+      fingers: solveHumanHandDirection(side, yaw, facing.fingers),
+      palm: solveHumanHandDirection(side, yaw, facing.palm),
     });
   }
 

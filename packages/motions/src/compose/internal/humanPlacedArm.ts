@@ -3,7 +3,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieMotionContactFreedom,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,

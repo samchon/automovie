@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,

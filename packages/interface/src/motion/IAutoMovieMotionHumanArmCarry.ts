@@ -3,7 +3,6 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
@@ -69,8 +68,6 @@ export namespace IAutoMovieMotionHumanArmCarry {
      *
      * @param posture The posture so far at this second.
      * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
      * @param projection Optional genuine same-body ROM projector borrowed only
      *   during this invocation.
      * @returns The goal.
@@ -78,8 +75,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
     goal(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieHumanLimbGoal;
 
     /**
@@ -107,8 +103,6 @@ export namespace IAutoMovieMotionHumanArmCarry {
      *
      * @param posture The posture so far at the second.
      * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
      * @param projection Optional genuine same-body ROM projector borrowed only
      *   during this invocation.
      * @returns The goal.
@@ -116,8 +110,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
     perceived?(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieHumanLimbGoal;
 
     /**
