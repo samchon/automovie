@@ -373,6 +373,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
 
   /** The icp object of {@link IInput}. */
   export interface IInputIcp {
+    /** The capture-point controller's state, advanced in place. */
     state: AutoMovieEnginePhysicalIcpController.IState;
     /**
      * The planned capture point and its rate this substep; absent for the

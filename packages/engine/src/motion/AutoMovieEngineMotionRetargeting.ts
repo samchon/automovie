@@ -7,6 +7,10 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
+import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { preserveRetargetContacts as preserveRetargetContactsImplementation } from "./internal/preserveRetargetContacts";
 import { retargetHumanoidMotion as retargetHumanoidMotionImplementation } from "./internal/retargetHumanoidMotion";
 import { validateRetargetContacts as validateRetargetContactsImplementation } from "./internal/validateRetargetContacts";
@@ -52,5 +56,26 @@ export namespace AutoMovieEngineMotionRetargeting {
     collector: IAutoMovieViolationAppendRangeSink,
   ): void {
     validateRetargetContactsImplementation(contacts, duration, collector);
+  }
+
+  /**
+   * Retargets a motion between any two skeletons by named chains. Its stack of
+   * pelvis, forward, inverse and plant operations is Unreal's IK Retargeter's,
+   * from its documentation; a humanoid pair is `retargetHumanoidMotion`.
+   *
+   * @param props The skeletons, chains, operations and source motion.
+   * @returns The target's motion, or a refusal: `bones` unknown or out of
+   *   order; `chains` unknown; `operations` for none; `reach` for a chain of
+   *   no length.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function retargetChains(
+    props: IAutoMovieEngineMotionRetargetChains.IProps,
+  ):
+    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionRetargetChains.IPrepared>
+    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionRetargetChains.RefusalKind> {
+    return pendingKernel("AutoMovieEngineMotionRetargeting.retargetChains", [
+      props,
+    ]);
   }
 }

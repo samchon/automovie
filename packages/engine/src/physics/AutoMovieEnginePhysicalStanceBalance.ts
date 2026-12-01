@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEnginePhysicalStanceDemand } from "./AutoMovieEnginePhysicalStanceDemand";
 
@@ -117,43 +118,19 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   /** The centre-of-pressure integral's persisted state. */
   export interface IIntegral {
     /** The bias added to the command, world metres. */
-    bias: IIntegralBias;
+    bias: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
     /**
      * The centre of mass's horizontal acceleration, low-passed, metres per
      * second squared.
      */
-    acceleration: IIntegralAcceleration;
+    acceleration: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
     /** Its horizontal velocity at the previous call, metres per second. */
-    velocity?: IIntegralVelocity;
+    velocity?: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
     /** The limb swinging at the previous call; a change resets the bias. */
     swing?: string;
 
     /** The last commanded centre of pressure, world metres. */
-    command?: IIntegralCommand;
-  }
-
-  /** The command object of {@link IIntegral}. */
-  export interface IIntegralCommand {
-    x: number;
-    z: number;
-  }
-
-  /** The velocity object of {@link IIntegral}. */
-  export interface IIntegralVelocity {
-    x: number;
-    z: number;
-  }
-
-  /** The acceleration object of {@link IIntegral}. */
-  export interface IIntegralAcceleration {
-    x: number;
-    z: number;
-  }
-
-  /** The bias object of {@link IIntegral}. */
-  export interface IIntegralBias {
-    x: number;
-    z: number;
+    command?: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
   /**

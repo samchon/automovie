@@ -250,6 +250,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     IAutoMoviePhysicalSimulationInput.IBody,
     "id" | "handoffLimits"
   > {
+    /** The body's profile joints. */
     profile: Pick<IAutoMoviePhysicalSimulationInput.IBody["profile"], "joints">;
   }
 

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import { AutoMovieEnginePhysicalIcpController } from "./AutoMovieEnginePhysicalIcpController";
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
@@ -76,19 +77,10 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
   /** The plan's capture point and its rate. */
   export interface IDesired {
     /** The planned capture point, world metres. */
-    position: IHorizontal;
+    position: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The planned capture point's rate, metres per second. */
-    velocity: IHorizontal;
-  }
-
-  /** A horizontal world point or rate, read as (x, z). */
-  export interface IHorizontal {
-    /** The world x component. */
-    x: number;
-
-    /** The world z component. */
-    z: number;
+    velocity: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
   /** The authored motion's centre of mass. */
@@ -120,7 +112,7 @@ function computeBipedPressure(
   input: AutoMovieEnginePhysicalBipedPressure.IInput,
 ): AutoMovieEnginePhysicalBipedPressure.IResult {
   function map(
-    p: AutoMovieEnginePhysicalBipedPressure.IHorizontal,
+    p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
   ): Polygon.IPoint {
     return {
       x: p.x,

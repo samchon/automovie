@@ -41,7 +41,10 @@ export namespace AutoMovieEnginePhysicalStancePressure {
 
   /** The yaw object of {@link IObjective}. */
   export interface IObjectiveYaw {
+    /** The centre of mass the moment is taken about, world metres. */
     center: IAutoMovieVector3;
+
+    /** The command's objective weight. */
     weight: number;
   }
 

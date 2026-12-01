@@ -15,8 +15,12 @@ import {
   type IAutoMovieProfile,
   type IAutoMovieRecoilPush,
   type IAutoMovieSkeleton,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { pendingKernel } from "../internal/pendingKernel";
+import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { createActorExtendClip as createActorExtendClipImplementation } from "../perform/internal/createActorExtendClip";
 import { createActorJabClip as createActorJabClipImplementation } from "../perform/internal/createActorJabClip";
 import { createDynamicActorExtendClip as createDynamicActorExtendClipImplementation } from "../perform/internal/createDynamicActorExtendClip";
@@ -266,5 +270,58 @@ export namespace AutoMovieEngineMotionClip {
     peak?: number,
   ): IAutoMovieMotion {
     return reactMotionImplementation(id, skeleton, push, chain, duration, peak);
+  }
+
+  /** A clip whose root travel is split off. */
+  export interface IExtractRoot {
+    /** The clip. */
+    clip: IAutoMovieClip;
+
+    /** The node that travels. */
+    node: string;
+
+    /** The translation axes moved to the root track; `["x", "z"]` absent. */
+    translation?: readonly ("x" | "y" | "z")[];
+
+    /** Whether the turn about +Y is moved too; true when absent. */
+    yaw?: boolean;
+
+    /** Whether the in-place clip's ends are joined for looping; false absent. */
+    loop?: boolean;
+
+    /** The frame travel is measured from; the first key's when absent. */
+    reference?: IAutoMovieRigidTransform;
+  }
+
+  /** An in-place clip and the travel taken from it. */
+  export interface IExtractedRoot {
+    /** The clip without its travel. */
+    clip: IAutoMovieClip;
+
+    /** The travel, on the same node and key times. */
+    root: IAutoMovieClip;
+
+    /** The travel over the whole clip, metres and a turn. */
+    travel: IAutoMovieRigidTransform;
+  }
+
+  /** Why an extraction is refused. */
+  export type ExtractRootRefusal = "node" | "track";
+
+  /**
+   * Splits a clip's root travel from its in-place motion (ozz-animation
+   * 744eb9d, `src/animation/offline/motion_extractor.cc`, MIT).
+   *
+   * @param props The clip, the node and what is moved.
+   * @returns Both clips, whose product is the source, or a refusal: `node`
+   *   absent from the clip; `track` without a translation or rotation key.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function extractRoot(
+    props: IExtractRoot,
+  ):
+    | IAutoMovieEnginePrepared<IExtractedRoot>
+    | IAutoMovieEngineRefusal<ExtractRootRefusal> {
+    return pendingKernel("AutoMovieEngineMotionClip.extractRoot", [props]);
   }
 }

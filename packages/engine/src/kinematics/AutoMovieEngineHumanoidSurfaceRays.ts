@@ -80,7 +80,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         throw new Error(`Surfaces need the profile segment ${bone}`);
       return s;
     }
-    function bounds(bone: AutoMovieHumanoidBone): IToolsBoundsResult {
+    function bounds(bone: AutoMovieHumanoidBone): IBounds {
       const s: IAutoMoviePhysicalSegment = segment(bone);
       const known: ReturnType<
         typeof physicalShapeBoundsImplementation.physicalShapeBounds
@@ -267,7 +267,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     at: (bone: AutoMovieHumanoidBone) => IAutoMovieResolvedBone;
 
     /** Fresh vectors for the segment's exact neutral world-axis bounds. */
-    bounds: (bone: AutoMovieHumanoidBone) => IToolsBoundsResultShape;
+    bounds: (bone: AutoMovieHumanoidBone) => IBounds;
 
     /**
      * Express the actual world point/directions relative to the current rest
@@ -469,13 +469,12 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
       : -b + Math.sqrt(Math.max(0, disc));
   }
 
-  export interface IToolsBoundsResult {
+  /** A segment's neutral world-axis bounds, metres. */
+  export interface IBounds {
+    /** The least corner. */
     min: IAutoMovieVector3;
-    max: IAutoMovieVector3;
-  }
 
-  export interface IToolsBoundsResultShape {
-    min: IAutoMovieVector3;
+    /** The greatest corner. */
     max: IAutoMovieVector3;
   }
 }

@@ -1,3 +1,4 @@
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 // Ported from IHMC Robotics, Euclid (Apache-2.0):
 // src/geometry/java/us/ihmc/euclid/geometry/tools/EuclidGeometryPolygonTools.java
 // (computeConvexPolygon2DArea, lineOfSightStartIndex, lineOfSightEndIndex,
@@ -35,22 +36,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   /** A frame on the floor: its origin and forward unit direction, world x and z. */
   export interface IFrame {
     /** The origin's world x and z. */
-    origin: IFrameOrigin;
+    origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /** The forward direction's world x and z, unit length. */
-    forward: IFrameForward;
-  }
-
-  /** The forward object of {@link IFrame}. */
-  export interface IFrameForward {
-    x: number;
-    z: number;
-  }
-
-  /** The origin object of {@link IFrame}. */
-  export interface IFrameOrigin {
-    x: number;
-    z: number;
+    forward: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
   }
 
   /**

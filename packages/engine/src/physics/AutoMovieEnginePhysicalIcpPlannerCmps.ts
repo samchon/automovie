@@ -49,10 +49,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
     exitOffset: Polygon.IPoint;
 
     /** The entry pivot's forward offset bounds, metres. */
-    entryBounds: IParametersEntryBounds;
+    entryBounds: IBounds;
 
     /** The exit pivot's forward offset bounds, metres. */
-    exitBounds: IParametersExitBounds;
+    exitBounds: IBounds;
 
     /** The share of the step length added to the forward offset. */
     stepLengthFactor: number;
@@ -67,15 +67,12 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
     chicken: number;
   }
 
-  /** The exitBounds object of {@link IParameters}. */
-  export interface IParametersExitBounds {
+  /** A closed interval. */
+  export interface IBounds {
+    /** The least value. */
     min: number;
-    max: number;
-  }
 
-  /** The entryBounds object of {@link IParameters}. */
-  export interface IParametersEntryBounds {
-    min: number;
+    /** The greatest value. */
     max: number;
   }
 

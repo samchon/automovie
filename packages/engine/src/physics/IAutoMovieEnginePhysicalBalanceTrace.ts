@@ -67,9 +67,12 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     step?: IAssessStep;
   }
 
-  /** The step object of {@link IAssess}. */
+  /** The step an assessment chose. */
   export interface IAssessStep {
+    /** The stepping limb's endpoint bone. */
     bone: string;
+
+    /** Whether the step captures the body. */
     viable: boolean;
   }
 

@@ -6,8 +6,13 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 export namespace AutoMovieEnginePhysicalShapeRay {
   /** The first traced point, its outward normal and the distance sample there. */
   export interface IHit<Sample> {
+    /** The traced point, world metres. */
     point: IAutoMovieVector3;
+
+    /** The outward unit normal there, world. */
     normal: IAutoMovieVector3;
+
+    /** The field's sample there. */
     sample: Sample;
   }
 

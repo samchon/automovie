@@ -513,14 +513,22 @@ export namespace AutoMovieEngineXpbdWorld {
 
   /** The pressure object of {@link IObjective}. */
   export interface IObjectivePressure {
+    /** The desired centre of pressure on the floor, world metres. */
     point: IAutoMovieVector3;
+
+    /** The command's weight on both horizontal rows. */
     weight: number;
+
+    /** The bodies whose contacts count; all the supports' when absent. */
     bodies?: readonly AutoMovieEngineXpbdBody[];
   }
 
   /** The yaw object of {@link IObjective}. */
   export interface IObjectiveYaw {
+    /** The centre of mass the moment is taken about, world metres. */
     center: IAutoMovieVector3;
+
+    /** The command's weight. */
     weight: number;
   }
 

@@ -43,23 +43,42 @@ export namespace AutoMovieEngineSolidTraceSolve {
     | "walk-step-limit"
     | "singular-tangent";
 
+  /** The last accepted meeting of the two surfaces. */
   export interface ILastMeeting {
+    /** Its native chart coordinates (s, phi, y, theta). */
     chart: readonly number[];
+
+    /** Its world point, mm. */
     point: AutoMovieVector3Tuple;
+
+    /** The host face it lies on. */
     face: number;
   }
 
+  /** The last attempted walk step. */
   export interface IStepAttempt {
+    /** The step's length along the trace parameter. */
     h: number;
+
+    /** The second-order predicted world point, mm. */
     predicted: AutoMovieVector3Tuple;
+
+    /** The world tangent the prediction followed. */
     tangent: AutoMovieVector3Tuple;
+
+    /** The predicted native chart coordinates the corrector started from. */
     guess: readonly number[];
+
+    /** How many times the step was halved after a rejection. */
     halving: number;
+
     /**
      * Actual world correction distance and guard allowance; null before a
      * corrected point exists.
      */
     distance: number | null;
+
+    /** The guard allowance, mm; null before a corrected point exists. */
     allowance: number | null;
   }
 

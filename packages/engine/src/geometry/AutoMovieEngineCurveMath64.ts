@@ -230,6 +230,16 @@ export namespace AutoMovieEngineCurveMath64 {
    * same station ordering and derivative units; that selected public operation
    * documents admission, arithmetic, cost and ownership.
    */
+  /**
+   * The shape-preserving piecewise cubic Hermite (PCHIP) slopes dy/dx at
+   * strictly increasing stations (Fritsch and Carlson 1980). Two points use
+   * their common secant; zero or opposite-sign adjacent secants give a zero
+   * interior slope.
+   *
+   * @param xs The stations, strictly increasing.
+   * @param values The value at each station.
+   * @returns The slope at each station.
+   */
   export function slopes(
     xs: readonly number[],
     values: readonly number[],
@@ -241,6 +251,14 @@ export namespace AutoMovieEngineCurveMath64 {
    * Delegates to the engine slope owner AutoMovieEnginePchip64.fieldSlopes with
    * the same station ordering and derivative units; that selected public
    * operation documents admission, arithmetic, cost and ownership.
+   */
+  /**
+   * The PCHIP slopes of each component of three-component nodes along the
+   * stations, row by row.
+   *
+   * @param xs The stations, strictly increasing.
+   * @param rows Each row's three-component nodes, one per station.
+   * @returns Each row's slopes, one triple per station.
    */
   export function fieldSlopes(
     xs: readonly number[],

@@ -129,22 +129,36 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     fallen: number | undefined;
   }
 
-  /** The hold object of {@link IResponse}. */
+  /** The transfer to standing: its plan and when it ends. */
   export interface IResponseHold {
+    /** The transfer's capture-point plan. */
     reference: AutoMovieEnginePhysicalDisturbanceForm.IReference;
+
+    /** When the transfer ends, local seconds. */
     done: number;
+
+    /**
+     * Whether the capture point's error was checked at the transfer's end,
+     * which extends the transfer once by the time the error takes to decay.
+     */
     checked: boolean;
   }
 
-  /** The trigger object of {@link IResponse}. */
+  /** The step a fall triggers. */
   export interface IResponseTrigger {
+    /** When the step starts, local seconds. */
     at: number;
+
+    /** The swinging limb's endpoint bone. */
     swing: string;
   }
 
-  /** The pair object of {@link IResponse}. */
+  /** The two sides a plan rides on after a step, by lateral order. */
   export interface IResponsePair {
+    /** The left side's foot. */
     left: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+
+    /** The right side's foot. */
     right: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
   }
 

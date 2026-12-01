@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -218,7 +219,7 @@ function physicalBalanceStanceImplementation(
           landing: AutoMovieEnginePhysicalStanceBalance.FADE,
         }
       : undefined;
-  const command: AutoMovieEnginePhysicalBalance.IStanceCommand | undefined =
+  const command: AutoMovieEnginePhysicalIcpPlannerTools.IFloor | undefined =
     state.pressure?.command;
   return {
     lifted,

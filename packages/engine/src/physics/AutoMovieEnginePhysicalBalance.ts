@@ -16,6 +16,7 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
@@ -803,7 +804,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     timing?: ITiming;
 
     /** The last commanded centre of pressure, if any. */
-    command?: IStanceCommand;
+    command?: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
     /**
      * Assess a support for a step.
@@ -822,15 +823,6 @@ export namespace AutoMovieEnginePhysicalBalance {
       swing: IAutoMoviePhysicalBalance.IAssessInput["swing"],
       pair?: readonly [string, string],
     ): IAutoMoviePhysicalBalance.IResult;
-  }
-
-  /** A commanded centre of pressure, world x and z metres. */
-  export interface IStanceCommand {
-    /** The world x component. */
-    x: number;
-
-    /** The world z component. */
-    z: number;
   }
 
   /** What the plan phase reads of the body's readings. */

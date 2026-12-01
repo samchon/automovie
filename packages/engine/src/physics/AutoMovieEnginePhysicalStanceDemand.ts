@@ -103,12 +103,15 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
 
   /** The icp object of {@link IInput}. */
   export interface IInputIcp {
+    /** The capture-point controller's state, advanced in place. */
     state: AutoMovieEnginePhysicalIcpController.IState;
     /**
      * The planned capture point and its rate this substep; absent for the
      * authored centre of mass's at rest.
      */
     desired?: IInputIcpDesired;
+
+    /** The controller's update period, seconds. */
     dt: number;
     /** Whether a foot swings, which selects the yaw rate command. */
     swinging?: boolean;
