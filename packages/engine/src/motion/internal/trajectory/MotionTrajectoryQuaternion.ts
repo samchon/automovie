@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { rotationVectorJacobian } from "../../../math/internal/rotationVectorJacobian";
+import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
 import type { IMotionTrajectoryIntervalResult } from "./MotionTrajectoryInterval";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
@@ -40,7 +40,7 @@ export namespace MotionTrajectoryQuaternion {
               qs[i + 1]!,
             ),
           );
-        const slope: IAutoMovieVector3 | null = rotationVectorJacobian.inverse(
+        const slope: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
           vector,
           ks[i + 1]!.w!,
         );

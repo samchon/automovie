@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { polynomialUnitRoots } from "../../../math/internal/polynomialUnitRoots";
-import { rotationVectorJacobian } from "../../../math/internal/rotationVectorJacobian";
+import { applyRotationVectorJacobian } from "../../../math/internal/applyRotationVectorJacobian";
+import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
 import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
 import { MotionTrajectoryPolynomial } from "./MotionTrajectoryPolynomial";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
@@ -49,7 +50,7 @@ export function MotionTrajectoryDense(
   const turns: IAutoMovieVector3[] = [];
   if (q !== null) {
     const r: IAutoMovieVector3 = props.rotation!;
-    const slope: IAutoMovieVector3 | null = rotationVectorJacobian.inverse(
+    const slope: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
       r,
       stages[6]!.w!,
     );
@@ -126,7 +127,7 @@ export function MotionTrajectoryDense(
       state,
       orientation,
     );
-    const algebra: IAutoMovieVector3 | null = rotationVectorJacobian.inverse(
+    const algebra: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
       r,
       rate.w!,
     );
@@ -227,7 +228,7 @@ export function MotionTrajectoryDense(
         q,
         r,
       )!;
-      const rate: IAutoMovieVector3 | null = rotationVectorJacobian.apply(
+      const rate: IAutoMovieVector3 | null = applyRotationVectorJacobian(
         r,
         MotionTrajectoryRotation.curveDerivative(step.turns, at, h),
       );
