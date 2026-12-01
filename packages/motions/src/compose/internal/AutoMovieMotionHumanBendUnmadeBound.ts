@@ -17,7 +17,7 @@ import type {
 
 import { humanBendEnclosureAt, humanBendEnclosureExcess, humanBendEnclosureMiddle, humanBendEnclosureOuter } from "./AutoMovieMotionHumanBendEnclosure";
 import type { IHumanBendEnclosureInterval } from "./AutoMovieMotionHumanBendEnclosure";
-import { motionHumanBendStrain } from "./motionHumanBendStrain";
+import { HUMAN_BEND_STRAIN_RESERVE } from "./motionHumanBendStrain";
 
 /*
  * A certified lower bound, over an interval of swivels, of the hand turn's
@@ -364,7 +364,7 @@ function reserved(
 ): IReserve | null {
   if (range === null || range === undefined) return null;
   const reserve: number =
-    motionHumanBendStrain.RESERVE * (range.max - range.min);
+    HUMAN_BEND_STRAIN_RESERVE * (range.max - range.min);
   return { lo: range.min + reserve, hi: range.max - reserve };
 }
 

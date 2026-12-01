@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanArmMove, humanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
 import { humanArmTargetPoint } from "./AutoMovieMotionHumanArmTarget";
-import { motionClock } from "./motionClock";
+import { prepareMotionClockWave } from "./motionClock";
 
 /*
  * The arm's phrases on a clock's standard instants: a visit, a stroke, a strike
@@ -130,7 +130,7 @@ export function humanArmPhraseOscillate(
 ): IAutoMovieMotionHumanPrimitive {
   const extent: number =
     props.contact === undefined ? (props.manner?.extent ?? 1) : 1;
-  const wave: (seconds: number) => number = motionClock.prepareWave(
+  const wave: (seconds: number) => number = prepareMotionClockWave(
     props.clock,
     ["strokeStart", "strokeEnd"],
     props.cycles,

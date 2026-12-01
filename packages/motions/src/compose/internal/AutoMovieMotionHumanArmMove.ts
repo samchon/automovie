@@ -151,9 +151,11 @@ function bowed(
 /*
  * The original finger interpolation in an owned joint record.
  */
-type FingerWriter = ReturnType<
-  typeof prepareHumanHandFingerWriter
->;
+type FingerWriter = (
+  joints: IAutoMovieMotionHumanPosture["joints"],
+  curl: number,
+  weight: number,
+) => void;
 
 /*
  * A move may name a form known to the law during preparation.

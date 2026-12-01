@@ -25,7 +25,10 @@ import { humanArmPlayedWritten } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { motionHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
 import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
-import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
+import { humanArmCarryHungEntering } from "./motionHumanArmCarryHung";
+import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
+import { HUMAN_CHANNEL_ORDER } from "./motionHumanChannel";
 
 /*
  * An arm carried toward a goal: the joint-space carry between held angles
@@ -197,15 +200,18 @@ export function humanArmCarryCarried(
   // far; and the arm's room as it entered the action (`entering`). Before,
   // a write reads each at its own second.
   let follow:
-    | ReturnType<typeof humanArmFollowFollower>
+    | ((seconds: number) => IAutoMovieMotionHumanArmClearance.IArm)
     | undefined;
   let chain:
-    | ReturnType<typeof humanArmChainContinued>
+    | ((
+  seconds: number,
+  now?: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture)
     | undefined;
   let handed: HumanArmSwing.Entered | undefined;
   // The joint-space carry off the plan, solved at knots once the performance
   // is placed (`motionHumanArmJointTrajectory`).
-  let trajectory: motionHumanArmJointTrajectory.Trajectory | undefined;
+  let trajectory: HumanArmJointTrajectoryReader | undefined;
   function goaled(
     at: IAutoMovieMotionHumanPosture,
     t: number,
@@ -227,7 +233,7 @@ export function humanArmCarryCarried(
     t: number,
     resolution?: IAutoMoviePoseResolution.ISource,
     projector?: IAutoMovieMotionHumanPosture.Projection | undefined,
-  ): motionHumanArmJointTrajectory.IInput {
+  ): IHumanArmJointTrajectoryInput {
     const weight: number = props.weight(t);
     const aimed: IAutoMovieMotionHumanPosture = goaled(
       at,
@@ -258,7 +264,7 @@ export function humanArmCarryCarried(
       seconds > span.start &&
       (seconds <= span.end || span.relax >= span.end)
         ? []
-        : HumanChannels.ORDER,
+        : HUMAN_CHANNEL_ORDER,
     from: props.from,
     to: props.to,
     // The group is planned when the action is, on the posture so far
@@ -271,7 +277,7 @@ export function humanArmCarryCarried(
           ): void => void planned(before),
         }),
     ready: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
-      handed = motionHumanArmCarryHung.entering(props, before(props.from));
+      handed = humanArmCarryHungEntering(props, before(props.from));
       if (span === undefined)
         chain = humanArmChainContinued(
           props.body,
@@ -305,7 +311,7 @@ export function humanArmCarryCarried(
           : motionHumanArmJointTrajectory(
               props.body,
               stretches,
-              (at: number): motionHumanArmJointTrajectory.IInput =>
+              (at: number): IHumanArmJointTrajectoryInput =>
                 input(before(at), at),
             );
     },
@@ -351,7 +357,7 @@ export function humanArmCarryCarried(
         (seconds <= span.end || span.relax >= span.end);
       if (onPlan) out = placed(seconds);
       else {
-        const carried: motionHumanArmJointTrajectory.IInput = input(
+        const carried: IHumanArmJointTrajectoryInput = input(
           posture,
           seconds,
           source,
@@ -382,7 +388,7 @@ export function humanArmCarryCarried(
           source,
           projection,
           undefined,
-          handed ?? motionHumanArmCarryHung.entering(props, so(props.from)),
+          handed ?? humanArmCarryHungEntering(props, so(props.from)),
         );
       if (props.attitude === undefined || weight <= 0 || weight >= 1)
         return out;

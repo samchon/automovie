@@ -107,7 +107,11 @@ export function humanHandShape(
 ): IAutoMovieMotionHumanPrimitive {
   // Compiled here, so a shape the hand owner refuses is refused when the
   // primitive is made.
-  const write: ReturnType<typeof prepareHumanHandFingerWriter> = prepareHumanHandFingerWriter(
+  const write: (
+  joints: IAutoMovieMotionHumanPosture["joints"],
+  curl: number,
+  weight: number,
+) => void = prepareHumanHandFingerWriter(
     props.side,
     props.shape,
   );

@@ -12,8 +12,8 @@ import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanTrunkPose } from "./HumanTrunkPose";
 import { HUMAN_REACH_LEAN_LIMIT, prepareHumanReachCheck } from "./AutoMovieMotionHumanReach";
+import { humanTrunkPoseTip } from "./HumanTrunkPose";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing
@@ -50,9 +50,11 @@ export function solveHumanLeanInto(
   const KNOT: number = 5;
   const limit: number = props.limit ?? HUMAN_REACH_LEAN_LIMIT;
   const limb: "leftArm" | "rightArm" = `${props.side}Arm`;
-  const checkReach: ReturnType<
-    typeof prepareHumanReachCheck
-  > = prepareHumanReachCheck(props.body, limb);
+  const checkReach: (
+  posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
+  resolution?: IAutoMoviePoseResolution.ISource,
+) => IAutoMovieMotionHumanReach.ICheck = prepareHumanReachCheck(props.body, limb);
 
   // The standing posture as the balance weighs it: lowered onto the
   // planted legs, the working arm on its goal.
@@ -88,7 +90,7 @@ export function solveHumanLeanInto(
             props.body,
             (shift: number): IAutoMovieMotionHumanPosture =>
               weighed(
-                HumanTrunkPose.tip(
+                humanTrunkPoseTip(
                   props.body,
                   props.standing,
                   Math.min(limit, index * KNOT),
@@ -116,7 +118,7 @@ export function solveHumanLeanInto(
     posture: IAutoMovieMotionHumanPosture,
     pitch: number,
   ): IAutoMovieMotionHumanPosture =>
-    HumanTrunkPose.tip(props.body, posture, pitch, back(pitch));
+    humanTrunkPoseTip(props.body, posture, pitch, back(pitch));
   const pitch: IAutoMovieMotionHumanLeanInto.ILean["pitch"] = (
     posture: IAutoMovieMotionHumanPosture,
     progress: number,

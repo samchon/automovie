@@ -24,6 +24,7 @@ import { motionIntervalProgress } from "./AutoMovieMotionInterval";
 import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { humanArmObservationMoved } from "./AutoMovieMotionHumanArmObservation";
+import type { IHumanArmObservationMoved } from "./AutoMovieMotionHumanArmObservation";
 
 /*
  * A planned arm that follows a person who moves: the feed-forward plan
@@ -70,7 +71,7 @@ export function humanArmFollowFollower(
 ): (seconds: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
     HumanArmGeometry.prepare(body, carry.side);
-  const contextOf: ReturnType<typeof HumanArmTrajectoryContext.prepare> =
+  const contextOf: (problem: HumanArmTrajectoryContext.IProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext =
     HumanArmTrajectoryContext.prepare(body, [carry.side]);
   const zero: number[] = new Array(HumanArmGeometry.DIMENSIONS).fill(0);
   const corrections: number[][] = [zero];
@@ -143,7 +144,7 @@ export function humanArmFollowFollower(
     const here: number[] = HumanArmGeometry.encode(setup, plan(t));
     const there: number[] = HumanArmGeometry.encode(setup, plan(at(j - 1)));
     const read:
-      | ReturnType<typeof humanArmObservationMoved>
+      | IHumanArmObservationMoved
       | undefined =
       t < span.relax
         ? humanArmObservationMoved(

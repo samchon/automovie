@@ -17,9 +17,11 @@ import type {
 
 import { StandData } from "../locomotion/StandData";
 import { motionHumanBendChain } from "./motionHumanBendChain";
-import { motionHumanBendSide } from "./motionHumanBendSide";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
 import { motionHumanBendSweep } from "./motionHumanBendSweep";
+import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendChainPrepared } from "./IHumanBendChainPrepared";
+import { prepareHumanBendSide } from "./motionHumanBendSide";
 
 /*
  * The elbow search of `AutoMovieMotionHumanBend`: the swivel sweep of a hand
@@ -100,7 +102,7 @@ export interface IHumanBendSearchCandidate {
   /*
    * A certified lower bound of `strain` known without reading it, where the
    * hand's share of the strain is deferred
-   * (`motionHumanBendStrain.least`); absent where `strain` is
+   * (`humanBendStrainLeast`); absent where `strain` is
    * cheap.
    */
   least?: number;
@@ -192,7 +194,7 @@ export function humanBendSearchStrainOf(
       lowerWorld: IAutoMovieQuaternion,
     ) => number)
   | null {
-  const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+  const chain: IHumanBendChain | null = motionHumanBendChain(
     body,
     { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
     side,
@@ -242,7 +244,7 @@ export function humanBendSearchStrainOf(
 export function humanBendSearchContinued(
   props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side" | "point" | "rotation">,
 ): (near?: IAutoMovieSwivelNear) => IHumanBendSearchContinued | string {
-  const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+  const chain: IHumanBendChain | null = motionHumanBendChain(
     props.body,
     props.posture,
     props.side,
@@ -287,7 +289,7 @@ export function humanBendSearchHanging(
   side: AutoMovieHumanSide,
   hint: IAutoMovieVector3,
 ): IHumanBendSearchAngles | null {
-  const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+  const chain: IHumanBendChain | null = motionHumanBendChain(
     body,
     { root: { x: 0, y: 0, z: 0 }, yaw: 0 },
     side,
@@ -318,7 +320,7 @@ export function humanBendSearchHanging(
       point,
       undefined,
       null,
-      motionHumanBendSide.prepare(chain.shoulder, point, hint),
+      prepareHumanBendSide(chain.shoulder, point, hint),
     )?.candidate.angles ?? null
   );
 }
@@ -335,7 +337,7 @@ export function humanBendSearchHanging(
 export function searchHumanBendSearch(
   props: IAutoMovieMotionHumanBend.ISolve,
   rank: (
-    chain: motionHumanBendChain.IChain,
+    chain: IHumanBendChain,
   ) => (candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore,
 ): IHumanBendSearchCandidate | string {
   return prepareHumanBendSearch(props)(props, rank);
@@ -347,12 +349,12 @@ export function searchHumanBendSearch(
  */
 export function prepareHumanBendSearch(
   props: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">,
-  source?: motionHumanBendChain.IPrepared,
+  source?: IHumanBendChainPrepared,
 ): (
   goal: Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">,
   rank: Parameters<typeof searchHumanBendSearch>[1],
 ) => IHumanBendSearchCandidate | string {
-  const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+  const chain: IHumanBendChain | null = motionHumanBendChain(
     props.body,
     props.posture,
     props.side,

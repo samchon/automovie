@@ -5,8 +5,8 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionClock, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanLegPhrase, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
-import { motionClock } from "./motionClock";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { motionClockThrough } from "./motionClock";
 
 /*
  * Leg phrases: one foot leaving and rejoining its stance on one clock, a lift,
@@ -121,7 +121,7 @@ export function humanLegPhraseSwing(
           posture,
           seconds,
         );
-        const p: number = motionClock.through(
+        const p: number = motionClockThrough(
           clock,
           ["strokeStart", "stroke", "strokeEnd"],
           seconds,

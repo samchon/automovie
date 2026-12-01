@@ -29,7 +29,8 @@ import { humanArmCarryCarried } from "./AutoMovieMotionHumanArmCarry";
 import { humanHandShape } from "./AutoMovieMotionHumanHand";
 import { humanTargetFallback } from "./AutoMovieMotionHumanTarget";
 import { placeHumanTargetGrid } from "./AutoMovieMotionHumanTargetGrid";
-import { HumanPalmOnSphere } from "./HumanPalmOnSphere";
+import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
+import { humanPalmOnSphereAxes, humanPalmOnSpherePlace } from "./HumanPalmOnSphere";
 
 /*
  * An arm carried to a place of the air: the hand surface laid on a point with a
@@ -68,7 +69,7 @@ export function humanPlacedArm(
   const axes: readonly IAutoMovieHumanLimbGoalAxisRange[] =
     sphere === undefined
       ? []
-      : HumanPalmOnSphere.axes(props.body, props.side, sphere.radius);
+      : humanPalmOnSphereAxes(props.body, props.side, sphere.radius);
   // A free roll (`roll`) is the fingers' turn about the surface's normal:
   // the goal's freedom (`IAutoMovieHumanLimbGoal.freedom`) about the
   // surface's normal in the hand's own frame, through the contact on it,
@@ -109,12 +110,12 @@ export function humanPlacedArm(
         // carry round a sphere: it is held as it is.
         const chosen: boolean = axes.length > 0 && forward !== undefined;
         function placed(values: readonly number[]): IAutoMovieHumanLimbGoal {
-          const moved: Omit<HumanPalmOnSphere.IPlace, "forward"> & {
+          const moved: Omit<IHumanPalmOnSpherePlace, "forward"> & {
             forward: IAutoMovieVector3 | undefined;
           } =
             !chosen || sphere === undefined || forward === undefined
               ? { point: at.point, facing: at.facing, forward }
-              : HumanPalmOnSphere.place(
+              : humanPalmOnSpherePlace(
                   { point: at.point, facing: at.facing, forward },
                   sphere.radius,
                   values[0]!,
@@ -332,7 +333,7 @@ export function humanPlacedShoulders(
   posture: IAutoMovieMotionHumanPosture,
   resolution?: IFK,
 ): IAutoMovieVector3 {
-  const bones: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = HumanTrunk.resolve(
     body,
     posture,
     undefined,

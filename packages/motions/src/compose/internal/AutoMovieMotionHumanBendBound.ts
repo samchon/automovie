@@ -18,7 +18,12 @@ import type { IHumanBendEnclosureInterval } from "./AutoMovieMotionHumanBendEncl
 import type { IHumanBendSearchAngles } from "./AutoMovieMotionHumanBendSearch";
 import { prepareHumanBendUnmadeBound } from "./AutoMovieMotionHumanBendUnmadeBound";
 import type { IHumanBendUnmadeBoundProps } from "./AutoMovieMotionHumanBendUnmadeBound";
-import { motionHumanBendStrain } from "./motionHumanBendStrain";
+import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
+import {
+  HUMAN_BEND_STRAIN_UNMADE,
+  humanBendStrainHalvesOf,
+  humanBendStrainShare,
+} from "./motionHumanBendStrain";
 
 /*
  * A certified lower bound of the elbow search's strain over an interval of
@@ -31,7 +36,7 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
  * decomposition reads against the hanging arm's `n_i` over each axis's half
  * range `h_i`; with a hand rotation it is `S` plus non-negative shares, or
  * `UNMADE` plus a positive excess, so at least `min(S, UNMADE)`
- * (`motionHumanBendStrain.least`). This bounds `S` over an arc from
+ * (`humanBendStrainLeast`). This bounds `S` over an arc from
  * its swivel readings.
  *
  * Derivation. The upper arm's bone-local rotation at a swivel `ψ` is a fixed
@@ -124,11 +129,13 @@ export function prepareHumanBendBound(
 ): NonNullable<
   AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps["bound"]
 > {
-  const halves: motionHumanBendStrain.IHalves =
-    motionHumanBendStrain.halvesOf(props.range);
-  const unmade: ReturnType<
-    typeof prepareHumanBendUnmadeBound
-  > =
+  const halves: IHumanBendStrainHalves =
+    humanBendStrainHalvesOf(props.range);
+  const unmade: | ((
+      upper: (swivel: number) => IAutoMovieQuaternion,
+      lower: IAutoMovieQuaternion,
+    ) => (low: number, high: number) => number)
+  | null =
     props.hand === undefined
       ? null
       : prepareHumanBendUnmadeBound(props.hand);
@@ -154,8 +161,8 @@ export function prepareHumanBendBound(
     return (low: number, high: number): number => {
       const left: number = excess === null ? 0 : excess(low, high);
       return left > 0
-        ? motionHumanBendStrain.UNMADE + left
-        : Math.min(shoulder(low, high), motionHumanBendStrain.UNMADE);
+        ? HUMAN_BEND_STRAIN_UNMADE + left
+        : Math.min(shoulder(low, high), HUMAN_BEND_STRAIN_UNMADE);
     };
   };
 }
@@ -166,7 +173,7 @@ export function prepareHumanBendBound(
  */
 function shoulderOf(
   props: IHumanBendBoundProps,
-  halves: motionHumanBendStrain.IHalves,
+  halves: IHumanBendStrainHalves,
   upper: (swivel: number) => IAutoMovieQuaternion,
 ): (low: number, high: number) => number {
   const readings: Record<
@@ -193,7 +200,7 @@ function shoulderOf(
       if (enclosed === null) return 0;
       const half: number | null = halves[i]!;
       if (half === null) continue;
-      sum += motionHumanBendStrain.share(
+      sum += humanBendStrainShare(
         distance(
           props.neutral[axis],
           enclosed,

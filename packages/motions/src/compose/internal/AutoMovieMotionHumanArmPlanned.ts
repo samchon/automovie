@@ -24,6 +24,10 @@ import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
+import { humanArmPlannedChoicePreferred } from "./motionHumanArmPlannedChoice";
+import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
+import type { IHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
+import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 
 /*
  * An arm's whole action planned as one trajectory (`HumanArmTrajectory`): its
@@ -279,7 +283,7 @@ export function humanArmPlannedPlanned(
     prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
-  const written: motionHumanArmPlannedReads.IReads =
+  const written: IHumanArmPlannedReads =
     motionHumanArmPlannedReads({
       body,
       span,
@@ -291,7 +295,7 @@ export function humanArmPlannedPlanned(
   // The readings and the problem at a choice of the goals' families'
   // values, the law's own goals where none is given.
   function readAt(choice?: ReadonlyMap<string, readonly number[]>): IChosen {
-    const reads: motionHumanArmPlannedReads.IReads =
+    const reads: IHumanArmPlannedReads =
       choice === undefined
         ? written
         : motionHumanArmPlannedReads({
@@ -350,7 +354,7 @@ export function humanArmPlannedPlanned(
     const read: HumanArmTrajectory.IProblem =
       chosen.readers.problem(instants);
     const context: ReturnType<
-      ReturnType<typeof HumanArmTrajectoryContext.prepare>
+      (problem: HumanArmTrajectoryContext.IProblem, previous?: HumanArmTrajectoryModel.IContext) => HumanArmTrajectoryModel.IContext
     > = HumanArmTrajectoryContext.prepare(
       body,
       carries.map(
@@ -468,7 +472,7 @@ export function humanArmPlannedPlanned(
     // only where it refuses.
     if (fixed === undefined && still !== true) {
       const first: Map<string, number[]> =
-        motionHumanArmPlannedChoice.preferred(families);
+        humanArmPlannedChoicePreferred(families);
       for (const [key, family] of families) family.choose(first.get(key)!);
       const tried: ITrial = trial(first);
       if (tried.refused === undefined && !admitted(tried)) {
@@ -529,7 +533,7 @@ export function humanArmPlannedPlanned(
   function solve(
     chosen: IChosen,
     laid: ReturnType<typeof humanArmTrajectoryTrajectory>,
-  ): ReturnType<typeof motionHumanArmPlannedSolve> {
+  ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
     const {
       without,
       read,
@@ -537,13 +541,13 @@ export function humanArmPlannedPlanned(
       fitted,
       bases,
       fingers,
-    }: motionHumanArmPlannedReads.IReads = chosen.reads;
+    }: IHumanArmPlannedReads = chosen.reads;
     const {
       times,
       waypoints,
       problem,
       guess,
-    }: motionHumanArmPlannedProblem.IReaders = chosen.readers;
+    }: IHumanArmPlannedProblemReaders = chosen.readers;
     return motionHumanArmPlannedSolve({
       body,
       span,
@@ -610,12 +614,12 @@ interface IChosen {
   /*
    * The readings.
    */
-  reads: motionHumanArmPlannedReads.IReads;
+  reads: IHumanArmPlannedReads;
 
   /*
    * The problem's readers on them.
    */
-  readers: motionHumanArmPlannedProblem.IReaders;
+  readers: IHumanArmPlannedProblemReaders;
 }
 
 /*

@@ -12,7 +12,7 @@ import type {
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_TARGET_GRID_DISTANCES, HUMAN_TARGET_GRID_HEIGHTS, HUMAN_TARGET_GRID_LATERALS, HUMAN_TARGET_GRID_NUDGE, humanTargetGridHeight } from "./AutoMovieMotionHumanTargetGrid";
 import { HUMAN_VARIATION_DRAW_TRUNCATE, humanVariationDrawBasis, humanVariationDrawCell, humanVariationDrawNormals, humanVariationDrawQuantity } from "./AutoMovieMotionHumanVariationDraw";
-import { motionHumanVariation } from "./motionHumanVariation";
+import { HUMAN_VARIATION_ACROSS, HUMAN_VARIATION_SPREADS } from "./motionHumanVariation";
 
 /*
  * The seeded offset of a place of the air: where a hand arrives within what its
@@ -62,7 +62,7 @@ export function varyHumanVariationPlace(
   const intent: number = humanVariationDrawQuantity(
     source,
     "path",
-    motionHumanVariation.SPREADS.place,
+    HUMAN_VARIATION_SPREADS.place,
   );
   const miss: number =
     travel === undefined
@@ -71,8 +71,8 @@ export function varyHumanVariationPlace(
         arm;
   const spreads: number[] = [
     1,
-    motionHumanVariation.ACROSS,
-    motionHumanVariation.ACROSS,
+    HUMAN_VARIATION_ACROSS,
+    HUMAN_VARIATION_ACROSS,
   ].map(
     (a: number): number => source.variation * Math.hypot(intent, a * miss),
   );

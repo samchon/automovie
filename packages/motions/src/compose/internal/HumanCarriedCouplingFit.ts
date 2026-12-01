@@ -23,6 +23,7 @@ import type { IHumanCarriedCouplingRigidRead } from "./HumanCarriedCouplingRigid
 import { prepareHumanCarriedGripGaps } from "./HumanCarriedGripGaps";
 import type { IHumanCarriedGripGapsPlantedContact } from "./HumanCarriedGripGaps";
 import { humanCarriedStraddleClear } from "./HumanCarriedStraddle";
+import type { IHumanQuadraticModelModel } from "../../posture/internal/HumanQuadraticModel";
 
 /*
  * The key pose of a coupled carry placed on its bearer: the bearer's stance and
@@ -330,7 +331,7 @@ export function readHumanCarriedCouplingFit(
           ...model,
           rows: [...model.rows, ...trust],
         };
-        const prepared: ReturnType<typeof QP.prepare> = QP.prepare(trusted);
+        const prepared: IHumanQuadraticModelModel = QP.prepare(trusted);
         const warm: IWarm = {};
         return {
           solve: (

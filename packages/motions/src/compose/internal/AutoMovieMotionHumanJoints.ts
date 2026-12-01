@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
+import { HUMAN_CHANNEL_ORDER, humanChannelCovers } from "./motionHumanChannel";
 
 /*
  * Joint primitives: clinical angles written on the joints of a channel
@@ -19,7 +20,7 @@ import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
  * The channels a set of angles is written on.
  * Parameter angles: Angles by bone.
  * Returns: The channels of its bones, in
- * motionHumanChannel.ORDER.
+ * HUMAN_CHANNEL_ORDER.
  */
 export function humanJointsChannels(
   angles: IAutoMovieMotionHumanJoints.Angles,
@@ -30,7 +31,7 @@ export function humanJointsChannels(
         HumanChannels(bone),
     ),
   );
-  return HumanChannels.ORDER.filter(
+  return HUMAN_CHANNEL_ORDER.filter(
     (c: AutoMovieMotionHumanChannel): boolean => found.has(c),
   );
 }
@@ -63,7 +64,7 @@ export function humanJointsAdd(
         AutoMovieHumanoidBone,
         readonly [number, number, number],
       ][]) {
-        if (!HumanChannels.covers(props.channels, bone))
+        if (!humanChannelCovers(props.channels, bone))
           throw new Error(
             `A joint primitive writes ${bone} outside its channels`,
           );

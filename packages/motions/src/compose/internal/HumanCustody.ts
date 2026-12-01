@@ -33,6 +33,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { putDownRestingDemand } from "./putDownRestingDemand";
 import { putDownTarget } from "./putDownTarget";
+import { putDownTargetTrack } from "./putDownTarget";
 
 /*
  * The custody owner's private solver: the frame a destination names, the bone
@@ -307,7 +308,7 @@ export function humanCustodyDemands(
     ahead.grip.side !== (ahead.params.hand ?? "right")
   )
     return [];
-  if (putDownTarget.track(ahead, ahead.params.onto!.prop) !== undefined)
+  if (putDownTargetTrack(ahead, ahead.params.onto!.prop) !== undefined)
     return [];
   const destination: IAutoMovieRigidTransform = putDownTarget(
     ahead,

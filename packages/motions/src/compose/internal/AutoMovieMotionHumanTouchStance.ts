@@ -16,6 +16,7 @@ import { humanRangeDegrees } from "./AutoMovieMotionHumanRange";
 import { prepareHumanReachCheck } from "./AutoMovieMotionHumanReach";
 import { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
 import { motionHumanTouchStancePrimitives } from "./motionHumanTouchStancePrimitives";
+import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 
 /*
  * What the body behind the arm does so a hand reaches a region its arm alone
@@ -68,9 +69,11 @@ export function solveHumanTouchStance(
 ): IAutoMovieMotionHumanTouchStance.IStance {
   const { body, standing, feet } = props;
   const shoulder: "leftShoulder" | "rightShoulder" = `${props.side}Shoulder`;
-  const checkReach: ReturnType<
-    typeof prepareHumanReachCheck
-  > = prepareHumanReachCheck(body, `${props.side}Arm`);
+  const checkReach: (
+  posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
+  resolution?: IAutoMoviePoseResolution.ISource,
+) => IAutoMovieMotionHumanReach.ICheck = prepareHumanReachCheck(body, `${props.side}Arm`);
 
   const {
     moved,
@@ -79,7 +82,7 @@ export function solveHumanTouchStance(
     angleTo,
     shoulders,
     planted,
-  }: motionHumanTouchStanceMoves.IMoves = motionHumanTouchStanceMoves({
+  }: IHumanTouchStanceMoves = motionHumanTouchStanceMoves({
     props,
     body,
     feet,

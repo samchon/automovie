@@ -20,11 +20,11 @@ import type {
 import { humanDrinkingArmDrinks, humanDrinkingArmNearer, humanDrinkingArmRefused, prepareHumanDrinkingArmRead } from "./AutoMovieMotionHumanDrinkingArm";
 import { HUMAN_DRINKING_LEAN_MOST, HUMAN_DRINKING_LEAN_STEP, humanDrinkingLeanLeast, humanDrinkingLeanMisses } from "./AutoMovieMotionHumanDrinkingLean";
 import type { IHumanDrinkingLeanMisses } from "./AutoMovieMotionHumanDrinkingLean";
-import type { humanDrinkingSwivelBounded } from "./AutoMovieMotionHumanDrinkingSwivel";
 import { humanTouchEffectorAxis, humanTouchEffectorLocal } from "./AutoMovieMotionHumanTouchEffector";
 import { humanTouchLaidRest } from "./AutoMovieMotionHumanTouchLaid";
 import { HUMAN_TOUCH_UPRIGHT_SPAN, humanTouchUprightFacings, humanTouchUprightTip } from "./AutoMovieMotionHumanTouchUpright";
 import { motionHumanDrinkingPool } from "./motionHumanDrinkingPool";
+import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
 
 /*
  * How far a vessel is leaned toward the face at the lips, and turned there, so
@@ -83,7 +83,7 @@ export function humanTouchDrinkDrinking(
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
   after?: IAutoMovieMotionHumanTouchDrink.IAfter,
-  pool: motionHumanDrinkingPool.IPool = motionHumanDrinkingPool(
+  pool: IHumanDrinkingPool = motionHumanDrinkingPool(
     body,
     posture,
     side,
@@ -299,9 +299,7 @@ function trial(
   read: ReturnType<
     typeof prepareHumanDrinkingArmRead
   > = prepareHumanDrinkingArmRead(body, side),
-  bounds?: () => ReturnType<
-    typeof humanDrinkingSwivelBounded
-  >,
+  bounds?: () => (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3,
   span: number = HUMAN_TOUCH_UPRIGHT_SPAN,
   admits?: (point: IAutoMovieVector3) => boolean,
 ): IAutoMovieMotionHumanTouchDrink.IDrink | undefined {
@@ -325,7 +323,7 @@ function trial(
   // Each facing's arm is hinted inside the drinking range: the hint moved
   // to the nearest swivel whose shoulder lies in it, kept where it does
   // (`AutoMovieMotionHumanDrinkingSwivel`); the drinking phase keeps it.
-  const bound: ReturnType<typeof humanDrinkingSwivelBounded> =
+  const bound: (point: IAutoMovieVector3, hint: IAutoMovieVector3) => IAutoMovieVector3 =
     (bounds ?? motionHumanDrinkingPool(body, posture, side).bounds)();
   function laid(
     facing: IAutoMovieVector3,

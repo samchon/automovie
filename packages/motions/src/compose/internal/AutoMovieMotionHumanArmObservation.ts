@@ -413,11 +413,11 @@ function arcs(
   );
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution(source);
-  const upper: ReturnType<typeof blendHumanJointBetween> =
+  const upper: (share: number) => readonly [number, number, number] =
     blendHumanJointBetween(body, `${side}UpperArm`, from.upper, to.upper);
-  const lower: ReturnType<typeof blendHumanJointBetween> =
+  const lower: (share: number) => readonly [number, number, number] =
     blendHumanJointBetween(body, `${side}LowerArm`, from.lower, to.lower);
-  const hand: ReturnType<typeof blendHumanJointBetween> =
+  const hand: (share: number) => readonly [number, number, number] =
     blendHumanJointBetween(body, `${side}Hand`, from.hand, to.hand);
   function points(w: number): IAutoMovieVector3[] {
     const arm: IAutoMovieMotionHumanArmClearance.IArm = {

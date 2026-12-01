@@ -159,7 +159,7 @@ export interface IHumanArmTrajectoryAt {
 export function humanArmTrajectoryTrajectory(
   props: IHumanArmTrajectoryProps,
   inheritedPace?: (seconds: number) => number,
-): ReturnType<typeof HumanArmTrajectoryLaid.admitted> | undefined {
+): HumanArmTrajectoryLaid.IAdmitted | undefined {
   const { span, arms } = props;
 
   // Each phrase (the reach, the hold, the return) cut at the span's knots,
@@ -260,7 +260,7 @@ export function humanArmTrajectoryTrajectory(
     if (error instanceof HumanLimbVanishedRefusal) return undefined;
     throw error;
   }
-  const read: ReturnType<typeof HumanArmTrajectoryLaid.admitted> =
+  const read: HumanArmTrajectoryLaid.IAdmitted =
     HumanArmTrajectoryLaid.admitted(
       problem,
       arms.map(

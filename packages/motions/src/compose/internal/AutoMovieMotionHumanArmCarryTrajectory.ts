@@ -50,7 +50,7 @@ export function humanArmCarryTrajectoryFixed(
     undefined,
     resolution,
   ).pose;
-  const trajectory: ReturnType<typeof humanArmCarryTrajectoryArms> = humanArmCarryTrajectoryArms(
+  const trajectory: Partial<Record<AutoMovieHumanSide, Arm>> = humanArmCarryTrajectoryArms(
     body,
     sides,
     from,
@@ -110,21 +110,21 @@ export function humanArmCarryTrajectoryArms(
     const goal: IAutoMovieMotionHumanArmAngles.IAngles =
       humanArmAnglesAngles(solved, side);
     function blended(to: IAutoMovieMotionHumanArmAngles.IAngles): Arm {
-      const upper: ReturnType<typeof blendHumanJointBetween> =
+      const upper: (share: number) => readonly [number, number, number] =
         blendHumanJointBetween(
           body,
           `${side}UpperArm`,
           held.upper,
           to.upper,
         );
-      const lower: ReturnType<typeof blendHumanJointBetween> =
+      const lower: (share: number) => readonly [number, number, number] =
         blendHumanJointBetween(
           body,
           `${side}LowerArm`,
           held.lower,
           to.lower,
         );
-      const hand: ReturnType<typeof blendHumanJointBetween> =
+      const hand: (share: number) => readonly [number, number, number] =
         blendHumanJointBetween(body, `${side}Hand`, held.hand, to.hand);
       return (share: number): IAutoMovieMotionHumanArmClearance.IArm => ({
         upper: upper(share),

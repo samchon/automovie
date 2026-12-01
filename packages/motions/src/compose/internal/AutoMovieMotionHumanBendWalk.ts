@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBendSearchContinued } from "./AutoMovieMotionHumanBendSearch";
+import type { IHumanBendSearchContinued } from "./AutoMovieMotionHumanBendSearch";
 
 /*
  * An elbow search continued along a sequence of requests, each from the seed of
@@ -17,7 +18,7 @@ import { humanBendSearchContinued } from "./AutoMovieMotionHumanBendSearch";
  * A solved request: its candidate and the seed it was chosen at.
  */
 export type IHumanBendWalkSolved = Exclude<
-  ReturnType<ReturnType<typeof humanBendSearchContinued>>,
+  ReturnType<(near?: IAutoMovieSwivelNear) => IHumanBendSearchContinued | string>,
   string
 >;
 
@@ -70,7 +71,7 @@ export function humanBendWalkNext(
 /*
  * A request's prepared search (`humanBendSearchContinued`).
  */
-type ISearch = ReturnType<typeof humanBendSearchContinued>;
+type ISearch = (near?: IAutoMovieSwivelNear) => IHumanBendSearchContinued | string;
 
 /*
  * The walk of `walkHumanBendWalk` on a prepared search.
