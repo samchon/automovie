@@ -37,11 +37,37 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    * @returns Whether the foot touched again this substep after it had left the
    *   holds, so its anchor is latched where it stands.
    */
-  export function advance(
-    input: Parameters<typeof updateSeat>[0],
-  ): ReturnType<typeof updateSeat> {
+  export function advance(input: IInput): boolean {
     return updateSeat(input);
   }
+
+  /** One substep's seat, sole spread, floor load and clock. */
+  export interface IInput {
+    /** The foot's seat, advanced in place. */
+    seat: ISeat;
+
+    /** The sole's present height spread, metres. */
+    spread: number;
+
+    /** The floor's measured normal force on the foot this substep, newtons. */
+    load: number;
+
+    /** Whether the foot is grounded. */
+    grounded: boolean;
+
+    /** Whether a floor constraint touches the foot this substep. */
+    touching: boolean;
+
+    /** The body's weight, newtons. */
+    weight: number;
+
+    /** The present local seconds. */
+    seconds: number;
+
+    /** The substep, seconds. */
+    dt: number;
+  }
+
   /** One stance foot's seating, as the recovery state keeps it. */
   export type ISeat = NonNullable<
     IAutoMoviePhysicalRecoveryState["seating"]
@@ -69,7 +95,7 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
   }
 }
 
-function updateSeat(input: IUpdateSeatInput): boolean {
+function updateSeat(input: AutoMovieEnginePhysicalStanceSeat.IInput): boolean {
   const { seat } = input;
 
   // The sole's own relief is latched when its stance begins, so a curved
@@ -106,15 +132,4 @@ function updateSeat(input: IUpdateSeatInput): boolean {
   const entered: boolean = seat.entry === 0 && !left;
   seat.entry = left ? 0 : toward(seat.entry ?? 1, 1);
   return entered;
-}
-
-interface IUpdateSeatInput {
-  seat: AutoMovieEnginePhysicalStanceSeat.ISeat;
-  spread: number;
-  load: number;
-  grounded: boolean;
-  touching: boolean;
-  weight: number;
-  seconds: number;
-  dt: number;
 }

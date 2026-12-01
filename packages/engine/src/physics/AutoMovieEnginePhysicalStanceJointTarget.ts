@@ -37,9 +37,7 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
    * @returns The relative rotation and the relative angular velocity, in the
    *   parent's anchor frame.
    */
-  export function compute(
-    input: Parameters<typeof computeJointTarget>[0],
-  ): ReturnType<typeof computeJointTarget> {
+  export function compute(input: IInput): IResult {
     return computeJointTarget(input);
   }
   /**
@@ -103,18 +101,19 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
 
     /**
      * The world axis, unit length, the trunk is released about while the
-     * stance's hip strategy turns it (design-4017-edge, E2); absent, none.
+     * stance's hip strategy turns it; absent, none.
      */
     release?: IAutoMovieVector3;
   }
 
-  /** The intended object of {@link IHip}. */
-  export type IHipIntended = {
+  /** The parent's intended world attitude a stance hip holds. */
+  export interface IHipIntended {
     /** The parent's intended world rotation. */
     rotation: IAutoMovieQuaternion;
+
     /** The parent's intended angular velocity, radians per second. */
     spin: IAutoMovieVector3;
-  };
+  }
 
   /** Any other joint. */
   export interface IPosture extends IBase {
@@ -138,7 +137,7 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
   }
 
   /** What every role reads. */
-  interface IBase {
+  export interface IBase {
     /**
      * The joint's anchor frame rotation on the parent, in the parent's body
      * frame.
@@ -162,11 +161,13 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
 function computeJointTarget(
   input: AutoMovieEnginePhysicalStanceJointTarget.IInput,
 ): AutoMovieEnginePhysicalStanceJointTarget.IResult {
-  // During the hip strategy the stance hips release the trunk along its axis
-  // (design-4017-edge, E2): the intended attitude keeps the actual one's turn
+  // During the hip strategy the stance hips release the trunk along its axis:
+  // the intended attitude keeps the actual one's turn
   // about that axis, its error's twist about it removed, and the intended
   // spin the actual one's along it.
-  const intended: IComputeJointTargetIntended | undefined =
+  const intended:
+    | AutoMovieEnginePhysicalStanceJointTarget.IHipIntended
+    | undefined =
     input.role !== "hip"
       ? undefined
       : input.release === undefined
@@ -230,9 +231,4 @@ function computeJointTarget(
       spin,
     ),
   };
-}
-
-interface IComputeJointTargetIntended {
-  rotation: IAutoMovieQuaternion;
-  spin: IAutoMovieVector3;
 }

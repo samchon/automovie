@@ -36,11 +36,70 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
    * @returns The centre of pressure and pivot on the floor, world metres,
    *   whether the program was solved, and the controller's next state.
    */
-  export function compute(
-    input: Parameters<typeof computeBipedPressure>[0],
-  ): ReturnType<typeof computeBipedPressure> {
+  export function compute(input: IInput): IResult {
     return computeBipedPressure(input);
   }
+
+  /** One update's controller state, support, plan and centre of mass. */
+  export interface IInput {
+    /** The controller's state from the previous update. */
+    state: AutoMovieEnginePhysicalIcpController.IState;
+
+    /** Each planted stance foot's contact outline, world metres. */
+    outlines: readonly (readonly IAutoMovieVector3[])[];
+
+    /**
+     * The plan's capture point and rate, world x and z. Absent, the authored
+     * centre of mass's capture point at rest stands in.
+     */
+    desired?: IDesired;
+
+    /** The authored centre of mass and its velocity, world metres. */
+    authored: IAuthored;
+
+    /** The actual centre of mass, world metres. */
+    center: IAutoMovieVector3;
+
+    /** The actual centre of mass's velocity, metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** The pendulum's natural rate, per second. */
+    omega: number;
+
+    /** The controller's update period, seconds. */
+    dt: number;
+
+    /** The floor's height, world metres. */
+    floor: number;
+  }
+
+  /** The plan's capture point and its rate. */
+  export interface IDesired {
+    /** The planned capture point, world metres. */
+    position: IHorizontal;
+
+    /** The planned capture point's rate, metres per second. */
+    velocity: IHorizontal;
+  }
+
+  /** A horizontal world point or rate, read as (x, z). */
+  export interface IHorizontal {
+    /** The world x component. */
+    x: number;
+
+    /** The world z component. */
+    z: number;
+  }
+
+  /** The authored motion's centre of mass. */
+  export interface IAuthored {
+    /** The authored centre of mass, world metres. */
+    center: IAutoMovieVector3;
+
+    /** The authored centre of mass's velocity, metres per second. */
+    velocity: IAutoMovieVector3;
+  }
+
   /** The controller's command and next state. */
   export interface IResult {
     /** The commanded centre of pressure, world metres, on the floor. */
@@ -58,9 +117,11 @@ export namespace AutoMovieEnginePhysicalBipedPressure {
 }
 
 function computeBipedPressure(
-  input: IComputeBipedPressureInput,
+  input: AutoMovieEnginePhysicalBipedPressure.IInput,
 ): AutoMovieEnginePhysicalBipedPressure.IResult {
-  function map(p: { x: number; z: number }): Polygon.IPoint {
+  function map(
+    p: AutoMovieEnginePhysicalBipedPressure.IHorizontal,
+  ): Polygon.IPoint {
     return {
       x: p.x,
       y: p.z,
@@ -101,36 +162,4 @@ function computeBipedPressure(
     converged: result.converged,
     state: result.state,
   };
-}
-
-interface IComputeBipedPressureInputDesiredPosition {
-  x: number;
-  z: number;
-}
-
-interface IComputeBipedPressureInputDesiredVelocity {
-  x: number;
-  z: number;
-}
-
-interface IComputeBipedPressureInputAuthored {
-  center: IAutoMovieVector3;
-  velocity: IAutoMovieVector3;
-}
-
-interface IComputeBipedPressureInputDesired {
-  position: IComputeBipedPressureInputDesiredPosition;
-  velocity: IComputeBipedPressureInputDesiredVelocity;
-}
-
-interface IComputeBipedPressureInput {
-  state: AutoMovieEnginePhysicalIcpController.IState;
-  outlines: readonly (readonly IAutoMovieVector3[])[];
-  desired?: IComputeBipedPressureInputDesired;
-  authored: IComputeBipedPressureInputAuthored;
-  center: IAutoMovieVector3;
-  velocity: IAutoMovieVector3;
-  omega: number;
-  dt: number;
-  floor: number;
 }

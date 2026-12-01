@@ -96,7 +96,7 @@ export namespace AutoMovieEnginePhysicalStancePressure {
   /** One element of `outlines` of the `input` argument of `objective`. */
   export interface IObjectiveInputOutline {
     /** The planted stance limb. */
-    limb: Limb;
+    limb: IAutoMovieFootfallPattern.ILimb;
 
     /** The limb's contact outline, world metres. */
     outline: IAutoMovieVector3[];
@@ -151,7 +151,10 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     }
     if (outlines.length === 1) return command(outlines[0]!.limb.bone);
     const soles = outlines.map(
-      (entry: { limb: Limb; outline: IAutoMovieVector3[] }) => ({
+      (entry: {
+        limb: IAutoMovieFootfallPattern.ILimb;
+        outline: IAutoMovieVector3[];
+      }) => ({
         entry,
         origin: physicalSupportPoint(
           planted[entry.limb.bone]!,
@@ -175,7 +178,7 @@ export namespace AutoMovieEnginePhysicalStancePressure {
   }
 
   interface IPressureCommandOutline {
-    limb: Limb;
+    limb: IAutoMovieFootfallPattern.ILimb;
     outline: IAutoMovieVector3[];
   }
 
@@ -189,4 +192,3 @@ export namespace AutoMovieEnginePhysicalStancePressure {
 }
 
 /** A support limb of the balance pattern. */
-type Limb = IAutoMovieFootfallPattern["limbs"][number];

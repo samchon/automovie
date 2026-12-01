@@ -28,11 +28,25 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
    * @returns The footstep's position, moved or not, and whether it moved; an
    *   empty region moves nothing.
    */
-  export function adjust(
-    input: Parameters<typeof computeAdjustment>[0],
-  ): ReturnType<typeof computeAdjustment> {
+  export function adjust(input: IInput): IResult {
     return computeAdjustment(input);
   }
+
+  /** A planned footstep and the regions it is adjusted against. */
+  export interface IInput {
+    /** The planned footstep's position. */
+    position: Polygon.IPoint;
+
+    /** The swing foot's contact outline placed at the footstep. */
+    outline: readonly Polygon.IPoint[];
+
+    /** The support foot's centroid. */
+    support: Polygon.IPoint;
+
+    /** The capture region, clockwise; empty when there is none. */
+    region: readonly Polygon.IPoint[];
+  }
+
   /** The footstep after the adjustment. */
   export interface IResult {
     /** Its position. */
@@ -53,7 +67,7 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
 }
 
 function computeAdjustment(
-  input: IComputeAdjustmentInput,
+  input: AutoMovieEnginePhysicalFootstepAdjustor.IInput,
 ): AutoMovieEnginePhysicalFootstepAdjustor.IResult {
   if (input.region.length === 0)
     return { position: { ...input.position }, adjusted: false };
@@ -87,11 +101,4 @@ function computeAdjustment(
         AutoMovieEnginePhysicalFootstepAdjustor.PROJECTION_DISTANCE,
   };
   return { position: Polygon.project(input.region, far), adjusted: true };
-}
-
-interface IComputeAdjustmentInput {
-  position: Polygon.IPoint;
-  outline: readonly Polygon.IPoint[];
-  support: Polygon.IPoint;
-  region: readonly Polygon.IPoint[];
 }

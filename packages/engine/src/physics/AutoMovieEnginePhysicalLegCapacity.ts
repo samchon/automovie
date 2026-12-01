@@ -29,11 +29,31 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
    *   normal, up when absent.
    * @returns The force, newtons; infinite when no joint bounds it.
    */
-  export function compute(
-    input: Parameters<typeof computeLegCapacity>[0],
-  ): ReturnType<typeof computeLegCapacity> {
+  export function compute(input: IInput): number {
     return computeLegCapacity(input);
   }
+
+  /** The leg, its pose and the point its force acts at. */
+  export interface IInput {
+    /** The profile whose joint limits bound the force. */
+    profile: Pick<IAutoMoviePhysicalProfile, "joints">;
+
+    /** Each body segment's pose by name, world metres. */
+    segments: ReadonlyMap<
+      string,
+      Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
+    >;
+
+    /** The leg's chain of segment names, root to foot. */
+    chain: readonly string[];
+
+    /** The point the force acts at, world metres. */
+    point: IAutoMovieVector3;
+
+    /** The floor's unit normal; up when absent. */
+    normal?: IAutoMovieVector3;
+  }
+
   /**
    * Where the centre of pressure may lie with no foot carrying more than its
    * share of the vertical force: a foot whose share is bounded by c < 1 holds
@@ -138,7 +158,9 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
   }
 }
 
-function computeLegCapacity(input: IComputeLegCapacityInput): number {
+function computeLegCapacity(
+  input: AutoMovieEnginePhysicalLegCapacity.IInput,
+): number {
   const normal: IAutoMovieVector3 = input.normal ?? { x: 0, y: 1, z: 0 };
   let force: number = Infinity;
   for (const bone of input.chain) {
@@ -186,15 +208,4 @@ function computeLegCapacity(input: IComputeLegCapacityInput): number {
     }
   }
   return force;
-}
-
-interface IComputeLegCapacityInput {
-  profile: Pick<IAutoMoviePhysicalProfile, "joints">;
-  segments: ReadonlyMap<
-    string,
-    Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-  >;
-  chain: readonly string[];
-  point: IAutoMovieVector3;
-  normal?: IAutoMovieVector3;
 }

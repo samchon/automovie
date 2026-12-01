@@ -65,11 +65,40 @@ export namespace AutoMovieEnginePhysicalIcpController {
    *   pair, the commanded centre of pressure and pivot, and whether the program
    *   was solved.
    */
-  export function update(
-    input: Parameters<typeof compute>[0],
-  ): ReturnType<typeof compute> {
+  export function update(input: IInput): IResult {
     return compute(input);
   }
+
+  /** One update's state, support, plan and measured capture point. */
+  export interface IInput {
+    /** The controller's state from the previous update. */
+    state: Readonly<IState>;
+
+    /** The support polygon's vertices, metres, in any order. */
+    support: readonly Polygon.IPoint[];
+
+    /** The planned capture point, metres. */
+    desired: Polygon.IPoint;
+
+    /** The planned capture point's rate, metres per second. */
+    desiredVelocity: Polygon.IPoint;
+
+    /** The measured capture point, metres. */
+    capture: Polygon.IPoint;
+
+    /** The centre of mass, metres. */
+    center: Polygon.IPoint;
+
+    /** The pendulum's natural rate, per second. */
+    omega: number;
+
+    /** The control period, seconds. */
+    dt: number;
+
+    /** Overrides of {@link ZULU}'s parameters; absent, Zulu's apply. */
+    parameters?: Partial<IParameters>;
+  }
+
   /** What the controller keeps between updates. */
   export interface IState {
     /**
@@ -246,7 +275,7 @@ export namespace AutoMovieEnginePhysicalIcpController {
 }
 
 function compute(
-  input: IComputeInput,
+  input: AutoMovieEnginePhysicalIcpController.IInput,
 ): AutoMovieEnginePhysicalIcpController.IResult {
   const p: AutoMovieEnginePhysicalIcpController.IParameters = {
     ...AutoMovieEnginePhysicalIcpController.ZULU,
@@ -452,18 +481,6 @@ function toMotion(
     [x.x, x.y],
     [y.x, y.y],
   ];
-}
-
-interface IComputeInput {
-  state: Readonly<AutoMovieEnginePhysicalIcpController.IState>;
-  support: readonly Polygon.IPoint[];
-  desired: Polygon.IPoint;
-  desiredVelocity: Polygon.IPoint;
-  capture: Polygon.IPoint;
-  center: Polygon.IPoint;
-  omega: number;
-  dt: number;
-  parameters?: Partial<AutoMovieEnginePhysicalIcpController.IParameters>;
 }
 
 interface IMotionAxesResult {

@@ -36,10 +36,29 @@ export namespace AutoMovieEnginePhysicalSwingReference {
    * @returns The chain's reference poses, world.
    */
   export function compute(
-    input: Parameters<typeof computeSwingReference>[0],
-  ): ReturnType<typeof computeSwingReference> {
+    input: IInput,
+  ): Record<string, IAutoMovieRigidTransform> {
     return computeSwingReference(input);
   }
+
+  /** A swing chain's actual and fitted poses and the share between them. */
+  export interface IInput {
+    /** The chain's joints, proximal first. */
+    joints: readonly IAutoMoviePhysicalJoint[];
+
+    /** The reference pose of the first joint's parent, world. */
+    base: IAutoMovieRigidTransform;
+
+    /** The chain's and its parent's actual poses by segment, world. */
+    actual: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** The chain's and its parent's fitted poses by segment, world. */
+    fit: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** The share of the fitted poses, in [0, 1]. */
+    share: number;
+  }
+
   /**
    * A lifted swing joint's reference rate: drawn from the joint's actual rate
    * toward the path's over `AutoMovieEnginePhysicalStanceBalance.FADE` after
@@ -415,7 +434,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
 }
 
 function computeSwingReference(
-  input: IComputeSwingReferenceInput,
+  input: AutoMovieEnginePhysicalSwingReference.IInput,
 ): Record<string, IAutoMovieRigidTransform> {
   const share: number = Math.max(0, Math.min(1, input.share));
   const out: Record<string, IAutoMovieRigidTransform> = Object.create(null);
@@ -457,12 +476,4 @@ function computeSwingReference(
     };
   }
   return out;
-}
-
-interface IComputeSwingReferenceInput {
-  joints: readonly IAutoMoviePhysicalJoint[];
-  base: IAutoMovieRigidTransform;
-  actual: Readonly<Record<string, IAutoMovieRigidTransform>>;
-  fit: Readonly<Record<string, IAutoMovieRigidTransform>>;
-  share: number;
 }

@@ -40,11 +40,34 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
    *   metres.
    * @returns The capture region, clockwise; empty when there is none.
    */
-  export function compute(
-    input: Parameters<typeof computeRegion>[0],
-  ): ReturnType<typeof computeRegion> {
+  export function compute(input: IInput): Polygon.IPoint[] {
     return computeRegion(input);
   }
+
+  /** The support, swing timing and capture point a region is read from. */
+  export interface IInput {
+    /** The support foot's side. */
+    support: "left" | "right";
+
+    /** The swing time left, seconds. */
+    remaining: number;
+
+    /** The capture point, metres. */
+    capture: Polygon.IPoint;
+
+    /** The pendulum's natural rate, per second. */
+    omega: number;
+
+    /** The support foot's outline, clockwise, metres. */
+    foot: readonly Polygon.IPoint[];
+
+    /** The foot's width, metres. */
+    footWidth: number;
+
+    /** The kinematic step range, metres. */
+    range: number;
+  }
+
   /** The reachable region's vertex count, its fan's plus one (l.27). */
   export const MAX_CAPTURE_REGION_POLYGON_POINTS: number = 20;
 
@@ -124,7 +147,9 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   }
 }
 
-function computeRegion(input: IComputeRegionInput): Polygon.IPoint[] {
+function computeRegion(
+  input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
+): Polygon.IPoint[] {
   const reachable: Polygon.IPoint[] =
     AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
       input.support,
@@ -238,16 +263,6 @@ function ray(
   if (discriminant < 0) return undefined;
   const l: number = (-qb + Math.sqrt(discriminant)) / (2 * qa);
   return { x: b.x + l * v.x, y: b.y + l * v.y };
-}
-
-interface IComputeRegionInput {
-  support: "left" | "right";
-  remaining: number;
-  capture: Polygon.IPoint;
-  omega: number;
-  foot: readonly Polygon.IPoint[];
-  footWidth: number;
-  range: number;
 }
 
 interface IRawRegionInput {

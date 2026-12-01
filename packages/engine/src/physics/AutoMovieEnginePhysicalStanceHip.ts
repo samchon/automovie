@@ -126,7 +126,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
       1 / hips.length,
     );
     const legs: Set<string> = new Set(
-      input.limbs.flatMap((limb: Limb): string[] => [
+      input.limbs.flatMap((limb: IAutoMovieFootfallPattern.ILimb): string[] => [
         ...limb.chain,
         ...(limb.contacts ?? []),
       ]),
@@ -288,10 +288,10 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     >;
 
     /** Every support limb of the body's pattern; the rest is the trunk. */
-    limbs: readonly Limb[];
+    limbs: readonly IAutoMovieFootfallPattern.ILimb[];
 
     /** The stance limbs, whose first joints are the hips. */
-    stance: readonly Limb[];
+    stance: readonly IAutoMovieFootfallPattern.ILimb[];
 
     /** The outward horizontal direction, world; only x and z are read. */
     direction: IAutoMovieVector3;
@@ -341,7 +341,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   /** One element of `stance` of the `input` argument of `hipRoom`. */
   export interface IHipRoomInputStanceItem {
     /** The stance limb. */
-    limb: Limb;
+    limb: IAutoMovieFootfallPattern.ILimb;
 
     /** The point its foot carries the force at, world metres. */
     point: IAutoMovieVector3;
@@ -397,7 +397,6 @@ export namespace AutoMovieEnginePhysicalStanceHip {
 }
 
 /** A support limb of the balance pattern. */
-type Limb = IAutoMovieFootfallPattern["limbs"][number];
 
 /*
  * A stance limb's hip: its first joint's centre, world metres, and the moment
@@ -413,7 +412,7 @@ function stanceHip(
     string,
     Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
   >,
-  limb: Limb,
+  limb: IAutoMovieFootfallPattern.ILimb,
   axis: IAutoMovieVector3,
   carried?: IStanceHipCarried,
 ): IStanceHipResult | undefined {

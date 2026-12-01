@@ -21,21 +21,71 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
    * (`IAutoMovieAdvancePhysicalBalance.IResult.swing`): the clearance its
    * stance can carry and its lowest point's hang, so the joints' reference and
    * the drive share one path; else the policy's clearance.
+   *
+   * @param body The body's balance pattern and clearance, if it balances.
+   * @param target The target's segment poses, world.
+   * @param pattern The footfall pattern whose limbs are recovered.
+   * @param state The recovery state; absent before any recovery.
+   * @param seconds The clock, seconds.
+   * @param path The drive's swing path; absent, the policy's clearance.
+   * @returns Each limb's goal point by bone, world metres.
    */
   export function compute(
-    ...args: Parameters<typeof computeRecoverySupportGoals>
-  ): ReturnType<typeof computeRecoverySupportGoals> {
-    return computeRecoverySupportGoals(...args);
+    body: IBody,
+    target: Pick<IAutoMoviePhysicalSimulationInput.ITarget, "segments">,
+    pattern: Pick<IAutoMovieFootfallPattern, "limbs">,
+    state: IAutoMoviePhysicalRecoveryState | undefined,
+    seconds: number,
+    path?: IPath,
+  ): Record<string, IAutoMovieVector3> {
+    return computeRecoverySupportGoals(
+      body,
+      target,
+      pattern,
+      state,
+      seconds,
+      path,
+    );
+  }
+
+  /** The body a recovery reads its balance from. */
+  export interface IBody {
+    /** The balance pattern and clearance; absent, no limb's goal moves. */
+    readonly balance?: IBalance;
+  }
+
+  /** A balancing body's footfall pattern and swing clearance. */
+  export interface IBalance {
+    /** The pattern whose limbs balance the body. */
+    readonly pattern: Pick<IAutoMovieFootfallPattern, "limbs">;
+
+    /** The policy's swing clearance, metres. */
+    readonly height: number;
+  }
+
+  /** One lifted swing's path: its clearance and its lowest point's hang. */
+  export interface ISwingPath {
+    /** The clearance its stance can carry, metres. */
+    height: number;
+
+    /** Its lowest point's hang below the planted goal, metres. */
+    hang: number;
+  }
+
+  /** The drive's swing path, and a second lifted swing's own path. */
+  export interface IPath extends ISwingPath {
+    /** The second lifted swing's path, when two swings lift. */
+    pair?: ISwingPath;
   }
 }
 
 function computeRecoverySupportGoals(
-  body: IComputeRecoverySupportGoalsBody,
+  body: AutoMovieEnginePhysicalRecoverySupportGoals.IBody,
   target: Pick<IAutoMoviePhysicalSimulationInput.ITarget, "segments">,
   pattern: Pick<IAutoMovieFootfallPattern, "limbs">,
   state: IAutoMoviePhysicalRecoveryState | undefined,
   seconds: number,
-  path?: IComputeRecoverySupportGoalsPath,
+  path?: AutoMovieEnginePhysicalRecoverySupportGoals.IPath,
 ): Record<string, IAutoMovieVector3> {
   return Object.fromEntries(
     pattern.limbs.map(
@@ -55,7 +105,9 @@ function computeRecoverySupportGoals(
         // follows its own path (`physicalBalanceSwing`).
         const swing: IAutoMovieStepPlanner.IStep | undefined =
           physicalRecoveryLimbSwing(state, limb.bone);
-        const own: IComputeRecoverySupportGoalsOwn | undefined =
+        const own:
+          | AutoMovieEnginePhysicalRecoverySupportGoals.ISwingPath
+          | undefined =
           physicalRecoverySwing(state).filter(
             (step: IAutoMovieStepPlanner.IStep): boolean =>
               !state?.seating?.[step.bone],
@@ -99,29 +151,4 @@ function computeRecoverySupportGoals(
       },
     ),
   );
-}
-
-interface IComputeRecoverySupportGoalsBodyBalance {
-  readonly pattern: Pick<IAutoMovieFootfallPattern, "limbs">;
-  readonly height: number;
-}
-
-interface IComputeRecoverySupportGoalsPathPair {
-  height: number;
-  hang: number;
-}
-
-interface IComputeRecoverySupportGoalsOwn {
-  height: number;
-  hang: number;
-}
-
-interface IComputeRecoverySupportGoalsBody {
-  readonly balance?: IComputeRecoverySupportGoalsBodyBalance;
-}
-
-interface IComputeRecoverySupportGoalsPath {
-  height: number;
-  hang: number;
-  pair?: IComputeRecoverySupportGoalsPathPair;
 }

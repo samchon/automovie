@@ -39,7 +39,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     /** Its native segments. */
     segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
     /** The planted stance limbs, whose outlines bound the command. */
-    stance: readonly Limb[];
+    stance: readonly IAutoMovieFootfallPattern.ILimb[];
     /**
      * Each stance limb's foot this step: its bearing share, which bounds its
      * normal force and is zero once it bears nothing, and its flatness share,
@@ -183,7 +183,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // mass centre's servo (`physicalRootDemand`).
     if (omega <= 0) return undefined;
     const outlines: IDemandOutline[] = input.stance
-      .map((limb: Limb) => ({
+      .map((limb: IAutoMovieFootfallPattern.ILimb) => ({
         limb,
         outline: convexHull2D(
           physicalSupportFootprint(
@@ -283,7 +283,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // feet turn the body only by their friction about the vertical, which the
     // support cascade's torsional rows carry within their levers' cones
     // (`AutoMovieEngineXpbdSupportRows`; design-4017-qp3, Section 1, rule 2).
-    const limbs: readonly Limb[] =
+    const limbs: readonly IAutoMovieFootfallPattern.ILimb[] =
       (body.supportTracking?.pattern ?? body.balance?.pattern)?.limbs ??
       input.stance;
     // No foot is asked for more of the weight than its leg's joints hold at
@@ -354,7 +354,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
             state: input.icp.state,
             outlines: outlines.map(
               (entry: {
-                limb: Limb;
+                limb: IAutoMovieFootfallPattern.ILimb;
                 outline: IAutoMovieVector3[];
               }): IAutoMovieVector3[] => entry.outline,
             ),
@@ -529,21 +529,20 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
   }
 
   interface IDemandOutline {
-    limb: Limb;
+    limb: IAutoMovieFootfallPattern.ILimb;
     outline: IAutoMovieVector3[];
   }
 
   interface IDemandBearingItem {
-    limb: Limb;
+    limb: IAutoMovieFootfallPattern.ILimb;
     points: IAutoMovieVector3[];
   }
 
   interface IDemandCarriedItem {
-    limb: Limb;
+    limb: IAutoMovieFootfallPattern.ILimb;
     point: IAutoMovieVector3;
     force: number;
   }
 }
 
 /** A support limb of the balance pattern. */
-type Limb = IAutoMovieFootfallPattern["limbs"][number];
