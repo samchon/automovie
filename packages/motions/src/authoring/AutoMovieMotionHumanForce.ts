@@ -2,6 +2,7 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
@@ -20,7 +21,11 @@ import type {
 
 import { humanForceExchangeAnswer, humanForceExchangeDrawn, humanForceExchangeEdge, humanForceExchangeEntry, humanForceExchangePartner, humanForceExchangeSustained, humanForceExchangeThrown } from "../compose/internal/HumanForceExchange";
 import type { IHumanForceExchangeAnswer, IHumanForceExchangeStance, IHumanForceExchangeThrow } from "../compose/internal/HumanForceExchange";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
@@ -83,14 +88,12 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The puller's context.
    * @param props The phases, the partner, the grips, the puller's frame, the
    *   direction, the force and the window.
-   * @returns The part: the pull's records and the puller's lean.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @returns The part: the puller's lean, then the pull's forces.
    */
   export function pull<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPull<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     if (to <= from)
@@ -124,7 +127,7 @@ export namespace AutoMovieMotionHumanForce {
         fix: "give the pull in newtons, above 0",
       });
     const direction: IAutoMovieVector3 = horizontal(props.direction);
-    const lean: IAutoMovieMotionHumanAuthoring.IPart =
+    return joinHumanParts([
       AutoMovieMotionHumanBalance.leanInto(context, {
         phases: props.phases,
         force: {
@@ -134,18 +137,18 @@ export namespace AutoMovieMotionHumanForce {
         },
         from: props.from,
         to: props.to,
-      });
-    return AutoMovieMotionHumanAuthoring.part({
-      ...lean,
-      forces: humanForceExchangeSustained({
-        subject: props.subject,
-        sites: props.sites,
-        direction,
-        force: props.force,
-        from,
-        to,
       }),
-    });
+      prepareHumanPart({
+        forces: humanForceExchangeSustained({
+          subject: props.subject,
+          sites: props.sites,
+          direction,
+          force: props.force,
+          from,
+          to,
+        }),
+      }),
+    ]);
   }
 
   /**
@@ -162,14 +165,12 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The puller's context.
    * @param props The phases, the partner, the grips, the puller's frame, the
    *   direction and the window.
-   * @returns The part: the pull's records and the puller's lean.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @returns The part: the puller's lean, then the pull's forces.
    */
   export function unbalance<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IUnbalance<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const until: number = props.phases.at(props.until);
     if (until <= from)
@@ -222,12 +223,13 @@ export namespace AutoMovieMotionHumanForce {
    * partner's centre of mass (Kano, Kodokan Judo, 1986: the thrower's hips
    * below the thrown body's), never up; the feet keep their plants, so the
    * knees bend. The partner is read where the performance places it at
-   * `from`, the fulcrum on the posture so far there. The move ramps on the
-   * phases' minimum-jerk weight from `from` to `to` and holds to the end.
+   * `from`, the fulcrum once on the body the action is entered with. The
+   * root moves from the entry's place on the minimum-jerk curve between stops
+   * (Flash and Hogan 1985) from `from` to `to` and holds to the end; so enter
+   * from where the action is entered, and step to the partner before it.
    *
-   * The part is one `warp`-stage modifier on the root, named
-   * `force.enter <partner>`. No event, no defaults. Skill and seed change
-   * nothing here.
+   * The part is one root track from `from` to the end. No event, no
+   * defaults. Skill and seed change nothing here.
    *
    * Example: `Force.enter(context, { phases, partner: "uke", fulcrum:
    * "rightHip", on: "abdomen", from: "start", to: "ready" })`.
@@ -238,13 +240,11 @@ export namespace AutoMovieMotionHumanForce {
    * @param context The thrower's context.
    * @param props The phases, the partner, the two regions and the window.
    * @returns The part.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function enter<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     if (to <= from)
@@ -262,35 +262,46 @@ export namespace AutoMovieMotionHumanForce {
         reason: `the entry ends at ${to.toFixed(3)} s, not after it starts at ${from.toFixed(3)} s`,
         fix: "name an end instant after the start",
       });
-    let gap: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `force.enter ${props.partner}`,
-      stage: "warp",
-      channels: ["root"],
-      influence: {
-        from,
-        to: props.phases.duration,
-        rise: to - from,
-        fall: 0,
-        peak: 1,
-      },
-      prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
-        gap = humanForceExchangeEntry(context, {
-          posture: prepare.before(from),
-          seconds: context.start + from,
-          partner: props.partner,
-          fulcrum: props.fulcrum,
-          on: props.on,
-        });
-      },
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture => ({
-        ...write.posture,
-        root: AutoMovieEngineVector3.add(write.posture.root, gap),
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const entered: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      entry.root,
+      humanForceExchangeEntry(context, {
+        posture: entry,
+        seconds: context.start + from,
+        partner: props.partner,
+        fulcrum: props.fulcrum,
+        on: props.on,
       }),
-    };
-    return AutoMovieMotionHumanAuthoring.part({ modifiers: [modifier] });
+    );
+    const keys: readonly (readonly [number, IAutoMovieVector3])[] = [
+      [from, entry.root],
+      [to, entered],
+      ...(props.phases.duration > to
+        ? [[props.phases.duration, entered] as const]
+        : []),
+    ];
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          from,
+          to: props.phases.duration,
+          position: keys.map(
+            ([time, value]: readonly [number, IAutoMovieVector3]): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              type: "stop",
+              time,
+              value,
+            }),
+          ),
+          rotation: keys.map(
+            ([time]: readonly [number, IAutoMovieVector3]): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+              type: "stop",
+              time,
+              value: humanPostureHeading(entry),
+            }),
+          ),
+        }),
+      ],
+    });
   }
 
   /**
