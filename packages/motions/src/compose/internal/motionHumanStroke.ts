@@ -98,11 +98,13 @@ export namespace motionHumanStroke {
   }
 
   /*
-   * An arm stroke: the trajectory hold over its window, its events in seconds
-   * since the action's start, and the draws read.
+   * An arm stroke: the trajectory hold over its window, the clock its cycles
+   * run on, its events in seconds since the action's start, and the draws
+   * read.
    */
   export interface IStroked {
     hold: motionHumanReachTrajectory.IHold;
+    clock: IClock;
     events: readonly { name: string; seconds: number }[];
     variations: IAutoMovieMotionHumanVariation.IUse[];
   }
@@ -379,6 +381,7 @@ export namespace motionHumanStroke {
           }));
     return {
       hold: { from: props.at, to: props.until, read },
+      clock: timing,
       events,
       variations: timing.variations,
     };

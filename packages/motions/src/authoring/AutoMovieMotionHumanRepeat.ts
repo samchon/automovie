@@ -1,30 +1,38 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  type AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanRepeatJoint,
   IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
 import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
 import { motionHumanStroke } from "../compose/internal/motionHumanStroke";
+import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
@@ -56,7 +64,9 @@ export namespace AutoMovieMotionHumanRepeat {
    * point named `<events><n>` (n from 1) when a prefix is given: the landing at
    * the cycle's end for a pivot, the turn for every other stroke.
    *
-   * An arm stroke is one `reach`-stage modifier on the arm over the window. A
+   * An arm stroke is one limb track on the arm over the window, its goal fitted
+   * once per key, at each cycle's ends and its turn, on the posture the act was
+   * entered in, and joined between them by the curve through the keys. A
    * between, slide, pivot or trace stroke writes the stroke's own limb goal, so
    * the hand is expected at the stroke's start (`start`) as the window opens; a
    * trace runs its closed path once per cycle, on `AutoMovieMotionHumanTrace`'s
@@ -66,16 +76,17 @@ export namespace AutoMovieMotionHumanRepeat {
    * swing, on equal cycles at the nominal amplitude that every role shares, so
    * the joined hands stay together (no draw is read). A twist or an aim turns
    * the goal the posture beneath holds (its own, or its posed hand), about the
-   * held point or the wrist. A joint stroke is one `layer`-stage modifier
-   * adding its angles, scaled by each cycle's swing, over the posture beneath,
-   * on the channels of its bones. Either claims no channel, so it composes with
-   * the part that holds the hand. The `sine2` envelope scales cycle n's
+   * held point or the wrist. A joint stroke is one additive joint track per
+   * bone, its angles keyed at 0 at each cycle's ends and at the cycle's
+   * amplitude at its turn, so the swing between them is exactly the
+   * minimum-jerk share. Either claims no channel, so it composes with the part
+   * that holds the hand. The `sine2` envelope scales cycle n's
    * amplitude by sin²(π(n + ½)/count).
    *
    * @param context The occurrence's context.
    * @param props The phases, the stroke, its point, the count, the window, the
    *   envelope and the events prefix.
-   * @returns The part: its one modifier, claiming no channel, the events
+   * @returns The part: its tracks, claiming no channel, the events
    *   `<events><n>` as shares of the action, the defaults the arm's goal reads
    *   and each cycle's amplitude and period draw.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
@@ -92,13 +103,11 @@ export namespace AutoMovieMotionHumanRepeat {
    *   before the stroke); `participant` (axis `stroke.meeting`) for a meeting
    *   the performer takes no role in (fix: repeat it in a placed performer's
    *   act).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function of<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     if (!(to > from))
@@ -230,15 +239,26 @@ export namespace AutoMovieMotionHumanRepeat {
 }
 
 /*
- * An arm stroke: one reach-stage modifier on the arm writing the stroke's
- * limb goal, its twist or aim turning the goal the posture beneath holds.
+ * Each cycle's ends and turn, seconds, in order: the keys a stroke rests at.
+ */
+function rests(clock: motionHumanStroke.IClock): number[] {
+  return clock.bounds.flatMap((start: number, c: number): number[] =>
+    c === clock.amplitudes.length
+      ? [start]
+      : [start, (start + clock.bounds[c + 1]!) / 2],
+  );
+}
+
+/*
+ * An arm stroke: one limb track on the arm, its goal fitted at each cycle's
+ * ends and turn on the entry posture, where the stroke rests.
  */
 function arm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
   from: number,
   to: number,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): IAutoMovieMotionHumanPreparedPart {
   const side: AutoMovieHumanSide = motionHumanStroke.side(
     context,
     props.stroke,
@@ -271,34 +291,43 @@ function arm<Instant extends string>(
         variations: reactions,
       }),
   });
-  const modifier: IAutoMovieMotionHumanModifier = {
-    name: `repeat.${props.stroke.type} ${props.from}-${props.to} ${limb}`,
-    stage: "reach",
-    channels: [limb],
-    influence: { from, to, rise: 0, fall: 0, peak: 1 },
-    write: (
-      write: IAutoMovieMotionHumanModifier.IWrite,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...write.posture,
-      limbs: {
-        ...write.posture.limbs,
-        [limb]: stroked.hold.read(write.posture, write.seconds),
-      },
-    }),
-  };
-  return {
-    primitives: [],
-    modifiers: [modifier],
-    events: stroked.events.map((event) => ({
-      name: event.name,
-      share: event.seconds / props.phases.duration,
-    })),
-    claims: [],
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const rest: IAutoMovieHumanLimbGoal = held(context, entry, side);
+  const pose: IAutoMoviePose = AutoMovieMotionHumanPose.resolve(context, entry);
+  return prepareHumanPart({
+    tracks: [
+      prepareHumanLimbTrack({
+        from,
+        to,
+        body: context.body,
+        limb,
+        command: "AutoMovieMotionHumanRepeat.of",
+        ...(context.work === undefined ? {} : { work: context.work }),
+        keys: rests(stroked.clock).map(
+          (seconds: number): prepareHumanLimbTrack.IKey => {
+            const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(
+              entry,
+              seconds,
+            );
+            return {
+              type: "stop",
+              time: seconds,
+              goal: { ...goal, rotation: goal.rotation ?? rest.rotation! },
+              pose,
+            };
+          },
+        ),
+      }),
+    ],
+    events: stroked.events.map(
+      (event: { name: string; seconds: number }): IAutoMovieMotionEvent => ({
+        name: event.name,
+        share: event.seconds / props.phases.duration,
+      }),
+    ),
     defaults: uses,
-    leans: [],
-    attachments: [],
     variations: [...stroked.variations, ...reactions],
-  };
+  });
 }
 
 /*
@@ -326,15 +355,17 @@ function held(
 }
 
 /*
- * A joint stroke: its angles scaled by each cycle's swing, added over the
- * posture beneath by one layer-stage modifier on their bones' channels.
+ * A joint stroke: its angles added over the posture beneath, one track per
+ * bone, keyed at 0 at each cycle's ends and at the cycle's amplitude at its
+ * turn; each half between two of these stop keys is the minimum-jerk quintic
+ * the clock's swing is (`motionHumanStroke.swing`).
  */
 function joint<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
   from: number,
   to: number,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): IAutoMovieMotionHumanPreparedPart {
   const stroke: IAutoMovieMotionHumanRepeatJoint =
     props.stroke as IAutoMovieMotionHumanRepeatJoint;
   const clock: motionHumanStroke.IClock = motionHumanStroke.clock(context, {
@@ -343,57 +374,55 @@ function joint<Instant extends string>(
     until: to,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
   });
-  const bones: AutoMovieHumanoidBone[] = Object.keys(
-    stroke.angles,
-  ) as AutoMovieHumanoidBone[];
-  const modifier: IAutoMovieMotionHumanModifier = {
-    name: `repeat.joint ${props.from}-${props.to} ${bones.join(",")}`,
-    stage: "layer",
-    channels: AutoMovieMotionHumanJoints.channels(stroke.angles),
-    influence: { from, to, rise: 0, fall: 0, peak: 1 },
-    write: (
-      write: IAutoMovieMotionHumanModifier.IWrite,
-    ): IAutoMovieMotionHumanPosture => {
-      const swing: number = motionHumanStroke.at(clock, write.seconds).swing;
-      const joints: IAutoMovieMotionHumanPosture["joints"] = {
-        ...write.posture.joints,
-      };
-      for (const bone of bones) {
-        const was: readonly [number, number, number] = joints[bone] ?? ZERO;
-        const more: readonly [number, number, number] = stroke.angles[bone]!;
-        joints[bone] = [
-          was[0] + more[0] * swing,
-          was[1] + more[1] * swing,
-          was[2] + more[2] * swing,
-        ];
-      }
-      return { ...write.posture, joints };
-    },
-  };
-  return {
-    primitives: [],
-    modifiers: [modifier],
+  const seconds: number[] = rests(clock);
+  return prepareHumanPart({
+    tracks: (
+      Object.entries(stroke.angles) as [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ][]
+    ).map(
+      ([bone, angles]: [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ]): IAutoMovieMotionHumanPreparedJoint =>
+        prepareHumanJointTrack({
+          from,
+          to,
+          bone,
+          blend: "add",
+          angles: seconds.map(
+            (time: number, k: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              // Odd keys are turns, where the swing is the cycle's amplitude.
+              const swing: number =
+                k % 2 === 1 ? clock.amplitudes[(k - 1) / 2]! : 0;
+              return {
+                type: "stop",
+                time,
+                value: {
+                  x: angles[0] * swing,
+                  y: angles[1] * swing,
+                  z: angles[2] * swing,
+                },
+              };
+            },
+          ),
+        }),
+    ),
     events:
       props.events === undefined
         ? []
         : motionHumanStroke
             .decisive(stroke, clock)
-            .map((seconds: number, n: number) => ({
-              name: `${props.events}${n + 1}`,
-              share: seconds / props.phases.duration,
-            })),
-    claims: [],
-    defaults: [],
-    leans: [],
-    attachments: [],
+            .map(
+              (at: number, n: number): IAutoMovieMotionEvent => ({
+                name: `${props.events}${n + 1}`,
+                share: at / props.phases.duration,
+              }),
+            ),
     variations: clock.variations,
-  };
+  });
 }
-
-/*
- * The no-turn angles of a bone the posture holds none for.
- */
-const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 /*
  * The one-way distance a stroke's effector travels, metres.
