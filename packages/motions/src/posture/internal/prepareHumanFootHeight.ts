@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 import { humanFootOffset } from "./humanFootOffset";
-import { prepareHumanFootHeightHeight } from "./prepareHumanFootHeightHeight";
+import { humanFootPlacedHeight } from "./humanFootPlacedHeight";
 
 /*
  * Prepare only the world height of one fixed articulated sole socket.
@@ -24,7 +24,7 @@ export function prepareHumanFootHeight(
     toes,
   );
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-    prepareHumanFootHeightHeight(local, foot);
+    humanFootPlacedHeight(local, foot);
 }
 
 type PrepareHumanFootHeightPoint = "heel" | "ball" | "toe" | "sole" | "mtp";

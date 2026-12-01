@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IJumpLandingLanding } from "./jumpLanding";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Set an angular target for the physical solve and admit the handed-back

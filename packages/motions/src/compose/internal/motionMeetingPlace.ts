@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The meeting of an action two or more performers do together: one frame with

@@ -1,12 +1,13 @@
 import type {
-  IAutoMovieIntegrateAirborneRotation,
   IAutoMoviePrincipalTensorFrame,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
-import type { AirborneShapeStatistics } from "./AirborneShapeStatistics";
 import { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
+import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
+import type { IAirborneInstantFactor } from "./IAirborneInstantFactor";
+import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
 /*
  * Issue one physical instant with privately owned tensor sufficient statistics.
@@ -19,12 +20,12 @@ import { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics"
 export function AirborneShapeInertia(
   matrix: number[][],
   relative: IAutoMovieVector3,
-  statistics?: AirborneShapeStatistics.IStatistics,
+  statistics?: AutoMovieEngineMotionAirborneRotation.IStatistics,
   factor?: physicalInertiaFactor.IPrepared | null,
-): IAutoMovieIntegrateAirborneRotation.IInstant & AirborneShapeInertia.IOwned {
+): IAirborneOwnedInstant {
   if (factor === undefined && statistics !== undefined)
     statistics.factorizations++;
-  const state: AirborneShapeInertia.IState = {
+  const state: IAirborneInstantFactor = {
     factor: factor === undefined ? physicalInertiaFactor(matrix) : factor,
   };
   return {
@@ -37,47 +38,4 @@ export function AirborneShapeInertia(
     },
     relative,
   };
-}
-
-/*
- * Numerical access belongs only to issued instants.
- */
-export namespace AirborneShapeInertia {
-  /*
-   * One instant's tensor factor.
-   */
-  export interface IState {
-    /*
-     * Made with the instant; null after a refused SPD admission.
-     */
-    factor: physicalInertiaFactor.IPrepared | null | undefined;
-  }
-
-  /*
-   * An issued instant carries the private tensor state it was made with.
-   */
-  export interface IOwned {
-    /*
-     * The private state; absent on an instant this owner did not issue.
-     */
-    readonly shape?: IState;
-  }
-
-  /*
-   * Borrow the immutable factor of an issued instant.
-   */
-  export function factor(
-    instant: IAutoMovieIntegrateAirborneRotation.IInstant & IOwned,
-  ): physicalInertiaFactor.IPrepared | undefined {
-    return instant.shape?.factor ?? undefined;
-  }
-
-  /*
-   * End numeric eligibility while leaving an issued public instant readable.
-   */
-  export function release(
-    instant: IAutoMovieIntegrateAirborneRotation.IInstant & IOwned,
-  ): void {
-    if (instant.shape !== undefined) instant.shape.factor = undefined;
-  }
 }

@@ -12,7 +12,7 @@ import type { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
 import { staggerKnots } from "./staggerKnots";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The entry geometry a stagger's pendulum starts from (`StaggerPendulum`),

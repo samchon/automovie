@@ -14,7 +14,7 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { stairsCaseBoxes } from "./internal/stairsCaseBoxes";
 import { climbStairsFlightFlight } from "../../compose/stairs/climbStairsFlight";
 import { climbStairsFlightSurface } from "../../compose/stairs/climbStairsFlight";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*

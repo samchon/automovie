@@ -11,7 +11,7 @@ import type {
 
 import { hipJoints } from "./hipJoints";
 import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
-import { humanFrameTurn } from "./HumanFrame";
+import { humanFrameTurn } from "./humanFrameTurn";
 
 /*
  * The highest the hips may ride over a set of ankles: at most the asked height,

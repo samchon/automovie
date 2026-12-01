@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * The extent of a crossing's named top surface in the crossing's own frame: `x`

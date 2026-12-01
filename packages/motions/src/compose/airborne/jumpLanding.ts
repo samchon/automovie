@@ -7,8 +7,8 @@ import type {
 
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { standRoot } from "../locomotion/standRoot";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { STAND_TOE_OUT } from "../locomotion/STAND_TOE_OUT";
 
 /*

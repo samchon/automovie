@@ -23,7 +23,7 @@ import { walkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
 import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
 import type { IWalkReachGround } from "../../compose/locomotion/walkReach";
 import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A stagger's feet and pelvis at every second of its plan (`stagger`): the

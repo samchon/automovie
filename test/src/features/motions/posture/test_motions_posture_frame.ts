@@ -8,10 +8,10 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { humanFrameForward } from "../../../../../packages/motions/src/posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
-import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import { humanFramePrepare } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../../../../packages/motions/src/posture/internal/humanFrameLocal";
+import { humanFramePrepare } from "../../../../../packages/motions/src/posture/internal/humanFramePrepare";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /** Rounding of one rotation about +Y and one sum, metres or degrees. */
 const ROUNDING: number = 1e-12;

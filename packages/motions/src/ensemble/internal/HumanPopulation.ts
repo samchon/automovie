@@ -17,7 +17,7 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormation } from "./HumanFormation";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Background members handed to the instanced population layer: their places as

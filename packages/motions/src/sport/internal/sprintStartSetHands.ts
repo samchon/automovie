@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A hand's bridge at the line.

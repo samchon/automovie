@@ -16,8 +16,8 @@ import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";
 import { gestureTouch } from "./gestureTouch";
 import { HumanHandDirection } from "../../posture/internal/HumanHandDirection";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * A hand's goal for an upright body, in its heading frame

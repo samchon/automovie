@@ -24,7 +24,7 @@ import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { humanStagePropBeat } from "./humanStagePropBeat";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A held digital prop display law. `stroke` is the authored screen beat,

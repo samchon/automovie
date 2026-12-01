@@ -32,7 +32,7 @@ import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 

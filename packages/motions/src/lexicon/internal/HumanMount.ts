@@ -9,8 +9,8 @@ import type {
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*

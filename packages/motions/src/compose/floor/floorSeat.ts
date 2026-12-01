@@ -19,8 +19,8 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * The legs of a body seated on the floor with them folded: crossed in front of

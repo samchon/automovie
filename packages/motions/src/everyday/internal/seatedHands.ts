@@ -22,7 +22,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
 import { seatedFlatHand } from "./seatedFlatHand";
 import { seatedHandsThighs } from "./seatedHandsThighs";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Seated hand placements on the thighs and armrests. A placement invocation

@@ -26,7 +26,7 @@ import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
 import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { humanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The set position's hips, pitch and feet for a body in front of a line.

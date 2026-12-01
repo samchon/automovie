@@ -23,8 +23,8 @@ import { HumanMount } from "./HumanMount";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*

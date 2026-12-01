@@ -1,17 +1,14 @@
 /**
  * Synchronous access to the resident bytes of an external glTF buffer or image.
  *
- * The host receives the exact declared URI without decoding or normalization
- * and returns borrowed bytes, or null when unavailable. Keep returned storage
- * stable until inspection returns or throws. The payload gate invokes this
- * capability once per external buffer or image declaration, including repeated
- * URIs; data URIs are decoded internally. Host effects and exceptions
- * propagate. Ingest performs no fetching or URI caching.
+ * The host receives the exact declared non-data URI and returns borrowed bytes,
+ * or `null` when unavailable; keep them stable until inspection returns or
+ * throws. Called once per external declaration, repeated URIs included. Ingest
+ * performs no fetching or caching.
  *
- * @param uri Exact non-data URI from the inspected glTF declaration.
- * @returns Borrowed resident bytes or null; the payload gate checks exact
- *   declared buffer lengths and nonempty image data, without decoding image
- *   media.
+ * @param uri Exact non-data URI from the inspected glTF declaration. @returns
+ * Borrowed resident bytes or `null`; the payload gate checks declared buffer
+ * lengths and nonempty image data.
  */
 export type AutoMovieExternalModelResourceResolver = (
   uri: string,

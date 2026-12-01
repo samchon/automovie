@@ -18,7 +18,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A support planner's contact (`support`) as the whole-body fit takes it and as

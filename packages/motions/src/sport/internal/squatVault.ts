@@ -30,7 +30,7 @@ import { standPosture } from "../../compose/locomotion/stand";
 import { prepareSupportKeyBlended } from "../../compose/locomotion/supportKey";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,

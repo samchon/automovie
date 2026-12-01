@@ -18,7 +18,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 
 /*

@@ -30,7 +30,7 @@ import type { IWalkPoleFramePlant } from "./walkPoleFrame";
 import type { IWalkPoleFrameHand } from "./walkPoleFrame";
 import { WALK_FOOT_CLEARANCE } from "./walkFoot";
 import type { IWalkPoleFrameGoal } from "./walkPoleFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * A long held prop carried along a walk or a run: a prop held in one hand or

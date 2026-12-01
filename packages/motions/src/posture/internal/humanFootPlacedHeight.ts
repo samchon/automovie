@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/in
 /*
  * The exact original rigid point height, omitting only unread X/Z outputs.
  */
-export function prepareHumanFootHeightHeight(
+export function humanFootPlacedHeight(
   local: IAutoMovieVector3,
   foot: IAutoMovieMotionHumanFoot.IPlacement,
 ): number {

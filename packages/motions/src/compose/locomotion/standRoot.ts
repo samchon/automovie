@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { readUpright } from "./standUpright";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The root of a quiet stance over two ankle points : the pelvis

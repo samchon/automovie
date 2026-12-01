@@ -37,7 +37,7 @@ import { motionClockThrough } from "../../compose/internal/motionClockThrough";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 
 /*
  * Plan the court athlete from entry stance through support, load, strike and

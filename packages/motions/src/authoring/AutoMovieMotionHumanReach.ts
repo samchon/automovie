@@ -95,7 +95,7 @@ import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
 import { humanTracePlace } from "../compose/internal/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
 import { humanTraceTimed } from "../compose/internal/humanTraceTimed";
-import { humanFrameLocal } from "../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../posture/internal/humanFrameLocal";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,

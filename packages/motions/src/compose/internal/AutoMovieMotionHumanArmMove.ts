@@ -7,8 +7,8 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmTarget, IAutoMovieMoti
 import { humanArmTargetGoal } from "./humanArmTargetGoal";
 import { humanArmTargetPoint } from "./humanArmTargetPoint";
 import { humanHandFingers } from "./humanHandFingers";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * An arm moved between an origin and a target by a weight, and the three

@@ -19,7 +19,7 @@ import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /** The still hold on the passed frame before walking on, seconds. */
 const HOLD: number = 0.3;

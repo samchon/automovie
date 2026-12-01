@@ -8,7 +8,7 @@ import type {
 
 import { humanClearancePath } from "../internal/humanClearancePath";
 import type { IHumanClearancePath } from "../internal/IHumanClearancePath";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*

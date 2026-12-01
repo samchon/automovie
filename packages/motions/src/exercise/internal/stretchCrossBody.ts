@@ -13,7 +13,7 @@ import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 
 /*
  * The arms of the cross-body shoulder stretch (`stretch`): the stretched arm

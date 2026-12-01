@@ -19,7 +19,7 @@ import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 import { prepareHumanHandSurface } from "./placeHumanHandSurface";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
-import { humanFramePoint } from "./HumanFrame";
+import { humanFramePoint } from "./humanFramePoint";
 
 /*
  * Build the original surface-on-place hand target with one orientation and one

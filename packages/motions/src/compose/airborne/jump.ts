@@ -31,7 +31,7 @@ import type { IJumpPushProps } from "./jumpPush";
 import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpStateState } from "./jumpState";
 import type { IJumpCaptureCapture } from "./jumpCapture";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";

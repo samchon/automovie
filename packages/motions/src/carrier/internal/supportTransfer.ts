@@ -29,7 +29,7 @@ import { checkSupportTransferDock } from "./checkSupportTransferDock";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

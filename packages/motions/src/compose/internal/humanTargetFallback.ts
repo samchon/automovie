@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanTarget,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A default place on a posture.

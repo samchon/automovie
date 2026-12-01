@@ -22,7 +22,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seatedHands } from "./seatedHands";
 import { seatedHandsThighs } from "./seatedHandsThighs";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The geometry every seat law shares: where on a seat the body's seat socket

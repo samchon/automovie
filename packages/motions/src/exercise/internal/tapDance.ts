@@ -28,7 +28,7 @@ import { tapDanceSteps } from "./tapDanceSteps";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 

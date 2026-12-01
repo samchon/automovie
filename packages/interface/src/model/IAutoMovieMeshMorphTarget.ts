@@ -2,12 +2,12 @@ import type { IAutoMovieMorphTargetDriver } from "./IAutoMovieMorphTargetDriver"
 
 /**
  * One morph target of a mesh: per-vertex displacements added to the rest
- * geometry in proportion to the target's weight, before skinning (the glTF
- * morph target model with relative deltas).
+ * geometry in proportion to the target's weight, before skinning (glTF morph
+ * targets with relative deltas).
  *
  * The weight comes from an expression, which writes it by name, or from
- * `driver`, which follows the pose. A mesh's deformed position is `p + sum(w_t
- * * positions_t)` and its normal `n + sum(w_t * normals_t)`, then skinned.
+ * `driver`, which follows the pose. Deformed position is `p + sum(w_t *
+ * positions_t)` and normal `n + sum(w_t * normals_t)`, then skinned.
  */
 export interface IAutoMovieMeshMorphTarget {
   /**
@@ -23,8 +23,8 @@ export interface IAutoMovieMeshMorphTarget {
   positions: number[];
 
   /**
-   * Flat normal deltas `[dx,dy,dz,...]`, one triple per mesh vertex, or `null`
-   * to leave normals unchanged by this target.
+   * Flat normal deltas `[dx,dy,dz,...]`, one triple per mesh vertex; `null`
+   * leaves normals unchanged by this target.
    */
   normals: number[] | null;
 

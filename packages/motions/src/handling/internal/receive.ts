@@ -40,7 +40,7 @@ import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Taking a prop a giver holds out: the receiver's half of a handover.

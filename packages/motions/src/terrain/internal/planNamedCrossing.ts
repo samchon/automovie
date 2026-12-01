@@ -19,9 +19,9 @@ import { crossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { planNamedVault } from "./planNamedVault";
 import { planJump } from "../../compose/airborne/jump";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*

@@ -43,7 +43,7 @@ import { stickBallPoint } from "./stickBallPoint";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * A hockey blade push or a lacrosse pocket exchange. The carrier owns the foot

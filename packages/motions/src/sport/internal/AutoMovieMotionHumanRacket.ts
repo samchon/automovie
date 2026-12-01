@@ -40,7 +40,7 @@ import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouc
 import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The

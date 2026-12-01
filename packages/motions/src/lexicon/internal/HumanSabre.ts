@@ -39,7 +39,7 @@ import { HumanUnseatPose } from "./HumanUnseatPose";
 import { humanSabreCharge } from "./humanSabreCharge";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A sabre's slope and engage from the saddle (`IAutoMovieMotionHumanSabre`):

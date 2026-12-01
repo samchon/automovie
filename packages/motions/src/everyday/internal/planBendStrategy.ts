@@ -56,7 +56,7 @@ import { planStand } from "../../compose/locomotion/stand";
 import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,

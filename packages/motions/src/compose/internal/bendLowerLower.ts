@@ -19,7 +19,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanTrunkPoseIncline } from "./humanTrunkPoseIncline";
 import { humanTrunkPosePelvisLimit } from "./humanTrunkPosePelvisLimit";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";

@@ -27,7 +27,7 @@ import { crawlFrame } from "./crawlFrame";
 import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 

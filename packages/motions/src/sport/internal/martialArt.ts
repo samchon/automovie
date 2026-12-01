@@ -41,8 +41,8 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/intern
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance

@@ -31,7 +31,7 @@ import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 
 /*

@@ -16,7 +16,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 

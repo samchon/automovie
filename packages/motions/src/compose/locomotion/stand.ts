@@ -1,10 +1,9 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareStand } from "./prepareStand";
-import { standRelaxed } from "./standRelaxed";
 import { standStance } from "./standStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_RELAXED_ABDUCTION } from "./STAND_RELAXED_ABDUCTION";
 import { STAND_ELBOW } from "./STAND_ELBOW";
 
@@ -110,7 +109,7 @@ export function planStand(
  * Returns: Degrees.
  */
 export function standAbduction(body: IAutoMovieMotionHumanBody): number {
-  return standRelaxed(body).leftUpperArm![1];
+  return body.relaxed.leftUpperArm![1];
 }
 
 /*
@@ -126,7 +125,7 @@ export function standPosture(
   at: IAutoMovieVector3,
   yaw: number,
 ): IAutoMovieMotionHumanPosture {
-  return standStance(body, at, yaw, standRelaxed(body));
+  return standStance(body, at, yaw, body.relaxed);
 }
 
 /*

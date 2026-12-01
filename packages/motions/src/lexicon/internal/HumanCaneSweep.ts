@@ -36,7 +36,7 @@ import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Sweep a long cane while walking, performed over the walk. The cane hand is

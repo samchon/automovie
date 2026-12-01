@@ -49,8 +49,8 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Work a prop the hand already holds without letting go: the fingers drive its

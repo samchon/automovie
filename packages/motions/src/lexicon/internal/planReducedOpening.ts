@@ -32,9 +32,9 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { planWalk } from "../../compose/locomotion/walk";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * The two upright side rails of a fixed ladder, which the hands take before the

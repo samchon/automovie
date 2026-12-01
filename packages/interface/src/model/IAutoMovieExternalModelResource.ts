@@ -1,11 +1,10 @@
 /**
  * One external URI whose resident bytes the builder must bind before ingest.
  *
- * Data URIs are decoded in place and never listed; only a URI that names a
- * sidecar file appears here. The ingest inspector creates caller-owned rows and
- * refuses conflicting roles or lengths for one URI. Its payload gate verifies
- * exact positive buffer lengths and nonempty image bytes; it does not decode
- * image media.
+ * Data URIs are decoded in place and never listed. The inspector refuses
+ * conflicting roles or lengths for one URI; its payload gate verifies exact
+ * positive buffer lengths and nonempty image bytes, without decoding image
+ * media.
  */
 export type IAutoMovieExternalModelResource =
   IAutoMovieExternalModelResource.IUri &
@@ -40,8 +39,8 @@ export namespace IAutoMovieExternalModelResource {
     kind: "image";
 
     /**
-     * No length is declared for an image; the payload gate still requires
-     * nonempty resident bytes.
+     * No length is declared for an image; resolved resident bytes must still be
+     * nonempty.
      */
     byteLength: null;
   }

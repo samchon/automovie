@@ -8,7 +8,7 @@ import type {
 import { standingLegs } from "./standingLegs";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*

@@ -14,8 +14,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { HumanMount } from "./HumanMount";
 import { HumanMountPush } from "./HumanMountPush";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*

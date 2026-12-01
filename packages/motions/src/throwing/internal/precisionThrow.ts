@@ -14,7 +14,7 @@ import type {
 
 import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
 import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Geometry added by the three precision delivery styles to the shared throw.

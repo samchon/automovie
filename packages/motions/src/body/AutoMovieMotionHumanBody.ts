@@ -26,7 +26,7 @@ import { bendFloorThumb } from "../everyday/internal/bendFloorThumb";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
 import { standUprightAlign } from "../compose/locomotion/standUpright";
-import { standRelaxedSolve } from "../compose/locomotion/standRelaxed";
+import { standRelaxedSolve } from "../compose/locomotion/standRelaxedSolve";
 import { placeNeutralHumanColliders } from "../posture/internal/placeNeutralHumanColliders";
 import { STAND_RELAXED } from "../compose/locomotion/stand";
 

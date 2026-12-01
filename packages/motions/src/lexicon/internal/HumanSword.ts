@@ -26,7 +26,7 @@ import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanSwordCutAt } from "./HumanSwordCutAt";
 import { HumanSwordTiming } from "./HumanSwordTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Blade work with the blade as the effector: the cut on the eight lines, and

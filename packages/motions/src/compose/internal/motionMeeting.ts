@@ -16,7 +16,7 @@ import { humanTargetFallback } from "./humanTargetFallback";
 import { motionMeetingMean } from "./motionMeetingMean";
 import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
 import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The meeting of a mutual action.

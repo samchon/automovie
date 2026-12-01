@@ -32,8 +32,8 @@ import { humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { HumanGraspRoll } from "./HumanGraspRoll";
 import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the

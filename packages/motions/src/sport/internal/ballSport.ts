@@ -41,7 +41,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
 import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Team ball skills. The original stationary dribble, volleyball dig and set,

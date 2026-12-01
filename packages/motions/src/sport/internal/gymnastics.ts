@@ -36,8 +36,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * A handstand kicked up from standing, held and stepped down.

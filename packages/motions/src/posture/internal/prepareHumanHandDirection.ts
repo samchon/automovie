@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanHandAxes } from "./IHumanHandAxes";
-import { humanFramePoint } from "./HumanFrame";
+import { humanFramePoint } from "./humanFramePoint";
 import { readHumanHandAxes } from "./readHumanHandAxes";
 
 /*

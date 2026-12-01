@@ -29,7 +29,7 @@ import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release

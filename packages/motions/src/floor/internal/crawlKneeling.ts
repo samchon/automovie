@@ -12,7 +12,7 @@ import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The posture on hands and knees with each limb at a place and the hips' middle

@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Rank the palm rolls for one catching hand by the displayed arm's strain.

@@ -49,7 +49,7 @@ import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:

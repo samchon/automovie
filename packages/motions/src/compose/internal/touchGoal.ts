@@ -18,8 +18,8 @@ import { humanTouchLaidLie } from "./humanTouchLaidLie";
 import { humanTouchUprightTip } from "./humanTouchUprightTip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMotionClockWave } from "./prepareMotionClockWave";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on

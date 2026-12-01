@@ -40,7 +40,7 @@ import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
-import { humanFramePoint } from "../posture/internal/HumanFrame";
+import { humanFramePoint } from "../posture/internal/humanFramePoint";
 import { STAND_ELBOW } from "../compose/locomotion/STAND_ELBOW";
 
 /**

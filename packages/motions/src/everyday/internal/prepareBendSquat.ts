@@ -33,8 +33,8 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*

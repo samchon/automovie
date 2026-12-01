@@ -29,7 +29,7 @@ import { toolWorkPhase } from "./toolWorkPhase";
 import { humanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanLegGoal } from "../internal/humanLegGoal";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */

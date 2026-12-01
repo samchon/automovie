@@ -7,7 +7,7 @@ import type {
 
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * Where a step over's feet land: on the floor the step leaves at the stride's

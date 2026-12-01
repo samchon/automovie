@@ -14,7 +14,7 @@ import { pelvisReachHeight } from "../../../../../packages/motions/src/posture/i
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /** Rounding of a short forward-kinematics chain and one square root, metres. */
 const ROUNDING: number = 1e-9;

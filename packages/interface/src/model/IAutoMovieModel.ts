@@ -12,23 +12,17 @@ import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
 
 /**
- * A 3D model: the riggable subject that poses, motions, and expressions drive.
+ * A 3D model: the riggable subject that poses, motions and expressions drive.
  *
- * This is automovie's central geometry container, and it deliberately unifies
- * the two things the project animates:
+ * It unifies two kinds of animated subject:
  *
- * - A **character** is a model _with_ a humanoid `skeleton`: poses and motions
- *   articulate its bones;
- * - An **object / prop** is a model with `skeleton: null`; it has geometry and
- *   materials but no joints, and is moved as a whole (placed in a scene, or
- *   parented to a character's bone as a held item).
+ * - A **character** is a model with a humanoid `skeleton`; poses and motions
+ * articulate its bones. - An **object / prop** is a model with `skeleton:
+ * null`; it has geometry and materials but no joints, and moves as a whole.
  *
- * A model bundles its geometry (`parts`), its rig (`skeleton`, optional), and
- * its `materials` behind one id; downstream layers cite it by `id` and never
- * need to know whether it was generated from primitives or imported as a mesh
- * (that is `origin`). The LLM authors parts, materials, and the skeleton's ROM
- * or a deterministic mesh generator; opaque vertex arrays are not authored by
- * hand.
+ * A model bundles its geometry (`parts`), rig (`skeleton`, optional) and
+ * `materials` behind one id; downstream layers cite it by `id`. Opaque vertex
+ * arrays are not authored by hand.
  */
 export interface IAutoMovieModel {
   /**
@@ -47,36 +41,34 @@ export interface IAutoMovieModel {
   parts: IAutoMovieModelPart[];
 
   /**
-   * The humanoid rig: bones, hierarchy, rest pose, and anatomical ROM. `null`
-   * for a non-articulated object/prop. A model with a skeleton is a character;
-   * one without is an object.
+   * The humanoid rig: bones, hierarchy, rest pose and anatomical ROM. `null`
+   * for a non-articulated object or prop; a model with a skeleton is a
+   * character, one without is an object.
    */
   skeleton: IAutoMovieSkeleton | null;
 
   /**
    * The model as an entity of any kind: its typed rig, link bodies, contact
-   * sites, slots and effectors (`IAutoMovieEntity`), which motion laws read
-   * for anything that is not a humanoid character. A horse, a car, a door or
-   * an articulated prop declares its links and joints here, and its parts
-   * ride their links through `IAutoMovieLinkBody.parts`. When absent, the
-   * engine lowers the model's `skeleton` and articulation affordances into
-   * one (`AutoMovieEngineEntity.fromModel`).
+   * sites, slots and effectors (`IAutoMovieEntity`), which motion laws read for
+   * non-humanoid subjects. Its parts ride their links through
+   * `IAutoMovieLinkBody.parts`. When absent, the engine lowers the model's
+   * `skeleton` and articulation affordances into one
+   * (`AutoMovieEngineEntity.fromModel`).
    */
   entity?: IAutoMovieEntity;
 
   /**
-   * Authored mass, centre and contact properties, or null when absent. Null
-   * behavior is helper-specific: free-fall skips it, collision analysis uses
-   * documented defaults and centre estimation can still use primitive geometry.
-   * These available helpers currently have no product caller; this field alone
-   * enables no physical-feedback pipeline.
+   * Authored mass, centre and contact properties, or `null` when absent. `null`
+   * behaviour is helper-specific: free-fall skips it, collision analysis uses
+   * documented defaults, and centre estimation can still use primitive
+   * geometry.
    */
   body: IAutoMovieBody | null;
 
   /**
    * Semantic contact points the object declares: stackable tops, handles,
-   * sockets and hooks ({@link IAutoMovieAffordance}). Absent or null declares no
-   * contact points for affordance-based placement and support.
+   * sockets and hooks ({@link IAutoMovieAffordance}). Absent or `null` declares
+   * no contact points.
    */
   affordances?: IAutoMovieAffordance[] | null;
 
@@ -84,30 +76,30 @@ export interface IAutoMovieModel {
   materials: IAutoMovieMaterial[];
 
   /**
-   * The material class this model sounds as when it takes part in a contact
-   * event. Omitted, the production mixer plays it as `"soft"`, a damped thud.
+   * The material class this model sounds as in a contact event. Omitted, the
+   * production mixer plays it as `"soft"`, a damped thud.
    */
   acoustic?: AutoMovieAcousticMaterial;
 
   /**
-   * The class a performer's feet sound as when they strike the surface under
-   * them: `"wood"` for a hard heel, `"soft"` for a bare foot or a rubber sole.
-   * Read only for a model that performs; omitted, its feet sound as `"soft"`.
+   * The class a performer's feet sound as on the surface: `"wood"` for a hard
+   * heel, `"soft"` for a bare foot or rubber sole. Read only for a model that
+   * performs; omitted, feet sound as `"soft"`.
    */
   footwear?: AutoMovieAcousticMaterial;
 
   /**
    * Images the model carries for its own texture bindings, such as maps
    * generated with its geometry. A binding's `asset` resolves against these ids
-   * before the project's assets, so these need no ledger record and no host
-   * loader. Omitted or empty, every binding names a project asset.
+   * before project assets, so they need no ledger record. Omitted or empty,
+   * every binding names a project asset.
    */
   images?: IAutoMovieImage[];
 
   /**
-   * Id of an engine-resolved binary payload (the imported glTF/VRM file backing
-   * an `imported` model), or `null` when the geometry is fully described by
-   * `parts` (a generated model).
+   * Id of the engine-resolved binary payload (the imported glTF or VRM file
+   * backing an `imported` model); `null` when `parts` fully describes a
+   * generated model.
    */
   asset: string | null;
 
@@ -123,8 +115,8 @@ export interface IAutoMovieModel {
    * Declarative profiles bound to this runtime model.
    *
    * Omitted means the model proves no semantic engine capability. Imported
-   * appearance does not inherit traits unless its registered deterministic
-   * proxy supplies them.
+   * appearance inherits no traits unless its registered deterministic proxy
+   * supplies them.
    */
   profiles?: IAutoMovieProfile[];
 

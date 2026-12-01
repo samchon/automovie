@@ -25,7 +25,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeOffer } from "./handshakeOffer";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The meeting of a handshake (`motionMeeting`): one record for both

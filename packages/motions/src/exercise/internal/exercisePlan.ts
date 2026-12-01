@@ -34,7 +34,7 @@ import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Plan an exercise.

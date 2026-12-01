@@ -22,7 +22,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { floorEntryDisplayed } from "../../compose/floor/floorEntry";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The

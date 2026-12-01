@@ -45,7 +45,7 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,

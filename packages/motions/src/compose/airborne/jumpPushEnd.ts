@@ -17,7 +17,7 @@ import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPos
 import type { IJumpPushProps } from "./jumpPush";
 import { JUMP_PUSH_HEEL } from "./jumpPush";
 import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*

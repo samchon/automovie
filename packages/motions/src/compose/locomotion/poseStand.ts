@@ -9,7 +9,7 @@ import type {
 
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { standFeetOffset, writeStandFeet } from "./writeStandFeet";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A stance's posture at a share of its settling, displaced by its sway and

@@ -34,8 +34,8 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { standPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*

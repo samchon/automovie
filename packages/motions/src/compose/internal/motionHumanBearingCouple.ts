@@ -64,7 +64,7 @@ import { humanCarriedLeanTipped } from "./humanCarriedLeanTipped";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * One role of a body borne on others, the body of

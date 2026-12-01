@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A posture with its hips carried over the floor and its root lowered until

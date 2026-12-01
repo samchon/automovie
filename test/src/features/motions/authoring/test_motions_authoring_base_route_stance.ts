@@ -12,8 +12,8 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /**
  * `AutoMovieMotionHumanBase.route` measured from a stated `stance` is the walk

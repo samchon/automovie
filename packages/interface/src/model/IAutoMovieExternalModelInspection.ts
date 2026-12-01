@@ -8,12 +8,10 @@ import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoi
  * Byte-level facts the external-model builder accepts before materializing a
  * source.
  *
- * `AutoMovieIngestExternalModel.inspectBytes` synchronously admits resident
- * bytes against the selected profile and allocates this mutable result without
- * retaining container or sidecar storage. Current repository callers exercise
- * it through inspection and adoption tests. A host still needs its own loader
- * to construct a render mesh; these facts do not certify complete glTF validity
- * or image decoding.
+ * `AutoMovieIngestExternalModel.inspectBytes` admits resident bytes against the
+ * selected profile and allocates this mutable result without retaining
+ * container or sidecar storage. These facts do not certify complete glTF
+ * validity or image decoding.
  */
 export interface IAutoMovieExternalModelInspection {
   /** Profile the caller selected and the inspection enforced. */
@@ -21,7 +19,7 @@ export interface IAutoMovieExternalModelInspection {
 
   /**
    * Container family: `vrm` for a `.vrm` suffix or an extension union
-   * containing `VRM` or `VRMC_vrm`, otherwise `gltf` or `glb` by suffix; this
+   * containing `VRM` or `VRMC_vrm`, otherwise `gltf` or `glb` by suffix. The
    * label alone does not prove VRM metadata.
    */
   format: "gltf" | "glb" | "vrm";
@@ -45,10 +43,10 @@ export interface IAutoMovieExternalModelInspection {
   resources: IAutoMovieExternalModelResource[];
 
   /**
-   * Humanoid slots the profile proved, empty for the static and motion
-   * profiles. `gltf-humanoid-v1` lists skin joints in node order whose names
-   * map to a slot, first node per slot; `vrm-humanoid-v1` lists the VRM
-   * declaration, with VRM 0.x thumb names migrated to their VRM 1.0 slots.
+   * Humanoid slots the profile proved; empty for the static and motion
+   * profiles. `gltf-humanoid-v1` lists skin joints in node order, first node
+   * per slot; `vrm-humanoid-v1` lists the VRM declaration, with VRM 0.x thumb
+   * names migrated to VRM 1.0 slots.
    */
   humanoidBones: IAutoMovieImportedHumanoidBone[];
 
@@ -61,14 +59,13 @@ export namespace IAutoMovieExternalModelInspection {
   /**
    * Borrowed container and sidecar access for one explicit admission profile.
    *
-   * The ingest inspector throws on its first container, structural, resource or
-   * profile violation; it does not repair data or certify complete glTF
-   * validity.
+   * The inspector throws on its first container, structural, resource or
+   * profile violation; it repairs no data.
    */
   export interface IProps {
     /**
-     * Source identity whose case-insensitive .gltf, .glb or .vrm suffix selects
-     * decoding; no file is opened or path normalized.
+     * Source identity whose case-insensitive `.gltf`, `.glb` or `.vrm` suffix
+     * selects decoding; no file is opened or path normalized.
      */
     path: string;
 
@@ -79,20 +76,17 @@ export namespace IAutoMovieExternalModelInspection {
     bytes: Uint8Array;
 
     /**
-     * Required profile spelling; the ingest runtime guard rejects values
-     * outside AutoMovieExternalModelIngestProfile.
+     * Required profile spelling; values outside
+     * `AutoMovieExternalModelIngestProfile` are rejected.
      */
     profile: string;
 
     /**
-     * Synchronous resolver called per external buffer/image declaration,
-     * including repeated URIs. Returns borrowed exact bytes or null for
-     * unavailable data; omission also means unavailable. Keep returned bytes
-     * stable through inspection. Caller effects and thrown errors propagate;
-     * ingest performs no fetch or URI caching. The ingest host implements
-     * synchronous URI resolution; `AutoMovieIngestExternalModel.inspectBytes`
-     * borrows returned exact bytes through inspection and owns profile
-     * admission.
+     * Synchronous resolver called once per external buffer or image
+     * declaration, including repeated URIs. Returns borrowed exact bytes, or
+     * `null` for unavailable data; omission also means unavailable. Keep
+     * returned bytes stable through inspection. Thrown errors propagate; ingest
+     * performs no fetch or URI caching.
      */
     resolveResource?: AutoMovieExternalModelResourceResolver;
   }

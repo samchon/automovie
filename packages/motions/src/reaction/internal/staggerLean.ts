@@ -9,7 +9,7 @@ import type {
 import { staggerBounds } from "./staggerBounds";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the

@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineValidation,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**

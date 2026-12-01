@@ -34,7 +34,7 @@ import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A solo dance step locked to a declared beat: the bounce, the side-to-side

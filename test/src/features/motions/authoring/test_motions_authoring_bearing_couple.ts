@@ -33,7 +33,7 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /**
  * A piggyback: the borne sternum on the bearer's upper back, the borne arms

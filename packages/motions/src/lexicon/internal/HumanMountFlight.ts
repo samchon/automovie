@@ -14,7 +14,7 @@ import { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";
 

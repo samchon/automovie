@@ -32,7 +32,7 @@ import { holdInfantCrook } from "./holdInfantCrook";
 import { holdInfantEvents } from "./holdInfantEvents";
 import { holdInfantSway } from "./holdInfantSway";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Hold a taken-up infant (`IAutoMovieMotionHumanHoldInfant`). The infant is

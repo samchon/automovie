@@ -52,7 +52,7 @@ import { floorEntryStart } from "./floorEntry";
 import { planStand } from "../locomotion/stand";
 import type { IFloorEntryStart } from "./floorEntry";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*

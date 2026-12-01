@@ -25,7 +25,7 @@ import { planStand } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
 import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 
 /*
  * The inchworm, the crawl's `inchworm` kind: from standing the body folds until

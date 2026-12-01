@@ -91,7 +91,7 @@ import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTra
 import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import { humanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";
 import type { IHumanTrunkPoseCrouchFit } from "../compose/internal/IHumanTrunkPoseCrouchFit";
-import { humanFrameLocal } from "../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../posture/internal/humanFrameLocal";
 import type { IMinimizeHumanBrentMinimum } from "../posture/internal/IMinimizeHumanBrentMinimum";
 
 /**

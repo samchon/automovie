@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { standStance } from "../../compose/locomotion/standStance";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -244,7 +243,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             body,
             // `stand.posture`'s quiet stance, read from its lower owners: the
             // stand law prepares its arm swing through this audit (#4191).
-            standStance(body, { x: 0, y: 0, z: 0 }, 0, standRelaxed(body)),
+            standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed),
           ).pose,
         ),
       );

@@ -17,7 +17,7 @@ import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import { HumanMountPushTurned } from "./HumanMountPushTurned";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * The legs of getting onto a high seat (`HumanMountOn`) in closed form: the

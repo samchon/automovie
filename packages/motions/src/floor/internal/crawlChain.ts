@@ -26,8 +26,8 @@ import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Build the chain for a body.

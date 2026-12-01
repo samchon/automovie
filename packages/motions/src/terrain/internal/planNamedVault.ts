@@ -36,7 +36,7 @@ import { planSupport } from "../../compose/locomotion/support";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:

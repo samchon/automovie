@@ -13,7 +13,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { climbCaseLadder } from "./internal/climbCaseLadder";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*

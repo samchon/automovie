@@ -12,7 +12,7 @@ import type {
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The swing of a ball arm.

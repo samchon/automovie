@@ -21,7 +21,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { floorEntryBothFeet } from "./floorEntry";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A forward or backward roll on the floor: the body crouches into a tuck over

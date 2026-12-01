@@ -37,8 +37,8 @@ import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 

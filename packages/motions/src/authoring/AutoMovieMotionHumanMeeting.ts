@@ -32,7 +32,7 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { humanFramePoint } from "../posture/internal/HumanFrame";
+import { humanFramePoint } from "../posture/internal/humanFramePoint";
 import { humanHoldMeshAdapt } from "../posture/internal/HumanHoldMesh";
 
 /**

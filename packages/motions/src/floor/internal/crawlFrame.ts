@@ -18,7 +18,7 @@ import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBe
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The pieces the crawls on the hands share: where a wrist stands over its flat

@@ -24,7 +24,7 @@ import { motionHumanElbowPole } from "../../compose/internal/motionHumanElbowPol
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A workout's writer whose fists are hung on two grips, as still rings are hung

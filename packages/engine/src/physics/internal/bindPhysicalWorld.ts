@@ -42,31 +42,37 @@ export function bindPhysicalWorld(
         ): [string, IAutoMoviePhysicalProfile] => [body.id, body.profile],
       ),
     ),
-    bodies: new Map(),
-    joints: new Map(),
-    colliders: new Map(),
-    surfaces: new Map(),
-    released: new Set(),
-    contactReleased: new Set(),
-    settled: new Map(),
-    still: new Map(),
-    dynamic: new Map(),
-    handoffs: new Map(),
+    index: Object.fromEntries(
+      input.bodies.map(
+        (
+          body: IAutoMoviePhysicalSimulationInput.IBody,
+          index: number,
+        ): [string, number] => [body.id, index],
+      ),
+    ),
+    segments: [],
+    joints: [],
+    colliders: [],
+    surfaces: [],
+    released: input.bodies.map((): boolean => false),
+    contactReleased: input.bodies.map((): boolean => false),
+    settled: input.bodies.map((): undefined => undefined),
+    still: input.bodies.map((): number => 0),
+    dynamic: [],
+    handoffs: input.bodies.map((): undefined => undefined),
     ownership: [],
     supportWrenches: [],
-    spans: new Map(),
-
-    planned: new Map(),
-    supportPlanned: new Map(),
-    contactTargets: new Map(),
-    authoredTargets: new Map(),
-    segments: new Map(),
-    gravityOrder: new Map(),
-    order: new Map(),
-    jointByChild: new Map(),
-    descendants: new Map(),
-    posture: new Map(),
-    supportCoordinates: new Map(),
+    spans: input.bodies.map((): undefined => undefined),
+    planned: input.bodies.map((): undefined => undefined),
+    supportPlanned: input.bodies.map((): undefined => undefined),
+    contactTargets: input.bodies.map((): undefined => undefined),
+    authoredTargets: input.bodies.map((): undefined => undefined),
+    gravityOrder: [],
+    order: [],
+    jointByChild: [],
+    descendants: [],
+    posture: [],
+    supportCoordinates: [],
   };
   const bodies: AutoMovieEngineXpbdBody[] = [];
   const colliders: AutoMovieEngineXpbdCollider[] = [];
@@ -80,19 +86,21 @@ export function bindPhysicalWorld(
   let ci: number = 0;
   let ji: number = 0;
   for (const body of input.bodies) {
-    const local: Map<string, AutoMovieEngineXpbdBody> = new Map();
-    const dynamic: Set<string> = new Set();
-    bound.segments.set(body.id, local);
-    bound.dynamic.set(body.id, dynamic);
-    const parents: Map<string, IAutoMoviePhysicalJoint> = new Map(
-      body.profile.joints.map(
-        (joint: IAutoMoviePhysicalJoint): [string, IAutoMoviePhysicalJoint] => [
-          joint.child,
-          joint,
-        ],
+    const local: Record<string, AutoMovieEngineXpbdBody> = Object.create(null);
+    const dynamic: string[] = [];
+    bound.segments.push(local);
+    bound.dynamic.push(dynamic);
+    const parents: Record<string, IAutoMoviePhysicalJoint> = Object.assign(
+      Object.create(null),
+      Object.fromEntries(
+        body.profile.joints.map(
+          (
+            joint: IAutoMoviePhysicalJoint,
+          ): [string, IAutoMoviePhysicalJoint] => [joint.child, joint],
+        ),
       ),
     );
-    bound.jointByChild.set(body.id, parents);
+    bound.jointByChild.push(parents);
     for (const segment of body.profile.segments) {
       const target: IAutoMovieRigidTransform =
         body.targets[0]!.segments[segment.bone]!;
@@ -111,7 +119,8 @@ export function bindPhysicalWorld(
           segment.inertia,
           segment.inertiaRotation,
         );
-      if (rigid.isDynamic()) dynamic.add(segment.bone);
+      if (rigid.isDynamic() && !dynamic.includes(segment.bone))
+        dynamic.push(segment.bone);
       if (!restored) {
         bound.ownership.push({
           body: body.id,
@@ -143,8 +152,7 @@ export function bindPhysicalWorld(
           rigid.setAngvel(sampled.angularVelocity);
         }
       }
-      bound.bodies.set(`${body.id}/${segment.bone}`, rigid);
-      local.set(segment.bone, rigid);
+      local[segment.bone] = rigid;
       // Simulation-only colliders collide with the segment's own shapes.
       for (const shape of [
         ...segment.shapes,
@@ -172,13 +180,13 @@ export function bindPhysicalWorld(
               material.restitution,
               material.compliance > 0,
             );
-        bound.colliders.set(collider.handle, {
+        bound.colliders[collider.handle] = {
           body: body.id,
           bone: segment.bone,
           shape: shape.id,
           material: shape.material,
-        });
-        bound.surfaces.set(collider.handle, {
+        };
+        bound.surfaces[collider.handle] = {
           body: body.id,
           compliance:
             material.compliance *
@@ -186,7 +194,7 @@ export function bindPhysicalWorld(
           damping: material.damping,
           friction: material.friction,
           gain: body.mode.kind === "exaggerated" ? body.mode.impulse : 1,
-        });
+        };
         if (material.compliance > 0) {
           const depth: number = material.maximumCompression!;
           let coreShape: IAutoMoviePhysicalShape;
@@ -224,26 +232,22 @@ export function bindPhysicalWorld(
                 material.restitution,
                 false,
               );
-          bound.colliders.set(inner.handle, {
+          bound.colliders[inner.handle] = {
             body: body.id,
             bone: segment.bone,
             shape: shape.id,
             material: shape.material,
-          });
+          };
         }
       }
     }
+    const solved: Record<string, AutoMovieEngineXpbdJoint> =
+      Object.create(null);
     for (const joint of body.profile.joints)
-      bound.joints.set(
-        `${body.id}/${joint.id}`,
-        restored
-          ? joints[ji++]!
-          : world.createJoint(
-              joint,
-              bound.bodies.get(`${body.id}/${joint.parent}`)!,
-              bound.bodies.get(`${body.id}/${joint.child}`)!,
-            ),
-      );
+      solved[joint.id] = restored
+        ? joints[ji++]!
+        : world.createJoint(joint, local[joint.parent]!, local[joint.child]!);
+    bound.joints.push(solved);
     const order: IAutoMoviePhysicalJoint[] = [];
     const pending: Set<IAutoMoviePhysicalJoint> = new Set(body.profile.joints);
     while (pending.size > 0)
@@ -257,8 +261,8 @@ export function bindPhysicalWorld(
           order.push(joint);
           pending.delete(joint);
         }
-    bound.gravityOrder.set(body.id, order);
-    bound.order.set(body.id, [
+    bound.gravityOrder.push(order);
+    bound.order.push([
       body.profile.segments.find(
         (segment: IAutoMoviePhysicalSegment): boolean =>
           !body.profile.joints.some(

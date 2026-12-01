@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The fighting stance (`AutoMovieMotionHumanGuard.take`), measured on the

@@ -18,7 +18,7 @@ import { HumanMount } from "./HumanMount";
 import type { HumanMountedSeats } from "./HumanMountedSeats";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 
 /*

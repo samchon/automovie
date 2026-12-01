@@ -1,4 +1,7 @@
-import { AutoMovieEngineValidation, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieBone,
   IAutoMovieSkeleton,

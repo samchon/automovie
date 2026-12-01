@@ -21,7 +21,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Pool and boat sequences use the same clinical keys and prepared joint blends

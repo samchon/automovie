@@ -23,7 +23,7 @@ import type { IWalkHeadingSeparated } from "./walkHeading";
 import type { IWalkStrideFlight } from "./walkStride";
 import { WALK_FOOT_STANCE_WALKING_SWING } from "./walkFootStance";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";

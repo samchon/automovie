@@ -9,8 +9,8 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * What an arm primitive is given: a hand surface's target, the origin the hand

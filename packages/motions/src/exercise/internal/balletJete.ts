@@ -19,7 +19,7 @@ import type {
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A grand jeté: a leap from the supporting foot onto the leading one, the legs

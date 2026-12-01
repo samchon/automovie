@@ -10,7 +10,7 @@ import type {
 import { humanPlacedCarried } from "../../compose/internal/humanPlacedCarried";
 import { humanPlacedCarryFrom } from "../../compose/internal/humanPlacedCarryFrom";
 import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Prepare the two overhead places carried along the chest in a side stretch.

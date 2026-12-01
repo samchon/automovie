@@ -39,8 +39,8 @@ import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspH
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { humanGripChain } from "../../compose/internal/humanGripChain";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*

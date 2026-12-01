@@ -16,7 +16,7 @@ import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 
 /*
  * The posture at a placement.

@@ -9,8 +9,8 @@ export interface IAutoMovieImportedHumanoidBone {
   node: number;
 
   /**
-   * Positive JOINTS_0/WEIGHTS_0 influence; this establishes no pixel visibility
-   * or anatomy.
+   * Positive JOINTS_0/WEIGHTS_0 influence; establishes no pixel visibility or
+   * anatomy.
    */
   weighted: boolean;
 }

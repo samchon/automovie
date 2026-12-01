@@ -10,7 +10,7 @@ import type {
 import { standRoot } from "./standRoot";
 import { standingLegs } from "./standingLegs";
 import { readUpright } from "./standUpright";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 export function standStance(
   body: IAutoMovieMotionHumanBody,

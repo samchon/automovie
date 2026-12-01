@@ -21,8 +21,8 @@ import { throwObjectForm } from "./throwObjectForm";
 import { throwObjectLever } from "./throwObjectLever";
 import { throwObjectRelease } from "./throwObjectRelease";
 import { planStand } from "../../compose/locomotion/stand";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Resolve the throw's chamber, finish, grip release and launch.

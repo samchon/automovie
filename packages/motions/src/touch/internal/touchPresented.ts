@@ -20,8 +20,8 @@ import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarrie
 import { humanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * The other arm brought up for a hand to touch a region on it: its forearm held

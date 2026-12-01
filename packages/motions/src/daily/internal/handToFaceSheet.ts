@@ -13,8 +13,8 @@ import type {
 
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HandToFaceSheetData } from "./HandToFaceSheetData";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Where a held sheet is read: where the holding hand, its upper arm hanging

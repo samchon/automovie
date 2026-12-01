@@ -11,8 +11,8 @@ import type {
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,

@@ -56,8 +56,8 @@ import { CLIMB_STAIRS_BOUNDS_EDGE_MARGIN } from "./climbStairsBounds";
 import type { IClimbStairsPrintsStep } from "./climbStairsPrints";
 import type { IClimbStairsToesScope } from "./climbStairsToes";
 import type { IClimbStairsToesFrame } from "./climbStairsToes";
-import { humanFramePrepare } from "../../posture/internal/HumanFrame";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 import { WALK_LEAN } from "../locomotion/WALK_LEAN";
 

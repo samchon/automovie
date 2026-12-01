@@ -44,7 +44,7 @@ import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLeg
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,

@@ -50,7 +50,7 @@ import { humanHeldGrip } from "../internal/humanHeldGrip";
 import { humanHeldHold } from "../internal/humanHeldHold";
 import { humanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 import type { IToolWork } from "./IToolWork";

@@ -39,7 +39,7 @@ import { curtsyCross } from "./curtsyCross";
 import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 

@@ -15,7 +15,7 @@ import type { IHumanStandFoot } from "./IHumanStandFoot";
 import { placeStandFoot } from "./placeStandFoot";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

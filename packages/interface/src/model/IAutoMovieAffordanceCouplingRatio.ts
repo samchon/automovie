@@ -13,9 +13,8 @@ export interface IAutoMovieAffordanceCouplingRatio {
   table?: never;
 
   /**
-   * Permits the state to name this follower and derive its leader by
-   * division; requires a nonzero ratio. Absent or false, only the leader can
-   * be driven.
+   * Permits the state to name this follower and derive its leader by division;
+   * requires a nonzero ratio. Absent or `false`, only the leader can be driven.
    */
   reversible?: boolean;
 }

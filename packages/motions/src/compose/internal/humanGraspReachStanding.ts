@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { standPosture } from "../locomotion/stand";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Where another person's arm is predicted from and how a grip turns about its

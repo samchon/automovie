@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordanceCoupling } from "./IAutoMovieAffordanceCoupling";
 
 /**
- * A follower whose travel is interpolated linearly from a table of leader
+ * A follower whose travel is linearly interpolated from a table of leader
  * travel points.
  */
 export interface IAutoMovieAffordanceCouplingTable {
@@ -12,8 +12,8 @@ export interface IAutoMovieAffordanceCouplingTable {
   id: string;
 
   /**
-   * Travel points with `leader` strictly increasing over its whole range;
-   * each value uses its articulation kind's travel unit.
+   * Travel points with `leader` strictly increasing over its whole range; each
+   * value uses its articulation kind's travel unit.
    */
   table: IAutoMovieAffordanceCoupling.IPoint[];
 
@@ -22,7 +22,7 @@ export interface IAutoMovieAffordanceCouplingTable {
 
   /**
    * Permits the state to name this follower and invert the table; requires
-   * strictly increasing or strictly decreasing outputs. Absent or false, only
+   * strictly increasing or strictly decreasing outputs. Absent or `false`, only
    * the leader can be driven.
    */
   reversible?: boolean;

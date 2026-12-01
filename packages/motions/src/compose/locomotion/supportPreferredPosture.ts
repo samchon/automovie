@@ -44,7 +44,7 @@ export function supportPreferredPosture(
     yaw: base.yaw + (stance.turn ?? 0),
     pitch: preferred.pitch,
     roll: preferred.roll,
-    joints: { ...base.joints, ...stand.relaxed(body), ...preferred.joints },
+    joints: { ...base.joints, ...body.relaxed, ...preferred.joints },
     limbs: {},
   };
   const frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =

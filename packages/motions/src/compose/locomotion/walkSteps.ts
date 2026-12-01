@@ -39,8 +39,8 @@ import { WALK_FOOT_STANCE_HEEL_SHARE } from "./walkFootStance";
 import type { IRunStanceStance } from "./runStance";
 import type { IWalkStepsFootprintsFootprints } from "./walkStepsFootprints";
 import type { IWalkStepsPelvisPelvis } from "./walkStepsPelvis";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 

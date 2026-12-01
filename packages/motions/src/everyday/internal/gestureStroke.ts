@@ -16,7 +16,7 @@ import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { gestureStrokeUpright } from "./gestureStrokeUpright";
 import { gestureTouch } from "./gestureTouch";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * The stroke of each gesture: where each hand surface goes, turned which way

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { crawlFeet } from "./crawlFeet";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A limb's print on the floor frame: its nominal place moved along the heading

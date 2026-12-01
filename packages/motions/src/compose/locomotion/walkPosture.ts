@@ -22,7 +22,7 @@ import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import { WALK_REACH_SIDES } from "./walkReach";
 import type { IWalkReachGround } from "./walkReach";
 import type { IWalkFootEnd } from "./walkFoot";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 

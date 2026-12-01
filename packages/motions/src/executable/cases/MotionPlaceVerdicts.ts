@@ -11,7 +11,7 @@ import { humanTargetFallback } from "../../compose/internal/humanTargetFallback"
 import { humanTargetGridNearest } from "../../compose/internal/humanTargetGridNearest";
 import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Checks that a captured point is at the place a law names.

@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { standAbduction } from "../locomotion/stand";
-import { standRelaxed } from "../locomotion/standRelaxed";
 import { STAND_ELBOW } from "../locomotion/STAND_ELBOW";
 
 /*
@@ -25,7 +24,7 @@ export function jumpJoints(
   right: number,
 ): IAutoMovieMotionHumanPosture["joints"] {
   const abduction: number = standAbduction(body);
-  return write({ ...standRelaxed(body), ...upright }, abduction, left, right);
+  return write({ ...body.relaxed, ...upright }, abduction, left, right);
 }
 
 /*
@@ -102,7 +101,7 @@ export function prepareJumpJoints(
 ): (left: number, right: number) => IAutoMovieMotionHumanPosture["joints"] {
   const abduction: number = standAbduction(body);
   const prefix: IAutoMovieMotionHumanPosture["joints"] = {
-    ...standRelaxed(body),
+    ...body.relaxed,
     ...upright,
   };
   return (

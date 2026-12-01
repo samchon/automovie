@@ -27,7 +27,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { vehicleFront } from "./vehicleFront";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the

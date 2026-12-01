@@ -37,8 +37,8 @@ import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffs
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionClockThrough } from "../../compose/internal/motionClockThrough";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";

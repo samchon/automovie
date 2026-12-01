@@ -45,7 +45,7 @@ import { handshake } from "./handshake";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.

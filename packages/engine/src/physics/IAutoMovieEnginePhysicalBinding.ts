@@ -23,111 +23,146 @@ import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 /**
  * Solver handles are transient and rebuilt in creation order after snapshot
  * restore.
+ *
+ * Scene bodies are addressed by their index in the input's bodies
+ * (`index`), and colliders by their handle; each per-body list follows the
+ * input's body order and each per-collider list the colliders' creation order.
  */
 export interface IAutoMovieEnginePhysicalBinding {
-  /** Admitted immutable providers shared by fits within this run. */ profiles: Record<
-    string,
-    IAutoMoviePhysicalProfile
-  >;
+  /** Admitted immutable providers shared by fits within this run. */
+  profiles: Record<string, IAutoMoviePhysicalProfile>;
+
   /**
    * Immobile position-kinematic floor; omitted only while the binding is being
    * constructed.
-   */ floor?: AutoMovieEngineXpbdBody;
-  /** Scene/body segment keys to live rigid bodies. */ bodies: Map<
-    string,
-    AutoMovieEngineXpbdBody
-  >;
-  /** Body/joint keys to solver joints. */ joints: Map<
-    string,
-    AutoMovieEngineXpbdJoint
-  >;
-  /** Contact source identity indexed by collider handle. */ colliders: Map<
-    number,
-    IAutoMovieContactReceipt["a"]
-  >;
-  /** Outer surfaces eligible for compliant contact, excluding rigid inner cores. */ surfaces: Map<
-    number,
-    IAutoMovieSolvePhysicalCompliantContacts.ISurface
-  >;
-  /** Bodies whose persistent motor forces were already cleared on withdrawal. */ released: Set<string>;
-  /** Bodies whose declared contact-triggered withdrawal has actually occurred. */ contactReleased: Set<string>;
+   */
+  floor?: AutoMovieEngineXpbdBody;
+
+  /** Each scene body's index in the input's bodies, by its id. */
+  index: Record<string, number>;
+
+  /** Each body's live rigid segments by bone, in profile segment order. */
+  segments: Record<string, AutoMovieEngineXpbdBody>[];
+
+  /** Each body's solver joints by joint id, in profile joint order. */
+  joints: Record<string, AutoMovieEngineXpbdJoint>[];
+
+  /** Contact source identity indexed by collider handle. */
+  colliders: IAutoMovieContactReceipt["a"][];
+
   /**
-   * Settled bodies' held segment states by body, then bone: the frames repeat
-   * them bit for bit until the body wakes, and the solver leaves its segments
-   * kinematic meanwhile (`settlePhysicalBodies`).
-   */ settled: Map<string, Record<string, IAutoMoviePhysicalSegmentState>>;
-  /** Consecutive cached frames each unsettled body has stayed still. */ still: Map<
-    string,
-    number
-  >;
-  /** Current dynamic ownership, rebuilt from the bodies' kinds after restore. */ dynamic: Map<
-    string,
-    Set<string>
-  >;
+   * Outer surfaces eligible for compliant contact, excluding rigid inner cores,
+   * indexed by collider handle.
+   */
+  surfaces: IAutoMovieSolvePhysicalCompliantContacts.ISurface[];
+
+  /** Each body's persistent motor forces were already cleared on withdrawal. */
+  released: boolean[];
+
+  /** Each body's declared contact-triggered withdrawal has actually occurred. */
+  contactReleased: boolean[];
+
   /**
-   * Serialized relative pose/velocity corrections during return to authored
-   * motion.
-   */ handoffs: Map<string, Record<string, IAutoMoviePhysicalHandoff>>;
-  /** Actual ownership transitions, shared with the replay cache. */ ownership: IAutoMoviePhysicalOwnershipEvent[];
+   * Each settled body's held segment states by bone, absent while it is
+   * unsettled: the frames repeat them bit for bit until the body wakes, and
+   * the solver leaves its segments kinematic meanwhile
+   * (`settlePhysicalBodies`).
+   */
+  settled: (Record<string, IAutoMoviePhysicalSegmentState> | undefined)[];
+
+  /**
+   * Consecutive cached frames each unsettled body has stayed still, zero when
+   * it has not.
+   */
+  still: number[];
+
+  /**
+   * Each body's dynamically owned bones in profile order, rebuilt from the
+   * bodies' kinds after restore.
+   */
+  dynamic: string[][];
+
+  /**
+   * Each body's serialized relative pose/velocity corrections during return
+   * to authored motion.
+   */
+  handoffs: (Record<string, IAutoMoviePhysicalHandoff> | undefined)[];
+
+  /** Actual ownership transitions, shared with the replay cache. */
+  ownership: IAutoMoviePhysicalOwnershipEvent[];
+
   /**
    * Virtual requested/allocated support demand, never a measured solver
    * impulse.
-   */ supportWrenches: IAutoMoviePhysicalSupportWrench[];
+   */
+  supportWrenches: IAutoMoviePhysicalSupportWrench[];
+
   /**
    * Each body's prepared disturbance response and the recorded inputs it was
    * prepared from (`preparePhysicalDisturbanceSpan`), held until a new span
    * replaces it; rebuilt from the inputs after a restore.
-   */ spans: Map<string, IAutoMovieEnginePhysicalBinding.ISpansEntry>;
+   */
+  spans: (IAutoMovieEnginePhysicalBinding.ISpansEntry | undefined)[];
 
   /**
    * At most one transient set of recovery motor goals per body and cached
    * interval.
-   */ planned: Map<string, IAutoMovieEnginePhysicalBinding.IPlannedRecovery>;
+   */
+  planned: (IAutoMovieEnginePhysicalBinding.IPlannedRecovery | undefined)[];
+
   /**
-   * Actual-root support motor targets, rebuilt once per interval and after
-   * checkpoint restore.
-   */ supportPlanned: Map<string, IAutoMoviePhysicalTargetInterval.IPlan>;
-  /** Reused per-body segment maps; no solver bodies escape the run. */ segments: Map<
-    string,
-    Map<string, AutoMovieEngineXpbdBody>
-  >;
-  /** Joint postorder for linear-work downstream gravity moments. */ gravityOrder: Map<
-    string,
-    IAutoMoviePhysicalJoint[]
-  >;
-  /** Stable parent-before-child order for coherent authored reconstruction. */ order: Map<
-    string,
-    IAutoMoviePhysicalSegment[]
-  >;
-  /** Immutable profile parent joints, indexed once per binding. */ jointByChild: Map<
-    string,
-    Map<string, IAutoMoviePhysicalJoint>
-  >;
-  /** Exact descendant lists compiled once for related-branch coordinate updates. */ descendants: Map<
-    string,
-    Map<string, readonly string[]>
-  >;
-  /** Balance posture ownership and required ancestors, compiled once. */ posture: Map<
-    string,
-    ReadonlySet<string>
-  >;
-  /** Endpoint-owned descendants with and without an active balance posture. */ supportCoordinates: Map<
-    string,
-    IAutoMovieEnginePhysicalBinding.ISupportCoordinatesEntry
-  >;
-  /** Initialized convex queries shared by collider-relative tracking. */ geometry?: IAutoMoviePreparePhysicalGeometry.IQueries;
-  /** Authored interval coefficients rebuilt from admitted targets after restore. */ authoredTargets: Map<
-    string,
-    IAutoMovieSamplePhysicalAuthoredTargets.IPlan
-  >;
+   * Each body's actual-root support motor targets, rebuilt once per interval
+   * and after checkpoint restore.
+   */
+  supportPlanned: (IAutoMoviePhysicalTargetInterval.IPlan | undefined)[];
+
+  /** Each body's joint postorder for linear-work downstream gravity moments. */
+  gravityOrder: IAutoMoviePhysicalJoint[][];
+
   /**
-   * Fitted interval endpoints; solver substeps interpolate one coherent moving
-   * reference instead of holding its first sample.
-   */ contactTargets: Map<string, IAutoMoviePhysicalTargetInterval.IPlan>;
+   * Each body's stable parent-before-child segment order for coherent
+   * authored reconstruction.
+   */
+  order: IAutoMoviePhysicalSegment[][];
+
+  /** Each body's immutable parent joints by child bone. */
+  jointByChild: Record<string, IAutoMoviePhysicalJoint>[];
+
+  /**
+   * Each body's exact descendant lists by bone, compiled once for
+   * related-branch coordinate updates.
+   */
+  descendants: Record<string, readonly string[]>[];
+
+  /** Each body's balance posture bones and required ancestors. */
+  posture: (readonly string[])[];
+
+  /**
+   * Each body's endpoint-owned descendants with and without an active balance
+   * posture.
+   */
+  supportCoordinates: IAutoMovieEnginePhysicalBinding.ISupportCoordinatesEntry[];
+
+  /** Initialized convex queries shared by collider-relative tracking. */
+  geometry?: IAutoMoviePreparePhysicalGeometry.IQueries;
+
+  /**
+   * Each body's authored interval coefficients, rebuilt from admitted targets
+   * after restore.
+   */
+  authoredTargets: (IAutoMovieSamplePhysicalAuthoredTargets.IPlan | undefined)[];
+
+  /**
+   * Each body's fitted interval endpoints; solver substeps interpolate one
+   * coherent moving reference instead of holding its first sample.
+   */
+  contactTargets: (IAutoMoviePhysicalTargetInterval.IPlan | undefined)[];
+
   /**
    * Admitted coupled groups and their report sink; omitted when no target
    * declares a group.
-   */ coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun;
+   */
+  coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun;
 }
 
 /** Named shapes of `IAutoMovieEnginePhysicalBinding`. */
@@ -154,26 +189,21 @@ export namespace IAutoMovieEnginePhysicalBinding {
    */
   export interface ICoupledTargetRun {
     /**
-     * Groups admitted with the run's input, keyed by output step.
+     * Groups admitted with the run's input, indexed by output step; a step
+     * without a group holds none.
      */
-    readonly schedule: ICoupledTargetSchedule;
+    readonly schedule: readonly (readonly ICoupledTargetGroup[] | undefined)[];
 
     /**
-     * Publish converged reports. A later report for the same step and group
-     * replaces the earlier one, as a refit within the step does.
+     * Converged reports by output step, then group. A later report for the
+     * same step and group replaces the earlier one, as a refit within the step
+     * does.
      */
-    readonly record: (
-      reports: readonly IAutoMoviePhysicalCoupledTargetFit.IConverged[],
-    ) => void;
+    readonly fits: Record<
+      number,
+      Record<string, IAutoMoviePhysicalCoupledTargetFit.IConverged>
+    >;
   }
-
-  /**
-   * Sparse schedule of coupled groups in exact authored interval order.
-   */
-  export type ICoupledTargetSchedule = ReadonlyMap<
-    number,
-    readonly ICoupledTargetGroup[]
-  >;
 
   /**
    * One group of borrowed, already admitted bodies at a sampled step.
@@ -186,6 +216,7 @@ export namespace IAutoMovieEnginePhysicalBinding {
      */
     readonly bodies: readonly IAutoMoviePhysicalSimulationInput.IBody[];
   }
+
   /** The `spans` of `IAutoMovieEnginePhysicalBinding`. */
   export interface ISpansEntry {
     /** The recorded inputs the span was prepared from. */
@@ -204,11 +235,11 @@ export namespace IAutoMovieEnginePhysicalBinding {
   /** The `supportCoordinates` of `IAutoMovieEnginePhysicalBinding`. */
   export interface ISupportCoordinatesEntry {
     /** The support limbs' owned descendants with nothing excluded. */
-    all: ReadonlySet<string>;
+    all: readonly string[];
     /**
      * The owned descendants of the support limbs disjoint from the active
      * balance posture.
      */
-    disjoint: ReadonlySet<string>;
+    disjoint: readonly string[];
   }
 }

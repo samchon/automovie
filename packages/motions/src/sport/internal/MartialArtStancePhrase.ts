@@ -35,8 +35,8 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*

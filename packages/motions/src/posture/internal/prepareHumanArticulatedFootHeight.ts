@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
-import { prepareHumanFootHeightHeight } from "./prepareHumanFootHeightHeight";
+import { humanFootPlacedHeight } from "./humanFootPlacedHeight";
 
 /*
  * Bind unchanged body/socket geometry once; each actual toe angle creates one
@@ -21,7 +21,7 @@ export function prepareHumanArticulatedFootHeight(
   ): ((foot: IAutoMovieMotionHumanFoot.IPlacement) => number) => {
     const local: IAutoMovieVector3 = offset(toes);
     return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-      prepareHumanFootHeightHeight(local, foot);
+      humanFootPlacedHeight(local, foot);
   };
 }
 

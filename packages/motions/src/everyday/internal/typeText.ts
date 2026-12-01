@@ -37,7 +37,7 @@ import { easeHumanArms } from "./easeHumanArms";
 import { typeTextPresses } from "./typeTextPresses";
 import { typeTextTiming } from "./typeTextTiming";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a

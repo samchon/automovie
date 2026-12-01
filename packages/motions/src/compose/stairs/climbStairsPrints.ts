@@ -10,7 +10,7 @@ import type {
 
 import { prepareHumanLegPlacement } from "../internal/prepareHumanLegPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
