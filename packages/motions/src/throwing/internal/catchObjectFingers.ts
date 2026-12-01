@@ -54,8 +54,6 @@ export function catchObjectFingers(
     fingers: first,
     strain: Infinity,
   };
-  const bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare> =
-    AutoMovieMotionHumanBend.prepare({ body, posture: standing, side });
   const hand: ReturnType<typeof prepareHumanHandMovingTarget> =
     prepareHumanHandMovingTarget(body, side, {
       surface: "palm",
@@ -84,9 +82,9 @@ export function catchObjectFingers(
       point: frame.place(point).point,
       rotation: frame.rotation,
     };
-    const strain: number = bends.strain(
+    const strain: number = AutoMovieMotionHumanBend.strain(
       solve,
-      bends.solve({ ...solve, fallback: "hang" }),
+      AutoMovieMotionHumanBend.solve({ ...solve, fallback: "hang" }),
     );
     if (strain < best.strain - 1e-9) best = { fingers, strain };
   }

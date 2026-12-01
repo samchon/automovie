@@ -151,40 +151,4 @@ export namespace IAutoMovieMotionHumanBend {
     /** The elbow the arm bends toward: its pole, on its solution circle. */
     elbow: IAutoMovieMotionFrameTarget;
   }
-
-  /** A hand goal an arm's prepared elbow search reads (`IPreparedArm`). */
-  export type IElbowGoal = Pick<ISolve, "point" | "rotation" | "fallback">;
-
-  /**
-   * One arm's elbow search prepared on a fixed trunk
-   * (`AutoMovieMotionHumanBend.prepare`): each read gives what the one-shot
-   * `solve` and `strain` give.
-   */
-  export interface IPreparedArm {
-    /**
-     * The elbow place of least strain for a hand goal.
-     *
-     * @param goal The wrist's point, its rotation and the fallback.
-     * @returns The elbow's bend hint, world metres.
-     */
-    solve(goal: IElbowGoal): IAutoMovieVector3;
-
-    /**
-     * The strain of an elbow place for a hand goal.
-     *
-     * @param goal The wrist's point, its rotation and the fallback.
-     * @param bend The elbow's bend hint, world metres.
-     * @returns The strain, the sum of squared shares of the ranges.
-     */
-    strain(goal: IElbowGoal, bend: IAutoMovieVector3): number;
-  }
-
-  /**
-   * Both arms' elbow searches prepared on one trunk
-   * (`AutoMovieMotionHumanBend.prepareBoth`), by side.
-   */
-  export interface IPreparedArms {
-    (side: AutoMovieHumanSide): IPreparedArm;
-  }
-
 }

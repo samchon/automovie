@@ -1,10 +1,11 @@
 import type {
   IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { useToolCycle } from "./useToolCycle";
@@ -40,7 +41,7 @@ export function useToolTarget(
     recover,
     edge,
     phaseAt,
-    bends,
+    arm,
     gripOffset,
   }: useToolTarget.IPrepared = prepared;
 
@@ -51,7 +52,8 @@ export function useToolTarget(
       const at: ReturnType<useToolTarget.IPrepared["cycle"]> = cycle(
         j / useToolTarget.KNOTS,
       );
-      return bends.solve({
+      return AutoMovieMotionHumanBend.solve({
+        ...arm,
         point: placeHumanHandSurface(gripOffset, at.grip, at.rotation).point,
         rotation: at.rotation,
         fallback: "hang",
@@ -134,9 +136,10 @@ export namespace useToolTarget {
     phaseAt: (seconds: number) => number;
 
     /*
-     * The elbow search on the entry trunk, also used to choose the saw slope.
+     * The body, the entry trunk and the arm the elbow is solved on, also
+     * used to choose the saw slope.
      */
-    bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare>;
+    arm: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture" | "side">;
 
     /*
      * The grip's offset in the hand's frame.

@@ -276,9 +276,6 @@ export namespace AquaticScull {
         ...posture,
         limbs: { ...posture.limbs },
       };
-      let bends:
-        | ReturnType<typeof AutoMovieMotionHumanBend.prepareBoth>
-        | undefined;
       for (const [side, title] of SIDES) {
         if (channels === undefined || channels.includes(`${side}Leg`)) {
           const foot = stretcher(
@@ -300,13 +297,12 @@ export namespace AquaticScull {
               handTurns[side],
             ),
           });
-          bends ??= AutoMovieMotionHumanBend.prepareBoth({
-            body,
-            posture: trunkOnly,
-          });
           posture.limbs[`${side}Arm`] = {
             ...held,
-            bend: bends(side).solve({
+            bend: AutoMovieMotionHumanBend.solve({
+              body,
+              posture: trunkOnly,
+              side,
               point: held.point,
               rotation: held.rotation,
             }),

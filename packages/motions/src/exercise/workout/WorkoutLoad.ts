@@ -390,13 +390,14 @@ export function WorkoutLoad(
         second.rotation,
         second.shape,
       );
-      const both: ReturnType<typeof AutoMovieMotionHumanBend.prepareBoth> =
-        AutoMovieMotionHumanBend.prepareBoth({ body, posture }, read);
       function bend(
         arm: AutoMovieHumanSide,
         goal: Pick<IAutoMovieHumanLimbGoal, OfBendGoal>,
       ): IAutoMovieVector3 {
-        return both(arm).solve({
+        return AutoMovieMotionHumanBend.solve({
+          body,
+          posture,
+          side: arm,
           point: goal.point,
           ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
           fallback: "hang",

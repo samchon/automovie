@@ -319,8 +319,7 @@ function placementReader(
   const y: number = fixed.y;
   const z: number = fixed.z;
   const w: number = fixed.w;
-  const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
-    AutoMovieMotionHumanBend.prepareKnee(body, side, humanFootHeading(fixed));
+  const heading: number = humanFootHeading(fixed);
   const contact: IAutoMovieVector3 | undefined = mayPlant
     ? humanFootOffset(body, side, "mtp")
     : undefined;
@@ -337,7 +336,12 @@ function placementReader(
       !Object.is(rotation.w, w)
     )
       return goalAt(body, posture, side, point, rotation, planted);
-    const bend: IAutoMovieVector3 = knee(posture);
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.knee(
+      body,
+      posture,
+      side,
+      heading,
+    );
     return formed(
       point,
       rotation,
