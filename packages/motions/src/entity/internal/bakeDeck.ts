@@ -61,11 +61,9 @@ export async function bakeDeck(
       maximumSteps: input.maximumSteps,
       maximumSegments: bodies.length,
     });
-  const targetIds: ReadonlySet<string> = new Set(
-    input.targets.map(
+  const targetIds: readonly string[] = input.targets.map(
       (target: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => target.id,
-    ),
-  );
+    );
   let firstTarget:
     | IAutoMovieMotionHumanPrecisionDeck.ITargetContact
     | undefined;
@@ -77,7 +75,7 @@ export async function bakeDeck(
         : contact.b.body === input.ball.id
           ? contact.a.body
           : "";
-    if (!targetIds.has(target)) continue;
+    if (!targetIds.includes(target)) continue;
     const local: number =
       contact.samples?.find(
         (sample: ContactSample): boolean => sample.impulse > 0,

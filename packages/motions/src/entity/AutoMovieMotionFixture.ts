@@ -62,10 +62,10 @@ export namespace AutoMovieMotionFixture {
       fixtureAdmission.prismatic(props.entity, props.band, "band") ??
       fixtureAdmission.rated(props);
     if (refused !== null) return refused;
-    const names: Set<string> = new Set();
+    const names: string[] = [];
     for (const rail of props.rails ?? []) {
-      if (!names.has(rail.name)) {
-        names.add(rail.name);
+      if (!names.includes(rail.name)) {
+        names.push(rail.name);
         continue;
       }
       return {

@@ -180,14 +180,14 @@ export namespace AutoMovieMotionProp {
     const rig: IAutoMovieArticulatedRigReader<Link> =
       AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
     const breaks: number[] = [
-      ...new Set(
-        [...byLink.values()].flatMap((list: IPlanned[]): number[] =>
+      ...[...byLink.values()].flatMap((list: IPlanned[]): number[] =>
           list.flatMap((entry: IPlanned): number[] => [
             entry.plan.start,
             settled(entry.profile, entry.plan),
           ]),
-        ),
-      ),
+        ).filter(
+(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
+),
     ].sort((a: number, b: number): number => a - b);
     for (let k: number = 0; k < breaks.length; ++k) {
       const from: number = breaks[k]!;
