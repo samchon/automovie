@@ -11,7 +11,7 @@ AutoMovie produces reproducible geometry, staging, motion and timing from an LLM
 
 ### Coarse models, detailed motion
 
-Develop and verify motion on coarse models, authoring it to realize the intended performance and interactions. Enable detail on the same entity for delivery when commissioned.
+Author and verify the intended performance and interactions on coarse models. Enable detail on the same entity for a commissioned delivery.
 
 ### Representations
 
@@ -21,7 +21,7 @@ Use 2D images, external meshes or crafted forms when they are supported and comm
 
 ### Commissions
 
-The scaffold owns the [screenplay routes](../../../packages/template/scaffold/instructions/.agents/skills/story/workflow/routes.md). Its narrative passes run brief → screenplay for a short and settings → treatments → scripts → screenplay for long work.
+The scaffold owns the [screenplay routes](../../../packages/template/scaffold/instructions/.agents/skills/story/workflow/routes.md).
 
 | Commission | Ends at |
 | --- | --- |
@@ -30,9 +30,9 @@ The scaffold owns the [screenplay routes](../../../packages/template/scaffold/in
 | Standalone asset | The asset verified in its commissioned use |
 | Finished video | Direct 3D render or output from a chosen diffusion workflow |
 
-Supporting stills or isolated clips do not complete a film-generation hint. Inspect the commissioned artifact and report unverified stages.
+Inspect the commissioned artifact and report unverified stages.
 
-A production's performance is kinematic, authored and verified against the engine's supported constraints. Simulation serves only a response the screenplay decides and the kinematic performance cannot show.
+Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only a response the screenplay decides and kinematic motion cannot show.
 
 A production records its adopted decisions in its own `PROJECT.md` and its creative instructions in `docs/instructions`.
 
@@ -40,7 +40,7 @@ A production records its adopted decisions in its own `PROJECT.md` and its creat
 
 Put authorable types in `interface` as closed unions and parameters. Add a new kind of object or motion as an additive axis of the owning contract and package.
 
-Product packages and the scaffold provide general capability. Keep finished content in productions to preserve the subject-independence benchmark, and extend the owning package when the product cannot express commissioned work.
+Product packages and the scaffold provide only general capability. Keep finished content in productions to preserve the subject-independence benchmark. Extend the owning package when the product cannot express commissioned work.
 
 ## Out of scope
 
@@ -57,8 +57,6 @@ Elsewhere the product covers only:
 - generated output as fixed bytes with provenance.
 
 ## Packages
-
-Each package's `AGENTS.md` [defines the package and lists the points to note](../prompting/structure.md#entry-files) when changing it.
 
 | Package | Owns |
 | --- | --- |
@@ -81,7 +79,7 @@ Motion splits three ways:
 - `engine` keeps universal primitives and machinery, such as retargeting.
 - `archetypes` supplies entities and data, such as gaits, but plans no motion.
 
-The motion SDK is the public motion API of `engine` and `motions`, typed by `interface`. An action template composes that API with entity data; add a reusable operation it needs at the owning package.
+The motion SDK is the public motion API of `engine` and `motions`, typed by `interface`. An action template composes that API with entity data. Add a reusable operation it needs at the owning package.
 
 Dependency and import boundaries:
 
@@ -99,8 +97,7 @@ Productions live in [automovie-examples](https://github.com/samchon/automovie-ex
 
 ## Commands
 
-- Workspace Node is 22.23.2, the minimum for Human and generated projects.
+Keep Node 22.23.2 as the floor for Human and generated projects. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
+
 - `pnpm run build` compiles with correctness lint and native declaration guards.
 - `website.yml` deploys the website on matching pushes to `master`.
-
-Keep the Node floor: older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
