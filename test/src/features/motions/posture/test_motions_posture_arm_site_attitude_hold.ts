@@ -36,7 +36,7 @@ interface IReading {
  * circle's hold alike.
  *
  * The straight reading arm's contact lands on the site's point at its rest
- * coordinates, so the asked rotation, the hand's turned 10 degrees about one of
+ * coordinates, so the asked rotation, the hand's turned 5 degrees about one of
  * its own axes, is the only difference from a met site. The angle is read by
  * cos of a quaternion dot, about 1e-6 degrees of rounding, so the objective's
  * squared-angle weight is compared to 1e-3.
@@ -44,10 +44,10 @@ interface IReading {
  * Scenarios:
  *
  * 1. The defect class it closes, failing before: a site that declares no
- *    freedom and asks a rotation 10 degrees off the hand fails no waypoint, and
+ *    freedom and asks a rotation 5 degrees off the hand fails no waypoint, and
  *    the swivel circle's hold accepts the frame.
  * 2. The same site declaring `fixed` fails exactly that waypoint, naming the
- *    hand's 10.00-degree turn, and the circle's hold refuses the frame.
+ *    hand's 5.00-degree turn, and the circle's hold refuses the frame.
  * 3. A slab freeing the turn about that axis absorbs it: no waypoint fails and
  *    the hold accepts.
  * 4. With or without a freedom, the turn is weighed: the objective rises by
@@ -56,7 +56,7 @@ interface IReading {
  *
  * @evidence contracts/development/common.md#meaningful-documentation States which sites hold their rotation exactly, which only weigh it, and the reading the cases share.
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates one arm against the same site without a freedom, fixed and with a slab, and reads the evaluation and the swivel circle's hold.
- * @evidence contracts/development/testing.md#independent-expectations The turn is built into the asked rotation (twice the planner's attitude bound, 10 degrees, about the hand's own axis), so the failing waypoint, the named angle and the objective's rise follow from that construction.
+ * @evidence contracts/development/testing.md#independent-expectations The turn is built into the asked rotation (5 degrees about the hand's own axis), so the failing waypoint, the named angle and the objective's rise follow from that construction.
  */
 export async function test_motions_posture_arm_site_attitude_hold(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -76,9 +76,7 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
     false,
   ).hand;
   const axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  // Twice the film's bound on a site's attitude, which the planner holds a
-  // declared freedom to (`HumanArmTrajectoryTerms.TURN`).
-  const TURNED: number = 2 * HumanArmTrajectoryTerms.TURN;
+  const TURNED: number = 5;
   TestValidator.predicate(
     "the asked turn is past the planner's tolerance",
     TURNED > HumanArmTrajectoryTerms.TURN,

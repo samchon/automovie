@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionPlanting,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -23,6 +22,7 @@ import type {
 import { HumanArmClearance } from "./HumanArmClearance";
 import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 import { HumanLimbAt } from "./HumanLimbAt";
 import { HumanLimbMirror } from "./HumanLimbMirror";
@@ -166,10 +166,8 @@ export namespace HumanLimbFit {
    * rotation is turned about that axis, within its bounds, to the nearest
    * twist some swivel takes, read coarse to fine: every `ROLL_STEP` degrees
    * either way, nearest first, the first taken one then bisected against its
-   * untaken neighbour to the film's angular refinement
-   * (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`), well inside the turn
-   * the planner admits off the asked attitude (`HumanArmTrajectoryTerms.TURN`).
-   * A goal with no free axis, one whose
+   * untaken neighbour to the angle a joint is resolved to
+   * (`HumanArmTrajectoryTerms.TURN`). A goal with no free axis, one whose
    * asked turn is taken, and one no twist reaches are fitted as asked. The
    * arm planner reads the same freedom (`HumanContactFreedom.held`), so the
    * fit seeds it with an arm it need not pull off a clamp.
@@ -229,10 +227,7 @@ export namespace HumanLimbFit {
         if (found === undefined) continue;
         let reached: number = sign * step;
         let missed: number = sign * (step - ROLL_STEP);
-        while (
-          Math.abs(reached - missed) >
-          AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE
-        ) {
+        while (Math.abs(reached - missed) > HumanArmTrajectoryTerms.TURN) {
           const middle: number = (reached + missed) / 2;
           const fitted: IAutoMovieSeededChainFit | undefined = at(middle);
           if (fitted === undefined) missed = middle;

@@ -55,7 +55,7 @@ export namespace AutoMovieMotionHumanDefaults {
     "contact.turn": entry("contact.turn", AutoMovieEngineRomTolerance, "degrees", {
       type: "derived",
       formula:
-        "the angle a joint solve resolves to (AutoMovieEngineRomTolerance)",
+        "the angle a joint solve resolves to (AutoMovieEngineRomTolerance, HumanArmTrajectoryTerms.TURN)",
       from: [],
     }),
     "contact.touch": entry("contact.touch", 1e-6, "m", {

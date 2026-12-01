@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
@@ -48,17 +45,15 @@ export namespace HumanArmTrajectoryTerms {
   /*
    * How far the hand of a site that declares its contact's freedom
    * (`IAutoMovieHumanLimbGoal.freedom`) may turn off the attitude the site
-   * asks, beyond the free turns, degrees: the film's bound on a contact site's
-   * attitude (`AutoMovieEngineFilmTolerance.SITE_ATTITUDE`), the turn a frame
-   * cannot show, not the resolution a solver resolves a joint to. Such a
-   * contact fixes the hand's frame in every other turn and leaves the arm its
-   * swivel, so a turn past this, as a wrist its range clamps off the asked
-   * attitude, fails the waypoint; the swivel circle
-   * (`HumanArmTrajectoryContactCircle`) and the evaluation read it alike. A
-   * site with no declared freedom weighs its turn in the objective (`ROTATION`)
-   * instead.
+   * asks, beyond the free turns, degrees: the angle a solver need resolve a
+   * joint to (`AutoMovieEngineRomTolerance`). Such a contact fixes the hand's
+   * frame in every other turn and leaves the arm its swivel, so a turn past
+   * this, as a wrist its range clamps off the asked attitude, fails the
+   * waypoint; the swivel circle (`HumanArmTrajectoryContactCircle`) and the
+   * evaluation read it alike. A site with no declared freedom weighs its turn
+   * in the objective (`ROTATION`) instead.
    */
-  export const TURN: number = AutoMovieEngineFilmTolerance.SITE_ATTITUDE;
+  export const TURN: number = AutoMovieEngineRomTolerance;
 
   /*
    * How far a touching hand's site may be missed, millimetres: a micrometre,
