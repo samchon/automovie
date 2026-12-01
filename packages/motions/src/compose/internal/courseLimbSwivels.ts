@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -139,9 +142,13 @@ export namespace courseLimbSwivels {
    */
   export function swivels(props: IPrepare): Swivels {
     const { body, posture: goals, limbs, span }: IPrepare = props;
+    // A seed continued across `steps` grid frames refines within one step a
+    // frame (`IAutoMovieSwivelNear.steps`): the swivel's speed limit, which a
+    // fit spanning one frame keeps by default.
     function near(
       seeds: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
       prescribed: boolean,
+      steps: number = 1,
     ): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> {
       const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
       for (const [limb, seed] of seeds)
@@ -149,6 +156,7 @@ export namespace courseLimbSwivels {
           ...seed,
           tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
           ...(prescribed ? { prescribed: true } : {}),
+          ...(steps === 1 ? {} : { steps }),
         };
       return out;
     }
@@ -158,16 +166,52 @@ export namespace courseLimbSwivels {
       prescribed: boolean = false,
       planned?: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
       read?: IAutoMovieMotionHumanPosture,
+      steps: number = 1,
     ): courseLimbSwivelKnots.ISwivelKnot {
       // A knot continues the knot just before it (its branch, swivel and
       // twist, refined, where they stay legal), the warm start a display
-      // holds a limb's branch by; a limb whose elbow path the course planned
-      // here is placed where the plan puts it.
+      // holds a limb's branch by, or the knot `steps` frames before it; a
+      // limb whose elbow path the course planned here is placed where the
+      // plan puts it.
       const posture: IAutoMovieMotionHumanPosture = read ?? goals(seconds);
+      // A knot whose coursed goals all carry their law's own planned swivel
+      // (`IAutoMovieHumanLimbGoal.seed`, the sail's tiller arm) reads that
+      // swivel: every reader places such a limb at its seed in closed form
+      // over any seed it continues (`refitHumanPosture`), so a resolve here
+      // would refit the other limbs and place the seeded ones for knots no
+      // reader takes. The other limbs' continuation seeds carry on from the
+      // knot before.
+      const coursed: AutoMovieHumanLimb[] = limbs.filter(
+        (limb: AutoMovieHumanLimb): boolean =>
+          posture.limbs[limb] !== undefined,
+      );
+      if (
+        planned === undefined &&
+        coursed.length !== 0 &&
+        coursed.every(
+          (limb: AutoMovieHumanLimb): boolean =>
+            posture.limbs[limb]!.seed !== undefined,
+        )
+      )
+        return {
+          seconds,
+          seeds: new Map(
+            coursed.map(
+              (
+                limb: AutoMovieHumanLimb,
+              ): [AutoMovieHumanLimb, IAutoMovieSwivelSeed] => [
+                limb,
+                posture.limbs[limb]!.seed!,
+              ],
+            ),
+          ),
+          fits: from?.fits ?? new Map(),
+          held: new Set<AutoMovieHumanLimb>(coursed),
+        };
       const continued: Partial<
         Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>
       > = {
-        ...(from === undefined ? {} : near(from.seeds, prescribed)),
+        ...(from === undefined ? {} : near(from.seeds, prescribed, steps)),
         ...(planned === undefined ? {} : near(planned, true)),
       };
       // Every other limb the knot before fitted (a seated leg on its rest, a
@@ -183,6 +227,7 @@ export namespace courseLimbSwivels {
           continued[limb] = {
             ...seed,
             tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            ...(steps === 1 ? {} : { steps }),
           };
       // A limb whose goal begins after the knot before (a hand laid on the
       // floor mid-turn, a fist taking its grip), the plan writing it no goal
@@ -300,6 +345,17 @@ export namespace courseLimbSwivels {
     // live with this course's construction alone.
     const texts: WeakMap<courseLimbSwivelKnots.ISwivelKnot, string> =
       new WeakMap();
+    // The postures a stride read ahead, by knot, until a knot is laid there.
+    const read: Map<number, IRead> = new Map();
+    function readAt(k: number): IRead {
+      let out: IRead | undefined = read.get(k);
+      if (out === undefined) {
+        const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
+        out = { posture, text: JSON.stringify(posture) };
+        read.set(k, out);
+      }
+      return out;
+    }
     function laidAt(
       k: number,
       before: courseLimbSwivelKnots.ISwivelKnot | undefined,
@@ -307,8 +363,8 @@ export namespace courseLimbSwivels {
         posture: IAutoMovieMotionHumanPosture,
       ) => courseLimbSwivelKnots.ISwivelKnot,
     ): courseLimbSwivelKnots.ISwivelKnot {
-      const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
-      const text: string = JSON.stringify(posture);
+      const { posture, text }: IRead = readAt(k);
+      read.delete(k);
       const knot: courseLimbSwivelKnots.ISwivelKnot =
         before !== undefined && texts.get(before) === text
           ? { ...before, seconds: times[k]! }
@@ -316,6 +372,175 @@ export namespace courseLimbSwivels {
       texts.set(knot, text);
       return knot;
     }
+    // A knot stands fitted on every grid frame only where the swivels need
+    // it: a predictor-corrector continuation with step-size control (Allgower
+    // and Georg 1990, "Numerical Continuation Methods", sections 6.1 and
+    // 9.2). The knot a stride ahead is fitted continuing the last knot
+    // fitted, the same corrector a dense course runs from the knot before, so
+    // where a continued fit keeps any seed on a flat stretch (a forearm at its
+    // twist limit) the stride holds as the dense course would rather than
+    // keeping an extrapolated swivel; the knots strode over are laid on the
+    // line between the stride's two fitted knots.
+    //
+    // The bound is the engine's stated resolution of a swivel
+    // (`AutoMovieEngineRomTolerance`): each swivel and forearm twist of a laid
+    // knot within it of the dense course. Where the swivel is locally
+    // quadratic in time over a stride, the local error model of step-size
+    // control (Hairer, Norsett and Wanner 1993, "Solving Ordinary Differential
+    // Equations I", section II.4), a stride of m grid steps after two fitted
+    // knots d steps apart misses the line through them by |c| m (m + d) at its
+    // far knot, while the chord between its ends misses the path by at most
+    // |c| m^2 / 4, at its middle: m / (4 (m + d)) of the far miss, under a
+    // quarter. So a stride stands where every arm keeps its branch, lands
+    // inside the bracket its fit refines, and misses the line by at most
+    // `STRIDE_ACCEPT`, four times the resolution. The far knot's fit spans
+    // the stride's m frames and refines within m steps of the last knot
+    // (`IAutoMovieSwivelNear.steps`): the swivel's speed limit of one step a
+    // frame, the dense course's own, held as a rate rather than one step a
+    // fit, as a slew-rate limiter bounds its output's change by its rate times
+    // the time elapsed (Modelica Standard Library 7ac7a113d,
+    // `Modelica/Blocks/Nonlinear.mo`, `SlewRateLimiter`; ruckig 4b30fdc,
+    // `max_velocity` over each `delta_time`).
+    //
+    // The stride's length is the controller's (Hairer, Norsett and Wanner,
+    // section II.4, as SciPy's `RungeKutta._step_impl` runs it: v1.13.0,
+    // `scipy/integrate/_ivp/rk.py`, lines 149-165): after a miss e, the next
+    // stride is the last one times `SAFETY` (`STRIDE_ACCEPT` / e)^(1/2), the
+    // secant's error being of second order, grown at most `GROWTH` times and
+    // not at all right after a refused stride, which shrinks by the same rule.
+    // A dense knot is a stride of one whose miss comes free, so the course
+    // strides only after its swivels kept the bound. What the miss cannot see
+    // is read instead: every knot a stride passes has its posture read, and
+    // the stride ends before the first whose held goals differ from the last
+    // knot's, so a goal that begins or ends inside it is fitted where it
+    // does. A stride never passes one of the plan's instants or the span's
+    // end, which stay fitted knots (AutoKnots' knots at the path's event
+    // times, others only where the bound needs them: Vitenti et al. 2024).
+    //
+    // The strides live in `laid`'s own callbacks: a buffered stride serves
+    // only the knot it was laid after, so a stretch `laid` plans afresh
+    // (`planned`) discards it.
+    let fitted: IFitted[] = [];
+    let ahead:
+      | {
+          expect: courseLimbSwivelKnots.ISwivelKnot;
+          knots: Map<number, courseLimbSwivelKnots.ISwivelKnot>;
+          last: number;
+        }
+      | undefined;
+    let stride: number = 1;
+    let refused: boolean = false;
+    // Each arm's swivel and forearm twist at knot j on the line through the
+    // last two fitted knots; the last knot's own where only one is fitted or
+    // the arm changed branch between them.
+    function predicted(
+      prior: IFitted | undefined,
+      last: IFitted,
+      j: number,
+    ): Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
+      const share: number =
+        prior === undefined
+          ? 0
+          : (times[j]! - times[last.index]!) /
+            (times[last.index]! - times[prior.index]!);
+      const out: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
+      for (const [limb, seed] of last.knot.seeds) {
+        const was: IAutoMovieSwivelSeed | undefined =
+          prior?.knot.seeds.get(limb);
+        out.set(
+          limb,
+          was === undefined || was.branch !== seed.branch
+            ? seed
+            : {
+                ...seed,
+                swivel: seed.swivel + turn(seed.swivel - was.swivel) * share,
+                ...(seed.twist === undefined || was.twist === undefined
+                  ? {}
+                  : { twist: seed.twist + (seed.twist - was.twist) * share }),
+              },
+        );
+      }
+      return out;
+    }
+    // Whether a posture holds a goal on exactly the coursed limbs a knot
+    // holds.
+    function holding(
+      posture: IAutoMovieMotionHumanPosture,
+      knot: courseLimbSwivelKnots.ISwivelKnot,
+    ): boolean {
+      return limbs.every(
+        (limb: AutoMovieHumanLimb): boolean =>
+          (posture.limbs[limb] !== undefined) ===
+          (knot.held?.has(limb) ?? false),
+      );
+    }
+    function strode(
+      k: number,
+      before: courseLimbSwivelKnots.ISwivelKnot,
+    ): courseLimbSwivelKnots.ISwivelKnot | undefined {
+      const last: IFitted | undefined = fitted.at(-1);
+      if (last === undefined || last.index !== k - 1 || last.knot !== before)
+        return undefined;
+      // A held posture is the dense course's copy, no fit to save.
+      if (readAt(k).text === texts.get(last.knot)) return undefined;
+      const prior: IFitted | undefined = fitted.at(-2);
+      let limit: number = k;
+      while (limit < times.length - 1 && !instantSet.has(times[limit]!))
+        ++limit;
+      let m: number = Math.min(stride, limit - last.index);
+      for (let i: number = k; i <= last.index + m; ++i)
+        if (!holding(readAt(i).posture, last.knot)) {
+          m = i - 1 - last.index;
+          break;
+        }
+      while (m >= 2) {
+        const j: number = last.index + m;
+        const expected: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
+          predicted(prior, last, j);
+        let trial: courseLimbSwivelKnots.ISwivelKnot | undefined;
+        try {
+          const { posture, text }: IRead = readAt(j);
+          trial = fit(times[j]!, last.knot, false, undefined, posture, m);
+          texts.set(trial, text);
+        } catch {
+          trial = undefined;
+        }
+        const miss: number =
+          trial === undefined
+            ? Infinity
+            : missed(expected, trial, last.knot, m);
+        if (trial !== undefined && miss <= STRIDE_ACCEPT) {
+          const knots: Map<number, courseLimbSwivelKnots.ISwivelKnot> =
+            new Map();
+          const span: number = times[j]! - times[last.index]!;
+          for (let i: number = k; i < j; ++i)
+            knots.set(
+              i,
+              along(
+                last.knot,
+                trial,
+                (times[i]! - times[last.index]!) / span,
+                times[i]!,
+              ),
+            );
+          knots.set(j, trial);
+          for (let i: number = k; i <= j; ++i) read.delete(i);
+          fitted = [last, { index: j, knot: trial }];
+          stride = strideAfter(m, miss, refused);
+          refused = false;
+          const first: courseLimbSwivelKnots.ISwivelKnot = knots.get(k)!;
+          ahead = { expect: first, knots, last: j };
+          return first;
+        }
+        refused = true;
+        m = strideAfter(m, miss, true);
+      }
+      stride = 1;
+      return undefined;
+    }
+    const instantSet: ReadonlySet<number> = new Set<number>(
+      props.instants ?? [],
+    );
     // Every knot is fitted here, in order, and the minimum-jerk path through
     // them (`courseLimbSwivelKnots.rates`, Flash and Hogan 1985) is prepared
     // over all of them: the course returned only evaluates them.
@@ -327,29 +552,64 @@ export namespace courseLimbSwivels {
       courseHumanElbowPath.laid<courseLimbSwivelKnots.ISwivelKnot>({
         body,
         times,
-        instants: new Set<number>(props.instants ?? []),
+        instants: instantSet,
         posture: goals,
-        first: (): courseLimbSwivelKnots.ISwivelKnot =>
-          laidAt(
+        first: (): courseLimbSwivelKnots.ISwivelKnot => {
+          const knot: courseLimbSwivelKnots.ISwivelKnot = laidAt(
             0,
             undefined,
             (
               posture: IAutoMovieMotionHumanPosture,
             ): courseLimbSwivelKnots.ISwivelKnot =>
               fit(times[0]!, entered, true, undefined, posture),
-          ),
+          );
+          fitted = [{ index: 0, knot }];
+          stride = 1;
+          refused = false;
+          return knot;
+        },
         next: (
           k: number,
           before: courseLimbSwivelKnots.ISwivelKnot,
-        ): courseLimbSwivelKnots.ISwivelKnot =>
-          laidAt(
+        ): courseLimbSwivelKnots.ISwivelKnot => {
+          // A knot of the stride laid after the knot before.
+          if (ahead !== undefined && ahead.expect === before) {
+            const knot: courseLimbSwivelKnots.ISwivelKnot | undefined =
+              ahead.knots.get(k);
+            if (knot !== undefined) {
+              if (k === ahead.last) ahead = undefined;
+              else ahead.expect = knot;
+              return knot;
+            }
+          }
+          ahead = undefined;
+          if (stride >= 2) {
+            const knot: courseLimbSwivelKnots.ISwivelKnot | undefined = strode(
+              k,
+              before,
+            );
+            if (knot !== undefined) return knot;
+          }
+          const knot: courseLimbSwivelKnots.ISwivelKnot = laidAt(
             k,
             before,
             (
               posture: IAutoMovieMotionHumanPosture,
             ): courseLimbSwivelKnots.ISwivelKnot =>
               fit(times[k]!, before, false, undefined, posture),
-          ),
+          );
+          // A dense knot is a stride of one: its miss of the line through
+          // the two knots fitted before it sets the next stride.
+          const last: IFitted | undefined = fitted.at(-1);
+          const miss: number =
+            last === undefined || last.index !== k - 1 || last.knot !== before
+              ? Infinity
+              : missed(predicted(fitted.at(-2), last, k), knot, last.knot);
+          fitted = [...fitted.slice(-1), { index: k, knot }];
+          stride = strideAfter(1, miss, refused);
+          refused = false;
+          return knot;
+        },
         arm: (
           knot: courseLimbSwivelKnots.ISwivelKnot,
           k: number,
@@ -374,6 +634,11 @@ export namespace courseLimbSwivels {
           limb: courseHumanElbowPath.Limb,
           arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
         ): courseLimbSwivelKnots.ISwivelKnot => {
+          // A planned stretch is no continuation to stride from.
+          ahead = undefined;
+          fitted = [];
+          stride = 1;
+          refused = false;
           const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
             body,
             goals(times[k]!),
@@ -413,4 +678,145 @@ export namespace courseLimbSwivels {
       );
     };
   }
+}
+
+/*
+ * A fitted knot of a swivel course and its index on the course's grid.
+ */
+interface IFitted {
+  index: number;
+  knot: courseLimbSwivelKnots.ISwivelKnot;
+}
+
+/*
+ * A posture a swivel course read at a knot, with its canonical text.
+ */
+interface IRead {
+  posture: IAutoMovieMotionHumanPosture;
+  text: string;
+}
+
+/*
+ * The largest miss of a kept stride, degrees of swivel or forearm twist: four
+ * times the engine's stated resolution of a swivel
+ * (`AutoMovieEngineRomTolerance`), so the knots laid between the stride's ends
+ * stay within that resolution of the dense course where the swivel is locally
+ * quadratic: the chord misses the path by under a quarter of the far knot's
+ * miss of the secant (`courseLimbSwivels.swivels`).
+ */
+const STRIDE_ACCEPT: number = 4 * AutoMovieEngineRomTolerance;
+
+/*
+ * The step-size controller's safety factor, which keeps the next stride's
+ * expected miss under the bound: Hairer, Norsett and Wanner's `fac` = 0.9
+ * (1993, section II.4), SciPy's `SAFETY` (v1.13.0,
+ * `scipy/integrate/_ivp/rk.py`, line 8).
+ */
+const SAFETY: number = 0.9;
+
+/*
+ * The most one stride grows over the stride before it: Hairer, Norsett and
+ * Wanner's `facmax`, which they keep between 1.5 and 5 (1993, section II.4);
+ * the least there that grows a stride of one grid step at all, since a stride
+ * is a whole number of steps.
+ */
+const GROWTH: number = 2;
+
+/*
+ * The stride after one of `m` grid steps that missed its prediction by `miss`
+ * degrees: Hairer, Norsett and Wanner's step-size rule (1993, section II.4)
+ * for the secant's second-order error, as SciPy's
+ * `RungeKutta._step_impl` applies it (v1.13.0, `scipy/integrate/_ivp/rk.py`,
+ * lines 149-165): grown at most `GROWTH` times, not grown after a refusal, and
+ * shrunk by the same rule when refused. At least one step.
+ */
+function strideAfter(m: number, miss: number, refused: boolean): number {
+  const most: number = refused ? 1 : GROWTH;
+  const factor: number =
+    miss === 0
+      ? most
+      : Math.min(most, SAFETY * Math.sqrt(STRIDE_ACCEPT / miss));
+  return Math.max(1, Math.floor(m * factor));
+}
+
+/*
+ * An angle difference taken the short way round, degrees in (-180, 180].
+ */
+function turn(degrees: number): number {
+  const wrapped: number = degrees - 360 * Math.round(degrees / 360);
+  return wrapped === -180 ? 180 : wrapped;
+}
+
+/*
+ * How far a tried knot's swivels and forearm twists lie from their prediction,
+ * degrees: the largest of its arms'; infinite where an arm's goal begins or
+ * ends, an arm changes branch or gains or loses its twist, or a swivel lands
+ * near the edge of the bracket its fit, continued from the last knot across
+ * `steps` grid frames, refines within (`AutoMovieEngineHingedArmSwivel.reach`),
+ * where the optimum may lie further off.
+ */
+function missed(
+  predicted: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
+  knot: courseLimbSwivelKnots.ISwivelKnot,
+  last: courseLimbSwivelKnots.ISwivelKnot,
+  steps: number = 1,
+): number {
+  if (knot.seeds.size !== predicted.size) return Infinity;
+  const was: ReadonlySet<AutoMovieHumanLimb> = last.held ?? new Set();
+  const now: ReadonlySet<AutoMovieHumanLimb> = knot.held ?? new Set();
+  if (was.size !== now.size) return Infinity;
+  for (const limb of was) if (!now.has(limb)) return Infinity;
+  let worst: number = 0;
+  for (const [limb, seed] of knot.seeds) {
+    const expected: IAutoMovieSwivelSeed | undefined = predicted.get(limb);
+    if (expected === undefined || expected.branch !== seed.branch)
+      return Infinity;
+    if ((seed.twist === undefined) !== (expected.twist === undefined))
+      return Infinity;
+    const from: IAutoMovieSwivelSeed | undefined = last.seeds.get(limb);
+    if (
+      from === undefined ||
+      Math.abs(turn(seed.swivel - from.swivel)) >=
+        AutoMovieEngineHingedArmSwivel.reach({ steps }) -
+          2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
+    )
+      return Infinity;
+    worst = Math.max(
+      worst,
+      Math.abs(turn(seed.swivel - expected.swivel)),
+      seed.twist === undefined ? 0 : Math.abs(seed.twist - expected.twist!),
+    );
+  }
+  return worst;
+}
+
+/*
+ * The knot a share of the way from one fitted knot to the next, at its own
+ * second: each arm's swivel and forearm twist on the line between the two on
+ * one branch, both of which the course's path interpolates
+ * (`courseLimbSwivelKnots.rates`); every other record the first knot's.
+ */
+function along(
+  from: courseLimbSwivelKnots.ISwivelKnot,
+  to: courseLimbSwivelKnots.ISwivelKnot,
+  share: number,
+  seconds: number,
+): courseLimbSwivelKnots.ISwivelKnot {
+  const seeds: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
+  for (const [limb, seed] of from.seeds) {
+    const next: IAutoMovieSwivelSeed | undefined = to.seeds.get(limb);
+    seeds.set(
+      limb,
+      next === undefined || next.branch !== seed.branch
+        ? seed
+        : {
+            ...seed,
+            swivel: seed.swivel + turn(next.swivel - seed.swivel) * share,
+            ...(seed.twist === undefined || next.twist === undefined
+              ? {}
+              : { twist: seed.twist + (next.twist - seed.twist) * share }),
+          },
+    );
+  }
+  return { ...from, seconds, seeds };
 }
