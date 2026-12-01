@@ -6,7 +6,6 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
 
 /**
  * Bending down to bring a hand to a low point (the floor, a low shelf, a note
@@ -139,61 +138,6 @@ export namespace IAutoMovieMotionHumanBend {
       | IAutoMovieMotionHumanBend.IShares;
   }
 
-  /** The wrist a primitive asks at a second, for an elbow track. */
-  export interface IWrist {
-    /** The wrist's place, world metres. */
-    point: IAutoMovieVector3;
-
-    /**
-     * The hand's world rotation from its rest; absent, the hand's turn adds no
-     * strain.
-     */
-    rotation?: IAutoMovieQuaternion;
-  }
-
-  /** What an elbow track is made of (`AutoMovieMotionHumanBend.track`). */
-  export interface ITrackProps {
-    /** The body. */
-    body: IAutoMovieMotionHumanBody;
-
-    /** The arm. */
-    side: AutoMovieHumanSide;
-
-    /** Seconds since the action's start from which the primitive writes. */
-    from: number;
-
-    /** Seconds since the action's start until which it writes; not before `from`. */
-    to: number;
-
-    /**
-     * The wrist asked on the posture so far at a second in [`from`, `to`]; a
-     * pure function of both.
-     */
-    goal: (posture: IAutoMovieMotionHumanPosture, seconds: number) => IWrist;
-
-    /** The preset or shares returned where no elbow place is allowed. */
-    fallback: IAutoMovieMotionHumanBend.Arm | IAutoMovieMotionHumanBend.IShares;
-  }
-
-  /** An elbow track's two readers: a primitive's `prepare` and its elbow. */
-  export interface ITrack {
-    /**
-     * Solve the knots on the posture so far (`IAutoMovieMotionHumanPrimitive.prepare`'s
-     * reader); called once, when the action is planned.
-     */
-    prepare: (before: IAutoMovieMotionHumanPrimitive.Reader) => void;
-
-    /**
-     * The elbow's place at a second on the posture so far there, world metres,
-     * usable as a bend hint; `asked` is the wrist at that posture and second,
-     * which the writer has already read.
-     */
-    elbow: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      asked: IWrist,
-    ) => IAutoMovieVector3;
-  }
   /**
    * One arm of folded arms (`crossed`).
    */

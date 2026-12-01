@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanInterruptRow,
@@ -329,14 +328,6 @@ export namespace throwObject {
       const g: GripFrame = grip(posture, seconds);
       return placeHumanHandSurface(gripOffset, g.point, g.rotation);
     }
-    const elbow: IAutoMovieMotionHumanBend.ITrack = AutoMovieMotionHumanBend.track({
-      body,
-      side,
-      from: 0,
-      to: duration,
-      goal: wristAt,
-      fallback: "hang",
-    });
     const throwing: IAutoMovieMotionHumanPrimitive = {
       channels: [`${side}Arm`, `${side}Hand`],
       from: 0,
@@ -348,11 +339,6 @@ export namespace throwObject {
         implement === undefined
           ? throwObjectLaunch.held(prop, side, releasedAt / duration)
           : throwObjectLaunch.held(implement.prop, side, 1),
-
-      // The elbow is solved once over the span, when the action is planned,
-      // and continued through it (`AutoMovieMotionHumanBend.track`).
-      prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void =>
-        elbow.prepare(before),
       write: (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
@@ -364,7 +350,13 @@ export namespace throwObject {
         const goal: IAutoMovieHumanLimbGoal =
           humanArmTargetFromWrist(
             wrist,
-            elbow.elbow(posture, seconds, wrist),
+            AutoMovieMotionHumanBend.solve({
+              body,
+              posture,
+              side,
+              ...wrist,
+              fallback: "hang",
+            }),
             { ...gripOffset! },
           );
         const arm: IAutoMovieHumanLimbGoal = swing.elbow(posture, goal);

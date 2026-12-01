@@ -27,7 +27,6 @@ import { humanBendSearchHanging, humanBendSearchStrainOf, searchHumanBendSearch 
 import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../compose/internal/AutoMovieMotionHumanBendSearch";
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { motionHumanBendPreparation } from "../compose/internal/motionHumanBendPreparation";
-import { motionHumanBendTrack } from "../compose/internal/motionHumanBendTrack";
 import { standPosture } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
@@ -56,10 +55,10 @@ import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlaceme
  *
  * Use a preset (`arm`, `hang`) where the action names how the elbow stands,
  * `solve` where the hand goal alone should choose (the place of least joint
- * strain the ranges of motion and the trunk allow), `level` or `forearmLevel`
- * where the action holds a segment level, and `track` for a primitive that asks
- * an elbow at every second it writes. A law passes its own shares only where
- * its action bends the limb another way, with the reason in a comment.
+ * strain the ranges of motion and the trunk allow), and `level` or
+ * `forearmLevel` where the action holds a segment level. A law passes its own
+ * shares only where its action bends the limb another way, with the reason in
+ * a comment.
  */
 export namespace AutoMovieMotionHumanBend {
   /**
@@ -655,32 +654,6 @@ export namespace AutoMovieMotionHumanBend {
       side,
       arm(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }, side, "hang"),
     );
-  }
-
-  /**
-   * The elbow of least strain of an arm a primitive writes over a span, solved
-   * once when the action is planned and continued through the span, in place
-   * of one cold `solve` per evaluated second.
-   *
-   * On the frame grid the arm planner's holds are sampled on, from `from`, the
-   * track keeps each knot's swivel and bend branch: the first solved cold, each
-   * later one continued from the knot before it. A read at any second
-   * continues from the seed interpolated between its two knots, so the elbow is
-   * a function of the second alone, whatever order the seconds are read in, and
-   * at every second it is a continued solve of that second's own goal. Where a
-   * knot is missing, the two differ in bend branch, the continued place is not
-   * allowed or `prepare` has not run, the read is `solve` itself.
-   *
-   * No refusal; skill and seed change nothing here.
-   *
-   * @param props The body, the arm, the span, the wrist goal and the fallback.
-   * @returns The track: `prepare` for the primitive's preparation, `elbow` for
-   *   its writer.
-   */
-  export function track(
-    props: IAutoMovieMotionHumanBend.ITrackProps,
-  ): IAutoMovieMotionHumanBend.ITrack {
-    return motionHumanBendTrack(props);
   }
 }
 
