@@ -20,8 +20,11 @@ export function trajectoryArmGoalKnotted(
     (t: number): boolean => t > span.ready + 1e-9 && t < span.relax - 1e-9,
   );
   if (inside.length === 0) return span;
-  const knots: number[] = [
-    ...new Set<number>([...(span.knots ?? []), ...inside]),
-  ].sort((a: number, b: number): number => a - b);
+  const knots: number[] = [...(span.knots ?? []), ...inside]
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (t: number, i: number, all: readonly number[]): boolean =>
+        i === 0 || t !== all[i - 1],
+    );
   return { ...span, knots };
 }

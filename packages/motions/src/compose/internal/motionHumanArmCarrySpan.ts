@@ -24,13 +24,15 @@ export function motionHumanArmCarrySpan(
   );
 
   // Every member's constrained instants are waypoints of the one problem.
-  const knots: number[] = [
-    ...new Set<number>(
-      spans.flatMap(
-        (s: IAutoMovieMotionHumanArmPlanned.ISpan): number[] => s.knots ?? [],
-      ),
-    ),
-  ].sort((a: number, b: number): number => a - b);
+  const knots: number[] = spans
+    .flatMap(
+      (s: IAutoMovieMotionHumanArmPlanned.ISpan): number[] => s.knots ?? [],
+    )
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (t: number, i: number, all: readonly number[]): boolean =>
+        i === 0 || t !== all[i - 1],
+    );
   if (
     spans.every(
       (s: IAutoMovieMotionHumanArmPlanned.ISpan): boolean =>

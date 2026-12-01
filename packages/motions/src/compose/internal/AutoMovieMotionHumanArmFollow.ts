@@ -66,7 +66,7 @@ import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanAr
  * Parameter body: The body.
  * Parameter carry: The arm.
  * Parameter span: The span's instants.
- * Parameter plan: The planned arm.
+ * Parameter trajectory: The planned arm.
  * Parameter before: The posture so far at any second.
  * Returns: The arm at a second.
  */
@@ -74,7 +74,7 @@ export function humanArmFollowFollower(
   body: IAutoMovieMotionHumanBody,
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
-  plan: IAutoMovieMotionHumanArmTrajectory.Trajectory,
+  trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
   before: IAutoMovieMotionHumanActionPlan["posture"],
 ): (seconds: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
@@ -149,8 +149,8 @@ export function humanArmFollowFollower(
       resolution,
       project,
     );
-    const here: number[] = encodeHumanArm(setup, plan(t));
-    const there: number[] = encodeHumanArm(setup, plan(at(j - 1)));
+    const here: number[] = encodeHumanArm(setup, trajectory(t));
+    const there: number[] = encodeHumanArm(setup, trajectory(at(j - 1)));
     const read:
       | IHumanArmObservationMoved
       | undefined =
@@ -257,24 +257,24 @@ export function humanArmFollowFollower(
     // The plan's own pace: its fastest probe's travel over a frame of the
     // span, read once, on the base of the first frame that steps; the
     // correction keeps within it.
-    if (pace === undefined)
-      pace = ((): number => {
-        let most: number = 0;
-        let last: number[] = encodeHumanArm(setup, plan(span.start));
-        for (
-          let s: number = span.start + STEP;
-          s < span.end + STEP / 2;
-          s += STEP
-        ) {
-          const now: number[] = encodeHumanArm(
-            setup,
-            plan(Math.min(s, span.end)),
-          );
-          most = Math.max(most, travel(last, now));
-          last = now;
-        }
-        return most;
-      })();
+    function paceOver(): number {
+      let most: number = 0;
+      let last: number[] = encodeHumanArm(setup, trajectory(span.start));
+      for (
+        let s: number = span.start + STEP;
+        s < span.end + STEP / 2;
+        s += STEP
+      ) {
+        const now: number[] = encodeHumanArm(
+          setup,
+          trajectory(Math.min(s, span.end)),
+        );
+        most = Math.max(most, travel(last, now));
+        last = now;
+      }
+      return most;
+    }
+    if (pace === undefined) pace = paceOver();
     // The correction moves no faster in a frame than the person it follows
     // moved in their fastest frame so far, so it keeps the person's pace as
     // a hand's online correction toward a moving target does (Brenner and
@@ -330,12 +330,13 @@ export function humanArmFollowFollower(
   // The whole grid is filled here, in order from `start`, so the arm read
   // after is a closed-form evaluation of it.
   while (!settled && at(corrections.length) <= span.end) next();
+  const ended: boolean = settled;
   return (seconds: number): IAutoMovieMotionHumanArmClearance.IArm => {
-    if (seconds <= span.start) return plan(seconds);
+    if (seconds <= span.start) return trajectory(seconds);
     const last: number = corrections.length - 1;
     const correction: readonly number[] =
       seconds >= at(last)
-        ? settled
+        ? ended
           ? zero
           : corrections[last]!
         : ((): number[] => {
@@ -350,10 +351,10 @@ export function humanArmFollowFollower(
             );
           })();
     return still(correction)
-      ? plan(seconds)
+      ? trajectory(seconds)
       : decodeHumanArm(
           setup,
-          add(encodeHumanArm(setup, plan(seconds)), correction),
+          add(encodeHumanArm(setup, trajectory(seconds)), correction),
         );
   };
 }
