@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { stand as geometry } from "../compose/locomotion/stand";
-import { HumanBound } from "../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Quiet standing for `hold` seconds (1.5 when absent): both feet planted where
@@ -148,7 +148,7 @@ function act(
   side: AutoMovieHumanSide = "right",
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const { hold = stand.SECONDS, sway, on } = context.params;
-  HumanBound.above("hold", hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
   const settle: number = Math.min(stand.SETTLE, hold);
   const phases: IAutoMovieMotionHumanPhases<StandInstant> =
     AutoMovieMotionHumanPhases.sequence<StandPhase>(context, {
