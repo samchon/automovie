@@ -74,13 +74,6 @@ export namespace FamilyConicBodyCases {
   /** The length cases the native round already resolves (`AutoMovieHumanF1Engineering`, `length-<field>-<ratio>`), by field. */
   const LENGTHS: readonly string[] = ["upperArm", "forearm", "thigh", "shank", "handLength", "handBreadth", "footLength", "footBreadth", "phalanges", "limbs"];
 
-  /**
-   * The tissue cases' ratios: the least and the greatest a limb's girth takes over MakeHuman's whole weight range (`macrodetails`, young
-   * woman; upper arm and thigh 0.897 at the least weight, thigh 1.134 at the greatest). At 0.8 the suprasternal notch, a point of the
-   * bone, stands outside the skin: no body's skin is that close.
-   */
-  const TISSUE: readonly number[] = [0.9, 1.13];
-
   /** The ratio's text in an identifier: three decimals. */
   function text(ratio: number): string {
     return ratio.toFixed(3);
@@ -104,7 +97,7 @@ export namespace FamilyConicBodyCases {
       const ratio: number = 1 + sign * PERCENTILE * BUST_CV;
       return { id: "bust-girth-" + text(ratio), kind: "bust", site: "bust", ratio, holds: "the under-bust girth, the chest wall, the bust point's breadth and both heights", basis: "1 " + (sign < 0 ? "-" : "+") + " 1.645 CV of ANSUR II women's chest circumference at the bust point" };
     }),
-    ...TISSUE.map((ratio: number): ICase => ({ id: "tissue-" + ratio, kind: "tissue", site: null, ratio, holds: "every joint centre, every bony breadth and every centre line", basis: "MakeHuman's young woman at the least and the greatest weight, the thigh's and the upper arm's girth over the average's" })),
+    ...(["least", "greatest"] as const).map((weight): ICase => ({ id: "tissue-" + weight, kind: "tissue", site: null, ratio: weight === "least" ? 0.897 : 1.134, holds: "every joint centre, every bony breadth and every centre line", basis: "MakeHuman's young woman at the least and the greatest weight over the average; the ratio is the thigh's girth" })),
     ...LENGTHS.flatMap((field: string): ICase[] =>
       [0.9, 1.1].map((ratio: number): ICase => ({ id: "length-" + field + "-" + ratio, kind: "length", site: null, ratio, holds: "every caliper and girth; the soles on the floor", basis: "the native round's own length cases" })),
     ),
