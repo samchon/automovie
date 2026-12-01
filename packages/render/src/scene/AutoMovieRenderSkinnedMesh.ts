@@ -152,15 +152,20 @@ export class AutoMovieRenderSkinnedMesh<
       index,
     );
     for (let k: number = 0; k < 4; ++k)
-      AutoMovieSkinPose.joint(this, _index.getComponent(k), SINGLE, k * STRIDE);
+      AutoMovieSkinPose.joint(
+        this,
+        _index.getComponent(k),
+        SINGLE,
+        k * AutoMovieSkinBlend.STRIDE,
+      );
     const point: boolean =
       !AutoMovieRenderThreeKind.isVector4(target) || target.w !== 0;
     AutoMovieSkinBlend.dual(
       SINGLE,
       0,
-      STRIDE,
-      2 * STRIDE,
-      3 * STRIDE,
+      AutoMovieSkinBlend.STRIDE,
+      2 * AutoMovieSkinBlend.STRIDE,
+      3 * AutoMovieSkinBlend.STRIDE,
       _weight.x,
       _weight.y,
       _weight.z,
@@ -233,12 +238,10 @@ export class AutoMovieRenderSkinnedMesh<
   }
 }
 
-const STRIDE: number = AutoMovieSkinBlend.STRIDE;
-
 /*
  * The four joints of one uncached vertex query.
  */
-const SINGLE: Float64Array = new Float64Array(4 * STRIDE);
+const SINGLE: Float64Array = new Float64Array(4 * AutoMovieSkinBlend.STRIDE);
 
 /*
  * One uncached query's result.

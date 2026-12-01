@@ -141,9 +141,16 @@ function touching(
  * A box grown by the touching distance on every side.
  */
 function grown(box: IAutoMovieSubjectBox): IAutoMovieSubjectBox {
-  const t: number = readAssemblyContacts.TOUCH;
   return {
-    min: { x: box.min.x - t, y: box.min.y - t, z: box.min.z - t },
-    max: { x: box.max.x + t, y: box.max.y + t, z: box.max.z + t },
+    min: {
+      x: box.min.x - readAssemblyContacts.TOUCH,
+      y: box.min.y - readAssemblyContacts.TOUCH,
+      z: box.min.z - readAssemblyContacts.TOUCH,
+    },
+    max: {
+      x: box.max.x + readAssemblyContacts.TOUCH,
+      y: box.max.y + readAssemblyContacts.TOUCH,
+      z: box.max.z + readAssemblyContacts.TOUCH,
+    },
   };
 }
