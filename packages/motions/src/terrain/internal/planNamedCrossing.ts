@@ -1,6 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -10,7 +12,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -186,7 +188,7 @@ function gapLanding(
     frame,
     request.to,
   );
-  const entry: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context.body.poseResolution.resolveMap(
+  const entry: IAutoMovieResolvedBones = context.body.poseResolution.resolveMap(
     context.entry.pose,
   );
   for (const side of ["left", "right"] as const) {

@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
@@ -13,6 +13,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,20 +45,17 @@ export function prepareVaultArmFrames(
         seconds,
         undefined,
       );
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = select.map(
-        resolveHumanPosture(
-          body,
-          raw,
-          undefined,
-          undefined,
-          ARMS,
-        ).pose,
+      const bones: IAutoMovieResolvedBones = select.map(
+        resolveHumanPosture(body, raw, undefined, undefined, ARMS).pose,
       );
       function frame(side: AutoMovieHumanSide): number[] {
-        const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+        const wrist: IAutoMovieResolvedBone =
+          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
         return [
           ...components(wrist.worldPosition),
-          ...components(bones.get(`${side}LowerArm`)!.worldPosition),
+          ...components(
+            bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+          ),
           ...components(
             AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, X),
           ),
@@ -122,12 +121,12 @@ export namespace prepareVaultArmFrames {
 /*
  * World frames of the wrists and elbows at one prepared support sample.
  */
-const ARMS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const ARMS: readonly AutoMovieHumanoidBone[] = [
   "leftHand",
   "leftLowerArm",
   "rightHand",
   "rightLowerArm",
-]);
+];
 
 /*
  * Axis pair used to sample orientation without quaternion sign changes.

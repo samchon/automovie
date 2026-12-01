@@ -1,12 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -20,6 +19,7 @@ import type {
   IAutoMovieMotionHumanStepVault,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -72,7 +72,7 @@ export function planNamedVault(
   // half its height, the range a step vault's stepping foot reaches.
   planNamedVault.admitTop(deck, measure.hipHeight, ref.point);
   const yaw: number = context.entry.posture.yaw;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     context.entry.pose,
   );
   const exit: IAutoMovieMotionHumanPosture = standPosture(
@@ -83,12 +83,18 @@ export function planNamedVault(
   function exitToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
       exit.limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-    return prepareHumanFootPoint(body, side, "mtp")({
+    return prepareHumanFootPoint(
+      body,
+      side,
+      "mtp",
+    )({
       ankle: leg.point,
       rotation: leg.rotation!,
     });
   }
-  function fixed(at: IAutoMovieVector3): IAutoMovieMotionHumanStepVault.ITarget {
+  function fixed(
+    at: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanStepVault.ITarget {
     return {
       kind: "point",
       at,
@@ -171,8 +177,10 @@ export function planNamedVault(
       params: stepVaultSupport({
         hand,
         entry: {
-          left: fixed(bones.get("leftToes")!.worldPosition),
-          right: fixed(bones.get("rightToes")!.worldPosition),
+          left: fixed(bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition),
+          right: fixed(
+            bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+          ),
         },
         palm: { kind: "prop", subject: ref.prop, point: palmId },
         step: { kind: "prop", subject: ref.prop, point: footId },
@@ -285,10 +293,7 @@ function prepareVaultLayer(
     "palm",
     "flat",
   ).point;
-  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(
-    hand,
-    "flat",
-  );
+  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(hand, "flat");
   const duration: number = supported.duration;
   const palmWindows: IAutoMovieMotionHumanContactWindow[] =
     supported.contacts.filter(
@@ -299,12 +304,12 @@ function prepareVaultLayer(
     );
   const landing: number =
     palmWindows.length === 0 ? 0 : palmWindows[0]!.from * duration;
-  const landed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = body.poseResolution.resolveMap(
+  const landed: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     resolveHumanPosture(body, supported.posture(landing)).pose,
   );
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     palm,
-    landed.get(`${hand}UpperArm`)!.worldPosition,
+    landed[AutoMovieEngineBoneIndex[`${hand}UpperArm`]]!.worldPosition,
   );
   const level: IAutoMovieVector3 = { x: toward.x, y: 0, z: toward.z };
   const fingers: IAutoMovieVector3 =

@@ -1,7 +1,4 @@
-import {
-
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieSkeletonPoseResolution,
   AutoMovieHumanoidBone,
@@ -47,50 +44,55 @@ export function crossingClearance(
   subjects: readonly string[],
   options: crossingClearance.IOptions = {},
 ): void {
-  const fixtures: IFixture[] = [...new Set(subjects)].map(
-    (subject: string): IFixture => {
-      const fixture: IAutoMovieMotionHumanPropReader = context.prop(subject);
-      if (
-        fixture.prop.fixed !== true ||
-        fixture.prop.motion !== undefined ||
-        fixture.prop.hasArticulations === true ||
-        !fixture.prop.shapes?.length
-      )
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "obstacle",
-          value: subject,
-          reason: subject + " needs stationary collision shapes for a crossing",
-          fix: "stage a fixed archetype with shaped geometry",
-        });
-      const pose: IAutoMovieRigidTransform = fixture.frame(context.start);
-      return {
-        subject,
-        pose,
-        shapes: fixture.prop.shapes.map(
-          (shape: IAutoMoviePhysicalShape): IFixtureShape => ({
-            shape,
-            bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
-          }),
-        ),
-      };
-    },
-  );
+  const fixtures: IFixture[] = [
+    ...subjects.filter(
+      (value: string, at: number, list: readonly string[]): boolean =>
+        list.indexOf(value) === at,
+    ),
+  ].map((subject: string): IFixture => {
+    const fixture: IAutoMovieMotionHumanPropReader = context.prop(subject);
+    if (
+      fixture.prop.fixed !== true ||
+      fixture.prop.motion !== undefined ||
+      fixture.prop.hasArticulations === true ||
+      !fixture.prop.shapes?.length
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "obstacle",
+        value: subject,
+        reason: subject + " needs stationary collision shapes for a crossing",
+        fix: "stage a fixed archetype with shaped geometry",
+      });
+    const pose: IAutoMovieRigidTransform = fixture.frame(context.start);
+    return {
+      subject,
+      pose,
+      shapes: fixture.prop.shapes.map(
+        (shape: IAutoMoviePhysicalShape): IFixtureShape => ({
+          shape,
+          bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
+        }),
+      ),
+    };
+  });
   const body: IAutoMovieMotionHumanBody = context.body;
-  const project: IAutoMovieMotionHumanPosture.Projection =
-    body.projection;
-  const names: ReadonlySet<AutoMovieHumanoidBone> =
+  const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const names: readonly AutoMovieHumanoidBone[] =
     options.bones ?? body.colliders.bones;
   const readBones: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(names);
   const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, names);
   let collision: ICollision | undefined;
-  const times: Set<number> = new Set([
+  const times: number[] = [
     ...AutoMovieMotionHumanSignature.times(0, plan.duration, options.rate),
     ...(options.marks ?? []),
     plan.duration,
-  ]);
+  ].filter(
+    (value: number, at: number, list: readonly number[]): boolean =>
+      list.indexOf(value) === at,
+  );
   for (const seconds of times) {
     const share: number = seconds / plan.duration;
     const posture: IAutoMovieMotionHumanPosture = plan.posture(seconds);
@@ -115,12 +117,13 @@ export function crossingClearance(
             : (options.allowance ?? CrossingClearanceData.ROOM);
           for (const barrier of fixture.shapes) {
             if (!overlap(bounds, barrier.bounds)) continue;
-            const gap: number = AutoMovieEnginePhysics.physicalShapePairDistance(
-              segment.pose,
-              shape,
-              fixture.pose,
-              barrier.shape,
-            );
+            const gap: number =
+              AutoMovieEnginePhysics.physicalShapePairDistance(
+                segment.pose,
+                shape,
+                fixture.pose,
+                barrier.shape,
+              );
             const excess: number = -gap - allowance;
             if (excess > (collision?.excess ?? 0))
               collision = {
@@ -164,7 +167,7 @@ export namespace crossingClearance {
     /*
      * The body segments that can enter the obstacle.
      */
-    bones?: ReadonlySet<AutoMovieHumanoidBone>;
+    bones?: readonly AutoMovieHumanoidBone[];
     /*
      * Exact shape-change and crossing knots in local seconds.
      */
@@ -182,14 +185,14 @@ export namespace crossingClearance {
   /*
    * Posed exterior of both feet, toes and shanks.
    */
-  export const LOWER_LEGS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  export const LOWER_LEGS: readonly AutoMovieHumanoidBone[] = [
     "leftLowerLeg",
     "leftFoot",
     "leftToes",
     "rightLowerLeg",
     "rightFoot",
     "rightToes",
-  ]);
+  ];
 }
 
 /*
