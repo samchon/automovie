@@ -1181,7 +1181,7 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** The floor roll's tuck and timing (`AutoMovieMotionHumanBase.ROLL`). */
-  export interface IRoll {
+  export interface IRollTuck {
     /** The tuck's joint angles, clinical degrees by bone. */
     readonly TUCK: Readonly<
       Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>

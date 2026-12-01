@@ -138,8 +138,8 @@ export namespace AutoMovieMotionHumanBase {
    * is integrated over. Read them for a law that keys its own phases on a roll
    * (provisional angles and seconds, as `roll` states).
    */
-  export const ROLL: IAutoMovieMotionHumanBase.IRoll = {
-    get TUCK(): IAutoMovieMotionHumanBase.IRoll["TUCK"] {
+  export const ROLL: IAutoMovieMotionHumanBase.IRollTuck = {
+    get TUCK(): IAutoMovieMotionHumanBase.IRollTuck["TUCK"] {
       return motionHumanRoll.TUCK;
     },
     get CROUCH(): number {
