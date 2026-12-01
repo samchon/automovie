@@ -347,7 +347,7 @@ export namespace AutoMovieEngineProjection {
         undefined,
         undefined,
         undefined,
-        new Set(joints),
+        joints,
       ).map(
         (
           bone: IAutoMovieResolvedBone,

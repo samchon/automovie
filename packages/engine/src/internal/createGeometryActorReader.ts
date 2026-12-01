@@ -91,7 +91,7 @@ function resolveSelector(
     AutoMovieEngineHumanoidJointAxes,
     undefined,
     undefined,
-    new Set([selector.bone]),
+    [selector.bone],
   );
   if (bone === undefined)
     throw new Error(

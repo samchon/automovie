@@ -27,7 +27,7 @@ export function validateActorCapsules(
       (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
     ),
   );
-  const reachable: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
+  const reachable: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
     actor.skeleton,
     topology,
   );

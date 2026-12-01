@@ -102,7 +102,7 @@ export namespace AutoMovieEngineCoupling {
             ),
     };
     const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
-      props.poseResolution?.prepareBones(new Set([props.bone]));
+      props.poseResolution?.prepareBones([props.bone]);
     function boneAt(pose: IAutoMoviePose): IAutoMovieTransform {
       return resolveAttachmentSkeletonPose(
         pose,

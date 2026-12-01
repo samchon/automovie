@@ -44,7 +44,7 @@ export function resolveBoneTargetKinematics(
     AutoMovieEngineHumanoidJointAxes,
     context.restFrames,
     undefined,
-    new Set([target.bone]),
+    [target.bone],
   );
   if (resolved === undefined) return null;
   const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(

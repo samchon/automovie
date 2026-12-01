@@ -261,7 +261,7 @@ export namespace AutoMovieEngineSupportValidation {
     const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.skeleton,
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
+    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
@@ -287,7 +287,7 @@ export namespace AutoMovieEngineSupportValidation {
       const centerUnreachable: boolean =
         centerBone !== undefined &&
         skeletonBones.has(centerBone) &&
-        !reachableBones.has(centerBone);
+        !reachableBones.includes(centerBone);
       const emptySupport: boolean = support.supportBones.length === 0;
       let missingSupport: boolean = false;
       let unreachableSupport: boolean = false;
@@ -324,7 +324,7 @@ export namespace AutoMovieEngineSupportValidation {
             SUPPORT_BONE_EXPECTED,
             bone,
           );
-        } else if (!reachableBones.has(bone)) {
+        } else if (!reachableBones.includes(bone)) {
           unreachableSupport = true;
           collector.push(
             "type",
@@ -444,7 +444,7 @@ export namespace AutoMovieEngineSupportValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
+    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
@@ -564,7 +564,7 @@ export namespace AutoMovieEngineSupportValidation {
     const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.skeleton,
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
+    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
@@ -595,7 +595,7 @@ export namespace AutoMovieEngineSupportValidation {
         // than report the malformed rig. Gate on FK-reachability, not just
         // declaration, and skip sampling when it is unreachable.
         const boneUnreachable: boolean =
-          skeletonBones.has(contact.bone) && !reachableBones.has(contact.bone);
+          skeletonBones.has(contact.bone) && !reachableBones.includes(contact.bone);
         if (boneUnreachable)
           collector.push(
             "type",

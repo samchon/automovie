@@ -307,7 +307,7 @@ export namespace AutoMovieEngineShapeValidation {
     capsule: IAutoMovieCapsuleProxy,
     path: string,
     skeletonBones: ReadonlySet<AutoMovieHumanoidBone>,
-    reachableBones: ReadonlySet<AutoMovieHumanoidBone>,
+    reachableBones: readonly AutoMovieHumanoidBone[],
     collector: IAutoMovieViolationAppendSink,
   ): boolean {
     let valid: boolean = true;
@@ -320,7 +320,7 @@ export namespace AutoMovieEngineShapeValidation {
           `capsule endpoint "${bone}" must exist in the target skeleton`,
           bone,
         );
-      } else if (!reachableBones.has(bone)) {
+      } else if (!reachableBones.includes(bone)) {
         valid = false;
         collector.push(
           "type",
@@ -379,7 +379,7 @@ export namespace AutoMovieEngineShapeValidation {
     const topology: IAutoMovieSkeletonTopology = indexSkeletonTopologyKinematics(
       props.skeleton,
     );
-    const reachableBones: Set<AutoMovieHumanoidBone> = AutoMovieEngineKinematics.reachableBoneNames(
+    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
       props.skeleton,
       topology,
     );
