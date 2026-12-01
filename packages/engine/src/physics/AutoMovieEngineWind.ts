@@ -4,7 +4,13 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
-/** The wind cloth, hair, projectiles and plants read, and what it does. */
+/**
+ * The wind a scene shares, and what it does to surfaces and plants.
+ *
+ * Prepare one field and give it to everything it moves: a soft body's
+ * `aerodynamics`, a secondary chain's `wind`, a projectile's `drag.wind` and a
+ * falling plate. Skill changes nothing here.
+ */
 export namespace AutoMovieEngineWind {
   /** A wind prepared once. */
   export interface IField {
@@ -88,12 +94,17 @@ export namespace AutoMovieEngineWind {
   export type RefusalKind = "gusts" | "branch";
 
   /**
-   * Prepares a wind field from its mean and gusts (Stam 1997, "Stochastic
-   * dynamics: simulating the effects of turbulence on flexible structures",
-   * over `AutoMovieEngineSpectralField`).
+   * Prepares a wind from its mean, shear and gusts.
+   *
+   * The gusts drift with the mean wind. Their seed is the only thing that
+   * changes between two fields of one wind.
+   *
+   * Follows Stam 1997, "Stochastic dynamics: simulating the effects of
+   * turbulence on flexible structures", over `AutoMovieEngineSpectralField`.
    *
    * @param wind The wind.
-   * @returns The field, or a refusal: `gusts` figures out of range.
+   * @returns The field, or a refusal: `gusts` (axis `gusts.intensity`,
+   *   `gusts.length` or `shear.height`) out of range: use one in `feasible`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(
@@ -103,11 +114,16 @@ export namespace AutoMovieEngineWind {
   }
 
   /**
-   * The force of the air on a surface element, newtons, world (bullet3
-   * d3afe76, `src/BulletSoftBody/btSoftBody.cpp`, `addAeroForceToFace`, zlib).
+   * Reads the drag and lift of the air on one surface element.
+   *
+   * Use it in a solver that moves the surface. For cloth give the wind to the
+   * soft body instead. No seed and no refusal.
+   *
+   * Follows bullet3 d3afe76, `src/BulletSoftBody/btSoftBody.cpp`,
+   * `addAeroForceToFace`, zlib.
    *
    * @param element The element and the air.
-   * @returns Newtons.
+   * @returns The force, newtons, world.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function force(element: IElement): IAutoMovieVector3 {
@@ -115,12 +131,19 @@ export namespace AutoMovieEngineWind {
   }
 
   /**
-   * Prepares how a branch sways in a wind (Habel, Kusternig and Wimmer 2009,
-   * "Physically guided animation of trees", Comput. Graph. Forum 28:523).
+   * Prepares how a branch, a stalk or a blade of grass sways in a wind.
+   *
+   * Pose a drawn branch by `angle` along its length. For a tail or hair use
+   * `AutoMovieEngineMotionSecondary`. The wind's seed is the only seed.
+   *
+   * Follows Habel, Kusternig and Wimmer 2009, "Physically guided animation of
+   * trees", Comput. Graph. Forum 28:523.
    *
    * @param branch The branch.
    * @param field The wind.
-   * @returns Its bend by film second, or a refusal: `branch` out of range.
+   * @returns Its bend by film second, or a refusal: `branch` (axis
+   *   `branch.length`, `.radius`, `.stiffness`, `.density` or `.damping`) out
+   *   of range: use one in `feasible`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function sway(

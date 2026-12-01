@@ -9,7 +9,13 @@ import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotio
 import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
-/** Shattering a rigid body and throwing bodies by an explosion. */
+/**
+ * Breaking a rigid prop into fragments, and throwing bodies by an explosion.
+ *
+ * Break the prop with `shatter`, then fly each fragment with `fling`. For a
+ * whole body thrown without breaking use `AutoMovieEngineMotionBallistic`.
+ * Skill changes nothing here.
+ */
 export namespace AutoMovieEnginePhysicalFracture {
   /** A convex body to shatter. */
   export interface IBody {
@@ -141,12 +147,18 @@ export namespace AutoMovieEnginePhysicalFracture {
   }
 
   /**
-   * Cuts a solid into Voronoi cells that partition its volume (bullet3
-   * d3afe76, `examples/VoronoiFracture/VoronoiFractureDemo.cpp`, zlib).
+   * Cuts a solid into convex fragments that together fill it.
+   *
+   * The seed places the cuts. The fragments share the blow's impulse and the
+   * parting energy, and keep the solid's motion.
+   *
+   * Follows bullet3 d3afe76,
+   * `examples/VoronoiFracture/VoronoiFractureDemo.cpp`, zlib.
    *
    * @param props The solid, the blow and the seed.
-   * @returns The fragments, or a refusal: `count` under 2; `bodies` for none;
-   *   `energy` negative.
+   * @returns The fragments, or a refusal: `count` (axis `count`) under 2: raise
+   *   it; `bodies` (axis `bodies`) for none: give one; `energy` (axis `energy`)
+   *   negative: raise it to 0.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function shatter(
@@ -158,13 +170,20 @@ export namespace AutoMovieEnginePhysicalFracture {
   }
 
   /**
-   * Throws bodies by a blast front in free air (Taylor 1950, "The formation of
-   * a blast wave by a very intense explosion", Proc. R. Soc. A 201:159). No
-   * permissive source computes one.
+   * Reads when a blast in free air reaches each body, and the velocity it
+   * gives.
+   *
+   * Add the velocity to the body's own and fly it. Walls do not shield a body:
+   * leave out the ones behind cover. No seed changes it.
+   *
+   * Follows Taylor 1950, "The formation of a blast wave by a very intense
+   * explosion", Proc. R. Soc. A 201:159. No open source under a usable licence
+   * computes one.
    *
    * @param props The explosion and the bodies.
    * @returns Each body's blast, in the bodies' order, or a refusal: `energy`
-   *   not positive; `bodies` with a centre at the explosion's.
+   *   (axis `energy`) not positive: give one that is; `bodies` (axis
+   *   `bodies[i].centre`) at the explosion's centre: move it off.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function explode(
@@ -174,9 +193,13 @@ export namespace AutoMovieEnginePhysicalFracture {
   }
 
   /**
-   * Flies a fragment, bounces it and lets it rest, over
-   * `AutoMovieEngineMotionBallistic` and `AutoMovieEnginePhysicalProp`
-   * (bullet3 d3afe76, zlib).
+   * Flies a fragment, bounces it and lets it come to rest.
+   *
+   * It claims the fragment's frame, and instants `bounce<k>` and `rest`. No
+   * seed and no refusal.
+   *
+   * Follows bullet3 d3afe76, zlib, over `AutoMovieEngineMotionBallistic` and
+   * `AutoMovieEnginePhysicalProp.slide`.
    *
    * @param props The fragment and the ground.
    * @returns Its frame by time.

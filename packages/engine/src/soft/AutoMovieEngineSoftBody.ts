@@ -152,9 +152,17 @@ export namespace AutoMovieEngineSoftBody {
 
   /**
    * Keeps a sheet from passing through itself over one step, in place on
-   * predicted positions (bullet3 d3afe76, `src/BulletSoftBody/btSoftBody.cpp`,
-   * zlib; Bridson, Fedkiw and Anderson 2002, "Robust treatment of collisions,
-   * contact and friction for cloth animation").
+   * predicted positions.
+   *
+   * It stops points at triangles and edges at edges, at their first touch
+   * within the step, with friction. For a cord use
+   * `projectSoftCordSelfContact`. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows bullet3 d3afe76, `src/BulletSoftBody/btSoftBody.cpp`, zlib, and
+   * Bridson, Fedkiw and Anderson 2002, "Robust treatment of collisions, contact
+   * and friction for cloth animation".
    *
    * @param props The sheet's particles and contact.
    * @returns The contacts projected.
@@ -169,8 +177,14 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * The volume a closed sheet encloses, cubic metres (JoltPhysics 7f019b7,
-   * `Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp`, MIT).
+   * Reads the volume a closed sheet encloses, as a balloon's.
+   *
+   * Its pressure is `pressure.amount` over this volume. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows JoltPhysics 7f019b7,
+   * `Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp`, MIT.
    *
    * @param domain The domain, with its `pressure`'s closure.
    * @param position Packed particle positions, world metres.
