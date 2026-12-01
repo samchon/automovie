@@ -126,14 +126,8 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         AutoMovieHumanoidNeutralBounds.read(profile, part, neutral).max.y,
       );
     function station(
-      input: IAutoMovieHumanoidSurfaceRegions.IOriginInput,
+      s: IAutoMovieHumanoidSurfaceRegions.IOrigin,
     ): IAutoMovieVector3 {
-      const s: IAutoMovieHumanoidSurfaceRegions.IOrigin =
-        input.type !== undefined
-          ? input
-          : input.level === undefined
-            ? { ...input, type: "station" }
-            : { ...input, type: "level" };
       if (s.type === "level") {
         const from: IAutoMovieVector3 = at(s.bone).worldPosition;
         const to: IAutoMovieVector3 = at(s.toward).worldPosition;
@@ -274,7 +268,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
      * level of the body's stature on a segment.
      */
     station: (
-      station: IAutoMovieHumanoidSurfaceRegions.IOriginInput,
+      station: IAutoMovieHumanoidSurfaceRegions.IOrigin,
     ) => IAutoMovieVector3;
 
     /** Actual farthest collider exit point for the current ray. */
