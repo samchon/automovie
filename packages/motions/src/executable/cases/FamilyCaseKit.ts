@@ -13,11 +13,12 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The shared steps of the step 2 to 5 family capture cases: a polygon man of
@@ -251,8 +252,8 @@ export namespace FamilyCaseKit {
     of: (bone: string) => boolean,
   ): number {
     // The collider floor minimum's one owner, over the selected bones.
-    return HumanColliders.prepareMinima(body, [
-      new Set([...HumanColliders.bones(body)].filter(of)),
+    return prepareHumanColliderMinima(body, [
+      new Set([...humanColliderBones(body)].filter(of)),
     ])(performance.bones(subject, seconds))[0]!;
   }
 

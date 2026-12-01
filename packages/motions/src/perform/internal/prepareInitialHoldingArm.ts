@@ -12,11 +12,11 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standPosture } from "../../compose/locomotion/stand";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The upper arm of an arm that holds a prop from the film's start, its elbow
@@ -81,7 +81,7 @@ export function prepareInitialHoldingArm(
         }).pose,
       );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(body, bones);
+      HumanColliderPlacement(body, bones);
     let least: IAutoMoviePhysicalShapePairContact | undefined;
     for (const a of placed)
       if (a.bone === `${side}LowerArm` || a.bone === `${side}Hand`)

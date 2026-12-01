@@ -9,10 +9,10 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * A wheel's bearing windows (`GymnasticsWheel`) with each foot's edge declared
@@ -53,7 +53,7 @@ export function edgeGymnasticsWheelFeet(
           resolveHumanPosture(body, {
             ...carried(share * duration),
             limbs: {},
-          }),
+          }).pose,
           undefined,
           new Set<AutoMovieHumanoidBone>([bone, toes]),
         );
@@ -75,7 +75,7 @@ export function edgeGymnasticsWheelFeet(
       const ball: number = HumanFoot.sockets(body, rolled, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === "ball",
       )!.point.y;
-      const low: number = HumanColliders.prepareMinima(body, [
+      const low: number = prepareHumanColliderMinima(body, [
         new Set<AutoMovieHumanoidBone>([bone, toes]),
       ])(rolled)[0]!;
       const half: number = Math.max(

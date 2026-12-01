@@ -31,11 +31,12 @@ import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormTangent } from "../../compose/int
 import { layHumanTouchPath } from "../../compose/internal/AutoMovieMotionHumanTouchPath";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { touchHoldRests } from "./touchHoldRests";
 import { touchLimb } from "./touchLimb";
 import { touchRegion } from "./touchRegion";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How a touch reads the person it touches: as perceived on the way to them, and
@@ -151,7 +152,7 @@ export namespace touchHold {
       target.region,
       context.body.measure.hand,
     );
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = HumanColliders.bones(
+    const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
       partner.body,
     );
     const ready: number = clock.at("ready");
@@ -169,7 +170,7 @@ export namespace touchHold {
         requested,
       );
       const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-        HumanColliders.placed(partner.body, bones);
+        HumanColliderPlacement(partner.body, bones);
       const rests: (
         segment: IAutoMovieMotionHumanColliders.IPlaced,
       ) => boolean = resting(bones);
@@ -464,7 +465,7 @@ function rubbed(
           hang,
         );
       const posed: IAutoMovieMotionHumanColliders.IPlaced[] =
-        HumanColliders.placed(
+        HumanColliderPlacement(
           body,
           new Map([
             [

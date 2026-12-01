@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanColliders } from "./HumanColliders";
 import { HumanLinkCertificate } from "./HumanLinkCertificate";
+import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
 /*
  * What the tangle and partner audits read a body by, as one provider every
@@ -75,7 +75,7 @@ export namespace HumanAuditModel {
   ): IFrame {
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(body, bones);
+      HumanColliderPlacement(body, bones);
     return {
       model,
       placed,

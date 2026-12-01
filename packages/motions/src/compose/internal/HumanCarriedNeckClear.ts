@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import type { IHumanCarriedCouplingFitRead } from "./HumanCarriedCouplingFit";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * A carried body's pelvis set back off the bearer's neck. A seat on the yoke
@@ -68,7 +68,7 @@ export function humanCarriedNeckClear(
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliders.placed(body, bones).filter(
+    return HumanColliderPlacement(body, bones).filter(
       (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
     );
   }

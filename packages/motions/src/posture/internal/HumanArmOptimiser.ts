@@ -15,10 +15,11 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
-import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
 import { HumanSequentialConvex } from "./HumanSequentialConvex";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
+import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { HumanQuadraticValue } from "./HumanQuadraticValue";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning
@@ -32,7 +33,7 @@ import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
  * BSD-2-Clause, Copyright (c) 2013, John Schulman). Each convex model
  * (`HumanArmTrajectoryConvex`) is solved inside the trust box, intersected with
  * the coordinates' hard ranges as `setTrustBoxConstraints` intersects it, by
- * the interior-point method of `HumanQuadraticProgram.interior`; a model that
+ * the interior-point method of `HumanQuadraticInterior`; a model that
  * method cannot solve ends the solve failed, as trajopt's ends where its convex
  * solver fails.
  */
@@ -253,7 +254,7 @@ export namespace HumanArmOptimiser {
             session.point = undefined;
             scaled.at = coefficient;
           }
-          const solved: Float64Array | undefined = HumanQuadraticProgram.interior(
+          const solved: Float64Array | undefined = HumanQuadraticInterior(
             trusted,
             session,
           )?.x;
@@ -265,7 +266,7 @@ export namespace HumanArmOptimiser {
           // the iterate, its constant, which the iterate's exact objective is.
           return {
             trial: stepped(context, x, solved, grid !== undefined, pinned),
-            merit: evaluation.objective + HumanQuadraticProgram.value(model, solved),
+            merit: evaluation.objective + HumanQuadraticValue(model, solved),
             failed: false,
           };
         },

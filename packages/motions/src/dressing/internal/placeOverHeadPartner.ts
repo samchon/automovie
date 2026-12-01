@@ -7,8 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPartnerClearOnto } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * A place-over-head plan whose arms keep clear of the partner they dress: the
@@ -39,14 +40,14 @@ export function placeOverHeadPartner(
   );
   // The resting surface can ride a bone without a collider. Read those
   // carriers together with the collision bones in one displayed pose.
-  const collision = HumanColliders.bones(partner.body);
+  const collision = humanColliderBones(partner.body);
   const demand = new Set(collision);
   for (const region of regions) {
     const carrier = partner.body.surfaces.regions[region]?.bone;
     if (carrier !== undefined) demand.add(carrier);
   }
-  const place: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(partner.body, collision);
+  const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(partner.body, collision);
   return {
     ...plan,
     posture: (

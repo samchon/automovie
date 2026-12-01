@@ -25,11 +25,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { mountCastObstruction } from "./mountCastObstruction";
 import type { prepareMountSeat } from "./prepareMountSeat";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Prepare supported placements of a posed foot within a named stirrup. Carry
@@ -108,7 +108,7 @@ export function prepareMountTread(
     z: depth,
   };
   const proposed: IAutoMovieRigidTransform = { position: ball, rotation };
-  const actors: ICell[] = HumanColliders.placed(body, bones).flatMap(
+  const actors: ICell[] = HumanColliderPlacement(body, bones).flatMap(
     (part: IAutoMovieMotionHumanColliders.IPlaced): ICell[] => {
       const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
         proposed,

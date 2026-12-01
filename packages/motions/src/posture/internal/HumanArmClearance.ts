@@ -16,10 +16,10 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { HumanArmClearing } from "./HumanArmClearing";
 import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
-import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
+import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
 /*
  * The room a forearm needs beside its own trunk and beside the other arm.
@@ -55,7 +55,7 @@ export namespace HumanArmClearance {
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliders.placed(body, bones).filter(
+    return HumanColliderPlacement(body, bones).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         HumanArmObstacleBones.TRUNK.has(segment.bone),
     );
@@ -83,7 +83,7 @@ export namespace HumanArmClearance {
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
     const limbs: ReadonlySet<AutoMovieHumanoidBone> =
       HumanArmObstacleBones(arms);
-    return (placed ?? HumanColliders.placed(body, bones)).filter(
+    return (placed ?? HumanColliderPlacement(body, bones)).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         limbs.has(segment.bone),
     );
@@ -376,7 +376,7 @@ function roomTerms(
     prepared,
   );
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliders.placed(body, bones);
+    HumanColliderPlacement(body, bones);
   return {
     forearm:
       HumanArmClearance.overshoot(

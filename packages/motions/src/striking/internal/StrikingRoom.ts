@@ -12,14 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanWeapon } from "../../compose/internal/HumanWeapon";
-import { HumanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanWeaponPosed } from "../../compose/internal/HumanWeapon";
+import { humanWeaponGirth, humanWeaponGirthArmRadii } from "../../compose/internal/HumanWeaponGirth";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The room a striker has to close on another person: how far its body may
@@ -32,7 +33,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
  *
  * Each arm is swept as the points of its three capsules (the upper arm, the
  * forearm and the fist, the capsules the performance resolves contacts on,
- * HumanWeapon.posed): the ends and the middle of each, with that
+ * humanWeaponPosed): the ends and the middle of each, with that
  * capsule's radius. A point swept a distance `d` along the line covers the
  * segment from it to `d` further on, whose signed distance to the other body's
  * colliders only falls as `d` grows, so the first `d` at which the swept point
@@ -147,13 +148,13 @@ export namespace StrikingRoom {
   export function along(props: IProps): number {
     const geometry: ReturnType<typeof HumanColliders.reading> =
       HumanColliders.reading(props.other, props.others);
-    const radii: ReturnType<typeof HumanWeaponGirth.armRadii> = HumanWeaponGirth.armRadii(
+    const radii: ReturnType<typeof humanWeaponGirthArmRadii> = humanWeaponGirthArmRadii(
       props.body,
     );
     // Read both arm axes before distance queries so missing frames still fail first.
     const axes: readonly [IAutoMovieVector3[], IAutoMovieVector3[]] = [
-      HumanWeapon.posed(props.body, props.bones, "left"),
-      HumanWeapon.posed(props.body, props.bones, "right"),
+      humanWeaponPosed(props.body, props.bones, "left"),
+      humanWeaponPosed(props.body, props.bones, "right"),
     ];
     function gap(
       point: IAutoMovieVector3,
@@ -180,7 +181,7 @@ export namespace StrikingRoom {
               ends[segment + 1]!,
               share,
             ),
-            radius: HumanWeaponGirth.girth(radii[segment]!, share),
+            radius: humanWeaponGirth(radii[segment]!, share),
           });
     return room(samples, gap, props.limit);
   }
@@ -242,7 +243,7 @@ export namespace StrikingRoom {
       other: other.body,
       others: other.bones(
         launch - StrikingTarget.LOOK,
-        HumanColliders.bones(other.body),
+        humanColliderBones(other.body),
       ),
       line,
       limit: StrikingStance.length(context.body),

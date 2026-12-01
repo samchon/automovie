@@ -27,7 +27,6 @@ import type {
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFitExterior } from "../../posture/internal/HumanFitExterior";
 import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -41,6 +40,7 @@ import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import { humanFitBalanceCentre } from "../../posture/internal/humanFitBalanceCentre";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Solve the terminal mounted key in the actual seat and tread frames. The
@@ -265,7 +265,7 @@ export function prepareCoupledMount(
     support.seat.frame,
     pelvisFrame,
   ).position;
-  const placedBody = HumanColliders.placed(body, bones);
+  const placedBody = HumanColliderPlacement(body, bones);
   if (legOverlap(placedBody))
     return { success: false, reason: "the fitted legs overlap" };
   const near = admitted(

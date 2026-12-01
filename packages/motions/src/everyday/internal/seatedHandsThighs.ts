@@ -19,12 +19,12 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { handReach } from "./handReach";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { prepareThighSkin } from "./prepareThighSkin";
 import { seatedFlatHand } from "./seatedFlatHand";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Seated palms on the thighs (`seatedHands`): each palm's goal laid on its own
@@ -73,7 +73,7 @@ export namespace seatedHandsThighs {
     const only: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       new Map([[bone, thigh]]);
     let surface: number = -Infinity;
-    for (const placed of HumanColliders.placed(body, only))
+    for (const placed of HumanColliderPlacement(body, only))
       for (const shape of placed.shapes)
         surface = Math.max(
           surface,

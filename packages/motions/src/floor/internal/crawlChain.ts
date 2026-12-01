@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -28,6 +27,7 @@ import { CrawlChainData } from "./CrawlChainData";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Build the chain for a body.
@@ -501,7 +501,7 @@ function thighMeetsTrunk(
   range: number,
 ): number {
   const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliders.placed(body, upright);
+    HumanColliderPlacement(body, upright);
   const trunk: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     placed.filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
       TRUNK.has(segment.bone),

@@ -18,10 +18,10 @@ import type {
 } from "@automovie/interface";
 
 import { touchRegionFrame } from "../../compose/internal/touchRegionFrame";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { handToFaceSheet } from "./handToFaceSheet";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The place a hand-to-face task aims a hand at, as a reader of the posture and
@@ -79,9 +79,9 @@ export function handToFaceRegion(
     const asked: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
     const lateral: boolean = /^(left|right)/.test(bone);
     const placeCollider:
-      | ReturnType<typeof HumanColliders.preparePlaced>
+      | ReturnType<typeof prepareHumanCollidersPlaced>
       | undefined =
-      flat === side ? HumanColliders.preparePlaced(body, asked) : undefined;
+      flat === side ? prepareHumanCollidersPlaced(body, asked) : undefined;
 
     return (posture: IAutoMovieMotionHumanPosture, seconds: number): Place => {
       let shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined;

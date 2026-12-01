@@ -18,13 +18,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The body facts striking laws read: where a posture puts the shoulders, hips
@@ -274,7 +274,7 @@ export namespace StrikingBody {
   /*
    * Another body's collision shapes posed by its bones: every shape of every
    * physical-profile segment (the same shapes its regions are resolved on),
-   * each with the posed frame of its segment as `HumanColliders.placed`, the
+   * each with the posed frame of its segment as `HumanColliderPlacement`, the
    * single owner of collider placement, gives it.
    * Parameter body: The other body.
    * Parameter bones: Its resolved bones.
@@ -284,7 +284,7 @@ export namespace StrikingBody {
     body: IAutoMovieMotionHumanBody,
     bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieMotionHumanStrikingContact.ICollider[] {
-    return HumanColliders.placed(body, bones).flatMap(
+    return HumanColliderPlacement(body, bones).flatMap(
       (
         segment: IAutoMovieMotionHumanColliders.IPlaced,
       ): IAutoMovieMotionHumanStrikingContact.ICollider[] =>

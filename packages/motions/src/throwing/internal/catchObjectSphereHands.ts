@@ -17,6 +17,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { poseBones } from "../../posture/internal/poseBones";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The palms of a two-handed catch that take a sphere flat on its surface: the
@@ -63,7 +64,7 @@ export namespace catchObjectSphereHands {
     shape: IAutoMovieMotionHumanHand.Shape,
   ): number | undefined {
     const socket: ReturnType<typeof palm> = palm(body, side);
-    if (!HumanColliders.bones(body).has(socket.bone)) return undefined;
+    if (!humanColliderBones(body).has(socket.bone)) return undefined;
     const joints: IAutoMovieJointPose[] = Object.entries(
       HumanHandShape(side, shape),
     ).map(
@@ -133,7 +134,7 @@ export namespace catchObjectSphereHands {
     side: AutoMovieHumanSide,
   ): ReadonlySet<AutoMovieHumanoidBone> {
     return new Set(
-      [...HumanColliders.bones(body)].filter(
+      [...humanColliderBones(body)].filter(
         (name: AutoMovieHumanoidBone): boolean => part(name, side),
       ),
     );
@@ -152,7 +153,7 @@ export namespace catchObjectSphereHands {
   ): number | undefined {
     const socket: ReturnType<typeof palm> = palm(body, side);
     const hand: IAutoMovieResolvedBone | undefined = bones.get(socket.bone);
-    if (hand === undefined || !HumanColliders.bones(body).has(socket.bone))
+    if (hand === undefined || !humanColliderBones(body).has(socket.bone))
       return undefined;
     const pad: ReturnType<
       typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
@@ -194,7 +195,7 @@ function palmOffset(
   radius: number,
 ): number | undefined {
   const socket: ReturnType<typeof palm> = palm(body, side);
-  if (!HumanColliders.bones(body).has(socket.bone)) return undefined;
+  if (!humanColliderBones(body).has(socket.bone)) return undefined;
   const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
     AutoMovieEngineQuaternion.identity();
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

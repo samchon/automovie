@@ -11,12 +11,12 @@ import type {
 
 import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The laid foot of a wheel's bearing window (`GymnasticsWheelPlants`): the foot
@@ -48,8 +48,8 @@ export function layGymnasticsWheelFoot(
   });
   const bones: ReadonlySet<AutoMovieHumanoidBone> =
     new Set<AutoMovieHumanoidBone>([`${side}Foot`, `${side}Toes`]);
-  const minima: ReturnType<typeof HumanColliders.prepareMinima> =
-    HumanColliders.prepareMinima(body, [bones]);
+  const minima: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body, [bones]);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
     const placed: IAutoMovieMotionHumanFoot.IPlacement = motionHumanFootRelax(
       body,

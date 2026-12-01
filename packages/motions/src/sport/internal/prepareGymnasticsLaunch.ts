@@ -13,11 +13,11 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Prepare the fixed mass-bone demand for launch readings of one unchanged
@@ -37,7 +37,7 @@ export function prepareGymnasticsLaunch(
   const readBones: IHumanPoseBones = preparePoseBones(
     body,
     model === body.massModel
-      ? HumanColliders.bones(body)
+      ? humanColliderBones(body)
       : new Set<AutoMovieHumanoidBone>(
           model.segments.map(
             (

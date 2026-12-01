@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * A planned arm's site that rides another arm of the same plan
@@ -97,7 +97,7 @@ export function humanArmRideRiding(
     by.worldRotation,
   );
   const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-    HumanColliders.placed(body, bones).find(
+    HumanColliderPlacement(body, bones).find(
       (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         s.bone === by.bone,
     );

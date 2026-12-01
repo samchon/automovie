@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 
 /*
  * Prepare the seated palm's fixed ray against its own thigh in bone metres. The
@@ -68,9 +70,9 @@ export namespace prepareThighSkin {
     normal: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     let ball: number = 0;
-    for (const segment of HumanColliders.placed(body, bones))
+    for (const segment of HumanColliderPlacement(body, bones))
       for (const shape of segment.shapes)
-        ball = Math.max(ball, HumanColliders.bound(shape).radius);
+        ball = Math.max(ball, HumanColliderBound(shape).radius);
     return ball === 0
       ? point
       : (HumanColliders.cast(

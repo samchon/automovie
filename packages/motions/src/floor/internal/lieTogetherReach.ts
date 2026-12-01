@@ -14,6 +14,7 @@ import type {
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How far a lying body slides toward a partner across the support before it
@@ -51,7 +52,7 @@ export namespace lieTogetherReach {
       1 / full,
     );
     const mine: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
+      HumanColliderPlacement(
         body,
         poseBones(body, resolveHumanPosture(body, posture).pose),
       ).filter(
@@ -59,7 +60,7 @@ export namespace lieTogetherReach {
           !REACHING.has(segment.bone),
       );
     const yours: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(partner, bones);
+      HumanColliderPlacement(partner, bones);
     function gap(s: number): number {
       let least: number = Infinity;
       for (const m of mine) {

@@ -16,7 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The colliders of a clearance subject other than the performer's own body,
@@ -27,137 +29,125 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
  * against them; `AutoMovieMotionHumanReach.arm`'s `keep` lays them on an arm's
  * goals.
  */
-export namespace motionHumanClearanceSubjects {
-  /*
-   * A subject's colliders as the arm planner takes them: a performer's
-   * segments among the other bodies (`IAutoMovieHumanLimbGoal.clear`), a
-   * prop's shapes and the obstacles' prisms among what no human body carries
-   * (`IAutoMovieHumanLimbGoal.clearExternal`).
-   */
-  export interface ILaid {
-    clear: readonly IAutoMovieMotionHumanColliders.IPlaced[];
-    external: readonly IAutoMovieMotionHumanColliders.IExternal[];
-  }
 
-  /*
-   * A subject's colliders at a film second, for a distance reading.
-   * Parameter context: The occurrence's context.
-   * Parameter subject: The subject, not the performer's own body.
-   * Parameter film: The film second.
-   * Returns: The framed colliders.
-   * Refuses with `participant` (axis `subjects`) for an entity with no
-   * colliders the performance places.
-   */
-  export function framed(
-    context: IAutoMovieMotionHumanActionContext,
-    subject: Exclude<
-      IAutoMovieMotionHumanClearance.ISubject,
-      IAutoMovieMotionHumanClearanceOwn
-    >,
-    film: number,
-  ): readonly IAutoMovieMotionHumanColliders.IFramed[] {
-    const laid: ILaid = lay(context, subject, film);
-    return laid.external.length === 0
-      ? laid.clear
-      : [...laid.clear, ...laid.external];
-  }
+/*
+ * A subject's colliders at a film second, for a distance reading.
+ * Parameter context: The occurrence's context.
+ * Parameter subject: The subject, not the performer's own body.
+ * Parameter film: The film second.
+ * Returns: The framed colliders.
+ * Refuses with `participant` (axis `subjects`) for an entity with no
+ * colliders the performance places.
+ */
+export function humanClearanceSubjectsFramed(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: Exclude<
+    IAutoMovieMotionHumanClearance.ISubject,
+    IAutoMovieMotionHumanClearanceOwn
+  >,
+  film: number,
+): readonly IAutoMovieMotionHumanColliders.IFramed[] {
+  const laid: IHumanClearanceSubjectsLaid = humanClearanceSubjectsLay(context, subject, film);
+  return laid.external.length === 0
+    ? laid.clear
+    : [...laid.clear, ...laid.external];
+}
 
-  /*
-   * A subject's colliders at a film second, split as the arm planner takes
-   * them.
-   * Parameter context: The occurrence's context.
-   * Parameter subject: The subject, not the performer's own body.
-   * Parameter film: The film second.
-   * Returns: The performer segments and the external shapes.
-   * Refuses as `framed`.
-   */
-  export function lay(
-    context: IAutoMovieMotionHumanActionContext,
-    subject: Exclude<
-      IAutoMovieMotionHumanClearance.ISubject,
-      IAutoMovieMotionHumanClearanceOwn
-    >,
-    film: number,
-  ): ILaid {
-    if (subject.type === "obstacles")
-      return { clear: [], external: obstacles(context.obstacles(), film) };
-    return entity(
-      context,
-      subject.type === "entity" ? subject.entity : subject.subject,
-      film,
-    );
-  }
+/*
+ * A subject's colliders at a film second, split as the arm planner takes
+ * them.
+ * Parameter context: The occurrence's context.
+ * Parameter subject: The subject, not the performer's own body.
+ * Parameter film: The film second.
+ * Returns: The performer segments and the external shapes.
+ * Refuses as `framed`.
+ */
+export function humanClearanceSubjectsLay(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: Exclude<
+    IAutoMovieMotionHumanClearance.ISubject,
+    IAutoMovieMotionHumanClearanceOwn
+  >,
+  film: number,
+): IHumanClearanceSubjectsLaid {
+  if (subject.type === "obstacles")
+    return { clear: [], external: obstacles(context.obstacles(), film) };
+  return entity(
+    context,
+    subject.type === "entity" ? subject.entity : subject.subject,
+    film,
+  );
+}
 
-  /*
-   * An arm's kept subjects laid on its goals (`IAutoMovieMotionHumanReach.IArm`'s
-   * `keep`): the goal read at a second gains the subjects' performer segments
-   * in its `clear`, their other shapes in its `clearExternal` and the kept
-   * clearance, so the planner holds the arm that far out of them. The
-   * subjects are placed once per second, and every goal read then shares the
-   * same sets, so the planner's grown sets (`humanLimbGoalClear`) are built
-   * once per second, never per goal.
-   * Parameter context: The occurrence's context.
-   * Parameter keep: The kept subjects and clearance.
-   * Returns: The goal at a second with the subjects laid on it.
-   * Refuses as `framed`, when a goal is first read at a second.
-   */
-  export function keeper(
-    context: IAutoMovieMotionHumanActionContext,
-    keep: IAutoMovieMotionHumanReach.IKeep,
-  ): (goal: IAutoMovieHumanLimbGoal, seconds: number) => IAutoMovieHumanLimbGoal {
-    const placed: Map<number, ILaid> = new Map();
-    function at(seconds: number): ILaid {
-      let laid: ILaid | undefined = placed.get(seconds);
-      if (laid === undefined) {
-        const film: number = context.start + seconds;
-        const each: readonly ILaid[] = keep.subjects.map(
-          (
-            subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number],
-          ): ILaid => lay(context, subject, film),
-        );
-        laid = {
-          clear: each.flatMap(
-            (one: ILaid): readonly IAutoMovieMotionHumanColliders.IPlaced[] =>
-              one.clear,
-          ),
-          external: each.flatMap(
-            (one: ILaid): readonly IAutoMovieMotionHumanColliders.IExternal[] =>
-              one.external,
-          ),
-        };
-        placed.set(seconds, laid);
-      }
-      return laid;
-    }
-    return (
-      goal: IAutoMovieHumanLimbGoal,
-      seconds: number,
-    ): IAutoMovieHumanLimbGoal => {
-      const laid: ILaid = at(seconds);
-      return {
-        ...goal,
-        ...(laid.clear.length === 0
-          ? {}
-          : {
-              clear:
-                goal.clear === undefined
-                  ? laid.clear
-                  : [...goal.clear, ...laid.clear],
-            }),
-        ...(laid.external.length === 0
-          ? {}
-          : {
-              clearExternal:
-                goal.clearExternal === undefined
-                  ? laid.external
-                  : [...goal.clearExternal, ...laid.external],
-            }),
-        ...(keep.clearance === undefined
-          ? {}
-          : { clearance: Math.max(goal.clearance ?? 0, keep.clearance) }),
+/*
+ * An arm's kept subjects laid on its goals (`IAutoMovieMotionHumanReach.IArm`'s
+ * `keep`): the goal read at a second gains the subjects' performer segments
+ * in its `clear`, their other shapes in its `clearExternal` and the kept
+ * clearance, so the planner holds the arm that far out of them. The
+ * subjects are placed once per second, and every goal read then shares the
+ * same sets, so the planner's grown sets (`humanLimbGoalClear`) are built
+ * once per second, never per goal.
+ * Parameter context: The occurrence's context.
+ * Parameter keep: The kept subjects and clearance.
+ * Returns: The goal at a second with the subjects laid on it.
+ * Refuses as `framed`, when a goal is first read at a second.
+ */
+export function humanClearanceSubjectsKeeper(
+  context: IAutoMovieMotionHumanActionContext,
+  keep: IAutoMovieMotionHumanReach.IKeep,
+): (goal: IAutoMovieHumanLimbGoal, seconds: number) => IAutoMovieHumanLimbGoal {
+  const placed: Map<number, IHumanClearanceSubjectsLaid> = new Map();
+  function at(seconds: number): IHumanClearanceSubjectsLaid {
+    let laid: IHumanClearanceSubjectsLaid | undefined = placed.get(seconds);
+    if (laid === undefined) {
+      const film: number = context.start + seconds;
+      const each: readonly IHumanClearanceSubjectsLaid[] = keep.subjects.map(
+        (
+          subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number],
+        ): IHumanClearanceSubjectsLaid => humanClearanceSubjectsLay(context, subject, film),
+      );
+      laid = {
+        clear: each.flatMap(
+          (one: IHumanClearanceSubjectsLaid): readonly IAutoMovieMotionHumanColliders.IPlaced[] =>
+            one.clear,
+        ),
+        external: each.flatMap(
+          (one: IHumanClearanceSubjectsLaid): readonly IAutoMovieMotionHumanColliders.IExternal[] =>
+            one.external,
+        ),
       };
-    };
+      placed.set(seconds, laid);
+    }
+    return laid;
   }
+  return (
+    goal: IAutoMovieHumanLimbGoal,
+    seconds: number,
+  ): IAutoMovieHumanLimbGoal => {
+    const laid: IHumanClearanceSubjectsLaid = at(seconds);
+    return {
+      ...goal,
+      ...(laid.clear.length === 0
+        ? {}
+        : {
+            clear:
+              goal.clear === undefined
+                ? laid.clear
+                : [...goal.clear, ...laid.clear],
+          }),
+      ...(laid.external.length === 0
+        ? {}
+        : {
+            clearExternal:
+              goal.clearExternal === undefined
+                ? laid.external
+                : [...goal.clearExternal, ...laid.external],
+          }),
+      ...(keep.clearance === undefined
+        ? {}
+        : { clearance: Math.max(goal.clearance ?? 0, keep.clearance) }),
+    };
+  };
 }
 
 /*
@@ -169,14 +159,14 @@ function entity(
   context: IAutoMovieMotionHumanActionContext,
   id: string,
   film: number,
-): motionHumanClearanceSubjects.ILaid {
+): IHumanClearanceSubjectsLaid {
   const performer: IAutoMovieMotionHumanPerformerReader | undefined =
     performerOf(context, id);
   if (performer !== undefined)
     return {
-      clear: HumanColliders.placed(
+      clear: HumanColliderPlacement(
         performer.body,
-        performer.bones(film, HumanColliders.bones(performer.body)),
+        performer.bones(film, humanColliderBones(performer.body)),
       ),
       external: [],
     };

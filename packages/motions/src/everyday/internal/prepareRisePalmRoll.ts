@@ -11,11 +11,11 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { seatedPairDepth } from "./seatedPairDepth";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * At seat-off, let a loaded palm turn in its tangent plane where its forearm
@@ -36,8 +36,8 @@ export function prepareRisePalmRoll(
       body,
       resolveHumanPosture(body, peak).pose,
     );
-    const placed: ReturnType<typeof HumanColliders.placed> =
-      HumanColliders.placed(body, bones);
+    const placed: ReturnType<typeof HumanColliderPlacement> =
+      HumanColliderPlacement(body, bones);
     for (const side of sides) {
       if (seatedPairDepth(body, `${side}LowerArm`, "spine")(placed) <= 0)
         continue;

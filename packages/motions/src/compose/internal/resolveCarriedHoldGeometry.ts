@@ -17,9 +17,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { resolveHumanTrunk } from "./HumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Where each hand of a bearer holds, in that bearer's anchor frame: the borne
@@ -60,13 +61,13 @@ export function resolveCarriedHoldGeometry(
 
   const keyed: IAutoMovieMotionHumanPosture = key(row, coupling.key.legs);
   const wanted: Set<AutoMovieHumanoidBone> = new Set(
-    HumanColliders.bones(borne),
+    humanColliderBones(borne),
   );
   if (left !== undefined) wanted.add(borne.surfaces.regions[left.region].bone);
   if (right !== undefined)
     wanted.add(borne.surfaces.regions[right.region].bone);
   const mine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    HumanTrunk.resolve(borne, keyed, undefined, undefined, wanted);
+    resolveHumanTrunk(borne, keyed, undefined, undefined, wanted);
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(keyed),
   );
@@ -96,7 +97,7 @@ export function resolveCarriedHoldGeometry(
           ),
         );
   const shapes: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliders.placed(borne, mine).map(
+    HumanColliderPlacement(borne, mine).map(
       (
         segment: IAutoMovieMotionHumanColliders.IPlaced,
       ): IAutoMovieMotionHumanColliders.IPlaced => ({

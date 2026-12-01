@@ -10,11 +10,13 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
+import { readHumanWeapon } from "../../compose/internal/HumanWeapon";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced
@@ -99,7 +101,7 @@ export namespace HumanHitTrack {
   ): IAutoMovieInteractionEvent[] {
     const struck = self.people.get(on);
     if (struck === undefined) return [];
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = HumanColliders.bones(
+    const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
       struck.performer.body,
     );
     // Nothing is placed during this call, so the struck body's pose at a
@@ -131,7 +133,7 @@ export namespace HumanHitTrack {
         // The weapons on one limb are the capsules of one striking part,
         // which stops as a whole at its first contact: one sweep, one hit.
         const limbs: Map<string, IAutoMovieMotionWeaponPath[]> = new Map();
-        for (const w of segment.plan.weapons ?? []) {
+        for (const w of segment.motion.weapons) {
           if (
             Math.min(w.to, segment.end) <= Math.max(w.from, segment.entryTime)
           )
@@ -171,8 +173,8 @@ export namespace HumanHitTrack {
                     sample: (
                       t: number,
                     ): IAutoMovieResolveContactEvents.IWeaponFrame => {
-                      const [position, end]: HumanWeapon.IAxis =
-                        HumanWeapon.read(w, t);
+                      const [position, end]: IHumanWeaponAxis =
+                        readHumanWeapon(w, t);
                       return {
                         position,
                         ...(end === undefined ? {} : { tail: end }),

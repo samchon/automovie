@@ -23,12 +23,12 @@ import type {
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { PrepareMountMaterialSeatData } from "./PrepareMountMaterialSeatData";
 import { prepareMountSeat } from "./prepareMountSeat";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Prepare the seat goal of an astride mount whose two actual stirrup treads
@@ -283,7 +283,7 @@ function bind(
     position: point,
     rotation: world.rotation,
   };
-  const pelvis: prepareMountSeat.ISolid[] = HumanColliders.placed(
+  const pelvis: prepareMountSeat.ISolid[] = HumanColliderPlacement(
     context.body,
     bones,
   ).flatMap(

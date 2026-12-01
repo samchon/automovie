@@ -14,11 +14,11 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
@@ -59,8 +59,8 @@ export function bendFloorThumb(
     body,
     requested,
   );
-  const place: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(body, requested);
+  const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, requested);
   const straight: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
     side,
     "flat",

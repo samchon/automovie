@@ -19,11 +19,11 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { panToss } from "../../../../../packages/motions/src/tasks/internal/panToss";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { standRelaxed } from "../../../../../packages/motions/src/compose/locomotion/standRelaxed";
+import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * A performer holding a prop from the film's start stands in the carrying
@@ -83,7 +83,7 @@ export async function test_motions_perform_initial_hold_stance(): Promise<void> 
     upper[1] >= rest[1],
   );
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliders.placed(body, tossed.bones("cook", 0));
+    HumanColliderPlacement(body, tossed.bones("cook", 0));
   let least: number = Infinity;
   for (const a of placed)
     if (a.bone === "rightLowerArm" || a.bone === "rightHand")

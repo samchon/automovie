@@ -34,11 +34,13 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanBendBound } from "./AutoMovieMotionHumanBendBound";
 import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "./AutoMovieMotionHumanBendSearch";
-import type { motionHumanBendChain } from "./motionHumanBendChain";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
+import type { IHumanBendChain } from "./IHumanBendChain";
+import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
+import { humanBendStrainHandOf, humanBendStrainLeast } from "./motionHumanBendStrain";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The best elbow place of a prepared arm chain for a wrist's place under a
@@ -65,7 +67,7 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
  * for a degenerate chain.
  */
 export function motionHumanBendSweep(
-  chain: motionHumanBendChain.IChain,
+  chain: IHumanBendChain,
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   point: IAutoMovieVector3,
@@ -77,7 +79,7 @@ export function motionHumanBendSweep(
   near?: IAutoMovieSwivelNear,
   byStrain: boolean = false,
 ): IAutoMovieMotionHumanBendSweepResult | null {
-  const prepared: motionHumanBendChain.IChain["prepared"] = chain.prepared;
+  const prepared: IHumanBendChain["prepared"] = chain.prepared;
   const upperBone: AutoMovieHumanoidBone = prepared.chain.upper;
   const lowerBone: AutoMovieHumanoidBone = prepared.chain.lower;
   const declaredLowerAxes: IAutoMovieJointAxes | undefined =
@@ -105,7 +107,7 @@ export function motionHumanBendSweep(
   );
 
   const least: ((u: IAutoMovieResolvedJointAngles) => number) | null =
-    motionHumanBendStrain.least(chain, rotation, neutral);
+    humanBendStrainLeast(chain, rotation, neutral);
 
   // The two joints' bases and ranges are the rig's, fixed over the search:
   // admitted and resolved once, as the engine's own candidate scoring
@@ -161,8 +163,8 @@ export function motionHumanBendSweep(
       if (among.segments.has(part.bone)) moved.push(i);
     },
   );
-  const place: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(body, among.segments);
+  const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, among.segments);
   // The trunk's prepared depths are kept from candidate to candidate; the
   // moved segments' are dropped with each placement (`M.beyond`).
   const targets: NonNullable<
@@ -508,7 +510,7 @@ export function motionHumanBendSweep(
     );
     // With a hand rotation the strain's costly share is the hand's, read only
     // when a comparison asks for it; the shoulder's share bounds it from
-    // below meanwhile (`motionHumanBendStrain.least`).
+    // below meanwhile (`humanBendStrainLeast`).
     let strain: number | undefined;
     function exact(): number {
       return (strain ??= strained(
@@ -578,7 +580,7 @@ export function motionHumanBendSweep(
   }
   // The strain's certified bound over a bracket of swivels, for a cold sweep
   // ranked by the strain itself.
-  const wrist: motionHumanBendStrain.IHand = motionHumanBendStrain.handOf(
+  const wrist: IHumanBendStrainHand = humanBendStrainHandOf(
     chain,
     body,
     side,

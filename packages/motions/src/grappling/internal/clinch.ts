@@ -29,15 +29,16 @@ import { humanArmPhraseVisit } from "../../compose/internal/AutoMovieMotionHuman
 import { humanArmTargetOrigin } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
+import { MOTION_CLOCK_START, motionClockPhrase } from "../../compose/internal/motionClock";
+import { HUMAN_TIMING_PAUSES, humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { motionMannerTime } from "../../compose/internal/motionManner";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Taking a clinch grip on a partner standing within reach and holding it: the
@@ -211,14 +212,14 @@ export namespace clinch {
       context,
       context.params.manner,
     );
-    const reach: number = motionHumanTiming.aimed(
+    const reach: number = humanTimingAimed(
       0.85 * (body.measure.upperArm + body.measure.forearm),
       0.05,
     );
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: reach,
-        attack: motionHumanTiming.PAUSES.brief,
+        attack: HUMAN_TIMING_PAUSES.brief,
         hold,
         retract: reach,
       }),
@@ -238,7 +239,7 @@ export namespace clinch {
       undefined,
       new Set<AutoMovieHumanoidBone>(["leftHand", "rightHand"]),
     );
-    const placeColliders = HumanColliders.preparePlaced(
+    const placeColliders = prepareHumanCollidersPlaced(
       partner.body,
       requested,
     );
@@ -328,7 +329,7 @@ export namespace clinch {
           who.surfaces.regions[region];
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
           frame,
-          HumanTrunk.resolve(
+          resolveHumanTrunk(
             who,
             posture,
             undefined,
@@ -350,7 +351,7 @@ export namespace clinch {
                 ...point(partner.body, theirs, under.on),
                 y: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
                   partner.body.massModel,
-                  HumanTrunk.resolve(partner.body, theirs),
+                  resolveHumanTrunk(partner.body, theirs),
                 ).y,
               },
               point(body, context.entry.posture, under.fulcrum),
@@ -377,7 +378,7 @@ export namespace clinch {
             evaluation,
           );
           const entered: number = clock.progress(
-            motionClock.START,
+            MOTION_CLOCK_START,
             "ready",
             seconds,
           );

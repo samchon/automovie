@@ -9,9 +9,10 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep an embracing body's trunk, head and legs lie in the partner at the
@@ -65,16 +66,16 @@ export function embraceTrunkClear(
     ),
   );
   const count: number = theirs.parts.length;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = HumanColliders.bones(
+  const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
     partner.body,
   );
   const placed: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
     (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
-      HumanColliders.placed(partner.body, partner.bones(t, requested)),
+      HumanColliderPlacement(partner.body, partner.bones(t, requested)),
   );
   return (posture: IAutoMovieMotionHumanPosture, head: boolean): number[] => {
     const segments: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
+      HumanColliderPlacement(
         body,
         poseBones(body, resolveHumanPosture(body, posture).pose),
       );

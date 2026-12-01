@@ -1,11 +1,8 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
-import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
 import { HumanQuadraticModel } from "./HumanQuadraticModel";
 import { HumanQuadraticPreparation } from "./HumanQuadraticPreparation";
 import { HumanQuadraticSolve } from "./HumanQuadraticSolve";
-import { HumanQuadraticValue } from "./HumanQuadraticValue";
 import type { IHumanQuadraticModelModel } from "./HumanQuadraticModel";
 
 /*
@@ -118,51 +115,5 @@ export namespace HumanQuadraticProgram {
     problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
   ): IHumanQuadraticModelModel {
     return HumanQuadraticModel(problem, TOLERANCE);
-  }
-
-  /*
-   * The minimiser by the interior-point method (`HumanQuadraticInterior`), for
-   * a caller whose curvature is badly conditioned for the operator splitting of
-   * `solve`: a second-order method's iteration count does not grow with that
-   * conditioning.
-   * Parameter problem: The problem; its numeric storage remains unchanged during
-   * this synchronous solve.
-   * Parameter session: The caller's session of solves of one optimisation
-   * (`HumanQuadraticInteriorSession.ISession`): its first solve's scales
-   * serve the later ones, a solve of the same rows starts from the one
-   * before, and the solver's scratch is kept between them; absent, the solve
-   * is alone and cold.
-   * Returns: The unscaled iterates with status `solved`, to the interior
-   * method's own accuracy; undefined when it did not converge, and the caller
-   * solves by `solve` or a prepared model.
-   * For malformed input or noninvertible
-   * scaling, as `solve` throws.
-   */
-  export function interior(
-    problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-    session?: HumanQuadraticInteriorSession.ISession,
-  ): IAutoMovieMotionHumanQuadraticProgram.IState | undefined {
-    return HumanQuadraticInterior(problem, session);
-  }
-
-  /*
-   * The value of `1/2 x^T P x + q^T x` plus each soft row's penalty: a trust
-   * region's model of the merit.
-   * Parameter problem: The problem.
-   * Parameter x: Finite current variables, or the exact zero origin when absent;
-   * problem data must already be admitted.
-   * Parameter observe: Optional synchronous read-only consumer of each soft row's
-   * actual interval excess in row order; it must not mutate problem or x.
-   * Returns: The value.
-   */
-  export function value(
-    problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-    x?: Float64Array,
-    observe?: (
-      row: IAutoMovieMotionHumanQuadraticProgram.IRow,
-      miss: number,
-    ) => void,
-  ): number {
-    return HumanQuadraticValue(problem, x, observe);
   }
 }

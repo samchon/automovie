@@ -16,10 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
-import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -27,6 +24,9 @@ import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
+import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
+import { humanVariationStrike } from "../../compose/internal/motionHumanVariation";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The strike verdicts of the variation capture: the points a straight punch
@@ -203,7 +203,7 @@ function aimed(
     { type: "level", level: "trained" },
     "variation",
   );
-  return motionHumanVariation.strike(
+  return humanVariationStrike(
     motionHumanVariation(
       {
         skill,
@@ -236,7 +236,7 @@ function strikes(
       gap: range(body),
     });
   const bones = performance.bones("b", 0.4);
-  const placed = HumanColliders.placed(struck, bones);
+  const placed = HumanColliderPlacement(struck, bones);
   const centre: IAutoMovieVector3 = StrikingBody.region(
     struck,
     bones,
@@ -344,7 +344,7 @@ function defended(
       .segments("a")
       .find((g: IAutoMovieMotionHumanSegment): boolean => g.name === "punch")!;
     const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-      HumanStrikeRecord.of(punch.plan);
+      punch.plan.record?.();
     if (record === undefined || punch.plan.contact === undefined)
       throw new Error("A punch records its aim and has a contact");
     return {
@@ -354,7 +354,7 @@ function defended(
         struck,
         standing.bones(
           "b",
-          punch.start + motionHumanContact.seconds(punch.plan)!,
+          punch.start + humanContactSeconds(punch.plan)!,
         ),
         "abdomen",
         punch.plan.aimed,

@@ -25,8 +25,6 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanArmRefine } from "../../posture/internal/HumanArmRefine";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanSequentialConvex as SCO } from "../../posture/internal/HumanSequentialConvex";
 import { HumanSequentialConvexFunctions as F } from "../../posture/internal/HumanSequentialConvexFunctions";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -35,6 +33,7 @@ import { CrutchHeldLegData } from "./CrutchHeldLegData";
 import { crutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The injured leg a crutch gait holds off the floor once the hands bear
@@ -111,7 +110,7 @@ export function crutchHeldLeg(
   function segments(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliders.placed(
+    return HumanColliderPlacement(
       body,
       poseBones(body, resolveHumanPosture(body, posture).pose),
     );

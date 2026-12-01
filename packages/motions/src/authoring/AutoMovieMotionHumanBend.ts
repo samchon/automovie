@@ -1,13 +1,24 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,10 +28,18 @@ import type { IHumanBendSearchCandidate, IHumanBendSearchScore } from "../compos
 import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { motionHumanBendPreparation } from "../compose/internal/motionHumanBendPreparation";
 import { motionHumanBendTrack } from "../compose/internal/motionHumanBendTrack";
-import { restCrossedArms } from "../compose/internal/restCrossedArms";
+import { standPosture } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
+import { HumanHand } from "../posture/internal/HumanHand";
+import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { placeHumanHandSurface } from "../posture/internal/placeHumanHandSurface";
+import { poseBones } from "../posture/internal/poseBones";
+import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
+import { humanBendPreparationBoth } from "../compose/internal/motionHumanBendPreparation";
+import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 
 /**
  * Bend hints: the world point an elbow or a knee bends toward, from a named
@@ -67,8 +86,8 @@ export namespace AutoMovieMotionHumanBend {
    *
    * Result: per side, the palm's place (`palm`, +Y the skin's outward
    * normal, +Z along the fingers) and the elbow (`elbow`), both on the
-   * `chest` link so they ride the trunk; prepared once per body and read on
-   * its quiet stance. No refusal; skill and seed change nothing here.
+   * `chest` link so they ride the trunk, read on the body's quiet stance. No
+   * refusal; skill and seed change nothing here.
    *
    * @param context The action's context.
    * @returns Each arm's palm place and elbow pole.
@@ -76,7 +95,158 @@ export namespace AutoMovieMotionHumanBend {
   export function crossed(
     context: IAutoMovieMotionHumanActionContext,
   ): Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>> {
-    return restCrossedArms(context.body);
+    const body: IAutoMovieMotionHumanBody = context.body;
+    const posture: IAutoMovieMotionHumanPosture = standPosture(body, ORIGIN, 0);
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      body,
+      resolveHumanPosture(body, posture).pose,
+    );
+    const radius: number = body.measure.forearmRadius;
+    const trunk: IAutoMovieMotionHumanColliders.IPlaced[] = HumanColliderPlacement(
+      body,
+      bones,
+    ).filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+      TRUNK.has(segment.bone),
+    );
+    const arms: Record<AutoMovieHumanSide, IArm> = {
+      left: crossedArm(body, bones, "left"),
+      right: crossedArm(body, bones, "right"),
+    };
+
+    // The palms' move along the upper arms from `ALONG`: the right palm down
+    // to the left elbow, the left palm up the right arm as far.
+    const shift: number =
+      (1 - ALONG) * Math.min(arms.left.upper, arms.right.upper);
+
+    // Both arms at their forward hangs, each elbow placed in closed form for
+    // the wrist its palm sets on the other arm.
+    function placed(
+      forward: Readonly<Record<AutoMovieHumanSide, number>>,
+    ): IPlacedArms {
+      const poles: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+        left: pole(arms.left, forward.left),
+        right: pole(arms.right, forward.right),
+      };
+      const elbows: Record<AutoMovieHumanSide, IAutoMovieVector3> = { ...poles };
+      let places: Record<AutoMovieHumanSide, IPlace> = laid(elbows);
+      // Each wrist moves with the other elbow by at most its share along that
+      // arm, so the turns converge; the cap only guards the loop.
+      for (let i: number = 0; i < 64; ++i) {
+        let moved: number = 0;
+        for (const side of SIDES) {
+          const next: IAutoMovieVector3 = bent(
+            arms[side],
+            wrist(arms[side], places[side]),
+            poles[side],
+          );
+          moved = Math.max(
+            moved,
+            AutoMovieEngineVector3.distance(next, elbows[side]),
+          );
+          elbows[side] = next;
+        }
+        places = laid(elbows);
+        if (moved <= AutoMovieEngineFilmTolerance.REFINEMENT) break;
+      }
+      return { elbows, places };
+
+      // Each palm on the other upper arm as the elbows stand.
+      function laid(
+        at: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+      ): Record<AutoMovieHumanSide, IPlace> {
+        return {
+          left: place(
+            arms.left,
+            arms.right,
+            arms.right.shoulder,
+            at.right,
+            -shift,
+          ),
+          right: place(arms.right, arms.left, arms.left.shoulder, at.left, shift),
+        };
+      }
+    }
+    // The forearms' axes, elbow to wrist.
+    function forearms(at: IPlacedArms): Record<AutoMovieHumanSide, IAxis> {
+      return {
+        left: [at.elbows.left, wrist(arms.left, at.places.left)],
+        right: [at.elbows.right, wrist(arms.right, at.places.right)],
+      };
+    }
+    // The left arm at a forward hang and the right arm hung forward by the
+    // least more that leaves the forearms' axes a diameter apart less the
+    // skin, the right forearm in front, or as far forward as an arm may hang.
+    function stacked(forward: number): IPlacedArms {
+      const most: number = AHEAD * arms.right.upper;
+      function at(extra: number): IPlacedArms {
+        return placed({ left: forward, right: Math.min(most, forward + extra) });
+      }
+      return at(
+        halve(0, Math.max(0, most - forward), (extra: number): boolean => {
+          const axes: Record<AutoMovieHumanSide, IAxis> = forearms(at(extra));
+          return (
+            AutoMovieEngineMath.segmentSegmentDistance(
+              axes.left[0],
+              axes.left[1],
+              axes.right[0],
+              axes.right[1],
+            ) <
+            2 * radius - AutoMovieEngineFilmTolerance.SELF
+          );
+        }),
+      );
+    }
+    // How far the nearer forearm's axis passes outside the trunk's colliders
+    // by more than the forearm's radius.
+    function clearance(at: IPlacedArms): number {
+      const axes: Record<AutoMovieHumanSide, IAxis> = forearms(at);
+      let least: number = Infinity;
+      for (const side of SIDES)
+        for (const segment of trunk)
+          for (const shape of segment.shapes)
+            least = Math.min(
+              least,
+              AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+                segment.pose,
+                shape,
+                axes[side][0],
+                axes[side][1],
+              ) - radius,
+            );
+      return least;
+    }
+    const forward: number = halve(
+      arms.left.upper * Math.sin((FLEXION * Math.PI) / 180),
+      AHEAD * arms.left.upper,
+      (value: number): boolean =>
+        clearance(stacked(value)) < AutoMovieEngineFilmTolerance.SELF,
+    );
+    const folded: IPlacedArms = stacked(forward);
+
+    // Both palms' places are stated on the chest, the bone both shoulders hang
+    // from, so each rides the trunk as the arms do and neither waits on the
+    // other arm.
+    const chest: IAutoMovieResolvedBone = bones.get("chest")!;
+    return {
+      left: {
+        palm: on(
+          "chest",
+          chest,
+          folded.places.left.point,
+          folded.places.left.frame,
+        ),
+        elbow: on("chest", chest, folded.elbows.left, IDENTITY),
+      },
+      right: {
+        palm: on(
+          "chest",
+          chest,
+          folded.places.right.point,
+          folded.places.right.frame,
+        ),
+        elbow: on("chest", chest, folded.elbows.right, IDENTITY),
+      },
+    };
   }
 
   /** The elbow presets of `IAutoMovieMotionHumanBend.Arm`, as data. */
@@ -255,7 +425,7 @@ export namespace AutoMovieMotionHumanBend {
     fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "posture">,
     resolution?: IAutoMoviePoseResolution.ISource,
   ): IAutoMovieMotionHumanBend.IPreparedArms {
-    return motionHumanBendPreparation.both(fixed, resolution);
+    return humanBendPreparationBoth(fixed, resolution);
   }
 
   /**
@@ -306,7 +476,7 @@ export namespace AutoMovieMotionHumanBend {
       props,
       "level",
       "upper arm",
-      (chain: motionHumanBendChain.IChain): number => chain.shoulder.y,
+      (chain: IHumanBendChain): number => chain.shoulder.y,
       (candidate: IHumanBendSearchCandidate): number =>
         Math.min(candidate.strain, 10),
     );
@@ -392,7 +562,7 @@ export namespace AutoMovieMotionHumanBend {
     elbow: IAutoMovieVector3,
     degrees: number,
   ): IAutoMovieVector3 {
-    const chain: motionHumanBendChain.IChain | null = motionHumanBendChain(
+    const chain: IHumanBendChain | null = motionHumanBendChain(
       props.body,
       props.posture,
       props.side,
@@ -524,14 +694,14 @@ function levelled(
   props: IAutoMovieMotionHumanBend.ISolve,
   value: string,
   segment: string,
-  height: (chain: motionHumanBendChain.IChain) => number,
+  height: (chain: IHumanBendChain) => number,
   tie: (candidate: IHumanBendSearchCandidate) => number,
 ): IAutoMovieVector3 {
   const found: IHumanBendSearchCandidate | string =
     searchHumanBendSearch(
       props,
       (
-        chain: motionHumanBendChain.IChain,
+        chain: IHumanBendChain,
       ): ((
         candidate: IHumanBendSearchCandidate,
       ) => IHumanBendSearchScore) => {
@@ -570,4 +740,372 @@ function levelled(
     }`,
     fix: "leave the elbow natural, or move the target to where the arm can bend to it",
   });
+}
+
+/*
+ * The least forward hang of each upper arm when the arms are crossed,
+ * degrees (provisional).
+ */
+const FLEXION: number = 20;
+
+/*
+ * The farthest an elbow hangs ahead of its shoulder, as a share of the upper
+ * arm: short of a level arm, so it still hangs (provisional).
+ */
+const AHEAD: number = 0.9;
+
+/*
+ * Where on the other upper arm a palm lies before the forearms are set one
+ * over the other, as a share of the way from the shoulder to the elbow.
+ */
+const ALONG: number = 0.75;
+
+/*
+ * One arm's fixed geometry on the quiet stance.
+ */
+function crossedArm(
+  body: IAutoMovieMotionHumanBody,
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  side: AutoMovieHumanSide,
+): IArm {
+  const shoulder: IAutoMovieVector3 = bones.get(
+    `${side}UpperArm`,
+  )!.worldPosition;
+  const elbow: IAutoMovieVector3 = bones.get(`${side}LowerArm`)!.worldPosition;
+  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    body,
+    side,
+    "palm",
+    "relaxed",
+  );
+  return {
+    shoulder,
+    upper: AutoMovieEngineVector3.distance(elbow, shoulder),
+    lower: AutoMovieEngineVector3.distance(
+      bones.get(`${side}Hand`)!.worldPosition,
+      elbow,
+    ),
+    outward: { x: side === "left" ? 1 : -1, y: 0, z: 0 },
+    palm,
+    radius: body.measure.upperArmRadius,
+  };
+}
+
+/*
+ * The elbow hung straight down and forward of its shoulder by a forward
+ * hang: the pole its arm bends toward.
+ */
+function pole(arm: IArm, forward: number): IAutoMovieVector3 {
+  return {
+    x: arm.shoulder.x,
+    y:
+      arm.shoulder.y -
+      Math.sqrt(Math.max(0, arm.upper * arm.upper - forward * forward)),
+    z: arm.shoulder.z + forward,
+  };
+}
+
+/*
+ * A palm laid on the front of another upper arm, fingers round its outside,
+ * `ALONG` of the way from its shoulder to its elbow moved toward the elbow by
+ * a shift, within the upper arm.
+ */
+function place(
+  arm: IArm,
+  other: IArm,
+  shoulder: IAutoMovieVector3,
+  elbow: IAutoMovieVector3,
+  shift: number,
+): IPlace {
+  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    elbow,
+    shoulder,
+  );
+  const length: number = AutoMovieEngineVector3.length(span);
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    span,
+    1 / length,
+  );
+  const front: IAutoMovieVector3 = square(FORWARD, axis);
+  const fingers: IAutoMovieVector3 = square(other.outward, front);
+  const along: number = Math.max(
+    0,
+    Math.min(length, ALONG * length + shift),
+  );
+  return {
+    point: AutoMovieEngineVector3.addScaled(
+      AutoMovieEngineVector3.addScaled(shoulder, axis, along),
+      front,
+      other.radius,
+    ),
+    frame: basis(front, fingers),
+    // The hand turned as the reaching command lays it on the frame
+    // (`motionHumanReachTrajectory`): a contact turns the frame half a turn
+    // about +Z, so the palm's normal runs into the skin, against +Y, and the
+    // fingers along +Z.
+    hand: alignHumanHandSurface(arm.palm, {
+      normal: AutoMovieEngineVector3.scale(front, -1),
+      forward: fingers,
+    }),
+  };
+}
+
+/*
+ * The wrist of a hand laid on its place.
+ */
+function wrist(arm: IArm, at: IPlace): IAutoMovieVector3 {
+  return placeHumanHandSurface(arm.palm.point, at.point, at.hand).point;
+}
+
+/*
+ * The elbow of an arm whose wrist reaches a point, on its two-bone circle
+ * nearest a pole: the law of cosines lifts the upper arm off the
+ * shoulder-to-wrist line, toward the pole's side of it.
+ */
+function bent(
+  arm: IArm,
+  wrist: IAutoMovieVector3,
+  toward: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    wrist,
+    arm.shoulder,
+  );
+  const distance: number = AutoMovieEngineVector3.length(reach);
+  const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    reach,
+    1 / distance,
+  );
+  const lift: number =
+    (AutoMovieEngineKinematics.solveTwoBoneIK(arm.upper, arm.lower, distance)
+      .lift *
+      Math.PI) /
+    180;
+  const side: IAutoMovieVector3 = square(
+    AutoMovieEngineVector3.subtract(toward, arm.shoulder),
+    line,
+  );
+  return AutoMovieEngineVector3.addScaled(
+    AutoMovieEngineVector3.addScaled(
+      arm.shoulder,
+      line,
+      arm.upper * Math.cos(lift),
+    ),
+    side,
+    arm.upper * Math.sin(lift),
+  );
+}
+
+/*
+ * A world frame of the quiet stance as an offset on one of its links.
+ */
+function on(
+  link: AutoMovieHumanoidBone,
+  bone: IAutoMovieResolvedBone,
+  point: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieMotionFrameTarget {
+  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    bone.worldRotation,
+  );
+  return {
+    type: "offset",
+    of: { type: "link", link },
+    transform: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        unturn,
+        AutoMovieEngineVector3.subtract(point, bone.worldPosition),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(unturn, rotation),
+      ),
+    },
+  };
+}
+
+/*
+ * The least value in a range at which a monotone condition stops holding: the
+ * low end when it never holds, the high end when it always does, and between
+ * them the engine's bracketed bisection (`AutoMovieEngineMath.bracketedBisection`,
+ * the one owner of a yes-or-no boundary) to the film's refinement
+ * (`AutoMovieEngineFilmTolerance.REFINEMENT`, a millimetre), the finest a
+ * position is refined to.
+ */
+function halve(
+  low: number,
+  high: number,
+  short: (value: number) => boolean,
+): number {
+  if (!short(low)) return low;
+  if (short(high)) return high;
+  return AutoMovieEngineMath.bracketedBisection(
+    short,
+    low,
+    high,
+    AutoMovieEngineFilmTolerance.REFINEMENT,
+  );
+}
+
+/*
+ * A direction made square to a unit axis, unit length.
+ */
+function square(
+  direction: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.subtract(
+      direction,
+      AutoMovieEngineVector3.scale(
+        axis,
+        AutoMovieEngineVector3.dot(direction, axis),
+      ),
+    ),
+  );
+}
+
+/*
+ * The rotation taking +Y to a unit normal and +Z to a unit direction square
+ * to it: the shortest turn of +Y onto the normal, then the turn about the
+ * normal that brings the carried +Z onto the direction.
+ */
+function basis(
+  normal: IAutoMovieVector3,
+  forward: IAutoMovieVector3,
+): IAutoMovieQuaternion {
+  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineVector3.cross(UP, normal),
+    (Math.acos(Math.max(-1, Math.min(1, normal.y))) * 180) / Math.PI,
+  );
+  const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    tilt,
+    FORWARD,
+  );
+  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    normal,
+    (Math.atan2(
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.cross(carried, forward),
+        normal,
+      ),
+      AutoMovieEngineVector3.dot(carried, forward),
+    ) *
+      180) /
+      Math.PI,
+  );
+  return AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(spin, tilt),
+  );
+}
+
+/*
+ * The trunk's bones, whose colliders the crossed forearms clear.
+ */
+const TRUNK: ReadonlySet<AutoMovieHumanoidBone> =
+  new Set<AutoMovieHumanoidBone>([
+    "hips",
+    "spine",
+    "chest",
+    "upperChest",
+    "neck",
+  ]);
+
+/*
+ * Both sides, in placing order.
+ */
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/*
+ * The quiet stance's floor point.
+ */
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/*
+ * World up.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * The quiet stance's heading, +Z at the origin; +X is the body's left.
+ */
+const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+/*
+ * No turn.
+ */
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/*
+ * One arm's fixed geometry on the quiet stance, world metres.
+ */
+interface IArm {
+  /*
+   * The shoulder joint.
+   */
+  shoulder: IAutoMovieVector3;
+
+  /*
+   * The upper arm's length, shoulder to elbow.
+   */
+  upper: number;
+
+  /*
+   * The forearm's length, elbow to wrist.
+   */
+  lower: number;
+
+  /*
+   * The arm side's outward direction.
+   */
+  outward: IAutoMovieVector3;
+
+  /*
+   * The relaxed palm's place in the hand.
+   */
+  palm: IAutoMovieMotionHumanHand.IFrame;
+
+  /*
+   * The upper arm's measured radius, where the other palm lies.
+   */
+  radius: number;
+}
+
+/*
+ * One palm's place on the other upper arm, world.
+ */
+interface IPlace {
+  /*
+   * The palm's place, metres.
+   */
+  point: IAutoMovieVector3;
+
+  /*
+   * The place's frame turn: +Y the skin's normal, +Z the fingers.
+   */
+  frame: IAutoMovieQuaternion;
+
+  /*
+   * The hand's turn laid on that frame.
+   */
+  hand: IAutoMovieQuaternion;
+}
+
+/*
+ * A forearm's axis, elbow to wrist, world metres.
+ */
+type IAxis = readonly [IAutoMovieVector3, IAutoMovieVector3];
+
+/*
+ * Both arms placed at their forward hangs.
+ */
+interface IPlacedArms {
+  /*
+   * Each elbow, world metres.
+   */
+  elbows: Record<AutoMovieHumanSide, IAutoMovieVector3>;
+
+  /*
+   * Each palm's place on the other upper arm.
+   */
+  places: Record<AutoMovieHumanSide, IPlace>;
 }

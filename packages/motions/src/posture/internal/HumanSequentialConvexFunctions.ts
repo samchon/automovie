@@ -3,7 +3,8 @@ import type {
   IAutoMovieMotionHumanSequentialConvex,
 } from "@automovie/interface";
 
-import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
+import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { HumanQuadraticValue } from "./HumanQuadraticValue";
 
 /*
  * A problem stated as functions of a vector, convexified as trajopt's sco
@@ -20,7 +21,7 @@ import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
  * an inequality's hinge); the variables' bounds clamp the start
  * (`OptProb::getClosestFeasiblePoint`) and bound each step with the trust box
  * (`setTrustBoxConstraints`). Each convex model is solved by the interior-point
- * method (`HumanQuadraticProgram.interior`); a model it cannot solve is a
+ * method (`HumanQuadraticInterior`); a model it cannot solve is a
  * failed step. The result is a problem for `HumanSequentialConvex.minimise`.
  */
 export namespace HumanSequentialConvexFunctions {
@@ -364,12 +365,12 @@ export namespace HumanSequentialConvexFunctions {
           trust[i]!.u = Math.min(box, functions.high[i]! - x[i]!);
         });
         const state: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-          HumanQuadraticProgram.interior({ ...program, rows: [...rows, ...trust] });
+          HumanQuadraticInterior({ ...program, rows: [...rows, ...trust] });
         if (state === undefined)
           return { trial: x, merit: Infinity, failed: true };
         return {
           trial: x.map((v: number, i: number): number => v + state.x[i]!),
-          merit: reading.objective + HumanQuadraticProgram.value(program, state.x),
+          merit: reading.objective + HumanQuadraticValue(program, state.x),
           failed: false,
         };
       },

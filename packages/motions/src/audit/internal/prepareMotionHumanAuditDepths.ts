@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 
 /*
  * Prepare one placed collider segment as the segment other segments' probes are
@@ -46,7 +46,7 @@ export function prepareMotionHumanAuditDepths(
   const balls: IProbeBall[] = b.shapes.map(
     (shape: IAutoMoviePhysicalShape): IProbeBall => {
       const ball: IAutoMovieMotionHumanColliders.IBall =
-        HumanColliders.bound(shape);
+        HumanColliderBound(shape);
       const squared: number = ball.radius * ball.radius;
       return {
         centre: AutoMovieEngineVector3.add(

@@ -6,6 +6,8 @@ import { HumanQuadraticWorkspace } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import type { IHumanQuadraticWorkspaceMemory } from "./HumanQuadraticWorkspace";
 import type { IHumanQuadraticWorkspaceWork } from "./HumanQuadraticWorkspace";
+import { HumanQuadraticResiduals } from "./HumanQuadraticResiduals";
+import { HumanQuadraticPolish } from "./HumanQuadraticPolish";
 
 /*
  * Run the existing OSQP iteration on admitted, equilibrated numeric data.
@@ -199,7 +201,7 @@ export function HumanQuadraticSolve(
     if (!check) continue;
 
     // Termination on the unscaled residuals (section 3.4).
-    const at: HumanQuadraticBand.IResiduals = HumanQuadraticBand.residuals(s, x, z, y, work);
+    const at: HumanQuadraticBand.IResiduals = HumanQuadraticResiduals(s, x, z, y, work);
     residual.primal = at.primal;
     residual.dual = at.dual;
     if (
@@ -245,7 +247,7 @@ export function HumanQuadraticSolve(
 
   // Polishing on the active set (section 4).
   if (status === "solved") {
-    const polished: ReturnType<typeof HumanQuadraticBand.polish> | undefined = HumanQuadraticBand.polish(
+    const polished: ReturnType<typeof HumanQuadraticPolish> | undefined = HumanQuadraticPolish(
       s,
       z,
       y,
@@ -254,7 +256,7 @@ export function HumanQuadraticSolve(
       work,
     );
     if (polished !== undefined) {
-      const at: HumanQuadraticBand.IResiduals = HumanQuadraticBand.residuals(
+      const at: HumanQuadraticBand.IResiduals = HumanQuadraticResiduals(
         s,
         polished.x,
         polished.z,

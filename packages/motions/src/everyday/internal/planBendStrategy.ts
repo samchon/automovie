@@ -28,10 +28,8 @@ import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionH
 import { humanHandShape } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -39,12 +37,13 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HumanBalance } from "./HumanBalance";
+import { humanBalanceSupport } from "../../compose/internal/HumanBalance";
 import { humanGazeAim } from "../../compose/internal/HumanGaze";
 import { admitBendBrace } from "./admitBendBrace";
 import { bend } from "./bend";
 import { bendFloorHand } from "./bendFloorHand";
-import { bendLower } from "./bendLower";
+import { BEND_LOWER_REACH, bendLowerLateralTilt, bendLowerLower, prepareBendLower } from "../../compose/internal/bendLower";
+import type { BendLowerWristAt } from "../../compose/internal/bendLower";
 import { bendReleasedFingers } from "./bendReleasedFingers";
 import { braceOnThigh } from "./braceOnThigh";
 import { prepareBendGoal } from "./prepareBendGoal";
@@ -52,6 +51,8 @@ import { prepareBendSquat } from "./prepareBendSquat";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { planStand } from "../../compose/locomotion/stand";
+import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -80,7 +81,7 @@ export function planBendStrategy(
   // inclination toward the unilateral contact. The angle is the lateral
   // displacement of the contact over the pelvis-to-shoulder lever.
   const lateralTilt: number = alignTrunk
-    ? bendLower.lateralTilt(body, upright, target, side)
+    ? bendLowerLateralTilt(body, upright, target, side)
     : 0;
   const region: IAutoMovieHumanoidSurfaces.IFrame | undefined =
     context.params.target.kind === "self"
@@ -101,7 +102,7 @@ export function planBendStrategy(
   );
   const fixedWrist: IAutoMovieVector3 | undefined =
     region === undefined ? goal(upright).point : undefined;
-  const wristAt: bendLower.WristAt =
+  const wristAt: BendLowerWristAt =
     fixedWrist === undefined
       ? (
           lowered: IAutoMovieMotionHumanPosture,
@@ -109,7 +110,7 @@ export function planBendStrategy(
         ): IAutoMovieVector3 => goal(lowered, read).point
       : () => fixedWrist;
   // The time of a movement that stops on a target, for the hand's travel
-  // (`motionHumanTiming.aimed`), scaled by skill.
+  // (`humanTimingAimed`), scaled by skill.
   const hand: IAutoMovieVector3 = HumanHand.frame(
     body,
     bones(body, upright),
@@ -120,7 +121,7 @@ export function planBendStrategy(
     AutoMovieEngineVector3.subtract(target, hand),
   );
   const speed: number = HumanSkill.quantity(context.skill, "speed", 1.4, 1.0);
-  const down: number = speed * motionHumanTiming.aimed(D, 0);
+  const down: number = speed * humanTimingAimed(D, 0);
   const duration: number = 2 * down + hold;
   const clock: IAutoMovieMotionClock = motionClock(duration, [
     { name: "contact", seconds: down },
@@ -161,7 +162,7 @@ export function planBendStrategy(
       side,
       requested,
       wristReach ??
-        bendLower.REACH * (body.measure.upperArm + body.measure.forearm),
+        BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm),
       undefined,
       wristAt,
       lateralTilt,
@@ -173,7 +174,7 @@ export function planBendStrategy(
       : prepareBendSquat(
           context,
           atContact,
-          bendLower.lower(
+          bendLowerLower(
             body,
             atContact,
             strategy,
@@ -229,7 +230,7 @@ export function planBendStrategy(
   }
 
   const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const lowerAt: ReturnType<typeof bendLower.prepare> = bendLower.prepare(
+  const lowerAt: ReturnType<typeof prepareBendLower> = prepareBendLower(
     body,
     strategy,
   );
@@ -265,7 +266,7 @@ export function planBendStrategy(
       const weight: number = HumanPhysics.weightAt(window, seconds);
       if (weight > 0) {
         const support: IAutoMovieMotionHumanBalance.ISupport =
-          HumanBalance.support(body, lowered, resolution);
+          humanBalanceSupport(body, lowered, resolution);
         const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
           support,
           HumanFrame.forward(lowered.yaw),
@@ -320,8 +321,8 @@ export function planBendStrategy(
     body,
     lowerLegs,
   );
-  const placeShins: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(body, lowerLegs);
+  const placeShins: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, lowerLegs);
   // The contact read's bones and their reader, prepared once with the plan.
   const contactBones: ReadonlySet<AutoMovieHumanoidBone> | undefined =
     region === undefined

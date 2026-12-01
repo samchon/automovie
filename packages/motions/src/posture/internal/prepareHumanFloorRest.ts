@@ -7,12 +7,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "./HumanColliders";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
+import { humanColliderBones } from "./HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "./HumanColliderPlacement";
 
 /*
  * Prepare one unchanged body's reader of how a posture rests on a level
@@ -20,7 +21,7 @@ import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
  * named bone's place relative to the root.
  *
  * Each read resolves the posture once, its root height ignored, and reads the
- * exact world bounds of every collider (`HumanColliders.prepareMinima`), so a
+ * exact world bounds of every collider (`prepareHumanColliderMinima`), so a
  * lying, rolling or falling body touches its support with whatever part is
  * lowest at that second. The demanded bones are fixed here, so the forward
  * kinematics of every read evaluates only the colliders' and the pivot's
@@ -40,15 +41,15 @@ export function prepareHumanFloorRest(
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IPrepareHumanFloorRestRest {
   const requested: Set<AutoMovieHumanoidBone> = new Set(
-    HumanColliders.bones(body),
+    humanColliderBones(body),
   );
   if (pivot !== undefined) requested.add(pivot);
   const frames: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
-  const minimum: ReturnType<typeof HumanColliders.prepareMinima> =
-    HumanColliders.prepareMinima(body);
+  const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     resolution?: IAutoMoviePoseResolution.ISource,

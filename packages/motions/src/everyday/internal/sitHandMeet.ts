@@ -14,10 +14,10 @@ import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/Auto
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The first instant of a sit's lowering at which a hanging hand meets its
@@ -182,7 +182,7 @@ function firstMeets(
       pose,
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(body, bones);
+      HumanColliderPlacement(body, bones);
     for (const { side, hands, thigh } of pairs) {
       if (meets[side] !== undefined) continue;
       if (

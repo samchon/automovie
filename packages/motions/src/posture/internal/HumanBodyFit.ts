@@ -11,13 +11,11 @@ import type {
 
 import { HumanBodyFitMerit } from "./HumanBodyFitMerit";
 import { HumanBodyFitRows } from "./HumanBodyFitRows";
-import { HumanColliders } from "./HumanColliders";
 import { HumanFitExterior } from "./HumanFitExterior";
 import { HumanFitGoals } from "./HumanFitGoals";
 import { HumanFitPairs } from "./HumanFitPairs";
 import { HumanFitVariables } from "./HumanFitVariables";
 import type { HumanQuadraticInteriorSession } from "./HumanQuadraticInteriorSession";
-import { HumanQuadraticProgram } from "./HumanQuadraticProgram";
 import { HumanQuadraticValue } from "./HumanQuadraticValue";
 import { HumanSequentialConvex } from "./HumanSequentialConvex";
 import { HumanFoot } from "./HumanFoot";
@@ -34,6 +32,8 @@ import { humanBodyFitFloorRows } from "./HumanBodyFitRows";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
+import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
 
 /*
  * A whole-body fit: the static posture nearest a preferred one in which points
@@ -66,7 +66,7 @@ import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
  * `sco::BasicTrustRegionSQP::optimize`) at sco's defaults, each convex model
  * solved inside the trust box, intersected with the joint ranges as
  * `setTrustBoxConstraints` intersects it, by the interior-point method
- * (`HumanQuadraticProgram.interior`, Mehrotra's predictor-corrector as HPIPM
+ * (`HumanQuadraticInterior`, Mehrotra's predictor-corrector as HPIPM
  * implements it, Frison and Diehl 2020); a model that method cannot solve ends
  * the fit failed, as sco's ends where its convex solver fails.
  */
@@ -139,8 +139,8 @@ export namespace HumanBodyFit {
       ((exterior.bones.size > 0 && exterior.obstacles.length > 0) ||
         (exterior.contacts?.length ?? 0) > 0)
     ) {
-      const place: ReturnType<typeof HumanColliders.preparePlaced> =
-        HumanColliders.preparePlaced(body, exterior.bones);
+      const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+        prepareHumanCollidersPlaced(body, exterior.bones);
       const read: HumanFitExterior.Reader = HumanFitExterior.prepare(
         exterior.obstacles,
         NEAR,
@@ -288,7 +288,7 @@ export namespace HumanBodyFit {
               rows: [...rows, ...HumanFitVariables.bounds(variables, x, box)],
             };
             const solved: Float64Array | undefined =
-              HumanQuadraticProgram.interior(qp, session)?.x;
+              HumanQuadraticInterior(qp, session)?.x;
             if (solved === undefined)
               return { trial: x, merit: Infinity, failed: true };
 

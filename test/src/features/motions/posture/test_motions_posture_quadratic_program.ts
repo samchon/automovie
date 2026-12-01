@@ -3,6 +3,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanQuadraticProgram } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticProgram";
 import { nclose } from "../../internal/nclose";
+import { HumanQuadraticValue } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticValue";
+import { HumanQuadraticInterior } from "../../../../../packages/motions/src/posture/internal/HumanQuadraticInterior";
 
 /**
  * Agreement with a closed-form minimiser: OSQP's relative residual tolerance
@@ -76,7 +78,7 @@ export function test_motions_posture_quadratic_program(): void {
     nclose(unbound.x[0]!, 1, AGREEMENT) &&
       nclose(unbound.x[1]!, 2, AGREEMENT) &&
       nclose(
-        HumanQuadraticProgram.value(plain, Float64Array.from([1, 2])),
+        HumanQuadraticValue(plain, Float64Array.from([1, 2])),
         -9,
         1e-12,
       ),
@@ -93,7 +95,7 @@ export function test_motions_posture_quadratic_program(): void {
   const projected: IAutoMovieMotionHumanQuadraticProgram.IState =
     HumanQuadraticProgram.solve(capped);
   const interior: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticProgram.interior(capped);
+    HumanQuadraticInterior(capped);
   TestValidator.predicate(
     "a hard row projects the minimiser",
     nclose(projected.x[0]!, 1, AGREEMENT) &&
@@ -146,7 +148,7 @@ export function test_motions_posture_quadratic_program(): void {
     "a soft row trades its penalty against the curvature",
     nclose(HumanQuadraticProgram.solve(soft).x[0]!, 0.5, AGREEMENT) &&
       nclose(
-        HumanQuadraticProgram.value(soft, Float64Array.from([0.5])),
+        HumanQuadraticValue(soft, Float64Array.from([0.5])),
         0.375,
         1e-12,
       ),
@@ -154,7 +156,7 @@ export function test_motions_posture_quadratic_program(): void {
 
   // 6. A fixed variable.
   const fixed: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticProgram.interior({
+    HumanQuadraticInterior({
       n: 2,
       band: 1,
       p: band([1, 1]),
@@ -174,7 +176,7 @@ export function test_motions_posture_quadratic_program(): void {
 
   // 7. A heavy soft row beside a fixed variable.
   const heavy: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticProgram.interior({
+    HumanQuadraticInterior({
       n: 2,
       band: 1,
       p: band([1, 1]),
@@ -191,7 +193,7 @@ export function test_motions_posture_quadratic_program(): void {
 
   // 8. A heavy soft row alone.
   const steep: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-    HumanQuadraticProgram.interior({
+    HumanQuadraticInterior({
       n: 1,
       band: 0,
       p: [Float64Array.from([1])],

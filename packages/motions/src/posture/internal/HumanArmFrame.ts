@@ -14,14 +14,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { humanGripChain } from "../../compose/internal/HumanGrip";
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanColliderCorners } from "./HumanColliderCorners";
-import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
+import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
 /*
  * The frame of a base: what an arm is read against at one instant
@@ -60,7 +60,7 @@ export function HumanArmFrame(
     throw new Error(`The arm's shoulder ${bones.upper} needs a posed parent.`);
   const hand: IAutoMovieResolvedBone = resolved.get(bones.hand)!;
   // The middle fingertip: the distal phalanx's end, its joint carried by
-  // the phalanx's own tip offset (`HumanGrip.chain`), the point the speed
+  // the phalanx's own tip offset (`humanGripChain`), the point the speed
   // bound reads. The distal joint alone stood a phalanx short of it.
   const distal: IAutoMovieResolvedBone | undefined = resolved.get(
     `${side}MiddleDistal`,
@@ -72,7 +72,7 @@ export function HumanArmFrame(
           distal.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
             distal.worldRotation,
-            HumanGrip.chain(body, side, "Middle").tip,
+            humanGripChain(body, side, "Middle").tip,
           ),
         );
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -105,7 +105,7 @@ export function HumanArmFrame(
               last.worldPosition,
               AutoMovieEngineQuaternion.rotateVector(
                 last.worldRotation,
-                HumanGrip.chain(body, side, "Middle").tip,
+                humanGripChain(body, side, "Middle").tip,
               ),
             ),
             carrier.worldPosition,
@@ -183,7 +183,7 @@ export function HumanArmFrame(
         ]);
   const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliders.placed(body, resolved);
+    HumanColliderPlacement(body, resolved);
   function placeShapes(segment: IAutoMovieMotionHumanColliders.IPlaced): void {
     const part: number = parts.get(segment) ?? own.get(segment.bone) ?? -1;
     for (const shape of segment.shapes)

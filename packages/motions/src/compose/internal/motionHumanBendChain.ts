@@ -15,14 +15,15 @@ import type {
   IAutoMoviePose,
   IAutoMoviePoseResolution,
   IAutoMoviePreparedChainPlant,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanBendChainPrepared } from "./IHumanBendChainPrepared";
+import type { IHumanBendChain } from "./IHumanBendChain";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * An arm chain on a posture's trunk, or null when the rig has no such chain.
@@ -38,9 +39,9 @@ export function motionHumanBendChain(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   side: AutoMovieHumanSide,
-  source?: motionHumanBendChain.IPrepared,
-): motionHumanBendChain.IChain | null {
-  const shared: motionHumanBendChain.IPrepared | undefined = source;
+  source?: IHumanBendChainPrepared,
+): IHumanBendChain | null {
+  const shared: IHumanBendChainPrepared | undefined = source;
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     body.poseResolution.jointAxes;
   const pose: IAutoMoviePose = shared?.pose ?? trunkPose(body, posture);
@@ -83,7 +84,7 @@ export function motionHumanBendChain(
         twist: null,
       },
       profile: (): readonly IAutoMovieMotionHumanColliders.IPlaced[] => {
-        profile ??= HumanColliders.placed(body, poseBones(body, pose));
+        profile ??= HumanColliderPlacement(body, poseBones(body, pose));
         if (shared !== undefined) shared.profile = profile;
         return profile;
       },
@@ -102,92 +103,22 @@ export function motionHumanBendChain(
  * the arm's span, the rig's clinical axes and the pose's placed colliders the
  * arm must clear.
  */
-export namespace motionHumanBendChain {
-  /*
-   * One trunk both arm chains are prepared on in one synchronous bilateral
-   * preparation: the trunk pose, the workspace its forward kinematics runs in
-   * and the pose's colliders placed by the first side that reads them.
-   */
-  export interface IPrepared {
-    /*
-     * The trunk pose: the posture's root, heading and joints.
-     */
-    readonly pose: IAutoMoviePose;
 
-    /*
-     * The forward-kinematics workspace, dropped once both sides are prepared.
-     */
-    resolution: IAutoMoviePoseResolution.Getter | undefined;
-
-    /*
-     * The sides prepared so far.
-     */
-    readonly sides: Set<AutoMovieHumanSide>;
-
-    /*
-     * The pose's collider segments placed in profile order, from the first
-     * side that reads them; both sides read the same placement, which none
-     * of them changes.
-     */
-    profile?: readonly IAutoMovieMotionHumanColliders.IPlaced[];
-  }
-
-  /*
-   * An arm chain prepared on a posture's trunk.
-   */
-  export interface IChain {
-    /*
-     * The engine's preparation of the chain.
-     */
-    prepared: IAutoMoviePreparedChainPlant;
-
-    /*
-     * The shoulder joint, world metres.
-     */
-    shoulder: IAutoMovieVector3;
-
-    /*
-     * The arm's length from the shoulder to the wrist, metres.
-     */
-    span: number;
-
-    /*
-     * The rig's clinical axes by bone.
-     */
-    axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
-
-    /*
-     * The hand's joint as the chain's pose holds it, the effector's current
-     * articulation the fit's distal twist starts from
-     * (`AutoMovieEngineMotionChainTwist.split`); null angles where the pose
-     * leaves it at rest.
-     */
-    hand: IAutoMovieJointPose;
-
-    /*
-     * Every collider segment of the chain's pose placed, in profile order,
-     * the arm's own at the pose's joints: the placement the tangle audit
-     * reads, placed once on first use.
-     */
-    profile(): readonly IAutoMovieMotionHumanColliders.IPlaced[];
-  }
-
-  /*
-   * The source both arms of one trunk are prepared on: the posture's trunk as
-   * a pose (`trunkPose`), and a workspace for its forward kinematics. The
-   * caller passes it to `of` for each side, on the same body and posture.
-   */
-  export function prepare(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanBend.ISolve["posture"],
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ): IPrepared {
-    return {
-      pose: trunkPose(body, posture),
-      resolution: prepareHumanPoseResolution(resolution),
-      sides: new Set(),
-    };
-  }
+/*
+ * The source both arms of one trunk are prepared on: the posture's trunk as
+ * a pose (`trunkPose`), and a workspace for its forward kinematics. The
+ * caller passes it to `of` for each side, on the same body and posture.
+ */
+export function prepareHumanBendChain(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
+  resolution?: IAutoMoviePoseResolution.ISource,
+): IHumanBendChainPrepared {
+  return {
+    pose: trunkPose(body, posture),
+    resolution: prepareHumanPoseResolution(resolution),
+    sides: new Set(),
+  };
 }
 
 /*

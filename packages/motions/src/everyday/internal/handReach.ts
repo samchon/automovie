@@ -7,12 +7,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How far a hand laid at a world rotation reaches past one of its own surfaces
@@ -41,14 +43,14 @@ export function handReach(
   shape?: IAutoMovieMotionHumanHand.Shape,
 ): (direction: IAutoMovieVector3) => number {
   const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    [...HumanColliders.bones(body)].filter(
+    [...humanColliderBones(body)].filter(
       (bone: AutoMovieHumanoidBone): boolean =>
         bone === `${side}Hand` ||
         (bone.startsWith(side) &&
           /(Thumb|Index|Middle|Ring|Little)/.test(bone)),
     ),
   );
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     body,
     resolveHumanPosture(
       body,
@@ -58,12 +60,12 @@ export function handReach(
             ...posture,
             joints: { ...posture.joints, ...HumanHand.shape(side, shape) },
           },
-    ),
+    ).pose,
     undefined,
     new Set([...requested, ...HumanHand.frameBones(body, side, surface)]),
   );
-  const placed: ReturnType<typeof HumanColliders.placed> =
-    HumanColliders.placed(body, bones);
+  const placed: ReturnType<typeof HumanColliderPlacement> =
+    HumanColliderPlacement(body, bones);
   const point: IAutoMovieVector3 = HumanHand.frame(
     body,
     bones,

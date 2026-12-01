@@ -13,11 +13,12 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { humanColliderBones } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * Clearance queries read a part's own colliders against a subject's at a
@@ -145,13 +146,13 @@ export async function test_motions_authoring_clearance_query(): Promise<void> {
       listed[3]!.subject.type === "entity",
   );
 
-  const colliders: ReadonlySet<AutoMovieHumanoidBone> = HumanColliders.bones(body);
+  const colliders: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(body);
   const bare: AutoMovieHumanoidBone | undefined = body.skeleton.bones
     .map((bone) => bone.bone)
     .find(
       (bone: AutoMovieHumanoidBone): boolean =>
         !colliders.has(bone) ||
-        HumanColliders.placed(body, poseBones(body, base.entry.pose)).every(
+        HumanColliderPlacement(body, poseBones(body, base.entry.pose)).every(
           (placed) => placed.bone !== bone,
         ),
     );

@@ -21,13 +21,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The airborne kernel of the gymnastic and jumping laws: a body in flight is a
@@ -131,7 +131,7 @@ export namespace GymnasticsFlight {
       prepareHumanPoseResolution(resolution);
     const canonical: boolean = model === body.massModel;
     let requested: ReadonlySet<AutoMovieHumanoidBone>;
-    if (canonical) requested = HumanColliders.bones(body);
+    if (canonical) requested = humanColliderBones(body);
     else {
       const massBones: Set<AutoMovieHumanoidBone> = new Set();
       for (const segment of model.segments) massBones.add(segment.bone);

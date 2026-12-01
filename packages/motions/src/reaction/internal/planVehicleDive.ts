@@ -23,11 +23,11 @@ import type {
 
 import { dive } from "../../floor/internal/dive";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { vehicleFront } from "./vehicleFront";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the
@@ -100,7 +100,7 @@ export function planVehicleDive(
       body,
       resolveHumanPosture(body, posed).pose,
     );
-    for (const { pose, shapes } of HumanColliders.placed(body, bones))
+    for (const { pose, shapes } of HumanColliderPlacement(body, bones))
       for (const shape of shapes) {
         const box: IAutoMoviePhysicalShapeBounds.IResult =
           AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);

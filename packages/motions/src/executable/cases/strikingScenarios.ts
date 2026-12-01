@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { StrikingLimb } from "./StrikingLimb";
 import type { StrikingVerdicts } from "./StrikingVerdicts";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The striking scenarios of the capture, authored for two bodies: subject `a`
@@ -357,7 +357,7 @@ function touching(
   ): number {
     const seconds: number = performance.segments(subject).at(-1)!.end;
     let most: number = -Infinity;
-    for (const { pose, shapes } of HumanColliders.placed(
+    for (const { pose, shapes } of HumanColliderPlacement(
       body,
       performance.bones(subject, seconds),
     ))

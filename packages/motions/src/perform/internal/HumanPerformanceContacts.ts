@@ -12,13 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanPerformanceContactBodies } from "./HumanPerformanceContactBodies";
 import { HumanPerformanceContactSpeed } from "./HumanPerformanceContactSpeed";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanSegment } from "./HumanSegment";
+import { HumanSegmentClock } from "./HumanSegmentClock";
+import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
+import { humanWeaponSample } from "../../compose/internal/HumanWeapon";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * What the placed performance does to itself: the holds a grip starts and an
@@ -43,7 +45,7 @@ export namespace HumanPerformanceContacts {
     segment: IAutoMovieMotionHumanSegment,
     riding: boolean,
   ): void {
-    const plan: IAutoMovieMotionHumanActionPlan = segment.plan;
+    const plan: IAutoMovieMotionHumanActionPlan = segment.motion;
     for (const held of person.holds) {
       if (held.until !== Infinity) continue;
       const take:
@@ -165,32 +167,32 @@ export namespace HumanPerformanceContacts {
     const limbs: Map<string, ILimbsItemEntry[]> = new Map();
     const axes: Map<
       number,
-      Map<IAutoMovieMotionWeaponPath, HumanWeapon.IAxis>
+      Map<IAutoMovieMotionWeaponPath, IHumanWeaponAxis>
     > = new Map();
     function axis(
       weapon: IAutoMovieMotionWeaponPath,
       limb: string,
       t: number,
-    ): HumanWeapon.IAxis {
+    ): IHumanWeaponAxis {
       let known:
-        | Map<IAutoMovieMotionWeaponPath, HumanWeapon.IAxis>
+        | Map<IAutoMovieMotionWeaponPath, IHumanWeaponAxis>
         | undefined = axes.get(t);
       if (known === undefined) {
         known = new Map();
         axes.set(t, known);
       }
-      const found: HumanWeapon.IAxis | undefined = known.get(weapon);
+      const found: IHumanWeaponAxis | undefined = known.get(weapon);
       if (found !== undefined) return found;
       const live: IAutoMovieMotionWeaponPath[] = limbs
         .get(limb)!
         .filter((w: IAxisLiveW): boolean => t >= w.from && t <= w.to)
         .map((w: IAxisLiveW2): IAutoMovieMotionWeaponPath => w.weapon);
-      for (const [w, a] of HumanWeapon.sample(live, t)) known.set(w, a);
+      for (const [w, a] of humanWeaponSample(live, t)) known.set(w, a);
       return known.get(weapon)!;
     }
     for (const person of self.people.values())
       for (const segment of person.segments)
-        for (const w of segment.plan.weapons ?? []) {
+        for (const w of segment.motion.weapons) {
           const a: number = Math.max(w.from, segment.entryTime);
           const b: number = Math.min(w.to, segment.end);
           if (b <= a) continue;
@@ -229,7 +231,7 @@ export namespace HumanPerformanceContacts {
                   position: far,
                   ...(tail === undefined ? {} : { tail: far }),
                 };
-              const [position, end]: HumanWeapon.IAxis = axis(w, group, t);
+              const [position, end]: IHumanWeaponAxis = axis(w, group, t);
               return { position, ...(end === undefined ? {} : { tail: end }) };
             },
 
@@ -248,7 +250,7 @@ export namespace HumanPerformanceContacts {
                 );
               apply(stops);
               return HumanPerformanceContactSpeed.weapon(
-                (t: number): HumanWeapon.IAxis => axis(w, group, t),
+                (t: number): IHumanWeaponAxis => axis(w, group, t),
                 a,
                 b,
                 grid,
@@ -305,7 +307,7 @@ export namespace HumanPerformanceContacts {
         read = HumanPerformanceRead.prepareBones(
           self,
           person.performer.subject,
-          HumanColliders.bones(person.performer.body),
+          humanColliderBones(person.performer.body),
         );
         readers.set(person, read);
       }
@@ -377,8 +379,8 @@ export namespace HumanPerformanceContacts {
           touched.add(owner.person.performer.subject);
         }
       for (const segment of changed) {
-        if (segment.plan.stop === undefined) continue;
-        segment.plan.stop(
+        if (segment.motion.stop === undefined) continue;
+        segment.motion.stop(
           [...met.values()]
             .filter((e) => owners.get(e.key)!.segment === segment)
             .map(({ weapon, against, seconds }) => ({
@@ -437,7 +439,7 @@ export namespace HumanPerformanceContacts {
     > = new Map();
     for (const owner of owners.values()) {
       plans.set(owner.segment, []);
-      if (owner.segment.plan.stop !== undefined)
+      if (owner.segment.motion.stop !== undefined)
         finalChanges.add(owner.person.performer.subject);
     }
     for (const e of events) {
@@ -455,7 +457,7 @@ export namespace HumanPerformanceContacts {
         seconds: e.seconds,
       });
     }
-    for (const [segment, own] of plans) segment.plan.stop?.(own);
+    for (const [segment, own] of plans) segment.motion.stop?.(own);
     return finalChanges;
   }
 }

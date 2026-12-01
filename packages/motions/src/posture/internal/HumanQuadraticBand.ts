@@ -1,6 +1,4 @@
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
-import { HumanQuadraticPolish } from "./HumanQuadraticPolish";
-import { HumanQuadraticResiduals } from "./HumanQuadraticResiduals";
 import { HumanQuadraticRow } from "./HumanQuadraticRow";
 import { HumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
 import type { IHumanQuadraticWorkspaceAdaptive } from "./IHumanQuadraticWorkspaceAdaptive";
@@ -263,31 +261,6 @@ export namespace HumanQuadraticBand {
   }
 
   /*
-   * The residuals of an iterate of the scaled problem (section 3.4): the primal
-   * `‖Ax - z‖∞` and the dual `‖Px + q + Aᵀy‖∞` of the unscaled problem with the
-   * scales the termination test reads, and the same of the scaled problem,
-   * which the step size balances.
-   * Parameter s: The scaled problem.
-   * Parameter x: The scaled variables.
-   * Parameter z: The scaled row values.
-   * Parameter y: The scaled multipliers.
-   * Parameter work: Disposable solve-local products and diagnostic record.
-   * Parameter known: Optional completed Ax and A-transpose-y from the immediate
-   * polish producer; x, y and A must be unchanged.
-   * Returns: Borrowed residuals, overwritten by the next residual check.
-   */
-  export function residuals(
-    s: IScaled,
-    x: Float64Array,
-    z: Float64Array,
-    y: Float64Array,
-    work: IHumanQuadraticWorkspaceWork,
-    known?: Pick<IHumanQuadraticWorkspaceWork, ResidualsKnown>,
-  ): IResiduals {
-    return HumanQuadraticResiduals(s, x, z, y, work, known);
-  }
-
-  /*
    * Whether the multipliers' last change certifies the hard rows primal
    * infeasible (section 3.4): `δy` with `‖Aᵀδy‖∞ <= ε ‖δy‖∞` and `uᵀ max(δy,
    * 0)
@@ -346,34 +319,6 @@ export namespace HumanQuadraticBand {
     for (let i: number = 0; i < s.n; ++i)
       norm = Math.max(norm, Math.abs(aty[i]! / s.d[i]!));
     return norm <= epsilon * size;
-  }
-
-  /*
-   * The solution polished on its active set (section 4): the rows held on a
-   * bound (a hard row whose value and multiplier say so, a soft row resting on
-   * its bound with its multiplier below its weight) as equalities, a soft row
-   * past its bound with its multiplier fixed at its weight, every other row
-   * free; the KKT system of those rows, regularised by `δ`, solved in its
-   * banded reduced form and refined `refine` times toward the system without
-   * it.
-   * Parameter s: The scaled problem.
-   * Parameter z: The scaled row values.
-   * Parameter y: The scaled multipliers.
-   * Parameter delta: The regularisation.
-   * Parameter refine: The refinement steps.
-   * Parameter work: Disposable ADMM buffers after that phase has ended.
-   * Returns: Scaled candidate iterates and borrowed products for their
-   * immediate residual admission before x, y or A changes.
-   */
-  export function polish(
-    s: IScaled,
-    z: Float64Array,
-    y: Float64Array,
-    delta: number,
-    refine: number,
-    work: IHumanQuadraticWorkspaceWork,
-  ): IPolishResult {
-    return HumanQuadraticPolish(s, z, y, delta, refine, work);
   }
 }
 

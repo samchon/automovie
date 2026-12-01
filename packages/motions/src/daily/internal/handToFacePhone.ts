@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanTouchEffectorAxis, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Place the implied phone beyond the palm-facing support of the laid hand.
@@ -62,7 +62,7 @@ export function handToFacePhone(
     humanTouchEffectorAxis(side, "palm"),
   );
   let extension: number = 0;
-  for (const part of HumanColliders.placed(body, bones))
+  for (const part of HumanColliderPlacement(body, bones))
     for (const shape of part.shapes) {
       const support: IAutoMovieVector3 =
         AutoMovieEnginePhysics.physicalShapeSupport(part.pose, shape, normal);

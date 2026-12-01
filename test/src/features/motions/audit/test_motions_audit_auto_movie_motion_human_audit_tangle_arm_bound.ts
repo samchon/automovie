@@ -9,11 +9,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/HumanArmObstacleBones";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * The arm reading's broad phase only proves a pair clear
@@ -50,7 +50,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ar
     for (const abduction of ABDUCTIONS)
       for (const elbow of ELBOWS) {
         const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-          HumanColliders.placed(
+          HumanColliderPlacement(
             body,
             poseBones(
               body,

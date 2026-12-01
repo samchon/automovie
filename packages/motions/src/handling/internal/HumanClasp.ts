@@ -22,14 +22,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanClaspCandidateFrames } from "./HumanClaspCandidateFrames";
 import { HumanClaspClearance } from "./HumanClaspClearance";
-import { HumanGraspSearch } from "./HumanGraspSearch";
-import { HumanGrip } from "./HumanGrip";
+import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { HUMAN_GRIP_CLOSING, closeHumanGrip, humanGripBones } from "../../compose/internal/HumanGrip";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Two people's hands clasping each other, palm on palm: the open hand each
@@ -59,7 +59,7 @@ import { HumanGrip } from "./HumanGrip";
  * Assessment the arm attains (`BANDS`), so no clearance is bought with a raised
  * elbow or a wrist the pump takes past its range. Here a pair is clear when no
  * phalanx of either open hand, the capsule the closing curl moves
- * (`HumanGrip.chain`), enters the other's forearm collider at the clasp; a
+ * (`humanGripChain`), enters the other's forearm collider at the clasp; a
  * pair's error is the worse of the two arms' errors over the clasp and the
  * pump, the hand's miss plus the elbow's turn from its hanging hint
  * (`HumanGrasp.reachable`), so a clasp both arms take with the elbow low ranks
@@ -73,7 +73,7 @@ import { HumanGrip } from "./HumanGrip";
  * The two hands then close one after the other in the same order, the second on
  * the first's closed digits, since two hands closing on each other at once have
  * no contact to stop on: each phalanx stops on the partner's hand, forearm or
- * digits (`HumanGrip.close`).
+ * digits (`closeHumanGrip`).
  */
 export namespace HumanClasp {
   /*
@@ -399,7 +399,7 @@ export namespace HumanClasp {
     ] = swapped ? [choice.theirs, choice.mine] : [choice.mine, choice.theirs];
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
       HumanClaspClearance.bones(side);
-    const first: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.close(
+    const first: IAutoMovieMotionHumanPosture["joints"] = closeHumanGrip(
       one.body,
       side,
       "power",
@@ -433,7 +433,7 @@ export namespace HumanClasp {
         ),
       ],
     };
-    return HumanGrip.close(
+    return closeHumanGrip(
       two.body,
       side,
       "power",
@@ -461,12 +461,12 @@ export namespace HumanClasp {
     side: AutoMovieHumanSide,
   ): IAutoMovieCurlChainUntilContact.ICollider[] {
     const digits: Set<AutoMovieHumanoidBone> = new Set(
-      HumanGrip.CLOSING.power.flatMap(
+      HUMAN_GRIP_CLOSING.power.flatMap(
         (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-          HumanGrip.bones(side, digit),
+          humanGripBones(side, digit),
       ),
     );
-    return HumanColliders.placed(body, bones)
+    return HumanColliderPlacement(body, bones)
       .filter(
         (p: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           p.bone === `${side}Hand` ||

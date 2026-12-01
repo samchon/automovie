@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanWorkoutFloor,
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutFloorData } from "./internal/WorkoutFloorData";
 import { standAbduction } from "../../compose/locomotion/stand";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The exercises of the workout law done on the hands and the toes or feet : the
@@ -106,9 +107,9 @@ export namespace WorkoutFloor {
       prepareWorkoutKeyFrames(body);
     // How far the bearing bones' lowest point lies above the feet's, read by
     // the collider floor minimum's one owner over the two groups.
-    const colliders: AutoMovieHumanoidBone[] = [...HumanColliders.bones(body)];
-    const minima: ReturnType<typeof HumanColliders.prepareMinima> =
-      HumanColliders.prepareMinima(body, [
+    const colliders: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
+    const minima: ReturnType<typeof prepareHumanColliderMinima> =
+      prepareHumanColliderMinima(body, [
         new Set(
           colliders.filter((bone: AutoMovieHumanoidBone): boolean =>
             on.test(bone),

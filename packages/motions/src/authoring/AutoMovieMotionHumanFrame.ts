@@ -39,7 +39,7 @@ import type {
 
 import { readHumanBone } from "../body/internal/readHumanBone";
 import { HUMAN_TARGET_DEFAULTS, humanTargetFallback, resolveHumanTarget } from "../compose/internal/AutoMovieMotionHumanTarget";
-import { HumanTrunk } from "../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../compose/internal/HumanTrunk";
 import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanColliders } from "../posture/internal/HumanColliders";
@@ -52,6 +52,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { standPosture } from "../compose/locomotion/stand";
+import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -1239,7 +1240,7 @@ function carryAbduction(
       }).pose,
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(body, bones);
+      HumanColliderPlacement(body, bones);
     let least: number = Infinity;
     for (const arm of placed)
       if (arm.bone === forearm)
@@ -1515,7 +1516,7 @@ function behindHeadTurn(
       body,
       resolveHumanPosture(body, posture).pose,
     );
-    const region: ReturnType<typeof HumanTrunk.region> = HumanTrunk.region(
+    const region: ReturnType<typeof humanTrunkRegion> = humanTrunkRegion(
       body,
       posture,
       "headBack",

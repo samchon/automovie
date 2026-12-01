@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -27,12 +26,13 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { bendLower } from "./bendLower";
+import { BEND_LOWER_ANKLE, BEND_LOWER_HEEL, BEND_LOWER_KNEE } from "../../compose/internal/bendLower";
 import { braceOnThigh } from "./braceOnThigh";
 import { seatedPairDepth } from "./seatedPairDepth";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds
@@ -65,7 +65,7 @@ export function prepareBendSquat(
       s === "left" ? "rightUpperLeg" : "leftUpperLeg",
     ),
   );
-  const original = HumanColliders.placed(body, native(nominal));
+  const original = HumanColliderPlacement(body, native(nominal));
   if (depths.every((depth) => depth(original) === 0)) return undefined;
   const upright = native(standing);
   const ground = SIDES.map((s) =>
@@ -88,7 +88,7 @@ export function prepareBendSquat(
   const twistLimit: number = Math.min(spine.twist!.max, chest.twist!.max) * 2;
   const lateralLimit: number =
     Math.min(spine.abduction!.max, chest.abduction!.max) * 2;
-  const knee: number = bendLower.KNEE[strategy];
+  const knee: number = BEND_LOWER_KNEE[strategy];
   const lo: Angles = [knee, 0, 0, -rollLimit, 0, 0, -lateralLimit, -twistLimit];
   const hi: Angles = [
     clinical(`${side}LowerLeg`).flexion!.max,
@@ -109,7 +109,7 @@ export function prepareBendSquat(
     (Math.atan2(local.z, Math.abs(local.x)) / RAD) * (side === "left" ? -1 : 1);
   const initial: Angles = [
     knee,
-    strategy === "squat" ? hi[1] : bendLower.ANKLE,
+    strategy === "squat" ? hi[1] : BEND_LOWER_ANKLE,
     Math.atan2(body.measure.thigh, body.measure.shank) / RAD,
     lean,
     0,
@@ -151,7 +151,7 @@ export function prepareBendSquat(
    * coordinates.
    */
   function lowerBody(q: readonly number[]): IAutoMovieMotionHumanPosture {
-    const shank: number = (q[1]! + bendLower.HEEL[strategy]) * RAD,
+    const shank: number = (q[1]! + BEND_LOWER_HEEL[strategy]) * RAD,
       thigh: number = q[0]! * RAD - shank;
     const centre = HumanFrame.point(
       { origin: ankle, yaw: standing.yaw },
@@ -211,7 +211,7 @@ export function prepareBendSquat(
       seeded.pose,
       resolution(),
     );
-    const placed = HumanColliders.placed(body, bones);
+    const placed = HumanColliderPlacement(body, bones);
     const site: braceOnThigh.IBrace = braced(p, 0);
     const braceWrist = AutoMovieEngineVector3.subtract(
       site.point,
@@ -357,10 +357,10 @@ export function prepareBendSquat(
     );
     const flex =
       startShank +
-      ((q[1]! + bendLower.HEEL[strategy]) * RAD - startShank) * share;
+      ((q[1]! + BEND_LOWER_HEEL[strategy]) * RAD - startShank) * share;
     const thigh =
       startThigh +
-      ((q[0]! - q[1]! - bendLower.HEEL[strategy]) * RAD - startThigh) * share;
+      ((q[0]! - q[1]! - BEND_LOWER_HEEL[strategy]) * RAD - startThigh) * share;
     const aim = HumanFrame.point(
       { origin: currentAnkle, yaw: p.yaw },
       {
@@ -396,7 +396,7 @@ export function prepareBendSquat(
     });
   };
 }
-type Strategy = Exclude<keyof typeof bendLower.KNEE, "stoop">;
+type Strategy = Exclude<keyof typeof BEND_LOWER_KNEE, "stoop">;
 /*
  * The wrist's place in a posture: fixed, or on a carried surface. A trial
  * offers its same-pose displayed bones.

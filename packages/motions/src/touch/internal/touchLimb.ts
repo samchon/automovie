@@ -11,7 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * What a touch reads of the body it lays its hand on: the long axis of a
@@ -34,7 +35,7 @@ export namespace touchLimb {
     const bone: AutoMovieHumanoidBone =
       partner.body.surfaces.regions[target.region].bone;
     const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-      HumanColliders.placed(
+      HumanColliderPlacement(
         partner.body,
         partner.bones(context.start, new Set([bone])),
       ).find(
@@ -69,9 +70,9 @@ export namespace touchLimb {
       );
       const own: AutoMovieHumanoidBone =
         partner.body.surfaces.regions[target.region].bone;
-      return HumanColliders.placed(
+      return HumanColliderPlacement(
         partner.body,
-        partner.bones(context.start, HumanColliders.bones(partner.body)),
+        partner.bones(context.start, humanColliderBones(partner.body)),
       ).filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           segment.bone !== own,
@@ -82,7 +83,7 @@ export namespace touchLimb {
     const arm: RegExp = new RegExp(
       `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
     );
-    return HumanColliders.placed(
+    return HumanColliderPlacement(
       context.body,
       new Map(
         [...bones].filter(

@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The seated ankle cross's placed shapes: the legs' colliders as placed, their
@@ -55,7 +55,7 @@ export namespace fitSeatedAnkleCrossShape {
   ): (
     frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ) => IShape[] {
-    const place = HumanColliders.preparePlaced(body, bones);
+    const place = prepareHumanCollidersPlaced(body, bones);
     return (frames) =>
       place(frames).flatMap(({ bone, pose, shapes }) =>
         shapes.map((shape) => ({

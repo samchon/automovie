@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
+import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
 /*
  * The finger joints of a hand shape, clinical degrees.
@@ -74,289 +74,279 @@ export function HumanHandShape(
 }
 
 /*
- * The finger joints of a named hand shape: the angles `HumanHand.Shape` stands
- * for on every finger and thumb segment of one hand.
- *
- * The angles themselves are stated with their sources in `HumanHand`'s own
- * document; this module holds their tables and the direction a digit takes
- * under them.
+ * The emblem shapes of Emblem, as data.
  */
-export namespace HumanHandShape {
-  /*
-   * The emblem shapes of Emblem, as data.
-   */
-  export const EMBLEMS = [
-    "thumbUp",
-    "ok",
-    "victory",
-    "crossed",
-    "count1",
-    "count2",
-    "count3",
-    "count4",
-    "count5",
-    "snap",
-    "quotes",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanHandShape.Emblem>[];
+export const HUMAN_HAND_SHAPE_EMBLEMS = [
+  "thumbUp",
+  "ok",
+  "victory",
+  "crossed",
+  "count1",
+  "count2",
+  "count3",
+  "count4",
+  "count5",
+  "snap",
+  "quotes",
+] as const satisfies readonly NonNullable<IAutoMovieMotionHumanHandShape.Emblem>[];
 
-  /*
-   * The finger joints of an emblem shape, clinical degrees (every angle
-   * provisional: set from the shape's description, no measured source read).
-   * Parameter side: The hand.
-   * Parameter form: The shape.
-   * Returns: Angles for every finger and thumb segment of that hand.
-   */
-  export function emblem(
-    side: AutoMovieHumanSide,
-    form: IAutoMovieMotionHumanHandShape.Emblem,
-  ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
-    const out: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    > = {};
-    const digits: readonly string[] = ["Index", "Middle", "Ring", "Little"];
+/*
+ * The finger joints of an emblem shape, clinical degrees (every angle
+ * provisional: set from the shape's description, no measured source read).
+ * Parameter side: The hand.
+ * Parameter form: The shape.
+ * Returns: Angles for every finger and thumb segment of that hand.
+ */
+export function humanHandEmblem(
+  side: AutoMovieHumanSide,
+  form: IAutoMovieMotionHumanHandShape.Emblem,
+): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
+  const out: Partial<
+    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+  > = {};
+  const digits: readonly string[] = ["Index", "Middle", "Ring", "Little"];
 
-    // How many fingers stand straight, from the forefinger on.
-    const straight: number =
-      form === "thumbUp" || form === "snap"
-        ? 0
-        : form === "ok"
-          ? 4
-          : form === "victory" || form === "crossed" || form === "quotes"
-            ? 2
-            : form === "count5"
-              ? 4
-              : Number(form.slice(5));
-    digits.forEach((digit: string, index: number): void => {
-      const open: boolean = index < straight;
-      for (const segment of ["Proximal", "Intermediate", "Distal"]) {
-        const bone: AutoMovieHumanoidBone =
-          `${side}${digit}${segment}` as AutoMovieHumanoidBone;
+  // How many fingers stand straight, from the forefinger on.
+  const straight: number =
+    form === "thumbUp" || form === "snap"
+      ? 0
+      : form === "ok"
+        ? 4
+        : form === "victory" || form === "crossed" || form === "quotes"
+          ? 2
+          : form === "count5"
+            ? 4
+            : Number(form.slice(5));
+  digits.forEach((digit: string, index: number): void => {
+    const open: boolean = index < straight;
+    for (const segment of ["Proximal", "Intermediate", "Distal"]) {
+      const bone: AutoMovieHumanoidBone =
+        `${side}${digit}${segment}` as AutoMovieHumanoidBone;
 
-        // A spread or a crossing turns the two straight fingers' knuckles.
-        const lean: number =
-          segment !== "Proximal" || index > 1
-            ? 0
-            : (form === "victory" ? 10 : form === "crossed" ? -8 : 0) *
-              (index === 0 ? -1 : 1);
-        const hooked: number =
-          form === "quotes" && open
+      // A spread or a crossing turns the two straight fingers' knuckles.
+      const lean: number =
+        segment !== "Proximal" || index > 1
+          ? 0
+          : (form === "victory" ? 10 : form === "crossed" ? -8 : 0) *
+            (index === 0 ? -1 : 1);
+      const hooked: number =
+        form === "quotes" && open
+          ? segment === "Proximal"
+            ? 10
+            : segment === "Intermediate"
+              ? 70
+              : 40
+          : form === "ok" && index === 0
             ? segment === "Proximal"
-              ? 10
+              ? 60
               : segment === "Intermediate"
                 ? 70
-                : 40
-            : form === "ok" && index === 0
-              ? segment === "Proximal"
-                ? 60
-                : segment === "Intermediate"
-                  ? 70
-                  : 30
-              : form === "snap" && index === 1
-                ? segment === "Distal"
-                  ? 20
-                  : 60
-                : open
-                  ? 0
-                  : segment === "Proximal"
-                    ? 85
-                    : segment === "Intermediate"
-                      ? 95
-                      : 90;
-        out[bone] = [hooked, lean, 0];
-      }
-    });
-
-    // The thumb: straight for a thumbs up and a five, bent to the ring or the
-    // middle finger's tip, folded over the fingers otherwise.
-    const thumb: readonly [number, number] =
-      form === "thumbUp" || form === "count5"
-        ? [0, 0]
-        : form === "ok" || form === "snap"
-          ? [30, 25]
-          : [40, 50];
-    out[`${side}ThumbMetacarpal` as AutoMovieHumanoidBone] = [0, 0, 0];
-    out[`${side}ThumbProximal` as AutoMovieHumanoidBone] = [thumb[0], 0, 0];
-    out[`${side}ThumbDistal` as AutoMovieHumanoidBone] = [thumb[1], 0, 0];
-    return out;
-  }
-
-  /*
-   * A digit's own direction under a set of finger angles: from its first joint
-   * (the knuckle of a finger, the thumb's middle joint) to its last, in the
-   * hand's rest frame. A shape's straight digit does not lie along the hand's
-   * own axes: the forefinger leans off the knuckle line toward the thumb, and a
-   * straight thumb stands about 35 degrees off it, so a request that means a
-   * digit to point somewhere aims this direction, not an axis of the hand.
-   * Parameter body: The body, whose rig places the digit's joints.
-   * Parameter side: The hand.
-   * Parameter joints: The finger angles, clinical degrees by bone; a bone left out
-   * stands at rest.
-   * Parameter name: The digit: the thumb or the forefinger.
-   * Returns: The unit direction.
-   */
-  export function digit(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    joints: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    >,
-    name: DigitName,
-  ): IAutoMovieVector3 {
-    const pose: IAutoMoviePose = {
-      skeleton: body.skeleton.id,
-      root: null,
-      joints: (
-        Object.entries(joints) as [
-          AutoMovieHumanoidBone,
-          readonly [number, number, number],
-        ][]
-      ).map(
-        ([bone, a]: [
-          AutoMovieHumanoidBone,
-          readonly [number, number, number],
-        ]): IAutoMovieJointPose => ({
-          bone,
-          flexion: a[0],
-          abduction: a[1],
-          twist: a[2],
-        }),
-      ),
-    };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      pose,
-    );
-    function at(segment: DigitAtSegment): IAutoMovieVector3 {
-      return bones.get(`${side}${name}${segment}` as AutoMovieHumanoidBone)!
-        .worldPosition;
+                : 30
+            : form === "snap" && index === 1
+              ? segment === "Distal"
+                ? 20
+                : 60
+              : open
+                ? 0
+                : segment === "Proximal"
+                  ? 85
+                  : segment === "Intermediate"
+                    ? 95
+                    : 90;
+      out[bone] = [hooked, lean, 0];
     }
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(
-          bones.get(`${side}Hand`)!.worldRotation,
-        ),
-        AutoMovieEngineVector3.subtract(at("Distal"), at("Proximal")),
-      ),
-    );
-  }
+  });
 
-  /*
-   * A hand's world rotation turned by the least rotation that points one of its
-   * digits straight at the world's up or down: the digit's own direction
-   * (`digit`) carried by the rotation is turned onto the vertical about their
-   * common normal, so the hand keeps as much of its attitude as the aim
-   * allows.
-   * Parameter rotation: The hand's world rotation from rest.
-   * Parameter digit: The digit's own direction in the hand's rest frame (`digit`).
-   * Parameter toward: Up or down.
-   * Returns: The turned rotation.
-   */
-  export function aim(
-    rotation: IAutoMovieQuaternion,
-    digit: IAutoMovieVector3,
-    toward: AimToward,
-  ): IAutoMovieQuaternion {
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(rotation, digit),
-    );
-    const to: IAutoMovieVector3 = { x: 0, y: toward === "up" ? 1 : -1, z: 0 };
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-    const cos: number = Math.max(
-      -1,
-      Math.min(1, AutoMovieEngineVector3.dot(from, to)),
-    );
-    const arc: IAutoMovieQuaternion =
-      AutoMovieEngineVector3.length(axis) > 1e-9
-        ? AutoMovieEngineQuaternion.fromAxisAngle(
-            axis,
-            (Math.atan2(AutoMovieEngineVector3.length(axis), cos) * 180) /
-              Math.PI,
-          )
-        : cos > 0
-          ? AutoMovieEngineQuaternion.identity()
-          : AutoMovieEngineQuaternion.fromAxisAngle(
-              AutoMovieEngineVector3.cross(
-                from,
-                Math.abs(from.x) < 0.9
-                  ? { x: 1, y: 0, z: 0 }
-                  : { x: 0, y: 0, z: 1 },
-              ),
-              180,
-            );
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(arc, rotation),
-    );
-  }
+  // The thumb: straight for a thumbs up and a five, bent to the ring or the
+  // middle finger's tip, folded over the fingers otherwise.
+  const thumb: readonly [number, number] =
+    form === "thumbUp" || form === "count5"
+      ? [0, 0]
+      : form === "ok" || form === "snap"
+        ? [30, 25]
+        : [40, 50];
+  out[`${side}ThumbMetacarpal` as AutoMovieHumanoidBone] = [0, 0, 0];
+  out[`${side}ThumbProximal` as AutoMovieHumanoidBone] = [thumb[0], 0, 0];
+  out[`${side}ThumbDistal` as AutoMovieHumanoidBone] = [thumb[1], 0, 0];
+  return out;
+}
 
-  /*
-   * A digit's tip or pad frame from the wrist under a hand shape with its
-   * fingers curled by a further flexion, in the hand's rest frame, by forward
-   * kinematics of that hand alone: the frame a touch lays on its region when
-   * its kind curls the fingers (`AutoMovieMotionHumanTouchForm`), as the hand
-   * is displayed. A scratch's 30 degrees draw the index tip 76 mm back from
-   * where it lies flat and turn its pad 90 degrees.
-   * Parameter body: The body.
-   * Parameter side: The hand.
-   * Parameter form: The hand shape.
-   * Parameter curl: Extra flexion of the fingers over the shape, degrees; the thumb
-   * keeps its own.
-   * Parameter surface: The digit surface; the index fingertip when omitted.
-   * Returns: The frame, its point measured from the wrist joint.
-   */
-  export function tip(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    form: IAutoMovieMotionHumanHand.Shape,
-    curl: number,
-    surface: IAutoMovieMotionHumanHand.DigitSurface = "indexTip",
-  ): IAutoMovieMotionHumanHand.IFrame {
-    const joints: IAutoMovieJointPose[] = Object.entries(
-      HumanHandShape(side, form),
+/*
+ * A digit's own direction under a set of finger angles: from its first joint
+ * (the knuckle of a finger, the thumb's middle joint) to its last, in the
+ * hand's rest frame. A shape's straight digit does not lie along the hand's
+ * own axes: the forefinger leans off the knuckle line toward the thumb, and a
+ * straight thumb stands about 35 degrees off it, so a request that means a
+ * digit to point somewhere aims this direction, not an axis of the hand.
+ * Parameter body: The body, whose rig places the digit's joints.
+ * Parameter side: The hand.
+ * Parameter joints: The finger angles, clinical degrees by bone; a bone left out
+ * stands at rest.
+ * Parameter name: The digit: the thumb or the forefinger.
+ * Returns: The unit direction.
+ */
+export function humanHandDigit(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  joints: Partial<
+    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+  >,
+  name: DigitName,
+): IAutoMovieVector3 {
+  const pose: IAutoMoviePose = {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: (
+      Object.entries(joints) as [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ][]
     ).map(
-      ([bone, a]): IAutoMovieJointPose => ({
-        bone: bone as AutoMovieHumanoidBone,
-        flexion: a![0] + (bone.includes("Thumb") ? 0 : curl),
-        abduction: a![1],
-        twist: a![2],
+      ([bone, a]: [
+        AutoMovieHumanoidBone,
+        readonly [number, number, number],
+      ]): IAutoMovieJointPose => ({
+        bone,
+        flexion: a[0],
+        abduction: a[1],
+        twist: a[2],
       }),
-    );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      { skeleton: body.skeleton.id, root: null, joints },
-    );
-    const Side: TipSide = side === "left" ? "Left" : "Right";
-    const region: IAutoMovieHumanoidSurfaces.IFrame =
-      body.surfaces.regions[`${surface}${Side}` as AutoMovieHumanoidRegion];
-    const placed: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      region,
-      bones.get(region.bone)!,
-    );
-    // A pad is where its digit bears on a surface it lies on: the point of
-    // the digit's own collider farthest along the pad's outward normal, the
-    // point a support facing the pad meets, read from the posed digit as the
-    // colliders place it (`HumanColliders`), so the pad a goal lays on a
-    // surface and the collider the floor and contact audits read are one
-    // geometry. The surface table's point lies on the modelled skin, which a
-    // digit's collider does not follow.
-    const point: IAutoMovieVector3 = surface.endsWith("Pad")
-      ? padOf(body, bones, region.bone, placed)
-      : placed.point;
-    const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      hand.worldRotation,
-    );
-    return {
-      point: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(point, hand.worldPosition),
-      ),
-      normal: AutoMovieEngineQuaternion.rotateVector(inverse, placed.normal),
-      forward:
-        body.surfaces.sockets[`palm${Side}` as AutoMovieHumanoidSocket].normal,
-    };
+    ),
+  };
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    body,
+    pose,
+  );
+  function at(segment: DigitAtSegment): IAutoMovieVector3 {
+    return bones.get(`${side}${name}${segment}` as AutoMovieHumanoidBone)!
+      .worldPosition;
   }
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(
+        bones.get(`${side}Hand`)!.worldRotation,
+      ),
+      AutoMovieEngineVector3.subtract(at("Distal"), at("Proximal")),
+    ),
+  );
+}
+
+/*
+ * A hand's world rotation turned by the least rotation that points one of its
+ * digits straight at the world's up or down: the digit's own direction
+ * (`digit`) carried by the rotation is turned onto the vertical about their
+ * common normal, so the hand keeps as much of its attitude as the aim
+ * allows.
+ * Parameter rotation: The hand's world rotation from rest.
+ * Parameter digit: The digit's own direction in the hand's rest frame (`digit`).
+ * Parameter toward: Up or down.
+ * Returns: The turned rotation.
+ */
+export function aimHumanHand(
+  rotation: IAutoMovieQuaternion,
+  digit: IAutoMovieVector3,
+  toward: AimToward,
+): IAutoMovieQuaternion {
+  const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(rotation, digit),
+  );
+  const to: IAutoMovieVector3 = { x: 0, y: toward === "up" ? 1 : -1, z: 0 };
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
+  const cos: number = Math.max(
+    -1,
+    Math.min(1, AutoMovieEngineVector3.dot(from, to)),
+  );
+  const arc: IAutoMovieQuaternion =
+    AutoMovieEngineVector3.length(axis) > 1e-9
+      ? AutoMovieEngineQuaternion.fromAxisAngle(
+          axis,
+          (Math.atan2(AutoMovieEngineVector3.length(axis), cos) * 180) /
+            Math.PI,
+        )
+      : cos > 0
+        ? AutoMovieEngineQuaternion.identity()
+        : AutoMovieEngineQuaternion.fromAxisAngle(
+            AutoMovieEngineVector3.cross(
+              from,
+              Math.abs(from.x) < 0.9
+                ? { x: 1, y: 0, z: 0 }
+                : { x: 0, y: 0, z: 1 },
+            ),
+            180,
+          );
+  return AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(arc, rotation),
+  );
+}
+
+/*
+ * A digit's tip or pad frame from the wrist under a hand shape with its
+ * fingers curled by a further flexion, in the hand's rest frame, by forward
+ * kinematics of that hand alone: the frame a touch lays on its region when
+ * its kind curls the fingers (`AutoMovieMotionHumanTouchForm`), as the hand
+ * is displayed. A scratch's 30 degrees draw the index tip 76 mm back from
+ * where it lies flat and turn its pad 90 degrees.
+ * Parameter body: The body.
+ * Parameter side: The hand.
+ * Parameter form: The hand shape.
+ * Parameter curl: Extra flexion of the fingers over the shape, degrees; the thumb
+ * keeps its own.
+ * Parameter surface: The digit surface; the index fingertip when omitted.
+ * Returns: The frame, its point measured from the wrist joint.
+ */
+export function humanHandTip(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  form: IAutoMovieMotionHumanHand.Shape,
+  curl: number,
+  surface: IAutoMovieMotionHumanHand.DigitSurface = "indexTip",
+): IAutoMovieMotionHumanHand.IFrame {
+  const joints: IAutoMovieJointPose[] = Object.entries(
+    HumanHandShape(side, form),
+  ).map(
+    ([bone, a]): IAutoMovieJointPose => ({
+      bone: bone as AutoMovieHumanoidBone,
+      flexion: a![0] + (bone.includes("Thumb") ? 0 : curl),
+      abduction: a![1],
+      twist: a![2],
+    }),
+  );
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    body,
+    { skeleton: body.skeleton.id, root: null, joints },
+  );
+  const Side: TipSide = side === "left" ? "Left" : "Right";
+  const region: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.regions[`${surface}${Side}` as AutoMovieHumanoidRegion];
+  const placed: ReturnType<
+    typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    region,
+    bones.get(region.bone)!,
+  );
+  // A pad is where its digit bears on a surface it lies on: the point of
+  // the digit's own collider farthest along the pad's outward normal, the
+  // point a support facing the pad meets, read from the posed digit as the
+  // colliders place it (`HumanColliders`), so the pad a goal lays on a
+  // surface and the collider the floor and contact audits read are one
+  // geometry. The surface table's point lies on the modelled skin, which a
+  // digit's collider does not follow.
+  const point: IAutoMovieVector3 = surface.endsWith("Pad")
+    ? padOf(body, bones, region.bone, placed)
+    : placed.point;
+  const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.worldRotation,
+  );
+  return {
+    point: AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(point, hand.worldPosition),
+    ),
+    normal: AutoMovieEngineQuaternion.rotateVector(inverse, placed.normal),
+    forward:
+      body.surfaces.sockets[`palm${Side}` as AutoMovieHumanoidSocket].normal,
+  };
 }
 
 /*
@@ -380,7 +370,7 @@ function padOf(
 ): IAutoMovieVector3 {
   let best: IAutoMovieVector3 = placed.point;
   let reach: number = -Infinity;
-  for (const collider of HumanColliders.placed(
+  for (const collider of HumanColliderPlacement(
     body,
     new Map([[bone, bones.get(bone)!]]),
   )) {

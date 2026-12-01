@@ -2,25 +2,13 @@ import {
   AutoMovieEnginePhysicalShapeRay,
   AutoMovieEnginePhysics,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeNearest,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShapeNearest, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanColliderBound } from "./HumanColliderBound";
 import { HumanColliderDistance } from "./HumanColliderDistance";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanColliderDistance } from "./HumanColliderDistance";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
 import { lowestHumanColliders } from "./HumanColliderPlacement";
-import { prepareHumanColliderMinima } from "./HumanColliderPlacement";
-import { humanColliderBones } from "./HumanColliderPlacement";
 
 /*
  * A posed body's colliders as signed distances: how far a point, or a segment
@@ -59,7 +47,7 @@ export namespace HumanColliders {
     b: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.INearestResult {
     const placements: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-      placed(body, bones);
+      HumanColliderPlacement(body, bones);
     const found: IAutoMovieMotionHumanColliders.IDistance =
       HumanColliderDistance(placements, a, b, undefined, 0);
     let best: IAutoMoviePhysicalShapeNearest.IResult | undefined;
@@ -121,7 +109,7 @@ export namespace HumanColliders {
   ): IAutoMovieMotionHumanColliders.IDistance {
     const widest: number =
       taper === undefined ? 0 : Math.max(taper[0], taper[1]);
-    return HumanColliderDistance(placed(body, bones), a, b, taper, widest);
+    return HumanColliderDistance(HumanColliderPlacement(body, bones), a, b, taper, widest);
   }
 
   /*
@@ -134,7 +122,7 @@ export namespace HumanColliders {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IReadingResult {
     const segment: IReadingResult["segment"] = prepareHumanColliderDistance(
-      placed(body, bones),
+      HumanColliderPlacement(body, bones),
     );
     return {
       segment,
@@ -207,88 +195,9 @@ export namespace HumanColliders {
   }
 
   /*
-   * Prepare exact collider floor minima for fixed bone-name groups.
-   * Parameter body: The unchanged canonical body supplying neutral profile
-   * geometry.
-   * Parameter groups: Copied ordered name sets; omission requests one whole-profile
-   * minimum.
-   * Returns: A current-bone reader returning fresh world-metre minima in group
-   * order. An unobserved group remains Infinity, without lowest's
-   * positive-Infinity refusal.
-   */
-  export function prepareMinima(
-    body: IAutoMovieMotionHumanBody,
-    groups?: readonly ReadonlySet<AutoMovieHumanoidBone>[],
-  ): ReturnType<typeof prepareHumanColliderMinima> {
-    return prepareHumanColliderMinima(body, groups);
-  }
-
-  /*
    * Existing posed-segment type, owned by HumanColliderPlacement.
    */
   export interface IPlaced extends IHumanColliderPlacementPlaced {}
-
-  /*
-   * Every profile segment of a posed body with the frame its shapes are placed
-   * in. The canonical rig rests unrotated and a segment's neutral frame is its
-   * rest frame, so the posed frame is the bone's world rotation applied to the
-   * neutral offset from the bone's rest joint. A left segment is its right
-   * twin's mirror image in the median plane (`mirrored`), its offset, turn and
-   * shapes, point for point, as the surfaces are (8d750b565), so a left-hand
-   * problem mirrored to the right reads the very colliders a right-hand one
-   * does. This is the single owner of collider placement; distances and bounds
-   * read it.
-   * Parameter body: The body.
-   * Parameter bones: Its posed bones, world frame.
-   * Returns: The placed segments, in profile order; a segment whose bone the
-   * pose does not carry is skipped.
-   */
-  export function placed(
-    body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliderPlacement(body, bones);
-  }
-
-  /*
-   * Prepare actual profile entries for a fixed bone demand and varying poses.
-   * Parameter body: The unchanged body owning neutral profile placement metadata.
-   * Parameter requested: Canonical names to snapshot; unrequested map entries are
-   * ignored.
-   * Returns: Fresh posed segments for the demanded names present in each
-   * current map, retaining original profile order and duplicates.
-   */
-  export function preparePlaced(
-    body: IAutoMovieMotionHumanBody,
-    requested: ReadonlySet<AutoMovieHumanoidBone>,
-  ): ReturnType<typeof prepareHumanCollidersPlaced> {
-    return prepareHumanCollidersPlaced(body, requested);
-  }
-
-  /*
-   * Borrow the canonical profile-bearing bone demand for scoped FK. Only fixed
-   * neutral metadata is shared; every posed collider query stays current.
-   */
-  export function bones(
-    body: Parameters<typeof humanColliderBones>[0],
-  ): ReadonlySet<AutoMovieHumanoidBone> {
-    return humanColliderBones(body);
-  }
-
-  /*
-   * The sphere about a shape's centre that contains it: a sphere's own radius,
-   * a capsule's half length plus radius, a box's half diagonal, a hull's vertex
-   * radius about its vertex mean. A point outside it is outside the shape, so a
-   * query may skip the shape there.
-   * Parameter shape: The shape.
-   * Returns: The sphere, in the shape's frame.
-   * On an unknown shape kind.
-   */
-  export function bound(
-    shape: IAutoMoviePhysicalShape,
-  ): IAutoMovieMotionHumanColliders.IBall {
-    return HumanColliderBound(shape);
-  }
 }
 
 /*

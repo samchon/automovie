@@ -22,7 +22,6 @@ import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHuma
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import { HumanBoardData } from "./HumanBoardData";
@@ -31,6 +30,7 @@ import { HumanBoardHandoverStill } from "./HumanBoardHandoverStill";
 import { HumanBoardKey } from "./HumanBoardKey";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Board a moving carrier's seat (`IAutoMovieMotionHumanBoard`): in the seat
@@ -277,8 +277,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         HumanAuditModel.segments(partner.body);
       function rests(
         until: number,
-      ): ReturnType<ReturnType<typeof HumanColliders.preparePlaced>> {
-        return HumanColliders.preparePlaced(
+      ): ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> {
+        return prepareHumanCollidersPlaced(
           partner.body,
           segments,
         )(partner.bones(context.start + Math.min(t, until), segments));

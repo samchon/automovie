@@ -13,8 +13,10 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
-import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
+import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -56,7 +58,7 @@ export function prepareHumanArmRoom(
     segments: 0,
   },
   operation?: IAutoMoviePoseResolution,
-  read?: prepareHumanArmRoom.IRead,
+  read?: IPrepareHumanArmRoomRead,
   threshold?: number,
 ): (
   arm: IAutoMovieMotionHumanArmClearance.IArm,
@@ -89,15 +91,15 @@ export function prepareHumanArmRoom(
   const base: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     read?.bones ?? poseBones(body, pose, operation);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-    read?.placed ?? HumanColliders.placed(body, base);
+    read?.placed ?? HumanColliderPlacement(body, base);
   const slots: number[] = [];
   placed.forEach(
     (segment: IAutoMovieMotionHumanColliders.IPlaced, index: number): void => {
       if (moved.has(segment.bone)) slots.push(index);
     },
   );
-  const place: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(body, moved);
+  const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, moved);
   const fixed: ReturnType<
     IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
   > = body.poseResolution.preparePose(pose, moved, operation);
@@ -144,7 +146,7 @@ export function prepareHumanArmRoom(
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     compareBase?: boolean,
   ): number => {
-    if (compareBase === true && prepareHumanArmRoom.matches(pose, side, arm))
+    if (compareBase === true && matchesHumanArmRoom(pose, side, arm))
       return measure(base, placed, undefined);
     const edits: IAutoMovieJointPose[] = [];
     for (const [bone, angles] of [
@@ -174,7 +176,7 @@ export function prepareHumanArmRoom(
     const current: IAutoMovieMotionHumanColliders.IPlaced[] =
       again.length === slots.length
         ? placed.slice()
-        : HumanColliders.placed(body, bones);
+        : HumanColliderPlacement(body, bones);
     let prepared: Parameters<typeof AutoMovieMotionHumanAuditTangle.arm>[4];
     if (again.length === slots.length) {
       // The still segments are the very placed records of every candidate, so
@@ -191,49 +193,29 @@ export function prepareHumanArmRoom(
   };
 }
 /*
- * The readings a caller may hand the preparation (`IRead`).
+ * Whether writing an arm back (`HumanArmClearance.posed`) leaves every record
+ * of its three joints with the values it holds.
  */
-export namespace prepareHumanArmRoom {
-  /*
-   * Whether writing an arm back (`HumanArmClearance.posed`) leaves every record
-   * of its three joints with the values it holds.
-   */
-  export function matches(
-    pose: IAutoMoviePose,
-    side: AutoMovieHumanSide,
-    arm: IAutoMovieMotionHumanArmClearance.IArm,
-  ): boolean {
-    const written: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    > = {
-      [`${side}UpperArm`]: arm.upper,
-      [`${side}LowerArm`]: arm.lower,
-      [`${side}Hand`]: arm.hand,
-    };
-    return pose.joints.every((joint: IAutoMovieJointPose): boolean => {
-      const angles: readonly [number, number, number] | undefined =
-        written[joint.bone];
-      return (
-        angles === undefined ||
-        (Object.is(joint.flexion, angles[0]) &&
-          Object.is(joint.abduction, angles[1]) &&
-          Object.is(joint.twist, angles[2]))
-      );
-    });
-  }
-
-  /*
-   * A pose's bones and placed segments, as `poseBones` and
-   * `HumanColliders.placed` give them.
-   */
-  export interface IRead {
-    /*
-     * Each bone's frame.
-     */
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-    /*
-     * The placed segments, in the profile's order.
-     */
-    placed: IAutoMovieMotionHumanColliders.IPlaced[];
-  }
+export function matchesHumanArmRoom(
+  pose: IAutoMoviePose,
+  side: AutoMovieHumanSide,
+  arm: IAutoMovieMotionHumanArmClearance.IArm,
+): boolean {
+  const written: Partial<
+    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+  > = {
+    [`${side}UpperArm`]: arm.upper,
+    [`${side}LowerArm`]: arm.lower,
+    [`${side}Hand`]: arm.hand,
+  };
+  return pose.joints.every((joint: IAutoMovieJointPose): boolean => {
+    const angles: readonly [number, number, number] | undefined =
+      written[joint.bone];
+    return (
+      angles === undefined ||
+      (Object.is(joint.flexion, angles[0]) &&
+        Object.is(joint.abduction, angles[1]) &&
+        Object.is(joint.twist, angles[2]))
+    );
+  });
 }

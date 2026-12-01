@@ -7,10 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeDegrees, humanRangeLean, humanRangeLimit } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The existing knockdown fold and its body's floor fit. The law owns the clock
@@ -113,13 +114,13 @@ export namespace KnockdownFloor {
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IMeasure {
     const requested: Set<AutoMovieHumanoidBone> = new Set(
-      HumanColliders.bones(body),
+      humanColliderBones(body),
     );
     requested.add("hips").add("leftFoot").add("rightFoot");
     const read: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, requested);
-    const minimum: ReturnType<typeof HumanColliders.prepareMinima> =
-      HumanColliders.prepareMinima(body);
+    const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+      prepareHumanColliderMinima(body);
     return (
       folded: IFold,
       resolution?: IAutoMoviePoseResolution.ISource,
@@ -159,15 +160,15 @@ export namespace KnockdownFloor {
       const requested: Set<AutoMovieHumanoidBone> = new Set();
       const parts: Set<AutoMovieHumanoidBone> = new Set();
       const supports: Set<AutoMovieHumanoidBone> = new Set();
-      for (const bone of HumanColliders.bones(body)) {
+      for (const bone of humanColliderBones(body)) {
         if (part(bone)) parts.add(bone);
         if (support(bone)) supports.add(bone);
         if (parts.has(bone) || supports.has(bone)) requested.add(bone);
       }
       const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
         StrikingBody.prepareTrunk(body, requested);
-      const minimum: ReturnType<typeof HumanColliders.prepareMinima> =
-        HumanColliders.prepareMinima(body, [parts, supports]);
+      const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+        prepareHumanColliderMinima(body, [parts, supports]);
       return (folded: IFold): number => {
         const bounds: number[] = minimum(
           trunk(foldPosture(folded), resolution, projection),

@@ -20,15 +20,16 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticRescueBounds } from "./AquaticRescueBounds";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * A water rescue as the American Red Cross Lifeguarding manual describes it:
@@ -307,7 +308,7 @@ export namespace AquaticRescue {
     const sternum: IAutoMovieHumanoidSurfaces.IFrame =
       victim.body.surfaces.regions.sternum;
     const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-      ...HumanColliders.bones(victim.body),
+      ...humanColliderBones(victim.body),
       sternum.bone,
     ]);
     const sternumOnly: ReadonlySet<AutoMovieHumanoidBone> = new Set([
@@ -349,7 +350,7 @@ export namespace AquaticRescue {
         ),
         rotation,
         contact: palm.point,
-        rests: clearance ? HumanColliders.placed(victim.body, bones) : [],
+        rests: clearance ? HumanColliderPlacement(victim.body, bones) : [],
         bend: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.subtract(
             chest,
@@ -526,8 +527,8 @@ export namespace AquaticRescue {
       entry.posture,
       back,
     );
-    const mouthAt = HumanTrunk.preparePoint(body, "mouth");
-    const sternumAt = HumanTrunk.preparePoint(body, "sternum");
+    const mouthAt = prepareHumanTrunkPoint(body, "mouth");
+    const sternumAt = prepareHumanTrunkPoint(body, "sternum");
     const first = sternumAt(lie(0));
     const settled = lie(1);
     const settledMouth: number = mouthAt(settled).y;

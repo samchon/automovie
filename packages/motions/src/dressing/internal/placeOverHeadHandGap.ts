@@ -22,11 +22,12 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { humanArmTargetGoal } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.
@@ -53,7 +54,7 @@ export function placeOverHeadHandGap(
     other,
   );
   const upper: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliders.preparePlaced(partner.body, UPPER)(partner.bones);
+    prepareHumanCollidersPlaced(partner.body, UPPER)(partner.bones);
   const shapes: readonly IAutoMoviePhysicalShape[] = props.shapes;
   const shoulders: IShapeReading[] = [];
   const clear: IShapeReading[] = [];
@@ -292,7 +293,7 @@ function probes(
 ): IAutoMovieVector3[] {
   const name: AutoMovieHumanoidBone = `${side}Hand`;
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(bones.get(name)!);
-  return HumanColliders.placed(body, bones).flatMap(
+  return HumanColliderPlacement(body, bones).flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
       i: number,

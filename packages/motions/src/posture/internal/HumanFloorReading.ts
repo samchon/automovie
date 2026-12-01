@@ -13,11 +13,11 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "./HumanColliders";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
+import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
 /*
  * The reading of a posture.
@@ -59,7 +59,7 @@ export function HumanFloorReading(
   const of: number[] = [];
   const parts: number[] = bearing.map((): number => Infinity);
   const members: number[][] = bearing.map((): number[] => []);
-  for (const segment of HumanColliders.placed(body, bones))
+  for (const segment of HumanColliderPlacement(body, bones))
     for (const shape of segment.shapes) {
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         segment.pose.position,

@@ -21,6 +21,7 @@ import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionH
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Measures of a touch on displayed poses, shared by the touch families' capture
@@ -240,7 +241,7 @@ export namespace TouchVerdicts {
         a,
         b,
       ).distance;
-      for (const segment of HumanColliders.placed(body, arm))
+      for (const segment of HumanColliderPlacement(body, arm))
         if (segment.bone === `${side}LowerArm`)
           for (const shape of segment.shapes)
             for (const local of skin(shape)) {

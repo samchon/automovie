@@ -12,12 +12,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Bind one unchanged body's mass/collider demand for changing joint-only flight
@@ -41,8 +42,8 @@ export function prepareGymnasticsFrame(
     model,
     true,
   );
-  const minimum: ReturnType<typeof HumanColliders.prepareMinima> =
-    HumanColliders.prepareMinima(body);
+  const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body);
   return (...query: Query): IPreparedGymnasticsFrame => {
     const { posture, bones }: IPlacement = place(...query);
     return { posture, floor: (): number => -minimum(bones)[0]! };
@@ -79,7 +80,7 @@ function preparePlacement(
   floor: boolean,
 ): (...query: Query) => IPlacement {
   const requested: Set<AutoMovieHumanoidBone> = floor
-    ? new Set(HumanColliders.bones(body))
+    ? new Set(humanColliderBones(body))
     : new Set();
   for (const segment of model.segments) requested.add(segment.bone);
   const readBones: IHumanPoseBones = preparePoseBones(

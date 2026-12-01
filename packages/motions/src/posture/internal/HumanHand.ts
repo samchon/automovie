@@ -19,6 +19,7 @@ import { HumanHandShape } from "./HumanHandShape";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { readHumanHandFrame } from "./readHumanHandFrame";
+import { humanColliderBones } from "./HumanColliderPlacement";
 
 /*
  * A hand brought to a target: which wrist point and hand rotation put a chosen
@@ -207,7 +208,7 @@ export namespace HumanHand {
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
     const bone: AutoMovieHumanoidBone = socket.bone;
-    if (!HumanColliders.bones(body).has(bone)) return undefined;
+    if (!humanColliderBones(body).has(bone)) return undefined;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const sample: ReturnType<typeof HumanColliders.reading> =
       HumanColliders.reading(

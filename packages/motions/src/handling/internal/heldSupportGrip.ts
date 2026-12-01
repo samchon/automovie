@@ -17,10 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
 import { HumanGraspUse } from "./HumanGraspUse";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The search a held support's grip runs: grip stations along the support's
@@ -63,14 +63,14 @@ export namespace heldSupportGrip {
     length: number,
   ): Iterable<IStation> {
     for (const tilt of HumanGraspUse.OBLIQUE)
-      yield { grip: middle, station: 0, tilt, turns: HumanGrasp.TURNS };
+      yield { grip: middle, station: 0, tilt, turns: HUMAN_GRASP_TURNS };
     if (length <= 0) return;
 
-    const turns: number[] = HumanGrasp.TURNS.flatMap(
+    const turns: number[] = HUMAN_GRASP_TURNS.flatMap(
       (turn: number, index: number): number[] =>
         index === 0
           ? [turn]
-          : [(HumanGrasp.TURNS[index - 1]! + turn) / 2, turn],
+          : [(HUMAN_GRASP_TURNS[index - 1]! + turn) / 2, turn],
     );
     for (const station of [-0.25, 0.25, -0.5, 0.5]) {
       const grip: IAutoMovieMotionHumanGrasp.ITarget = {
@@ -104,10 +104,10 @@ export namespace heldSupportGrip {
    */
   export function handMaterial(
     body: IAutoMovieMotionHumanBody,
-    bones: ReturnType<typeof poseBones>,
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     hand: AutoMovieHumanoidBone,
   ): IMaterial[] {
-    return HumanColliders.placed(body, bones)
+    return HumanColliderPlacement(body, bones)
       .filter(
         (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           AutoMovieMotionHumanAuditTangleModel.group(segment.bone) === hand,

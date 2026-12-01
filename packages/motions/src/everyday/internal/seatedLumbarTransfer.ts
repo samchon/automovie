@@ -10,13 +10,14 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { seatedPairDepth } from "./seatedPairDepth";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Find how much flexion the thorax must take from the lumbar spine when the
@@ -54,8 +55,8 @@ export function seatedLumbarTransfer(
     "spine",
     "rightUpperLeg",
   );
-  const placed: ReturnType<typeof HumanColliders.placed> =
-    HumanColliders.placed(
+  const placed: ReturnType<typeof HumanColliderPlacement> =
+    HumanColliderPlacement(
       body,
       poseBones(body, resolveHumanPosture(body, pose).pose),
     );
@@ -68,8 +69,8 @@ export function seatedLumbarTransfer(
     body,
     requested,
   );
-  const placeSpine: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(body, requested);
+  const placeSpine: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, requested);
   function touching(angle: number): boolean {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...pose.joints,

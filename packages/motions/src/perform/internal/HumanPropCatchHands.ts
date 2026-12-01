@@ -16,6 +16,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their
@@ -143,7 +144,7 @@ export namespace HumanPropCatchHands {
       HumanPerformanceRead.bones(self, subject, seconds, new Set([hand])).get(
         hand,
       );
-    if (fitted === undefined || !HumanColliders.bones(body).has(hand))
+    if (fitted === undefined || !humanColliderBones(body).has(hand))
       return false;
 
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(

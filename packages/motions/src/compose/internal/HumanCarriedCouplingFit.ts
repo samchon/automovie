@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve, resolveHumanTrunk } from "./HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanQuadraticProgram as QP } from "../../posture/internal/HumanQuadraticProgram";
 import { HumanSequentialConvex as SCO } from "../../posture/internal/HumanSequentialConvex";
@@ -24,6 +24,7 @@ import { prepareHumanCarriedGripGaps } from "./HumanCarriedGripGaps";
 import type { IHumanCarriedGripGapsPlantedContact } from "./HumanCarriedGripGaps";
 import { humanCarriedStraddleClear } from "./HumanCarriedStraddle";
 import type { IHumanQuadraticModelModel } from "../../posture/internal/HumanQuadraticModel";
+import { HumanQuadraticValue } from "../../posture/internal/HumanQuadraticValue";
 
 /*
  * The key pose of a coupled carry placed on its bearer: the bearer's stance and
@@ -142,7 +143,7 @@ export function readHumanCarriedCouplingFit(
   function at(
     x: readonly number[],
     sameStance?: Bones,
-    keyBones?: ReturnType<typeof HumanTrunk.prepareResolve>,
+    keyBones?: ReturnType<typeof prepareHumanTrunkResolve>,
   ): IHumanCarriedCouplingFitRead {
     const theirs: Bones =
       sameStance ??
@@ -191,8 +192,8 @@ export function readHumanCarriedCouplingFit(
     observed.add("leftLowerLeg");
     observed.add("rightLowerLeg");
   }
-  const keyBones: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(borne, observed);
+  const keyBones: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(borne, observed);
   // Only an inadmissible key needs to vary the legs or the bearer's stance.
   const spans: number[] = [
     ...legRanges.map((r: IAutoMovieAngleRange): number => r.max - r.min),
@@ -359,7 +360,7 @@ export function readHumanCarriedCouplingFit(
                 x,
                 (v: number, k: number): number => v + state.x[k]!,
               ),
-              merit: e.objective + QP.value(model, state.x),
+              merit: e.objective + HumanQuadraticValue(model, state.x),
               failed: false,
             };
           },
@@ -391,7 +392,7 @@ export function readHumanCarriedCouplingFit(
   if (met.read === keyed) return keyed;
   return {
     ...met.read,
-    mine: HumanTrunk.resolve(
+    mine: resolveHumanTrunk(
       borne,
       humanCarriedCouplingPoseKey(row, met.read.fit.legs),
     ),
@@ -401,7 +402,7 @@ export function readHumanCarriedCouplingFit(
 /*
  * The trunk's forward inclination at full forward bending, degrees: about 70
  * of hip flexion and 40 of lumbar flexion (Esola et al. 1996, Spine 21:71,
- * the measure `HumanTrunk.RHYTHM` shares).
+ * the measure `HUMAN_TRUNK_RHYTHM` shares).
  */
 const BENT: number = 110;
 

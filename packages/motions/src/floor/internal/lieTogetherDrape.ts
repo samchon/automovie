@@ -22,6 +22,9 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
+import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
+import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajectoryArmGoalContext";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The spooning body's free arm draped over its partner. The arm a spooning body
@@ -50,7 +53,7 @@ export namespace lieTogetherDrape {
     /*
      * The arm's limb.
      */
-    limb: trajectoryArmGoal.Limb;
+    limb: TrajectoryArmGoalLimb;
 
     /*
      * The arm's hand part, as a contact names it.
@@ -165,7 +168,7 @@ export namespace lieTogetherDrape {
       ),
     );
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.preparePlaced(
+      prepareHumanCollidersPlaced(
         partner,
         HumanAuditModel.segments(partner),
       )(bones);
@@ -216,9 +219,9 @@ export namespace lieTogetherDrape {
   export interface ITrajectory {
     /*
      * The spooning body and the pose it lies down from, whose arm the trajectory
-     * leaves from (trajectoryArmGoal.IContext).
+     * leaves from (ITrajectoryArmGoalContext).
      */
-    context: trajectoryArmGoal.IContext;
+    context: ITrajectoryArmGoalContext;
 
     /*
      * The lying plan, whose posture writes the rest's goal throughout.

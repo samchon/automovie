@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep two people's bodies pass into one another: the hand that sinks into
@@ -66,7 +66,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
           (t: number): AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame =>
             AutoMovieMotionHumanAuditTangleMargin.enteringFrame(
               model,
-              HumanColliders.placed(
+              HumanColliderPlacement(
                 person.body,
                 motion.bones(person.subject, t),
               ),

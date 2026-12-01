@@ -16,7 +16,6 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -24,6 +23,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
 import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 
 /**
  * The frame owner reads a limb's own places: `carry`, a hand whose upper arm
@@ -113,7 +113,7 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
     },
   });
   const sinks = (abduction: number): boolean => {
-    const placed = HumanColliders.placed(body, bones(carriedAt(abduction)));
+    const placed = HumanColliderPlacement(body, bones(carriedAt(abduction)));
     return placed.some(
       (arm) =>
         arm.bone === "rightLowerArm" &&

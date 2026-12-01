@@ -19,10 +19,11 @@ import type {
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { standStance } from "../../compose/locomotion/standStance";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 
 /*
  * The per-body model the tangle audit (`AutoMovieMotionHumanAuditTangle`) reads
@@ -76,7 +77,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         ]);
     }
     const rest: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
+      HumanColliderPlacement(
         body,
         poseBones(body, { skeleton: body.skeleton.id, root: null, joints: [] }),
       );
@@ -143,7 +144,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
           extent = Math.max(extent, AutoMovieEngineVector3.length(probe));
         for (const shape of p.shapes) {
           const ball: IAutoMovieMotionHumanColliders.IBall =
-            HumanColliders.bound(shape);
+            HumanColliderBound(shape);
           extent = Math.max(
             extent,
             AutoMovieEngineVector3.length(
@@ -235,7 +236,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         ),
     );
     const stance: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
+      HumanColliderPlacement(
         body,
         poseBones(
           body,
@@ -244,7 +245,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             // `stand.posture`'s quiet stance, read from its lower owners: the
             // stand law prepares its arm swing through this audit (#4191).
             standStance(body, { x: 0, y: 0, z: 0 }, 0, standRelaxed(body)),
-          ),
+          ).pose,
         ),
       );
     function arm(side: AutoMovieHumanSide): boolean[] {

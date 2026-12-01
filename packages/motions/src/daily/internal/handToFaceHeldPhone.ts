@@ -27,8 +27,10 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 export function handToFaceHeldPhone(
   context: IAutoMovieMotionHumanActionContext,
@@ -70,7 +72,7 @@ export function handToFaceHeldPhone(
   // The screen's rigid placement in the acquired grip is fixed. Bind it with
   // the neutral collider selection and read only the displayed frames below.
   const attached: IAutoMovieMotionHumanHeld.IPointResult =
-    motionHumanHeld.point(held, screen.id);
+    humanHeldPoint(held, screen.id);
   const ear: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[side === "left" ? "earLeft" : "earRight"];
   const arm: RegExp = new RegExp(
@@ -81,10 +83,10 @@ export function handToFaceHeldPhone(
     context.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"]
       .bone;
   const requested: Set<AutoMovieHumanoidBone> = new Set([ear.bone, socket]);
-  for (const bone of HumanColliders.bones(context.body))
+  for (const bone of humanColliderBones(context.body))
     if (arm.test(bone)) requested.add(bone);
-  const place: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(context.body, requested);
+  const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(context.body, requested);
 
   const start: number = context.start + clock.at("ready");
   const stroke: number = context.start + clock.at("strokeEnd");

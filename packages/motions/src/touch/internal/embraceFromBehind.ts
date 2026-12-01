@@ -40,8 +40,7 @@ import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { humanRiseLegs } from "../../compose/internal/AutoMovieMotionHumanRise";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
@@ -56,6 +55,8 @@ import { kissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
 import { touchHoldRests } from "./touchHoldRests";
+import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Embrace a partner from behind. The stance and the head are one problem,
@@ -301,9 +302,9 @@ function planEmbraceFromBehind(
   }
 
   function chin(): IAutoMovieVector3 {
-    return HumanTrunk.region(body, entry, "chin").point;
+    return humanTrunkRegion(body, entry, "chin").point;
   }
-  const approach: number = motionHumanTiming.transport(
+  const approach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(chin(), rest),
   );
   const clock: IAutoMovieMotionClock = touchClock.phrase(context, {
@@ -426,8 +427,8 @@ function planEmbraceFromBehind(
   const around: ReadonlySet<AutoMovieHumanoidBone> = HumanAuditModel.segments(
     partner.body,
   );
-  const placing: ReturnType<typeof HumanColliders.preparePlaced> =
-    HumanColliders.preparePlaced(partner.body, around);
+  const placing: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(partner.body, around);
   const resting: ReturnType<typeof touchHoldRests> = touchHoldRests(
     partner.body,
     "abdomen",

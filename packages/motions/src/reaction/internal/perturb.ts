@@ -33,13 +33,10 @@ import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanForceResponse } from "../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -51,6 +48,9 @@ import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
+import { humanTimingSeconds } from "../../compose/internal/motionHumanTiming";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:
@@ -204,7 +204,7 @@ export namespace perturb {
             AutoMovieEngineVector3.scale(frame.acceleration, -model.mass / w0),
           );
     const requestedBones: Set<AutoMovieHumanoidBone> = new Set(
-      HumanColliders.bones(body),
+      humanColliderBones(body),
     );
 
     // Prepare both sides' fixed socket demand without observing planted
@@ -252,7 +252,7 @@ export namespace perturb {
     // the step's landing; past the absorb, the landing is the one `stagger`
     // lays for this push, and a push it cannot catch is a fall.
     const balanced: IAutoMovieResolveBalanceOutcome.IOutcome = decide(
-      motionHumanTiming.seconds(stagger.LANDING),
+      humanTimingSeconds(stagger.LANDING),
     );
     const magnitude: number = Math.hypot(impulse.x, impulse.z);
     const speed: number = Math.hypot(balanced.velocity.x, balanced.velocity.z);
@@ -445,7 +445,7 @@ export namespace perturb {
       }),
       clock,
       primitives: [
-        HumanTrunkPose.sway({
+        humanTrunkPoseSway({
           body,
           from: 0,
           to: duration,

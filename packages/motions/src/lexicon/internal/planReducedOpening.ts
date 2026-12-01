@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanS
 import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -33,6 +32,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { planProneOpening } from "./planProneOpening";
 import { walkWalking } from "../../compose/locomotion/walk";
 import { planWalk } from "../../compose/locomotion/walk";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Stage a lowered, side-on or prone crossing of a fixed opening whose sill is
@@ -243,7 +243,7 @@ function measureOpening(
       body.projection(fit),
       current.limbs,
     ).pose;
-    for (const segment of HumanColliders.placed(
+    for (const segment of HumanColliderPlacement(
       body,
       poseBones(body, resolved),
     )) {

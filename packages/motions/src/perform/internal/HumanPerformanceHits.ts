@@ -18,7 +18,6 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanBlast } from "./HumanBlast";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
@@ -26,6 +25,9 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropOutcome } from "./HumanPropOutcome";
+import type { IHumanWeaponAxis } from "../../compose/internal/IHumanWeaponAxis";
+import { readHumanWeapon } from "../../compose/internal/HumanWeapon";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The hit record of a performance: every contact that strikes a person or a
@@ -103,7 +105,7 @@ export namespace HumanPerformanceHits {
         strike: IAutoMovieMotionHumanPerformanceState.IStrike,
       ): IAutoMovieInteractionEvent => {
         const t: number = strike.seconds;
-        const [point, tail]: HumanWeapon.IAxis = HumanWeapon.read(
+        const [point, tail]: IHumanWeaponAxis = readHumanWeapon(
           strike.weapon,
           t,
         );
@@ -360,7 +362,7 @@ export namespace HumanPerformanceHits {
     kind: DemandKind,
   ): ReadonlySet<AutoMovieHumanoidBone> {
     const selected: Set<AutoMovieHumanoidBone> = new Set(
-      kind === "contact" ? HumanColliders.bones(body) : undefined,
+      kind === "contact" ? humanColliderBones(body) : undefined,
     );
     for (const [, frame] of regionFrames(body)) selected.add(frame.bone);
     return selected;

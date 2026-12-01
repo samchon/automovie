@@ -28,14 +28,14 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanGrip } from "../../handling/internal/HumanGrip";
-import { HumanColliders } from "./HumanColliders";
+import { humanGripChain } from "../../compose/internal/HumanGrip";
 import { HumanDigitReach } from "./HumanDigitReach";
 import { HumanPosture } from "./HumanPosture";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { selectHumanDigitGoals } from "./selectHumanDigitGoals";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
+import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
 /*
  * A posture's digit goals fitted on a pose whose arms are already placed: each
@@ -171,7 +171,7 @@ export namespace HumanDigitFit {
 
   /*
    * How deep a hand's digits lie in the rest of the body: the most any phalanx
-   * (a capsule of the profile's radius, `HumanGrip.chain`) of that hand passes
+   * (a capsule of the profile's radius, `humanGripChain`) of that hand passes
    * into a collider of the body other than its own hand and forearm, metres;
    * zero or less when every digit is clear. The measure `stand.relaxed` hangs
    * the arm by.
@@ -189,7 +189,7 @@ export namespace HumanDigitFit {
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     side?: AutoMovieHumanSide,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] = HumanColliders.placed(
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] = HumanColliderPlacement(
       body,
       bones,
     ),
@@ -216,7 +216,7 @@ export namespace HumanDigitFit {
   export function penetrates(
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] = HumanColliders.placed(
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] = HumanColliderPlacement(
       body,
       bones,
     ),
@@ -254,7 +254,7 @@ export namespace HumanDigitFit {
       if (!carried.has(`${side}Hand`)) return undefined;
       const digits: IHangingDigit[] = [];
       for (const digit of HumanDigitReach.DIGIT_NAMES) {
-        const chain: IAutoMovieCurlChainUntilContact.IChain = HumanGrip.chain(
+        const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
           body,
           side,
           digit,

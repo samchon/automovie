@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How a displayed body meets the floor: whether any collider sinks below it,
@@ -88,7 +88,7 @@ export namespace AutoMovieMotionHumanAuditGround {
         left: legs.left(t),
         right: legs.right(t),
       };
-      for (const { bone, pose, shapes } of HumanColliders.placed(
+      for (const { bone, pose, shapes } of HumanColliderPlacement(
         body,
         motion.bones(subject, t),
       ))

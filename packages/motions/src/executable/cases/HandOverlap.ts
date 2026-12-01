@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep two people's right hands enter each other, the rule the handshake
@@ -67,7 +67,7 @@ function colliders(
   bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ): IPlaced[] {
   const digit: RegExp = /^right(Thumb|Index|Middle|Ring|Little)/;
-  return HumanColliders.placed(body, bones)
+  return HumanColliderPlacement(body, bones)
     .filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         digit.test(segment.bone) ||

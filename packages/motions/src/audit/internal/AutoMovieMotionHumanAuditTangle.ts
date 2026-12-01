@@ -18,11 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { personContactSupport } from "../../law/internal/personContactSupport";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep a displayed body's own parts pass into one another: the tangle a
@@ -114,7 +114,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
     // per pair, by the pair's index.
     const frames: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
       (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
-        HumanColliders.placed(body, motion.bones(subject, t)),
+        HumanColliderPlacement(body, motion.bones(subject, t)),
     );
     const travelled: Float64Array[] = AutoMovieMotionHumanAuditTangleMargin.travel(m, frames);
     const count: number = m.parts.length;
@@ -215,7 +215,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
   ): IAutoMovieMotionHumanAuditTangle.IPair[] {
     return AutoMovieMotionHumanAuditTangleMargin.within(
       body.tangle,
-      HumanColliders.placed(body, bones),
+      HumanColliderPlacement(body, bones),
       skip,
       pressed,
       unordered,
@@ -240,9 +240,9 @@ export namespace AutoMovieMotionHumanAuditTangle {
   ): IAutoMovieMotionHumanAuditTangle.IPair[] {
     return AutoMovieMotionHumanAuditTangleMargin.entering(
       body.tangle,
-      HumanColliders.placed(body, bones),
+      HumanColliderPlacement(body, bones),
       other.tangle,
-      HumanColliders.placed(other, otherBones),
+      HumanColliderPlacement(other, otherBones),
     );
   }
 
@@ -293,7 +293,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
     const allowance: number = among?.allowance ?? 0;
     const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
     const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-      prepared ?? HumanColliders.placed(body, bones);
+      prepared ?? HumanColliderPlacement(body, bones);
     const shoulder: IAutoMovieVector3 = bones.get(
       side === "left" ? "leftUpperArm" : "rightUpperArm",
     )!.worldPosition;

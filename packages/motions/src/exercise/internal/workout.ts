@@ -27,11 +27,8 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { WorkoutBodyweight } from "../workout/WorkoutBodyweight";
@@ -59,6 +56,10 @@ import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
 import { floorEntryDown } from "../../compose/floor/floorEntry";
+import { motionClockSequence } from "../../compose/internal/motionClock";
+import { prepareHumanChannelMerge } from "../../compose/internal/motionHumanChannel";
+import { motionMannerTime } from "../../compose/internal/motionManner";
+import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,
@@ -192,8 +193,8 @@ export namespace workout {
         // Let the next action inherit the recovered two-foot stance.
         relax: recovery === null ? 0 : 0.12,
       });
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.sequence(phases),
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockSequence(phases),
       modifiers,
       { holds: held },
     );
@@ -227,7 +228,7 @@ export namespace workout {
         : workoutFloorClearance(
             body,
             new Set(
-              [...HumanColliders.bones(body)].filter(
+              [...humanColliderBones(body)].filter(
                 (bone: AutoMovieHumanoidBone): boolean =>
                   !(kind.hands === true && ARM.test(bone)),
               ),
@@ -522,8 +523,8 @@ export namespace workout {
 
     // Keep repetition selection in the indexed clock, including zero-length
     // keys. Laid hands still read the earlier channels through composition.
-    const merge: ReturnType<typeof HumanChannels.prepareMerge> =
-      HumanChannels.prepareMerge(channels);
+    const merge: ReturnType<typeof prepareHumanChannelMerge> =
+      prepareHumanChannelMerge(channels);
     HumanPreparedPlayback.attach(result, body, {
       mode: "posture",
       phases: [
