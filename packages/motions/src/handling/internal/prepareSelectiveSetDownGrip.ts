@@ -152,7 +152,7 @@ export function prepareSelectiveSetDownGrip(
       (p): boolean => p.bone === wristName,
     );
   if (palmBody === undefined) return undefined;
-  const palm: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
+  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     body,
     side,
     "palm",

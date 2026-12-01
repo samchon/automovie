@@ -98,7 +98,7 @@ export function handshakeOfferAttempt(
   function bottom(
     met: IAutoMovieVector3,
     i: AttemptBottomI,
-  ): IAttemptBottomResult {
+  ): IAttemptDeepReads2 {
     return {
       distance: AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
@@ -113,7 +113,7 @@ export function handshakeOfferAttempt(
     };
   }
   function within(met: IAutoMovieVector3, i: AttemptWithinI): boolean {
-    const read: IAttemptWithinRead = bottom(met, i);
+    const read: IAttemptDeepReads2 = bottom(met, i);
     return read.distance <= read.reach;
   }
   // The pump's miss of the partner who overreaches it most.
@@ -121,7 +121,7 @@ export function handshakeOfferAttempt(
     elbows: [IAutoMovieVector3, IAutoMovieVector3],
   ): handshakeReach.IMiss {
     const met: IAutoMovieVector3 = meet(elbows);
-    const reads: [IAttemptDeepReads, IAttemptDeepReads2] = [
+    const reads: [IAttemptDeepReads2, IAttemptDeepReads2] = [
       bottom(met, 0),
       bottom(met, 1),
     ];
@@ -292,25 +292,13 @@ type AttemptDeepI = 0 | 1;
  */
 type IAttemptDeepReads2 = { distance: number; reach: number };
 
-/*
- * The record of `IAttemptDeepReads`'s site.
- */
-type IAttemptDeepReads = { distance: number; reach: number };
 
-/*
- * The record of `IAttemptWithinRead`'s site.
- */
-type IAttemptWithinRead = { distance: number; reach: number };
 
 /*
  * The alternatives of `AttemptWithinI`'s site.
  */
 type AttemptWithinI = 0 | 1;
 
-/*
- * The record of `IAttemptBottomResult`'s site.
- */
-type IAttemptBottomResult = { distance: number; reach: number };
 
 /*
  * The alternatives of `AttemptBottomI`'s site.

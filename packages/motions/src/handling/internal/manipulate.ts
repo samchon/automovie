@@ -110,7 +110,7 @@ export namespace manipulate {
     const read: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
     const frame: IAutoMovieRigidTransform = read.frame(context.start);
     const side: AutoMovieHumanSide = params.hand === "left" ? "left" : "right";
-    const sites: Map<string, ISequenceSitesEntry> = new Map();
+    const sites: Map<string, ISequenceGivenPlaced> = new Map();
 
     // A text on a keyboard: each key's site from typing's layout and its
     // digit from the touch-typing chart.
@@ -256,14 +256,6 @@ type ISequenceGivenPlaced = {
   travel: number | undefined;
 };
 
-/*
- * The record of `ISequenceSitesEntry`'s site.
- */
-type ISequenceSitesEntry = {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  travel: number | undefined;
-};
 
 /*
  * The share of a press's interval spent reaching the key, as `typeText` times

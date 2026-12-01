@@ -225,7 +225,7 @@ export function pickUpSearch(
         .gaps,
     ).every(
       (gap: number | undefined): boolean =>
-        gap === undefined || gap >= -CONTACT,
+        gap === undefined || gap >= -HUMAN_GRIP_PAD,
     );
   }
   const admits: ReturnType<typeof pickUpPosture.reaches> = (
@@ -335,4 +335,3 @@ export namespace pickUpSearch {
  * pulp's own yield against a rigid surface (`HUMAN_GRIP_PAD`, 1.83 mm), within
  * the 2 mm a rigid surface shows of a finger touching it.
  */
-const CONTACT: number = HUMAN_GRIP_PAD;

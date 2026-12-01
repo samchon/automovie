@@ -65,7 +65,7 @@ export function HumanHeldEffector(
       fix: "name one of the prop's contacts as `point`, or perform the act without a prop",
     });
 
-  const named: ReturnType<typeof humanHeldPoint> = humanHeldPoint(
+  const named: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
     held,
     name,
   );
