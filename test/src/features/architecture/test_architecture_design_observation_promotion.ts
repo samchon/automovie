@@ -89,7 +89,7 @@ function observation(): IAutoMovieDesignReference {
       {
         id: "west-run",
         frame: "plan-1",
-        kind: "polyline",
+        type: "polyline",
         points: [
           { x: 100, y: 100 },
           { x: 100, y: 500 },
@@ -100,7 +100,7 @@ function observation(): IAutoMovieDesignReference {
       {
         id: "north-outer",
         frame: "plan-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 100, y: 100 },
           { x: 700, y: 100 },
@@ -110,7 +110,7 @@ function observation(): IAutoMovieDesignReference {
       {
         id: "north-inner",
         frame: "plan-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 100, y: 120 },
           { x: 700, y: 120 },
@@ -120,14 +120,14 @@ function observation(): IAutoMovieDesignReference {
       {
         id: "room-label",
         frame: "plan-1",
-        kind: "text",
+        type: "text",
         points: [{ x: 400, y: 300 }],
         text: "PAVILION",
       },
       {
         id: "section-wall",
         frame: "section-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 200, y: 600 },
           { x: 200, y: 200 },
@@ -137,7 +137,7 @@ function observation(): IAutoMovieDesignReference {
       {
         id: "stray-run",
         frame: "plan-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 20, y: 20 },
           { x: 40, y: 20 },

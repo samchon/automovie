@@ -95,7 +95,7 @@ export function validateDesignReference(
   );
   const frameOfPrimitive: Map<string, string> = new Map(
     reference.primitives.map(
-      (primitive: IAutoMovieObservedPrimitive.IInput): [string, string] => [
+      (primitive: IAutoMovieObservedPrimitive): [string, string] => [
         primitive.id,
         primitive.frame,
       ],
@@ -108,7 +108,7 @@ export function validateDesignReference(
     out,
   );
   reference.primitives.forEach(
-    (primitive: IAutoMovieObservedPrimitive.IInput, index: number): void =>
+    (primitive: IAutoMovieObservedPrimitive, index: number): void =>
       validatePrimitive(
         primitive,
         framesById.get(primitive.frame),
@@ -314,7 +314,7 @@ export function validateDesignReference(
  * fixes each family's point count and whether it carries text.
  */
 function validatePrimitive(
-  primitive: IAutoMovieObservedPrimitive.IInput,
+  primitive: IAutoMovieObservedPrimitive,
   owner: IAutoMovieDesignSourceFrame | undefined,
   path: string,
   out: IAutoMovieViolationCollector,
@@ -347,8 +347,7 @@ function validatePrimitive(
         }
       },
     );
-  const type: IAutoMovieObservedPrimitive.Type =
-    primitive.type === undefined ? primitive.kind : primitive.type;
+  const type: IAutoMovieObservedPrimitive.Type = primitive.type;
   if (primitive.text !== null && primitive.text.trim() === "")
     out.push(
       "type",

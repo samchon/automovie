@@ -107,7 +107,7 @@ function observation(): IAutoMovieDesignReference {
       {
         id: "north-inner",
         frame: "plan-1",
-        kind: "line",
+        type: "line",
         points: [
           { x: 100, y: 120 },
           { x: 700, y: 120 },

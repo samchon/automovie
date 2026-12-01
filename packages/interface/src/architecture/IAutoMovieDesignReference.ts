@@ -44,7 +44,7 @@ export interface IAutoMovieDesignReference {
   frames: IAutoMovieDesignSourceFrame[];
 
   /** Raw marks read from those frames. */
-  primitives: IAutoMovieObservedPrimitive.IInput[];
+  primitives: IAutoMovieObservedPrimitive[];
 
   /** Every attempted reading, including the ones that produced nothing. */
   analyses: IAutoMovieDesignAnalysis[];

@@ -21,31 +21,10 @@ export type IAutoMovieObservedPrimitive =
   | IAutoMovieObservedPrimitive.IText
   | IAutoMovieObservedPrimitive.ILevelMarker;
 
-/** Observed mark families and their accepted input spellings. */
+/** Observed mark families. */
 export namespace IAutoMovieObservedPrimitive {
   /** The mark family discriminator. */
   export type Type = IAutoMovieObservedPrimitive["type"];
-
-  /** A tagged mark, or its earlier spelling that names the family as `kind`. */
-  export type IInput = IAutoMovieObservedPrimitive | ILegacy;
-
-  /** Each family's earlier spelling, with `kind` in place of `type`. */
-  export type ILegacy = {
-    [Kind in Type]: Omit<
-      Extract<IAutoMovieObservedPrimitive, { type: Kind }>,
-      "type"
-    > &
-      ILegacyKind<Kind>;
-  }[Type];
-
-  /** The family field of an earlier spelling. */
-  export interface ILegacyKind<Kind extends Type> {
-    /** The mark family, as the earlier spelling named it. */
-    kind: Kind;
-
-    /** Absent on the earlier spelling. */
-    type?: undefined;
-  }
 
   /** Identity and source frame shared by every mark. */
   export interface IBase {

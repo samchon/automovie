@@ -77,14 +77,11 @@ export function promoteDesignObservations(
       )
       .map((frame: IAutoMovieDesignSourceFrame): string => frame.id),
   );
-  const primitives: Map<string, IAutoMovieObservedPrimitive.IInput> = new Map(
+  const primitives: Map<string, IAutoMovieObservedPrimitive> = new Map(
     reference.primitives.map(
       (
-        primitive: IAutoMovieObservedPrimitive.IInput,
-      ): [string, IAutoMovieObservedPrimitive.IInput] => [
-        primitive.id,
-        primitive,
-      ],
+        primitive: IAutoMovieObservedPrimitive,
+      ): [string, IAutoMovieObservedPrimitive] => [primitive.id, primitive],
     ),
   );
   const openIssues: Set<string> = new Set(
@@ -148,26 +145,22 @@ export function promoteDesignObservations(
       );
       continue;
     }
-    const marks: IAutoMovieObservedPrimitive.IInput[] =
-      candidate.primitives.map(
-        (id: string): IAutoMovieObservedPrimitive.IInput => primitives.get(id)!,
-      );
-    const ungeometric: IAutoMovieObservedPrimitive.IInput | undefined =
-      marks.find(
-        (primitive: IAutoMovieObservedPrimitive.IInput): boolean =>
-          !GEOMETRIC_PRIMITIVES.has(
-            primitive.type === undefined ? primitive.kind : primitive.type,
-          ),
-      );
+    const marks: IAutoMovieObservedPrimitive[] = candidate.primitives.map(
+      (id: string): IAutoMovieObservedPrimitive => primitives.get(id)!,
+    );
+    const ungeometric: IAutoMovieObservedPrimitive | undefined = marks.find(
+      (primitive: IAutoMovieObservedPrimitive): boolean =>
+        !GEOMETRIC_PRIMITIVES.has(primitive.type),
+    );
     if (ungeometric !== undefined) {
       withhold(
         "unsupported-geometry",
-        `Candidate "${candidate.id}" reads "${ungeometric.type === undefined ? ungeometric.kind : ungeometric.type}" primitive "${ungeometric.id}", which carries no metric outline.`,
+        `Candidate "${candidate.id}" reads "${ungeometric.type}" primitive "${ungeometric.id}", which carries no metric outline.`,
       );
       continue;
     }
-    const unscaled: IAutoMovieObservedPrimitive.IInput | undefined = marks.find(
-      (primitive: IAutoMovieObservedPrimitive.IInput): boolean =>
+    const unscaled: IAutoMovieObservedPrimitive | undefined = marks.find(
+      (primitive: IAutoMovieObservedPrimitive): boolean =>
         !scaled.has(primitive.frame),
     );
     if (unscaled !== undefined) {
@@ -181,9 +174,7 @@ export function promoteDesignObservations(
       candidate: candidate.id,
       semantic: candidate.semantic,
       outlines: marks.map(
-        (
-          primitive: IAutoMovieObservedPrimitive.IInput,
-        ): IAutoMovieVector3[] => {
+        (primitive: IAutoMovieObservedPrimitive): IAutoMovieVector3[] => {
           const frame: IAutoMovieDesignSourceFrame = frames.get(
             primitive.frame,
           )!;
