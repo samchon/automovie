@@ -6,7 +6,7 @@ These conventions apply to `packages/`, and every public SDK follows them withou
 
 Prefix top-level public names with `AutoMovie` and the owning package's name in PascalCase, as in `AutoMovieEngine`, unless the package's `AGENTS.md` sets another prefix.
 
-Use camelCase for methods and utility functions, and PascalCase for React components. Prefix interfaces and other public object contracts with `I`.
+Use camelCase for methods and utility functions, and PascalCase for React components. Prefix interfaces and other public object contracts with `I`. Prefix a union whose members are all object types with `I` too; a string-literal union keeps its plain name.
 
 ## Layout
 
@@ -26,6 +26,12 @@ A curried arrow may infer its function type; annotate its parameters and final r
 Name object types. Give each object variant in a union a named interface with a literal discriminant, and use `type` for a new tag. Discriminate a success or failure result by a `success` boolean. When several variants share one `success` value, also tag each of them with `type`.
 
 Put each public union variant in its own file and export it from its topic. Refer to exported types by their owning declaration.
+
+Write a string-literal union plainly, as `"a" | "b"`, never derived from a tuple such as `(typeof NAMES)[number]`.
+
+## Legacy forms
+
+Keep no legacy, deprecated or compatibility form, since AutoMovie has never been released. Replace an old form and migrate its readers in the same change.
 
 ## Inputs
 
