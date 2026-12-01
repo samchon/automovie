@@ -159,13 +159,17 @@ export async function test_motions_sport_aquatic(): Promise<void> {
       ),
   );
 
-  // 5. A blend.
-  const half: IAutoMovieMotionHumanPosture = AquaticPosture.blend(ENTRY, {
-    ...ENTRY,
-    root: { x: 1, y: 0, z: 4 },
-    pitch: 90,
-    joints: { leftLowerLeg: [60, 0, 0] },
-  })(0.5);
+  // 5. A blend, each joint the way the body's joint moves.
+  const half: IAutoMovieMotionHumanPosture = AquaticPosture.blend(
+    await humanFixtureBody("m-average"),
+    ENTRY,
+    {
+      ...ENTRY,
+      root: { x: 1, y: 0, z: 4 },
+      pitch: 90,
+      joints: { leftLowerLeg: [60, 0, 0] },
+    },
+  )(0.5);
   TestValidator.predicate(
     "the middle of the blend",
     vclose(half.root, { x: 1, y: 0, z: 3 }, 1e-12) &&

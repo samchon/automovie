@@ -77,14 +77,17 @@ export namespace AquaticLiftOut {
       { shoulder: 170, raise: 15, elbow: 20, hip: 25, knee: 10, ankle: -30 },
     );
     const face: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       hang,
     );
     const fold: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       hang,
       over,
     );
     const lie: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       over,
       lying,
     );
@@ -211,15 +214,17 @@ export namespace AquaticLiftOut {
       ExerciseKey.from(body, { pitch: 3 }, { hip: 4, knee: 4, elbow: 15 }),
     );
     const down: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       squat,
     );
     const rise: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       squat,
       pull,
     );
     const settle: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(pull, stand);
+      AquaticPosture.blend(body, pull, stand);
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
     const hips0: IAutoMovieVector3 = hipsAt(entry.posture).get(

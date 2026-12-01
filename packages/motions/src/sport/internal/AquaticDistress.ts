@@ -55,6 +55,7 @@ export namespace AquaticDistress {
     }
     const high: IAutoMovieMotionHumanPosture = key(85);
     const press: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       high,
       key(55),
     );

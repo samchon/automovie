@@ -220,14 +220,17 @@ export namespace AquaticFin {
       );
     }
     const a: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       prone,
       pike,
     );
     const b: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       pike,
       headDown,
     );
     const c: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       headDown,
       headUp,
     );

@@ -101,10 +101,12 @@ export namespace AquaticEdgeExit {
       { ...stand },
     );
     const up: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       press,
     );
     const over: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       press,
       kneel,
     );
@@ -180,6 +182,7 @@ export namespace AquaticEdgeExit {
       "rightLowerArm",
     ]);
     const rise: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       kneelPlaced,
       upright,
     );

@@ -75,7 +75,7 @@ export namespace AquaticDive {
     const immersion: number = Math.max(0.6, (2 * drop) / speed);
     const fall: number = (speed * immersion) / drop;
     const recover: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(flight.immersed, open);
+      AquaticPosture.blend(context.body, flight.immersed, open);
     const duration: number = flight.entry + immersion;
     return {
       duration,
@@ -261,14 +261,16 @@ export namespace AquaticDive {
       );
     }
     const crouch: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(original, low);
+      AquaticPosture.blend(body, original, low);
     const jump: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       low,
       launch,
     );
     const gather: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(launch, folded);
+      AquaticPosture.blend(body, launch, folded);
     const open: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       folded,
       final,
     );

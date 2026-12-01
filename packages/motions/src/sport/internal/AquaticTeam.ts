@@ -122,17 +122,19 @@ export namespace AquaticTeam {
       { ...upright.root, y: upright.root.y + (lifted ? 0.76 : 0.18) },
     );
     const vertical: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(laid, upright);
+      AquaticPosture.blend(body, laid, upright);
     const rise: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       upright,
       high,
     );
     const fall: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       high,
       upright,
     );
     const settle: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(upright, laid);
+      AquaticPosture.blend(body, upright, laid);
     const lag: number = 0.35 * (params.phase ?? 0);
     const tVertical: number = schedule.vertical;
     const tHigh: number = schedule.high;

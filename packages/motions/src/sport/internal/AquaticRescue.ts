@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
@@ -124,12 +125,24 @@ export namespace AquaticRescue {
         ExerciseKey.from(
           body,
           { pitch: 80, neck: -20 },
-          // The recovering arm swings wide of the head.
-          { hip: 5, knee: 10, raise: 40, elbow: 20 },
-          { shoulder: 95 + 50 * stroke },
-          { shoulder: 95 - 50 * stroke },
+          { hip: 5, knee: 10, elbow: 20 },
+          arm(95 + 50 * stroke),
+          arm(95 - 50 * stroke),
         ),
       );
+    }
+    // The recovering arm swings wide of the head and the pulling arm wide of
+    // the chest. Past 90 degrees of flexion this joint order turns abduction
+    // medial (`AquaticPolo`'s blocking arm), so a fixed spread carried both
+    // pulling hands together under the chest at mid-stroke, where the thumbs
+    // crossed, and the recovering arm toward the head. The spread is scaled by
+    // the flexion's cosine: outward on both sides of 90 degrees, and none at
+    // 90, where abduction turns the arm about itself.
+    function arm(shoulder: number): IAutoMovieMotionHumanExerciseKey.ILimb {
+      return {
+        shoulder,
+        raise: 40 * Math.cos((shoulder * Math.PI) / 180),
+      };
     }
     const swim: IAutoMovieMotionHumanPosture = swimAt(
       approach / AquaticRescueBounds.SWIM,
@@ -143,6 +156,7 @@ export namespace AquaticRescue {
       ),
     );
     const turn: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       swim,
       side,
     );
@@ -507,6 +521,7 @@ export namespace AquaticRescue {
       ),
     );
     const lie: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       back,
     );

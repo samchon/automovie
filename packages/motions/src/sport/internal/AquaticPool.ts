@@ -224,24 +224,28 @@ export namespace AquaticPool {
       );
     }
     const entering: ReturnType<typeof AquaticPosture.blend> =
-      AquaticPosture.blend(flight.immersed, swimIn(0));
+      AquaticPosture.blend(body, flight.immersed, swimIn(0));
     const touched: IAutoMovieMotionHumanPosture =
       hands === undefined
         ? approaching
         : AquaticWallContact.key(context, approaching);
     const reach: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       swimIn(inbound.duration),
       touched,
     );
     const turn: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       touched,
       AquaticWallContact.key(context, planted),
     );
     const push: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       feet.start,
       pushKey,
     );
     const glide: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       AquaticWallContact.key(context, pushing),
       swimOut(0),
     );

@@ -17,8 +17,8 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
 
@@ -56,13 +56,53 @@ export namespace AquaticPosture {
   /*
    * Prepare a posed transition; the caller may replace its root with a support
    * trajectory.
+   *
+   * Each joint is blended the way it moves (`blendHumanJoint`): a shoulder or
+   * a hip inside its swing-twist range, a hinge angle by angle. Blended as
+   * three clinical numbers, an arm rising past 90 degrees of flexion while it
+   * spreads turned the spread medial halfway: a keeper raising both arms to
+   * block met its hands before its face, and a passer's throw dipped the ball
+   * at mid-swing.
+   * Parameter body: The performer's body, whose joints' axes and ranges the
+   * blend reads.
+   * Parameter from: The posture at share 0.
+   * Parameter to: The posture at share 1.
+   * Returns: The posture at a share.
    */
   export function blend(
+    body: Context["body"],
     from: IAutoMovieMotionHumanPosture,
     to: IAutoMovieMotionHumanPosture,
   ): (share: number) => IAutoMovieMotionHumanPosture {
-    const joints: ReturnType<typeof prepareHumanShapeBlend> =
-      prepareHumanShapeBlend(from.joints, to.joints);
+    const reads: readonly [
+      AutoMovieHumanoidBone,
+      (share: number) => readonly [number, number, number],
+    ][] = [
+      ...new Set<AutoMovieHumanoidBone>([
+        ...(Object.keys(from.joints) as AutoMovieHumanoidBone[]),
+        ...(Object.keys(to.joints) as AutoMovieHumanoidBone[]),
+      ]),
+    ].map(
+      (
+        bone: AutoMovieHumanoidBone,
+      ): [
+        AutoMovieHumanoidBone,
+        (share: number) => readonly [number, number, number],
+      ] => [
+        bone,
+        blendHumanJoint.between(
+          body,
+          bone,
+          from.joints[bone] ?? REST,
+          to.joints[bone] ?? REST,
+        ),
+      ],
+    );
+    function joints(share: number): IAutoMovieMotionHumanPosture["joints"] {
+      const out: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const [bone, read] of reads) out[bone] = [...read(share)];
+      return out;
+    }
     return (share: number): IAutoMovieMotionHumanPosture => {
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(1, Math.max(0, share)),
@@ -241,6 +281,11 @@ export namespace AquaticPosture {
     );
   }
 }
+
+/*
+ * The angles of a joint a posture leaves out: clinical zero.
+ */
+const REST: readonly [number, number, number] = [0, 0, 0];
 
 /*
  * A limb whose goal a resolve fits.
