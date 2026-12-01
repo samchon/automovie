@@ -18,6 +18,14 @@ Use the issue for the current task and its acceptance checks. Finish the anatomi
 
 Apply the [research requirements](supervision.md#evidence-before-implementation) to every Human feature and correction.
 
+## Shape authoring
+
+Build and repair Human forms, joints, seams and closures with the fewest suitable conic or other lofts. Use difference or merge of those surfaces or solids where it directly defines the form.
+
+Correct measured causes at the owning surface or composition rule. Share loft and composition logic across regions with the same construction. Keep each region's measured curves, frames and dimensions with its anatomical owner. Preserve qualified adjoining surfaces. Use measurements from mesh recovery to derive and check source rules.
+
+Reserve triangle tessellation for viewing and export of the finished geometry.
+
 ## Realistic skin
 
 Use visual debugging to verify realistic human geometry. Open the actual generated skin in matched clay, curve-overlay and close views for every affected region and its neighbours. Add no automated tests for realistic human geometry. Record measurements alongside the visual evidence when they locate a cause.

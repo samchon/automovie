@@ -648,7 +648,8 @@ export namespace AutoMovieHumanF1 {
    * one arch 6 mm deep. Six knots read off the reference's midline, whose ring
    * level the loft does not reach at its end, held it at 0 to 3 mm beside that
    * slope and drew the gap between the thighs as a box with two steps. The
-   * bands turn round each fork over 0.6 rad of their clock.
+   * bands turn round each fork over 1.2 rad of their clock: over 0.6 they drew a
+   * pointed facet from each fork down the inside of each thigh.
    */
   const CROTCH: IAutoMovieHumanF1.ICrotchProfile = {
     knots: [
@@ -656,7 +657,7 @@ export namespace AutoMovieHumanF1 {
       { alongM: 0.0355, depthM: 0.006 },
       { alongM: 0.053, depthM: 0.0045 },
     ],
-    corner: 0.6,
+    corner: 1.2,
   };
 
   /**
