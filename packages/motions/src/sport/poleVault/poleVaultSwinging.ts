@@ -2,6 +2,7 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -21,7 +22,6 @@ import type {
 
 import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import type { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -147,12 +147,12 @@ export function poleVaultSwinging(
     const index: number = handIndex.get(side)!;
     const hand: walkPoleFrame.IHand = pole.hands[index]!;
     const material: IAutoMovieRigidTransform = materialAt(seconds)[index + 1]!;
-    const moved: IAutoMovieRigidTransform = HumanPropFrame.parent(material, {
+    const moved: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(material, {
       position: hand.grip,
       rotation: AutoMovieEngineQuaternion.identity(),
     });
-    return HumanPropFrame.parent(
-      HumanPropFrame.parent(hand.held, moved),
+    return AutoMovieEngineRigidTransform.parent(
+      AutoMovieEngineRigidTransform.parent(hand.held, moved),
       hand.held,
     );
   }
@@ -206,7 +206,7 @@ export function poleVaultSwinging(
       base,
       pole.hands.map(
         (hand: walkPoleFrame.IHand, index: number): walkPoleFrame.IGoal => {
-          const at: IAutoMovieRigidTransform = HumanPropFrame.compose(
+          const at: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
             frame,
             material[index + 1]!,
           );

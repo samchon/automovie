@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -18,7 +19,6 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
@@ -228,7 +228,7 @@ export function planSkydive(
         touched.hips,
         AutoMovieEngineVector3.scale(landingDirection, drift),
       );
-      const k: number = PreparedHumanIntervals.upperBound(
+      const k: number = AutoMovieEngineKeyframeSearch.firstAfter(
         keys.length - 2,
         keyEnd,
         u,

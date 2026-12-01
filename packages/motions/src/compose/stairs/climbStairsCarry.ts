@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -20,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { ClimbStairsCarryData } from "./internal/ClimbStairsCarryData";
 
@@ -99,7 +99,7 @@ export function climbStairsCarry(
     if (list.length === 0) return ClimbStairsCarryData.STILL;
     const share: number = at / duration;
     const end: number[] = endings[side];
-    const k: number = PreparedHumanIntervals.lowerBound(
+    const k: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
       end.length,
       (index: number): number => end[index]!,
       share,

@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -22,7 +23,6 @@ import type {
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -147,11 +147,11 @@ export namespace prepareMountMaterialSeat {
     const body: IBound | undefined = bind(source, seat, final, true, state);
     if (body === undefined) return undefined;
     const frame: IAutoMovieRigidTransform =
-      body.frame ?? HumanPropFrame.parent(body.seat.frame, body.named);
+      body.frame ?? AutoMovieEngineRigidTransform.parent(body.seat.frame, body.named);
     function site(affordance: IAutoMovieAffordance): ISite {
       return {
         affordance,
-        frame: HumanPropFrame.compose(frame, {
+        frame: AutoMovieEngineRigidTransform.compose(frame, {
           position: affordance.frame.translation,
           rotation: affordance.frame.rotation,
         }),
@@ -248,7 +248,7 @@ function bind(
     position: surface.frame.translation,
     rotation: surface.frame.rotation,
   };
-  const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
+  const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
     named,
     PrepareMountMaterialSeatData.MODEL,
   );
@@ -263,7 +263,7 @@ function bind(
   const world: IAutoMovieRigidTransform =
     snapshot === undefined
       ? site!.call(prop, name, context.start)
-      : HumanPropFrame.compose(snapshot.frame, named);
+      : AutoMovieEngineRigidTransform.compose(snapshot.frame, named);
   const posture: IAutoMovieMotionHumanPosture = { ...final(), limbs: {} };
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.sockets.seat;
@@ -290,7 +290,7 @@ function bind(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
     ): prepareMountSeat.ISolid[] => {
-      const pose: IAutoMovieRigidTransform = HumanPropFrame.relative(
+      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
         basis,
         part.pose,
       );
@@ -370,7 +370,7 @@ function top(
   halfWidth: number,
   depth: number,
 ): boolean {
-  const pose: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     local,
     shape.transform,
   );

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -20,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
@@ -105,7 +105,7 @@ export function motionHumanLieOn<Instant extends string>(
   );
   const face: HumanMaterialContact.IFace = material.at(context.start);
   const bed: IAutoMovieRigidTransform = face.frame;
-  const seat: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     reader.frame(context.start),
     { position: edge.frame.translation, rotation: edge.frame.rotation },
   );

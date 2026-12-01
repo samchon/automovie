@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -24,7 +25,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../../law/internal/personContactSupport";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*
@@ -333,5 +333,5 @@ function movingFrame(
       ? destination.bone
       : other.body.surfaces.regions[destination.region].bone;
   const posed: IAutoMovieResolvedBone = other.bones(seconds).get(bone)!;
-  return HumanPropFrame.bone(posed);
+  return AutoMovieEngineRigidTransform.bone(posed);
 }

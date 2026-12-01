@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -17,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -42,8 +42,8 @@ export function putDownTarget(
   if (onto === undefined) {
     const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
     if (on === undefined) return undefined;
-    return HumanPropFrame.compose(
-      HumanPropFrame.bone(
+    return AutoMovieEngineRigidTransform.compose(
+      AutoMovieEngineRigidTransform.bone(
         poseBones(
           context.body,
           pose(),
@@ -110,17 +110,17 @@ export namespace putDownTarget {
     const onto: NonNullable<typeof context.params.onto> = context.params.onto!;
     const time: number = context.start + seconds;
     requireRigid(offset, context.params.prop, context.start);
-    const wrist: IAutoMovieRigidTransform = HumanPropFrame.bone(
+    const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
       poseBones(body, resolveHumanPosture(body, posture)).get(`${side}Hand`)!,
     );
-    const prop: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
       wrist,
       offset,
     );
     const source: IAutoMovieRigidTransform =
       onto.via === undefined
         ? prop
-        : HumanPropFrame.compose(
+        : AutoMovieEngineRigidTransform.compose(
             prop,
             socketFrame(context.prop(context.params.prop), onto.via, time),
           );
@@ -428,7 +428,7 @@ function worldSocket(
   }
   const world: IAutoMovieRigidTransform = reader.frame(seconds);
   requireRigid(world, reader.prop.subject, seconds);
-  return HumanPropFrame.compose(world, socketFrame(reader, id, seconds));
+  return AutoMovieEngineRigidTransform.compose(world, socketFrame(reader, id, seconds));
 }
 
 /*

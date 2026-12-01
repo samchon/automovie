@@ -1,9 +1,10 @@
 import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -18,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { poseBones } from "./poseBones";
 import { resolveHumanPosture } from "./resolveHumanPosture";
@@ -105,7 +105,7 @@ export namespace HumanMaterialContact {
       at: (time: number): IFace => ({
         frame:
           reader.site?.(id, time) ??
-          HumanPropFrame.compose(reader.frame(time), local),
+          AutoMovieEngineRigidTransform.compose(reader.frame(time), local),
         outline,
         query,
       }),
@@ -264,7 +264,7 @@ export namespace HumanMaterialContact {
         const pose: IAutoMovieRigidTransform =
           face.query === undefined
             ? segment.pose
-            : HumanPropFrame.relative(face.frame, segment.pose);
+            : AutoMovieEngineRigidTransform.relative(face.frame, segment.pose);
         for (const shape of segment.shapes) {
           const candidate: ReturnType<
             typeof AutoMovieEnginePhysics.physicalShapeFaceContact

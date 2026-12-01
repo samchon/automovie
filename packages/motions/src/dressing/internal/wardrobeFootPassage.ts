@@ -4,6 +4,7 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -30,7 +31,6 @@ import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -325,7 +325,7 @@ export function wardrobeFootPassage(
     }
     const bend: IAutoMovieVector3 = bent.get(knee)!.worldPosition;
     // The footwear on the floor where the foot wears it, and the hand's grip.
-    const placed: IAutoMovieRigidTransform = HumanPropFrame.parent(
+    const placed: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
       wardrobeFootPassage.fitted(body, posed(0, 0, worn, bend), side),
       wardrobeHands.frame(wear),
     );
@@ -666,7 +666,7 @@ export namespace wardrobeFootPassage {
     // strip's middle.
     const inverse: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(best);
-    return HumanPropFrame.compose(socketed, {
+    return AutoMovieEngineRigidTransform.compose(socketed, {
       position: AutoMovieEngineQuaternion.rotateVector(inverse, {
         x: (least.min.x + least.max.x) / 2,
         y: 0,
@@ -753,7 +753,7 @@ function placed(
       )!;
       return {
         segment,
-        pose: HumanPropFrame.relative(frame, {
+        pose: AutoMovieEngineRigidTransform.relative(frame, {
           position: bone.worldPosition,
           rotation: AutoMovieEngineQuaternion.multiply(
             bone.worldRotation,

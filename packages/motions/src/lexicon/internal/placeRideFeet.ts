@@ -1,8 +1,9 @@
 import {
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
-  type AutoMovieEngineRigidCarrierSample,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
+  type AutoMovieEngineRigidCarrierSample,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -27,13 +28,13 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Fit explicitly staged feet to the moving support and verify the displayed
@@ -215,7 +216,7 @@ export namespace placeRideFeet {
     const contact: IAutoMovieVector3 =
       socket === "ball" ? goal.contact : socket;
 
-    const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
+    const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
       site.call(support, id, start),
       { position: foot.ankle, rotation: foot.rotation },
     );
@@ -232,7 +233,7 @@ export namespace placeRideFeet {
         sample?: AutoMovieEngineRigidCarrierSample.IRead,
       ): IAutoMovieHumanLimbGoal {
         const part: IAutoMovieTransform | undefined = sample?.point(id);
-        const ankle: IAutoMovieRigidTransform = HumanPropFrame.compose(
+        const ankle: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
           part === undefined
             ? site.call(support, id, film)
             : { position: part.translation, rotation: part.rotation },
@@ -587,7 +588,7 @@ export namespace placeRideFeet {
     side: AutoMovieHumanSide,
     id: string,
   ): IRideFoot {
-    const contact: IAutoMovieVector3 = HumanFoot.offset(
+    const contact: IAutoMovieVector3 = humanFootOffset(
       context.body,
       side,
       "ball",

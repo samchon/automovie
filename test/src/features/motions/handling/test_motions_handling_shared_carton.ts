@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -22,7 +23,6 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { HumanPropFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { nclose } from "../../internal/nclose";
@@ -422,7 +422,7 @@ function railGap(
   x: number,
   point: IAutoMovieVector3,
 ): number {
-  const local = HumanPropFrame.relative(frame, {
+  const local = AutoMovieEngineRigidTransform.relative(frame, {
     position: point,
     rotation: AutoMovieEngineQuaternion.identity(),
   }).position;

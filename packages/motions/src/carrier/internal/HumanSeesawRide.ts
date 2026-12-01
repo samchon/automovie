@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -20,10 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanRide } from "../../lexicon/internal/HumanRide";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * Ride a seesaw seat: the seated ride with the hands on the handles
@@ -102,14 +104,14 @@ export function HumanSeesawRide(
         from,
         to,
         socket,
-        planted: HumanFoot.prepareAt(
+        planted: prepareHumanFootAt(
           body,
           side,
           socket.socket,
           ride.posture(from).yaw,
           0,
         )(socket.point),
-        offset: HumanFoot.offset(body, side, socket.socket),
+        offset: humanFootOffset(body, side, socket.socket),
       };
     });
   }
@@ -121,8 +123,8 @@ export function HumanSeesawRide(
   function reader(side: AutoMovieHumanSide): IHumanSeesawRideReaderResult {
     const phases: ILow[] = lows[side];
     const held: (time: number) => ILow | undefined =
-      PreparedHumanIntervals.first(phases);
-    const nearby = PreparedHumanIntervals.first(
+      AutoMovieEngineKeyframeSearch.firstContaining(phases);
+    const nearby = AutoMovieEngineKeyframeSearch.firstContaining(
       phases.map((phase: ILow) => ({
         from: phase.from - PLACE,
         to: phase.to + PLACE,

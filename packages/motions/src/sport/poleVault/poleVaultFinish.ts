@@ -2,6 +2,7 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -29,7 +30,6 @@ import type {
 import type { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import type { poseBones } from "../../posture/internal/poseBones";
@@ -311,12 +311,12 @@ export function poleVaultFinish(
   const hand: IAutoMovieResolvedBone = releasedGrip.get(
     side === "left" ? "leftHand" : "rightHand",
   )!;
-  const poleFrame: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const poleFrame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     {
       position: HumanHand.frame(body, releasedGrip, side, "grip").point,
       rotation: hand.worldRotation,
     },
-    HumanPropFrame.compose(swingGripOffset(side, swing.duration), held.frame),
+    AutoMovieEngineRigidTransform.compose(swingGripOffset(side, swing.duration), held.frame),
   );
   const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     poleFrame.position,

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -8,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 
 /*
@@ -321,7 +321,7 @@ export namespace skydivePath {
     }
     return (seconds: number): ICanopy => {
       const i: number =
-        PreparedHumanIntervals.upperBound(arcs.length, startAt, seconds) - 1;
+        AutoMovieEngineKeyframeSearch.firstAfter(arcs.length, startAt, seconds) - 1;
       const arc: ICanopyArc = arcs[Math.max(0, i)]!;
       const t: number = Math.max(0, seconds - arc.start);
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(

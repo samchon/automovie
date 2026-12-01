@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -15,7 +16,6 @@ import type {
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -76,7 +76,7 @@ export function admitPuckContact(
       offset:
         context.entry.holds[side] === context.params.stick
           ? motionHumanHeld(context, side, context.params.stick).frame
-          : HumanPropFrame.relative(
+          : AutoMovieEngineRigidTransform.relative(
               HumanPropHold.frame(body, entry, { side }),
               initial,
             ),
@@ -86,7 +86,7 @@ export function admitPuckContact(
     grip("left"),
     grip("right"),
   );
-  const face: IAutoMovieRigidTransform = HumanPropFrame.compose(fitted, {
+  const face: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(fitted, {
     position: blade.frame.translation,
     rotation: blade.frame.rotation,
   });

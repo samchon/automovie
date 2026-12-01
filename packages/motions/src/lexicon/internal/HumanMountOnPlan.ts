@@ -2,6 +2,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -30,7 +31,6 @@ import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -788,7 +788,7 @@ export function HumanMountOnPlan(
   const localHeld: IAutoMovieRigidTransform | undefined =
     seatedKey === undefined || material === undefined
       ? undefined
-      : HumanPropFrame.relative(material.seat.frame, {
+      : AutoMovieEngineRigidTransform.relative(material.seat.frame, {
           position: seatedKey.posture.root,
           rotation: humanPostureHeading(seatedKey.posture),
         });
@@ -809,7 +809,7 @@ export function HumanMountOnPlan(
       context.start + t,
     );
     if (site === undefined || localHeld === undefined) return posture;
-    const carried: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    const carried: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
       site,
       localHeld,
     );

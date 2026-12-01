@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -23,7 +24,6 @@ import { HumanGrasp } from "../../handling/internal/HumanGrasp";
 import { HumanGraspSearch } from "../../handling/internal/HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -32,6 +32,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { AutoMovieMotionHumanContact } from "./AutoMovieMotionHumanContact";
 import { AutoMovieMotionHumanGripCandidates } from "./AutoMovieMotionHumanGripCandidates";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 /*
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
@@ -193,7 +194,7 @@ export function motionHumanGripChoice(
           // as an attached body rides its link (MoveIt `AttachedBody`): the
           // same grasp must hold the hand there too.
           for (const ride of rides) {
-            const carried: IAutoMovieRigidTransform = HumanPropFrame.compose(
+            const carried: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
               ride,
               { position: wrist.point, rotation: wrist.rotation },
             );
@@ -227,7 +228,7 @@ export function motionHumanGripChoice(
   // takes it, every turn and tilt fitted only for a grip the wrist cannot
   // hold as declared.
   const tolerance: number =
-    HumanArmTrajectoryTerms.TOLERANCE + HumanArmTrajectoryTerms.TURN;
+    HumanArmTrajectoryTerms.TOLERANCE + AutoMovieEngineRomTolerance;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
     present === undefined ? rank([0], [0]) : undefined;
   // A carry's arm readers, prepared at its first strain read.
@@ -273,7 +274,7 @@ export function motionHumanGripChoice(
       props.side === "left" ? "leftArm" : "rightArm";
     let sum: number = 0;
     for (const ride of rides) {
-      const placed: IAutoMovieRigidTransform = HumanPropFrame.compose(ride, {
+      const placed: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(ride, {
         position: reach.wrist.point,
         rotation: reach.wrist.rotation,
       });

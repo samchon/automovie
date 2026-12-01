@@ -1,4 +1,4 @@
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { HumanKnot } from "./HumanKnot";
 import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
@@ -77,7 +77,7 @@ export function prepareHumanSampledTrajectory(
   }
   return (seconds: number): number[] => {
     const t: number = Math.min(to, Math.max(from, seconds));
-    const index: number = PreparedHumanIntervals.lowerBound(
+    const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
       pieces.length,
       endAt,
       t,

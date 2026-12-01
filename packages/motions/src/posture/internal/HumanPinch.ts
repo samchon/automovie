@@ -3,6 +3,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -29,7 +30,6 @@ import type {
 
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { HumanDigitFit } from "./HumanDigitFit";
@@ -327,14 +327,14 @@ export namespace HumanPinch {
     // On the neutral wrist, so the result is wrist-relative.
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(body, posed(body, solved.joints));
-    const wrist: IAutoMovieRigidTransform = HumanPropFrame.bone(
+    const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
       bones.get(`${props.side}Hand`)!,
     );
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       wrist.rotation,
       solved.axis,
     );
-    const middle: IAutoMovieVector3 = HumanPropFrame.compose(wrist, {
+    const middle: IAutoMovieVector3 = AutoMovieEngineRigidTransform.compose(wrist, {
       position: solved.contact,
       rotation: AutoMovieEngineQuaternion.identity(),
     }).position;
@@ -438,9 +438,9 @@ export namespace HumanPinch {
       joints: solved.joints,
       contact: solved.contact,
       axis: solved.axis,
-      item: HumanPropFrame.relative(
+      item: AutoMovieEngineRigidTransform.relative(
         wrist,
-        HumanPropFrame.parent(shape, box.box.transform),
+        AutoMovieEngineRigidTransform.parent(shape, box.box.transform),
       ),
     };
   }

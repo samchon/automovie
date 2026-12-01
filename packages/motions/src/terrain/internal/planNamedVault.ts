@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -26,7 +27,6 @@ import { stand } from "../../compose/locomotion/stand";
 import { support } from "../../compose/locomotion/support";
 import { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -369,7 +369,7 @@ function prepareVaultLayer(
       return posture;
     const current: ReturnType<ReturnType<typeof prepareVaultArmFrames>> =
       arms(seconds);
-    const index: number = PreparedHumanIntervals.lowerBound(
+    const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
       merged.length,
       palmEnd,
       seconds,

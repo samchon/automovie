@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -19,7 +20,6 @@ import type {
 import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -178,7 +178,7 @@ export function seatLadderAccessGrips(
   function index(
     side: AutoMovieHumanSide,
   ): (seconds: number) => ISeat | undefined {
-    const lookup = PreparedHumanIntervals.first(
+    const lookup = AutoMovieEngineKeyframeSearch.firstContaining(
       tracks[side].map(
         (seat: ISeat): { from: number; to: number; seat: ISeat } => ({
           from: seat.from - seat.prepare,

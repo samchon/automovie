@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBreath,
@@ -8,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBound } from "../../law/internal/HumanBound";
-import { PreparedHumanIntervals } from "../internal/PreparedHumanIntervals";
 
 /*
  * Breathing as an additive layer: the chest, the upper chest and the lumbar
@@ -444,8 +446,8 @@ function prepareExertion(
   return (seconds: number): IExertionRead => {
     const boundary: number =
       seconds >= 0
-        ? PreparedHumanIntervals.upperBound(times.length, timeAt, seconds) - 1
-        : PreparedHumanIntervals.lowerBound(times.length, timeAt, seconds);
+        ? AutoMovieEngineKeyframeSearch.firstAfter(times.length, timeAt, seconds) - 1
+        : AutoMovieEngineKeyframeSearch.firstAtOrAfter(times.length, timeAt, seconds);
     const value: number = envelope(bouts, seconds);
     return {
       drive: value ** 3,

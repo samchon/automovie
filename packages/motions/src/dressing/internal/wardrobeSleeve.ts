@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -14,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { wardrobeHands } from "./wardrobeHands";
 
@@ -34,11 +34,11 @@ export function wardrobeSleeve(
     name + "Opening",
     "aperture",
   );
-  const middle: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const middle: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     model,
     wardrobeHands.middle(opening),
   );
-  const exit: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const exit: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     model,
     wardrobeHands.frame(
       wardrobeHands.site(reader.prop, name + "Exit", "socket"),

@@ -4,6 +4,7 @@ import {
   AutoMovieEnginePhysics,
   AutoMovieEnginePlanarGeometry,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -25,7 +26,6 @@ import type {
 } from "@automovie/interface";
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
 import { HumanBodyFitMerit } from "../../posture/internal/HumanBodyFitMerit";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -260,7 +260,7 @@ export function prepareCoupledMount(
     ),
     rotation: support.seat.frame.rotation,
   };
-  const pelvic = HumanPropFrame.relative(
+  const pelvic = AutoMovieEngineRigidTransform.relative(
     support.seat.frame,
     pelvisFrame,
   ).position;
@@ -388,7 +388,7 @@ function prepareAnkle(
   const { side, frame, candidate } = tread;
   const foot = bones.get(`${side}Foot`)!;
   const bone = bones.get(candidate.anchor.bone)!;
-  const footLocal = HumanPropFrame.relative(
+  const footLocal = AutoMovieEngineRigidTransform.relative(
     { position: foot.worldPosition, rotation: foot.worldRotation },
     { position: bone.worldPosition, rotation: bone.worldRotation },
   );
@@ -521,14 +521,14 @@ function supports(
   footholds: readonly IAutoMovieVector3[],
 ): boolean {
   const deck = {
-    pose: HumanPropFrame.relative(material.seat.frame, material.frame),
+    pose: AutoMovieEngineRigidTransform.relative(material.seat.frame, material.frame),
     shape: material.seat.deck,
   };
   const hips = placed.filter(
     (part) => part.bone === body.surfaces.sockets.seat.bone,
   );
   const pelvis = hips.flatMap((part) => {
-    const pose = HumanPropFrame.relative(pelvisFrame, part.pose);
+    const pose = AutoMovieEngineRigidTransform.relative(pelvisFrame, part.pose);
     return part.shapes.map((shape) => ({ pose, shape }));
   });
   if (prepareMountSeat.bears({ deck, pelvis }, socket)) return true;
@@ -587,7 +587,7 @@ function bearingPoints(
               normal,
               AutoMovieEngineVector3.subtract(pointB, site.position),
             ),
-          ) <= HumanBodyFit.TOLERANCE
+          ) <= HumanBodyFitMerit.TOLERANCE
         )
           points.push(pointB);
   return points;
@@ -600,9 +600,9 @@ function legOverlap(
     .filter((part) => part.bone.startsWith("right"))
     .map((part) => ({ ...part, subject: "rider", part: part.bone }));
   const left = parts.filter((part) => part.bone.startsWith("left"));
-  const overlap = HumanFitExterior.prepare(right, HumanBodyFit.TOLERANCE);
+  const overlap = HumanFitExterior.prepare(right, HumanBodyFitMerit.TOLERANCE);
   return overlap(left).some(
-    (pair) => pair.contact.distance < -HumanBodyFit.TOLERANCE,
+    (pair) => pair.contact.distance < -HumanBodyFitMerit.TOLERANCE,
   );
 }
 
@@ -642,7 +642,7 @@ function tread(
   const { affordance, frame } = support.treads[side];
   if (affordance.width === undefined || affordance.depth === undefined)
     return undefined;
-  const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
+  const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
     frame,
     support.frame,
   );

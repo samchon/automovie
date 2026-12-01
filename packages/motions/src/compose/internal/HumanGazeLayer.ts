@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLayer,
@@ -6,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanGaze } from "./HumanGaze";
 
@@ -63,7 +65,7 @@ export function HumanGazeLayer(
       context: IAutoMovieMotionHumanLayer.IContext,
     ): IAutoMovieMotionHumanPosture => {
       const last: number =
-        PreparedHumanIntervals.upperBound(requests.length, fromAt, seconds) - 1;
+        AutoMovieEngineKeyframeSearch.firstAfter(requests.length, fromAt, seconds) - 1;
       if (last < 0) return posture;
 
       // The requests still showing: the latest, and each earlier one while
@@ -75,7 +77,7 @@ export function HumanGazeLayer(
         last > 0 && seconds - fromAt(last) < longest
           ? Math.max(
               0,
-              PreparedHumanIntervals.upperBound(
+              AutoMovieEngineKeyframeSearch.firstAfter(
                 last,
                 (index: number): number => fromAt(index) - seconds,
                 -longest,

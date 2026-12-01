@@ -2,6 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
@@ -93,6 +94,75 @@ export namespace AutoMovieEngineRigidTransform {
         AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
       ),
     };
+  }
+
+  /**
+   * Place a point given in a frame in the frame's parent: `position + rotation
+   * p`, Drake's `X * p`.
+   *
+   * @param frame The frame.
+   * @param local The point in the frame, metres.
+   * @returns The point in the frame's parent, metres.
+   */
+  export function point(
+    frame: IAutoMovieRigidTransform,
+    local: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+    );
+  }
+
+  /**
+   * Read a point of a frame's parent in the frame, the inverse of
+   * {@link point}.
+   *
+   * @param frame The frame.
+   * @param world The point in the frame's parent, metres.
+   * @returns The point in the frame, metres.
+   */
+  export function localPoint(
+    frame: IAutoMovieRigidTransform,
+    world: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame.rotation),
+      AutoMovieEngineVector3.subtract(world, frame.position),
+    );
+  }
+
+  /**
+   * Turn a direction given in a frame into the frame's parent; the frame's
+   * position does not move it.
+   *
+   * @param frame The frame.
+   * @param local The direction in the frame.
+   * @returns The direction in the frame's parent, of the same length.
+   */
+  export function direction(
+    frame: IAutoMovieRigidTransform,
+    local: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(frame.rotation, local);
+  }
+
+  /**
+   * Read a direction of a frame's parent in the frame, the inverse of
+   * {@link direction}.
+   *
+   * @param frame The frame.
+   * @param world The direction in the frame's parent.
+   * @returns The direction in the frame, of the same length.
+   */
+  export function localDirection(
+    frame: IAutoMovieRigidTransform,
+    world: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(frame.rotation),
+      world,
+    );
   }
 
   /**

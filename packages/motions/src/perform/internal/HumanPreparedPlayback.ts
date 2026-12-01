@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { PreparedHumanIntervals } from "./PreparedHumanIntervals";
 
 /*
  * Pass a native action's phase evaluators to its display leaf. Public authoring
@@ -40,7 +40,7 @@ export namespace HumanPreparedPlayback {
         phase: IAutoMovieMotionHumanPlayback.IPhase,
       ): IAutoMovieMotionHumanPlayback.IPhase => ({ ...phase }),
     );
-    PHASE_READERS.set(phases, PreparedHumanIntervals.first(phases));
+    PHASE_READERS.set(phases, AutoMovieEngineKeyframeSearch.firstContaining(phases));
     plan.playback = {
       body,
       original: plan.posture,

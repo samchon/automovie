@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
@@ -13,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPropFrame } from "./HumanPropFrame";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 
 /*
@@ -64,7 +68,7 @@ export namespace HumanPropFlightFrame {
     );
     return carrier === undefined
       ? contact.offset
-      : HumanPropFrame.compose(carrier, contact.offset);
+      : AutoMovieEngineRigidTransform.compose(carrier, contact.offset);
   }
 
   /*
@@ -100,7 +104,7 @@ export namespace HumanPropFlightFrame {
       normal: meeting.hit.normal!,
       velocity: state.velocity,
       offset:
-        carrier === undefined ? world : HumanPropFrame.relative(carrier, world),
+        carrier === undefined ? world : AutoMovieEngineRigidTransform.relative(carrier, world),
       outcome:
         HumanPropOutcome.decide(prop, meeting.struck, sphere?.radius)?.kind ??
         "stick",
@@ -138,7 +142,7 @@ export namespace HumanPropFlightFrame {
   ): IAutoMovieRigidTransform | undefined {
     switch (struck.kind) {
       case "person":
-        return HumanPropFrame.bone(
+        return AutoMovieEngineRigidTransform.bone(
           HumanPerformanceRead.bones(self, struck.subject, seconds).get(
             struck.bone,
           )!,

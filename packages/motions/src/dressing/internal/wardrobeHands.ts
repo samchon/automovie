@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -22,7 +23,6 @@ import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieM
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -86,7 +86,7 @@ export namespace wardrobeHands {
         undefined,
         requested,
       );
-    return HumanPropFrame.bone(
+    return AutoMovieEngineRigidTransform.bone(
       poseBones(body, resolution.pose, undefined, requested).get(name)!,
     );
   }
@@ -176,7 +176,7 @@ export namespace wardrobeHands {
         aperture.id,
         "the slot supplies no positive opening dimensions",
       );
-    return HumanPropFrame.compose(f, {
+    return AutoMovieEngineRigidTransform.compose(f, {
       position: { x: 0, y: aperture.height / 2, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     });
@@ -312,7 +312,7 @@ export namespace wardrobeHands {
     displayed?: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
     if (fraction <= 0) return STILL;
-    const turn: IAutoMovieRigidTransform["rotation"] = HumanPropFrame.relative(
+    const turn: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineRigidTransform.relative(
       displayed ?? grip(body, posture, side),
       desired,
     ).rotation;

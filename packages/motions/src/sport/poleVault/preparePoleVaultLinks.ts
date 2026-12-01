@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -8,7 +11,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 
 /*
  * Bind the material link beneath every actual shaft grip, including when a grip
@@ -42,7 +44,7 @@ export function preparePoleVaultLinks(
       : {
           rest,
           owner: owner.id,
-          at: HumanPropFrame.relative(frame(owner), rest),
+          at: AutoMovieEngineRigidTransform.relative(frame(owner), rest),
         };
   });
   const ids: string[] = [
@@ -84,7 +86,7 @@ export function preparePoleVaultLinks(
       (grip: IGrip): IAutoMovieRigidTransform =>
         grip.owner === undefined
           ? grip.rest
-          : HumanPropFrame.compose(frames.get(grip.owner)!, grip.at!),
+          : AutoMovieEngineRigidTransform.compose(frames.get(grip.owner)!, grip.at!),
     );
   };
 }

@@ -6,6 +6,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -31,7 +32,6 @@ import type {
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { motionHumanArmPlannedChoice } from "../../compose/internal/motionHumanArmPlannedChoice";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
@@ -90,7 +90,7 @@ export function prepareSelectiveSetDownGrip(
   };
   const rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(body, neutral);
-  const wrist: IAutoMovieRigidTransform = HumanPropFrame.bone(
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
     rest.get(wristName)!,
   );
   const flat: IAutoMoviePose = {
@@ -150,9 +150,9 @@ export function prepareSelectiveSetDownGrip(
     "flat",
   );
   function base(digit: "Index" | "Ring" | "Little"): IAutoMovieVector3 {
-    return HumanPropFrame.relative(
+    return AutoMovieEngineRigidTransform.relative(
       wrist,
-      HumanPropFrame.bone(rest.get(HumanGrip.bones(side, digit)[0]!)!),
+      AutoMovieEngineRigidTransform.bone(rest.get(HumanGrip.bones(side, digit)[0]!)!),
     ).position;
   }
   // The distal palm at the ring and little fingers' bases, between them.
@@ -210,9 +210,9 @@ export function prepareSelectiveSetDownGrip(
       acrossPalm,
     );
     const withPalm: IAutoMovieRigidTransform | undefined = touchPalm(
-      HumanPropFrame.compose(
+      AutoMovieEngineRigidTransform.compose(
         wrist,
-        HumanPropFrame.parent(
+        AutoMovieEngineRigidTransform.parent(
           { position: pocket, rotation: retainedRotation },
           retained.transform,
         ),
@@ -223,7 +223,7 @@ export function prepareSelectiveSetDownGrip(
       body.measure.hand,
     );
     if (withPalm === undefined) return undefined;
-    const box: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    const box: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
       withPalm,
       retained.transform,
     );
@@ -311,8 +311,8 @@ export function prepareSelectiveSetDownGrip(
     )
       return undefined;
     return {
-      selected: HumanPropFrame.relative(wrist, pinch.frame),
-      retained: HumanPropFrame.relative(wrist, withPalm),
+      selected: AutoMovieEngineRigidTransform.relative(wrist, pinch.frame),
+      retained: AutoMovieEngineRigidTransform.relative(wrist, withPalm),
       joints: angles(closed.pose.joints),
       tucked: angles(
         tucked.pose.joints.filter((joint: IAutoMovieJointPose): boolean =>
@@ -436,7 +436,7 @@ export namespace prepareSelectiveSetDownGrip {
       selected: (shape: IBox, frame: IAutoMovieRigidTransform): boolean => {
         const outward: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(
-            HumanPropFrame.compose(frame, shape.transform).rotation,
+            AutoMovieEngineRigidTransform.compose(frame, shape.transform).rotation,
             X,
           );
         return (
@@ -461,7 +461,7 @@ export namespace prepareSelectiveSetDownGrip {
       retained: (shape: IBox, frame: IAutoMovieRigidTransform): boolean => {
         const outward: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(
-            HumanPropFrame.compose(frame, shape.transform).rotation,
+            AutoMovieEngineRigidTransform.compose(frame, shape.transform).rotation,
             X,
           );
         const palm: HumanColliderPlacement.IPlaced | undefined = parts.find(
@@ -612,13 +612,13 @@ function fitOpposed(
     joints: merged(flat.joints, digits),
   };
   const startBones = poseBones(body, start);
-  const wrist: IAutoMovieRigidTransform = HumanPropFrame.bone(
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
     startBones.get(`${side}Hand`)!,
   );
   let axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(wrist.rotation, seed.axis),
   );
-  let centre: IAutoMovieVector3 = HumanPropFrame.compose(wrist, {
+  let centre: IAutoMovieVector3 = AutoMovieEngineRigidTransform.compose(wrist, {
     position: seed.contact,
     rotation: AutoMovieEngineQuaternion.identity(),
   }).position;
@@ -627,12 +627,12 @@ function fitOpposed(
       body.surfaces.regions[
         side === "right" ? "indexPadRight" : "indexPadLeft"
       ];
-    const bone: IAutoMovieRigidTransform = HumanPropFrame.bone(
+    const bone: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
       startBones.get(pad.bone)!,
     );
     axis = AutoMovieEngineQuaternion.rotateVector(bone.rotation, pad.normal);
     centre = AutoMovieEngineVector3.addScaled(
-      HumanPropFrame.compose(bone, {
+      AutoMovieEngineRigidTransform.compose(bone, {
         position: pad.point,
         rotation: AutoMovieEngineQuaternion.identity(),
       }).position,
@@ -791,7 +791,7 @@ function fitOpposed(
     ) *
       selected.halfExtents.z;
   function placed(slide: number): IAutoMovieRigidTransform {
-    return HumanPropFrame.parent(
+    return AutoMovieEngineRigidTransform.parent(
       {
         position: AutoMovieEngineVector3.addScaled(origin, distal, slide),
         rotation,
@@ -906,7 +906,7 @@ function capsule(
   const shape: IAutoMoviePhysicalShapeCapsule = part.shapes.find(
     (s): s is IAutoMoviePhysicalShapeCapsule => s.kind === "capsule",
   )!;
-  const frame: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     part.pose,
     shape.transform,
   );
@@ -1042,7 +1042,7 @@ function hasFace(
       digit.includes(part.bone) &&
       part.shapes.some((segment): boolean => {
         if (segment.kind !== "capsule") return false;
-        const capsule: IAutoMovieRigidTransform = HumanPropFrame.compose(
+        const capsule: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
           part.pose,
           segment.transform,
         );

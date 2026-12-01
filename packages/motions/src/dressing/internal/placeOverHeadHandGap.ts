@@ -1,6 +1,7 @@
 import {
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -21,7 +22,6 @@ import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMot
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -291,7 +291,7 @@ function probes(
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3[] {
   const name: AutoMovieHumanoidBone = `${side}Hand`;
-  const wrist: IAutoMovieRigidTransform = HumanPropFrame.bone(bones.get(name)!);
+  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(bones.get(name)!);
   return HumanColliders.placed(body, bones).flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
@@ -299,7 +299,7 @@ function probes(
     ): IAutoMovieVector3[] => {
       if (AutoMovieMotionHumanAuditTangleModel.group(part.bone) !== name)
         return [];
-      const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
+      const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
         wrist,
         part.pose,
       );

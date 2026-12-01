@@ -20,6 +20,7 @@ import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDe
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
 
 /**
  * Solves an articulated chain of any rig against a goal: aiming it, so an axis
@@ -541,19 +542,6 @@ function frames(
 }
 
 /*
- * A frame's point, world metres.
- */
-function placedPoint(
-  frame: IAutoMovieRigidTransform,
-  local: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
-  );
-}
-
-/*
  * The joints' origins and the reached point under the given frames: one more
  * point than links.
  */
@@ -565,7 +553,10 @@ function joints(
     ...placed.map(
       (frame: IAutoMovieRigidTransform): IAutoMovieVector3 => frame.position,
     ),
-    placedPoint(placed[placed.length - 1]!, reacher.point),
+    AutoMovieEngineRigidTransform.point(
+      placed[placed.length - 1]!,
+      reacher.point,
+    ),
   ];
 }
 
@@ -578,7 +569,10 @@ function missOf(
 ): number {
   const placed: IAutoMovieRigidTransform[] = frames(reacher, rotations);
   return AutoMovieEngineVector3.distance(
-    placedPoint(placed[placed.length - 1]!, reacher.point),
+    AutoMovieEngineRigidTransform.point(
+      placed[placed.length - 1]!,
+      reacher.point,
+    ),
     reacher.target,
   );
 }
@@ -695,7 +689,7 @@ function single(
   const placed: IAutoMovieRigidTransform[] = frames(reacher, rotations);
   const origin: IAutoMovieVector3 = placed[0]!.position;
   const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    placedPoint(placed[0]!, reacher.point),
+    AutoMovieEngineRigidTransform.point(placed[0]!, reacher.point),
     origin,
   );
   const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -859,7 +853,7 @@ function twoBone(
     // The second link onto the target from where the middle joint now is.
     at = frames(reacher, trial);
     const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      placedPoint(at[1]!, reacher.point),
+      AutoMovieEngineRigidTransform.point(at[1]!, reacher.point),
       at[1]!.position,
     );
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -1050,7 +1044,7 @@ function fabrik(
           link,
           rotations[i]!,
         );
-        const next: IAutoMovieVector3 = placedPoint(
+        const next: IAutoMovieVector3 = AutoMovieEngineRigidTransform.point(
           placed,
           i + 1 < n ? reacher.chain[i + 1]!.rest.position : reacher.point,
         );
@@ -1071,7 +1065,7 @@ function fabrik(
     // The forward pass ends on the tip's frame: the residual is read from it
     // rather than from a second walk of the chain.
     residual = AutoMovieEngineVector3.distance(
-      placedPoint(frame, reacher.point),
+      AutoMovieEngineRigidTransform.point(frame, reacher.point),
       reacher.target,
     );
   }
@@ -1140,7 +1134,10 @@ function ccd(
     ++pass
   ) {
     const placed: IAutoMovieRigidTransform[] = frames(reacher, rotations);
-    let point: IAutoMovieVector3 = placedPoint(placed[n - 1]!, reacher.point);
+    let point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.point(
+      placed[n - 1]!,
+      reacher.point,
+    );
     for (let i: number = n - 1; i >= 0; --i) {
       const parent: IAutoMovieRigidTransform =
         i > 0 ? placed[i - 1]! : reacher.parent;
@@ -1201,7 +1198,7 @@ function aimed(
   });
   if (props.offset === undefined) return frame;
   return {
-    position: placedPoint(frame, props.offset.position),
+    position: AutoMovieEngineRigidTransform.point(frame, props.offset.position),
     rotation: AutoMovieEngineQuaternion.multiply(
       frame.rotation,
       props.offset.rotation,

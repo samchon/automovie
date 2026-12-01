@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -21,7 +22,6 @@ import type {
 
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { stuntFallPose } from "./stuntFallPose";
@@ -186,7 +186,7 @@ export function stuntFallStairs(
     return times[i + 1]!;
   }
   function surfaceAt(t: number): IAutoMovieVector3 {
-    const k: number = PreparedHumanIntervals.upperBound(
+    const k: number = AutoMovieEngineKeyframeSearch.firstAfter(
       times.length - 2,
       endAt,
       t,

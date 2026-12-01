@@ -3,10 +3,11 @@ import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysicalPlanarPolygon,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
   type AutoMovieEnginePhysicsContactTypes,
   type AutoMovieEnginePhysicsGjkTypes,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -24,7 +25,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -63,7 +63,7 @@ export function prepareMountTread(
       AutoMovieEngineVector3.length(bounds.min),
       AutoMovieEngineVector3.length(bounds.max),
     );
-  const top: IAutoMovieRigidTransform = HumanPropFrame.compose(
+  const top: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     plate.pose,
     plate.shape.transform,
   );
@@ -110,9 +110,9 @@ export function prepareMountTread(
   const proposed: IAutoMovieRigidTransform = { position: ball, rotation };
   const actors: ICell[] = HumanColliders.placed(body, bones).flatMap(
     (part: IAutoMovieMotionHumanColliders.IPlaced): ICell[] => {
-      const pose: IAutoMovieRigidTransform = HumanPropFrame.compose(
+      const pose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
         proposed,
-        HumanPropFrame.relative(reference, part.pose),
+        AutoMovieEngineRigidTransform.relative(reference, part.pose),
       );
       return part.shapes.map(
         (shape: IAutoMoviePhysicalShape): ICell => ({
@@ -139,11 +139,11 @@ export function prepareMountTread(
         onPlate(actor, plate, ball, shift, precision);
       if (witness === undefined) continue;
 
-      const owner: IAutoMovieRigidTransform = HumanPropFrame.compose(
+      const owner: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
         { position: ball, rotation },
-        HumanPropFrame.relative(
+        AutoMovieEngineRigidTransform.relative(
           reference,
-          HumanPropFrame.bone(bones.get(actor.bone)!),
+          AutoMovieEngineRigidTransform.bone(bones.get(actor.bone)!),
         ),
       );
       return [

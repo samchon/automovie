@@ -1,9 +1,9 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanGaze,
 } from "@automovie/interface";
 
-import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 
 /*
  * The share of a film span in which the requests target a person's face. A
@@ -22,9 +22,9 @@ export function conversationShare(
   // at the opening edge, including when another cue shares its start.
   const first: number = Math.max(
     0,
-    PreparedHumanIntervals.upperBound(requests.length, start, from) - 1,
+    AutoMovieEngineKeyframeSearch.firstAfter(requests.length, start, from) - 1,
   );
-  const after: number = PreparedHumanIntervals.lowerBound(
+  const after: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
     requests.length,
     start,
     to,

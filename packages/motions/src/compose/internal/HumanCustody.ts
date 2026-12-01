@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -26,7 +27,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -312,7 +312,7 @@ export namespace HumanCustody {
     const tool: IAutoMovieMotionHumanStrikingHeld.ITool = ahead.grip.tool({
       tip: via,
     });
-    const frame: IAutoMovieRigidTransform = HumanPropFrame.parent(
+    const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
       destination,
       tool.held!.frame,
     );

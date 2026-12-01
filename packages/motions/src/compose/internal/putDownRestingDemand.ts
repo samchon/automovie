@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -11,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 
 /*
@@ -85,7 +85,7 @@ export function putDownRestingDemand(
     length: params.rotation === undefined ? 0 : ahead.body.measure.hand,
     span: null,
   };
-  const frame: IAutoMovieRigidTransform = HumanPropFrame.parent(
+  const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
     {
       position: params.to,
       rotation:

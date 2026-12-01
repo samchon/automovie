@@ -3,6 +3,7 @@ import {
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidCarrierSample,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineStationHermite,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -22,10 +23,10 @@ import type {
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
+import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * A dismount's material-frame custody up to the instant it leaves support.
@@ -153,7 +154,7 @@ export namespace HumanMountOffSupports {
             socket?.type === "point"
               ? socket.point
               : (entry.posture.limbs[limb]?.contact ??
-                HumanFoot.offset(body, side, "ball")),
+                humanFootOffset(body, side, "ball")),
           planted: true,
           ...(seed === null ? {} : { seed }),
         },
@@ -208,14 +209,14 @@ export namespace HumanMountOffSupports {
   ): IFrame {
     if (fixed || release <= 0)
       return { end: world, velocity: STILL, spin: STILL, at: () => world };
-    const local: IAutoMovieRigidTransform = HumanPropFrame.relative(
+    const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
       read(start),
       world,
     );
     function at(seconds: number): IAutoMovieRigidTransform {
       return seconds <= 0
         ? world
-        : HumanPropFrame.compose(read(start + seconds), local);
+        : AutoMovieEngineRigidTransform.compose(read(start + seconds), local);
     }
     const end: IAutoMovieRigidTransform = at(release);
     // The same left-sided derivative as motion entry, using only the named
