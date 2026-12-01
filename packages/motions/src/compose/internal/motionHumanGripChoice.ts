@@ -1,12 +1,14 @@
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,9 +20,13 @@ import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { AutoMovieMotionHumanContact } from "./AutoMovieMotionHumanContact";
 import { AutoMovieMotionHumanGripCandidates } from "./AutoMovieMotionHumanGripCandidates";
+import { motionHumanBendStrain } from "./motionHumanBendStrain";
 
 /*
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
@@ -38,8 +44,10 @@ import { AutoMovieMotionHumanGripCandidates } from "./AutoMovieMotionHumanGripCa
  * `OBLIQUE`), each also judged holding the tool presented on its use's line
  * (`HumanGraspUse.prepare`); a straight bar (a declared `length`) from its
  * declared end, and end for end only where none of that end's grasps is
- * admitted. An affordance its shape takes one way alone (no
- * symmetry, no tilt, no length) is taken as declared, with no fit.
+ * admitted or, carried on to later placements, where the carry leaves the
+ * hand's turn unmade (Li and Sastry 1988). An affordance its shape takes one
+ * way alone (no symmetry, no tilt, no length) is taken as declared, with no
+ * fit.
  *
  * Refuses with `affordance` (axis `use`) when no grasp holds the use.
  */
@@ -227,12 +235,94 @@ export function motionHumanGripChoice(
     HumanArmTrajectoryTerms.TOLERANCE + HumanArmTrajectoryTerms.TURN;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
     present === undefined ? rank([0], [0]) : undefined;
-  const reached: IAutoMovieMotionHumanGrasp.IReach =
-    (declared !== undefined &&
+  // A carry's arm readers, prepared at its first strain read.
+  let resolution: ReturnType<typeof prepareHumanPoseResolution> | undefined;
+  let readArm: ReturnType<typeof poseBones.prepare> | undefined;
+  const held: boolean =
+    declared !== undefined &&
     declared.miss <= tolerance &&
-    family.closed(declared.wrist) !== null
-      ? declared
-      : nearest()) ?? widened();
+    family.closed(declared.wrist) !== null;
+  const reached: IAutoMovieMotionHumanGrasp.IReach =
+    present === undefined && rides.length > 0 && family.other.length > 0
+      ? carried()
+      : ((held ? declared : nearest()) ?? widened());
+  // A straight bar carried on to later placements is judged by the task it
+  // must serve, not by its approach alone (Li and Sastry 1988, "Task-oriented
+  // optimal grasping by multifingered robot hands", IEEE J. Robot. Autom.
+  // 4(1):32): the grasp chosen as without a carry is kept unless its carry
+  // leaves the hand's turn unmade at a placement, the forearm and the wrist
+  // unable to turn the hand there inside their ranges' reserve (the strain an
+  // elbow is placed by, `AutoMovieMotionHumanBend.strainOf`, at least
+  // `motionHumanBendStrain.UNMADE`). Only then is the other end searched, as
+  // GraspIt widens its search only when the ranked grasps fail, and taken
+  // where its grasp holds and its carry strains the arm less.
+  function carried(): IAutoMovieMotionHumanGrasp.IReach {
+    const own: IAutoMovieMotionHumanGrasp.IReach =
+      (held ? declared : nearest()) ?? widened();
+    if (family.other.includes(own.tilt)) return own;
+    const strain: number = strained(own);
+    if (strain < motionHumanBendStrain.UNMADE) return own;
+    // One ranked search of the other end, its best taken only where it holds.
+    const far: IAutoMovieMotionHumanGrasp.IReach = rank(family.other, turns);
+    return far.miss <= tolerance &&
+      family.closed(far.wrist) !== null &&
+      strained(far) < strain
+      ? far
+      : own;
+  }
+  // The arm's strain over a grasp's carry: at each placement the prop rides
+  // to, the arm fitted to the wrist it carries there, its elbow left to the
+  // body, and the strain of its upper and lower arm.
+  function strained(reach: IAutoMovieMotionHumanGrasp.IReach): number {
+    const limb: "leftArm" | "rightArm" =
+      props.side === "left" ? "leftArm" : "rightArm";
+    let sum: number = 0;
+    for (const ride of rides) {
+      const placed: IAutoMovieRigidTransform = HumanPropFrame.compose(ride, {
+        position: reach.wrist.point,
+        rotation: reach.wrist.rotation,
+      });
+      const strain: ReturnType<typeof AutoMovieMotionHumanBend.strainOf> =
+        AutoMovieMotionHumanBend.strainOf({
+          body: context.body,
+          side: props.side,
+          rotation: placed.rotation,
+        });
+      if (strain === null) return 0;
+      // Only the arm is resolved, as the grasp search resolves it.
+      resolution ??= prepareHumanPoseResolution();
+      readArm ??= poseBones.prepare(context.body, ARM[props.side]);
+      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readArm(
+        resolveHumanPosture.seeded(
+          context.body,
+          {
+            ...posture,
+            limbs: {
+              ...posture.limbs,
+              [limb]: {
+                point: placed.position,
+                rotation: placed.rotation,
+                bend,
+                elbow: "strain",
+              },
+            },
+          },
+          undefined,
+          undefined,
+          resolution,
+          ARM[props.side],
+        ).pose,
+        resolution(),
+      );
+      const lower: IAutoMovieResolvedBone = bones.get(`${props.side}LowerArm`)!;
+      sum += strain(
+        bones.get(`${props.side}UpperArm`)!.localRotation,
+        lower.localRotation,
+        lower.worldRotation,
+      );
+    }
+    return sum;
+  }
   // The family ranked by cost: a straight bar's declared end, and its other
   // end only where the first ranking's grasp is not admissible (its closure
   // ends inside the object, or the arm does not hold it to the tolerances the
@@ -305,6 +395,16 @@ export function motionHumanGripChoice(
     });
   return chosen(reached.turn, reached.wrist);
 }
+
+/*
+ * The arm's segments its strain is read from, by side.
+ */
+const ARM: Readonly<
+  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+> = {
+  left: new Set<AutoMovieHumanoidBone>(["leftUpperArm", "leftLowerArm"]),
+  right: new Set<AutoMovieHumanoidBone>(["rightUpperArm", "rightLowerArm"]),
+};
 
 export namespace motionHumanGripChoice {
   /*
