@@ -4,7 +4,6 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
-  IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObject,
@@ -130,7 +129,7 @@ export class AutoMovieMotionHumanPerformance
     this.resolved = HumanPerformanceEntities.resolve(
       input,
       (
-        entities: ReadonlyMap<string, IAutoMovieMotionEntityReader>,
+        entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
       ): IAutoMovieMotionHumanPerformanceState =>
         HumanPerformanceForces.resolve(
           input,

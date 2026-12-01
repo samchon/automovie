@@ -97,7 +97,7 @@ export namespace HumanPerformanceOverlays {
     const overlays: IAutoMovieMotionHumanSegment.IOverlay[] = [
       ...person.overlays,
     ].sort((a, b): number => a.entryTime - b.entryTime || a.entry - b.entry);
-    const active: Set<IAutoMovieMotionHumanSegment.IOverlay> = new Set();
+    let active: readonly IAutoMovieMotionHumanSegment.IOverlay[] = [];
     let cursor: number = 0;
     for (const [index, carrier] of person.segments.entries()) {
       const next: number = person.segments[index + 1]?.entryTime ?? Infinity;
@@ -107,11 +107,14 @@ export namespace HumanPerformanceOverlays {
       while (cursor < overlays.length && overlays[cursor]!.entryTime < next) {
         const overlay: IAutoMovieMotionHumanSegment.IOverlay =
           overlays[cursor++]!;
-        if (overlay.end > carrier.entryTime + 1e-9) active.add(overlay);
+        if (overlay.end > carrier.entryTime + 1e-9) active = [...active, overlay];
       }
       for (const overlay of active) {
         if (overlay.end <= carrier.entryTime + 1e-9) {
-          active.delete(overlay);
+          active = active.filter(
+            (other: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
+              other !== overlay,
+          );
           continue;
         }
         const start: number = Math.max(carrier.entryTime, overlay.entryTime);

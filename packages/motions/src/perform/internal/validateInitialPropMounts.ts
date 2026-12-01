@@ -10,22 +10,23 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /*
  * Admit initial rigid prop mounts before the performance needs any prop frames.
- * Parameter props: Performance props by subject.
+ * Parameter props: The performance's props.
  * An authority conflict, missing carrier or socket,
  * invalid offset or mount cycle.
  */
 export function validateInitialPropMounts(
-  props: ReadonlyMap<string, IAutoMovieMotionHumanProp>,
+  props: readonly IAutoMovieMotionHumanProp[],
 ): void {
-  const verified: Set<string> = new Set();
-  for (const start of props.values()) {
-    if (start.mounted === undefined || verified.has(start.subject)) continue;
-    const path: Set<string> = new Set();
+  const verified: string[] = [];
+  for (const start of props) {
+    if (start.mounted === undefined || verified.includes(start.subject))
+      continue;
+    const path: string[] = [];
     let prop: IAutoMovieMotionHumanProp = start;
-    while (prop.mounted !== undefined && !verified.has(prop.subject)) {
+    while (prop.mounted !== undefined && !verified.includes(prop.subject)) {
       const mount: IAutoMovieMotionHumanProp.IMounted = prop.mounted;
       const axis: string = `props.${prop.subject}.mounted`;
-      if (path.has(prop.subject))
+      if (path.includes(prop.subject))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
@@ -33,7 +34,7 @@ export function validateInitialPropMounts(
           reason: `initial mounts return to ${prop.subject}`,
           fix: "break the chain at a prop with an independent placement",
         });
-      path.add(prop.subject);
+      path.push(prop.subject);
 
       if (
         prop.worn !== undefined ||
@@ -49,8 +50,9 @@ export function validateInitialPropMounts(
           fix: "use either the socket mount or the conflicting prop declaration",
         });
 
-      const parent: IAutoMovieMotionHumanProp | undefined = props.get(
-        mount.prop,
+      const parent: IAutoMovieMotionHumanProp | undefined = props.find(
+        ({ subject }: IAutoMovieMotionHumanProp): boolean =>
+          subject === mount.prop,
       );
       if (parent === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -93,6 +95,6 @@ export function validateInitialPropMounts(
         });
       prop = parent;
     }
-    for (const subject of path) verified.add(subject);
+    verified.push(...path);
   }
 }

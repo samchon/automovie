@@ -89,14 +89,23 @@ export namespace HumanPerformanceMeeting {
 
       // The role planned first computes the meeting; every other reads
       // that record while it still lies ahead of its own start.
-      const key: string = HumanPerformanceMeeting.key(
-        kind.name,
-        [subject, ...others.map((o: IPartner): string => o.subject)],
-        window,
-      );
+      const cast: readonly string[] = HumanPerformanceMeeting.cast([
+        subject,
+        ...others.map((o: IPartner): string => o.subject),
+      ]);
       function reused(): IAutoMovieMotionMeeting | undefined {
-        const kept: IEntry | undefined = self.meetings.get(key);
-        return kept?.meeting !== undefined &&
+        const kept:
+          | IAutoMovieMotionHumanPerformanceState.IMeetingRecord
+          | undefined = self.meetings.findLast(
+          (
+            record: IAutoMovieMotionHumanPerformanceState.IMeetingRecord,
+          ): boolean =>
+            record.act === kind.name &&
+            HumanPerformanceMeeting.plays(record.cast, cast) &&
+            record.window?.from === window?.from &&
+            record.window?.to === window?.to,
+        );
+        return kept !== undefined &&
           kept.subject !== subject &&
           kept.meeting.instants.relax > start
           ? kept.meeting
@@ -149,28 +158,29 @@ export namespace HumanPerformanceMeeting {
         context,
         window,
       );
-      // The act's phase timing, if one is agreed under the same key, stays.
-      self.meetings.set(key, { ...self.meetings.get(key), subject, meeting });
+      self.meetings.push({ act: kind.name, cast, window, subject, meeting });
       return meeting;
     };
   }
 
   /*
-   * The cache key of a mutual act: its name, its whole cast in one order and
-   * its window, so each role of it finds the one record.
-   * Parameter name: The act's name (a meeting's kind, a timed act's name).
-   * Parameter cast: Every performer's subject id, in any order.
-   * Parameter window: The film seconds a meeting holds over; none for a timing.
-   * Returns: The key.
+   * A mutual act's whole cast in one order, so each role of it finds the one
+   * record.
+   * Parameter subjects: Every performer's subject id, in any order.
+   * Returns: The subject ids in code-unit order.
    */
-  export function key(
-    name: string,
-    cast: readonly string[],
-    window?: IAutoMovieMotionMeeting.IWindow,
-  ): string {
-    return `${name}|${[...cast]
-      .sort(AutoMovieEngineText.compareCodeUnits)
-      .join("|")}|${window?.from ?? ""}|${window?.to ?? ""}`;
+  export function cast(subjects: readonly string[]): readonly string[] {
+    return [...subjects].sort(AutoMovieEngineText.compareCodeUnits);
+  }
+
+  /*
+   * Whether two casts in one order are the same.
+   */
+  export function plays(a: readonly string[], b: readonly string[]): boolean {
+    return (
+      a.length === b.length &&
+      a.every((subject: string, i: number): boolean => subject === b[i])
+    );
   }
 
   /*
@@ -273,7 +283,3 @@ type ReaderPartner =
  */
 type IPartner = IAutoMovieMotionHumanActionContext.IPartner;
 
-/*
- * One cached mutual act.
- */
-type IEntry = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;

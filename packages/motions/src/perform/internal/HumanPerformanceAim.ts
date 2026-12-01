@@ -49,7 +49,7 @@ export namespace HumanPerformanceAim {
     target: IAutoMovieMotionTarget,
     seconds: number,
     frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
-    meetings?: ReadonlyMap<string, number>,
+    meetings?: readonly (number | undefined)[],
   ): IAutoMovieMotionHumanPerformanceAim.IResult {
     switch (target.kind) {
       case "person": {
@@ -71,7 +71,12 @@ export namespace HumanPerformanceAim {
           target.subject,
           seconds - HumanPerception.REACTION,
           (): string => "target.subject",
-          meetings?.get(target.subject),
+          meetings?.[
+            self.people.findIndex(
+              ({ performer }: IAutoMovieMotionHumanSegment.IPerson): boolean =>
+                performer.subject === target.subject,
+            )
+          ],
         );
         const other: IAutoMovieMotionHumanSegment.IPerson =
           HumanPerformanceRead.person(self, target.subject);

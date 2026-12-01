@@ -36,7 +36,6 @@ import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
-import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * What one placed intent prepares from: its performer's entry state and the
@@ -48,7 +47,6 @@ export function prepareHumanContext(
 ): prepareHumanContext.IResult {
   const { intent, person, playing, params, entry, start, previous, over } = props;
   const name: AutoMovieMotionHumanActionKey = intent.capability;
-  const family: AutoMovieMotionHumanActionKey = row.motion.family ?? name;
   const body: IAutoMovieMotionHumanBody = person.performer.body;
   const instance: number = [...person.segments, ...person.overlays].filter(
     (segment: IAutoMovieMotionHumanSegment): boolean =>
@@ -58,7 +56,10 @@ export function prepareHumanContext(
     body,
     entry.pose,
   );
-  const meetings: ReadonlyMap<string, number> = waiting(self, intent.subject);
+  const meetings: readonly (number | undefined)[] = waiting(
+    self,
+    intent.subject,
+  );
   function ownBones(
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
@@ -206,22 +207,25 @@ export namespace prepareHumanContext {
 }
 
 /*
- * The partners of an open group whose part still waits, each with the end of
- * their placed actions, past which their last placed pose is read held.
+ * For each person, in the performance's order, a partner of an open group whose
+ * part still waits: the end of their placed actions, past which their last
+ * placed pose is read held; none for any other.
  */
 function waiting(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
-): ReadonlyMap<string, number> {
-  return new Map(
-    self.people.flatMap(({ performer: { subject: other } }): [string, number][] => {
-      if (other === subject || self.meeting?.(other) === undefined) return [];
-      const placed: readonly IAutoMovieMotionHumanSegment[] =
-        HumanPerformanceRead.person(self, other).segments;
-      return (findHumanPerson(self, other)?.intended.length ?? 0) > placed.length
-        ? [[other, placed.at(-1)?.end ?? 0]]
-        : [];
-    }),
+): readonly (number | undefined)[] {
+  return self.people.map(
+    ({
+      performer,
+      segments,
+      intended,
+    }: IAutoMovieMotionHumanSegment.IPerson): number | undefined =>
+      performer.subject === subject ||
+      self.meeting?.(performer.subject) === undefined ||
+      intended.length <= segments.length
+        ? undefined
+        : (segments.at(-1)?.end ?? 0),
   );
 }
 
@@ -257,7 +261,11 @@ function entity(
   id: string,
 ): IAutoMovieMotionEntityReader {
   const planned: IAutoMovieMotionEntityReader | undefined =
-    self.entities.get(id);
+    self.entities.find(
+      (
+        each: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
+      ): boolean => each.entity.id === id,
+    )?.reader;
   if (planned === undefined) return humanFrameScope(context).reader(id);
   if (playing.reads !== undefined && !playing.reads.includes(id))
     throw new AutoMovieMotionHumanRefusal({

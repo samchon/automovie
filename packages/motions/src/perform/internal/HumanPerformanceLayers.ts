@@ -18,6 +18,8 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { prepareHumanRamp } from "./prepareHumanRamp";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { findHumanAnchor } from "./findHumanAnchor";
+import { findHumanLayer } from "./findHumanLayer";
+import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*
  * The instants of a performance and the windows of its layers: an instant named
@@ -57,7 +59,7 @@ export namespace HumanPerformanceLayers {
     // in a person's list, or one that waits for an action, is not placed
     // yet when an earlier window asks for it.
     const waiting: readonly IAutoMovieScheduleCue[] | undefined =
-      self.layered.get(at.of);
+      findHumanLayer(self, at.of)?.cues;
     const track: readonly IAutoMovieScheduleCue[] | undefined =
       self.cues[at.of] ??
       (waiting === undefined || waiting.length === 0 ? undefined : waiting);
@@ -71,17 +73,7 @@ export namespace HumanPerformanceLayers {
           values: [
             ...self.anchors.map(({ id }): string => id),
             ...Object.keys(self.cues),
-            ...[...self.layered]
-              .filter(
-                ([, cues]: [
-                  string,
-                  readonly IAutoMovieScheduleCue[],
-                ]): boolean => cues.length !== 0,
-              )
-              .map(
-                ([name]: [string, readonly IAutoMovieScheduleCue[]]): string =>
-                  name,
-              ),
+            ...readHumanLayerAnchors(self, true),
           ],
         },
         reason:
@@ -278,10 +270,8 @@ export namespace HumanPerformanceLayers {
           reason: `the layer anchor ${scheduled.anchor} is also the anchor of an action, so an instant of that name would be ambiguous`,
           fix: "give the layer a name no action is anchored under",
         });
-      self.layered.set(
-        scheduled.anchor,
-        HumanPerformanceLayers.instants(from, to, scheduled.fade),
-      );
+      findHumanLayer(self, scheduled.anchor)!.cues =
+        HumanPerformanceLayers.instants(from, to, scheduled.fade);
     }
     const part: IAutoMovieMotionHumanPreparedPart = layer.prepare(
       {

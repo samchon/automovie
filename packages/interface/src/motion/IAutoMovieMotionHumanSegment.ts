@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
+import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanComposed } from "./IAutoMovieMotionHumanComposed";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
@@ -94,6 +95,13 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** The resolved skill. */
     skill: IAutoMovieMotionHumanSkill;
+
+    /**
+     * The actions that carry the body the composition gives the person, overlays
+     * aside, in walk order: the placed ones are its first as many as have been
+     * placed, and the rest are still to come.
+     */
+    intended: IAutoMovieIntent[];
 
     /** Placed actions, in film order. */
     segments: IAutoMovieMotionHumanSegment[];

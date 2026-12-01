@@ -6,6 +6,7 @@ import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReade
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanLayerSource } from "./IAutoMovieMotionHumanLayerSource";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformanceSoft } from "./IAutoMovieMotionHumanPerformanceSoft";
@@ -47,69 +48,40 @@ export interface IAutoMovieMotionHumanPerformanceState {
   readonly performers: readonly IAutoMovieMotionHumanPerformer[];
 
   /**
-   * The people with their placed actions, holds, layers and pose caches, by
-   * subject.
+   * The people with their placed actions, holds and layers, in the order the
+   * performance declares them.
    */
-  readonly people: Map<string, IAutoMovieMotionHumanSegment.IPerson>;
+  readonly people: readonly IAutoMovieMotionHumanSegment.IPerson[];
 
-  /** The props, by subject. */
-  readonly props: Map<string, IAutoMovieMotionHumanProp>;
+  /** The props, in the order the performance declares them. */
+  readonly props: readonly IAutoMovieMotionHumanPerformanceState.IPropState[];
 
   /**
-   * The planned entities' readers, by id (`IAutoMovieMotionHumanPerformance.IEntity`),
+   * The planned entities' readers (`IAutoMovieMotionHumanPerformance.IEntity`),
    * which `context.entity` answers; empty when the performance has none.
    */
-  readonly entities: ReadonlyMap<string, IAutoMovieMotionEntityReader>;
+  readonly entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[];
+
+  /** The placed actions that carry an anchor, in placement order. */
+  readonly anchors: IAutoMovieMotionHumanPerformanceState.IPlacedSubject[];
 
   /**
-   * Prepared shared carries by prop, in ascending film order. Each indexed path
-   * retains its settled frame for ordinary custody after release.
+   * The meetings of the mutual actions in the order they were computed; a later
+   * one of the same act, cast and window is the one read.
    */
-  readonly sharedCarry?: ReadonlyMap<
-    string,
-    readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
-  >;
+  readonly meetings: IAutoMovieMotionHumanPerformanceState.IMeetingRecord[];
 
   /**
-   * The lines between props by the far prop they hold, each with the prop that
-   * declares it, in declaration order; built once with `props`.
+   * The phase timings of the mutual actions in the order they were stated; a
+   * later one of the same act and cast is the one read.
    */
-  readonly tethered: ReadonlyMap<
-    string,
-    readonly IAutoMovieMotionHumanPerformanceState.ITethered[]
-  >;
+  readonly timings: IAutoMovieMotionHumanPerformanceState.IJointTimingRecord[];
 
   /**
-   * The placed actions that carry an anchor, by the anchor, with their
-   * performer.
+   * By a schedule entry's walk-order index, whether it is an overlay: one rides
+   * a carrier and never follows or precedes one.
    */
-  readonly anchors: Map<
-    string,
-    IAutoMovieMotionHumanPerformanceState.IPlacedSubject
-  >;
-
-  /**
-   * The spans in which each prop is held or worn, by the prop: who holds it in
-   * which hand or wears it on which bone, from when to when and at which offset
-   * from the hand or the bone; solved once when the performance is prepared
-   * (`prepareHumanPerformance`), empty while the schedule is resolved.
-   */
-  readonly grips: Map<string, IAutoMovieMotionHumanPerformanceState.IGrip[]>;
-
-  /**
-   * The meetings of the mutual actions, by their kind, start and performers:
-   * the performer who computed each and the meeting every role reads.
-   */
-  readonly meetings: Map<
-    string,
-    IAutoMovieMotionHumanPerformanceState.IMeetingEntry
-  >;
-
-  /**
-   * The schedule entries that are overlays, by walk-order index: they ride a
-   * carrier and never follow or precede one.
-   */
-  readonly riding: Set<number>;
+  readonly riding: boolean[];
 
   /** What stands in the performers' way. */
   readonly obstacles: readonly IAutoMovieMotionHumanObstacle[];
@@ -124,23 +96,16 @@ export interface IAutoMovieMotionHumanPerformanceState {
   readonly cues: Readonly<Record<string, readonly IAutoMovieScheduleCue[]>>;
 
   /**
-   * Where an action aligned into its performer's previous one ended that one,
-   * by the previous one's schedule entry.
+   * By a schedule entry's walk-order index, where an action aligned into it
+   * ended it; none where none did.
    */
-  readonly clipped: Map<number, number>;
+  readonly clipped: (number | undefined)[];
 
   /**
-   * The instants of every anchored layer, by its anchor: those known before the
-   * schedule from the start, the others once it is placed.
+   * Each declared performer's layers, in the order the performance declares
+   * them.
    */
-  readonly layered: Map<string, readonly IAutoMovieScheduleCue[]>;
-
-  /**
-   * The actions that carry the body the composition gives each person, overlays
-   * aside, in walk order: a person's placed ones are its first as many as they
-   * have placed, and the rest are still to come.
-   */
-  readonly intended: Map<string, IAutoMovieIntent[]>;
+  readonly layered: readonly IAutoMovieMotionHumanPerformanceState.ILayersOf[];
 
   /** The scene's blasts (`IAutoMovieMotionHumanPerformance.IInput.blasts`). */
   readonly blasts: readonly IAutoMovieMotionHumanBlast.IBlast[];
@@ -193,36 +158,6 @@ export interface IAutoMovieMotionHumanPerformanceState {
   aligned: IAutoMovieMotionHumanPerformanceState.IAligned | undefined;
 
   /**
-   * Each soft prop's solved lattice, by the prop, solved once when the
-   * performance is prepared.
-   */
-  readonly soft: Map<string, IAutoMovieMotionHumanPerformanceSoft.ISolved>;
-
-  /**
-   * Each prop's articulation writers in film order, by the prop, solved once
-   * when the performance is prepared.
-   */
-  readonly writers: Map<
-    string,
-    readonly IAutoMovieMotionHumanPerformanceState.IWriter[]
-  >;
-
-  /**
-   * Each launched prop's flights, by the prop, solved once when the performance
-   * is prepared.
-   */
-  readonly flights: Map<
-    string,
-    readonly IAutoMovieMotionHumanPropFlight.IFlight[]
-  >;
-
-  /**
-   * The flights of each prop being found, so a launch reading its prop sees the
-   * flights before it; emptied of a prop when its flights are found.
-   */
-  readonly flying: Map<string, IAutoMovieMotionHumanPropFlight.IFlight[]>;
-
-  /**
    * Every hit of the placed performance in time order, solved once when the
    * performance is prepared; none before.
    */
@@ -248,29 +183,114 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     subject: string;
   };
 
-  /**
-   * One cached mutual act, keyed by its name and its sorted cast: its contact
-   * meeting, its agreed phase timing, or both.
-   */
-  export interface IMeetingEntry {
+  /** A planned entity and its reader. */
+  export interface IPlannedEntity {
+    /** The entity, as the performance declares it. */
+    readonly entity: IAutoMovieMotionHumanPerformance.IEntity;
+
+    /** Its reader; none before it is planned. */
+    reader: IAutoMovieMotionEntityReader | undefined;
+  }
+
+  /** A declared prop and what the performance prepares of it. */
+  export interface IPropState {
+    /** The prop. */
+    readonly prop: IAutoMovieMotionHumanProp;
+
     /**
-     * Scene subject id of the performer owning the anchored action, or of the
-     * performer that first computed the cached meeting.
+     * Its prepared shared carries, in ascending film order. Each path retains
+     * its settled frame for ordinary custody after release.
      */
+    readonly sharedCarry: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[];
+
+    /**
+     * The lines that hold it, each with the prop that declares it, in
+     * declaration order.
+     */
+    readonly tethered: readonly IAutoMovieMotionHumanPerformanceState.ITethered[];
+
+    /**
+     * Its articulations' writers in film order, solved once when the
+     * performance is prepared; none before.
+     */
+    writers?: readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
+
+    /**
+     * The spans in which it is held or worn: who holds it in which hand or
+     * wears it on which bone, from when to when and at which offset; solved
+     * once when the performance is prepared (`prepareHumanPerformance`), none
+     * before.
+     */
+    grips?: IAutoMovieMotionHumanPerformanceState.IGrip[];
+
+    /** Its flights, solved once when the performance is prepared; none before. */
+    flights?: readonly IAutoMovieMotionHumanPropFlight.IFlight[];
+
+    /**
+     * Its flights while they are being found, so a launch reading its prop sees
+     * the flights before it; none otherwise.
+     */
+    flying?: IAutoMovieMotionHumanPropFlight.IFlight[] | undefined;
+
+    /**
+     * A soft prop's solved lattice, solved once when the performance is
+     * prepared; none before, and none for a rigid prop.
+     */
+    soft?: IAutoMovieMotionHumanPerformanceSoft.ISolved;
+  }
+
+  /** One declared performer's layers. */
+  export interface ILayersOf {
+    /** The performer's subject id. */
     subject: string;
+
+    /** Its layers, in the order given. */
+    layers: IAutoMovieMotionHumanPerformanceState.ILayerState[];
+  }
+
+  /** A declared layer. */
+  export interface ILayerState {
+    /** The layer, with its window. */
+    readonly source: IAutoMovieMotionHumanLayerSource;
+
     /**
-     * Resolved mutual-action meeting shared by the two performers; absent for
-     * an act that only agrees its phase timing.
+     * An anchored layer's instants: empty until its window is placed; none for
+     * a layer without an anchor.
      */
-    meeting?: IAutoMovieMotionMeeting;
-    /** The act's phase timing (`IAutoMovieMotionHumanActionContext.timing`). */
-    timing?: IAutoMovieMotionHumanPerformanceState.IJointTimingEntry;
+    cues?: readonly IAutoMovieScheduleCue[];
+  }
+
+  /** A mutual act's computed meeting. */
+  export interface IMeetingRecord {
+    /** The meeting's kind. */
+    act: string;
+
+    /** Every performer's subject id, in code-unit order. */
+    cast: readonly string[];
+
+    /** The film seconds it holds over; none when it states none. */
+    window: IAutoMovieMotionMeeting.IWindow | undefined;
+
+    /** Scene subject id of the performer that computed it. */
+    subject: string;
+
+    /** The meeting, shared by its performers. */
+    meeting: IAutoMovieMotionMeeting;
   }
 
   /** A mutual act's phase timing: each role's stated needs and their agreement. */
-  export interface IJointTimingEntry {
-    /** Each role's stated needs so far, by subject id. */
-    needs: Record<string, IAutoMovieMotionHumanPerformanceState.IJointNeeds>;
+  export interface IJointTimingRecord {
+    /** The act. */
+    act: string;
+
+    /** Every performer's subject id, in code-unit order. */
+    cast: readonly string[];
+
+    /** Each role's stated needs so far, in the cast's order. */
+    needs: readonly (
+      | IAutoMovieMotionHumanPerformanceState.IJointNeeds
+      | undefined
+    )[];
 
     /** The agreed timing every role reads, once a role has agreed it. */
     agreed?: IAutoMovieMotionJointTiming;

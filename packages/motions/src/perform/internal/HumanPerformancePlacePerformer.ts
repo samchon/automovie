@@ -9,7 +9,6 @@ import type {
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { refuseHumanMissing } from "./refuseHumanMissing";
-import { findHumanPerson } from "./findHumanPerson";
 
 /*
  * The reader of another performer a placed action's context gives
@@ -33,11 +32,14 @@ export function HumanPerformancePlacePerformer(
   ownBones: (
     requested?: ReadonlySet<AutoMovieHumanoidBone>,
   ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  meetings: ReadonlyMap<string, number>,
+  meetings: readonly (number | undefined)[] | undefined,
   named: (id: string, otherwise: string) => string,
 ): (subject: string) => IAutoMovieMotionHumanPerformerReader {
   return (subject: string): IAutoMovieMotionHumanPerformerReader => {
-    if (findHumanPerson(self, subject) === undefined)
+    const person: number = self.people.findIndex(
+      ({ performer }): boolean => performer.subject === subject,
+    );
+    if (person === -1)
       throw refuseHumanMissing(
         "performer",
         subject,
@@ -47,6 +49,7 @@ export function HumanPerformancePlacePerformer(
     function axis(): string {
       return named(subject, "performer");
     }
+    const met: number | undefined = meetings?.[person];
     const reader: IAutoMovieMotionHumanPerformerReader = {
       body: HumanPerformanceRead.person(self, subject).performer.body,
       // The performer's own body is read as it entered the action, as
@@ -64,7 +67,7 @@ export function HumanPerformancePlacePerformer(
               seconds,
               requested,
               axis,
-              meetings.get(subject),
+              met,
             ),
       root: (seconds: number): IAutoMovieMotionHumanActionContext.IRoot =>
         HumanPerformanceRead.root(
@@ -72,7 +75,7 @@ export function HumanPerformancePlacePerformer(
           subject,
           seconds,
           axis,
-          meetings.get(subject),
+          met,
         ),
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         HumanPerformanceRead.posture(
@@ -81,7 +84,7 @@ export function HumanPerformancePlacePerformer(
           seconds,
           undefined,
           axis,
-          meetings.get(subject),
+          met,
         ),
     };
     return { ...reader };

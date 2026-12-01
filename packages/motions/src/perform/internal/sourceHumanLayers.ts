@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanLayerSource,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
 /*
@@ -10,17 +11,21 @@ import type {
  */
 export function sourceHumanLayers(
   layers: IAutoMovieMotionHumanPerformance.IInput["layers"],
-): ReadonlyMap<string, readonly IAutoMovieMotionHumanLayerSource[]> {
-  return new Map(
-    Object.entries(layers ?? {}).map(
-      ([subject, given]: [
-        string,
-        readonly IAutoMovieMotionHumanLayer.IInput[],
-      ]): [string, readonly IAutoMovieMotionHumanLayerSource[]] => [
-        subject,
-        given.map(sourced),
-      ],
-    ),
+): IAutoMovieMotionHumanPerformanceState.ILayersOf[] {
+  return Object.entries(layers ?? {}).map(
+    ([subject, given]: [
+      string,
+      readonly IAutoMovieMotionHumanLayer.IInput[],
+    ]): IAutoMovieMotionHumanPerformanceState.ILayersOf => ({
+      subject,
+      layers: given.map(
+        (
+          input: IAutoMovieMotionHumanLayer.IInput,
+        ): IAutoMovieMotionHumanPerformanceState.ILayerState => ({
+          source: sourced(input),
+        }),
+      ),
+    }),
   );
 }
 

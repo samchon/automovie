@@ -6,7 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { findHumanLayer } from "./findHumanLayer";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*
  * Give each anchored layer its instants before anything is placed: a layer
@@ -15,20 +17,19 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
  * resolver reads them as one more cue track (`self.layered`); any other
  * anchored layer is listed with none yet.
  * Parameter self: The performance's state, whose `layered` tracks are set.
- * Parameter sources: Admitted layers in authored order by subject.
  * When a layer anchor is already the name of another
  * layer or of a cue track.
  */
 export function anchorHumanPerformanceLayers(
   self: IAutoMovieMotionHumanPerformanceState,
-  sources: ReadonlyMap<string, readonly IAutoMovieMotionHumanLayerSource[]>,
 ): void {
-  for (const [subject, layers] of sources)
-    for (const scheduled of layers) {
+  for (const { subject, layers } of self.layered)
+    for (const layer of layers) {
+      const scheduled: IAutoMovieMotionHumanLayerSource = layer.source;
       if (scheduled.type === "wholeFilm" || scheduled.anchor === undefined)
         continue;
       if (
-        self.layered.has(scheduled.anchor) ||
+        findHumanLayer(self, scheduled.anchor) !== undefined ||
         self.cues[scheduled.anchor] !== undefined
       )
         throw new AutoMovieMotionHumanRefusal({
@@ -36,7 +37,7 @@ export function anchorHumanPerformanceLayers(
           performer: subject,
           axis: "layers",
           value: scheduled.anchor,
-          reason: `the layer anchor ${scheduled.anchor} is already the name of another layer or of a cue track (in use: ${[...self.layered.keys(), ...Object.keys(self.cues)].join(", ")})`,
+          reason: `the layer anchor ${scheduled.anchor} is already the name of another layer or of a cue track (in use: ${[...readHumanLayerAnchors(self), ...Object.keys(self.cues)].join(", ")})`,
           fix: "give every anchored layer a name of its own, different from every cue track's",
         });
       function early(
@@ -53,11 +54,9 @@ export function anchorHumanPerformanceLayers(
       }
       const from: number | undefined = early(scheduled.from, 0);
       const to: number | undefined = early(scheduled.to, undefined);
-      self.layered.set(
-        scheduled.anchor,
+      layer.cues =
         from === undefined || to === undefined
           ? []
-          : HumanPerformanceLayers.instants(from, to, scheduled.fade),
-      );
+          : HumanPerformanceLayers.instants(from, to, scheduled.fade);
     }
 }

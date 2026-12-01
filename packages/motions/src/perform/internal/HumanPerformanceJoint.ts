@@ -50,14 +50,21 @@ export namespace HumanPerformanceJoint {
         subject,
         ...others.map((o: IPartner): string => o.subject),
       ];
-      const key: string = HumanPerformanceMeeting.key(act, cast);
+      const played: readonly string[] = HumanPerformanceMeeting.cast(cast);
+      function latest(): IJointTimingRecord | undefined {
+        return self.timings.findLast(
+          (record: IJointTimingRecord): boolean =>
+            record.act === act &&
+            HumanPerformanceMeeting.plays(record.cast, played),
+        );
+      }
       const own: IAutoMovieMotionHumanPerformanceState.IJointNeeds = {
         start,
         needs: [...needs],
       };
       // A record another role agreed, while it still lies ahead.
       function agreed(): IAutoMovieMotionJointTiming | undefined {
-        const timing: IJointEntry | undefined = self.meetings.get(key)?.timing;
+        const timing: IJointTimingRecord | undefined = latest();
         return timing?.agreed !== undefined &&
           timing.by !== subject &&
           (timing.agreed.phases.at(-1)?.to ?? -Infinity) > start
@@ -100,45 +107,44 @@ export namespace HumanPerformanceJoint {
       // State this role's needs: beside the other roles' stated so far, or
       // alone where a record is already agreed (this role's own earlier
       // agreement, or a past repeat of the act).
-      const kept: IEntry | undefined = self.meetings.get(key);
-      const stated: Record<
-        string,
-        IAutoMovieMotionHumanPerformanceState.IJointNeeds
-      > = {
-        ...(kept?.timing === undefined || kept.timing.agreed !== undefined
-          ? {}
-          : kept.timing.needs),
-        [subject]: own,
-      };
-      self.meetings.set(key, {
-        ...(kept ?? { subject }),
-        timing: { needs: stated },
-      });
+      const kept: IJointTimingRecord | undefined = latest();
+      const stated: IJointTimingRecord["needs"] = played.map(
+        (
+          of: string,
+          i: number,
+        ): IAutoMovieMotionHumanPerformanceState.IJointNeeds | undefined =>
+          of === subject
+            ? own
+            : kept === undefined || kept.agreed !== undefined
+              ? undefined
+              : kept.needs[i],
+      );
+      self.timings.push({ act, cast: played, needs: stated });
       HumanPerformanceMeeting.place(self, others);
       const planned: IAutoMovieMotionJointTiming | undefined = agreed();
       if (planned !== undefined) return fits(planned);
 
       // Agree from every role stated; a partner that stated nothing yet sets
       // out where its placed actions end.
-      const all: Record<
-        string,
-        IAutoMovieMotionHumanPerformanceState.IJointNeeds
-      > = self.meetings.get(key)?.timing?.needs ?? stated;
+      const all: IJointTimingRecord["needs"] = latest()?.needs ?? stated;
       const record: IAutoMovieMotionJointTiming = agreeMotionJointTiming(
         cast.map(
           (of: string): IAgreeMotionJointTimingRole =>
-            all[of] === undefined
+            all[played.indexOf(of)] === undefined
               ? {
                   subject: of,
                   start: HumanPerformanceMeeting.setsOut(self, of, start),
                   needs: [],
                 }
-              : { subject: of, ...all[of]! },
+              : { subject: of, ...all[played.indexOf(of)]! },
         ),
       );
-      self.meetings.set(key, {
-        ...(self.meetings.get(key) ?? { subject }),
-        timing: { needs: all, agreed: record, by: subject },
+      self.timings.push({
+        act,
+        cast: played,
+        needs: all,
+        agreed: record,
+        by: subject,
       });
       return record;
     };
@@ -151,11 +157,7 @@ export namespace HumanPerformanceJoint {
 type IPartner = IAutoMovieMotionHumanActionContext.IPartner;
 
 /*
- * One cached mutual act.
+ * A mutual act's phase timing.
  */
-type IEntry = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;
-
-/*
- * A mutual act's phase timing in the cache.
- */
-type IJointEntry = IAutoMovieMotionHumanPerformanceState.IJointTimingEntry;
+type IJointTimingRecord =
+  IAutoMovieMotionHumanPerformanceState.IJointTimingRecord;

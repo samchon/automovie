@@ -35,6 +35,8 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
 import { findHumanAnchor } from "./findHumanAnchor";
+import { findHumanLayer } from "./findHumanLayer";
+import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 
 /*
  * The composition resolved on the film clock: the engine's schedule resolver
@@ -119,12 +121,7 @@ export namespace HumanPerformanceSchedule {
           HumanHitTrack.instants(self, of),
         cues: {
           ...self.cues,
-          ...Object.fromEntries(
-            [...self.layered].filter(
-              ([, cues]: [string, readonly IAutoMovieScheduleCue[]]): boolean =>
-                cues.length !== 0,
-            ),
-          ),
+          ...cuedLayers(self),
         },
         align: (
           intent: IAutoMovieIntent,
@@ -199,7 +196,8 @@ export namespace HumanPerformanceSchedule {
     const floor: number = Math.max(0, previous?.entryTime ?? 0);
     // One preparation reads the lead; the placement retimes its own prepared
     // motion to keep it, so nothing is prepared toward the start.
-    const meetings: [string, IAlignMeetingsItem][] = [...self.meetings];
+    const meetings: number = self.meetings.length;
+    const timings: number = self.timings.length;
     const timing: IAutoMovieIntentTiming = placeHumanIntent(
       self,
       intent,
@@ -207,8 +205,8 @@ export namespace HumanPerformanceSchedule {
       entries,
       true,
     );
-    self.meetings.clear();
-    for (const [key, value] of meetings) self.meetings.set(key, value);
+    self.meetings.length = meetings;
+    self.timings.length = timings;
     const share: number | undefined =
       (timing.events ?? []).find(
         (e: IAutoMovieMotionEvent): boolean => e.name === instant,
@@ -437,11 +435,18 @@ type IProximityPlaced = { start: number; duration: number };
  */
 
 /*
- * The record of `IAlignMeetingsItem`'s site.
- */
-type IAlignMeetingsItem = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;
-
-/*
  * The record of `IResolvePlaced`'s site.
  */
 type IResolvePlaced = { start: number; duration: number };
+
+/*
+ * The anchored layers whose instants are known, as the resolver's cue tracks.
+ */
+function cuedLayers(
+  self: IAutoMovieMotionHumanPerformanceState,
+): IAutoMovieMotionHumanPerformanceState["cues"] {
+  const cues: Record<string, readonly IAutoMovieScheduleCue[]> = {};
+  for (const anchor of readHumanLayerAnchors(self, true))
+    cues[anchor] = findHumanLayer(self, anchor)!.cues!;
+  return cues;
+}
