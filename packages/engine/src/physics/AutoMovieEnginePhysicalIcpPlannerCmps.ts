@@ -68,10 +68,16 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
   }
 
   /** The exitBounds object of {@link IParameters}. */
-  export type IParametersExitBounds = { min: number; max: number };
+  export interface IParametersExitBounds {
+    min: number;
+    max: number;
+  }
 
   /** The entryBounds object of {@link IParameters}. */
-  export type IParametersEntryBounds = { min: number; max: number };
+  export interface IParametersEntryBounds {
+    min: number;
+    max: number;
+  }
 
   /**
    * The support foot's entry pivot when no previous foot is known: its centroid

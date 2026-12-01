@@ -175,10 +175,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
    *   interval of s found edge by edge. Never, when it stays outside.
    */
   export function reentry(
-    form: Extract<
-      AutoMovieEnginePhysicalDisturbanceForm.IForm,
-      { kind: "exp" }
-    >,
+    form: AutoMovieEnginePhysicalDisturbanceForm.IFormExp,
     held: Tools.IFloor,
     d: Tools.IFloor,
     split: readonly IReentrySplitItem[],

@@ -29,10 +29,11 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * which forgets the computed instants without changing what a new read
    * computes. Clear it once the flight is solved or refused.
    */
-  export type ICachedHistory = IAutoMovieIntegrateAirborneRotation.IHistory & {
+  export interface ICachedHistory
+    extends IAutoMovieIntegrateAirborneRotation.IHistory {
     /** Release every memoised instant; later reads recompute them. */
     clear(): void;
-  };
+  }
 
   /** A mass model a history reads: a resolved one or a prepared one. */
   export type IMassModel =

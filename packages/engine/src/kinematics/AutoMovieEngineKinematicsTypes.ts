@@ -213,12 +213,12 @@ export namespace AutoMovieEngineKinematicsTypes {
    * The minimum object of
    * {@link IAutoMovieEngineKinematicsHingedArmArticulationProps}.
    */
-  export type IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum = {
+  export interface IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum {
     /** Certified lower bound of every score's ROM overshoot, degrees. */
     overshoot: number;
     /** Certified lower bound of every score's exact deviation. */
     deviation: number;
-  };
+  }
 
   /**
    * Velocity records exchanged by native FK derivatives and mass reduction.

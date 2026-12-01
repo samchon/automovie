@@ -26,12 +26,9 @@ export namespace AutoMovieEnginePhysicalSupportFit {
    * residual wins. Ties keep the earlier candidate, so callers list the
    * authored-seed fit first.
    */
-  export function choose<
-    Fit extends {
-      targets: Readonly<Record<string, IAutoMovieRigidTransform>>;
-      residuals: Readonly<Record<string, number>>;
-    },
-  >(input: IAutoMovieChoosePhysicalSupportFit.IInput<Fit>): Fit {
+  export function choose<Fit extends IFit>(
+    input: IAutoMovieChoosePhysicalSupportFit.IInput<Fit>,
+  ): Fit {
     if (!input.candidates.length)
       throw new Error("Missing physical support fit candidates");
     const scored: IChooseScoredItem<Fit>[] = input.candidates.map(
@@ -65,6 +62,15 @@ export namespace AutoMovieEnginePhysicalSupportFit {
           ? entry
           : best,
     ).fit;
+  }
+
+  /** A fitted support candidate. */
+  export interface IFit {
+    /** The fitted segment targets by segment, world. */
+    targets: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** Each endpoint's residual by bone, metres. */
+    residuals: Readonly<Record<string, number>>;
   }
 
   interface IChooseScoredItem<

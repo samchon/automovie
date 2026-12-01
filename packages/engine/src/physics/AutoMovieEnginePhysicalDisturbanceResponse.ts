@@ -130,20 +130,23 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   }
 
   /** The hold object of {@link IResponse}. */
-  export type IResponseHold = {
+  export interface IResponseHold {
     reference: AutoMovieEnginePhysicalDisturbanceForm.IReference;
     done: number;
     checked: boolean;
-  };
+  }
 
   /** The trigger object of {@link IResponse}. */
-  export type IResponseTrigger = { at: number; swing: string };
+  export interface IResponseTrigger {
+    at: number;
+    swing: string;
+  }
 
   /** The pair object of {@link IResponse}. */
-  export type IResponsePair = {
+  export interface IResponsePair {
     left: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
     right: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
-  };
+  }
 
   /**
    * The response at the first push: the state just after it, every foot planted

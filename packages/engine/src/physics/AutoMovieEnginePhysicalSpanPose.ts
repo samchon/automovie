@@ -246,12 +246,12 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   }
 
   /** What `play` reads of a body: its id, joints and handoff limits. */
-  export type IBody = Pick<
+  export interface IBody extends Pick<
     IAutoMoviePhysicalSimulationInput.IBody,
     "id" | "handoffLimits"
-  > & {
+  > {
     profile: Pick<IAutoMoviePhysicalSimulationInput.IBody["profile"], "joints">;
-  };
+  }
 
   /**
    * The body's disturbance response handed back on the first substep after it

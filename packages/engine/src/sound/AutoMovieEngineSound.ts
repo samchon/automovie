@@ -49,32 +49,32 @@ import { sampleDialogueVisemeWeights as sampleDialogueVisemeWeightsImplementatio
 /** Deterministic sound planning, synthesis, dialogue and analysis operations. */
 export namespace AutoMovieEngineSound {
   /** Film clock consumed by sound frame calculations. */
-  export type IFrameClock = {
+  export interface IFrameClock {
     /** Film frames per second. */
     fps: number;
     /** Optional exact rational representation of the film rate. */
     frameRate?: IAutoMovieProductionFrameRate;
     /** Production sound sample rate, fixed at 48 kHz. */
     sampleRate: 48_000;
-  };
+  }
 
   /** Exclusive film-frame span used for per-frame sound levels. */
-  export type ILineFrames = {
+  export interface ILineFrames {
     /** Inclusive first frame. */
     startFrame: number;
     /** Exclusive frame after the span. */
     endFrame: number;
-  };
+  }
 
   /** Timeline and film frame used to sample viseme weights. */
-  export type IVisemeFrame = {
+  export interface IVisemeFrame {
     /** Borrowed joined dialogue viseme timeline. */
     timeline: IAutoMovieDialogueVisemeTimeline;
     /** Film-global frame, which may be fractional. */
     frame: number;
     /** Film frames per second. */
     fps: number;
-  };
+  }
   /** Applies a declared room-path response to interleaved PCM. */
   export function applyInteriorAcousticResponse(
     props: IAutoMovieApplyInteriorAcousticResponse.IProps,

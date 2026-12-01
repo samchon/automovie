@@ -236,9 +236,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
      * The capture-point feedback controller's persisted state and the walking
      * state it last ran in, advanced in place
      * (`AutoMovieEnginePhysicalBipedPressure`).
-     */ icp?: AutoMovieEnginePhysicalIcpController.IState & {
-      key: string;
-    };
+     */ icp?: IIcpState;
     /**
      * The pendulum's rate the plan ran at this substep, per second
      * (`IAutoMoviePhysicalRecoveryState.omega`), if it set one.
@@ -280,29 +278,36 @@ export namespace AutoMovieEnginePhysicalRootTracking {
     /** Where the stance's demand is recorded, if anywhere. */ trace?: IAutoMovieEnginePhysicalBalanceTrace[];
   }
 
+  /** The capture-point controller's state and the walking state it ran in. */
+  export interface IIcpState
+    extends AutoMovieEnginePhysicalIcpController.IState {
+    /** The walking state's key the controller last ran in. */
+    key: string;
+  }
+
   /** The desired object of {@link IInput}. */
-  export type IInputDesired = {
+  export interface IInputDesired {
     /** The planned capture point this substep, world x and z, metres. */
     position: IInputDesiredPosition;
     /** The planned capture point's rate, world x and z, metres per second. */
     velocity: IInputDesiredVelocity;
-  };
+  }
 
   /** The planned capture point's rate, world x and z, metres per second. */
-  export type IInputDesiredVelocity = {
+  export interface IInputDesiredVelocity {
     /** The world x velocity, metres per second. */
     x: number;
     /** The world z velocity, metres per second. */
     z: number;
-  };
+  }
 
   /** The planned capture point, world x and z, metres. */
-  export type IInputDesiredPosition = {
+  export interface IInputDesiredPosition {
     /** The world x coordinate, metres. */
     x: number;
     /** The world z coordinate, metres. */
     z: number;
-  };
+  }
 
   /** The `seating` of `IInput`. */
   export interface IInputSeatingEntry {

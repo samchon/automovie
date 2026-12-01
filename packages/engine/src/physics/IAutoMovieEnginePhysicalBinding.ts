@@ -82,14 +82,7 @@ export interface IAutoMovieEnginePhysicalBinding {
   /**
    * At most one transient set of recovery motor goals per body and cached
    * interval.
-   */ planned: Map<
-    string,
-    IAutoMoviePhysicalTargetInterval.IPlan & {
-      rootDrop: number;
-      residuals: Record<string, number>;
-      fromRootDrop: number;
-    }
-  >;
+   */ planned: Map<string, IAutoMovieEnginePhysicalBinding.IPlannedRecovery>;
   /**
    * Actual-root support motor targets, rebuilt once per interval and after
    * checkpoint restore.
@@ -139,6 +132,22 @@ export interface IAutoMovieEnginePhysicalBinding {
 
 /** Named shapes of `IAutoMovieEnginePhysicalBinding`. */
 export namespace IAutoMovieEnginePhysicalBinding {
+  /** One body's recovery motor goals for a cached interval. */
+  export interface IPlannedRecovery
+    extends IAutoMoviePhysicalTargetInterval.IPlan {
+    /**
+     * The root lowering the goals request at the interval's end, so the legs
+     * reach their supports, metres.
+     */
+    rootDrop: number;
+
+    /** Each endpoint's fit residual by bone, metres. */
+    residuals: Record<string, number>;
+
+    /** The root lowering at the interval's start, metres. */
+    fromRootDrop: number;
+  }
+
   /**
    * Admitted groups and the completed report sink of one simulation run. Both the
    * kinematic frame writer and native tracking read the same schedule.

@@ -55,10 +55,19 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
    * mutable cached tensor enters the surface; every input remains with the
    * physical owner.
    */
-  export type IPrepared = ((
-    parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
-    about: IAutoMovieVector3,
-  ) => number[][]) & {
+  export interface IPrepared {
+    /**
+     * The parts' combined inertia tensor about a point.
+     *
+     * @param parts The parts, in order.
+     * @param about The reference point, world metres.
+     * @returns The 3 by 3 tensor, kilogram square metres.
+     */
+    (
+      parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
+      about: IAutoMovieVector3,
+    ): number[][];
+
     /**
      * Intrinsic momentum of the actual part at index, in its velocity's frame.
      * Current array length bounds retained slots; invalid indices throw.
@@ -69,7 +78,7 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
       rotation: IAutoMovieQuaternion,
       velocity: IAutoMovieVector3,
     ): IAutoMovieVector3;
-  };
+  }
 
   /**
    * Prepare exact rotated intrinsic tensors for one assembly operation.

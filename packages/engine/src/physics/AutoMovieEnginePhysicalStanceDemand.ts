@@ -102,7 +102,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
   }
 
   /** The icp object of {@link IInput}. */
-  export type IInputIcp = {
+  export interface IInputIcp {
     state: AutoMovieEnginePhysicalIcpController.IState;
     /**
      * The planned capture point and its rate this substep; absent for the
@@ -112,7 +112,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     dt: number;
     /** Whether a foot swings, which selects the yaw rate command. */
     swinging?: boolean;
-  };
+  }
 
   /** One balance step's demand and bearing. */
   export interface IResult {

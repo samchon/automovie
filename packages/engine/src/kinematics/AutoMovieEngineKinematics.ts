@@ -1142,15 +1142,19 @@ export namespace AutoMovieEngineKinematics {
    *   (`AutoMovieEngineDistalEndSwivelReadings.of`).
    */
   export function distalEndSwivelArcs(
-    props: AutoMovieEngineDistalEndSwivelReadings.IProps & {
-      /**
-       * How far past a bound, in sine or projected units, a reading must lie to
-       * be refused; negative keeps the result strictly inside.
-       */
-      margin: number;
-    },
+    props: IDistalEndSwivelArcsProps,
   ): IAutoMovieSwivelArcs.IArc[] | "all" | null {
     return distalEndSwivelArcsImplementation(props);
+  }
+
+  /** The end joint, the mid segment's direction by swivel and the margin. */
+  export interface IDistalEndSwivelArcsProps
+    extends AutoMovieEngineDistalEndSwivelReadings.IProps {
+    /**
+     * How far past a bound, in sine or projected units, a reading must lie to
+     * be refused; negative keeps the result strictly inside.
+     */
+    margin: number;
   }
 
   /**
@@ -2523,7 +2527,7 @@ export namespace AutoMovieEngineKinematics {
     return resolveAutoMovieCenterOfMassImplementation.run(skeleton, profile);
   }
   /** Pendulum length as a share of hip height. */
-  export const AUTO_MOVIE_CENTER_OF_MASS_PENDULUM =
+  export const AUTO_MOVIE_CENTER_OF_MASS_PENDULUM: number =
     resolveAutoMovieCenterOfMassImplementation.PENDULUM;
   /**
    * Resolve a mass model from a prepared immutable rig.

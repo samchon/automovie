@@ -133,16 +133,28 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   }
 
   /** The command object of {@link IIntegral}. */
-  export type IIntegralCommand = { x: number; z: number };
+  export interface IIntegralCommand {
+    x: number;
+    z: number;
+  }
 
   /** The velocity object of {@link IIntegral}. */
-  export type IIntegralVelocity = { x: number; z: number };
+  export interface IIntegralVelocity {
+    x: number;
+    z: number;
+  }
 
   /** The acceleration object of {@link IIntegral}. */
-  export type IIntegralAcceleration = { x: number; z: number };
+  export interface IIntegralAcceleration {
+    x: number;
+    z: number;
+  }
 
   /** The bias object of {@link IIntegral}. */
-  export type IIntegralBias = { x: number; z: number };
+  export interface IIntegralBias {
+    x: number;
+    z: number;
+  }
 
   /**
    * Advance the centre-of-pressure integral: u_bias += K_i (u_cmd - u_real)

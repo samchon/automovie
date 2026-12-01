@@ -1,4 +1,5 @@
 import {
+  type IAutoMovieCameraAction,
   type AutoMovieCameraFraming,
   type AutoMovieGuidePass,
   type AutoMovieHumanoidBone,
@@ -1634,7 +1635,7 @@ export namespace AutoMovieEngineFilm {
   export function gatePerformShotStageAction(
     context: IAutoMovieEnginePerformShotGateContext,
     plan: IAutoMovieEnginePerformShotActionPlan,
-    action: Exclude<IAutoMovieActionCall, { verb: "frame" }>,
+    action: Exclude<IAutoMovieActionCall, IAutoMovieCameraAction>,
     actors: readonly string[],
     index: number,
   ): void {
@@ -3705,11 +3706,18 @@ export namespace AutoMovieEngineFilm {
    */
   export function verifyMotionTake(
     take: IAutoMovieMotionTake,
-    current: Omit<IAutoMovieMotionTake, "version" | "replay" | "anchor"> & {
-      anchor?: IAutoMovieMotionTakeAnchor;
-    },
+    current: IMotionTakeCurrent,
   ): void {
     verifyMotionTakeImplementation(take, current);
+  }
+
+  /** A take's contents rederived now, without its version and replay. */
+  export interface IMotionTakeCurrent extends Omit<
+    IAutoMovieMotionTake,
+    "version" | "replay" | "anchor"
+  > {
+    /** The rederived anchor, when the take has one. */
+    anchor?: IAutoMovieMotionTakeAnchor;
   }
 
   /**

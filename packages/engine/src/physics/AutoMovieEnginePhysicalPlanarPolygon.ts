@@ -42,10 +42,16 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
   }
 
   /** The forward object of {@link IFrame}. */
-  export type IFrameForward = { x: number; z: number };
+  export interface IFrameForward {
+    x: number;
+    z: number;
+  }
 
   /** The origin object of {@link IFrame}. */
-  export type IFrameOrigin = { x: number; z: number };
+  export interface IFrameOrigin {
+    x: number;
+    z: number;
+  }
 
   /**
    * A world floor point in the frame: x along forward, y along left = up x

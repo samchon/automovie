@@ -309,12 +309,18 @@ export namespace AutoMovieEngineDesignLineage {
    * @param records Records matched to lineage subjects by `id`.
    * @returns A new array of the same record objects, filtered.
    */
-  export function designLineageProject<T extends { id: string }>(
+  export function designLineageProject<T extends IRecord>(
     lineage: IAutoMovieDesignLineage,
     phase: string | null,
     records: readonly T[],
   ): T[] {
     return designLineageProjectImplementation<T>(lineage, phase, records);
+  }
+
+  /** A record matched to a lineage subject. */
+  export interface IRecord {
+    /** The lineage subject's id. */
+    id: string;
   }
 
   /**

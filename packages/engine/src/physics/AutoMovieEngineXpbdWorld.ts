@@ -512,14 +512,17 @@ export namespace AutoMovieEngineXpbdWorld {
   }
 
   /** The pressure object of {@link IObjective}. */
-  export type IObjectivePressure = {
+  export interface IObjectivePressure {
     point: IAutoMovieVector3;
     weight: number;
     bodies?: readonly AutoMovieEngineXpbdBody[];
-  };
+  }
 
   /** The yaw object of {@link IObjective}. */
-  export type IObjectiveYaw = { center: IAutoMovieVector3; weight: number };
+  export interface IObjectiveYaw {
+    center: IAutoMovieVector3;
+    weight: number;
+  }
 
   /** One group of a root task's bounded supports. */
   export interface IBound {

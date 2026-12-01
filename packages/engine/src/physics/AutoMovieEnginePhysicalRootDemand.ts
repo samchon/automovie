@@ -372,14 +372,14 @@ export namespace AutoMovieEnginePhysicalRootDemand {
   }
 
   /** The icp object of {@link IInput}. */
-  export type IInputIcp = {
+  export interface IInputIcp {
     state: AutoMovieEnginePhysicalIcpController.IState;
     /**
      * The planned capture point and its rate this substep; absent for the
      * authored centre of mass's at rest.
      */
     desired?: IInputIcpDesired;
-  };
+  }
 
   /** The internal demand's result. */
   export interface IResult {

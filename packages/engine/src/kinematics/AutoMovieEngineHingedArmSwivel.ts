@@ -4,6 +4,7 @@ import type {
   IAutoMovieHingedChainGeometry,
   IAutoMovieQuaternion,
   IAutoMovieSwivelArcs,
+  IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -73,7 +74,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
    * @param near The continued seed.
    * @returns The bracket's half-width, degrees.
    */
-  export function reach(near: { steps?: number }): number {
+  export function reach(near: Pick<IAutoMovieSwivelNear, "steps">): number {
     return near.steps === undefined ? STEP : STEP * near.steps;
   }
 

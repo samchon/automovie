@@ -132,13 +132,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
   /** Inputs for one recorded span substep. */
   export interface IInput {
     /** Simulation rates and admitted bodies. */
-    settings: Pick<
-      IAutoMoviePhysicalSimulationInput.IInput,
-      "rate" | "substeps"
-    > & {
-      bodies: readonly (AutoMovieEnginePhysicalSpanPose.IBody &
-        Pick<IAutoMoviePhysicalSimulationInput.IBody, "mode">)[];
-    };
+    settings: ISettings;
     /** Native geometry and current recorded span bindings. */
     bound: Pick<Bound, "colliders" | "supportWrenches" | "spans" | "segments">;
     /** Disturbance recovery states keyed by body. */
@@ -156,4 +150,19 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
     /** Contact keys touched during this frame. */
     found: Set<string>;
   }
+
+  /** The simulation rates and admitted bodies a span reads. */
+  export interface ISettings extends Pick<
+    IAutoMoviePhysicalSimulationInput.IInput,
+    "rate" | "substeps"
+  > {
+    /** The admitted bodies with their simulation mode. */
+    bodies: readonly ISettingsBody[];
+  }
+
+  /** An admitted body with its simulation mode. */
+  export interface ISettingsBody
+    extends
+      AutoMovieEnginePhysicalSpanPose.IBody,
+      Pick<IAutoMoviePhysicalSimulationInput.IBody, "mode"> {}
 }

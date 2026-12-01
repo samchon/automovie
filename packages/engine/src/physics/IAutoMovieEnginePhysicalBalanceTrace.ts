@@ -68,7 +68,10 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
   }
 
   /** The step object of {@link IAssess}. */
-  export type IAssessStep = { bone: string; viable: boolean };
+  export interface IAssessStep {
+    bone: string;
+    viable: boolean;
+  }
 
   /** A lifted limb's swing at a substep (`physicalBalanceSwing`). */
   export interface ISwing {

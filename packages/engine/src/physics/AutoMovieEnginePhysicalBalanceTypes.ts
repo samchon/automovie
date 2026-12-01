@@ -74,14 +74,14 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   }
 
   /** The command object of {@link ISenseInput}. */
-  export type ISenseInputCommand = {
+  export interface ISenseInputCommand {
     /** The authored mass center, world metres. */
     center: IAutoMovieVector3;
     /** Its authored velocity, metres per second. */
     velocity: IAutoMovieVector3;
     /** Its authored acceleration, metres per second squared. */
     acceleration: IAutoMovieVector3;
-  };
+  }
 
   /** The readings, world metres, seconds and newtons. */
   export interface ISense extends ISenseInput {
@@ -170,12 +170,12 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   }
 
   /** The root object of {@link ISense}. */
-  export type ISenseRoot = {
+  export interface ISenseRoot {
     /** The profile segment that has no joint as its child. */
     segment: IAutoMoviePhysicalSegment;
     /** The root segment's rigid-body wrapper. */
     body: AutoMovieEngineXpbdBody;
-  };
+  }
 
   /** Input for the whole-body centroidal momentum task. */
   /** The body, its goals and the root's gains and demands. */
@@ -285,22 +285,22 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   }
 
   /** The rate object of {@link IIcpControllerQpInput}. */
-  export type IIcpControllerQpInputRate = {
+  export interface IIcpControllerQpInputRate {
     /** The total feedback rate bound, metres per second. */
     limit: number;
     /** The control period, seconds. */
     dt: number;
-  };
+  }
 
   /** The maximum object of {@link IIcpControllerQpInput}. */
-  export type IIcpControllerQpInputMaximum = {
+  export interface IIcpControllerQpInputMaximum {
     /** The transform into the plan's motion frame. */
     transform: IIcpControllerQpMatrix;
     /** The x-axis feedback bound, metres. */
     x: number;
     /** The y-axis feedback bound, metres. */
     y: number;
-  };
+  }
 
   /** The program's solution. */
   export interface IIcpControllerQpSolution {
@@ -356,28 +356,28 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   }
 
   /** The authored object of {@link IPrepareDisturbanceSpanInput}. */
-  export type IPrepareDisturbanceSpanInputAuthored = {
+  export interface IPrepareDisturbanceSpanInputAuthored {
     /** The authored capture point, world x and z, metres. */
     position: IPrepareDisturbanceSpanInputAuthoredPosition;
     /** Its horizontal velocity, metres per second. */
     velocity: IPrepareDisturbanceSpanInputAuthoredVelocity;
-  };
+  }
 
   /** The authored capture point's horizontal velocity, metres per second. */
-  export type IPrepareDisturbanceSpanInputAuthoredVelocity = {
+  export interface IPrepareDisturbanceSpanInputAuthoredVelocity {
     /** The world x velocity, metres per second. */
     x: number;
     /** The world z velocity, metres per second. */
     z: number;
-  };
+  }
 
   /** The authored capture point, world x and z, metres. */
-  export type IPrepareDisturbanceSpanInputAuthoredPosition = {
+  export interface IPrepareDisturbanceSpanInputAuthoredPosition {
     /** The world x coordinate, metres. */
     x: number;
     /** The world z coordinate, metres. */
     z: number;
-  };
+  }
 
   /** A later push of the stated disturbance. */
   export interface IPrepareDisturbanceSpanPush {
@@ -412,46 +412,46 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   }
 
   /** The leg object of {@link IPrepareDisturbanceSpanFoot}. */
-  export type IPrepareDisturbanceSpanFootLeg = {
+  export interface IPrepareDisturbanceSpanFootLeg {
     /** The hip anchor, horizontal world x and z. */
     hip: IPrepareDisturbanceSpanFootLegHip;
     /** The hip height over the floor, metres. */
     height: number;
     /** The leg chain length, metres. */
     length: number;
-  };
+  }
 
   /** The hip anchor, horizontal world x and z, metres. */
-  export type IPrepareDisturbanceSpanFootLegHip = {
+  export interface IPrepareDisturbanceSpanFootLegHip {
     /** The hip anchor's world x coordinate, metres. */
     x: number;
     /** The hip anchor's world z coordinate, metres. */
     z: number;
-  };
+  }
 
   /** The frame object of {@link IPrepareDisturbanceSpanFoot}. */
-  export type IPrepareDisturbanceSpanFootFrame = {
+  export interface IPrepareDisturbanceSpanFootFrame {
     /** The sole origin, world x and z. */
     origin: IPrepareDisturbanceSpanFootFrameOrigin;
     /** The sole forward direction, x and z. */
     forward: IPrepareDisturbanceSpanFootFrameForward;
-  };
+  }
 
   /** The sole frame's horizontal forward direction, x and z. */
-  export type IPrepareDisturbanceSpanFootFrameForward = {
+  export interface IPrepareDisturbanceSpanFootFrameForward {
     /** The x component. */
     x: number;
     /** The z component. */
     z: number;
-  };
+  }
 
   /** The sole frame's origin, world x and z, metres. */
-  export type IPrepareDisturbanceSpanFootFrameOrigin = {
+  export interface IPrepareDisturbanceSpanFootFrameOrigin {
     /** The world x coordinate, metres. */
     x: number;
     /** The world z coordinate, metres. */
     z: number;
-  };
+  }
 
   /** A branch point of the span. */
   export interface IPrepareDisturbanceSpanBranch {
@@ -502,36 +502,36 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   }
 
   /** The reaction object of {@link IPrepareDisturbanceSpanSample}. */
-  export type IPrepareDisturbanceSpanSampleReaction = {
+  export interface IPrepareDisturbanceSpanSampleReaction {
     /** The point on the floor where the reaction acts, world metres. */
     point: IAutoMovieVector3;
     /** The ground's force, world newtons. */
     force: IAutoMovieVector3;
-  };
+  }
 
   /** The pivot object of {@link IPrepareDisturbanceSpanSample}. */
-  export type IPrepareDisturbanceSpanSamplePivot = {
+  export interface IPrepareDisturbanceSpanSamplePivot {
     /** The world x coordinate, metres. */
     x: number;
     /** The world z coordinate, metres. */
     z: number;
-  };
+  }
 
   /** The captureVelocity object of {@link IPrepareDisturbanceSpanSample}. */
-  export type IPrepareDisturbanceSpanSampleCaptureVelocity = {
+  export interface IPrepareDisturbanceSpanSampleCaptureVelocity {
     /** The world x velocity, metres per second. */
     x: number;
     /** The world z velocity, metres per second. */
     z: number;
-  };
+  }
 
   /** The capture object of {@link IPrepareDisturbanceSpanSample}. */
-  export type IPrepareDisturbanceSpanSampleCapture = {
+  export interface IPrepareDisturbanceSpanSampleCapture {
     /** The world x coordinate, metres. */
     x: number;
     /** The world z coordinate, metres. */
     z: number;
-  };
+  }
 
   /** The prepared span. */
   export interface IPrepareDisturbanceSpanResult {
@@ -559,22 +559,22 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
   }
 
   /** The footstep object of {@link IPrepareDisturbanceSpanResult}. */
-  export type IPrepareDisturbanceSpanResultFootstep = {
+  export interface IPrepareDisturbanceSpanResultFootstep {
     /** The endpoint bone of the stepping foot. */
     bone: string;
     /** The footstep, world x and z, metres. */
     position: IPrepareDisturbanceSpanResultFootstepPosition;
     /** Whether the footstep is within the policy's reach. */
     viable: boolean;
-  };
+  }
 
   /** The recovery footstep, world x and z, metres. */
-  export type IPrepareDisturbanceSpanResultFootstepPosition = {
+  export interface IPrepareDisturbanceSpanResultFootstepPosition {
     /** The world x coordinate, metres. */
     x: number;
     /** The world z coordinate, metres. */
     z: number;
-  };
+  }
 
   /** One element of `polygon` of `IPrepareDisturbanceSpanFoot`. */
   export interface IPrepareDisturbanceSpanFootPolygonItem {

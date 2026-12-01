@@ -1,4 +1,11 @@
-import { type IAutoMovieIrradianceVolume, type IAutoMovieFilmShading, type IAutoMovieIrradianceProbe, type IAutoMovieVector3, type IAutoMovieProjectIrradianceProbe, type IAutoMovieSampleIrradianceVolume } from "@automovie/interface";
+import {
+  type IAutoMovieIrradianceVolume,
+  type IAutoMovieFilmShading,
+  type IAutoMovieIrradianceProbe,
+  type IAutoMovieVector3,
+  type IAutoMovieProjectIrradianceProbe,
+  type IAutoMovieSampleIrradianceVolume,
+} from "@automovie/interface";
 import { irradianceGrid as irradianceGridImplementation } from "./filmShading/internal/irradianceGrid";
 import { irradianceOf as irradianceOfImplementation } from "./filmShading/internal/irradianceOf";
 import { sliceVisibility as sliceVisibilityImplementation } from "./filmShading/internal/sliceVisibility";
@@ -18,10 +25,19 @@ export namespace AutoMovieEngineFilmShading {
    * @returns The grid's origin, pitch and counts, and every probe position in the
    *   volume's order (X fastest, then Y, then Z), world metres.
    */
-  export function autoMovieIrradianceGrid(probes: IAutoMovieFilmShading.IProbes): Omit<IAutoMovieIrradianceVolume, "probes"> & {
-  positions: [number, number, number][];
-} {
+  export function autoMovieIrradianceGrid(
+    probes: IAutoMovieFilmShading.IProbes,
+  ): IIrradianceGrid {
     return irradianceGridImplementation(probes);
+  }
+
+  /** An irradiance volume's grid and its probe positions. */
+  export interface IIrradianceGrid extends Omit<
+    IAutoMovieIrradianceVolume,
+    "probes"
+  > {
+    /** Every probe position, X fastest, then Y, then Z, world metres. */
+    positions: [number, number, number][];
   }
 
   /**
@@ -37,7 +53,10 @@ export namespace AutoMovieEngineFilmShading {
    *   nonzero length works.
    * @returns `[r, g, b]` irradiance in lux.
    */
-  export function autoMovieIrradianceOf(probe: Pick<IAutoMovieIrradianceProbe, "coefficients">, normal: IAutoMovieVector3): [number, number, number] {
+  export function autoMovieIrradianceOf(
+    probe: Pick<IAutoMovieIrradianceProbe, "coefficients">,
+    normal: IAutoMovieVector3,
+  ): [number, number, number] {
     return irradianceOfImplementation(probe, normal);
   }
 
@@ -66,7 +85,12 @@ export namespace AutoMovieEngineFilmShading {
    * @param high Horizon angle `h1` on the positive side, radians, at least `n`.
    * @returns The slice's visibility.
    */
-  export function autoMovieSliceVisibility(normal: number, length: number, low: number, high: number): number {
+  export function autoMovieSliceVisibility(
+    normal: number,
+    length: number,
+    low: number,
+    high: number,
+  ): number {
     return sliceVisibilityImplementation(normal, length, low, high);
   }
 
@@ -80,7 +104,11 @@ export namespace AutoMovieEngineFilmShading {
    *
    * @returns Nine basis values.
    */
-  export function autoMovieSphericalBasis(x: number, y: number, z: number): number[] {
+  export function autoMovieSphericalBasis(
+    x: number,
+    y: number,
+    z: number,
+  ): number[] {
     return sphericalBasisImplementation(x, y, z);
   }
 
@@ -107,7 +135,9 @@ export namespace AutoMovieEngineFilmShading {
    * @throws When `size` is not a positive safe integer, there are not six faces,
    *   or a face's arrays are shorter than `size²` texels.
    */
-  export function projectAutoMovieIrradianceProbe(props: IAutoMovieProjectIrradianceProbe.IProps): IAutoMovieIrradianceProbe {
+  export function projectAutoMovieIrradianceProbe(
+    props: IAutoMovieProjectIrradianceProbe.IProps,
+  ): IAutoMovieIrradianceProbe {
     return projectIrradianceProbeImplementation(props);
   }
 
@@ -125,7 +155,9 @@ export namespace AutoMovieEngineFilmShading {
    *
    * @returns `[r, g, b]` irradiance in lux.
    */
-  export function sampleAutoMovieIrradianceVolume(props: IAutoMovieSampleIrradianceVolume.IProps): [number, number, number] {
+  export function sampleAutoMovieIrradianceVolume(
+    props: IAutoMovieSampleIrradianceVolume.IProps,
+  ): [number, number, number] {
     return sampleIrradianceVolumeImplementation(props);
   }
 }

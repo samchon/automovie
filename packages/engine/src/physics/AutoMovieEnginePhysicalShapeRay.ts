@@ -22,7 +22,7 @@ export namespace AutoMovieEnginePhysicalShapeRay {
    * @param reach The maximum travel in metres.
    * @returns The first hit within the trace tolerance and step budget.
    */
-  export function cast<Sample extends { distance: number }>(
+  export function cast<Sample extends ISample>(
     read: (point: IAutoMovieVector3) => Sample,
     from: IAutoMovieVector3,
     direction: IAutoMovieVector3,
@@ -59,6 +59,12 @@ export namespace AutoMovieEnginePhysicalShapeRay {
       if (travelled > reach) return undefined;
     }
     return undefined;
+  }
+
+  /** A field reading at a point. */
+  export interface ISample {
+    /** The signed distance to the surface, metres; negative inside. */
+    distance: number;
   }
 }
 

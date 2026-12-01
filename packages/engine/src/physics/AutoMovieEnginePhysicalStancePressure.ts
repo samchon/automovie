@@ -30,17 +30,20 @@ export namespace AutoMovieEnginePhysicalStancePressure {
   }
 
   /** The pressure object of {@link IObjective}. */
-  export type IObjectivePressure = {
+  export interface IObjectivePressure {
     /** The desired centre of pressure, world metres. */
     point: IAutoMovieVector3;
     /** The command's objective weight (`CENTER_OF_PRESSURE_WEIGHT`). */
     weight: number;
     /** The commanded foot's endpoint bone; all the stance's when absent. */
     bone?: string;
-  };
+  }
 
   /** The yaw object of {@link IObjective}. */
-  export type IObjectiveYaw = { center: IAutoMovieVector3; weight: number };
+  export interface IObjectiveYaw {
+    center: IAutoMovieVector3;
+    weight: number;
+  }
 
   /**
    * Zulu's linear momentum rate weight, (0.5, 0.5, 0.02) in IHMC's x, y and z
