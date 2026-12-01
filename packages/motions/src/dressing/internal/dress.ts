@@ -1,5 +1,4 @@
 import {
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -14,11 +13,6 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -142,7 +136,13 @@ function planDress(
   }).value;
   const descent: number =
     params.item === "hat"
-      ? Math.max(setback, depthBelow(context, params.prop))
+      ? Math.max(
+          setback,
+          AutoMovieMotionHumanCustody.depth(context, {
+            prop: params.prop,
+            site: "wear",
+          }),
+        )
       : 0;
   const opposite: string | undefined =
     params.item === "hat"
@@ -286,37 +286,3 @@ function oppositeSide(
   return far("hold") >= far("brace") ? "hold" : "brace";
 }
 
-/*
- * How far a worn prop's solids reach below its `wear` socket along the
- * socket's +Y, the way it goes onto the body, metres: the greatest of its
- * shapes' exact extents in the socket's frame; 0 for a prop without the
- * socket or solids.
- */
-function depthBelow(
-  context: IAutoMovieMotionHumanActionContext<object>,
-  prop: string,
-): number {
-  const model: IAutoMovieMotionHumanPropReader["prop"] =
-    context.prop(prop).prop;
-  const socket: IAutoMovieTransform | undefined = model.affordances?.find(
-    (affordance: IAutoMovieAffordance): boolean => affordance.id === "wear",
-  )?.frame;
-  if (socket === undefined) return 0;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    socket.rotation,
-  );
-  const pose: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.scale(socket.translation, -1),
-    ),
-    rotation: inverse,
-  };
-  return Math.max(
-    0,
-    ...(model.shapes ?? []).map(
-      (shape: IAutoMoviePhysicalShape): number =>
-        AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).max.y,
-    ),
-  );
-}

@@ -1,9 +1,11 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -28,7 +30,10 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropLaunch,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -222,18 +227,35 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Read how far a prop's solids reach below one of its sites, along the
-   * site's -Y, metres: how deep a hat sits below its wear site, or a cup
-   * below its rim. No refusal for a site the prop has.
+   * Read how far a prop's solids reach past one of its sites along the site's
+   * `+Y`, metres: how deep a hat sits below its `wear` socket, whose `+Y`
+   * points down from the inside crown onto the head.
    *
-   * Modeled on three.js `Box3.setFromObject`, read along the site's -Y.
+   * Use it to size a placement's straight last stretch, so a deep prop (a
+   * helmet) comes onto its destination along the site's line from where all of
+   * it clears, never through it from the side. A laid site's `+Y` points into
+   * what it is laid on, so this is the prop's reach past the contact on that
+   * side.
    *
-   * Skill and seed change nothing here.
+   * Inputs: `prop`, the prop's subject; `site`, one of the prop's affordance
+   * ids.
+   *
+   * Result: metres, 0 or more: the greatest `+Y` extent of the prop's solids
+   * in the site's frame, read exactly from each shape's bounds; 0 for a prop
+   * without solids or one lying wholly on the site's `-Y` side.
+   *
+   * Refusals: `affordance` (axis `site`) for a site the prop does not declare,
+   * with the ids it declares; name one of them.
+   *
+   * Variation: none; skill and seed change nothing.
+   *
+   * Source: each shape's exact bounds in the site's frame
+   * (`AutoMovieEnginePhysics.physicalShapeBounds`), as three.js
+   * `Box3.setFromObject(object, true)` takes precise bounds.
    *
    * @param context The occurrence's context.
    * @param props The prop and its site.
    * @returns Metres, not negative.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `site`) for a site
    *   the prop lacks: name one it has.
    */
@@ -241,9 +263,45 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IDepth,
   ): number {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCustody.depth",
-      [context, props],
+    const model: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
+    const affordances: readonly IAutoMovieAffordance[] =
+      model.affordances ?? [];
+    const site: IAutoMovieTransform | undefined = affordances.find(
+      (affordance: IAutoMovieAffordance): boolean =>
+        affordance.id === props.site,
+    )?.frame;
+    if (site === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "site",
+        value: props.site,
+        feasible: {
+          kind: "alternatives",
+          values: affordances.map(
+            (affordance: IAutoMovieAffordance): string => affordance.id,
+          ),
+        },
+        reason: `prop "${props.prop}" declares no site "${props.site}"`,
+        fix: "name a site the prop declares",
+      });
+    // The prop's pose that puts the site's frame on the world's, so each
+    // shape's bounds read in the site's frame.
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      site.rotation,
+    );
+    const pose: IAutoMovieRigidTransform = {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.scale(site.translation, -1),
+      ),
+      rotation: inverse,
+    };
+    return Math.max(
+      0,
+      ...(model.shapes ?? []).map(
+        (shape: IAutoMoviePhysicalShape): number =>
+          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).max.y,
+      ),
     );
   }
 
