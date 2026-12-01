@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { walkLegRise } from "./walkLegRise";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -31,6 +30,8 @@ import type { IWalkFootEnd } from "./walkFoot";
 import { WALK_FOOT_STANCE_STRIKE } from "./walkFootStance";
 import { WALK_LEG_ANKLE } from "./walkLeg";
 import { WALK_LEG_PLANTAR } from "./walkLeg";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A planted foot of a stepping gait as its leg can hold it under a hip
@@ -173,8 +174,8 @@ export function prepareWalkReachStance(
   dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
 ): (hip: IAutoMovieVector3, solved?: number) => IPrepareResult {
   const initial: IAutoMovieMotionHumanFoot.IPlacement = foot.placement;
-  const direction: ReturnType<typeof HumanFoot.headingPitch> =
-    HumanFoot.headingPitch(initial.rotation);
+  const direction: ReturnType<typeof humanFootHeadingPitch> =
+    humanFootHeadingPitch(initial.rotation);
   const heading: number = direction.heading;
   const starting: number = direction.pitch;
   // A foot is toes-up, and so turns about its heel, only by a pitch a
@@ -190,27 +191,27 @@ export function prepareWalkReachStance(
   const contact: IAutoMovieVector3 = humanFootOffset(body, side, about);
 
   // The foot bears on the end it turns about where that end lies within
-  // the sole's bearing height of the floor (`HumanFoot.BEARING`).
+  // the sole's bearing height of the floor (`HUMAN_FOOT_BEARING`).
   const bears: boolean =
-    prepareHumanFootPoint(body, side, about === "heel" ? "heel" : "toe", foot.toes)(initial).y < HumanFoot.BEARING;
-  const rockerRise: ReturnType<typeof prepareWalkLegHeelRise> | undefined =
+    prepareHumanFootPoint(body, side, about === "heel" ? "heel" : "toe", foot.toes)(initial).y < HUMAN_FOOT_BEARING;
+  const rockerRise: ((hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number) | undefined =
     bears && about === "mtp"
       ? prepareWalkLegHeelRise(body, side, pivot, heading, rocker, dorsal)
       : undefined;
-  const sole: ReturnType<typeof prepareHumanFootSole> =
+  const sole: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] =
     prepareHumanFootSole(body, side);
   const pivots: boolean = about === "mtp" && Math.abs(pivoted) > WALK_REACH_STANCE_STILL;
-  const turning: ReturnType<typeof prepareHumanFootRotation> | undefined =
+  const turning: ((pitch: number) => IAutoMovieQuaternion) | undefined =
     pivots ? prepareHumanFootRotation(heading + pivoted, 0) : undefined;
-  const toeOffset: ReturnType<typeof prepareHumanFootOffset> | undefined =
+  const toeOffset: ((toes: number) => IAutoMovieVector3) | undefined =
     pivots ? prepareHumanFootOffset(body, side, "toe") : undefined;
-  const lean: ReturnType<typeof prepareWalkLegLean> | undefined =
+  const lean: ((hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number) | undefined =
     (about === "heel" && bears) || about === "mtp"
       ? prepareWalkLegLean(body, heading)
       : undefined;
-  const trailing: ReturnType<typeof prepareWalkLegTrailing> | undefined =
+  const trailing: ((hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number) | undefined =
     about === "mtp" ? prepareWalkLegTrailing(body, yaw) : undefined;
-  const trailAnkle: ReturnType<typeof prepareHumanFootAnkle> | undefined =
+  const trailAnkle: ((pitch: number) => IAutoMovieVector3) | undefined =
     about === "mtp"
       ? prepareHumanFootAnkle(body, side, about, pivot, heading)
       : undefined;
@@ -369,7 +370,7 @@ export function prepareWalkReachStance(
     if (down > 0 && excess > 0) {
       // The border it rolls about is the sole point nearest the hip of those
       // that bear, within the sole's bearing height of its lowest
-      // (`HumanFoot.BEARING`): a heel the rocker has raised is not on the
+      // (`HUMAN_FOOT_BEARING`): a heel the rocker has raised is not on the
       // floor, and a roll about it would lift the whole foot.
       const sign: number = Math.sign(aside);
       const points: IAutoMovieVector3[] = sole(placement);
@@ -379,7 +380,7 @@ export function prepareWalkReachStance(
       let edge: IAutoMovieVector3 = placement.ankle;
       let most: number = -Infinity;
       for (const q of points) {
-        if (q.y > floor + HumanFoot.BEARING) continue;
+        if (q.y > floor + HUMAN_FOOT_BEARING) continue;
         const out: number =
           -sign *
           AutoMovieEngineVector3.dot(

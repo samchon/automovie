@@ -61,7 +61,7 @@ export function prepareWalkReachShort(
   body: IAutoMovieMotionHumanBody,
   step?: number,
 ): (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
-  const read: ReturnType<typeof prepareHumanPostureShort> =
+  const read: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareHumanPostureShort(body, WALK_REACH_SHORT_KNEE, step);
   const least: number = -slack(body);
   return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>

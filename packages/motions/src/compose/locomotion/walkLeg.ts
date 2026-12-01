@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { walkLegRise } from "./walkLegRise";
 import { walkRockerReachBoundary } from "./walkRockerReachBoundary";
@@ -20,6 +19,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegLeanBounded } from "./prepareWalkLegLean";
 import { WALK_LEG_RISE_REACHED } from "./walkLegRise";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * The two-bone geometry of a stepping leg, read without solving it: where the
@@ -137,7 +137,7 @@ export function prepareWalkLegTrailing(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: 0, y: 0, z: 1 },
   );
-  const bend: ReturnType<typeof prepareWalkLegBehind> = prepareWalkLegBehind(body);
+  const bend: (reach: number) => number = prepareWalkLegBehind(body);
   return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
     // The hip-to-ankle line's components and its length (`AutoMovieEngineVector3.distance`
     // is the length of the difference), read without a vector record.
@@ -169,7 +169,7 @@ export function prepareWalkLegAnkleRange(
   ankle: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ) => IAutoMovieQuaternion {
-  const prepared: ReturnType<typeof prepareWalkLegLean> = prepareWalkLegLean(
+  const prepared: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number = prepareWalkLegLean(
     body,
     heading,
   );
@@ -178,8 +178,8 @@ export function prepareWalkLegAnkleRange(
     ankle: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion => {
-    const direction: ReturnType<typeof HumanFoot.headingPitch> =
-      HumanFoot.headingPitch(rotation);
+    const direction: ReturnType<typeof humanFootHeadingPitch> =
+      humanFootHeadingPitch(rotation);
     return ankleRangeAt(
       hip,
       ankle,
@@ -276,7 +276,7 @@ export function prepareWalkLegHeelRise(
     pivot,
     heading,
   );
-  const lean: ReturnType<typeof prepareWalkLegLeanBounded> =
+  const lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number | undefined =
     prepareWalkLegLeanBounded(body, heading);
   const span: number = body.measure.thigh + body.measure.shank;
   const entry: ReturnType<typeof walkRockerReachBoundary> =
@@ -311,8 +311,8 @@ function ankleRangeAt(
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  direction: ReturnType<typeof HumanFoot.headingPitch>,
-  lean: ReturnType<typeof prepareWalkLegLean>,
+  direction: ReturnType<typeof humanFootHeadingPitch>,
+  lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
 ): IAutoMovieQuaternion {
   const shank: number = lean(hip, ankle);
   const pitch: number = direction.pitch;

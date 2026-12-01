@@ -15,7 +15,6 @@ import { walkReachGround } from "./walkReachGround";
 import { walkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { readHumanPoseResolution } from "../../posture/internal/readHumanPoseResolution";
-import { prepareWalkReachShort } from "./walkReachShort";
 import { planWalkDescent } from "./walkDescent";
 import { prepareWalkLocomoteLowering } from "./walkLocomoteLowering";
 import { prepareWalkLocomoteLoweringStances } from "./walkLocomoteLowering";
@@ -72,7 +71,7 @@ export interface IWalkLocomoteGroundContext {
   /*
    * The body's two-link knee-floor bound.
    */
-  claim: ReturnType<typeof prepareWalkReachShort>;
+  claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number;
 
   /*
    * A walk's bounded support height and landing claims; none otherwise.

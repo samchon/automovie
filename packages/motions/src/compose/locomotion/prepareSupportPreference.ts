@@ -9,11 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import type { ISupportContactForm } from "./supportContact";
 
 /*
  * Prepare the shape shared by a support stance's distinct transfer keys.
@@ -83,8 +84,11 @@ function prepareStance(
   };
   const frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(body, resolveHumanPosture(body, shape).pose);
-  const lowest: number = HumanColliders.lowest(body, frames);
-  const form: ReturnType<typeof prepareSupportContactForm> =
+  const lowest: number = humanCollidersLowest(body, frames);
+  const form: (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+  aimed: IAutoMovieVector3 | null,
+) => ISupportContactForm =
     prepareSupportContactForm(body, false);
   return (
     from: IAutoMovieMotionHumanPosture,

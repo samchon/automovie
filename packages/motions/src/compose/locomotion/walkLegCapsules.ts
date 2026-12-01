@@ -16,6 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 
 /*
  * The legs' geometry the clearance reads (`walkLegClearance`): one body's
@@ -69,7 +70,9 @@ export interface IWalkLegCapsulesPrepared {
    */
   placements: (
     side: AutoMovieHumanSide,
-  ) => ReturnType<typeof prepareHumanCollidersPlaced>;
+  ) => (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => IHumanColliderPlacementPlaced[];
 }
 
 /*
@@ -215,7 +218,9 @@ export function prepareWalkLegCapsules(body: IAutoMovieMotionHumanBody): IWalkLe
   }
   const placed: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof prepareHumanCollidersPlaced>
+    (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => IHumanColliderPlacementPlaced[]
   > = {
     left: prepareHumanCollidersPlaced(
       body,
@@ -250,7 +255,9 @@ export function prepareWalkLegCapsules(body: IAutoMovieMotionHumanBody): IWalkLe
     toes: { left: offset("left"), right: offset("right") },
     placements: (
       side: AutoMovieHumanSide,
-    ): ReturnType<typeof prepareHumanCollidersPlaced> => placed[side],
+    ): (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => IHumanColliderPlacementPlaced[] => placed[side],
   };
 }
 

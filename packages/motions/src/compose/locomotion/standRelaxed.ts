@@ -26,6 +26,7 @@ import { standStance } from "./standStance";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 
 /*
  * The relaxed hanging arms of a body, the body's own quiet-stance property
@@ -94,7 +95,7 @@ export function standRelaxedSolve(
 ): IAutoMovieMotionHumanBody["relaxed"] {
   const fingers: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHandShape>
+    Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
   > = {
     left: HumanHandShape("left", "relaxed"),
     right: HumanHandShape("right", "relaxed"),
@@ -141,7 +142,9 @@ export function standRelaxedSolve(
     "rightUpperArm",
   ]);
   let placeCarried:
-    | ReturnType<typeof prepareHumanCollidersPlaced>
+    | ((
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => IHumanColliderPlacementPlaced[])
     | undefined;
   function shape(
     resolved: IAutoMoviePose,

@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -51,6 +50,9 @@ import type { FloorSeatKind } from "./floorSeat";
 import type { LieDownPelvisFeet } from "./lieDownPelvis";
 import type { LieDownPinsPins } from "./lieDownPins";
 import type { LieDownReleaseRelease } from "./lieDownRelease";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import type { IMotionIntervalPrepared } from "../internal/AutoMovieMotionInterval";
+import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -129,17 +131,24 @@ export function motionHumanLieDown<Instant extends string>(
   });
   const blend: ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] =
     lieDownBlend({ keys });
-  const progress: ReturnType<typeof prepareMotionClock>[] = route.map(
-    (_: unknown, i: number): ReturnType<typeof prepareMotionClock> =>
+  const progress: IMotionIntervalPrepared[] = route.map(
+    (_: unknown, i: number): IMotionIntervalPrepared =>
       prepareMotionClock(clock, names[i]!, names[i + 1]!),
   );
 
   // The pelvis's place over the floor, kept as the body goes down.
   const from: IAutoMovieMotionHumanPosture = entered ?? standing;
   const hips: IAutoMovieVector3 = lieDownHips({ from, body });
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+  const lower: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+) => IAutoMovieMotionHumanPosture =
     prepareLowerHumanPosture(body);
-  const rest: ReturnType<typeof prepareHumanFloorRest> =
+  const rest: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => IPrepareHumanFloorRestRest =
     prepareHumanFloorRest(body);
   function floor(
     posture: IAutoMovieMotionHumanPosture,
@@ -148,7 +157,12 @@ export function motionHumanLieDown<Instant extends string>(
   ): number {
     return rest({ ...posture, limbs: {} }, read, project).floor;
   }
-  const folded: ReturnType<typeof prepareFloorSeat> | undefined =
+  const folded: ((
+  posture: IAutoMovieMotionHumanPosture,
+  share: number,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => IAutoMovieMotionHumanPosture) | undefined =
     folds === undefined ? undefined : prepareFloorSeat(body, folds);
 
   // Entered standing, the feet stay where they stood while the body goes
@@ -262,7 +276,7 @@ export function motionHumanLieDown<Instant extends string>(
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3 {
-    return HumanFoot.sockets(body, readFeet(posture, read, project), rollSide!)[0]!
+    return humanFootSockets(body, readFeet(posture, read, project), rollSide!)[0]!
       .point;
   }
   const stoodOffset: number | undefined =
@@ -304,7 +318,13 @@ export function motionHumanLieDown<Instant extends string>(
       ? release!(w)
       : placed(index, w, read, project);
   }
-  const arms: ReturnType<typeof prepareFloorArmRoom> = prepareFloorArmRoom(
+  const arms: (
+  index: number,
+  weight: number,
+  keyed: (weight: number) => IAutoMovieMotionHumanPosture,
+  read: IAutoMoviePoseResolution.Getter,
+  project: IAutoMovieMotionHumanPosture.Projection,
+) => IAutoMovieMotionHumanPosture = prepareFloorArmRoom(
     body,
     route.map(
       (_: readonly [string, string], index: number) =>

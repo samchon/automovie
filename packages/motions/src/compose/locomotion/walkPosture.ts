@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
 import { standAbduction } from "./stand";
 import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
@@ -24,6 +23,8 @@ import { WALK_REACH_SIDES } from "./walkReach";
 import type { IWalkReachGround } from "./walkReach";
 import type { IWalkFootEnd } from "./walkFoot";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -97,7 +98,7 @@ export function walkPosture(
 
     // The inclination grows and fades with the gait, leaving and joining
     // upright standing while its pelvis share turns about the fixed hips.
-    const inclined: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
+    const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = humanTrunkPoseIncline(
       upright.joints,
       gait.lean * amount,
     );
@@ -143,7 +144,7 @@ export function walkPosture(
       const knee: IAutoMovieVector3 = humanFramePoint(
         {
           origin: humanFramePoint({ origin: root, yaw }, rest[side]),
-          yaw: HumanFoot.heading(reached[side].rotation),
+          yaw: humanFootHeading(reached[side].rotation),
         },
         { x: 0, y: 0, z: 1 },
       );

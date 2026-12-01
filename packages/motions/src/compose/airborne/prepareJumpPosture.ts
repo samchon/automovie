@@ -13,11 +13,13 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { jumpAirborneTurning } from "./jumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
 import type { IJumpAirborneShape } from "./jumpAirborne";
 import type { IJumpAirborneTurningTurning } from "./jumpAirborneTurning";
+import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
+import { humanPosturePreparationArticulated } from "../../posture/internal/humanPosturePreparationArticulated";
+import type { IPrepareJumpFlightReader } from "./prepareJumpFlight";
 
 /*
  * Construct the actual jump phase dispatcher and its free-flight reader. The
@@ -46,7 +48,7 @@ export function prepareJumpPosture(
   ground: IPrepareJumpPostureGround,
   touchdownRequirement?: IAutoMovieMotionHumanFlight.ITouchdown,
 ): IPrepareJumpPostureConstruction {
-  const flight: ReturnType<typeof prepareJumpFlight> = prepareJumpFlight(
+  const flight: IPrepareJumpFlightReader = prepareJumpFlight(
     body,
     model,
     shape,
@@ -74,12 +76,12 @@ export function prepareJumpPosture(
    */
   const placedAt: (
     ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-  ) => HumanPosturePreparation.IPlaced = (
+  ) => IHumanPosturePreparationPlaced = (
     t: number,
     _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
     resolution?: IAutoMoviePoseResolution.ISource,
     projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-  ): HumanPosturePreparation.IPlaced => {
+  ): IHumanPosturePreparationPlaced => {
     const u: number = t === fixed.to ? fixed.flightSeconds : t - fixed.from;
     const at: IAutoMovieVector3 = {
       x: centre.x + launch.x * u,
@@ -99,7 +101,7 @@ export function prepareJumpPosture(
   const flying: IAutoMovieMotionHumanActionPlan["posture"] = (
     ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
   ): IAutoMovieMotionHumanPosture =>
-    HumanPosturePreparation.articulated(placedAt(...args));
+    humanPosturePreparationArticulated(placedAt(...args));
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds: number,
     _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

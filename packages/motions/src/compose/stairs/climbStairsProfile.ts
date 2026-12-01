@@ -14,7 +14,7 @@ export function climbStairsProfile(
   near: number,
   clearance: number,
 ): (z: number) => number {
-  const surface: ReturnType<typeof prepareClimbStairsFlightSurface> =
+  const surface: (z: number) => number =
     prepareClimbStairsFlightSurface(stairs);
   const edges: IClimbStairsProfileEdgesItem[] = Array.from(
     { length: stairs.count },

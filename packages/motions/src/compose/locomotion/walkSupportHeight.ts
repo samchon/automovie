@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 import { walkReachGround } from "./walkReachGround";
 import { walkReachPelvis } from "./walkReach";
-import { prepareWalkReachShort } from "./walkReachShort";
 import { walkRootDistalShare } from "./walkRoot";
 import type { IWalkReachPelvis } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
@@ -27,7 +26,7 @@ export function walkSupportHeight(
   body: IAutoMovieMotionHumanBody,
   lift: number,
   pelvis: (seconds: number) => Parameters<typeof walkReachPelvis>[3],
-  claim: ReturnType<typeof prepareWalkReachShort>,
+  claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
 ): ISupport {
   const times: number[] = plan.stances
     .map(

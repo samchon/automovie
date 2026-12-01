@@ -21,7 +21,6 @@ import type {
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
@@ -30,6 +29,8 @@ import { toolWorkPhase } from "./toolWorkPhase";
 import { humanHeldPoint } from "../internal/motionHumanHeld";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanLegGoal } from "../internal/AutoMovieMotionHumanLeg";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
@@ -45,7 +46,7 @@ export function motionHumanLongTool(
   const lead: AutoMovieHumanSide = trail === "left" ? "right" : "left";
   const yaw: number = entry.posture.yaw;
   function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
+    return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
   }
 
   // The held tool: its face and line in the trailing hand's frame.
@@ -63,7 +64,12 @@ export function motionHumanLongTool(
     face.point,
     1 / length,
   );
-  const align: ReturnType<typeof prepareHumanHandAlignment> =
+  const align: (
+  world: Pick<
+    IAutoMovieMotionHumanHand.IFrame,
+    HumanHandAxis
+  >,
+) => IAutoMovieQuaternion =
     prepareHumanHandAlignment({ normal: line, forward: face.direction });
 
   // The body where it stands.
@@ -184,7 +190,12 @@ export function motionHumanLongTool(
     lead,
     "grip",
   );
-  const alignLead: ReturnType<typeof prepareHumanHandAlignment> =
+  const alignLead: (
+  world: Pick<
+    IAutoMovieMotionHumanHand.IFrame,
+    HumanHandAxis
+  >,
+) => IAutoMovieQuaternion =
     prepareHumanHandAlignment(leadGrip);
 
   function posture(seconds: number): IAutoMovieMotionHumanPosture {
@@ -257,7 +268,12 @@ export function motionHumanLongTool(
  */
 function closed(
   contact: IAutoMovieVector3,
-  align: ReturnType<typeof prepareHumanHandAlignment>,
+  align: (
+  world: Pick<
+    IAutoMovieMotionHumanHand.IFrame,
+    HumanHandAxis
+  >,
+) => IAutoMovieQuaternion,
   point: IAutoMovieVector3,
   line: IAutoMovieVector3,
   chest: IAutoMovieVector3,

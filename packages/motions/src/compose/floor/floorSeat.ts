@@ -20,6 +20,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
 
 /*
  * The legs of a body seated on the floor with them folded: crossed in front of
@@ -236,7 +237,7 @@ export function prepareFloorSeat(
       },
       yaw: posture.yaw,
     };
-    const floor: ReturnType<typeof humanFramePrepare> =
+    const floor: IHumanFramePrepared =
       humanFramePrepare(frame);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const side of ["left", "right"] as const)

@@ -26,6 +26,7 @@ import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportLimbSeed } from "./supportLimbSeed";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { ISupportContactForm } from "./supportContact";
 
 /*
  * Read the held joints and contact datums at the two solved support keys.
@@ -55,7 +56,10 @@ export function prepareSupportHeldFrames(
 ): IPrepareSupportHeldFramesHeldFrames[] {
   if (limbs.length === 0) return [];
   const requested: Set<AutoMovieHumanoidBone> = new Set();
-  const form: ReturnType<typeof prepareSupportContactForm> =
+  const form: (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+  aimed: IAutoMovieVector3 | null,
+) => ISupportContactForm =
     prepareSupportContactForm(body, false);
   const targets: (IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined)[] =
     limbs.map(

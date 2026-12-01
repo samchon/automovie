@@ -94,7 +94,7 @@ export function walkReachGround(
     left: walkReachWeight(feet.left),
     right: walkReachWeight(feet.right),
   };
-  let short: ReturnType<typeof prepareWalkReachShort> | undefined;
+  let short: ((hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number) | undefined;
   const bearing: Record<AutoMovieHumanSide, boolean> = {
     left: claims.left === undefined && weights.left > 0,
     right: claims.right === undefined && weights.right > 0,

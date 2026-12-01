@@ -1,17 +1,9 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPlayback,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePoseResolution,
-  IAutoMovieMotionHumanResolveHumanPosture,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePoseResolution } from "@automovie/interface";
 
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { JumpGroundPostureData } from "./JumpGroundPostureData";
 import { rangeSteppingFoot } from "../locomotion/rangeSteppingFoot";
-import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import { swingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
 
@@ -60,7 +52,7 @@ export function jumpGroundPostureTrajectory(
   phase: "left" | "right" | "landing",
   posture: (seconds: number) => IAutoMovieMotionHumanPosture,
   pitch?: (seconds: number) => number,
-): ReturnType<typeof swingHumanArmTrajectory> {
+): (seconds: number) => HumanArmSwingAngles {
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
   return swingHumanArmTrajectory(
@@ -83,4 +75,3 @@ export function jumpGroundPostureTrajectory(
     JumpGroundPostureData.ARMS,
   );
 }
-

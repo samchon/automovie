@@ -12,7 +12,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -66,7 +65,7 @@ export function prepareSupportFootTrajectory(
   const toOffset: IAutoMovieVector3 = carried
     ? AutoMovieEngineVector3.subtract(to, rootTo!)
     : to;
-  const at: ReturnType<typeof prepareHumanFootAt> = prepareHumanFootAt(
+  const at: (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement = prepareHumanFootAt(
     body,
     side,
     "mtp",

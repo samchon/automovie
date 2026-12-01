@@ -43,6 +43,7 @@ import type { IPrepareJumpPostureConstruction } from "./prepareJumpPosture";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpFlightFlight } from "./jumpFlight";
+import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 
 /*
  * A jump's timed phases and its plan (`jump.plan`): the push, the flight, the
@@ -142,7 +143,7 @@ export function jumpPhases(
     },
   ];
 
-  const pushRoot: ReturnType<typeof prepareJumpPath> = prepareJumpPath(
+  const pushRoot: (t: number) => IAutoMovieVector3 = prepareJumpPath(
     root0,
     v0,
     rootT,
@@ -246,7 +247,7 @@ export function jumpPhases(
           landingAtRoot(root, touchdown + elapsed, read),
         )
       : { root: caught.absorbed, acceleration: 0 };
-  const absorbRoot: ReturnType<typeof prepareJumpPath> = prepareJumpPath(
+  const absorbRoot: (t: number) => IAutoMovieVector3 = prepareJumpPath(
     caught.touched,
     land,
     absorption.root,
@@ -254,7 +255,7 @@ export function jumpPhases(
     absorb,
     { x: 0, y: absorption.acceleration, z: 0 },
   );
-  const riseRoot: ReturnType<typeof prepareJumpPath> = prepareJumpPath(
+  const riseRoot: (t: number) => IAutoMovieVector3 = prepareJumpPath(
     absorption.root,
     { x: 0, y: 0, z: 0 },
     rootS,
@@ -274,7 +275,7 @@ export function jumpPhases(
   ): IAutoMovieMotionHumanPosture {
     return landingAtRoot(rootAt(seconds), seconds, read);
   }
-  const pushArms: ReturnType<typeof jumpGroundPostureTrajectory> =
+  const pushArms: (seconds: number) => HumanArmSwingAngles =
     jumpGroundPostureTrajectory(
       body,
       0,
@@ -290,7 +291,7 @@ export function jumpPhases(
         ),
       (seconds: number): number => reachingPitch(seconds)[0]!,
     );
-  const landingArms: ReturnType<typeof jumpGroundPostureTrajectory> =
+  const landingArms: (seconds: number) => HumanArmSwingAngles =
     jumpGroundPostureTrajectory(
       body,
       touchdown,

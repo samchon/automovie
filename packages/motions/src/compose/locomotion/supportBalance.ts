@@ -13,6 +13,7 @@ import { HUMAN_BALANCE_TOLERANCE } from "../internal/HumanBalance";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareSupportCorrection } from "./prepareSupportCorrection";
+import type { IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
 
 /*
  * Apply the authored clock of a support action or its composition after the
@@ -42,7 +43,7 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
         plan.duration * contact.to,
       ),
   );
-  const adjust: ReturnType<typeof prepareBearingTrunkBalance> =
+  const adjust: IAutoMovieMotionHumanPrimitive["write"] =
     window.by === "trunk" && !pinned
       ? prepareBearingTrunkBalance(
           context.body,
@@ -54,7 +55,10 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
   // The correction is solved at its knots on the plan's own posture and read
   // from their trajectory (`prepareHumanPostureCorrection`): the support changes
   // where a contact window opens or closes.
-  const corrected: ReturnType<typeof prepareHumanPostureCorrection> =
+  const corrected: (
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+) => IAutoMovieMotionHumanPosture =
     prepareHumanPostureCorrection(
       (seconds: number): IAutoMovieMotionHumanPosture => plan.posture(seconds),
       window,

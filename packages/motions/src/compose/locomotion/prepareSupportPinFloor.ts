@@ -41,7 +41,9 @@ export function prepareSupportPinFloor(
   ]);
   const posed: ReturnType<typeof StrikingBody.prepareTrunk> =
     StrikingBody.prepareTrunk(body, requested);
-  const minima: ReturnType<typeof prepareHumanColliderMinima> =
+  const minima: (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => number[] =
     prepareHumanColliderMinima(body);
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };
   return (

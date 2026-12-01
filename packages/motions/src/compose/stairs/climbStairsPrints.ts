@@ -9,9 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanLegPlacement } from "../internal/AutoMovieMotionHumanLeg";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 /*
  * The footprints of a stair climb: each foot's settled flat sole on its tread
@@ -43,7 +44,11 @@ export interface IClimbStairsPrintsPrints {
    */
   goals: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof prepareHumanLegPlacement>
+    (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  planted: boolean,
+) => IAutoMovieHumanLimbGoal
   >;
 
   /*
@@ -156,7 +161,11 @@ export function prepareClimbStairsPrints(
 ): IClimbStairsPrintsPrints {
   const goals: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof prepareHumanLegPlacement>
+    (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  planted: boolean,
+) => IAutoMovieHumanLimbGoal
   > = {
     left: prepareHumanLegPlacement(
       body,

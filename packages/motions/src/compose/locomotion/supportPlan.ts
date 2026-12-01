@@ -32,6 +32,9 @@ import type { ISupportTrajectoryLeg } from "./supportTrajectory";
 import type { SupportTrajectoryWrite } from "./supportTrajectory";
 import type { ISupportTrajectoryBearings } from "./supportTrajectory";
 import type { SupportTrajectoryPlace } from "./supportTrajectory";
+import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
+import type { IAutoMovieSwivelSeed } from "@automovie/interface";
+import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 
 /*
  * Build the plan from solved keys.
@@ -57,7 +60,7 @@ export function supportPlan(
   const body: IAutoMovieMotionHumanBody = context.body;
   // Each floor foot holds one sole socket through its window, which the
   // window declares and every interval of it turns the foot about.
-  const socket: ReturnType<typeof supportHeldSocket> = supportHeldSocket(
+  const socket: PrepareSupportHeldFramesSocket = supportHeldSocket(
     body,
     keys,
   );
@@ -87,7 +90,11 @@ export function supportPlan(
     }
   const follow: ReturnType<typeof prepareSupportHelperGrip> =
     prepareSupportHelperGrip(context, contacts, duration);
-  const floor: ReturnType<typeof humanFloorRestHeight> =
+  const floor: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => number =
     humanFloorRestHeight(body);
   const intervals: ReturnType<typeof prepareSupportInterval>[] = keys
     .slice(0, Math.max(1, keys.length - 1))
@@ -148,7 +155,7 @@ export function supportPlan(
           // (`supportLimbSeed`), so no instant's own fit turns the knee
           // onto another bend.
           const limb: SwungLimb = `${leg.side}Leg`;
-          const seed: ReturnType<typeof supportLimbSeed> = supportLimbSeed(
+          const seed: ((share: number) => IAutoMovieSwivelSeed) | undefined = supportLimbSeed(
             body,
             limb,
             keys[index]!.posture,
@@ -296,13 +303,13 @@ export function supportPlan(
   }
   // Each interval's hanging arms, cleared of the keys' legs and trunk once.
   const armTrajectory: readonly (
-    | ReturnType<typeof swingHumanArmTrajectory>
+    | ((seconds: number) => HumanArmSwingAngles)
     | undefined
   )[] = free.map(
     (
       sides: AutoMovieHumanSide[],
       index: number,
-    ): ReturnType<typeof swingHumanArmTrajectory> | undefined => {
+    ): ((seconds: number) => HumanArmSwingAngles) | undefined => {
       const from: number = keys[index]!.seconds;
       const to: number = keys[index + 1]?.seconds ?? duration;
       return follow === undefined &&

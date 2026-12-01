@@ -48,6 +48,7 @@ import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
 import type { IWalkPoleCarriageHold } from "./walkPoleCarriage";
 import type { IWalkStationPlan } from "./walkStation";
 import { WALK_REACH_SIDES } from "./walkReach";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -139,7 +140,7 @@ export function walkLocomote(
       ...walkStationCadenced(context, gait, speed * share * weary),
     });
   const duration: number = steps.duration;
-  const claim: ReturnType<typeof prepareWalkReachShort> =
+  const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkReachShort(body);
 
   function pelvis(

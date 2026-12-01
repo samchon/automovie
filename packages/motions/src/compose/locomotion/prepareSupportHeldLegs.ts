@@ -15,6 +15,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/HumanColliderPlacement";
 import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 /*
  * A reader of the lowest collider of a support interval's held legs as their
@@ -44,7 +45,9 @@ export function prepareSupportHeldLegs(
     body,
     requested,
   );
-  const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+  const minimum: (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => number[] =
     prepareHumanColliderMinima(body, [requested]);
   const held: PrepareSupportHeldLegsHeldLeg[] = frames.flatMap(
     (

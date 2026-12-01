@@ -21,7 +21,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { swungArms } from "../../carrier/internal/swungArms";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -59,6 +58,7 @@ import type { IClimbStairsToesScope } from "./climbStairsToes";
 import type { IClimbStairsToesFrame } from "./climbStairsToes";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/HumanFrame";
+import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight
@@ -352,7 +352,11 @@ function climb<Instant extends string>(
   }
 
   // A swinging foot's path over the flight, lifted before it travels.
-  const swing: ReturnType<typeof climbStairsSwing> = climbStairsSwing(
+  const swing: (
+  side: AutoMovieHumanSide,
+  a: IAutoMovieMotionHumanFoot.IPlacement,
+  b: IAutoMovieMotionHumanFoot.IPlacement,
+) => (s: number) => IAutoMovieMotionHumanFoot.IPlacement = climbStairsSwing(
     framed,
     required,
   );
@@ -374,7 +378,7 @@ function climb<Instant extends string>(
 
   // The trunk inclines forward over the climb, more ascending than on the
   // level, shared by the pelvis and the spine.
-  const inclined: ReturnType<typeof humanTrunkPoseIncline> =
+  const inclined: IAutoMovieMotionHumanTrunk.IInclineResult =
     humanTrunkPoseIncline(
       readUpright(body).joints,
       p.direction === "down" ? walk.LEAN : values.lean,
@@ -411,7 +415,7 @@ function climb<Instant extends string>(
       { left: feet.left.placement, right: feet.right.placement },
       read,
     );
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       body,
       root,
       humanPostureHeading(placed),

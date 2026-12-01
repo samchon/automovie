@@ -15,8 +15,6 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
-
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { JumpPushData } from "./JumpPushData";
 import { jumpPushArms } from "./jumpPushArms";
 import { jumpPushEnd } from "./jumpPushEnd";
@@ -25,7 +23,6 @@ import { jumpPushRocker } from "./jumpPushRocker";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { jumpPathLerp } from "./jumpPath";
-import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
 import type { IJumpPushArmsArms } from "./jumpPushArms";
 import type { IJumpPushRockerRocker } from "./jumpPushRocker";
 import type { JumpPushPassingPassing } from "./jumpPushPassing";
@@ -472,7 +469,7 @@ export interface IJumpPushPhase {
 export function jumpPushStanding(
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
-  short: ReturnType<typeof prepareHumanPostureShort>,
+  short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
 ): IAutoMovieVector3 | undefined {
   const drop: number = short(hip, ankle);
   if (drop === -Infinity) return undefined;

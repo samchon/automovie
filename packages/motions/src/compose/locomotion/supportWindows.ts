@@ -48,7 +48,7 @@ export function supportWindows(
         existing.to = share;
         continue;
       }
-      const identity: ReturnType<typeof supportWindowsBearing> =
+      const identity: Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support"> | undefined =
         supportWindowsBearing(context, contact);
       if (identity === undefined) continue;
       const holds: "heel" | "ball" | undefined = socket?.(contact);

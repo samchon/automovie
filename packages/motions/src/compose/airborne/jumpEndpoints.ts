@@ -6,7 +6,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpGroundPosture } from "./jumpGroundPosture";
 import { jumpJoints } from "./jumpJoints";
@@ -18,6 +17,8 @@ import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPostu
 import { JUMP_JOINTS_TAKEOFF } from "./jumpJoints";
 import type { IJumpStateState } from "./jumpState";
 import { JUMP_JOINTS_LANDING } from "./jumpJoints";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -41,12 +42,15 @@ export function jumpEndpoints(
     prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     props.body.projection;
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+  const lower: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+) => IAutoMovieMotionHumanPosture =
     prepareLowerHumanPosture(props.body);
-  const legs: ReturnType<typeof prepareJumpStateLegs> = prepareJumpStateLegs(
+  const legs: IHumanPoseBones = prepareJumpStateLegs(
     props.body,
   );
-  const terminal: ReturnType<typeof jumpPushEnd> = jumpPushEnd(
+  const terminal: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> = jumpPushEnd(
     props,
     rootT,
     read,
@@ -82,7 +86,7 @@ export function jumpEndpoints(
     limbs[`${side}Leg`] = {
       point: landing[side].ankle,
       rotation: landing[side].rotation,
-      bend: landingKnee(rootL, side, HumanFoot.heading(landing[side].rotation)),
+      bend: landingKnee(rootL, side, humanFootHeading(landing[side].rotation)),
       planted: true,
       contact: humanFootOffset(props.body, side, "mtp"),
     };

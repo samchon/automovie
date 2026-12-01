@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpGroundPosture } from "./jumpGroundPosture";
 import { jumpState } from "./jumpState";
@@ -20,6 +19,8 @@ import { prepareJumpStateLegs } from "./jumpState";
 import { prepareJumpPath } from "./jumpPath";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpStateState } from "./jumpState";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.
@@ -59,18 +60,18 @@ export function fitJumpAbsorption(
     prepareHumanPoseResolution();
   const projection: IAutoMovieMotionHumanPosture.Projection =
     body.projection;
-  const legs: ReturnType<typeof prepareJumpStateLegs> =
+  const legs: IHumanPoseBones =
     prepareJumpStateLegs(body);
   const bones: IHumanPoseBones = preparePoseBones(
     body,
     new Set(["leftFoot", "leftToes", "rightFoot", "rightToes"]),
   );
   const targets: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {
-    left: HumanFoot.SOCKETS.map(
+    left: HUMAN_FOOT_SOCKETS.map(
       (point): IAutoMovieVector3 =>
         prepareHumanFootPoint(body, "left", point)(landing.feet.left),
     ),
-    right: HumanFoot.SOCKETS.map(
+    right: HUMAN_FOOT_SOCKETS.map(
       (point): IAutoMovieVector3 =>
         prepareHumanFootPoint(body, "right", point)(landing.feet.right),
     ),
@@ -86,7 +87,7 @@ export function fitJumpAbsorption(
    */
   function excess(depth: number, acceleration: number): number {
     const root: IAutoMovieVector3 = { ...absorbed, y: stood.y - depth };
-    const path: ReturnType<typeof prepareJumpPath> = prepareJumpPath(
+    const path: (t: number) => IAutoMovieVector3 = prepareJumpPath(
       landing.touched,
       velocity,
       root,
@@ -105,7 +106,7 @@ export function fitJumpAbsorption(
       );
       const placed: ReturnType<typeof bones> = bones(posed.pose, read());
       for (const side of ["left", "right"] as const) {
-        const sole: ReturnType<typeof HumanFoot.sockets> = HumanFoot.sockets(
+        const sole: ReturnType<typeof humanFootSockets> = humanFootSockets(
           body,
           placed,
           side,

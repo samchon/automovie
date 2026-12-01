@@ -5,12 +5,11 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Prepare a foot in stance on a footprint: heel rocker after its strike, flat,
@@ -92,7 +91,10 @@ export function walkFootStance(
   const level: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
   function pivotAbout(
     about: WalkFootPivot,
-  ): ReturnType<typeof prepareHumanFootPivot> {
+  ): (
+  pitch: number,
+  contact?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanFoot.IPlacement {
     return prepareHumanFootPivot(
       body,
       side,
@@ -103,7 +105,10 @@ export function walkFootStance(
   }
   const pivots: Record<
     WalkFootPivot,
-    ReturnType<typeof prepareHumanFootPivot>
+    (
+  pitch: number,
+  contact?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanFoot.IPlacement
   > = { heel: pivotAbout("heel"), mtp: pivotAbout("mtp") };
   function flatFoot(): IAutoMovieMotionHumanWalkFoot.IFoot {
     return {

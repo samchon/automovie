@@ -21,9 +21,6 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanBodyFit } from "../../posture/internal/HumanBodyFit";
-import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -32,6 +29,9 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 import { humanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
+import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active
@@ -99,7 +99,7 @@ export function prepareSupportCorrection(
     );
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = active.map(
       (contact) => {
-        const frame: ReturnType<typeof humanSupportPatchFrame> =
+        const frame: IAutoMovieHumanoidSurfaces.IFrame =
           humanSupportPatchFrame(body, contact);
         for (const side of ["left", "right"] as const) {
           if (!contact.part.startsWith(side)) continue;
@@ -133,7 +133,7 @@ export function prepareSupportCorrection(
       targets.push({ bone, goal: bones.get(bone)!.worldPosition });
     }
     const variables: IAutoMovieMotionHumanJacobian.IVariable[] =
-      HumanFitVariables.BODY.filter((v) =>
+      HUMAN_FIT_VARIABLES_BODY.filter((v) =>
         v.kind === "angle"
           ? allowed.has(v.bone)
           : v.kind === "place" && window.by === "hips",
@@ -145,7 +145,7 @@ export function prepareSupportCorrection(
         joint.abduction ?? 0,
         joint.twist ?? 0,
       ];
-    const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = HumanBodyFit.fit({
+    const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult = humanBodyFitFit({
       body,
       posture: { ...posture, joints, limbs: {} },
       variables,

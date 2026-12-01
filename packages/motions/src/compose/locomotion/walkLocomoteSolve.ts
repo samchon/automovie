@@ -155,7 +155,7 @@ export function prepareWalkLocomoteSolve(
   if (gait.swing <= 1) {
     const flexed: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof prepareWalkReachSwingPrepareFlexion>
+      (settled: IWalkReachGround, ankle: IAutoMovieVector3) => number
     > = {
       left: prepareWalkReachSwingPrepareFlexion(body, "left"),
       right: prepareWalkReachSwingPrepareFlexion(body, "right"),

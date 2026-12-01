@@ -16,7 +16,6 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { supportContactOnFloor } from "./supportContactOnFloor";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
@@ -95,7 +94,10 @@ type IdPlaced = number | string;
  * Returns: The fit's target, or null for a step with no place.
  */
 export function supportContactSwing(
-  form: ReturnType<typeof prepareSupportContactForm>,
+  form: (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+  aimed: IAutoMovieVector3 | null,
+) => ISupportContactForm,
   to: IAutoMovieMotionHumanSupport.IContact,
   from: IAutoMovieVector3 | null,
   onto: IAutoMovieVector3 | null,
@@ -299,7 +301,10 @@ export function prepareSupportContactPoints(
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieVector3[] {
   if (contacts.length === 0) return (): IAutoMovieVector3[] => [];
-  const form: ReturnType<typeof prepareSupportContactForm> =
+  const form: (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+  aimed: IAutoMovieVector3 | null,
+) => ISupportContactForm =
     prepareSupportContactForm(body, false);
   const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = contacts.map(
     (item: ISupportContactPoint): IAutoMovieMotionHumanBodyFitTypes.ITarget =>

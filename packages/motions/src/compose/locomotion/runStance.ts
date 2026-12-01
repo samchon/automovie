@@ -6,14 +6,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareWalkLegHeelRise } from "./walkLeg";
 import { WALK_FOOT_STANCE_STRIKE } from "./walkFootStance";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * The stance of a gait with a flight, as the spring-mass model of running has
@@ -152,9 +151,12 @@ export function planRunStance(
     z: ankle.z - props.lead,
   };
   const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(flat, mtp);
-  const rocker: ReturnType<typeof prepareWalkLegHeelRise> =
+  const rocker: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
     prepareWalkLegHeelRise(body, "left", ball, 0, WALK_LEG_ROCKER);
-  const pivot: ReturnType<typeof prepareHumanFootPivot> =
+  const pivot: (
+  pitch: number,
+  contact?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareHumanFootPivot(body, "left", "mtp", ball, 0);
   function bent(height: number): number {
     const at: IAutoMovieVector3 = { x: hip.x, y: height, z: ankle.z };

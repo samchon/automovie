@@ -79,11 +79,13 @@ export function prepareSupportInterval(
   ) => IAutoMovieVector3 | null,
   socket?: PrepareSupportHeldFramesSocket,
   bind?: PrepareSupportIntervalMaterial,
-  floor: ReturnType<
-    typeof humanFloorRestHeight
-  > = humanFloorRestHeight(body),
+  floor: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => number = humanFloorRestHeight(body),
 ): IInterval {
-  const blend: ReturnType<typeof prepareSupportKeyBlended> =
+  const blend: (w: number) => IAutoMovieMotionHumanPosture =
     prepareSupportKeyBlended(body, a.posture, b.posture);
   const common: IAutoMovieMotionHumanSupport.IContact[] = a.contacts.filter(
     (p: IAutoMovieMotionHumanSupport.IContact): boolean =>
@@ -126,7 +128,11 @@ export function prepareSupportInterval(
     const project: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     const aimed: Point = targets === undefined ? observePoint(pin) : targets[0];
-    const point: ReturnType<typeof prepareSupportContactPoints> =
+    const point: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => IAutoMovieVector3[] =
       prepareSupportContactPoints(body, [{ contact: pin, at: aimed }]);
     const sites: PrepareSupportIntervalSite[] = [];
     const materials: Map<PrepareSupportIntervalSite, IMaterial> | undefined =
@@ -450,7 +456,7 @@ function retainedPoint(
 ): IPoint {
   if (material === undefined)
     return (share) => AutoMovieEngineVector3.lerp(...points, share);
-  const read: ReturnType<typeof prepareSupportIntervalMaterialPoint> =
+  const read: (frame: IAutoMovieRigidTransform, share: number) => IAutoMovieVector3 =
     prepareSupportIntervalMaterialPoint(material.endpoints, points);
   return (share, sites) => read(sites[material.index]!, share);
 }
@@ -606,12 +612,16 @@ interface IPosed {
   /*
    * The joint blend between the two keys.
    */
-  blend: ReturnType<typeof prepareSupportKeyBlended>;
+  blend: (w: number) => IAutoMovieMotionHumanPosture;
 
   /*
    * The floor bound.
    */
-  floor: ReturnType<typeof humanFloorRestHeight>;
+  floor: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => number;
 }
 
 /*
@@ -656,7 +666,11 @@ interface IPrepared {
 
 interface IPrepareSupportIntervalFixed {
   point: IPoint;
-  originalPoint: ReturnType<typeof prepareSupportContactPoints>;
+  originalPoint: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => IAutoMovieVector3[];
   pinFloor: ReturnType<typeof prepareSupportPinFloor>;
 }
 

@@ -24,6 +24,7 @@ import type { IWalkStationPlan } from "./walkStation";
 import type { IWalkTempoClock } from "./walkTempo";
 import type { IWalkStepsOpening } from "./walkSteps";
 import type { IWalkTempoStrike } from "./walkTempo";
+import type { IWalkStepsPlanResult } from "./walkSteps";
 
 /*
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
@@ -87,7 +88,7 @@ export function walkClock(
  */
 
 interface IWalkClockStepsResult {
-  plan: ReturnType<typeof planWalkSteps>;
+  plan: IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult;
   clock?: IWalkTempoClock | null;
 }
 
@@ -105,7 +106,7 @@ export function walkClockSteps(
   >,
   input: IAutoMovieMotionHumanWalkSteps.IInput,
 ): IWalkClockStepsResult {
-  let plan: ReturnType<typeof planWalkSteps> = planWalkSteps(input);
+  let plan: IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult = planWalkSteps(input);
   const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
     input.travel;
   if (travel === undefined || context.params.cadence === undefined)
@@ -123,7 +124,7 @@ export function walkClockSteps(
     // again if a different strike closes the new plan. The fixed opening
     // and step period keep the shared prefix of each clock identical.
     const start: number = clock.toFilm(opening.seconds);
-    const fitted: ReturnType<typeof planWalkSteps> = planWalkSteps(
+    const fitted: IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult = planWalkSteps(
       {
         ...input,
         travel: (seconds: number): number =>

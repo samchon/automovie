@@ -7,18 +7,21 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactId } from "./supportContact";
 import type { ISupportPlanKey } from "./supportPlan";
 import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
+import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { ISupportContactForm } from "./supportContact";
 
 /*
  * The sole socket each floor foot holds through its window: its ball, the point
  * a turning foot pivots on, unless at the key it is set down on the ball is off
- * the floor above a bearing heel (`HumanFoot.BEARING`), when its heel. A foot
+ * the floor above a bearing heel (`HUMAN_FOOT_BEARING`), when its heel. A foot
  * whose stance turns the body over it rolls about that one point in every
  * interval of the window (`prepareSupportHeldFrames`), and the window declares
  * it (`IAutoMovieMotionHumanContactWindow.socket`), so the audits read the
@@ -32,7 +35,10 @@ export function supportHeldSocket(
   body: IAutoMovieMotionHumanBody,
   keys: readonly ISupportPlanKey[],
 ): PrepareSupportHeldFramesSocket {
-  const form: ReturnType<typeof prepareSupportContactForm> =
+  const form: (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+  aimed: IAutoMovieVector3 | null,
+) => ISupportContactForm =
     prepareSupportContactForm(body, false);
   const held: Map<string, "heel" | "ball"> = new Map();
   for (const key of keys) {
@@ -53,7 +59,7 @@ export function supportHeldSocket(
       const id: string = supportContactId(contact);
       const side: AutoMovieHumanSide =
         contact.part === "leftFoot" ? "left" : "right";
-      const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+      const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
         body,
         bones,
         side,
@@ -66,7 +72,7 @@ export function supportHeldSocket(
       )!;
       held.set(
         id,
-        ball.point.y - heel.point.y > HumanFoot.BEARING ? "heel" : "ball",
+        ball.point.y - heel.point.y > HUMAN_FOOT_BEARING ? "heel" : "ball",
       );
     }
   }

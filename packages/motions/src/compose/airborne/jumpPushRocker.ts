@@ -24,6 +24,7 @@ import { JUMP_PUSH_HEEL } from "./jumpPush";
 import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
 import type { IJumpPushPhase } from "./jumpPush";
 import type { IJumpPushPush } from "./jumpPush";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel
@@ -67,17 +68,23 @@ export function jumpPushRocker(
       : 0;
   const span: number = P - lowered;
   const start: number = Math.min(supportPitch, 0);
-  const heelAt: ReturnType<typeof prepareHumanFootPivot> | undefined =
+  const heelAt: ((
+  pitch: number,
+  contact?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanFoot.IPlacement) | undefined =
     lowered > 0
       ? prepareHumanFootPivot(body, takeoff, "heel", heel, supportHeading)
       : undefined;
-  const ballAt: ReturnType<typeof prepareHumanFootPivot> =
+  const ballAt: (
+  pitch: number,
+  contact?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareHumanFootPivot(body, takeoff, "mtp", ball, supportHeading);
-  const heelContact: ReturnType<typeof prepareHumanFootOffset> | undefined =
+  const heelContact: ((toes: number) => IAutoMovieVector3) | undefined =
     lowered > 0 ? prepareHumanFootOffset(body, takeoff, "heel") : undefined;
-  const ballContact: ReturnType<typeof prepareHumanFootOffset> =
+  const ballContact: (toes: number) => IAutoMovieVector3 =
     prepareHumanFootOffset(body, takeoff, "mtp");
-  const heelRise: ReturnType<typeof prepareWalkLegHeelRise> =
+  const heelRise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =
     prepareWalkLegHeelRise(
       body,
       takeoff,
@@ -89,7 +96,7 @@ export function jumpPushRocker(
   // asked from flat to its take-off pitch, and no later than the ankle's
   // dorsal limit asks. A foot the walk held by that rule is met by it.
   // The rule reads the hip the planted leg stands from (`standing`).
-  const short: ReturnType<typeof prepareHumanPostureShort> =
+  const short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
   function ruled(
     phase: IJumpPushPhase,
@@ -250,22 +257,28 @@ export interface IJumpPushRockerRocker {
   /*
    * The foot about its heel at a pitch, while it comes flat.
    */
-  heelAt: ReturnType<typeof prepareHumanFootPivot> | undefined;
+  heelAt: ((
+  pitch: number,
+  contact?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanFoot.IPlacement) | undefined;
 
   /*
    * The foot about its toes' joint at a pitch.
    */
-  ballAt: ReturnType<typeof prepareHumanFootPivot>;
+  ballAt: (
+  pitch: number,
+  contact?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanFoot.IPlacement;
 
   /*
    * The heel's contact offset, while the foot comes flat.
    */
-  heelContact: ReturnType<typeof prepareHumanFootOffset> | undefined;
+  heelContact: ((toes: number) => IAutoMovieVector3) | undefined;
 
   /*
    * The toes' joint's contact offset.
    */
-  ballContact: ReturnType<typeof prepareHumanFootOffset>;
+  ballContact: (toes: number) => IAutoMovieVector3;
 
   /*
    * The take-off foot's pitch at a push sample.

@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
@@ -23,6 +22,9 @@ import { humanFramePreparePoint } from "../../posture/internal/humanFramePrepare
 import { humanFramePrepareLerp } from "../../posture/internal/humanFramePrepareLerp";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * A jump's time in the air: the shape it holds between take-off and touchdown,
@@ -216,16 +218,20 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
       delta: [into[0] - from[0], into[1] - from[1], into[2] - from[2]],
     });
   }
-  const turn: ReturnType<typeof humanFrameTurn> = humanFrameTurn(heading);
+  const turn: IAutoMovieQuaternion = humanFrameTurn(heading);
   // The pelvis keeps its takeoff articulation and heading throughout the
   // free shape. Translating its two hip origins preserves the current shanks.
-  const hipOffsets: ReturnType<typeof hipJoints> = hipJoints(
+  const hipOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
     body,
     { x: 0, y: 0, z: 0 },
     turn,
     fixed.start.joints.hips,
   );
-  const ankleRange: ReturnType<typeof prepareWalkLegAnkleRange> =
+  const ankleRange: (
+  hip: IAutoMovieVector3,
+  ankle: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+) => IAutoMovieQuaternion =
     prepareWalkLegAnkleRange(body, heading);
   const frame: IAutoMovieMotionHumanFrame = {
     origin: fixed.start.root,
@@ -364,9 +370,9 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
           ranged === asked
             ? asked
             : HumanFootRotation(
-                HumanFoot.heading(asked),
-                HumanFoot.pitch(ranged),
-                HumanFoot.roll(asked),
+                humanFootHeading(asked),
+                humanFootPitch(ranged),
+                humanFootRoll(asked),
               ),
         bend: bends[side](s, root),
       };

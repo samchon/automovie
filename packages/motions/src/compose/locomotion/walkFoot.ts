@@ -8,13 +8,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { walkFootTakeoff } from "./walkFootTakeoff";
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import type { IWalkFootTakeoffDeparture } from "./walkFootTakeoff";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * One foot of a stepping gait at an instant: the rockers of its stance on a
@@ -31,7 +33,7 @@ import type { IWalkFootTakeoffDeparture } from "./walkFootTakeoff";
  * lift itself, up to `CLEARANCE`, or within `CLEARANCE` of it at mid-swing. The
  * travel, the turn and the descent of the placements end early, at the share of
  * the swing where the lift has fallen to the contact height of the floor
- * (`HumanFoot.BEARING`, half the minimum toe clearance):
+ * (`HUMAN_FOOT_BEARING`, half the minimum toe clearance):
  * in terminal swing the foot comes to rest over its landing and only then sets
  * down, the heel's horizontal velocity falling through terminal swing as it
  * descends (Winter 1992), so no sole is on the floor while it still travels.
@@ -193,24 +195,24 @@ export function prepareWalkFootSwing(
     (stiff ? WALK_FOOT_STIFF : 1) * props.lift * body.measure.hipHeight;
   const settle: number =
     props.settles === false ||
-    height <= HumanFoot.BEARING
+    height <= HUMAN_FOOT_BEARING
       ? 0
       : Math.asin(
-          Math.sqrt(HumanFoot.BEARING / height),
+          Math.sqrt(HUMAN_FOOT_BEARING / height),
         ) / Math.PI;
-  const fromAngles: ReturnType<typeof HumanFoot.headingPitch> =
-    HumanFoot.headingPitch(props.from.rotation);
-  const toAngles: ReturnType<typeof HumanFoot.headingPitch> =
-    HumanFoot.headingPitch(props.to.rotation);
+  const fromAngles: ReturnType<typeof humanFootHeadingPitch> =
+    humanFootHeadingPitch(props.from.rotation);
+  const toAngles: ReturnType<typeof humanFootHeadingPitch> =
+    humanFootHeadingPitch(props.to.rotation);
   const leaving: number = fromAngles.heading;
   const headingDelta: number = AutoMovieEngineMath.wrapDegrees(toAngles.heading - leaving);
   const left: number = fromAngles.pitch;
   const pitchDelta: number = toAngles.pitch - left;
-  const rolled: number = HumanFoot.roll(props.from.rotation);
-  const rollDelta: number = HumanFoot.roll(props.to.rotation) - rolled;
-  const heel: ReturnType<typeof prepareHumanFootHeight> =
+  const rolled: number = humanFootRoll(props.from.rotation);
+  const rollDelta: number = humanFootRoll(props.to.rotation) - rolled;
+  const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
     prepareHumanFootHeight(body, side, "heel");
-  const toe: ReturnType<typeof prepareHumanArticulatedFootHeight> =
+  const toe: (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
     prepareHumanArticulatedFootHeight(body, side, "toe");
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     props.to.ankle,
@@ -228,7 +230,7 @@ export function prepareWalkFootSwing(
   const landing: number =
     heelImpact && settle > 0
       ? (1 -
-          Math.sqrt(1 - HumanFoot.BEARING / height)) /
+          Math.sqrt(1 - HUMAN_FOOT_BEARING / height)) /
         2
       : settle;
   const carriedSeconds: number = (1 - landing) * props.seconds;

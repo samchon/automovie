@@ -9,7 +9,6 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
@@ -18,6 +17,8 @@ import type { IWalkFootEnd } from "./walkFoot";
 import { WALK_LEG_ANKLE } from "./walkLeg";
 import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
 import { WALK_REACH_STANCE_SIDE } from "./walkReachStance";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import type { IPrepareWalkReachSwingReached } from "./prepareWalkReachSwing";
 
 /*
  * Makes every foot goal of a stepping gait reachable on the actual pelvis, the
@@ -248,8 +249,8 @@ export function walkReachTurn(
     const w: number = walkReachWeight(feet[side]);
     if (w <= 0) continue;
     const rotation: IAutoMovieQuaternion = feet[side].placement.rotation;
-    const direction: ReturnType<typeof HumanFoot.headingPitch> =
-      HumanFoot.headingPitch(rotation);
+    const direction: ReturnType<typeof humanFootHeadingPitch> =
+      humanFootHeadingPitch(rotation);
     const heading: number = direction.heading;
     pivots[side] = pivot(planned, direction);
     bands.push({
@@ -281,7 +282,7 @@ export function walkReachFootPivot(
   foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
 ): number {
   return walkReachWeight(foot) > 0
-    ? pivot(planned, HumanFoot.headingPitch(foot.placement.rotation))
+    ? pivot(planned, humanFootHeadingPitch(foot.placement.rotation))
     : 0;
 }
 
@@ -322,7 +323,14 @@ export function walkReachSwing(
 export function walkReachPrepareSwing(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-): ReturnType<typeof prepareWalkReachSwing> {
+): (
+  settled: IWalkReachGround,
+  foot: IAutoMovieMotionHumanWalkFoot.IFoot,
+  share?: number,
+  leaving?: IAutoMovieVector3,
+  given?: number,
+  flexion?: number,
+) => IPrepareWalkReachSwingReached {
   return prepareWalkReachSwing(body, side, {
     knee: WALK_REACH_SHORT_KNEE,
     extension: WALK_REACH_EXTENSION,
@@ -337,7 +345,7 @@ export function walkReachPrepareSwing(
  */
 function pivot(
   planned: number,
-  direction: ReturnType<typeof HumanFoot.headingPitch>,
+  direction: ReturnType<typeof humanFootHeadingPitch>,
 ): number {
   const off: number = AutoMovieEngineMath.wrapDegrees(planned - direction.heading);
   const excess: number =

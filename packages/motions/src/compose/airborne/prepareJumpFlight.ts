@@ -7,17 +7,21 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
 import { prepareHumanFreeCurve } from "../../posture/internal/prepareHumanFreeCurve";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareJumpAirborne } from "./jumpAirborne";
 import type { IJumpAirborneShape } from "./jumpAirborne";
+import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
+import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
+import { humanPosturePreparationPlaced } from "../../posture/internal/humanPosturePreparationPlaced";
+import type { IJumpAirbornePrepared } from "./jumpAirborne";
+import type { IPrepareHumanFreeCurveReader } from "../../posture/internal/IPrepareHumanFreeCurveReader";
 
 /*
  * Prepare the jump's free-flight reader so a single canonical solve supplies
  * both its mass offset and its translated displayed posture for each query.
  * Original clinical joints and free leg demands stay in the posture, and the
- * placed solve travels with it (`HumanPosturePreparation.IPlaced`).
+ * placed solve travels with it (`IHumanPosturePreparationPlaced`).
  * Parameter body: The plan's unchanged body.
  * Parameter model: Its physical mass model.
  * Parameter shape: The same achieved endpoints and authored free-goal interpolation
@@ -36,10 +40,10 @@ export function prepareJumpFlight(
 ): IPrepareJumpFlightReader {
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   for (const segment of model.segments) requested.add(segment.bone);
-  const shapeAt: ReturnType<typeof prepareJumpAirborne> =
+  const shapeAt: IJumpAirbornePrepared =
     prepareJumpAirborne(shape);
   const root: IAutoMovieVector3 = { ...shape.start.root };
-  const curve: ReturnType<typeof prepareHumanFreeCurve> = prepareHumanFreeCurve(
+  const curve: IPrepareHumanFreeCurveReader = prepareHumanFreeCurve(
     body,
     (share: number): IAutoMovieMotionHumanPosture => shapeAt(root, share),
     duration,
@@ -50,15 +54,15 @@ export function prepareJumpFlight(
     centre: IAutoMovieVector3,
     resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-  ): HumanPosturePreparation.IPlaced => {
+  ): IHumanPosturePreparationPlaced => {
     const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
-    const prepared: HumanPosturePreparation.IPrepared = curve(
+    const prepared: IHumanPosturePreparationPrepared = curve(
       share,
       read,
       projection,
     );
-    return HumanPosturePreparation.placed(
+    return humanPosturePreparationPlaced(
       prepared,
       model,
       requested,
@@ -85,5 +89,5 @@ export interface IPrepareJumpFlightReader {
     centre: IAutoMovieVector3,
     resolution?: IAutoMoviePoseResolution.ISource,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-  ): HumanPosturePreparation.IPlaced;
+  ): IHumanPosturePreparationPlaced;
 }

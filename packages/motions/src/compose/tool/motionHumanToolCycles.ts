@@ -48,6 +48,8 @@ import { toolWorkPhase } from "./toolWorkPhase";
 import { humanHeldGrip, humanHeldHold, humanHeldPoint } from "../internal/motionHumanHeld";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -136,7 +138,12 @@ export function motionHumanToolCycles(
   const keyed: boolean =
     (kind === "hammer" || kind === "saw") &&
     Math.abs(AutoMovieEngineVector3.dot(face.direction, line)) < 0.95;
-  const align: ReturnType<typeof prepareHumanHandAlignment> =
+  const align: (
+  world: Pick<
+    IAutoMovieMotionHumanHand.IFrame,
+    HumanHandAxis
+  >,
+) => IAutoMovieQuaternion =
     prepareHumanHandAlignment({
       normal: line,
       forward: keyed ? face.direction : PALM,

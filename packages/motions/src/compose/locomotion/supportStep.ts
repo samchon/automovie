@@ -21,7 +21,6 @@ import { shankTilt } from "../../carrier/internal/shankTilt";
 import { CrawlData } from "../../floor/internal/CrawlData";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportTrajectoryFootHeading } from "./supportTrajectory";
 import { supportTrajectorySwings } from "./supportTrajectory";
@@ -33,6 +32,7 @@ import type { ISupportTrajectoryCrossing } from "./supportTrajectory";
 import type { ISupportTrajectoryLeg } from "./supportTrajectory";
 import type { ISupportPlanKey } from "./supportPlan";
 import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
+import type { ISupportContactForm } from "./supportContact";
 
 /*
  * The keys of one step: the stepping limbs let go and swing while the rest
@@ -507,7 +507,10 @@ export interface ISupportStepProps {
   /*
    * The plan's contact forms.
    */
-  form: ReturnType<typeof prepareSupportContactForm>;
+  form: (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+  aimed: IAutoMovieVector3 | null,
+) => ISupportContactForm;
 
   /*
    * How far a contact may miss its target, millimetres.

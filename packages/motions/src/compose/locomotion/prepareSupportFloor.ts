@@ -84,7 +84,7 @@ export function prepareSupportFloor(
       (contact.part === "back" && frontUp <= 0)
     )
       continue;
-    const identity: ReturnType<typeof supportWindowsBearing> =
+    const identity: Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support"> | undefined =
       supportWindowsBearing(context, contact);
     if (
       identity === undefined ||

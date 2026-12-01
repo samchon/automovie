@@ -36,7 +36,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 export function jumpState(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
-  legs: ReturnType<typeof prepareJumpStateLegs>,
+  legs: IHumanPoseBones,
   resolution?: IAutoMoviePoseResolution.ISource,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): IJumpStateState {

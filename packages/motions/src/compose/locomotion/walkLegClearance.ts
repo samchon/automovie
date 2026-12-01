@@ -125,7 +125,7 @@ export function walkLegClearanceExcess(
     IAutoMovieVector3,
   ][] = axes(other);
   for (const [a, p0, p1] of first) {
-    const apart: ReturnType<typeof prepareWalkLegCapsulesApart> =
+    const apart: (otherFrom: IAutoMovieVector3, otherTo: IAutoMovieVector3) => number =
       prepareWalkLegCapsulesApart(p0, p1);
     for (const [b, q0, q1] of second) {
       const gap: number = apart(q0, q1);
@@ -187,13 +187,13 @@ export function walkLegClearanceExcess(
     );
   const depths: Map<
     IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-    ReturnType<typeof prepareWalkLegBindingInside>
+    (local: IAutoMovieVector3, floor: number) => number
   > = new Map();
   let worst: number = 0;
   for (const [from, i, to, j, pair] of meeting) {
     const a: IAutoMovieMotionHumanColliders.IPlaced = segments[from]!.get(i)!;
     const b: IAutoMovieMotionHumanColliders.IPlaced = segments[to]!.get(j)!;
-    const relative: ReturnType<typeof prepareWalkLegBindingRelative> =
+    const relative: (probe: IAutoMovieVector3) => IAutoMovieVector3 =
       prepareWalkLegBindingRelative(a, b);
 
     // A probe outside the bounding sphere of the second segment's corners
@@ -209,7 +209,7 @@ export function walkLegClearanceExcess(
         continue;
       for (const shape of b.shapes) {
         let inside:
-          | ReturnType<typeof prepareWalkLegBindingInside>
+          | ((local: IAutoMovieVector3, floor: number) => number)
           | undefined = depths.get(shape);
         if (inside === undefined) {
           inside = prepareWalkLegBindingInside(shape);

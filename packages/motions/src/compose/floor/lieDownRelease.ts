@@ -48,7 +48,7 @@ export function lieDownRelease(
 /*
  * The first unplanted phase begins at its actual released joints.
  */
-export type LieDownReleaseRelease = ReturnType<typeof floorEntryBetween> | undefined;
+export type LieDownReleaseRelease = ((weight: number) => IAutoMovieMotionHumanPosture) | undefined;
 
 /*
  * What `lieDown.plan` prepared for its `release`.

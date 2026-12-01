@@ -7,8 +7,6 @@ import type {
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpJoints } from "./jumpJoints";
-import { prepareJumpJoints } from "./jumpJoints";
-import { prepareLowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import type { IJumpPushProps } from "./jumpPush";
 import type { IJumpPushPush } from "./jumpPush";
 import type { IJumpPushPhase } from "./jumpPush";
@@ -75,10 +73,13 @@ interface IPrepared {
    * Original relaxed/upright prefix and arm separation; every sample still owns
    * its table/arm tuples.
    */
-  joints: ReturnType<typeof prepareJumpJoints>;
+  joints: (left: number, right: number) => IAutoMovieMotionHumanPosture["joints"];
   /*
    * Original minimum-knee reach; every actual plant, hip and lowering remains
    * current.
    */
-  lower: ReturnType<typeof prepareLowerHumanPosture>;
+  lower: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+) => IAutoMovieMotionHumanPosture;
 }

@@ -46,8 +46,6 @@ import { crawlWayDown } from "../../floor/internal/crawlWayDown";
 import { crawlWhole } from "../../floor/internal/crawlWhole";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { floorEntryStart } from "./floorEntry";
@@ -55,6 +53,7 @@ import { planStand } from "../locomotion/stand";
 import type { IFloorEntryStart } from "./floorEntry";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -178,7 +177,7 @@ export function motionHumanCrawl(
   // Only the contact point changes as each tucked foot follows its knee.
   const placing: (
     side: AutoMovieHumanSide,
-  ) => ReturnType<typeof prepareHumanFootAt> = crawlFootPlacing({
+  ) => (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement = crawlFootPlacing({
     body,
     tucks,
   });
@@ -333,7 +332,7 @@ export function motionHumanCrawl(
     },
   });
 
-  const adjust: ReturnType<typeof prepareBearingTrunkBalance> =
+  const adjust: IAutoMovieMotionHumanPrimitive["write"] =
     prepareBearingTrunkBalance(body, window, duration, contacts);
   // A crawl ends on the hands and the knees, or crouched over the hands
   // and the feet, and the next act is entered on that base.

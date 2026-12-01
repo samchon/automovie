@@ -33,6 +33,7 @@ import { supportKeySolved } from "./supportKey";
 import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
 import type { ISupportPlanKey } from "./supportPlan";
 import type { ISupportTrajectoryLeg } from "./supportTrajectory";
+import type { ISupportContactForm } from "./supportContact";
 
 /*
  * Moving the body's weight across a sequence of supports: each stance's
@@ -265,7 +266,10 @@ export function planSupport(
   }
 
   // Every key and swing on this body shares the same anatomical datums.
-  const form: ReturnType<typeof prepareSupportContactForm> =
+  const form: (
+  contact: IAutoMovieMotionHumanSupport.IContact,
+  aimed: IAutoMovieVector3 | null,
+) => ISupportContactForm =
     prepareSupportContactForm(body);
 
   // A key's solve starts from the nearest posture that already bears on

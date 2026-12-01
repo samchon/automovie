@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
@@ -25,6 +24,11 @@ import type { IWalkReachGround } from "./walkReach";
 import { WALK_FOOT_CLEARANCE } from "./walkFoot";
 import type { IWalkFootEnd } from "./walkFoot";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.
@@ -74,11 +78,11 @@ export function prepareWalkReachSwing(
   );
   const extensionAt: number = (bounds.extension * Math.PI) / 180;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
-  const behind: ReturnType<typeof prepareWalkLegBehind> =
+  const behind: (reach: number) => number =
     prepareWalkLegBehind(body);
-  const heel: ReturnType<typeof prepareHumanFootHeight> =
+  const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
     prepareHumanFootHeight(body, side, "heel");
-  const toeAt: ReturnType<typeof prepareHumanArticulatedFootHeight> =
+  const toeAt: (toes: number) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
     prepareHumanArticulatedFootHeight(body, side, "toe");
   return (
     settled: IWalkReachGround,
@@ -195,18 +199,18 @@ export function prepareWalkReachSwing(
     let ankle: IAutoMovieVector3 = reachOf(foot.placement.ankle);
     let rotation: IAutoMovieQuaternion = foot.placement.rotation;
     const off: number = AutoMovieEngineMath.wrapDegrees(
-      HumanFoot.heading(rotation) - settled.yaw,
+      humanFootHeading(rotation) - settled.yaw,
     );
     if (Math.abs(off) > bounds.twist)
       rotation = HumanFootRotation(
         settled.yaw + Math.sign(off) * bounds.twist,
-        HumanFoot.pitch(rotation),
-        HumanFoot.roll(rotation),
+        humanFootPitch(rotation),
+        humanFootRoll(rotation),
       );
 
     // A foot held inside the ankle's side range moves under its own hip.
     const across: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: HumanFoot.heading(rotation) },
+      { origin: { x: 0, y: 0, z: 0 }, yaw: humanFootHeading(rotation) },
       { x: 1, y: 0, z: 0 },
     );
     const aside: number =
@@ -225,12 +229,16 @@ export function prepareWalkReachSwing(
     // trial lift fits the ankle's range again. The lift reaches at most the
     // least toe clearance: restoring a higher scheduled clearance would feed
     // the turn it answers (a raised ankle leans the shank further).
-    const toe: ReturnType<typeof prepareHumanFootHeight> = toeAt(foot.toes);
+    const toe: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number = toeAt(foot.toes);
     function lowest(placement: IAutoMovieMotionHumanFoot.IPlacement): number {
       return Math.min(toe(placement), heel(placement));
     }
-    const ankleRange: ReturnType<typeof prepareWalkLegAnkleRange> =
-      prepareWalkLegAnkleRange(body, HumanFoot.heading(rotation));
+    const ankleRange: (
+  hip: IAutoMovieVector3,
+  ankle: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+) => IAutoMovieQuaternion =
+      prepareWalkLegAnkleRange(body, humanFootHeading(rotation));
 
     // The lowest point after the ankle's range, with the ankle lifted by `lift`
     // and the range always applied to the foot's own rotation, so the reading
@@ -318,7 +326,7 @@ export function prepareWalkReachSwing(
     // is still within the floor's contact height (released as it rises to
     // twice that height), it keeps the horizontal place the swing gave it,
     // so a foot the range turns still lifts before it travels.
-    const contact: number = HumanFoot.BEARING;
+    const contact: number = HUMAN_FOOT_BEARING;
     const risen: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(
         1,
@@ -411,7 +419,7 @@ export function prepareWalkReachSwing(
   ): IAutoMovieMotionHumanFoot.Socket {
     let best: IAutoMovieMotionHumanFoot.Socket = "heel";
     let height: number = Infinity;
-    for (const socket of HumanFoot.SOCKETS) {
+    for (const socket of HUMAN_FOOT_SOCKETS) {
       const y: number = prepareHumanFootPoint(body, side, socket, toes)(placement).y;
       if (y < height) {
         height = y;
@@ -596,7 +604,7 @@ export function prepareWalkReachSwingPrepareFlexion(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (settled: IWalkReachGround, ankle: IAutoMovieVector3) => number {
-  const behind: ReturnType<typeof prepareWalkLegBehind> =
+  const behind: (reach: number) => number =
     prepareWalkLegBehind(body);
   return (settled: IWalkReachGround, ankle: IAutoMovieVector3): number => {
     const frame: IAutoMovieQuaternion =

@@ -24,6 +24,7 @@ import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { floorArmRoomCount } from "./floorArmRoom";
 import { standPosture } from "../locomotion/stand";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
+import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 
 /*
  * How a law that gets the body down onto the floor (a crawl, an inchworm, a lie
@@ -171,7 +172,7 @@ export function floorEntryDown(
     read,
     project,
   );
-  const transition: ReturnType<typeof floorEntryBetween> = floorEntryBetween(
+  const transition: (weight: number) => IAutoMovieMotionHumanPosture = floorEntryBetween(
     body,
     entered,
     arrived,
@@ -265,7 +266,11 @@ export function floorEntryBetween(
   // The floor is a constraint on the way: angles blended between two
   // postures that rest on the floor can dip a limb under it, so the body is
   // raised by whatever sinks deeper than the two ends themselves do.
-  const floor: ReturnType<typeof prepareHumanFloorRest> =
+  const floor: (
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => IPrepareHumanFloorRestRest =
     prepareHumanFloorRest(body);
   const read: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();

@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -29,6 +28,8 @@ import { hangHands } from "./hangHands";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/lowerHumanPosture";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 /*
  * A body braced on a rigid frame by both hands and both feet (a fixed ladder,
@@ -240,20 +241,36 @@ export function planHangBraced(
       : ball[side](hold.point);
   }
   const ball: Record<AutoMovieHumanSide, (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement> = {
-    left: prepareHumanFootAt(body, "left", "ball", HumanFoot.heading(facing), 0),
-    right: prepareHumanFootAt(body, "right", "ball", HumanFoot.heading(facing), 0),
+    left: prepareHumanFootAt(body, "left", "ball", humanFootHeading(facing), 0),
+    right: prepareHumanFootAt(body, "right", "ball", humanFootHeading(facing), 0),
   };
-  const goals: Record<AutoMovieHumanSide, ReturnType<typeof prepareHumanLegPlacement>> = {
+  const goals: Record<AutoMovieHumanSide, (
+  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  placement: IAutoMovieMotionHumanFoot.IPlacement,
+  planted: boolean,
+) => IAutoMovieHumanLimbGoal> = {
     left: prepareHumanLegPlacement(body, "left", facing),
     right: prepareHumanLegPlacement(body, "right", facing),
   };
-  const reachDrop: ReturnType<typeof prepareHumanPostureShort> =
+  const reachDrop: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareHumanPostureShort(body, HUMAN_POSTURE_KNEE);
-  const grips: Record<AutoMovieHumanSide, ReturnType<typeof hangHands>[]> = {
-    left: stances.map((s: IHangBracedStance): ReturnType<typeof hangHands> =>
+  const grips: Record<AutoMovieHumanSide, ((
+  side: AutoMovieHumanSide,
+  posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
+) => IAutoMovieHumanLimbGoal)[]> = {
+    left: stances.map((s: IHangBracedStance): (
+  side: AutoMovieHumanSide,
+  posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
+) => IAutoMovieHumanLimbGoal =>
       hangHands(body, s.holds.leftHand.normal, s.holds.leftHand.along),
     ),
-    right: stances.map((s: IHangBracedStance): ReturnType<typeof hangHands> =>
+    right: stances.map((s: IHangBracedStance): (
+  side: AutoMovieHumanSide,
+  posture: IAutoMovieMotionHumanPosture,
+  point: IAutoMovieVector3,
+) => IAutoMovieHumanLimbGoal =>
       hangHands(body, s.holds.rightHand.normal, s.holds.rightHand.along),
     ),
   };
