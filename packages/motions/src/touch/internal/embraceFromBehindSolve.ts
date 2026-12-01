@@ -20,7 +20,7 @@ import type {
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSequentialConvexFunctions } from "../../posture/internal/HumanSequentialConvexFunctions";
+import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -276,7 +276,7 @@ export namespace embraceFromBehindSolve {
     }
 
     // A point of the solve: metres and radians, read back in degrees.
-    function solved(x: HumanSequentialConvexFunctions.Vector): ISolved {
+    function solved(x: readonly number[]): ISolved {
       return {
         advance: x[0]!,
         shift: x[1]!,
@@ -327,13 +327,13 @@ export namespace embraceFromBehindSolve {
       { low: 0, high: kiss.RAISE * EmbraceFromBehindSolveData.RADIAN },
     ];
     const result: IAutoMovieMotionHumanSequentialConvex.IResult<
-      HumanSequentialConvexFunctions.Vector,
+      readonly number[],
       IAutoMovieMotionHumanSequentialConvex.IEvaluation
     > = humanSequentialConvexMinimise(
-      HumanSequentialConvexFunctions.problem({
+      createHumanSequentialConvexProblem({
         costs: [
           {
-            f: (x: HumanSequentialConvexFunctions.Vector): number => {
+            f: (x: readonly number[]): number => {
               const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
                 chin(posed(solved(x)), resolution),
                 surfaces.rest,
@@ -346,8 +346,8 @@ export namespace embraceFromBehindSolve {
         constraints: [
           {
             g: (
-              x: HumanSequentialConvexFunctions.Vector,
-            ): HumanSequentialConvexFunctions.Vector => {
+              x: readonly number[],
+            ): readonly number[] => {
               const posture: IAutoMovieMotionHumanPosture = posed(solved(x));
               return [
                 surfaces.top(chin(posture, resolution)).distance,
@@ -358,8 +358,8 @@ export namespace embraceFromBehindSolve {
           },
           {
             g: (
-              x: HumanSequentialConvexFunctions.Vector,
-            ): HumanSequentialConvexFunctions.Vector =>
+              x: readonly number[],
+            ): readonly number[] =>
               depth(posed(solved(x)), true).map(
                 (pair: number): number =>
                   pair - AutoMovieEngineFilmTolerance.SELF,

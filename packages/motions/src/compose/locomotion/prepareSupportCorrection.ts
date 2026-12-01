@@ -32,6 +32,7 @@ import { humanSupportPatchPoint } from "../../posture/internal/humanSupportPatch
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HumanFitVariables";
 import { humanBodyFitFit } from "../../posture/internal/HumanBodyFit";
 import type { IAutoMovieHumanoidSurfaces } from "@automovie/interface";
+import type { IAutoMovieHullEdge } from "@automovie/interface";
 
 /*
  * Fit the requested mass displacement while preserving a support key's active
@@ -90,7 +91,7 @@ export function prepareSupportCorrection(
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
     if (hull.length >= 3 && AutoMovieEngineMath.pointInHull(centre, hull))
       return posture;
-    const edge: ReturnType<typeof AutoMovieEngineMath.nearestHullEdge> =
+    const edge: IAutoMovieHullEdge =
       AutoMovieEngineMath.nearestHullEdge(centre, hull);
     const target: IAutoMovieVector3 =
       AutoMovieEngineMath.closestPointOnSegmentXZ(centre, edge.start, edge.end);

@@ -11,7 +11,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
+import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
+import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 
 /*
  * A planned arm's hand fingers as the plan carries them: one finger state, in
@@ -23,7 +24,7 @@ import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
  * ones the planner kept clear.
  *
  * At each instant the planner reads, a hand whose posture gives its digits
- * goals takes them fitted (`HumanDigitFit.fitted`) with its arm at its goal's
+ * goals takes them fitted (`fitHumanDigits`) with its arm at its goal's
  * own fit there, the grasp pose that grasp posture belongs to; a hand with no
  * digit goal keeps the digits its base pose has. Between those instants the
  * state is played linearly in each joint, as joint_trajectory_controller
@@ -52,7 +53,7 @@ export function humanArmPlayedGrasp(
   const goals: Goals | undefined = own(posture.digits, side);
   if (goals === undefined) return of(pose, side);
   return of(
-    HumanDigitFit.fitted(body, armed(pose, side, arm()), goals),
+    fitHumanDigits(body, armed(pose, side, arm()), goals),
     side,
   );
 }
@@ -196,7 +197,7 @@ const HAND_DIGITS: Readonly<
 const DIGIT_BONES: readonly AutoMovieHumanoidBone[] = SIDES.flatMap(
   (side: AutoMovieHumanSide): AutoMovieHumanoidBone[] =>
     FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
-      HumanDigitFit.bones(side, name),
+      readHumanDigitBones(side, name),
     ),
 );
 
@@ -226,7 +227,7 @@ function own(
 function of(pose: IAutoMoviePose, side: AutoMovieHumanSide): Fingers {
   const wanted: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
-      HumanDigitFit.bones(side, name),
+      readHumanDigitBones(side, name),
     ),
   );
   const out: Fingers = {};

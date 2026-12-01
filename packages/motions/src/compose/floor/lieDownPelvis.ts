@@ -14,6 +14,7 @@ import type {
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
 
 /*
  * The pelvis's place that keeps a standing entry's bearing sockets where they
@@ -30,19 +31,19 @@ export function lieDownPelvis(
   posed: IAutoMovieMotionHumanPosture,
   read: IAutoMoviePoseResolution.Getter,
   project: IAutoMovieMotionHumanPosture.Projection,
-  current?: LieDownPelvisFeet,
+  current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ) => IAutoMovieVector3 {
   const { bearing, readFeet, body }: ILieDownPelvisPrepared = prepared;
   return (
     posed: IAutoMovieMotionHumanPosture,
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: LieDownPelvisFeet,
+    current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ): IAutoMovieVector3 => {
     // Read only for a standing entry, which prepared `bearing`.
     const bearer: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> =
       bearing!;
-    const bones: LieDownPelvisFeet = current ?? readFeet(posed, read, project);
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = current ?? readFeet(posed, read, project);
     function socket(side: AutoMovieHumanSide): IAutoMovieVector3 {
       return humanFootSockets(body, bones, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
@@ -69,11 +70,6 @@ export function lieDownPelvis(
  */
 
 /*
- * The raw feet and knee-pole frames used by the first descent.
- */
-export type LieDownPelvisFeet = ReturnType<ReturnType<typeof StrikingBody.prepareTrunk>>;
-
-/*
  * What `lieDown.plan` prepared for its `pelvisOf`.
  */
 export interface ILieDownPelvisPrepared {
@@ -87,7 +83,11 @@ export interface ILieDownPelvisPrepared {
   /*
    * The `readFeet` `lieDown.plan` prepared.
    */
-  readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
+  readFeet: (
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
   /*
    * The `body` `lieDown.plan` prepared.

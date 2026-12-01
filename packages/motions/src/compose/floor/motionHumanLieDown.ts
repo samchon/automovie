@@ -47,12 +47,12 @@ import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/
 import { prepareMotionClock } from "../internal/prepareMotionClock";
 import type { IFloorEntryStart } from "./floorEntry";
 import type { FloorSeatKind } from "./floorSeat";
-import type { LieDownPelvisFeet } from "./lieDownPelvis";
 import type { LieDownPinsPins } from "./lieDownPins";
 import type { LieDownReleaseRelease } from "./lieDownRelease";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import type { IMotionIntervalPrepared } from "../internal/IMotionIntervalPrepared";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
+import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -172,7 +172,11 @@ export function motionHumanLieDown<Instant extends string>(
   const feetBones: ReadonlySet<AutoMovieHumanoidBone> = lieDownFeetBones({
     body,
   });
-  const readFeet: ReturnType<typeof StrikingBody.prepareTrunk> =
+  const readFeet: (
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     StrikingBody.prepareTrunk(body, feetBones);
   const rollSide: AutoMovieHumanSide | undefined = lieDownRollSide({
     position,
@@ -205,7 +209,7 @@ export function motionHumanLieDown<Instant extends string>(
     posed: IAutoMovieMotionHumanPosture,
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: LieDownPelvisFeet,
+    current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ) => IAutoMovieVector3 = lieDownPelvis({ bearing, readFeet, body });
   const stood: IAutoMovieVector3 | undefined =
     entered === null
@@ -220,7 +224,7 @@ export function motionHumanLieDown<Instant extends string>(
     posed: IAutoMovieMotionHumanPosture,
     read: IAutoMoviePoseResolution.Getter,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: LieDownPelvisFeet,
+    current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   ) => IAutoMovieVector3 = lieDownShift({ entered, pelvisOf, landed, stood });
 
   // One raw route key placed on the floor, each foot pinned only on the
@@ -237,7 +241,7 @@ export function motionHumanLieDown<Instant extends string>(
       humanPostureHeading(posed),
       body.rest.get("hips")!,
     );
-    const current: LieDownPelvisFeet | undefined =
+    const current: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> | undefined =
       entered === null && index === 0 ? readFeet(posed, read, project) : undefined;
     const moved: IAutoMovieVector3 = shift(index, posed, read, project, current);
     // Entered standing, the entry's root height decays to the rest over the

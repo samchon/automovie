@@ -201,7 +201,7 @@ export namespace AquaticPosture {
     // A demanded posture left with no limb goal and no digit goal resolves to
     // its own assembly: the refit of no goals returns the assembled pose and
     // the digit fit of none returns it unchanged (`refitHumanPosture`,
-    // `HumanDigitFit.fitted`). So a hip or shoulder marker is read by forward
+    // `fitHumanDigits`). So a hip or shoulder marker is read by forward
     // kinematics of that assembly alone, the same records, without the
     // posture memo's key and copies, as ozz-animation's `LocalToModelJob`
     // reads model-space joints straight from the local transforms (744eb9d,

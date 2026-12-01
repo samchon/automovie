@@ -17,7 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
+import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
+import { testHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -136,7 +137,11 @@ export function standRelaxedSolve(
     body.projection.joints;
   let first: IStandRelaxedFirst | undefined;
   let carried: ReadonlySet<AutoMovieHumanoidBone> | undefined;
-  let clearance: ReturnType<typeof HumanDigitFit.hanging>;
+  let clearance:
+    | ((
+        shoulders: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      ) => boolean | undefined)
+    | undefined;
   const shoulders: Set<AutoMovieHumanoidBone> = new Set([
     "leftUpperArm",
     "rightUpperArm",
@@ -192,7 +197,7 @@ export function standRelaxedSolve(
         AutoMovieHumanoidBone,
         IAutoMovieResolvedBone
       > = poseBones(body, turned, prepared(), carried);
-      return HumanDigitFit.penetrates(body, moved, [
+      return testHumanDigitPenetration(body, moved, [
         ...first.still,
         ...placeCarried(moved),
       ]);
@@ -232,16 +237,16 @@ export function standRelaxedSolve(
         ...first.still,
         ...placeCarried(bones),
       ];
-      clearance = HumanDigitFit.hanging(
+      clearance = prepareHumanDigitHanging(
         body,
         bones,
         placed,
         below(body, ["leftUpperArm"]),
         below(body, ["rightUpperArm"]),
       );
-      return HumanDigitFit.penetrates(body, bones, placed);
+      return testHumanDigitPenetration(body, bones, placed);
     }
-    return HumanDigitFit.penetrates(body, bones);
+    return testHumanDigitPenetration(body, bones);
   }
   const range: IAutoMovieAngleRange | null | undefined =
     AutoMovieEngineKinematics.getConstraint(

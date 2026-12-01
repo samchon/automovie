@@ -3,10 +3,7 @@ import type {
   IAutoMovieMotion,
   IAutoMovieMotionClock,
 } from "@automovie/interface";
-import {
-  motionClock,
-  motionClock as C
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { motionClock, motionClock as C } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
 import {

@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieBone,
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanDigitFit } from "./HumanDigitFit";
+import { readHumanBone } from "../../body/internal/readHumanBone";
+import { readHumanDigitBones } from "./readHumanDigitBones";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 
 /*
@@ -23,18 +23,17 @@ export function selectHumanDigitGoals(
   requested: ReadonlySet<AutoMovieHumanoidBone>,
 ): NonNullable<IAutoMovieMotionHumanPosture["digits"]> {
   try {
-    const byName: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();
-    for (const bone of body.skeleton.bones) byName.set(bone.bone, bone);
-    const ancestors: Set<AutoMovieHumanoidBone> = new Set();
+    // The requested bones and every ancestor of one, each once.
+    const ancestors: AutoMovieHumanoidBone[] = [];
     for (const bone of requested) {
       let current: AutoMovieHumanoidBone | null | undefined = bone;
       while (
         current !== undefined &&
         current !== null &&
-        !ancestors.has(current)
+        !ancestors.includes(current)
       ) {
-        ancestors.add(current);
-        current = byName.get(current)?.parent;
+        ancestors.push(current);
+        current = readHumanBone(body, current)?.parent;
       }
     }
     const selected: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
@@ -53,7 +52,7 @@ export function selectHumanDigitGoals(
         ? "left"
         : "right";
       const name: string = digit.slice(side.length);
-      const chain: readonly AutoMovieHumanoidBone[] = HumanDigitFit.bones(
+      const chain: readonly AutoMovieHumanoidBone[] = readHumanDigitBones(
         side,
         name,
       );
@@ -65,7 +64,8 @@ export function selectHumanDigitGoals(
       )
         return digits;
 
-      // The same closed digit/surface/side product HumanDigitFit uses names its canonical region.
+      // The same closed digit/surface/side product the digit fit
+      // (`fitHumanDigits`) uses names its canonical region.
       const key: AutoMovieHumanoidRegion =
         `${name.toLowerCase()}${goal.surface === "tip" ? "Tip" : "Pad"}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion;
       const region: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
@@ -77,7 +77,7 @@ export function selectHumanDigitGoals(
         return digits;
       if (
         chain.some((bone: AutoMovieHumanoidBone): boolean =>
-          ancestors.has(bone),
+          ancestors.includes(bone),
         )
       )
         selected[digit] = goal;

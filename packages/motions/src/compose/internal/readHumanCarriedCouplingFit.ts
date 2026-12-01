@@ -1,13 +1,16 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMovieMotionHumanSequentialConvex,
+  IAutoMoviePoseResolution,
+  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -91,7 +94,11 @@ export function readHumanCarriedCouplingFit(
   function at(
     x: readonly number[],
     sameStance?: HumanCarriedCouplingFitBones,
-    keyBones?: ReturnType<typeof prepareHumanTrunkResolve>,
+    keyBones?: ((
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  joints?: IAutoMovieMotionHumanPosture["joints"],
+) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>),
   ): IHumanCarriedCouplingFitRead {
     const theirs: HumanCarriedCouplingFitBones =
       sameStance ??
@@ -140,7 +147,11 @@ export function readHumanCarriedCouplingFit(
     observed.add("leftLowerLeg");
     observed.add("rightLowerLeg");
   }
-  const keyBones: ReturnType<typeof prepareHumanTrunkResolve> =
+  const keyBones: ((
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  joints?: IAutoMovieMotionHumanPosture["joints"],
+) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>) =
     prepareHumanTrunkResolve(borne, observed);
   // Only an inadmissible key needs to vary the legs or the bearer's stance.
   const spans: number[] = [

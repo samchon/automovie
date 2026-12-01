@@ -70,14 +70,12 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
           z: spin.z / spinRate,
         };
   const reachingTurn: IAutoMovieQuaternion = HumanFootRotation(heading, 0);
-  const reachingRotation: ReturnType<
-    typeof AutoMovieEngineQuaternion.prepareSlerp
-  > = AutoMovieEngineQuaternion.prepareSlerp(
+  const reachingRotation: (t: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
     entry.feet[reaching].rotation,
     reachingTurn,
   );
   const spinTurn:
-    | ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>
+    | ((angleDeg: number) => IAutoMovieQuaternion)
     | undefined =
     spinAxis === undefined
       ? undefined

@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
+import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import type { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
@@ -62,7 +62,7 @@ export function fitPianoScoreContact(
       surface: "tip",
       contact: true,
     };
-  const fitted: IAutoMoviePose = HumanDigitFit.fitted(
+  const fitted: IAutoMoviePose = fitHumanDigits(
     body,
     AutoMovieEngineKinematics.clampPose(fingering, body.skeleton),
     goals,

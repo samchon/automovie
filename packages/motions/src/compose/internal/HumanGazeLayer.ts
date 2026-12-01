@@ -55,7 +55,10 @@ export function humanGazeLayer(
     ),
     humanGazeTurn(HUMAN_GAZE_TRUNK),
   );
-  const fromAt = (index: number): number => requests[index]!.from;
+  // The start of the request at an index.
+  function fromAt(index: number): number {
+    return requests[index]!.from;
+  }
   return {
     name,
 

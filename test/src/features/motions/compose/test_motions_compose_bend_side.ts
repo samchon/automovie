@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchScore";
-import {
-  motionHumanBendSide
-} from "../../../../../packages/motions/src/compose/internal/motionHumanBendSide";
+import { motionHumanBendSide } from "../../../../../packages/motions/src/compose/internal/motionHumanBendSide";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

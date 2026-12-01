@@ -49,7 +49,7 @@ import { closeHumanGrip } from "../compose/internal/closeHumanGrip";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
-import { HumanDigitFit } from "../posture/internal/HumanDigitFit";
+import { fitHumanDigits } from "../posture/internal/fitHumanDigits";
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { typeTextTiming } from "../compose/internal/typeTextTiming";
@@ -1733,7 +1733,7 @@ function pressDrive(
 /*
  * Digit goals at keys as joint tracks of their digits' bones, keyed there:
  * each key's goals fitted once on the entry pose by the digit fit
- * (`HumanDigitFit.fitted`), so a goal is given in the entry hand's frame,
+ * (`fitHumanDigits`), so a goal is given in the entry hand's frame,
  * or on a bone (`on`). The tracks run from the first key to the last.
  */
 function digitTracks(
@@ -1742,8 +1742,8 @@ function digitTracks(
   command: string,
 ): IAutoMovieMotionHumanPreparedJoint[] {
   const fitted: IAutoMoviePose[] = keys.map((key: IDigitKey): IAutoMoviePose => {
-    context.work?.({ kind: "fit", operation: "HumanDigitFit.fitted", command });
-    return HumanDigitFit.fitted(context.body, context.entry.pose, key.digits);
+    context.work?.({ kind: "fit", operation: "fitHumanDigits", command });
+    return fitHumanDigits(context.body, context.entry.pose, key.digits);
   });
   const named: AutoMovieHumanDigit[] = keys.flatMap(
     (key: IDigitKey): AutoMovieHumanDigit[] =>
@@ -1812,7 +1812,7 @@ interface IPressStop {
  * `travel` for one press).
  *
  * The digits are fitted once at each stop by the digit fit
- * (`HumanDigitFit.fitted`) on the entry pose: each key's point and normal,
+ * (`fitHumanDigits`) on the entry pose: each key's point and normal,
  * read at the stop, are carried from the hand's frame there (the arm's limb
  * track beneath, `wristAt`) into the entry hand's, since a digit's angles
  * depend only on its goal in its own hand's frame. Each digit bone holds the

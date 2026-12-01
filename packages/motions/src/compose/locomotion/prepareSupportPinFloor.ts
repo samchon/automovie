@@ -39,7 +39,11 @@ export function prepareSupportPinFloor(
     ...humanColliderBones(body),
     target.bone,
   ]);
-  const posed: ReturnType<typeof StrikingBody.prepareTrunk> =
+  const posed: (
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     StrikingBody.prepareTrunk(body, requested);
   const minima: (
   bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,

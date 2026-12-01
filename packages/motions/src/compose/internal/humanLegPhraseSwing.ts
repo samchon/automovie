@@ -1,12 +1,13 @@
 import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLegPhrase,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { placeHumanLeg } from "./AutoMovieMotionHumanLeg";
 import { motionClockThrough } from "./motionClockThrough";
 import { humanLegPhraseBearing } from "./humanLegPhraseBearing";
 import { humanLegPhraseBetween } from "./humanLegPhraseBetween";
@@ -26,8 +27,19 @@ export function humanLegPhraseSwing(
   props: IAutoMovieMotionHumanLegPhrase.ISwingProps,
 ): IAutoMovieMotionHumanPrimitive {
   const { clock } = props;
+  const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
+    prepareHumanFootPoint(props.body, props.side, "heel");
+  const ball: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
+    prepareHumanFootPoint(props.body, props.side, "ball");
+  const toe: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
+    prepareHumanFootPoint(props.body, props.side, "toe");
+  // The lowest sole point's height of a placement.
+  function lowest(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
+    return Math.min(heel(foot).y, ball(foot).y, toe(foot).y);
+  }
+  const ground: number = lowest(props.stance);
   return {
-    ...AutoMovieMotionHumanLeg.place({
+    ...placeHumanLeg({
       body: props.body,
       side: props.side,
       from: 0,
@@ -48,7 +60,9 @@ export function humanLegPhraseSwing(
           seconds,
         );
         return cleared(
-          props,
+          props.stance,
+          ground,
+          lowest,
           p <= 0
             ? chamber
             : humanLegPhraseBetween(
@@ -59,7 +73,9 @@ export function humanLegPhraseSwing(
           weight,
         );
       },
-      planted: grounded(clock),
+      // The foot stands on its stance only at the clock's two ends.
+      planted: (seconds: number): boolean =>
+        seconds <= 0 || seconds >= clock.duration,
     }),
     contacts: humanLegPhraseBearing(props, "stroke", "relax"),
     ...(props.weapons === undefined ? {} : { weapons: props.weapons }),
@@ -110,11 +126,12 @@ const TERMINAL: number = AutoMovieEngineMotionSampling.minimumJerkShare(
  * ball is reached exactly.
  */
 function cleared(
-  props: Pick<IAutoMovieMotionHumanLegPhrase.IPhrase, "body" | "side" | "stance">,
+  stance: IAutoMovieMotionHumanFoot.IPlacement,
+  ground: number,
+  lowest: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number,
   moving: IAutoMovieMotionHumanFoot.IPlacement,
   share: number,
 ): IAutoMovieMotionHumanFoot.IPlacement {
-  const stance: IAutoMovieMotionHumanFoot.IPlacement = props.stance;
   const lifted: number = Math.min(1, Math.max(0, share));
   const across: number = AutoMovieEngineMotionSampling.minimumJerkShare(
     Math.min(1, Math.max(0, (lifted - TERMINAL) / (1 - TERMINAL))),
@@ -131,17 +148,9 @@ function cleared(
       lifted,
     ),
   };
-  function lowest(foot: IAutoMovieMotionHumanFoot.IPlacement): number {
-    return Math.min(
-      ...(["heel", "ball", "toe"] as const).map(
-        (point): number =>
-          prepareHumanFootPoint(props.body, props.side, point)(foot).y,
-      ),
-    );
-  }
   const clearance: number =
     TOE_CLEARANCE * Math.min(1, lifted / TERMINAL, (1 - lifted) / TERMINAL);
-  const under: number = lowest(stance) + clearance - lowest(placement);
+  const under: number = ground + clearance - lowest(placement);
   return under <= 0
     ? placement
     : {
@@ -149,11 +158,3 @@ function cleared(
         rotation: placement.rotation,
       };
 }
-
-/*
- * Whether a phrase's foot stands on its stance: only at the clock's two ends.
- */
-const grounded =
-  (clock: IAutoMovieMotionClock) =>
-  (seconds: number): boolean =>
-    seconds <= 0 || seconds >= clock.duration;

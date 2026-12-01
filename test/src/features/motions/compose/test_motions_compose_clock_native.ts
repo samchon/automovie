@@ -1,8 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

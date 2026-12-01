@@ -4,13 +4,14 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingFit,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -50,7 +51,11 @@ export function readHumanCarriedCouplingRigid(
   legs: readonly [number, number, number],
   stance: IAutoMovieMotionHumanCarriedCouplingFit.IFit["stance"],
   swivel: number = 0,
-  keyBones?: ReturnType<typeof prepareHumanTrunkResolve>,
+  keyBones?: ((
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  joints?: IAutoMovieMotionHumanPosture["joints"],
+) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>),
 ): IHumanCarriedCouplingRigidRead {
   const keyed: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
     row,

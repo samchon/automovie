@@ -53,8 +53,8 @@ export function resolveCarriedHoldGeometry(
         c.kind === "bear" && c.on.role === role && c.on.region === palm,
     );
   }
-  const left: ReturnType<typeof contactFor> = contactFor("palmLeft");
-  const right: ReturnType<typeof contactFor> = contactFor("palmRight");
+  const left: MaybeContact = contactFor("palmLeft");
+  const right: MaybeContact = contactFor("palmRight");
   const anchor: AutoMovieHumanoidBone = frame?.anchor ?? coupling.anchor;
   if (left === undefined && right === undefined)
     return { anchor, places: [null, null] };

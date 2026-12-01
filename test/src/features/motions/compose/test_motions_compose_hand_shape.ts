@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { humanHandFingers } from "../../../../../packages/motions/src/compose/internal/humanHandFingers";
 import { humanHandForm } from "../../../../../packages/motions/src/compose/internal/humanHandForm";
 import { humanHandShape } from "../../../../../packages/motions/src/compose/internal/humanHandShape";

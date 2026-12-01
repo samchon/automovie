@@ -22,7 +22,8 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanArmRefine } from "../../posture/internal/HumanArmRefine";
-import { HumanSequentialConvexFunctions as F } from "../../posture/internal/HumanSequentialConvexFunctions";
+import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
+import type { IHumanSequentialConvexConstraint } from "../../posture/internal/IHumanSequentialConvexConstraint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrutchHeldLegData } from "./CrutchHeldLegData";
@@ -66,7 +67,7 @@ export function crutchHeldLeg(
   // clearance (`walkFoot.CLEARANCE`) from the levels beneath it, the flight's
   // treads and nosings where the law gives them (`stairs`), else its floor.
   // The trajectory is solved once by trajopt's loop (`HumanSequentialConvex`) on
-  // functions convexified as trajopt's (`HumanSequentialConvexFunctions`),
+  // functions convexified as trajopt's (`createHumanSequentialConvexProblem`),
   // each read in its own knots' variables, from the law's own fold as its
   // seed, and played on the minimum-jerk path (`HumanArmRefine.hermite`).
   // TrajOpt's evenly spaced timesteps and the law's events (`timesteps`).
@@ -218,7 +219,7 @@ export function crutchHeldLeg(
         Math.max(ankle.min, Math.min(ankle.max, from.foot[0])),
       ];
     });
-    function angles(x: F.Vector, j: number): number[] {
+    function angles(x: readonly number[], j: number): number[] {
       return j === 0
         ? first
         : [
@@ -229,7 +230,7 @@ export function crutchHeldLeg(
           ];
     }
     function at(
-      x: F.Vector,
+      x: readonly number[],
       j: number,
     ): IAutoMovieMotionHumanColliders.IPlaced[] {
       return segments(posed(bases[j]!, from, angles(x, j), share(knots[j]!)));
@@ -253,13 +254,13 @@ export function crutchHeldLeg(
       ankle,
     ];
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
-      F.Vector,
+      readonly number[],
       IAutoMovieMotionHumanSequentialConvex.IEvaluation
     > = humanSequentialConvexMinimise(
-      F.problem({
+      createHumanSequentialConvexProblem({
         costs: [
           {
-            f: (x: F.Vector): number => {
+            f: (x: readonly number[]): number => {
               let sum: number = 0;
               for (let j: number = 1; j < knots.length; ++j) {
                 const p: number[] = angles(x, j - 1);
@@ -273,7 +274,7 @@ export function crutchHeldLeg(
             full: true,
           },
           {
-            f: (x: F.Vector): number => {
+            f: (x: readonly number[]): number => {
               let sum: number = 0;
               knots.forEach((t: number, j: number): void => {
                 if (j === 0 || t < held) return;
@@ -294,8 +295,8 @@ export function crutchHeldLeg(
         // earlier knot; a leg with no level beneath it given reads the body
         // alone.
         constraints: knots.slice(1).map(
-          (t: number, i: number): F.IConstraint => ({
-            g: (x: F.Vector): F.Vector => {
+          (t: number, i: number): IHumanSequentialConvexConstraint => ({
+            g: (x: readonly number[]): readonly number[] => {
               const later: IAutoMovieMotionHumanColliders.IPlaced[] = at(
                 x,
                 i + 1,

@@ -239,7 +239,10 @@ export function humanForceExchangeAnswer(
         reason: `a pull of ${force.toFixed(0)} N at ${grip.toFixed(2)} m moves the centre of pressure ${shift.toFixed(3)} m, past the base ${behind.toFixed(3)} m behind`,
         fix: "pull with less force, or let the body be drawn",
       });
-    const lean: ReturnType<typeof shifted> = shifted(back);
+    const lean: ((
+    posture: IAutoMovieMotionHumanPosture,
+    offset: number,
+  ) => IAutoMovieMotionHumanPosture) = shifted(back);
     return {
       outcome,
       onset: opened,
@@ -287,7 +290,10 @@ export function humanForceExchangeAnswer(
       reason: `a pull of ${force.toFixed(0)} N for ${span.toFixed(3)} s breaks the base only after ${broken.toFixed(3)} s`,
       fix: "pull harder or for longer, or let the body resist",
     });
-  const draw: ReturnType<typeof shifted> = shifted(direction);
+  const draw: ((
+    posture: IAutoMovieMotionHumanPosture,
+    offset: number,
+  ) => IAutoMovieMotionHumanPosture) = shifted(direction);
   const offset = (seconds: number): number =>
     humanForceExchangeDrawn({
       mass,

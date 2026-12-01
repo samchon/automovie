@@ -33,7 +33,8 @@ import type {
 import { HumanPinch } from "../../posture/internal/HumanPinch";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
+import { HUMAN_DIGIT_COUPLING } from "../../posture/internal/HUMAN_DIGIT_COUPLING";
+import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
@@ -258,7 +259,7 @@ export function prepareSelectiveSetDownGrip(
       retained.halfExtents.y / 2,
     );
     function laid(opening: number): IAutoMoviePose {
-      return HumanDigitFit.fitted(body, pinchedPose, {
+      return fitHumanDigits(body, pinchedPose, {
         [`${side}Ring`]: {
           point: AutoMovieEngineVector3.addScaled(spot, out, opening),
           normal: out,
@@ -610,7 +611,7 @@ function fitOpposed(
   if (bend !== undefined) {
     const flexions: readonly number[] = [
       ...bend,
-      bend[1] * HumanDigitFit.COUPLING,
+      bend[1] * HUMAN_DIGIT_COUPLING,
     ];
     for (const [i, bone] of indexBones.entries())
       digits.find((joint) => joint.bone === bone)!.flexion = flexions[i]!;
@@ -669,7 +670,7 @@ function fitOpposed(
         contact: true,
       };
     }
-    const pose: IAutoMoviePose = HumanDigitFit.fitted(body, start, {
+    const pose: IAutoMoviePose = fitHumanDigits(body, start, {
       [`${side}Thumb`]: on(1),
       ...(bend === undefined ? { [`${side}Index`]: on(-1) } : {}),
     } satisfies Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>);

@@ -46,12 +46,12 @@ export function climbStairsPelvis(
   const heights: number[] = contacts.map(
     (_: number, i: number): number => stance[i + 1]!.y - stance[i]!.y,
   );
-  const positions: ReturnType<typeof AutoMovieEngineVector3.prepareLerp>[] =
+  const positions: (t: number) => IAutoMovieVector3[] =
     contacts.map(
       (
         _: number,
         i: number,
-      ): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
+      ): (t: number) => IAutoMovieVector3 =>
         AutoMovieEngineVector3.prepareLerp(stance[i]!, stance[i + 1]!),
     );
   function interval(times: readonly number[], seconds: number): number {

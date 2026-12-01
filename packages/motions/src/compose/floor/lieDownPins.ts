@@ -7,6 +7,7 @@ import type {
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareLieDownFootPins } from "./prepareLieDownFootPins";
 import type { IFloorEntryStart } from "./floorEntry";
+import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
 
 /*
  * The feet's pins of a standing entry's first phase (`prepareLieDownFootPins`),
@@ -64,7 +65,11 @@ export interface ILieDownPinsPrepared {
   /*
    * The `readFeet` `lieDown.plan` prepared.
    */
-  readFeet: ReturnType<typeof StrikingBody.prepareTrunk>;
+  readFeet: (
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
   /*
    * The `stoodPose` `lieDown.plan` prepared.

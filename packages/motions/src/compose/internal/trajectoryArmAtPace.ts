@@ -35,23 +35,39 @@ export function trajectoryArmAtPace(
 ): IAutoMovieMotionHumanActionPlan {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const steps: number = Math.max(2, Math.ceil((span.end - span.start) * RATE));
-  let peak: number = 0;
-  let last: readonly IAutoMovieVector3[] | undefined;
-  for (let i: number = 0; i <= steps; i++) {
-    const t: number = span.start + ((span.end - span.start) * i) / steps;
-    const goal: IAutoMovieHumanLimbGoal | undefined =
-      goals.posture(t).limbs?.[limb];
-    const now: readonly IAutoMovieVector3[] | undefined =
-      goal === undefined ? undefined : points(goal);
-    if (now !== undefined && last !== undefined && now.length === last.length)
-      now.forEach((p: IAutoMovieVector3, k: number): void => {
-        peak = Math.max(
-          peak,
-          (AutoMovieEngineVector3.distance(p, last![k]!) * steps) / (span.end - span.start),
-        );
-      });
-    last = now;
-  }
+  const read: readonly (readonly IAutoMovieVector3[] | undefined)[] =
+    Array.from(
+      { length: steps + 1 },
+      (_unused: unknown, i: number): readonly IAutoMovieVector3[] | undefined => {
+        const goal: IAutoMovieHumanLimbGoal | undefined = goals.posture(
+          span.start + ((span.end - span.start) * i) / steps,
+        ).limbs?.[limb];
+        return goal === undefined ? undefined : points(goal);
+      },
+    );
+  const peak: number = read.reduce(
+    (
+      most: number,
+      now: readonly IAutoMovieVector3[] | undefined,
+      i: number,
+    ): number => {
+      const last: readonly IAutoMovieVector3[] | undefined = read[i - 1];
+      return now === undefined ||
+        last === undefined ||
+        now.length !== last.length
+        ? most
+        : now.reduce(
+            (inner: number, p: IAutoMovieVector3, k: number): number =>
+              Math.max(
+                inner,
+                (AutoMovieEngineVector3.distance(p, last[k]!) * steps) /
+                  (span.end - span.start),
+              ),
+            most,
+          );
+    },
+    0,
+  );
   return trajectoryArmGoal({
     context,
     plan: goals,

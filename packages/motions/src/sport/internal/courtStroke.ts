@@ -33,11 +33,9 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { CourtStrokeProfiles } from "./CourtStrokeProfiles";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
-import {
-  motionClockThrough,
-  prepareMotionClock,
-  prepareMotionClockEnvelope,
-} from "../../compose/internal/motionClock";
+import { motionClockThrough } from "../../compose/internal/motionClockThrough";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 

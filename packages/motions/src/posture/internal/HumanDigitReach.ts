@@ -19,7 +19,7 @@ import { poseBones } from "./poseBones";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 
 /*
- * What the digit fit reads of a hand on a posed body (`HumanDigitFit`): its
+ * What the digit fit reads of a hand on a posed body (`fitHumanDigits`): its
  * digits' names, the bones of its own hand, how deep its phalanges lie in the
  * body's colliders near it, its phalanges' points and a goal carried from a
  * bone's posed frame into the world.

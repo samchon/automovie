@@ -44,6 +44,7 @@ import type { IHumanBendStrainHand } from "./IHumanBendStrainHand";
 import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
 import { humanBendStrainLeast } from "./humanBendStrainLeast";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 
 /*
  * The best elbow place of a prepared arm chain for a wrist's place under a
@@ -166,7 +167,9 @@ export function motionHumanBendSweep(
       if (among.segments.has(part.bone)) moved.push(i);
     },
   );
-  const place: ReturnType<typeof prepareHumanCollidersPlaced> =
+  const place: ((
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+) => IHumanColliderPlacementPlaced[]) =
     prepareHumanCollidersPlaced(body, among.segments);
   // The trunk's prepared depths are kept from candidate to candidate; the
   // moved segments' are dropped with each placement (`M.beyond`).
@@ -290,7 +293,10 @@ export function motionHumanBendSweep(
     hinged: IAutoMovieQuaternion,
     twisted: () => IAutoMovieQuaternion,
   ): number {
-    const at: ReturnType<typeof placedAt> = placedAt(elbow, upperWorld, hinged);
+    const at: {
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    placed: IAutoMovieMotionHumanColliders.IPlaced[];
+  } = placedAt(elbow, upperWorld, hinged);
     if (!distal || twistFree(elbow, hinged, at.placed))
       return AutoMovieMotionHumanAuditTangle.arm(
         body,
@@ -301,7 +307,10 @@ export function motionHumanBendSweep(
         undefined,
         distal ? upperOnly : among,
       );
-    const exact: ReturnType<typeof placedAt> = placedAt(
+    const exact: {
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    placed: IAutoMovieMotionHumanColliders.IPlaced[];
+  } = placedAt(
       elbow,
       upperWorld,
       twisted(),
@@ -328,7 +337,10 @@ export function motionHumanBendSweep(
   ): boolean {
     const excess: (degrees: number) => boolean = (degrees: number): boolean =>
       degrees > 0;
-    const at: ReturnType<typeof placedAt> = placedAt(elbow, upperWorld, hinged);
+    const at: {
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    placed: IAutoMovieMotionHumanColliders.IPlaced[];
+  } = placedAt(elbow, upperWorld, hinged);
     if (!distal)
       return (
         AutoMovieMotionHumanAuditTangle.arm(
@@ -354,7 +366,10 @@ export function motionHumanBendSweep(
     )
       return true;
     if (twistFree(elbow, hinged, at.placed)) return false;
-    const exact: ReturnType<typeof placedAt> = placedAt(
+    const exact: {
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    placed: IAutoMovieMotionHumanColliders.IPlaced[];
+  } = placedAt(
       elbow,
       upperWorld,
       twisted(),

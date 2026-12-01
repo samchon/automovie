@@ -79,11 +79,12 @@ export function fitClearArmPose(
   // A stated reach and its return are paced as minimum-jerk movements over
   // their times: each peak is 15/8 of its mean speed over the farthest
   // wrist's travel, the same travel either way.
-  let pace: number | undefined;
-  if (reach !== undefined) {
+  const pace: number | undefined =
+    reach === undefined ? undefined : paceOf(reach);
+  function paceOf(stated: IFitClearArmPoseReach): number {
     const wrists: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
       props.body,
-      reach.entry,
+      stated.entry,
       undefined,
       new Set<AutoMovieHumanoidBone>(
         sides.map(
@@ -91,7 +92,7 @@ export function fitClearArmPose(
         ),
       ),
     );
-    pace = Math.max(
+    return Math.max(
       ...sides.map(
         (side: AutoMovieHumanSide): number =>
           ((15 / 8) *
@@ -99,7 +100,7 @@ export function fitClearArmPose(
               goal(side).point,
               wrists.get(`${side}Hand`)!.worldPosition,
             )) /
-          Math.min(reach.seconds, reach.back),
+          Math.min(stated.seconds, stated.back),
       ),
     );
   }
@@ -109,7 +110,7 @@ export function fitClearArmPose(
       plan,
       side: props.side,
       span: { start: 0, ready, relax, end },
-      ...(pace === undefined ? {} : { pace: (): number => pace! }),
+      ...(pace === undefined ? {} : { pace: (): number => pace }),
       ...(props.grasp === undefined ? {} : { grasp: props.grasp }),
       ...(props.second === undefined
         ? {}

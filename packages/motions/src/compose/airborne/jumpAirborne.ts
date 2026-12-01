@@ -277,7 +277,7 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
   };
   const rotations: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp>
+    (t: number) => IAutoMovieQuaternion
   > = {
     left: AutoMovieEngineQuaternion.prepareSlerp(
       fixed.start.legs.left.rotation,

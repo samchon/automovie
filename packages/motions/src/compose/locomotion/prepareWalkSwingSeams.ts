@@ -140,7 +140,7 @@ interface IFoot {
 interface IAdjustment {
   ankle: IAutoMovieVector3;
   knee: IAutoMovieVector3;
-  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp>;
+  turn: (t: number) => IAutoMovieQuaternion;
   toes: number;
 }
 

@@ -32,7 +32,7 @@ import { motionIntervalProgress } from "../../compose/internal/motionIntervalPro
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegment } from "../../perform/internal/HumanSegment";
-import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
+import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -113,7 +113,7 @@ export function manipulateHeld(
   // The wrist is the local origin. Its three descendants keep the original
   // bind offsets and constraints, so their fit never evaluates another limb.
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const bones: AutoMovieHumanoidBone[] = HumanDigitFit.bones(side, "Thumb");
+  const bones: AutoMovieHumanoidBone[] = readHumanDigitBones(side, "Thumb");
   const chain: IAutoMovieBone[] = context.body.skeleton.bones.filter(
     (bone: IAutoMovieBone): boolean =>
       bone.bone === hand || bones.includes(bone.bone),

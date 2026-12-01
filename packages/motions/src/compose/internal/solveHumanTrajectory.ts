@@ -69,7 +69,11 @@ export function solveHumanTrajectory(
       prepareHumanPoseResolution();
     const projection: IAutoMovieMotionHumanPosture.Projection =
       props.body.projection;
-    const mass: ReturnType<typeof prepareHumanBalanceCentre> =
+    const mass: ((
+  posture: IAutoMovieMotionHumanPosture,
+  resolution?: IAutoMoviePoseResolution.ISource,
+  projection?: IAutoMovieMotionHumanPosture.Projection,
+) => IAutoMovieVector3) =
       prepareHumanBalanceCentre(props.body);
     function centre(seconds: number, along: number): number {
       const posture: IAutoMovieMotionHumanPosture = props.posture(

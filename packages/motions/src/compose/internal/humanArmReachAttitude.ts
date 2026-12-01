@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSequentialConvexFunctions } from "../../posture/internal/HumanSequentialConvexFunctions";
+import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import {
   humanArmReachJointsAliased,
@@ -147,17 +147,17 @@ function resolve(request: IHumanArmReachRequest): IResolved {
   // limits the solution is checked against.
   const clamps: IHumanArmReachJointsClamps =
     humanArmReachJointsClampsOf(request.body);
-  const start: HumanSequentialConvexFunctions.Vector = [
+  const start: readonly number[] = [
     seed.swivel * RADIAN,
     0,
   ];
   function degrees(
-    x: HumanSequentialConvexFunctions.Vector,
-  ): HumanSequentialConvexFunctions.Vector {
+    x: readonly number[],
+  ): readonly number[] {
     return [x[0]! / RADIAN, x[1]! / RADIAN];
   }
   function minimum(family: IFamily, limited: boolean): ICandidate {
-    function objective(x: HumanSequentialConvexFunctions.Vector): number {
+    function objective(x: readonly number[]): number {
       let sum: number = 0;
       for (const [value, range] of humanArmReachJointsTerms(
         angles(degrees(x), family),
@@ -167,8 +167,8 @@ function resolve(request: IHumanArmReachRequest): IResolved {
       return sum;
     }
     function within(
-      x: HumanSequentialConvexFunctions.Vector,
-    ): HumanSequentialConvexFunctions.Vector {
+      x: readonly number[],
+    ): readonly number[] {
       return humanArmReachJointsDisplaced(
         angles(degrees(x), family),
         clamps,
@@ -178,7 +178,7 @@ function resolve(request: IHumanArmReachRequest): IResolved {
       );
     }
     const solved: Solved = humanSequentialConvexMinimise(
-      HumanSequentialConvexFunctions.problem({
+      createHumanSequentialConvexProblem({
         costs: [{ f: objective, full: true }],
         constraints: limited ? [{ g: within, equality: false }] : [],
         low: [-Infinity, -Infinity],
@@ -187,7 +187,7 @@ function resolve(request: IHumanArmReachRequest): IResolved {
       start,
       HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     );
-    const solution: HumanSequentialConvexFunctions.Vector = degrees(solved.x);
+    const solution: readonly number[] = degrees(solved.x);
     const turn: number = solution[1]!;
     return {
       result: { rotation: turned(turn), turn },
@@ -302,6 +302,6 @@ const RADIAN: number = Math.PI / 180;
  * The SQP's answer on the problem's variables.
  */
 type Solved = IAutoMovieMotionHumanSequentialConvex.IResult<
-  HumanSequentialConvexFunctions.Vector,
+  readonly number[],
   IAutoMovieMotionHumanSequentialConvex.IEvaluation
 >;

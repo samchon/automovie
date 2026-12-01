@@ -30,11 +30,9 @@ import { exercise } from "./exercise";
 import { exerciseLunge } from "./exerciseLunge";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import {
-  motionClockRepeat,
-  motionClockSequence,
-  prepareMotionClockEnvelope,
-} from "../../compose/internal/motionClock";
+import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 

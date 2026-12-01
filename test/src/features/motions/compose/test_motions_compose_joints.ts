@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { humanJointsAdd } from "../../../../../packages/motions/src/compose/internal/humanJointsAdd";
 import { humanJointsPulse } from "../../../../../packages/motions/src/compose/internal/humanJointsPulse";
 import { TestValidator } from "@nestia/e2e";

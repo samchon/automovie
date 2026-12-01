@@ -32,7 +32,7 @@ import { humanGripBones } from "../../compose/internal/humanGripBones";
 import { humanGripChain } from "../../compose/internal/humanGripChain";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanDigitFit } from "./HumanDigitFit";
+import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
 import { humanHandEmblem } from "./HumanHandShape";
 import { poseBones } from "./poseBones";
 import { preparePoseBones } from "./preparePoseBones";
@@ -59,7 +59,7 @@ import { alignHumanHandSurface } from "./alignHumanHandSurface";
  * between the pads (each misalignment an arc on the distal phalanx), and the
  * pads the width apart along it. The second, bettered only in what the pinch
  * leaves free, keeps the index's end joint following its middle joint
- * (`HumanDigitFit.COUPLING`). The descent starts from the "ok" emblem with the
+ * (`HUMAN_DIGIT_COUPLING`). The descent starts from the "ok" emblem with the
  * three idle fingers curled away, so the seed is deterministic for its input.
  *
  * `pinch` places a box on the seed: its pinched x faces on the two planes
@@ -228,7 +228,7 @@ export namespace HumanPinch {
     );
     function coupled(x: readonly number[]): number[] {
       return [
-        ((x[end]! - HumanDigitFit.COUPLING * x[middle]!) * Math.PI * lever) /
+        ((x[end]! - HUMAN_DIGIT_COUPLING * x[middle]!) * Math.PI * lever) /
           180,
       ];
     }

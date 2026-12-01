@@ -6,7 +6,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanDigitFit } from "./HumanDigitFit";
+import { fitHumanDigits } from "./fitHumanDigits";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { refitHumanPosture } from "./refitHumanPosture";
@@ -51,7 +51,7 @@ export function fitHumanPosture(
     refitHumanPosture(body, assembled.pose, limbs, near, read, route);
   return {
     ...solved,
-    pose: HumanDigitFit.fitted(
+    pose: fitHumanDigits(
       body,
       solved.pose,
       posture.digits,

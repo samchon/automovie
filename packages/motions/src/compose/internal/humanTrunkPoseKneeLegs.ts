@@ -168,7 +168,7 @@ export function humanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): HumanTr
   function rad(deg: number): number {
     return (deg * Math.PI) / 180;
   }
-  const joints: ReturnType<typeof hipJoints> = hipJoints(
+  const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
     body,
     standing.root,
     heading,

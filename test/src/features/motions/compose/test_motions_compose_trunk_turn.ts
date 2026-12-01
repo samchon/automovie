@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import {
   HumanTrunkPose
 } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";

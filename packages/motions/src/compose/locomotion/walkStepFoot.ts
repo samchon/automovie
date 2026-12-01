@@ -198,11 +198,11 @@ function inheritedStance(
   const placed: IAutoMovieMotionHumanWalkFoot.IFoot = staged(strike + settle);
   const output: IAutoMovieVector3 = humanFootOffset(body, side, foot.socket);
   const input: IAutoMovieVector3 = foot.contact ?? output;
-  const contact: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
+  const contact: (t: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     input,
     output,
   );
-  const anchor: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
+  const anchor: (t: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     foot.anchor,
     AutoMovieEngineVector3.add(
       placed.placement.ankle,

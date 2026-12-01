@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { WALK_LEG_CAPSULES_IDENTITY } from "./walkLegCapsules";
+import type { IAutoMoviePhysicalHullFaces } from "@automovie/interface";
 
 /*
  * The relations a probe of two legs' clearance is read through
@@ -65,7 +66,7 @@ export function prepareWalkLegBindingInside(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     shape.transform.rotation,
   );
-  const hull: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeHull> = AutoMovieEnginePhysics.physicalShapeHull(shape);
+  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysics.physicalShapeHull(shape);
   return (local: IAutoMovieVector3, floor: number): number => {
     const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       inverse,

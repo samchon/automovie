@@ -6,8 +6,9 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanTrunk,
   IAutoMoviePoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -117,7 +118,7 @@ export function bendLowerLower(
   // The pelvis tilts by what the hips leave it over the ankles as the legs
   // will hold them: a lifted heel raises its ankle and folds the thigh
   // further, so the limit is read after the lift.
-  const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
+  const tilt: IAutoMovieMotionHumanTrunk.IInclineResult = humanTrunkPoseIncline(
     posture.joints,
     pitch,
     humanTrunkPosePelvisLimit(body, level, posture.yaw, {
@@ -167,14 +168,14 @@ export function bendLowerLower(
     // between these keys starts at the standing leg's displayed length.
     const read: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution(resolution);
-    const standing: ReturnType<typeof hipJoints> = hipJoints(
+    const standing: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       body,
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,
       read(),
     );
-    const lowered: ReturnType<typeof hipJoints> = hipJoints(
+    const lowered: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
       body,
       placed.root,
       humanPostureHeading(placed),
