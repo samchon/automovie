@@ -4,7 +4,7 @@
 
 ## Code
 
-Depend at runtime only on `engine` and `interface`, and keep `node:` and `three` imports out of `src/`. Put public operations under `src/<topic>/` and solvers under its `internal/`.
+Depend at runtime only on `engine` and `interface`, and keep `node:` and `three` imports out of `src/`. Put public operations under `src/<topic>/` and solvers under its `internal/`. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
 
 Pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareInput`. Read the artifact from `observeMesh`, and reconstruct in metres with `AutoMovieRecoveryReconstruction.reconstructModel`. Report unresolved domains in `partial` diagnostics.
 

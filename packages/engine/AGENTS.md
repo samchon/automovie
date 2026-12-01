@@ -4,7 +4,9 @@
 
 ## Code
 
-Parameterize a motion kernel by entity links, effectors and other typed data, never by an action. Check [the motion exports](src/motion/index.ts) before porting or adding a kernel, and extend the existing algorithm owner. Put a public operation in `src/<topic>/AutoMovieEngine<Name>.ts`, its private code under that topic's `internal/`, and its export in the topic barrel. [Algorithms](../../.agents/skills/development/convention.md#algorithms) · [Evidence](../../.agents/skills/contracts/SKILL.md)
+Parameterize a motion kernel by entity links, effectors and other typed data, never by an action. Check [the motion exports](src/motion/index.ts) before porting a kernel, and extend the existing algorithm owner. Port each kernel from a paper or open source, and invent none. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
+
+Put a public operation in `src/<topic>/AutoMovieEngine<Name>.ts`, its private code under that topic's `internal/`, and its export in the topic barrel. [Public SDK](../../.agents/skills/development/convention.md#public-sdk) · [Evidence](../../.agents/skills/contracts/SKILL.md)
 
 ## Determinism
 
@@ -12,4 +14,4 @@ Depend at runtime only on `@automovie/interface`, and keep `three`, React and `n
 
 ## Verify
 
-Put cases in `test/src/features/engine/<topic>/test_engine_<topic>_<case>.ts` with closed-form expectations, and select the affected topic, as in `pnpm test:esbuild --include test_engine_kinematics`. [Testing](../../.agents/skills/development/testing.md)
+Put cases in `test/src/features/engine/<topic>/test_engine_<topic>_<case>.ts` with closed-form expectations, and select the affected topic, as in `pnpm test:esbuild --include test_engine_kinematics`. [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Testing](../../.agents/skills/development/testing.md)
