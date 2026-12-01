@@ -23,6 +23,8 @@ Declare the render audit's checks on the film production, or the render report l
 - `custody` for each prop that changes hands;
 - `continuity` for the tracks that run through the film's cut.
 
+A drawn person's bones sit under the mirrored root `AutoMovieHumanCanonicalBody.REFLECTION`, whose frames the checks cannot read. Bind each grip and support to a socket: a child of the drawn hand or foot whose `matrix` is that same reflection, so its world frame is rigid. Custody reads the holder from the scene graph, so parent a held prop under its holder's socket for each hold.
+
 Mark each check `required: true`. A required check that fails, or that the render cannot observe, blocks the render.
 
 For a render you may need to resume, pass `--checkpoint-dir` with `--checkpoint-identity`. The identity is the SHA-256 of a manifest of the exact source, dependencies, props, assets and browser installation. Keep that manifest with the render report. Use a new folder after changing an input or render host.
