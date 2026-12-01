@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanForce } from "./HumanForce";
 import { HumanPerformanceBonds } from "./HumanPerformanceBonds";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { HumanPerformanceHoldKit } from "./HumanPerformanceHoldKit";
+import { admitHumanSharedCarry } from "./admitHumanSharedCarry";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -421,7 +421,7 @@ export class HumanPerformanceState {
     // Every action ends where it is placed, so the props' drives are known.
     HumanPerformanceObject.admit(this);
     this.duration = this.schedule.duration;
-    HumanPerformanceHoldKit.admitSharedCarry(this);
+    admitHumanSharedCarry(this);
     for (const prop of this.props.values())
       if (prop.soft !== undefined)
         HumanPerformanceSoftBudget(prop.subject, prop.soft, this.duration);

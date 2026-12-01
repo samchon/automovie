@@ -16,12 +16,17 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
-import { HumanPerformanceHoldKit } from "./HumanPerformanceHoldKit";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { readHumanGrips } from "./readHumanGrips";
 import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
+import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
+import type { IHumanMountVisit } from "./IHumanMountVisit";
+import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
+import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
+import { solveHumanHoldMoved } from "./solveHumanHoldMoved";
+import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 
 /*
  * A prop's world frame as the grips that hold it carry it: the reader
@@ -126,7 +131,7 @@ export namespace HumanPerformanceHold {
 
   /*
    * Resolve a frame while keeping the current chain of socket samples, for a
-   * mounted carrier read along that chain (`HumanPerformanceHoldKit`).
+   * mounted carrier read along that chain (`prepareHumanHoldCarrier`).
    * Parameter self: The performance's state.
    * Parameter subject: The prop.
    * Parameter seconds: Film seconds.
@@ -139,7 +144,7 @@ export namespace HumanPerformanceHold {
     subject: string,
     seconds: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
-    path?: HumanPerformanceHoldKit.IMountPath,
+    path?: readonly IHumanMountVisit[],
   ): IAutoMovieRigidTransform {
     return read(self, subject, seconds, own, path);
   }
@@ -160,14 +165,13 @@ export namespace HumanPerformanceHold {
     grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
     w: IAutoMovieMotionHumanPerformanceState.IGrip,
   ): IAutoMovieRigidTransform {
-    return HumanPerformanceHoldKit(
+    return solveHumanHoldSeat(
       self,
       subject,
-      w.from,
-      undefined,
-      undefined,
       grips,
-    ).seat(w);
+      prepareHumanHoldCarrier(self, subject, w.from, []),
+      w,
+    );
   }
 
   /* Index independent paths before the placed actions read them. */
@@ -193,7 +197,7 @@ export namespace HumanPerformanceHold {
         prop.motion !== undefined ||
         prop.soft !== undefined
       )
-        HumanPerformanceHoldKit.sharedRefusal(
+        refuseHumanSharedCarry(
           episode,
           "name a movable rigid prop with no independent motion callback",
         );
@@ -210,7 +214,7 @@ export namespace HumanPerformanceHold {
             ),
         )
       )
-        HumanPerformanceHoldKit.sharedRefusal(
+        refuseHumanSharedCarry(
           episode,
           "name two performers, different handles and separate played anchors",
         );
@@ -223,7 +227,7 @@ export namespace HumanPerformanceHold {
         ) ||
         Math.max(first.from, second.from) >= Math.min(first.to, second.to)
       )
-        HumanPerformanceHoldKit.sharedRefusal(
+        refuseHumanSharedCarry(
           episode,
           "give overlapping grip intervals through settling, with exact first and last seconds",
         );
@@ -249,7 +253,7 @@ export namespace HumanPerformanceHold {
       episodes.sort((a, b) => a.from - b.from);
       for (let i: number = 1; i < episodes.length; ++i)
         if (episodes[i - 1]!.to >= episodes[i]!.from)
-          HumanPerformanceHoldKit.sharedRefusal(
+          refuseHumanSharedCarry(
             episodes[i]!,
             "place nonoverlapping episodes on separate intervals",
           );
@@ -265,9 +269,14 @@ export namespace HumanPerformanceHold {
     subject: string,
     seconds: number,
     own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
-    path?: HumanPerformanceHoldKit.IMountPath,
+    path?: readonly IHumanMountVisit[],
   ): IAutoMovieRigidTransform {
-    if (path?.get(subject)?.has(seconds))
+    if (
+      path?.some(
+        (visit: IHumanMountVisit): boolean =>
+          visit.subject === subject && visit.seconds === seconds,
+      ) === true
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `props.${subject}.mounted`,
@@ -309,8 +318,12 @@ export namespace HumanPerformanceHold {
       active ?? released;
     if (window === undefined) return prop.frame;
     const at: number = Math.min(seconds, window.to);
-    const { carrier, moved }: HumanPerformanceHoldKit.IKit =
-      HumanPerformanceHoldKit(self, subject, seconds, own, path, grips);
+    const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(
+      self,
+      subject,
+      seconds,
+      path ?? [],
+    );
     // Carried by the performer reading it: their own body as the read gives it.
     function hold(
       w: IAutoMovieMotionHumanPerformanceState.IGrip,
@@ -322,7 +335,10 @@ export namespace HumanPerformanceHold {
         w.subject !== own.subject
       ) {
         const hand: IAutoMovieRigidTransform = carrier(w, at, own);
-        return { offset: moved(w, at), hand };
+        return {
+          offset: solveHumanHoldMoved(self, subject, grips, carrier, w, at),
+          hand,
+        };
       }
       const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
         self,
@@ -337,7 +353,10 @@ export namespace HumanPerformanceHold {
         own.bones(new Set([bone])),
         w,
       );
-      return { offset: moved(w, at), hand };
+      return {
+        offset: solveHumanHoldMoved(self, subject, grips, carrier, w, at),
+        hand,
+      };
     }
     // Taken in both of the performer's hands at once, it is one rigid thing
     // between the two fists; a hand closing on it later only steadies it.
@@ -415,7 +434,7 @@ function copySharedFrame(
     Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) >
     1e-8
   )
-    HumanPerformanceHoldKit.sharedRefusal(episode, "supply a unit rotation");
+    refuseHumanSharedCarry(episode, "supply a unit rotation");
   return { position: { ...position }, rotation: { ...rotation } };
 }
 
