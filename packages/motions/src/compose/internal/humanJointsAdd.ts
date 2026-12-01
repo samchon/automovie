@@ -25,12 +25,12 @@ export function humanJointsAdd(
     to: props.to,
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanPosture => {
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
       };
-      for (const [bone, more] of Object.entries(props.delta(seconds)) as [
+      for (const [bone, more] of Object.entries(props.delta(t)) as [
         AutoMovieHumanoidBone,
         readonly [number, number, number],
       ][]) {

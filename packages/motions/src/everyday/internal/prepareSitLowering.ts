@@ -29,7 +29,7 @@ import { humanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPose
 export function prepareSitLowering(
   props: IProps,
 ): (
-  seconds: number,
+  t: number,
   back: number,
 ) => IAutoMovieMotionHumanPosture {
   const {
@@ -45,11 +45,23 @@ export function prepareSitLowering(
     final,
     feet,
   }: IProps = props;
-  const finish: [AutoMovieHumanoidBone, readonly [number, number, number]][] =
+  // Each bone the final back adds to, with the angles the standing posture
+  // gives it and the angles added, all fixed.
+  const finish: IFinish[] = (
     Object.entries(final.joints) as [
       AutoMovieHumanoidBone,
       readonly [number, number, number],
-    ][];
+    ][]
+  ).map(
+    ([bone, added]: [
+      AutoMovieHumanoidBone,
+      readonly [number, number, number],
+    ]): IFinish => ({
+      bone,
+      was: props.joints[bone] ?? [0, 0, 0],
+      added,
+    }),
+  );
   const delta: IAutoMovieVector3 = {
     x: goal.x - start.x,
     y: goal.y - start.y,
@@ -59,10 +71,12 @@ export function prepareSitLowering(
   const settleDuration: number = descent - contact;
   const lower: ReturnType<typeof prepareLowerHumanPosture> =
     prepareLowerHumanPosture(body);
-  let transfer: number = 0;
-  function read(
+  // The posture at a time and a back share, the chest giving `transfer` of
+  // flexion back to the spine as the thighs come under the leaning trunk.
+  function posed(
     t: number,
     back: number,
+    transfer: number,
   ): IAutoMovieMotionHumanPosture {
     const turned: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       t / across,
@@ -87,14 +101,12 @@ export function prepareSitLowering(
         : peak + (final.pitch - peak) * settle;
     const yaw: number = props.yaw + props.turn * turned;
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...props.joints };
-    for (const [bone, a] of finish) {
-      const was: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
+    for (const { bone, was, added } of finish)
       joints[bone] = [
-        was[0] + a[0] * settle,
-        was[1] + a[1] * settle,
-        was[2] + a[2] * settle,
+        was[0] + added[0] * settle,
+        was[1] + added[1] * settle,
+        was[2] + added[2] * settle,
       ];
-    }
     const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
       joints,
       pitch,
@@ -135,8 +147,19 @@ export function prepareSitLowering(
       },
     );
   }
-  transfer = seatedLumbarTransfer(body, read(contact, 1));
-  return read;
+  // The transfer is read off the posture at contact, before any is given.
+  const transfer: number = seatedLumbarTransfer(body, posed(contact, 1, 0));
+  return (t: number, back: number): IAutoMovieMotionHumanPosture =>
+    posed(t, back, transfer);
+}
+
+/*
+ * One bone the final back adds to.
+ */
+interface IFinish {
+  bone: AutoMovieHumanoidBone;
+  was: readonly [number, number, number];
+  added: readonly [number, number, number];
 }
 
 /*
@@ -229,6 +252,6 @@ interface IProps {
   legs(
     root: IAutoMovieVector3,
     yaw: number,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture["limbs"];
 }

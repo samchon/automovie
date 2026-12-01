@@ -34,28 +34,28 @@ export function prepareKissCanLower(
     keyed.joints,
     ["leftUpperLeg", "rightUpperLeg"],
   );
-  const sides: readonly ISlack[] = (["left", "right"] as const).map(
-    (side: AutoMovieHumanSide): ISlack => {
-      const name: AutoMovieHumanoidBone = `${side}LowerLeg`;
-      const range = AutoMovieEngineKinematics.getConstraint(
-        name,
-        readHumanBone(body, name)?.constraint ?? null,
-      )?.flexion;
-      if (range === null || range === undefined) return null;
-      const hip: IAutoMovieVector3 = hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
-      const ankle: IAutoMovieVector3 = stance[side].ankle;
-      return {
-        hip,
-        ankle,
-        slack: humanPostureShort(body, hip, ankle, range.max),
-      };
-    },
-  );
+  const slackOf = (side: AutoMovieHumanSide): ISlack => {
+    const name: AutoMovieHumanoidBone = `${side}LowerLeg`;
+    const range = AutoMovieEngineKinematics.getConstraint(
+      name,
+      readHumanBone(body, name)?.constraint ?? null,
+    )?.flexion;
+    if (range === null || range === undefined) return null;
+    const hip: IAutoMovieVector3 = hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+    const ankle: IAutoMovieVector3 = stance[side].ankle;
+    return {
+      hip,
+      ankle,
+      slack: humanPostureShort(body, hip, ankle, range.max),
+    };
+  };
+  const fits = (one: ISlack, sink: number): boolean =>
+    one !== null && one.hip.y - sink >= one.ankle.y && sink <= one.slack;
+  // The left leg is read whatever the descent; the right only where the left
+  // allows it, as the legs were read in turn.
+  const left: ISlack = slackOf("left");
   return (sink: number): boolean =>
-    sides.every(
-      (one: ISlack): boolean =>
-        one !== null && one.hip.y - sink >= one.ankle.y && sink <= one.slack,
-    );
+    fits(left, sink) && fits(slackOf("right"), sink);
 }
 
 /*

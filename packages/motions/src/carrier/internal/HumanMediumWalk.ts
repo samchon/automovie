@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -542,7 +543,9 @@ interface ISide {
   sign: 1 | -1;
   hipOffset: number;
   out: number;
-  planted: (ratio: number) => IAutoMovieEngineKeyframeSearch.IInterval | undefined;
+  planted: (
+    ratio: number,
+  ) => AutoMovieEngineKeyframeSearch.IInterval | undefined;
   edge: (ratio: number) => number;
   swing: ((ratio: number) => number) | undefined;
 }

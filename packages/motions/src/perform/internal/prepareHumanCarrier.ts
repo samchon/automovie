@@ -27,8 +27,6 @@ export function prepareHumanCarrier(
   context: IAutoMovieMotionHumanActionContext,
   previous: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanActionContext.ICarrier {
-  const read: (seconds: number) => IAutoMovieMotionHumanPosture =
-    prepareHumanBeneath(context);
   const track: IAutoMovieMotionHumanPreparedPosture | undefined = (
     context.beneath ?? []
   )
@@ -41,23 +39,20 @@ export function prepareHumanCarrier(
       ): each is IAutoMovieMotionHumanPreparedPosture =>
         each.type === "posture",
     );
-  const opens: number = previous.start - context.start;
-  function posture(seconds: number): IAutoMovieMotionHumanPosture {
-    const own: number = Math.min(
-      opens + previous.motion.duration,
-      Math.max(opens, seconds),
-    );
-    const shown: IAutoMovieMotionHumanPosture = read(own);
-    return track === undefined
-      ? shown
-      : { ...shown, limbs: track.read(own).limbs };
+  // A carrier with a posture of its own hands that posture on, its goals open.
+  const read: (t: number) => IAutoMovieMotionHumanPosture =
+    track === undefined ? prepareHumanBeneath(context) : track.read;
+  const start: number = previous.start - context.start;
+  const end: number = start + previous.motion.duration;
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    return read(Math.min(end, Math.max(start, t)));
   }
   const scope: IAutoMovieMotionEntityReader.IScope = {
     actor: "carrier",
     reader: (): IAutoMovieMotionEntityReader => ({
       entity: "carrier",
-      root: (seconds: number): IAutoMovieRigidTransform =>
-        humanFrameScope.root(posture(seconds)),
+      root: (t: number): IAutoMovieRigidTransform =>
+        humanFrameScope.root(posture(t)),
       link: (link: string): never => {
         throw new Error(`The carrier's root frame reads no link ${link}`);
       },
@@ -82,8 +77,8 @@ export function prepareHumanCarrier(
   return {
     name: previous.name,
     posture,
-    frame: (seconds: number): IAutoMovieMotionFrameSample =>
-      AutoMovieEngineMotionFrame.sample(scope, { type: "root" }, seconds),
+    frame: (t: number): IAutoMovieMotionFrameSample =>
+      AutoMovieEngineMotionFrame.sample(scope, { type: "root" }, t),
     ...(plant === undefined ? {} : { support: plant.support }),
   };
 }

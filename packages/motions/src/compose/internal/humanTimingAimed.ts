@@ -5,15 +5,16 @@ import { HUMAN_TIMING_SHORTEST } from "./HUMAN_TIMING_SHORTEST";
 
 /*
  * The time of a movement that stops on a target.
- * Parameter distance: Metres travelled.
  * Parameter width: The target's width across the grip or the touch, metres; 0 for
  * a point.
- * Returns: Seconds.
+ * Returns: The reader of the seconds from the metres travelled.
  */
-export function humanTimingAimed(distance: number, width: number): number {
-  return (
+export function prepareHumanTimingAimed(
+  width: number,
+): (distance: number) => number {
+  const stop: number = HUMAN_TIMING_WIDTH * Math.max(0, width);
+  return (distance: number): number =>
     HUMAN_TIMING_INTERCEPT +
     HUMAN_TIMING_AMPLITUDE * Math.log10(1000 * Math.max(HUMAN_TIMING_SHORTEST, distance)) +
-    HUMAN_TIMING_WIDTH * Math.max(0, width)
-  );
+    stop;
 }

@@ -198,18 +198,22 @@ export namespace skydivePath {
 
     function at(t: number): IAt {
       // Read clamped to the flight.
-      t = Math.max(0, Math.min(touchdown, t));
-      if (t < deploy) {
-        const drop: number = drag * Math.log(Math.cosh((g * t) / TERMINAL));
+      const within: number = Math.max(0, Math.min(touchdown, t));
+      if (within < deploy) {
+        const drop: number =
+          drag * Math.log(Math.cosh((g * within) / TERMINAL));
         return {
-          hips: AutoMovieEngineVector3.add(hips, { ...freefall(t), y: -drop }),
-          heading: yaw + spin * t,
+          hips: AutoMovieEngineVector3.add(hips, {
+            ...freefall(within),
+            y: -drop,
+          }),
+          heading: yaw + spin * within,
           phase: "freefall",
-          share: t / deploy,
+          share: within / deploy,
         };
       }
-      if (t < open) {
-        const u: number = (t - deploy) / OPEN;
+      if (within < open) {
+        const u: number = (within - deploy) / OPEN;
         return {
           hips: AutoMovieEngineVector3.add(ffEnd, {
             ...AutoMovieEngineVector3.scale(
@@ -223,16 +227,16 @@ export namespace skydivePath {
           share: u,
         };
       }
-      if (t < flare) {
-        const c: ICanopy = canopyAt(t - open);
+      if (within < flare) {
+        const c: ICanopy = canopyAt(within - open);
         return {
           hips: AutoMovieEngineVector3.add(openEnd, c.offset),
           heading: c.heading,
           phase: "canopy",
-          share: (t - open) / Math.max(1e-6, flare - open),
+          share: (within - open) / Math.max(1e-6, flare - open),
         };
       }
-      const u: number = (t - flare) / flareTime;
+      const u: number = (within - flare) / flareTime;
       return {
         hips: AutoMovieEngineVector3.add(flareOrigin, {
           ...AutoMovieEngineVector3.scale(

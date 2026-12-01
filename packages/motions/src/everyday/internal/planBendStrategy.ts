@@ -38,13 +38,13 @@ import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport"
 import { humanGazeAim } from "../../compose/internal/humanGazeAim";
 import { admitBendBrace } from "./admitBendBrace";
 import { bend } from "./bend";
-import { bendFloorHand } from "./bendFloorHand";
+import { prepareBendFloorHand } from "./bendFloorHand";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { bendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
 import { bendLowerLower } from "../../compose/internal/bendLowerLower";
 import { prepareBendLower } from "../../compose/internal/prepareBendLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { bendReleasedFingers } from "./bendReleasedFingers";
+import { prepareBendReleasedFingers } from "./bendReleasedFingers";
 import { braceOnThigh } from "./braceOnThigh";
 import { prepareBendGoal } from "./prepareBendGoal";
 import { prepareBendSquat } from "./prepareBendSquat";
@@ -155,12 +155,13 @@ export function planBendStrategy(
   );
   const atContact: IAutoMovieMotionHumanPosture = standing.posture(down);
   const { strategy, lean, pitch }: IAutoMovieMotionHumanBendLower.ISolved =
-    bend.lowering(
+    bend.prepareLowering(
       body,
-      atContact,
-      target,
       side,
       requested,
+    )(
+      atContact,
+      target,
       wristReach ??
         BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm),
       undefined,
@@ -198,13 +199,9 @@ export function planBendStrategy(
       : {
           ...standing,
           duration: moving,
-          posture: (
-            seconds,
-            channels,
-            projection,
-          ): IAutoMovieMotionHumanPosture =>
+          posture: (t, channels, projection): IAutoMovieMotionHumanPosture =>
             standing.posture(
-              Math.min(down, seconds) + Math.max(0, seconds - rise),
+              Math.min(down, t) + Math.max(0, t - rise),
               channels,
               projection,
             ),
@@ -212,12 +209,13 @@ export function planBendStrategy(
 
   // How far down the bend is at a second: down over the descent, held,
   // and up again over as long.
-  function share(seconds: number): number {
-    const t: number = Math.min(moving, Math.max(0, seconds));
+  function ratio(t: number): number {
+    // The last instant of the bend is read by clamping.
+    const clamped: number = Math.min(moving, Math.max(0, t));
     return (
       1 -
       AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(down - t, t - rise, 0) / down,
+        Math.max(down - clamped, clamped - rise, 0) / down,
       )
     );
   }
@@ -240,10 +238,10 @@ export function planBendStrategy(
     to: moving,
     write: (
       standing: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
     ): IAutoMovieMotionHumanPosture => {
-      const s: number = share(seconds);
+      const s: number = ratio(t);
       const angle: number = pitch * s;
       const back: number = lean * Math.sin((angle * Math.PI) / 180);
       let lowered: IAutoMovieMotionHumanPosture = lowerAt(
@@ -254,7 +252,7 @@ export function planBendStrategy(
         lateralTilt,
       );
       if (squat !== undefined) lowered = squat(lowered, s, standing);
-      const weight: number = HumanPhysics.weightAt(window, seconds);
+      const weight: number = HumanPhysics.weightAt(window, t);
       if (weight > 0) {
         const support: IAutoMovieMotionHumanBalance.ISupport =
           humanBalanceSupport(body, lowered);
@@ -321,10 +319,10 @@ export function planBendStrategy(
     ...(region === undefined ? {} : { on: region.bone }),
     ...(apart ? { beside: arms } : { together: arms }),
     rest: humanArmAnglesAngles(context.entry.pose, side),
-    weight: share,
+    weight: ratio,
     goal: (
       posture: IAutoMovieMotionHumanPosture,
-      _seconds: number,
+      _t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ): IAutoMovieHumanLimbGoal => {
       // Native target and shin readers observe one posture with no edit between them.
@@ -358,7 +356,7 @@ export function planBendStrategy(
     free,
     humanArmAnglesAngles(context.entry.pose, free),
     moving,
-    share,
+    ratio,
     armSpan,
     arms,
     apart,
@@ -371,9 +369,9 @@ export function planBendStrategy(
           shape: "flat",
           from: 0,
           to: moving,
-          weight: share,
+          weight: ratio,
         })
-      : bendFloorHand(body, upright, hand, moving, share);
+      : prepareBendFloorHand(body, upright, hand, moving, ratio);
   }
   const travel: IAutoMovieMotionClock = motionClock(moving, [
     { name: "contact", seconds: down },
@@ -393,7 +391,7 @@ export function planBendStrategy(
         clock: travel,
         contact: "contact",
         primitives: [
-          bendReleasedFingers(body, side, moving, share, target.y, D),
+          prepareBendReleasedFingers(body, side, moving, ratio, target.y, D),
         ],
       })
     : armTrajectory;
@@ -410,16 +408,12 @@ export function planBendStrategy(
   // meet on this single key regardless of how long it is held.
   const held: IAutoMovieMotionHumanPosture = braced ?? trajectory.posture(down);
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds,
+    t,
     channels,
     projection,
   ) =>
-    seconds < down || seconds > down + hold
-      ? trajectory.posture(
-          seconds < down ? seconds : seconds - hold,
-          channels,
-          projection,
-        )
+    t < down || t > down + hold
+      ? trajectory.posture(t < down ? t : t - hold, channels, projection)
       : held;
   return {
     ...trajectory,

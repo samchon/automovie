@@ -86,8 +86,8 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
         "sitting adjusts the hips over the planted feet before seat contact",
       fix: "give hips for balance.by",
     });
-  function freeTravel(seconds: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(seconds / across);
+  function freeTravel(t: number): number {
+    return AutoMovieEngineMotionSampling.minimumJerkShare(t / across);
   }
   if (window === null || window.from >= prefix + contact || window.to <= prefix)
     return { clock, window, travel: freeTravel };
@@ -102,8 +102,8 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
   );
   const held: number = contact - fall;
   if (held <= 0) return { clock, window, travel: freeTravel };
-  const trajectory: (seconds: number) => number[] = ((): ((
-    seconds: number,
+  const trajectory: (t: number) => number[] = ((): ((
+    t: number,
   ) => number[]) => {
     const heading: IAutoMovieVector3 = {
       x: Math.sin((yaw0 * Math.PI) / 180),
@@ -158,9 +158,15 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
       step: HUMAN_ARM_TRAJECTORY_STEP,
     });
   })();
-  function kept(at: number): number {
-    return trajectory(Math.max(0, Math.min(held, at)))[0]!;
+  function kept(t: number): number {
+    return trajectory(Math.max(0, Math.min(held, t)))[0]!;
   }
+  // Where the seat socket stands as the weight leaves the feet: the same at
+  // every moment.
+  const from: number = Math.min(
+    AutoMovieEngineMotionSampling.minimumJerkShare(held / across),
+    kept(held),
+  );
   function travel(t: number): number {
     const free: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       t / across,
@@ -168,10 +174,6 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
     const weight: number = HumanPhysics.weightAt(window, prefix + t);
     if (weight === 0 || t >= contact) return free;
     if (t <= held) return free + weight * (Math.min(free, kept(t)) - free);
-    const from: number = Math.min(
-      AutoMovieEngineMotionSampling.minimumJerkShare(held / across),
-      kept(held),
-    );
     return (
       free +
       weight *
@@ -206,5 +208,5 @@ interface ISeatDescent {
 interface ISeatTrajectory {
   clock: IAutoMovieMotionClock;
   window: IAutoMovieMotionHumanBalance.Window;
-  travel: (seconds: number) => number;
+  travel: (t: number) => number;
 }

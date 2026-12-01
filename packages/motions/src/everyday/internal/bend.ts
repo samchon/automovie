@@ -16,7 +16,8 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { bendLowerSolve } from "./bendLowerSolve";
+import { prepareBendLowerSolve } from "./bendLowerSolve";
+import type { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
 
 /*
@@ -239,51 +240,63 @@ export namespace bend {
    * When the strategy, and for `auto` the squat after
    * it, cannot reach the target.
    */
-  export function lowering(
+  export function prepareLowering(
     body: IAutoMovieMotionHumanBody,
-    upright: IAutoMovieMotionHumanPosture,
-    target: IAutoMovieVector3,
     side: AutoMovieHumanSide,
     strategy: IAutoMovieMotionHumanBend.Strategy,
+  ): (
+    upright: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieVector3,
     reach?: number,
     balance?: IAutoMovieMotionHumanBalance,
     wristAt?: BendLowerWristAt,
-    lateralTilt: number = 0,
+    lateralTilt?: number,
     instant?: bendLowerSolve.IInstant,
-  ): IAutoMovieMotionHumanBendLower.ISolved {
-    const chosen: Exclude<IAutoMovieMotionHumanBend.Strategy, "auto"> = choose(
-      body,
-      target,
-      strategy,
-    );
-    function solve(
-      candidate: typeof chosen,
-    ): IAutoMovieMotionHumanBendLower.ISolved {
-      return bendLowerSolve(
-        body,
-        upright,
-        target,
-        side,
-        candidate,
-        reach,
-        balance,
-        wristAt,
-        lateralTilt,
-        instant,
-      );
-    }
-    // An `auto` semi-squat that cannot reach declares the squat after it
-    // (`chooseHumanTouchStance`).
-    return chooseHumanTouchStance<
-      typeof chosen,
-      IAutoMovieMotionHumanBendLower.ISolved
-    >({
-      candidates:
-        strategy === "auto" && chosen === "semiSquat"
-          ? ["semiSquat", "squat"]
-          : [chosen],
-      reach: solve,
-    });
+  ) => IAutoMovieMotionHumanBendLower.ISolved {
+    // The solves each concrete strategy can ask for, once.
+    const solves: Record<
+      Exclude<IAutoMovieMotionHumanBend.Strategy, "auto">,
+      ReturnType<typeof prepareBendLowerSolve>
+    > = {
+      stoop: prepareBendLowerSolve(body, side, "stoop"),
+      semiSquat: prepareBendLowerSolve(body, side, "semiSquat"),
+      squat: prepareBendLowerSolve(body, side, "squat"),
+    };
+    return (
+      upright: IAutoMovieMotionHumanPosture,
+      target: IAutoMovieVector3,
+      reach?: number,
+      balance?: IAutoMovieMotionHumanBalance,
+      wristAt?: BendLowerWristAt,
+      lateralTilt: number = 0,
+      instant?: bendLowerSolve.IInstant,
+    ): IAutoMovieMotionHumanBendLower.ISolved => {
+      const chosen: Exclude<IAutoMovieMotionHumanBend.Strategy, "auto"> =
+        choose(body, target, strategy);
+      // An `auto` semi-squat that cannot reach declares the squat after it
+      // (`chooseHumanTouchStance`).
+      return chooseHumanTouchStance<
+        typeof chosen,
+        IAutoMovieMotionHumanBendLower.ISolved
+      >({
+        candidates:
+          strategy === "auto" && chosen === "semiSquat"
+            ? ["semiSquat", "squat"]
+            : [chosen],
+        reach: (
+          candidate: typeof chosen,
+        ): IAutoMovieMotionHumanBendLower.ISolved =>
+          solves[candidate](
+            upright,
+            target,
+            reach,
+            balance,
+            wristAt,
+            lateralTilt,
+            instant,
+          ),
+      });
+    };
   }
 
   /*

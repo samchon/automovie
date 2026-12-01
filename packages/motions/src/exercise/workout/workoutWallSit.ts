@@ -80,18 +80,7 @@ export function workoutWallSit(
     normal,
     -approach.clearance,
   );
-  function fit(
-    posture: IAutoMovieMotionHumanPosture,
-    blend: number,
-  ): IAutoMovieMotionHumanPosture {
-    return {
-      ...posture,
-      root: AutoMovieEngineVector3.add(
-        posture.root,
-        AutoMovieEngineVector3.scale(delta, blend),
-      ),
-    };
-  }
+  const fit: ReturnType<typeof prepareFit> = prepareFit(delta);
   const held: IAutoMovieMotionHumanPosture = fit(source, 1);
   const original: IAutoMovieResolvedBones = poseBones(
     context.body,
@@ -101,9 +90,12 @@ export function workoutWallSit(
     context.body,
     resolveHumanPosture(context.body, held).pose,
   );
-  for (const bone of ["leftFoot", "rightFoot"] as const) {
-    const a: IAutoMovieResolvedBone = original[AutoMovieEngineBoneIndex[bone]]!;
-    const b: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex[bone]]!;
+  for (const index of [
+    AutoMovieEngineBoneIndex.leftFoot,
+    AutoMovieEngineBoneIndex.rightFoot,
+  ]) {
+    const a: IAutoMovieResolvedBone = original[index]!;
+    const b: IAutoMovieResolvedBone = shown[index]!;
     if (
       AutoMovieEngineVector3.distance(a.worldPosition, b.worldPosition) >
       HUMAN_FOOT_BEARING
@@ -170,16 +162,16 @@ export function workoutWallSit(
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
-      const time: number = args[0];
+      const t: number = args[0];
       const envelope: number =
         AutoMovieEngineMotionSampling.minimumJerkShare(
-          ready > 0 ? time / ready : 1,
+          ready > 0 ? t / ready : 1,
         ) *
         (release >= duration
           ? 1
           : 1 -
             AutoMovieEngineMotionSampling.minimumJerkShare(
-              (time - release) / (duration - release),
+              (t - release) / (duration - release),
             ));
       return fit(plan.posture(...args), envelope);
     },
@@ -246,6 +238,30 @@ function pressureRange(
   return bounds.length === 0
     ? undefined
     : [Math.min(...bounds), Math.max(...bounds)];
+}
+
+/*
+ * Prepare the posture carried toward the wall.
+ * Parameter delta: The root's offset that puts the back on the wall, metres.
+ * Returns: The reader of the posture with its root carried by a share of the
+ * offset.
+ */
+function prepareFit(
+  delta: IAutoMovieVector3,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  blend: number,
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    blend: number,
+  ): IAutoMovieMotionHumanPosture => ({
+    ...posture,
+    root: AutoMovieEngineVector3.add(
+      posture.root,
+      AutoMovieEngineVector3.scale(delta, blend),
+    ),
+  });
 }
 
 /*

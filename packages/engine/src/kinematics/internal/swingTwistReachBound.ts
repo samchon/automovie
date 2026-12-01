@@ -37,14 +37,14 @@ export namespace swingTwistReachBound {
   export const MARGIN: number = 1e-6;
 
   /*
-   * What the scan's grid can read of a ray's reached swings, written beside the
-   * bound for a caller that gives the grid's step.
+   * A ray's bound, and what the scan's grid can read of its reached swings.
    */
-  export interface ISpan {
+  export interface IReach {
     /*
-     * The scan grid's step, degrees; given by the caller.
+     * The upper bound, degrees within [0, 180], of every swing the intervals
+     * reach; 0 when none is reached.
      */
-    grid: number;
+    most: number;
 
     /*
      * The farthest grid step, at most half a turn less one step, that lies
@@ -73,24 +73,18 @@ export namespace swingTwistReachBound {
    * Parameter frame: The rest frame its clinical angles are lifted by.
    * Parameter basis: The joint's swing frame.
    * Parameter across: `(f x u) . a` of that frame.
-   * Returns: For a great circle's azimuth cosine and sine, an upper bound in
-   * degrees within [0, 180] of every swing the intervals reach on it, 0 when
-   * none is reached, and, when a span is given, what the scan's grid can read
-   * of them (ISpan); null when an interval is absent or the basis is
-   * not orthonormal to rounding, so the chart's closed forms do not hold.
+   * Parameter grid: The scan grid's step, degrees.
+   * Returns: A reader of the reach on a great circle by its azimuth's cosine and
+   * sine (IReach); null when an interval is absent or the basis is not
+   * orthonormal to rounding, so the chart's closed forms do not hold.
    */
   export function prepare(
     constraint: IAutoMovieJointConstraint,
     frame: IAutoMovieRestFrame | undefined,
     basis: IAutoMovieSwingTwistBasis.IBasis,
     across: number,
-  ):
-    | ((
-        cosine: number,
-        sine: number,
-        span?: swingTwistReachBound.ISpan,
-      ) => number)
-    | null {
+    grid: number,
+  ): ((cosine: number, sine: number) => IReach) | null {
     const flexion: IAutoMovieAngleRange | null = constraint.flexion;
     const abduction: IAutoMovieAngleRange | null = constraint.abduction;
     if (flexion === null || abduction === null) return null;
@@ -113,11 +107,7 @@ export namespace swingTwistReachBound {
     const sides: IInterval[] = admitted(abduction, frame?.abduction, -180, 180);
     const firstAcross: number = AutoMovieEngineVector3.dot(basis.e1, basis.a);
     const secondAcross: number = AutoMovieEngineVector3.dot(basis.e2, basis.a);
-    return (
-      cosine: number,
-      sine: number,
-      span?: swingTwistReachBound.ISpan,
-    ): number => {
+    return (cosine: number, sine: number): IReach => {
       // w = cosine e1 + sine e2, on the scan's own circle axes.
       const k: number = (cosine * firstAcross + sine * secondAcross) / across;
       const c: number = AutoMovieEngineVector3.dot(
@@ -167,61 +157,54 @@ export namespace swingTwistReachBound {
           }
         }
       }
-      if (span !== undefined) {
-        // The farthest step of the scan's grid inside any interval: a step
-        // the scan finds inside lies in one of them, so none lies past it.
-        let cell: number = 0;
-        let held: IInterval | null = null;
-        for (const interval of reached) {
-          const step: number = Math.min(
-            180 - span.grid,
-            Math.floor(interval.high / span.grid) * span.grid,
-          );
-          if (step >= interval.low && step > cell) {
-            cell = step;
-            held = interval;
-          }
-        }
-        span.cell = cell;
-        span.low = null;
-        span.high = null;
-        if (held !== null && exact) {
-          // The interval that holds that step, joined with every other one
-          // that overlaps it by more than the margins: each is reached
-          // throughout, so their union is. It places the scan's answer only
-          // when no other interval reaches into the step's cell past it.
-          let low: number = held.low;
-          let high: number = held.high;
-          const joined: IInterval[] = [held];
-          for (let grown: boolean = true; grown; ) {
-            grown = false;
-            for (const other of reached)
-              if (
-                !joined.includes(other) &&
-                other.high >= low + OVERLAP &&
-                other.low <= high - OVERLAP
-              ) {
-                joined.push(other);
-                low = Math.min(low, other.low);
-                high = Math.max(high, other.high);
-                grown = true;
-              }
-          }
-          let alone: boolean = true;
-          for (const other of reached)
-            if (
-              !joined.includes(other) &&
-              other.high > high &&
-              other.low < cell + span.grid
-            )
-              alone = false;
-          if (alone) {
-            span.low = low;
-            span.high = high;
-          }
+      const bound: number = Math.min(180, most);
+
+      // The farthest step of the scan's grid inside any interval: a step
+      // the scan finds inside lies in one of them, so none lies past it.
+      let cell: number = 0;
+      let held: number = -1;
+      for (const [place, interval] of reached.entries()) {
+        const step: number = Math.min(
+          180 - grid,
+          Math.floor(interval.high / grid) * grid,
+        );
+        if (step >= interval.low && step > cell) {
+          cell = step;
+          held = place;
         }
       }
-      return Math.min(180, most);
+      if (held < 0 || !exact) return { most: bound, cell, low: null, high: null };
+
+      // The interval that holds that step, joined with every other one
+      // that overlaps it by more than the margins: each is reached
+      // throughout, so their union is. It places the scan's answer only
+      // when no other interval reaches into the step's cell past it.
+      let low: number = reached[held]!.low;
+      let high: number = reached[held]!.high;
+      const joined: boolean[] = reached.map(
+        (_: IInterval, place: number): boolean => place === held,
+      );
+      for (let grown: boolean = true; grown; ) {
+        grown = false;
+        for (const [place, other] of reached.entries())
+          if (
+            !joined[place] &&
+            other.high >= low + OVERLAP &&
+            other.low <= high - OVERLAP
+          ) {
+            joined[place] = true;
+            low = Math.min(low, other.low);
+            high = Math.max(high, other.high);
+            grown = true;
+          }
+      }
+      let alone: boolean = true;
+      for (const [place, other] of reached.entries())
+        if (!joined[place] && other.high > high && other.low < cell + grid)
+          alone = false;
+      return alone
+        ? { most: bound, cell, low, high }
+        : { most: bound, cell, low: null, high: null };
     };
   }
 }

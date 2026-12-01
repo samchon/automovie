@@ -134,7 +134,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   }
 
   /**
-   * Advance the centre-of-pressure integral: u_bias += K_i (u_cmd - u_real)
+   * Prepare the centre-of-pressure integral's advance: u_bias += K_i (u_cmd - u_real)
    * each control frame, the realized centre of pressure read from the pendulum,
    * u_real = c - c''/omega^2, with c'' low-passed over one frame (Stephens
    * 2011, Eq. 5.31). The bias stays within `MARGIN`, the margin the command
@@ -142,35 +142,58 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * push lands, while a foot is not flat or a limb swings, and it is reset when
    * a swing starts or lands.
    *
-   * @param input The integral's state and this step's balance.
+   * @param dt The control frame, seconds.
+   * @returns From the integral's state and a step's balance, its next state.
    */
-  export function integrate(input: IIntegrateInput): void {
-    const { state, result, dt } = input;
+  export function prepareIntegrate(
+    dt: number,
+  ): (input: IIntegrateInput) => IIntegral {
     const share: number = Math.min(1, dt / LOAD_SECONDS);
-    if (state.velocity)
-      for (const axis of ["x", "z"] as const)
-        state.acceleration[axis] +=
-          ((result.velocity[axis] - state.velocity[axis]) / dt -
-            state.acceleration[axis]) *
-          share;
-    state.velocity = { x: result.velocity.x, z: result.velocity.z };
-    if (input.reset) {
-      state.bias = { x: 0, z: 0 };
-      return;
-    }
-    if (input.frozen) return;
-    const omega2: number = result.omega * result.omega;
-    for (const axis of ["x", "z"] as const) {
-      const real: number =
-        input.real?.[axis] ??
-        result.center[axis] - state.acceleration[axis] / omega2;
-      state.bias[axis] += INTEGRAL * share * (result.pressure[axis] - real);
-    }
-    const size: number = Math.hypot(state.bias.x, state.bias.z);
-    if (size > MARGIN) {
-      state.bias.x *= MARGIN / size;
-      state.bias.z *= MARGIN / size;
-    }
+    return (input: IIntegrateInput): IIntegral => {
+      const { state, result } = input;
+      const last: AutoMovieEnginePhysicalIcpPlannerTools.IFloor | undefined =
+        state.velocity;
+      const acceleration: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = last
+        ? {
+            x:
+              state.acceleration.x +
+              ((result.velocity.x - last.x) / dt - state.acceleration.x) *
+                share,
+            z:
+              state.acceleration.z +
+              ((result.velocity.z - last.z) / dt - state.acceleration.z) *
+                share,
+          }
+        : { ...state.acceleration };
+      const next: IIntegral = {
+        ...state,
+        bias: input.reset ? { x: 0, z: 0 } : { ...state.bias },
+        acceleration,
+        velocity: { x: result.velocity.x, z: result.velocity.z },
+      };
+      if (input.reset || input.frozen) return next;
+      const omega2: number = result.omega * result.omega;
+      const x: number =
+        state.bias.x +
+        INTEGRAL *
+          share *
+          (result.pressure.x -
+            (input.real?.x ?? result.center.x - acceleration.x / omega2));
+      const z: number =
+        state.bias.z +
+        INTEGRAL *
+          share *
+          (result.pressure.z -
+            (input.real?.z ?? result.center.z - acceleration.z / omega2));
+      const size: number = Math.hypot(x, z);
+      return {
+        ...next,
+        bias:
+          size > MARGIN
+            ? { x: x * (MARGIN / size), z: z * (MARGIN / size) }
+            : { x, z },
+      };
+    };
   }
 
   /**
@@ -314,19 +337,16 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     );
   }
 
-  /** The `input` argument of `integrate`. */
+  /** The `input` argument of the prepared integral. */
   export interface IIntegrateInput {
-    /** The integral's state, advanced in place. */
-    state: IIntegral;
+    /** The integral's state before the step. */
+    state: Readonly<IIntegral>;
 
     /**
      * This step's balance: the commanded centre of pressure, the centre of
      * mass, its velocity and the pendulum's rate.
      */
     result: AutoMovieEnginePhysicalStanceDemand.IResult;
-
-    /** The control frame, seconds. */
-    dt: number;
 
     /**
      * Whether the bias holds this frame: the command is clamped, a push lands,

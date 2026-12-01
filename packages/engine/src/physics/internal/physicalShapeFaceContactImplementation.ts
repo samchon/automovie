@@ -299,20 +299,20 @@ function prepareClipSegment(
   b: IAutoMovieVector3,
 ) => readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined {
   return (a, b) => {
-  let from: number = 0;
-  let to: number = 1;
-  for (const side of sides) {
-    const da: number = side.offset(a);
-    const db: number = side.offset(b);
-    if (da < 0 && db < 0) return undefined;
-    if (da < 0) from = Math.max(from, da / (da - db));
-    if (db < 0) to = Math.min(to, da / (da - db));
-    if (from > to) return undefined;
-  }
-  return [
-    AutoMovieEngineVector3.lerp(a, b, from),
-    AutoMovieEngineVector3.lerp(a, b, to),
-  ];
+    let from: number = 0;
+    let to: number = 1;
+    for (const side of sides) {
+      const da: number = side.offset(a);
+      const db: number = side.offset(b);
+      if (da < 0 && db < 0) return undefined;
+      if (da < 0) from = Math.max(from, da / (da - db));
+      if (db < 0) to = Math.min(to, da / (da - db));
+      if (from > to) return undefined;
+    }
+    return [
+      AutoMovieEngineVector3.lerp(a, b, from),
+      AutoMovieEngineVector3.lerp(a, b, to),
+    ];
   };
 }
 
@@ -329,35 +329,35 @@ function prepareSphere(
     AutoMovieEngineVector3.dot(edge, edge),
   );
   return (radius) => (centre) => {
-  let squared: number = Infinity;
-  let point: IAutoMovieVector3 | undefined;
-  for (const [index, { a }] of sides.entries()) {
-    const edge: IAutoMovieVector3 = edges[index]!;
-    const u: number = Math.max(
-      0,
-      Math.min(
-        1,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(centre, a),
-          edge,
-        ) / squares[index]!,
-      ),
-    );
-    const candidate: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      a,
-      edge,
-      u,
-    );
-    const distance: number =
-      (candidate.x - centre.x) ** 2 + (candidate.z - centre.z) ** 2;
-    if (distance < squared) {
-      squared = distance;
-      point = candidate;
+    let squared: number = Infinity;
+    let point: IAutoMovieVector3 | undefined;
+    for (const [index, { a }] of sides.entries()) {
+      const edge: IAutoMovieVector3 = edges[index]!;
+      const u: number = Math.max(
+        0,
+        Math.min(
+          1,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(centre, a),
+            edge,
+          ) / squares[index]!,
+        ),
+      );
+      const candidate: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        a,
+        edge,
+        u,
+      );
+      const distance: number =
+        (candidate.x - centre.x) ** 2 + (candidate.z - centre.z) ** 2;
+      if (distance < squared) {
+        squared = distance;
+        point = candidate;
+      }
     }
-  }
-  return point === undefined || squared > radius * radius
-    ? undefined
-    : { point, clearance: centre.y - Math.sqrt(radius * radius - squared) };
+    return point === undefined || squared > radius * radius
+      ? undefined
+      : { point, clearance: centre.y - Math.sqrt(radius * radius - squared) };
   };
 }
 
@@ -371,64 +371,64 @@ function preparePolytope(
   loops: readonly (readonly IAutoMovieVector3[])[],
 ) => (place: Place) => Contact {
   return (loops) => (place) => {
-  let best: IAutoMovieVector3 | undefined;
-  const candidates: IAutoMovieVector3[] = [];
-  for (const loop of loops) {
-    let clipped: IAutoMovieVector3[] = loop.map(place);
-    for (const side of sides) {
-      const next: IAutoMovieVector3[] = [];
-      let previous: IAutoMovieVector3 | undefined = clipped.at(-1);
-      if (previous === undefined) break;
-      let prior: number = side.offset(project(previous));
-      for (const point of clipped) {
-        const current: number = side.offset(project(point));
-        if ((current < 0 && prior > 0) || (current > 0 && prior < 0))
-          next.push(
-            AutoMovieEngineVector3.lerp(
-              previous,
-              point,
-              prior / (prior - current),
-            ),
-          );
-        if (current >= 0) next.push(point);
-        previous = point;
-        prior = current;
+    let best: IAutoMovieVector3 | undefined;
+    const candidates: IAutoMovieVector3[] = [];
+    for (const loop of loops) {
+      let clipped: IAutoMovieVector3[] = loop.map(place);
+      for (const side of sides) {
+        const next: IAutoMovieVector3[] = [];
+        let previous: IAutoMovieVector3 | undefined = clipped.at(-1);
+        if (previous === undefined) break;
+        let prior: number = side.offset(project(previous));
+        for (const point of clipped) {
+          const current: number = side.offset(project(point));
+          if ((current < 0 && prior > 0) || (current > 0 && prior < 0))
+            next.push(
+              AutoMovieEngineVector3.lerp(
+                previous,
+                point,
+                prior / (prior - current),
+              ),
+            );
+          if (current >= 0) next.push(point);
+          previous = point;
+          prior = current;
+        }
+        clipped = next;
       }
-      clipped = next;
+      for (const point of clipped) {
+        candidates.push(point);
+        if (best === undefined || point.y < best.y) best = point;
+      }
     }
-    for (const point of clipped) {
-      candidates.push(point);
-      if (best === undefined || point.y < best.y) best = point;
-    }
-  }
-  if (best === undefined) return undefined;
-  const tolerance: number = 64 * Number.EPSILON * Math.max(1, Math.abs(best.y));
-  const patch: IAutoMovieVector3[] = [];
-  for (const candidate of candidates)
-    if (candidate.y - best.y <= tolerance) {
-      const point: IAutoMovieVector3 = project(candidate);
-      if (
-        !patch.some(
-          (other: IAutoMovieVector3): boolean =>
-            AutoMovieEngineVector3.distance(point, other) <= tolerance,
+    if (best === undefined) return undefined;
+    const tolerance: number = 64 * Number.EPSILON * Math.max(1, Math.abs(best.y));
+    const patch: IAutoMovieVector3[] = [];
+    for (const candidate of candidates)
+      if (candidate.y - best.y <= tolerance) {
+        const point: IAutoMovieVector3 = project(candidate);
+        if (
+          !patch.some(
+            (other: IAutoMovieVector3): boolean =>
+              AutoMovieEngineVector3.distance(point, other) <= tolerance,
+          )
         )
-      )
-        patch.push(point);
-    }
-  if (patch.length <= 1) return { point: project(best), clearance: best.y };
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    patch.reduce(
-      (total: IAutoMovieVector3, point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(total, point),
-      { x: 0, y: 0, z: 0 },
-    ),
-    1 / patch.length,
-  );
-  return {
-    point: centre,
-    clearance: best.y,
-    patch,
-  };
+          patch.push(point);
+      }
+    if (patch.length <= 1) return { point: project(best), clearance: best.y };
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      patch.reduce(
+        (total: IAutoMovieVector3, point: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(total, point),
+        { x: 0, y: 0, z: 0 },
+      ),
+      1 / patch.length,
+    );
+    return {
+      point: centre,
+      clearance: best.y,
+      patch,
+    };
   };
 }
 
@@ -518,46 +518,46 @@ function prepareRoundPrism(
   top: number,
 ) => Contact {
   return (support, bottom, top) => {
-  const tolerance: number =
-    64 * Number.EPSILON * Math.max(1, Math.abs(bottom), Math.abs(top));
-  function intersects(
-    height: number,
-  ): AutoMovieEnginePhysics.IPhysicalShapeGjkWitnessResult {
-    return AutoMovieEnginePhysics.physicalShapeGjkWitness(
-      support,
-      (direction: IAutoMovieVector3): IAutoMovieVector3 => {
-        let point: IAutoMovieVector3 = sides[0]!.a;
-        let score: number = AutoMovieEngineVector3.dot(point, direction);
-        for (const { a } of sides) {
-          const next: number = AutoMovieEngineVector3.dot(a, direction);
-          if (next > score) {
-            point = a;
-            score = next;
+    const tolerance: number =
+      64 * Number.EPSILON * Math.max(1, Math.abs(bottom), Math.abs(top));
+    function intersects(
+      height: number,
+    ): AutoMovieEnginePhysics.IPhysicalShapeGjkWitnessResult {
+      return AutoMovieEnginePhysics.physicalShapeGjkWitness(
+        support,
+        (direction: IAutoMovieVector3): IAutoMovieVector3 => {
+          let point: IAutoMovieVector3 = sides[0]!.a;
+          let score: number = AutoMovieEngineVector3.dot(point, direction);
+          for (const { a } of sides) {
+            const next: number = AutoMovieEngineVector3.dot(a, direction);
+            if (next > score) {
+              point = a;
+              score = next;
+            }
           }
-        }
-        const y: number =
-          AutoMovieEngineVector3.dot(direction, column) >= 0
-            ? height
-            : bottom - tolerance;
-        return AutoMovieEngineVector3.addScaled(point, column, y);
-      },
-      tolerance,
-    );
-  }
-  let lo: number = bottom;
-  let hi: number = top;
-  let found: ReturnType<typeof intersects> = intersects(hi);
-  if (found.distance > tolerance) return undefined;
-  for (let i: number = 0; i < 52 && hi - lo > tolerance; ++i) {
-    const middle: number = (lo + hi) / 2;
-    const next: ReturnType<typeof intersects> = intersects(middle);
-    if (next.distance > tolerance) lo = middle;
-    else {
-      hi = middle;
-      found = next;
+          const y: number =
+            AutoMovieEngineVector3.dot(direction, column) >= 0
+              ? height
+              : bottom - tolerance;
+          return AutoMovieEngineVector3.addScaled(point, column, y);
+        },
+        tolerance,
+      );
     }
-  }
-  return { point: project(found.point), clearance: hi };
+    let lo: number = bottom;
+    let hi: number = top;
+    let found: ReturnType<typeof intersects> = intersects(hi);
+    if (found.distance > tolerance) return undefined;
+    for (let i: number = 0; i < 52 && hi - lo > tolerance; ++i) {
+      const middle: number = (lo + hi) / 2;
+      const next: ReturnType<typeof intersects> = intersects(middle);
+      if (next.distance > tolerance) lo = middle;
+      else {
+        hi = middle;
+        found = next;
+      }
+    }
+    return { point: project(found.point), clearance: hi };
   };
 }
 /*

@@ -89,15 +89,12 @@ export namespace HumanArmClearance {
   ) => IAutoMovieMotionHumanColliders.IPlaced[] {
     const limbs: readonly AutoMovieHumanoidBone[] =
       readHumanArmObstacleBones(arms);
-    // Whether each bone's segment is an obstacle, at the bone's own index.
-    const obstacle: boolean[] = [];
-    for (const bone of limbs) obstacle[AutoMovieEngineBoneIndex[bone]] = true;
     const own: IAutoMovieMotionHumanColliders.ISegment[] =
       body.colliders.segments.filter(
         (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-          obstacle[
-            AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
-          ] === true,
+          limbs.some(
+            (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
+          ),
       );
     return (
       bones: IAutoMovieResolvedBones,
@@ -107,7 +104,10 @@ export namespace HumanArmClearance {
         ? humanColliderPlacementPlace(own, bones)
         : placed.filter(
             (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-              obstacle[AutoMovieEngineBoneIndex[segment.bone]] === true,
+              limbs.some(
+                (bone: AutoMovieHumanoidBone): boolean =>
+                  bone === segment.bone,
+              ),
           );
   }
 
@@ -174,13 +174,6 @@ export namespace HumanArmClearance {
       Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
     >,
   ) => IAutoMoviePose {
-    // Whether each bone is one of the hand's digits, at the bone's own index.
-    const digit: boolean[] = [];
-    for (const bone of Object.keys(
-      AutoMovieEngineBoneIndex,
-    ) as AutoMovieHumanoidBone[])
-      digit[AutoMovieEngineBoneIndex[bone]] =
-        bone.startsWith(side) && DIGITS.test(bone);
     return (
       pose: IAutoMoviePose,
       fingers: Readonly<
@@ -193,7 +186,7 @@ export namespace HumanArmClearance {
       joints: pose.joints.map(
         (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
           const angles: readonly [number, number, number] | undefined =
-            digit[AutoMovieEngineBoneIndex[joint.bone]] === true
+            joint.bone.startsWith(side) && DIGITS.test(joint.bone)
               ? fingers[joint.bone]
               : undefined;
           return angles === undefined

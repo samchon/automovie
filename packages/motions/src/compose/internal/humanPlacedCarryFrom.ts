@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "./resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 
 /*
@@ -22,30 +22,24 @@ import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
  * returns a point transform from the original world frame to the current
  * world frame.
  */
-export function humanPlacedCarryFrom(
+export function prepareHumanPlacedCarryFrom(
   body: IAutoMovieMotionHumanBody,
   standing: IAutoMovieMotionHumanPosture,
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const from: IAutoMovieResolvedBone = resolveHumanTrunk(
-    body,
-    standing,
-    undefined,
-    HUMAN_BONES_CHEST,
-  )[AutoMovieEngineBoneIndex.chest]!;
+  const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(body, HUMAN_BONES_CHEST);
+  const from: IAutoMovieResolvedBone =
+    trunk(standing)[AutoMovieEngineBoneIndex.chest]!;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     from.worldRotation,
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
-    const to: IAutoMovieResolvedBone = resolveHumanTrunk(
-      body,
-      posture,
-      undefined,
-      HUMAN_BONES_CHEST,
-    )[AutoMovieEngineBoneIndex.chest]!;
+    const to: IAutoMovieResolvedBone =
+      trunk(posture)[AutoMovieEngineBoneIndex.chest]!;
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       to.worldRotation,
       inverse,

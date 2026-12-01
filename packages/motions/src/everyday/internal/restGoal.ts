@@ -1,13 +1,12 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRest,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*
  * One hand's rest goal on the performer's own body: the hand surface laid on
@@ -42,22 +41,28 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
  * Parameter context: The action's context, whose body's measure places the
  * akimbo hand and whose quiet stance sets the crossed arms.
  * Parameter side: The hand.
- * Parameter places: Both hands' places.
+ * Parameter place: The hand's place.
+ * Parameter otherPlace: The other hand's place.
+ * Parameter crossed: The crossed arms' places, set once for both hands; given
+ * when the hands are crossed.
  * Returns: The goal, or nothing for a hand left at its side.
  */
 export function restGoal(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  places: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.Place>>,
+  place: IAutoMovieMotionHumanRest.Place,
+  otherPlace: IAutoMovieMotionHumanRest.Place,
+  crossed:
+    | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
+    | undefined,
 ): IAutoMovieMotionHumanEffectorGoal | undefined {
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
   const palm: IAutoMovieMotionHumanEffectorGoal["effector"] = {
     type: "hand",
     side,
     surface: "palm",
   };
-  switch (places[side]) {
+  switch (place) {
     case "side":
       return undefined;
     case "pocket":
@@ -96,7 +101,7 @@ export function restGoal(
     case "crossed":
       return {
         effector: palm,
-        target: AutoMovieMotionHumanBend.crossed(context)[side].palm,
+        target: crossed![side].palm,
         align: "contact",
       };
     case "claspedFront":
@@ -127,7 +132,7 @@ export function restGoal(
       return {
         effector: { type: "hand", side, surface: "fist" },
         target:
-          places[other] === "chinRest"
+          otherPlace === "chinRest"
             ? { type: "place", name: "chinOnFists", side }
             : { type: "site", site: "chin" },
         align: "contact",
@@ -137,7 +142,7 @@ export function restGoal(
         effector: palm,
         target: {
           type: "site",
-          site: other === "left" ? "elbowLeft" : "elbowRight",
+          site: side === "left" ? "elbowRight" : "elbowLeft",
         },
         align: "contact",
       };

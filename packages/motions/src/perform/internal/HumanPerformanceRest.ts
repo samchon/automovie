@@ -4,8 +4,7 @@ import type {
   IAutoMovieMotionHumanSharedCarry,
 } from "@automovie/interface";
 
-import { readHumanGrips } from "./readHumanGrips";
-import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import { prepareReadHumanGrips } from "./readHumanGrips";
 import { findHumanProp } from "./findHumanProp";
 
 /*
@@ -24,27 +23,33 @@ import { findHumanProp } from "./findHumanProp";
  * leaves the caller sampling as before.
  * Parameter self: The performance as placed now.
  * Parameter subject: The prop.
- * Parameter through: Film seconds.
- * Returns: Whether rest is proven through the second.
+ * Returns: The reader of whether rest is proven through a film second.
  */
-export function HumanPerformanceRest(
+export function prepareHumanPerformanceRest(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
-  through: number,
-): boolean {
-  const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
-  if (prop === undefined) return false;
+): (t: number) => boolean {
+  const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+    findHumanProp(self, subject);
+  const prop: IAutoMovieMotionHumanProp | undefined = state?.prop;
   if (
+    state === undefined ||
+    prop === undefined ||
     prop.motion !== undefined ||
     prop.poseAt !== undefined ||
     prop.point !== undefined ||
-    (findHumanProp(self, subject)?.tethered ?? []).length !== 0
+    state.tethered.length !== 0
   )
-    return false;
+    return (): boolean => false;
+  const grips: ReturnType<typeof prepareReadHumanGrips> = prepareReadHumanGrips(
+    self,
+    subject,
+  );
+  return (t: number): boolean => {
   if (
-    readHumanGrips(self, subject).some(
+    grips().some(
       (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-        grip.from <= through,
+        grip.from <= t,
     )
   )
     return false;
@@ -55,17 +60,20 @@ export function HumanPerformanceRest(
     for (const segment of [...person.segments, ...person.overlays])
       for (const launch of segment.motion.launches)
         if (launch.prop === subject) {
-          if (segment.start + launch.seconds <= through) return false;
+          if (segment.start + launch.seconds <= t) return false;
         }
   if (
-    (findHumanProp(self, subject)?.sharedCarry ?? []).some(
+    state.sharedCarry.some(
       (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
-        episode.from < through,
+        episode.from < t,
     )
   )
     return false;
-  return HumanPerformanceObject.writers(self, prop).every(
-    (writer: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
-      writer.from > through,
-  );
+  return state
+    .writers()
+    .every(
+      (writer: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
+        writer.from > t,
+    );
+  };
 }

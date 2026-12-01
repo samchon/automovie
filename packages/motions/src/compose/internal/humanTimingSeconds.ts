@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanTiming, IAutoMovieMotionHumanTimingSpanSource
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTimingTransport } from "./humanTimingTransport";
-import { humanTimingAimed } from "./humanTimingAimed";
+import { prepareHumanTimingAimed } from "./humanTimingAimed";
 import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
 
 /*
@@ -20,7 +20,7 @@ export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): num
     case "travel":
       return span.width === undefined
         ? humanTimingTransport(span.distance)
-        : humanTimingAimed(span.distance, span.width);
+        : prepareHumanTimingAimed(span.width)(span.distance);
     case "scaledPause":
       AutoMovieMotionHumanRefusal.Bound.within("pause.scale", span.scale, 0.5, 1.5);
       return HUMAN_TIMING_PAUSES[span.pause] * span.scale;

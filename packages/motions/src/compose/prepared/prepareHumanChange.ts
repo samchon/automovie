@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
@@ -27,21 +26,25 @@ export function prepareHumanChange(
   start: number,
   end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const changed: IAutoMovieMotionHumanPosture["joints"] = keys.reduce(
-    (
-      joints: IAutoMovieMotionHumanPosture["joints"],
-      key: IHumanChangeKey,
-    ): IAutoMovieMotionHumanPosture["joints"] => ({
-      ...joints,
-      ...key.changed.joints,
-    }),
-    {},
-  );
   return [
     ...prepareHumanRootChange(keys, start, end),
-    ...(Object.keys(changed) as AutoMovieHumanoidBone[]).flatMap(
-      (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack[] =>
-        prepareHumanJointChange(keys, bone, start, end),
+    // Each joint once, at the first key that changes it.
+    ...keys.flatMap(
+      (
+        { changed }: IHumanChangeKey,
+        k: number,
+      ): IAutoMovieMotionHumanPreparedTrack[] =>
+        (Object.keys(changed.joints) as AutoMovieHumanoidBone[]).flatMap(
+          (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack[] =>
+            keys
+              .slice(0, k)
+              .some(
+                (before: IHumanChangeKey): boolean =>
+                  bone in before.changed.joints,
+              )
+              ? []
+              : prepareHumanJointChange(keys, bone, start, end),
+        ),
     ),
     ...prepareHumanLegChange(context, keys, "left", start, end),
     ...prepareHumanLegChange(context, keys, "right", start, end),

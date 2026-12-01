@@ -37,16 +37,19 @@ export function HumanFootOutline(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): readonly IAutoMovieHumanoidSurfaces.IFrame[] {
-  const tools: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools> =
-    AutoMovieEngineHumanoidSurfaceRays.tools(body.skeleton, body.profile);
+  const tools: ReturnType<
+    typeof AutoMovieEngineHumanoidSurfaceRays.prepareTools
+  > = AutoMovieEngineHumanoidSurfaceRays.prepareTools(
+    body.skeleton,
+    body.profile,
+  );
   const Side: OfReadSide = side === "left" ? "Left" : "Right";
   const heel: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[`heel${Side}`];
   const floor: number =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       heel,
-      tools.at(heel.bone),
-    ).y;
+    )(tools.at(heel.bone)).y;
   const out: IAutoMovieHumanoidSurfaces.IFrame[] = [];
   for (const bone of [`${side}Foot`, `${side}Toes`] as const) {
     const segment: IAutoMoviePhysicalSegment | undefined =

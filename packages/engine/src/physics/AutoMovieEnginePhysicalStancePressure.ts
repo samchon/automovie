@@ -1,9 +1,5 @@
-import type {
-  IAutoMovieFootfallPattern,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
@@ -15,7 +11,7 @@ export namespace AutoMovieEnginePhysicalStancePressure {
   /**
    * IHMC's weighted whole-body objective over the contact wrench
    * (`AutoMovieEngineXpbdWorld.IObjective`), the centre of pressure command's
-   * foot named by its endpoint bone, all the stance's when absent.
+   * foot named by its limb's place, all the stance's when absent.
    */
   export interface IObjective {
     /** Each axis's weight on the force's residual, world x, y and z. */
@@ -34,8 +30,8 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     point: IAutoMovieVector3;
     /** The command's objective weight (`CENTER_OF_PRESSURE_WEIGHT`). */
     weight: number;
-    /** The commanded foot's endpoint bone; all the stance's when absent. */
-    bone?: string;
+    /** The commanded foot's limb's place; all the stance's when absent. */
+    limb?: number;
   }
 
   /** The yaw object of {@link IObjective}. */
@@ -84,8 +80,8 @@ export namespace AutoMovieEnginePhysicalStancePressure {
    * moment (`AutoMovieEngineXpbdWorld.IObjective`); the trunk's orientation
    * stays the root task's spin row, its own task.
    *
-   * @param input The centre of mass, whether a limb swings, the planted
-   *   outlines and poses, and the controller's centre of pressure.
+   * @param input The centre of mass, whether a limb swings, the planted limbs,
+   *   and the controller's centre of pressure.
    * @returns The objective's weights and rows.
    */
   export function objective(input: IObjectiveInput): IObjective {
@@ -94,14 +90,17 @@ export namespace AutoMovieEnginePhysicalStancePressure {
       ...(input.swinging
         ? { yaw: { center: input.center, weight: BIPED_YAW_WEIGHT } }
         : {}),
-      ...pressureCommand(input.outlines, input.planted, input.point),
+      ...pressureCommand(input.outlines, input.point),
     };
   }
 
   /** One element of `outlines` of the `input` argument of `objective`. */
   export interface IObjectiveInputOutline {
-    /** The planted stance limb. */
-    limb: IAutoMovieFootfallPattern.ILimb;
+    /** The planted stance limb's place. */
+    limb: number;
+
+    /** The limb's endpoint at its planted pose, world metres. */
+    origin: IAutoMovieVector3;
 
     /** The limb's contact outline, world metres. */
     outline: IAutoMovieVector3[];
@@ -115,11 +114,8 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     /** Whether a limb swings, which adds the yaw objective. */
     swinging: boolean;
 
-    /** The planted stance limbs and their outlines. */
+    /** The planted stance limbs, their endpoints and outlines. */
     outlines: readonly IObjectiveInputOutline[];
-
-    /** The planted poses of the stance limbs' carriers, by bone. */
-    planted: Readonly<Record<string, IAutoMovieRigidTransform>>;
 
     /** The ICP controller's desired centre of pressure, world metres. */
     point: IAutoMovieVector3;
@@ -134,58 +130,40 @@ export namespace AutoMovieEnginePhysicalStancePressure {
    * l.73-88), else on both; with none, no command (weight zero, l.97-101). The
    * weight is `CenterOfPressureObjectiveWeight` (l.39). The sole frames face +z
    * as the authored stance does, so the left one is the foot of the larger x.
-   * Parameter outlines: The planted stance limbs and their outlines, world metres.
-   * Parameter planted: The planted poses of the stance limbs' carriers.
+   * Parameter outlines: The planted stance limbs, their endpoints and outlines,
+   * world metres.
    * Parameter point: The ICP controller's desired centre of pressure, world metres.
    * Returns: The command, or none.
    */
   function pressureCommand(
-    outlines: readonly IPressureCommandOutline[],
-    planted: Readonly<Record<string, IAutoMovieRigidTransform>>,
+    outlines: readonly IObjectiveInputOutline[],
     point: IAutoMovieVector3,
   ): IPressureCommandResult {
     if (outlines.length === 0) return {};
-    function command(bone?: string): IPressureCommandResultShape {
+    function command(limb?: number): IPressureCommandResultShape {
       return {
         pressure: {
           point,
           weight: CENTER_OF_PRESSURE_WEIGHT,
-          ...(bone !== undefined ? { bone } : {}),
+          ...(limb !== undefined ? { limb } : {}),
         },
       };
     }
-    if (outlines.length === 1) return command(outlines[0]!.limb.bone);
-    const soles = outlines.map(
-      (entry: {
-        limb: IAutoMovieFootfallPattern.ILimb;
-        outline: IAutoMovieVector3[];
-      }) => ({
-        entry,
-        origin: AutoMovieEnginePhysics.physicalSupportPoint(
-          planted[entry.limb.bone]!,
-          entry.limb.localPoint,
-        ),
-      }),
-    );
+    if (outlines.length === 1) return command(outlines[0]!.limb);
+    const soles: IObjectiveInputOutline[] = [...outlines];
     // Left first, as `RobotSide.values` lists the sides (l.75).
     soles.sort((a, b): number => b.origin.x - a.origin.x);
     for (const [index, sole] of soles.entries()) {
       const outward: number =
         (index === 0 ? 1 : -1) * (point.x - sole.origin.x);
-      const nearest: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
-        sole.entry.outline,
-        point,
-      );
+      const nearest: IAutoMovieVector3 =
+        AutoMovieEnginePhysicalBalance.prepareNearest(sole.outline)(point);
       if (outward > 0 && nearest.x === point.x && nearest.z === point.z)
-        return command(sole.entry.limb.bone);
+        return command(sole.limb);
     }
     return command();
   }
 
-  interface IPressureCommandOutline {
-    limb: IAutoMovieFootfallPattern.ILimb;
-    outline: IAutoMovieVector3[];
-  }
 
   interface IPressureCommandResult {
     pressure?: NonNullable<IObjective["pressure"]>;
@@ -195,5 +173,3 @@ export namespace AutoMovieEnginePhysicalStancePressure {
     pressure: NonNullable<IObjective["pressure"]>;
   }
 }
-
-/** A support limb of the balance pattern. */

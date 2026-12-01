@@ -203,20 +203,14 @@ export namespace HumanArmMotionBound {
    * Read a configuration's validity as `prepareHumanArmTrajectoryInvalid` does,
    * with the margin the reading leaves.
    * Parameter c: The context.
+   * Parameter waypoints: Its waypoints' validities (`prepareWaypoints`).
    * Returns: The reader at a configuration: null where it is invalid; its
    * reading otherwise.
    */
   export function prepareRead(
     c: HumanArmTrajectoryModel.IContext,
+    waypoints: readonly IWaypoint[],
   ): (state: IState) => IRead | null {
-    const invalid: ReturnType<typeof prepareHumanArmTrajectoryInvalid> =
-      prepareHumanArmTrajectoryInvalid(c);
-    const waypoints: readonly IWaypoint[] = c.times.map(
-      (_: number, k: number): IWaypoint => ({
-        approach: invalid(k, false, false),
-        hold: invalid(k, false, true),
-      }),
-    );
     const chains: ReturnType<typeof prepareChains> = prepareChains(c);
     return (state: IState): IRead | null => {
       const excess: IHumanArmExcess = createHumanArmExcess();
@@ -233,9 +227,27 @@ export namespace HumanArmMotionBound {
   }
 
   /*
+   * A context's waypoints' validities.
+   * Parameter c: The context.
+   * Returns: Each waypoint's.
+   */
+  export function prepareWaypoints(
+    c: HumanArmTrajectoryModel.IContext,
+  ): IWaypoint[] {
+    const invalid: ReturnType<typeof prepareHumanArmTrajectoryInvalid> =
+      prepareHumanArmTrajectoryInvalid(c);
+    return c.times.map(
+      (_: number, k: number): IWaypoint => ({
+        approach: invalid(k, false, false),
+        hold: invalid(k, false, true),
+      }),
+    );
+  }
+
+  /*
    * A waypoint's validity, with and without the hold's task points.
    */
-  interface IWaypoint {
+  export interface IWaypoint {
     /*
      * Without them.
      */

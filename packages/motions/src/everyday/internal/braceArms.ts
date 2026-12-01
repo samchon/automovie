@@ -105,6 +105,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
       z: 0,
     },
   );
+  const regionAt: number = AutoMovieEngineBoneIndex[region.bone];
   function requests(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanArmTarget.ISided[] {
@@ -116,7 +117,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     const sternum: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         region,
-        bones[AutoMovieEngineBoneIndex[region.bone]]!,
+        bones[regionAt]!,
       ).point;
     return (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmTarget.ISided => ({
@@ -197,16 +198,17 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
       ),
     },
   ];
+  const written: ReturnType<typeof gestureHands.prepareWritten> =
+    gestureHands.prepareWritten(["left", "right"], arms);
   const planned: IAutoMovieMotionHumanActionPlan = {
     duration,
     events,
     ...HumanPhysics.declared(context.params, window),
     contacts,
     posture: (
-      seconds: number,
+      t: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
-    ): IAutoMovieMotionHumanPosture =>
-      gestureHands.written(bodyAt(seconds), ["left", "right"], arms, seconds),
+    ): IAutoMovieMotionHumanPosture => written(bodyAt(t), t),
   };
 
   return { arms, planned };

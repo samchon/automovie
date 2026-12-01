@@ -15,16 +15,13 @@ import { worldHumanLimbGoal } from "./worldHumanLimbGoal";
  * the key's index; a fit with no seed (a chain that is not hinged) is refused
  * as `reach`.
  */
-export function prepareFitHumanLimbKey({
-  input,
-  limb,
-  body,
-  work,
-  command,
-}: Pick<
-  IHumanLimbTrackKeys,
-  "input" | "limb" | "body" | "work" | "command"
->): (key: IHumanLimbKey, index: number) => IAutoMovieSwivelSeed {
+export function prepareFitHumanLimbKey(
+  props: Pick<
+    IHumanLimbTrackKeys,
+    "input" | "limb" | "body" | "work" | "command"
+  >,
+): (key: IHumanLimbKey, index: number) => IAutoMovieSwivelSeed {
+  const { input, limb, body, command }: typeof props = props;
   return (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed => {
     if (input !== undefined && key.frame === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -38,7 +35,7 @@ export function prepareFitHumanLimbKey({
       key.frame === undefined
         ? key.goal
         : worldHumanLimbGoal(key.frame, key.goal);
-    work?.({ kind: "fit", operation: "fitHumanLimb", command });
+    props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
     try {
       const seed: IAutoMovieSwivelSeed | null = fitHumanLimb(
         body,

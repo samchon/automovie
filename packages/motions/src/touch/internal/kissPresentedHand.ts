@@ -16,6 +16,7 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_GAZE_HEAD } from "../../compose/internal/HUMAN_GAZE_HEAD";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { prepareKissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
 import { prepareKissPose } from "./kissPose";
@@ -71,6 +72,8 @@ export function kissPresentedHand(
     AutoMovieEngineMath.convexHull2D(corners);
   const phases: number[] = [1];
   const clock: IAutoMovieMotionClock = heldHand.clock;
+  const envelope: ReturnType<typeof prepareMotionClockEnvelope> =
+    prepareMotionClockEnvelope(clock, ["start", "ready"], ["relax", "end"]);
   // Include all contact-entry and release instants of the original film grid.
   for (
     let k: number = Math.ceil(heldHand.start * 24);
@@ -78,7 +81,7 @@ export function kissPresentedHand(
     ++k
   ) {
     const t: number = k / 24 - heldHand.start;
-    const phase: number = clock.envelope(["start", "ready"], ["relax", "end"], t);
+    const phase: number = envelope(t);
     if (phase > 0 && !phases.includes(phase)) phases.push(phase);
   }
   const hipTurns: number[] = (["leftUpperLeg", "rightUpperLeg"] as const).map(

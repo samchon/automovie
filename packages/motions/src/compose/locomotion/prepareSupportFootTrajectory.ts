@@ -3,9 +3,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -13,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanLegGoal } from "../internal/humanLegGoal";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanLegGoal } from "../internal/humanLegGoal";
 import type { SupportTrajectoryWrite } from "./supportTrajectory";
 
 /*
@@ -43,7 +42,7 @@ import type { SupportTrajectoryWrite } from "./supportTrajectory";
  * interpolation), heading and pitch alike, so it meets both keys as they are
  * and a swinging foot keeps the weightless ankle's range the keys keep; flat
  * at `yaw` throughout when absent.
- * Returns: A writer of that leg and its toes at a share in [0, 1] of the
+ * Returns: A writer of that leg and its toes at a ratio in [0, 1] of the
  * trajectory, leaving the other limbs alone.
  */
 export function prepareSupportFootTrajectory(
@@ -58,63 +57,71 @@ export function prepareSupportFootTrajectory(
   turns?: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
 ): SupportTrajectoryWrite {
   const carried: boolean = rootFrom !== undefined && rootTo !== undefined;
-  const fromOffset: IAutoMovieVector3 = carried
-    ? AutoMovieEngineVector3.subtract(from, rootFrom!)
-    : from;
-  const toOffset: IAutoMovieVector3 = carried
-    ? AutoMovieEngineVector3.subtract(to, rootTo!)
-    : to;
-  const at: (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement = prepareHumanFootAt(
+  const offset: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(
+      carried ? AutoMovieEngineVector3.subtract(from, rootFrom!) : from,
+      carried ? AutoMovieEngineVector3.subtract(to, rootTo!) : to,
+    );
+  const toeAt: (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ) => IAutoMovieVector3 = carried
+    ? (posture, ratio) =>
+        AutoMovieEngineVector3.add(posture.root, offset(ratio))
+    : (_posture, ratio) => offset(ratio);
+  const at: (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement =
+    prepareHumanFootAt(body, side, "mtp")(yaw, 0);
+  const contact: IAutoMovieVector3 = prepareHumanFootOffset(
     body,
     side,
     "mtp",
-    yaw,
-    0,
-  );
-  const contact: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
-  const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
-  const toes: AutoMovieHumanoidBone =
-    side === "left" ? "leftToes" : "rightToes";
-  // The foot's turn at a share: the keys' rotations carried between them.
-  function placed(
+  )();
+  // The foot's turn at a ratio: the keys' rotations carried between them.
+  const turnAt: ((u: number) => IAutoMovieQuaternion) | undefined =
+    turns === undefined
+      ? undefined
+      : AutoMovieEngineQuaternion.prepareSlerp(turns[0], turns[1]);
+  const placed: (
     toe: IAutoMovieVector3,
-    share: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    if (turns === undefined) return at(toe);
-    const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-      turns[0],
-      turns[1],
-      share,
-    );
-    return {
-      ankle: AutoMovieEngineVector3.subtract(
-        toe,
-        AutoMovieEngineQuaternion.rotateVector(turned, contact),
-      ),
-      rotation: turned,
-    };
-  }
+    ratio: number,
+  ) => IAutoMovieMotionHumanFoot.IPlacement =
+    turnAt === undefined
+      ? at
+      : (toe, ratio) => {
+          const turned: IAutoMovieQuaternion = turnAt(ratio);
+          return {
+            ankle: AutoMovieEngineVector3.subtract(
+              toe,
+              AutoMovieEngineQuaternion.rotateVector(turned, contact),
+            ),
+            rotation: turned,
+          };
+        };
+  const goalOf: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    body,
+    side,
+  );
+  const written: (
+    posture: IAutoMovieMotionHumanPosture,
+    leg: IAutoMovieHumanLimbGoal,
+  ) => IAutoMovieMotionHumanPosture =
+    side === "left"
+      ? (posture, leg) => ({
+          ...posture,
+          joints: { ...posture.joints, leftToes: [0, 0, 0] },
+          limbs: { ...posture.limbs, leftLeg: leg },
+        })
+      : (posture, leg) => ({
+          ...posture,
+          joints: { ...posture.joints, rightToes: [0, 0, 0] },
+          limbs: { ...posture.limbs, rightLeg: leg },
+        });
   return (
     posture: IAutoMovieMotionHumanPosture,
-    share: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const toe: IAutoMovieVector3 = carried
-      ? AutoMovieEngineVector3.add(
-          posture.root,
-          AutoMovieEngineVector3.lerp(fromOffset, toOffset, share),
-        )
-      : AutoMovieEngineVector3.lerp(from, to, share);
-    const placement: IAutoMovieMotionHumanFoot.IPlacement = placed(toe, share);
-    return {
-      ...posture,
-      joints: { ...posture.joints, [toes]: [0, 0, 0] },
-      limbs: {
-        ...posture.limbs,
-        [leg]: {
-          ...humanLegGoal(body, posture, side, placement, bearing),
-          contact,
-        },
-      },
-    };
-  };
+    ratio: number,
+  ): IAutoMovieMotionHumanPosture =>
+    written(posture, {
+      ...goalOf(posture, placed(toeAt(posture, ratio), ratio), bearing),
+      contact,
+    });
 }

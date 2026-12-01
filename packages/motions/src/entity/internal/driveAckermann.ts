@@ -48,16 +48,6 @@ export function driveAckermann<Link extends string>(
     vehicle.rear,
     trajectory,
   );
-  // Each wheel's spin frame at rest, found once by its link.
-  const rests: IAutoMovieTransform[] = vehicle.wheels.map(
-    (wheel: IAutoMovieVehicle.IWheel<Link>): IAutoMovieTransform =>
-      wheels.frames[
-        props.entity.rig.bones.findIndex(
-          (bone: (typeof props.entity.rig.bones)[number]): boolean =>
-            bone.bone === wheel.spin,
-        )
-      ]!,
-  );
   const coupled: string[] = props.entity.rig.bones
       .filter(
         (bone: (typeof props.entity.rig.bones)[number]): boolean =>
@@ -69,17 +59,26 @@ export function driveAckermann<Link extends string>(
       .map(
         (bone: (typeof props.entity.rig.bones)[number]): string => bone.bone,
       );
-  // The knuckles the lock leaves to their wheel's own angle, on the side of
-  // the vehicle their wheel sits.
-  const knuckles: IKnuckle<Link>[] = vehicle.wheels.flatMap(
-    (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IKnuckle<Link>[] =>
-      wheel.steer !== undefined && !coupled.includes(wheel.steer)
-        ? [{ link: wheel.steer, left: rests[i]!.translation.x > 0 }]
-        : [],
-  );
-  const struts: IStrut<Link>[] = vehicle.wheels.flatMap(
-    (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IStrut<Link>[] =>
-      wheel.strut !== undefined ? [{ link: wheel.strut, index: i }] : [],
+  // Each wheel's place of contact at rest, found once by its spin link, the
+  // knuckle the lock leaves to its own angle on the side of the vehicle it
+  // sits, and its strut.
+  const axles: IAxle<Link>[] = vehicle.wheels.map(
+    (wheel: IAutoMovieVehicle.IWheel<Link>): IAxle<Link> => {
+      const centre: IAutoMovieVector3 = wheels.frames[
+        props.entity.rig.bones.findIndex(
+          (bone: (typeof props.entity.rig.bones)[number]): boolean =>
+            bone.bone === wheel.spin,
+        )
+      ]!.translation;
+      return {
+        contact: { x: centre.x, y: centre.y - wheel.radius, z: centre.z },
+        knuckle:
+          wheel.steer !== undefined && !coupled.includes(wheel.steer)
+            ? { link: wheel.steer, left: centre.x > 0 }
+            : undefined,
+        strut: wheel.strut,
+      };
+    },
   );
   const load: (speed: number) => number = prepareLoad(vehicle);
   const accelerator: IPedal<Link> | null =
@@ -102,15 +101,7 @@ export function driveAckermann<Link extends string>(
       : vehicleRide.fitted(
           props.surface,
           trajectory,
-          vehicle.wheels.map(
-            (
-              wheel: IAutoMovieVehicle.IWheel<Link>,
-              i: number,
-            ): IAutoMovieVector3 => {
-              const centre: IAutoMovieVector3 = rests[i]!.translation;
-              return { x: centre.x, y: centre.y - wheel.radius, z: centre.z };
-            },
-          ),
+          axles.map((axle: IAxle<Link>): IAutoMovieVector3 => axle.contact),
         );
   if (fit !== null && "success" in fit) return fit;
   const sprung:
@@ -146,7 +137,9 @@ export function driveAckermann<Link extends string>(
               position: offset.translation,
               rotation: offset.rotation,
             });
-      const travels: Partial<Record<Link, number>> = wheels.spins(t);
+      // The pose's travels are keyed by link, as its contract states them.
+      const travels: Partial<Record<Link, number>> = {};
+      for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
       // The lock admitted every bend, so the geometry admits every state.
       const steer: IAutoMovieMotionVehicle.ISteer = (
         AutoMovieEngineMotionVehicle.ackermann({
@@ -158,12 +151,17 @@ export function driveAckermann<Link extends string>(
         }) as IAutoMovieMotionVehicle.ISuccess
       ).value;
       travels[vehicle.column] = vehicle.ratio * steer.mean;
-      for (const knuckle of knuckles)
-        travels[knuckle.link] = knuckle.left ? steer.left : steer.right;
-      if (supported !== undefined) {
-        const residuals: number[] = supported.residuals;
-        for (const strut of struts) travels[strut.link] = residuals[strut.index]!;
-      }
+      for (const axle of axles)
+        if (axle.knuckle !== undefined)
+          travels[axle.knuckle.link] = axle.knuckle.left
+            ? steer.left
+            : steer.right;
+      // The fit's residuals follow the contacts, which are the axles' order.
+      if (supported !== undefined)
+        axles.forEach((axle: IAxle<Link>, i: number): void => {
+          if (axle.strut !== undefined)
+            travels[axle.strut] = supported.residuals[i]!;
+        });
       const gain: number = state.acceleration + load(state.speed);
       const standing: boolean = state.speed === 0 && state.acceleration === 0;
       if (accelerator !== null)
@@ -188,13 +186,11 @@ function prepareLoad<Link extends string>(
 ): (speed: number) => number {
   const resistance: IAutoMovieVehicle.IResistance | undefined =
     vehicle.resistance;
-  return (speed: number): number => {
-    if (resistance === undefined || speed === 0) return 0;
-    return (
-      AutoMovieEngineGravity.STANDARD * resistance.rolling +
-      resistance.drag * speed * speed
-    );
-  };
+  if (resistance === undefined) return (): number => 0;
+  // The rolling part is the same at every speed.
+  const rolling: number = AutoMovieEngineGravity.STANDARD * resistance.rolling;
+  return (speed: number): number =>
+    speed === 0 ? 0 : rolling + resistance.drag * speed * speed;
 }
 
 /*
@@ -212,16 +208,15 @@ function preparePress<Link extends string>(
   };
 }
 
-/* A knuckle left to its wheel's own angle: its link and the vehicle's side. */
-interface IKnuckle<Link extends string> {
-  link: Link;
-  left: boolean;
-}
-
-/* A strut and the index of the wheel whose residual it takes. */
-interface IStrut<Link extends string> {
-  link: Link;
-  index: number;
+/*
+ * A wheel: its place of contact at rest, the knuckle the lock leaves to its
+ * own angle (its link and the vehicle's side) and the strut that takes its
+ * residual.
+ */
+interface IAxle<Link extends string> {
+  contact: IAutoMovieVector3;
+  knuckle: { link: Link; left: boolean } | undefined;
+  strut: Link | undefined;
 }
 
 /* A pedal's link and its value for an acceleration. */

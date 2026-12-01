@@ -10,6 +10,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRestFrame,
+  IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
@@ -43,28 +44,40 @@ export namespace AutoMovieEngineMotionChainTwist {
    * offset is parallel to the lower twist axis, as on the canonical limb rig; an
    * arbitrary offset does not satisfy that point-preservation premise.
    *
-   * @param props The fit request.
+   * @param props The chain, rig and clinical tables every request shares.
    * @param axes Merged actual clinical axes.
-   * @param pose The fitted pose.
-   * @param rotation Requested model-frame effector rotation.
    * @param prepared Matching preparation with unchanged root, non-chain pose and
    *   clinical mappings.
-   * @param rig Optional lazy rig of the same unchanged source workspace, sharing
+   * @param rig Optional rig of the same unchanged source workspace, sharing
    *   basis, clamps, projector and prepared fixed inverse without sharing target
    *   results.
-   * @returns The pose with the mid bone's twist set within the actual rig's
-   *   limits.
+   * @returns The reader of the fitted pose, the requested model-frame effector
+   *   rotation and the seed the fit continues: the pose with the mid bone's
+   *   twist set within the actual rig's limits.
    */
-  export function split(
-    props: IAutoMovieFitChainToTargetProps,
+  export function prepareSplit(
+    props: ISource,
     axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    pose: IAutoMoviePose,
-    rotation: IAutoMovieQuaternion,
     prepared?: IAutoMoviePreparedChainPlant,
     rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
-  ): IAutoMoviePose {
-    return splitPose(props, axes, pose, rotation, prepared, rig, false).pose;
+  ): (
+    pose: IAutoMoviePose,
+    rotation: IAutoMovieQuaternion,
+    near?: IAutoMovieFitChainToTargetProps["near"],
+  ) => IAutoMoviePose {
+    const split: ISplit = prepareSplitPose(props, axes, prepared, rig, false);
+    return (
+      pose: IAutoMoviePose,
+      rotation: IAutoMovieQuaternion,
+      near?: IAutoMovieFitChainToTargetProps["near"],
+    ): IAutoMoviePose => split(pose, rotation, near).pose;
   }
+
+  /** What every split of one chain shares. */
+  export type ISource = Pick<
+    IAutoMovieFitChainToTargetProps,
+    "skeleton" | "chain" | "restFrames" | "topology"
+  >;
 
   /** The ordinary split result plus one optional completed same-solve reading. */
   export interface IResult {
@@ -76,7 +89,7 @@ export namespace AutoMovieEngineMotionChainTwist {
   }
 
   /**
-   * Run the original split and retain its winning effector projection for
+   * Prepare the original split retaining its winning effector projection for
    * immediate orientation under the same unchanged rig/frame/rotation inputs.
    * The consumer must recompute its actual local demand and compare all four
    * components exactly; a mismatch runs the ordinary final projection.
@@ -88,204 +101,316 @@ export namespace AutoMovieEngineMotionChainTwist {
    * no speedup is measured. The immediate consumer releases it and no target
    * history, solver workspace, handles or tasks survive.
    */
-  export function withProjection(
-    props: IAutoMovieFitChainToTargetProps,
+  export function prepareWithProjection(
+    props: ISource,
     axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-    pose: IAutoMoviePose,
-    rotation: IAutoMovieQuaternion,
     prepared?: IAutoMoviePreparedChainPlant,
     rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
-  ): IResult {
-    return splitPose(props, axes, pose, rotation, prepared, rig, true);
+  ): (
+    pose: IAutoMoviePose,
+    rotation: IAutoMovieQuaternion,
+    near?: IAutoMovieFitChainToTargetProps["near"],
+  ) => IResult {
+    return prepareSplitPose(props, axes, prepared, rig, true);
   }
+}
+
+/*
+ * One pose's split: the fitted pose, the requested rotation and the seed the
+ * fit continues.
+ */
+type ISplit = (
+  pose: IAutoMoviePose,
+  rotation: IAutoMovieQuaternion,
+  near?: IAutoMovieFitChainToTargetProps["near"],
+) => AutoMovieEngineMotionChainTwist.IResult;
+
+/*
+ * The distal solve of one chain, for its fixed effector frame.
+ */
+type ISolve = (
+  request: AutoMovieEngineMotionDistalTwist.IRequest,
+) => AutoMovieEngineMotionDistalTwist.IResult | { joint: IAutoMovieJointPose };
+
+/*
+ * A fitted pose's chain records: every record but the mid bone's, the mid bone's
+ * first and last, and the effector's last.
+ */
+interface IRecords {
+  others: IAutoMovieJointPose[];
+  first: IAutoMovieJointPose | undefined;
+  lower: IAutoMovieJointPose | undefined;
+  effector: IAutoMovieJointPose | undefined;
+}
+
+/*
+ * Prepare the reading of a fitted pose's chain records.
+ */
+function prepareRecords(
+  chain: IAutoMovieFitChainToTargetProps["chain"],
+): (pose: IAutoMoviePose) => IRecords {
+  return (pose: IAutoMoviePose): IRecords => {
+    const others: IAutoMovieJointPose[] = [];
+    let first: IAutoMovieJointPose | undefined;
+    let lower: IAutoMovieJointPose | undefined;
+    let effector: IAutoMovieJointPose | undefined;
+    for (const joint of pose.joints) {
+      if (joint.bone === chain.lower) {
+        if (first === undefined) first = joint;
+        lower = joint;
+        continue;
+      }
+      if (joint.bone === chain.effector) effector = joint;
+      others.push(joint);
+    }
+    return { others, first, lower, effector };
+  };
 }
 
 /*
  * Same distal law for pose-only callers and the immediate orientation consumer.
  */
-function splitPose(
-  props: IAutoMovieFitChainToTargetProps,
+function prepareSplitPose(
+  props: AutoMovieEngineMotionChainTwist.ISource,
   axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  pose: IAutoMoviePose,
-  rotation: IAutoMovieQuaternion,
   prepared: IAutoMoviePreparedChainPlant | undefined,
   rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
   paired: boolean,
-): AutoMovieEngineMotionChainTwist.IResult {
-  const lowerAxes: IAutoMovieJointAxes | undefined = axes[props.chain.lower];
+): ISplit {
+  const { chain, skeleton }: AutoMovieEngineMotionChainTwist.ISource = props;
+  const lowerAxes: IAutoMovieJointAxes | undefined = axes[chain.lower];
   if (lowerAxes?.twistPlacement !== "distal")
-    return { pose, projection: undefined };
-
-  // A prescribed twist is the caller's curve at this instant: placed and
-  // clamped, never solved, so a sample between keys runs no search.
-  if (props.near?.prescribed === true && props.near.twist !== undefined) {
-    const source: IAutoMovieJointPose | undefined = pose.joints.find(
-      (joint: IAutoMovieJointPose): boolean => joint.bone === props.chain.lower,
-    );
-    const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-      rig?.clamp(props.chain.lower) ??
-      AutoMovieEngineKinematics.clampJointToSkeletonOf(
-        props.chain.lower,
-        props.skeleton,
-      );
-    return {
-      pose: {
-        ...pose,
-        joints: [
-          ...pose.joints.filter(
-            (joint: IAutoMovieJointPose): boolean =>
-              joint.bone !== props.chain.lower,
-          ),
-          clamp({
-            bone: props.chain.lower,
-            flexion: source?.flexion ?? null,
-            abduction: source?.abduction ?? null,
-            twist: props.near.twist,
-          }),
-        ],
-      },
+    return (pose: IAutoMoviePose): AutoMovieEngineMotionChainTwist.IResult => ({
+      pose,
       projection: undefined,
-    };
-  }
-  // Forward kinematics in topology order, each bone once; the chain reads
-  // its lower and effector bones by their index there.
-  const bones: readonly IAutoMovieResolvedBone[] =
-    prepared === undefined
-      ? AutoMovieEngineKinematics.resolvePose(
-          pose,
-          props.skeleton,
-          axes,
-          props.restFrames,
-          props.topology ??
-            AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton),
-        )
-      : [];
-  const lowerIndex: number = bones.findIndex(
-    (bone: IAutoMovieResolvedBone): boolean => bone.bone === props.chain.lower,
-  );
-  const effectorIndex: number = bones.findIndex(
-    (bone: IAutoMovieResolvedBone): boolean =>
-      bone.bone === props.chain.effector,
-  );
-  const world: IAutoMovieChainBone =
-    prepared === undefined
-      ? bones[lowerIndex]!
-      : resolvePreparedChainFrames.lower({
-          prepared,
-          joints: pose.joints,
-          jointAxes: axes,
-          restFrames: props.restFrames,
-          ...(rig === undefined ? {} : { rig }),
-        });
-  let current: IAutoMovieJointPose = {
-    bone: props.chain.lower,
-    flexion: null,
-    abduction: null,
-    twist: null,
-  };
-  let held: IAutoMovieJointPose = {
-    bone: props.chain.effector,
-    flexion: null,
-    abduction: null,
-    twist: null,
-  };
-  for (const joint of pose.joints) {
-    if (joint.bone === props.chain.lower) current = joint;
-    if (joint.bone === props.chain.effector) held = joint;
-  }
+    });
+
+  const records: (pose: IAutoMoviePose) => IRecords = prepareRecords(chain);
+  const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
+    rig?.clamp(chain.lower) ??
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      chain.lower,
+      skeleton,
+    );
   const lowerBasis: IAutoMovieJointAxes =
-    rig?.basis(props.chain.lower, "splitDistalTwist axes") ??
+    rig?.basis(chain.lower, "splitDistalTwist axes") ??
     AutoMovieEngineKinematics.normalizeJointAxes(
       lowerAxes,
       "splitDistalTwist axes",
     );
   const lowerFrame: IAutoMovieRestFrame | undefined =
-    props.restFrames?.[props.chain.lower];
-  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-    lowerBasis,
-    lowerFrame,
-  );
-  const articulated: IAutoMovieQuaternion = composeLower(current);
-  const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    world.worldRotation,
-    AutoMovieEngineQuaternion.inverse(articulated),
-  );
+    props.restFrames?.[chain.lower];
+  const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      lowerBasis,
+      lowerFrame,
+    );
+  const effectorBasis: IAutoMovieJointAxes =
+    rig?.basis(chain.effector, "splitDistalTwist axes") ??
+    AutoMovieEngineKinematics.normalizeJointAxes(
+      axes[chain.effector] ?? AutoMovieEngineDefaultJointAxes,
+      "splitDistalTwist axes",
+    );
+  // The skeleton's own effector, for a chain the source pose does not reach.
   const effectorBone: IAutoMovieBone | undefined =
     rig === undefined
-      ? props.skeleton.bones.find(
-          (bone: IAutoMovieBone): boolean => bone.bone === props.chain.effector,
+      ? skeleton.bones.find(
+          (bone: IAutoMovieBone): boolean => bone.bone === chain.effector,
         )
-      : rig.bone(props.chain.effector);
-  const rest: IAutoMovieQuaternion =
-    prepared?.effectorBaseRotation ??
-    (effectorIndex >= 0
-      ? resolveChainEffectorBaseRotation(
-          { ...props, pose, jointAxes: axes },
-          world,
-          bones[effectorIndex]!,
-        )
-      : (effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity()));
-  const options: AutoMovieEngineMotionDistalTwist.IProps = {
-    joint: current,
-    effector: held,
-    above,
-    lowerBasis,
-    lowerFrame,
-    effectorRest: rest,
-    readArticulated: (): IAutoMovieQuaternion => articulated,
-    composeLower,
-    ...(rig !== undefined && prepared !== undefined && held === rig.held()
-      ? {
-          readHeldRotation: (): IAutoMovieQuaternion => rig.heldRotation(),
-          readHeldInverse: (): IAutoMovieQuaternion =>
-            rig.heldRotationInverse(),
-        }
-      : {}),
-    effectorRestInverse:
-      (prepared === undefined ? undefined : rig?.effectorRestInverse()) ??
-      AutoMovieEngineQuaternion.inverse(rest),
-    effectorBasis:
-      rig?.basis(props.chain.effector, "splitDistalTwist axes") ??
-      AutoMovieEngineKinematics.normalizeJointAxes(
-        axes[props.chain.effector] ?? AutoMovieEngineDefaultJointAxes,
-        "splitDistalTwist axes",
+      : rig.bone(chain.effector);
+  const effectorRest: IAutoMovieQuaternion =
+    effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity();
+  function prepareSolve(
+    rest: IAutoMovieQuaternion,
+    restInverse: IAutoMovieQuaternion,
+  ): ISolve {
+    const body: AutoMovieEngineMotionDistalTwist.IBody = {
+      lower: chain.lower,
+      effector: chain.effector,
+      lowerBasis,
+      lowerFrame,
+      effectorRest: rest,
+      effectorRestInverse: restInverse,
+      effectorBasis,
+      effectorFrame: props.restFrames?.[chain.effector],
+      skeleton,
+      composeLower,
+      ...(rig === undefined
+        ? {}
+        : {
+            clamps: {
+              lower: clamp,
+              effector: rig.clamp(chain.effector),
+            },
+            projectEffector: rig.effectorProjection(),
+            projectEffectorWithQuaternion:
+              rig.effectorProjection().withQuaternion,
+            ...(prepared === undefined
+              ? {}
+              : { preparedEffector: rig.distalTwist() }),
+          }),
+    };
+    if (paired)
+      return AutoMovieEngineMotionDistalTwist.prepareWithProjection(body);
+    const solve: (
+      request: AutoMovieEngineMotionDistalTwist.IRequest,
+    ) => IAutoMovieJointPose =
+      AutoMovieEngineMotionDistalTwist.prepareSolve(body);
+    return (
+      request: AutoMovieEngineMotionDistalTwist.IRequest,
+    ): { joint: IAutoMovieJointPose } => ({ joint: solve(request) });
+  }
+  // A prepared chain fixes the effector's frame, so its solve is prepared here;
+  // a chain without one reads that frame, and the mid bone's, from each pose.
+  const placed: (pose: IAutoMoviePose) => IPlaced =
+    prepared === undefined
+      ? preparePlaced(props, axes, effectorRest, prepareSolve)
+      : preparePreparedPlaced(
+          props,
+          axes,
+          prepared,
+          rig,
+          prepareSolve(
+            prepared.effectorBaseRotation,
+            rig?.effectorRestInverse() ??
+              AutoMovieEngineQuaternion.inverse(prepared.effectorBaseRotation),
+          ),
+        );
+  return (
+    pose: IAutoMoviePose,
+    rotation: IAutoMovieQuaternion,
+    near?: IAutoMovieFitChainToTargetProps["near"],
+  ): AutoMovieEngineMotionChainTwist.IResult => {
+    const { others, first, lower, effector }: IRecords = records(pose);
+    // A prescribed twist is the caller's curve at this instant: placed and
+    // clamped, never solved, so a sample between keys runs no search.
+    if (near?.prescribed === true && near.twist !== undefined)
+      return {
+        pose: {
+          ...pose,
+          joints: [
+            ...others,
+            clamp({
+              bone: chain.lower,
+              flexion: first?.flexion ?? null,
+              abduction: first?.abduction ?? null,
+              twist: near.twist,
+            }),
+          ],
+        },
+        projection: undefined,
+      };
+    const { world, solve }: IPlaced = placed(pose);
+    const current: IAutoMovieJointPose = lower ?? {
+      bone: chain.lower,
+      flexion: null,
+      abduction: null,
+      twist: null,
+    };
+    const held: IAutoMovieJointPose = effector ?? {
+      bone: chain.effector,
+      flexion: null,
+      abduction: null,
+      twist: null,
+    };
+    const articulated: IAutoMovieQuaternion = composeLower(current);
+    const solution: ReturnType<ISolve> = solve({
+      joint: current,
+      effector: held,
+      above: AutoMovieEngineQuaternion.multiply(
+        world.worldRotation,
+        AutoMovieEngineQuaternion.inverse(articulated),
       ),
-    effectorFrame: props.restFrames?.[props.chain.effector],
-    rotation,
-    skeleton: props.skeleton,
-    // A fit continued from a nearby pose's seed continues its twist.
-    ...(props.near?.twist === undefined ? {} : { reference: props.near.twist }),
-    ...(rig === undefined
-      ? {}
-      : {
-          clamps: {
-            lower: rig.clamp(props.chain.lower),
-            effector: rig.clamp(props.chain.effector),
-          },
-          projectEffector: rig.effectorProjection(),
-          projectEffectorWithQuaternion:
-            rig.effectorProjection().withQuaternion,
-          ...(prepared === undefined
-            ? {}
-            : { preparedEffector: rig.distalTwist() }),
-        }),
+      rotation,
+      readArticulated: (): IAutoMovieQuaternion => articulated,
+      ...(rig !== undefined && prepared !== undefined && held === rig.held()
+        ? {
+            readHeldRotation: (): IAutoMovieQuaternion => rig.heldRotation(),
+            readHeldInverse: (): IAutoMovieQuaternion =>
+              rig.heldRotationInverse(),
+          }
+        : {}),
+      // A fit continued from a nearby pose's seed continues its twist.
+      ...(near?.twist === undefined ? {} : { reference: near.twist }),
+    });
+    return {
+      pose: { ...pose, joints: [...others, solution.joint] },
+      projection: "projection" in solution ? solution.projection : undefined,
+    };
   };
-  const solution: AutoMovieEngineMotionDistalTwist.IResult | undefined = paired
-    ? AutoMovieEngineMotionDistalTwist.withProjection(options)
-    : undefined;
-  const lower: IAutoMovieJointPose =
-    solution?.joint ?? AutoMovieEngineMotionDistalTwist.solve(options);
-  return {
-    pose: {
-      ...pose,
-      joints: [
-        ...pose.joints.filter(
-          (joint: IAutoMovieJointPose): boolean =>
-            joint.bone !== props.chain.lower,
-        ),
-        lower,
-      ],
-    },
-    projection: solution?.projection,
+}
+
+/*
+ * A pose's mid bone in the world and the solve on its effector's frame.
+ */
+interface IPlaced {
+  world: IAutoMovieChainBone;
+  solve: ISolve;
+}
+
+/*
+ * The mid bone of a prepared chain, whose solve is prepared with it.
+ */
+function preparePreparedPlaced(
+  props: AutoMovieEngineMotionChainTwist.ISource,
+  axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  prepared: IAutoMoviePreparedChainPlant,
+  rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
+  solve: ISolve,
+): (pose: IAutoMoviePose) => IPlaced {
+  return (pose: IAutoMoviePose): IPlaced => ({
+    world: resolvePreparedChainFrames.lower({
+      prepared,
+      joints: pose.joints,
+      jointAxes: axes,
+      restFrames: props.restFrames,
+      ...(rig === undefined ? {} : { rig }),
+    }),
+    solve,
+  });
+}
+
+/*
+ * The mid bone and the solve of a chain without a preparation, by forward
+ * kinematics in topology order, each bone once.
+ */
+function preparePlaced(
+  props: AutoMovieEngineMotionChainTwist.ISource,
+  axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  effectorRest: IAutoMovieQuaternion,
+  prepareSolve: (
+    rest: IAutoMovieQuaternion,
+    restInverse: IAutoMovieQuaternion,
+  ) => ISolve,
+): (pose: IAutoMoviePose) => IPlaced {
+  const { chain, skeleton }: AutoMovieEngineMotionChainTwist.ISource = props;
+  const topology: IAutoMovieSkeletonTopology =
+    props.topology ?? AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+  const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
+    AutoMovieEngineKinematics.prepareResolvePose(
+      skeleton,
+      axes,
+      props.restFrames,
+      topology,
+    );
+  return (pose: IAutoMoviePose): IPlaced => {
+    let lower: IAutoMovieResolvedBone | undefined;
+    let effector: IAutoMovieResolvedBone | undefined;
+    for (const bone of resolve(pose)) {
+      if (bone.bone === chain.lower) lower = bone;
+      if (bone.bone === chain.effector) effector = bone;
+    }
+    const rest: IAutoMovieQuaternion =
+      effector === undefined
+        ? effectorRest
+        : resolveChainEffectorBaseRotation(
+            { ...props, topology, pose, jointAxes: axes },
+            lower!,
+            effector,
+          );
+    return {
+      world: lower!,
+      solve: prepareSolve(rest, AutoMovieEngineQuaternion.inverse(rest)),
+    };
   };
 }

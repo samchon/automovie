@@ -69,14 +69,14 @@ export namespace HumanFormationPath {
   ): ILaid {
     // The stretches: each corner, its arc distance and the heading of the stretch it starts.
     const corners: readonly IAutoMovieVector3[] = frame.via;
-    const stretches: IStretch[] = [];
+    const legs: IStretchLeg[] = [];
     let total: number = 0;
     for (let i: number = 0; i + 1 < corners.length; ++i) {
       const dx: number = corners[i + 1]!.x - corners[i]!.x;
       const dz: number = corners[i + 1]!.z - corners[i]!.z;
       const length: number = Math.hypot(dx, dz);
       if (length < 1e-9) continue;
-      stretches.push({
+      legs.push({
         from: corners[i]!,
         dx: dx / length,
         dz: dz / length,
@@ -86,13 +86,28 @@ export namespace HumanFormationPath {
       });
       total += length;
     }
-    if (stretches.length === 0)
+    if (legs.length === 0)
       refuse(
         "frame.via",
         corners.length,
         "a path frame needs two distinct corners",
         "give the path at least two corners apart",
       );
+    // Each stretch with the half length its corners turn over, toward the next
+    // stretch and from the one before.
+    const stretches: IStretch[] = legs.map(
+      (here: IStretchLeg, k: number): IStretch => ({
+        ...here,
+        halfNext:
+          k + 1 < legs.length
+            ? Math.min(turn / 2, here.length / 2, legs[k + 1]!.length / 2)
+            : undefined,
+        halfBefore:
+          k > 0
+            ? Math.min(turn / 2, here.length / 2, legs[k - 1]!.length / 2)
+            : undefined,
+      }),
+    );
 
     // The profile: one cruise to a stop, or the marks held and changed at the frame's rates.
     const start: number = frame.start ?? 0;
@@ -192,22 +207,6 @@ export namespace HumanFormationPath {
         ) - 1,
       );
     }
-    // The half length each corner turns over, once per stretch: toward the
-    // next stretch and from the one before.
-    for (const [k, here] of stretches.entries()) {
-      if (k + 1 < stretches.length)
-        here.halfNext = Math.min(
-          turn / 2,
-          here.length / 2,
-          stretches[k + 1]!.length / 2,
-        );
-      if (k > 0)
-        here.halfBefore = Math.min(
-          turn / 2,
-          here.length / 2,
-          stretches[k - 1]!.length / 2,
-        );
-    }
     function blend(a: number, b: number, u: number): number {
       return a + AutoMovieEngineMath.wrapDegrees(b - a) * u;
     }
@@ -240,7 +239,7 @@ export namespace HumanFormationPath {
     const headingAt: (s: number) => number =
       heading.type === "along"
         ? along
-        : (): number => heading.type === "fixed" ? heading.heading : 0;
+        : (): number => heading.heading;
     return {
       length: total,
       end: profile.end,
@@ -338,11 +337,16 @@ interface IStretch {
    * The half length its corner with the next stretch turns over, metres; none
    * for the last stretch.
    */
-  halfNext?: number;
+  halfNext: number | undefined;
 
   /*
    * The half length its corner with the stretch before turns over, metres; none
    * for the first stretch.
    */
-  halfBefore?: number;
+  halfBefore: number | undefined;
 }
+
+/*
+ * A stretch before the half lengths of its corners are known.
+ */
+type IStretchLeg = Omit<IStretch, "halfNext" | "halfBefore">;

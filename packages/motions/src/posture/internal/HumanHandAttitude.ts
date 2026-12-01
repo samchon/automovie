@@ -25,7 +25,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { poseBones } from "./poseBones";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 
 /*
  * An arm's three bones.
@@ -112,18 +112,18 @@ export namespace HumanHandAttitude {
         lower,
         body.skeleton,
       );
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const resolveArm: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, requested);
     function bones(at: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
-      return poseBones(
-        body,
-        resolveHumanPosture(body, at, { requested }).pose,
-        requested,
-      );
+      return poseBones(body, resolveArm(at).pose, requested);
     }
     return (
       posture: IAutoMovieMotionHumanPosture,
       rotation: IAutoMovieQuaternion,
     ): IAutoMovieMotionHumanPosture => {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const pose: IAutoMoviePose = resolve(posture).pose;
     const {
       leftArm,
       rightArm,

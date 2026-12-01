@@ -36,51 +36,51 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * is timed.
  * Parameter person: The person read.
  * Parameter subject: The person's subject.
- * Parameter seconds: The film second read.
  * Parameter axis: The reader of the refusal's axis.
  * Parameter meeting: Whether the person belongs to the reader's own parallel group
  * with their part still waiting; such a person's cycle is held, not refused.
- * Returns: Whether the read holds the person's last placed pose at the second;
- * false for a partner whose cycle the caller holds.
+ * Returns: Of the film second read, whether the read holds the person's last
+ * placed pose there; false for a partner whose cycle the caller holds.
  * When parts of different groups holding the two people
  * read each other.
  */
-export function placeDemandedHumanPerformer(
+export function preparePlaceDemandedHumanPerformer(
   self: IAutoMovieMotionHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   subject: string,
-  seconds: number,
   axis: DemandAxis,
   meeting: boolean,
-): boolean {
-  function unplaced(): boolean {
-    return (
-      self.resolving &&
-      person.intended.length - person.segments.length > 0 &&
-      seconds > (person.segments.at(-1)?.end ?? 0) + 1e-9
-    );
-  }
-  while (unplaced() && self.demand !== undefined) {
-    const horizon: number | undefined = self.horizon?.(subject);
-    if (horizon !== undefined && seconds <= horizon + 1e-9) return false;
-    const found: IAutoMovieScheduleContext.Demand = self.demand(subject);
-    if (found === "placed") continue;
-    // A partner of the reader's own group whose part is itself waiting on
-    // this read (a defence anchored on the strike that reads the defender)
-    // is read as placed: the caller holds them at their last placed pose.
-    if (found === "cycle" && meeting) return false;
-    if (found === "cycle")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: axis(),
-        value: subject,
-        feasible: null,
-        reason: `reading ${subject} at ${seconds.toFixed(2)} s needs ${subject}'s next actions placed, and those read this action in turn: the two read each other`,
-        fix: "put the two performers' actions in one parallel group, where each reads the other as far as the other's actions are placed, or let one read the other a reaction time earlier",
-      });
+): (t: number) => boolean {
+  return (t: number): boolean => {
+    function unplaced(): boolean {
+      return (
+        self.resolving &&
+        person.intended.length - person.segments.length > 0 &&
+        t > (person.segments.at(-1)?.end ?? 0) + 1e-9
+      );
+    }
+    while (unplaced() && self.demand !== undefined) {
+      const horizon: number | undefined = self.horizon?.(subject);
+      if (horizon !== undefined && t <= horizon + 1e-9) return false;
+      const found: IAutoMovieScheduleContext.Demand = self.demand(subject);
+      if (found === "placed") continue;
+      // A partner of the reader's own group whose part is itself waiting on
+      // this read (a defence anchored on the strike that reads the defender)
+      // is read as placed: the caller holds them at their last placed pose.
+      if (found === "cycle" && meeting) return false;
+      if (found === "cycle")
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          axis: axis(),
+          value: subject,
+          feasible: null,
+          reason: `reading ${subject} at ${t.toFixed(2)} s needs ${subject}'s next actions placed, and those read this action in turn: the two read each other`,
+          fix: "put the two performers' actions in one parallel group, where each reads the other as far as the other's actions are placed, or let one read the other a reaction time earlier",
+        });
+      return false;
+    }
     return false;
-  }
-  return false;
+  };
 }
 
 /*

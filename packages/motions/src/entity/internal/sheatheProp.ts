@@ -73,11 +73,13 @@ export function sheatheProp(
     });
 
   const withdrawal: number = reach + params.clearance;
-  const socketsOf: (
-    opening: IAutoMovieAffordance,
-    travel: number,
-  ) => IAutoMovieAffordance[] = prepareSockets(withdrawal);
-  const rest: IAutoMovieAffordance[] = socketsOf(mouth, 0);
+  const socketsAt: ReturnType<typeof prepareSockets> =
+    prepareSockets(withdrawal);
+  // The sockets of the mouth at rest, fixed whole: a carrier that is not
+  // articulated keeps its mouth at rest in every pose.
+  const socketsOf: (travel: number) => IAutoMovieAffordance[] =
+    socketsAt(mouth);
+  const rest: IAutoMovieAffordance[] = socketsOf(0);
   const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     mouth.frame.rotation,
     { x: 0, y: -1, z: 0 },
@@ -89,42 +91,44 @@ export function sheatheProp(
   function posed(
     state: Readonly<Record<string, number>>,
   ): IAutoMovieMotionHumanProp.IPosed {
-    // The carrier's own model poses only its own articulations.
-    const own: Record<string, number> = { ...state };
-    delete own[SLIDER];
+    // The carrier's own model poses only its own articulations, not the
+    // slider's travel.
+    const { [SLIDER]: slid, ...own } = state;
     const shown: IAutoMovieMotionHumanProp.IPosed =
       carrier.articulate === undefined
         ? { affordances: carrier.affordances ?? [] }
         : carrier.articulate(own);
-    const opening: IAutoMovieAffordance =
-      shown.affordances.find(
-        (affordance: IAutoMovieAffordance): boolean =>
-          affordance.id === params.mouth,
-      ) ?? mouth;
+    // An articulated carrier moves its mouth, so its sockets are derived from
+    // the mouth it shows.
+    const sockets: (travel: number) => IAutoMovieAffordance[] =
+      carrier.articulate === undefined
+        ? socketsOf
+        : socketsAt(
+            shown.affordances.find(
+              (affordance: IAutoMovieAffordance): boolean =>
+                affordance.id === params.mouth,
+            ) ?? mouth,
+          );
     const travel: number = Math.min(
       withdrawal,
-      Math.max(0, state[SLIDER] ?? 0),
+      Math.max(0, slid ?? 0),
     );
     return {
       ...shown,
-      affordances: [
-        ...shown.affordances,
-        ...socketsOf(opening, travel),
-      ],
+      affordances: [...shown.affordances, ...sockets(travel)],
     };
   }
+  // The carrier's points are keyed by id, as its contract states them.
+  const points: IAutoMovieMotionHumanProp["points"] = { ...carrier.points };
+  for (const affordance of rest)
+    points[affordance.id] = {
+      point: affordance.frame.translation,
+      normal: down,
+    };
   return {
     carrier: {
       ...carrier,
-      points: {
-        ...carrier.points,
-        ...Object.fromEntries(
-          rest.map((affordance: IAutoMovieAffordance): [string, Point] => [
-            affordance.id,
-            { point: affordance.frame.translation, normal: down },
-          ]),
-        ),
-      },
+      points,
       affordances: [...(carrier.affordances ?? []), ...rest],
       hasArticulations: true,
       articulate: posed,
@@ -151,11 +155,6 @@ export function sheatheProp(
     },
   };
 }
-
-/*
- * One named point of a prop in its own frame, with its outward normal.
- */
-type Point = IAutoMovieMotionHumanProp["points"][string];
 
 /*
  * The seat on the mouth, turned half about its `X` so a blade's `+Y` runs into

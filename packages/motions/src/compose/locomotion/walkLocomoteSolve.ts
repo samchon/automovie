@@ -17,7 +17,7 @@ import { walkLocomoteGroundScheduled } from "./walkLocomoteGround";
 import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
 import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
-import { walkLocomoteSwingPlace } from "./walkLocomoteSwings";
+import { prepareWalkLocomoteSwingPlace } from "./walkLocomoteSwings";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./walkLocomoteLowering";
 import { WALK_REACH_FADE } from "./walkReach";
 import type { IWalkPostureSettled } from "./walkPosture";
@@ -74,32 +74,41 @@ export interface IWalkLocomoteSolveContext {
 type Ranged = (
   settled: IWalkReachGround,
   foot: IAutoMovieMotionHumanWalkFoot.IFoot,
-  share?: number,
+  ratio?: number,
   leaving?: IAutoMovieVector3,
   given?: number,
   flexion?: number,
 ) => IPrepareWalkReachSwingReached;
 
 /*
- * A running swing's prepared departure excess.
- * Parameter leavings: The excesses, in the swings' order.
- * Parameter place: The swing's place.
- * Parameter side: The swinging foot.
- * Parameter off: Its toe-off, action seconds.
- * Returns: The excess, world metres.
+ * A swing as the solve reads it.
  */
-function leaving(
-  leavings: readonly IAutoMovieVector3[],
-  place: number,
-  side: AutoMovieHumanSide,
-  off: number,
-): IAutoMovieVector3 {
-  const excess: IAutoMovieVector3 | undefined = leavings[place];
-  if (excess === undefined)
-    throw new Error(
-      `walkLocomoteSolve: the ${side} swing from ${off} s is not prepared.`,
-    );
-  return excess;
+interface ISwing {
+  /*
+   * The swing joining its settled stance ends, at a ratio of it.
+   */
+  read: (u: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
+
+  /*
+   * A running swing's departure excess: how far its leg's reach moves the stance
+   * it leaves, world metres; none for a walk's.
+   */
+  excess: IAutoMovieVector3 | undefined;
+
+  /*
+   * A backward walking swing's thigh flexion bound, radians; none otherwise.
+   */
+  flexion: number | undefined;
+
+  /*
+   * Its floor-clearing lift at a ratio of it, metres.
+   */
+  lift: (u: number) => number[];
+
+  /*
+   * Whether its ranges fade to its landing.
+   */
+  fades: boolean;
 }
 
 /*
@@ -114,135 +123,100 @@ export function prepareWalkLocomoteSolve(
   context: IWalkLocomoteSolveContext,
   swings: readonly IWalkLocomoteSwingsSwing[],
 ): (
-  seconds: number,
+  t: number,
   legs: readonly AutoMovieHumanSide[],
   phase: number,
   amount: number,
 ) => IWalkPostureSettled {
   const { body, gait, steps }: IWalkLocomoteSolveContext = context;
-  const ranged: Record<AutoMovieHumanSide, Ranged> = {
-    left: walkReachPrepareSwing(body, "left"),
-    right: walkReachPrepareSwing(body, "right"),
-  };
-  // The landings of footfalls taken in place at the arrival, by foot and heel strike.
-  const turning: readonly string[] = steps.stances
-    .filter(
-      (s: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>
-        s.inPlace === true,
+  const leftRanged: Ranged = walkReachPrepareSwing(body, "left");
+  const rightRanged: Ranged = walkReachPrepareSwing(body, "right");
+  function settle(t: number): IWalkReachGround {
+    return context.ground.settle(t, {
+      left: steps.foot("left", t),
+      right: steps.foot("right", t),
+    });
+  }
+  const flexion: (
+    swing: IWalkLocomoteSwingsSwing,
+    read: ISwing["read"],
+  ) => number | undefined = prepareFlexion(context);
+  const prepared: readonly ISwing[] = swings
+    .map(
+      (
+        swing: IWalkLocomoteSwingsSwing,
+      ): Pick<ISwing, "read" | "excess"> &
+        Pick<IPlanned, "swing" | "ranged"> => {
+        const ranged: Ranged =
+          swing.side === "left" ? leftRanged : rightRanged;
+        const read: ISwing["read"] = context.reached(swing.side, swing);
+        // A running swing holds its reach from the stance it leaves: a constant
+        // of the step.
+        return {
+          swing,
+          ranged,
+          read,
+          excess:
+            gait.swing > 1
+              ? leaving(ranged, settle(swing.off), read(0))
+              : undefined,
+        };
+      },
     )
     .map(
-      (s: IAutoMovieMotionHumanWalkSteps.IStance): string =>
-        `${s.side}:${s.from}`,
-    );
-  // A running swing holds its reach from the stance it leaves: a constant
-  // of the step, in the swings' order.
-  const leavings: IAutoMovieVector3[] = [];
-  if (gait.swing > 1)
-    for (const swing of swings) {
-      const departure: IAutoMovieMotionHumanWalkFoot.IFoot = context.reached(
-        swing.side,
-        swing,
-      )(0);
-      leavings.push(
-        AutoMovieEngineVector3.subtract(
-          ranged[swing.side](
-            context.ground.settle(swing.off, {
-              left: steps.foot("left", swing.off),
-              right: steps.foot("right", swing.off),
-            }),
-            departure,
-          ).ankle,
-          departure.placement.ankle,
-        ),
-      );
-    }
-  // A backward walking swing's thigh flexes no further than at its toe-off
-  // (`prepareWalkReachSwing`): a swing whose travel turns more than 120
-  // degrees from the pelvis's facing steps backward, the footprints' own
-  // rule (`walkStepsFootprints`), and its bound is its thigh's flexion over
-  // the foot it leaves, settled at the toe-off; a foot that stays within the
-  // limb solver's place tolerance steps in place.
-  const flexions: (number | undefined)[] = [];
-  if (gait.swing <= 1) {
-    const flexed: Record<
-      AutoMovieHumanSide,
-      (settled: IWalkReachGround, ankle: IAutoMovieVector3) => number
-    > = {
-      left: prepareWalkReachSwingPrepareFlexion(body, "left"),
-      right: prepareWalkReachSwingPrepareFlexion(body, "right"),
-    };
-    for (const [place, swing] of swings.entries()) {
-      const read: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
-        context.reached(swing.side, swing);
-      const from: IAutoMovieVector3 = read(0).placement.ankle;
-      const to: IAutoMovieVector3 = read(1).placement.ankle;
-      const travel: number = Math.hypot(to.x - from.x, to.z - from.z);
-      if (travel <= WALK_LOCOMOTE_LOWERING_TOLERANCE) continue;
-      const middle: number = (swing.off + swing.on) / 2;
-      const yaw: number =
-        (context.ground.settle(middle, {
-          left: steps.foot("left", middle),
-          right: steps.foot("right", middle),
-        }).yaw *
-          Math.PI) /
-        180;
-      if (
-        (to.x - from.x) * Math.sin(yaw) + (to.z - from.z) * Math.cos(yaw) >=
-        -0.5 * travel
-      )
-        continue;
-      // The pelvis at the toe-off as every second's solve settles it.
-      const amount: number = steps.amount(swing.off);
-      flexions[place] = flexed[swing.side](
-        context.ground.settle(
-          swing.off,
-          {
-            left: steps.foot("left", swing.off),
-            right: steps.foot("right", swing.off),
-          },
-          amount,
-          context.pelvis(swing.off, steps.phase(swing.off), amount),
-        ),
-        from,
-      );
-    }
-  }
-  // Each swing's floor-clearing lift, the one search of a swing's read,
-  // solved at knots AutoKnots places over the swing's share (Vitenti et
-  // al. 2024, arXiv:2412.13423) to the lowering's millimetre
-  // (`walkLocomoteLowering.TOLERANCE`), knots forced at the edges of the reach
-  // ranges' fades (`walkReach.FADE`), where the ranges' rule changes, and
-  // read between them from a knot trajectory (`prepareHumanSampledTrajectory`); a
-  // read then raises the foot only by what still sinks (closed form).
-  const lifts: ((u: number) => number[])[] = swings.map(
-    (swing: IWalkLocomoteSwingsSwing, place: number) =>
-      prepareHumanSampledTrajectory({
-        from: 0,
-        to: 1,
-        marks: [WALK_REACH_FADE, 1 - WALK_REACH_FADE],
-        sample: (u: number): number[] => {
-          const t: number = swing.off + u * (swing.on - swing.off);
-          return [
-            ranged[swing.side](
-              context.ground.settle(t, {
-                left: steps.foot("left", t),
-                right: steps.foot("right", t),
-              }),
-              context.reached(swing.side, swing)(u),
-              undefined,
-              undefined,
-              undefined,
-              flexions[place],
-            ).lift,
-          ];
-        },
-        tolerance: {
-          kind: "absolute",
-          absolute: WALK_LOCOMOTE_LOWERING_TOLERANCE,
-        },
-        step: HUMAN_ARM_TRAJECTORY_STEP / (swing.on - swing.off),
+      (each): IPlanned => ({
+        ...each,
+        flexion: flexion(each.swing, each.read),
       }),
-  );
+    )
+    .map(
+      ({ swing, ranged, ...own }: IPlanned): ISwing => ({
+        ...own,
+        // Each swing's floor-clearing lift, the one search of a swing's read,
+        // solved at knots AutoKnots places over the swing's ratio (Vitenti et
+        // al. 2024, arXiv:2412.13423) to the lowering's millimetre
+        // (`walkLocomoteLowering.TOLERANCE`), knots forced at the edges of the reach
+        // ranges' fades (`walkReach.FADE`), where the ranges' rule changes, and
+        // read between them from a knot trajectory (`prepareHumanSampledTrajectory`); a
+        // read then raises the foot only by what still sinks (closed form).
+        lift: prepareHumanSampledTrajectory({
+          from: 0,
+          to: 1,
+          marks: [WALK_REACH_FADE, 1 - WALK_REACH_FADE],
+          sample: (u: number): number[] => [
+            ranged(
+              settle(swing.off + u * (swing.on - swing.off)),
+              own.read(u),
+              undefined,
+              undefined,
+              undefined,
+              own.flexion,
+            ).lift,
+          ],
+          tolerance: {
+            kind: "absolute",
+            absolute: WALK_LOCOMOTE_LOWERING_TOLERANCE,
+          },
+          step: HUMAN_ARM_TRAJECTORY_STEP / (swing.on - swing.off),
+        }),
+        // The bounds fade in from the stance left, which a turning pelvis can
+        // leave outside them; the stance reached is settled inside them, so a
+        // walk's swing keeps them to its landing. A turn in place, or a
+        // footfall taken in place at the arrival, lands with the leg folded
+        // under the turning body, where those ranges and the stance's rockers
+        // disagree: it fades both, so it lands on the stance it reaches.
+        fades:
+          steps.inPlace === true ||
+          steps.stances.some(
+            (stance: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>
+              stance.inPlace === true &&
+              stance.side === swing.side &&
+              stance.from === swing.on,
+          ),
+      }),
+    );
+  const left: IReach = prepareReach("left", leftRanged, swings, prepared);
+  const right: IReach = prepareReach("right", rightRanged, swings, prepared);
   return (
     t: number,
     legs: readonly AutoMovieHumanSide[],
@@ -267,34 +241,151 @@ export function prepareWalkLocomoteSolve(
       amount,
       hips,
     );
-    function reach(side: AutoMovieHumanSide): IWalkFootEnd {
-      const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
-        feet[side].swing;
-      if (!legs.includes(side)) return walkLocomoteGroundScheduled(feet[side]);
-      if (swing === undefined) return settled.feet[side];
-      const place: number = walkLocomoteSwingPlace(swings, side, swing.off);
-      return ranged[side](
-        settled,
-        context.reached(side, swing)(swing.u),
-        // The bounds fade in from the stance left, which a turning pelvis can
-        // leave outside them; the stance reached is settled inside them, so a
-        // walk's swing keeps them to its landing. A turn in place, or a
-        // footfall taken in place at the arrival, lands with the leg folded
-        // under the turning body, where those ranges and the stance's rockers
-        // disagree: it fades both, so it lands on the stance it reaches.
-        steps.inPlace === true || turning.includes(`${side}:${swing.on}`)
-          ? swing.u
-          : Math.min(swing.u, 0.5),
-        gait.swing > 1 ? leaving(leavings, place, side, swing.off) : undefined,
-        Math.max(0, lifts[place]?.(swing.u)[0] ?? 0),
-        flexions[place],
-      );
-    }
     return {
       feet,
       hips,
       settled,
-      reached: { left: reach("left"), right: reach("right") },
+      reached: {
+        left: left(settled, feet.left, legs),
+        right: right(settled, feet.right, legs),
+      },
     };
+  };
+}
+
+/*
+ * A swing before its lift is solved.
+ */
+interface IPlanned extends Omit<ISwing, "lift" | "fades"> {
+  /*
+   * The swing.
+   */
+  swing: IWalkLocomoteSwingsSwing;
+
+  /*
+   * Its leg's ranges.
+   */
+  ranged: Ranged;
+}
+
+/*
+ * A running swing's departure excess: how far its leg's reach moves the stance
+ * it leaves, world metres.
+ */
+function leaving(
+  ranged: Ranged,
+  settled: IWalkReachGround,
+  departure: IAutoMovieMotionHumanWalkFoot.IFoot,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.subtract(
+    ranged(settled, departure).ankle,
+    departure.placement.ankle,
+  );
+}
+
+/*
+ * A backward walking swing's thigh flexes no further than at its toe-off
+ * (`prepareWalkReachSwing`): a swing whose travel turns more than 120
+ * degrees from the pelvis's facing steps backward, the footprints' own
+ * rule (`walkStepsFootprints`), and its bound is its thigh's flexion over
+ * the foot it leaves, settled at the toe-off; a foot that stays within the
+ * limb solver's place tolerance steps in place.
+ */
+function prepareFlexion({
+  body,
+  gait,
+  steps,
+  pelvis,
+  ground,
+}: IWalkLocomoteSolveContext): (
+  swing: IWalkLocomoteSwingsSwing,
+  read: ISwing["read"],
+) => number | undefined {
+  if (gait.swing > 1) return (): undefined => undefined;
+  const left: ReturnType<typeof prepareWalkReachSwingPrepareFlexion> =
+    prepareWalkReachSwingPrepareFlexion(body, "left");
+  const right: ReturnType<typeof prepareWalkReachSwingPrepareFlexion> =
+    prepareWalkReachSwingPrepareFlexion(body, "right");
+  return (
+    swing: IWalkLocomoteSwingsSwing,
+    read: ISwing["read"],
+  ): number | undefined => {
+    const from: IAutoMovieVector3 = read(0).placement.ankle;
+    const to: IAutoMovieVector3 = read(1).placement.ankle;
+    const travel: number = Math.hypot(to.x - from.x, to.z - from.z);
+    if (travel <= WALK_LOCOMOTE_LOWERING_TOLERANCE) return undefined;
+    const middle: number = (swing.off + swing.on) / 2;
+    const yaw: number =
+      (ground.settle(middle, {
+        left: steps.foot("left", middle),
+        right: steps.foot("right", middle),
+      }).yaw *
+        Math.PI) /
+      180;
+    if (
+      (to.x - from.x) * Math.sin(yaw) + (to.z - from.z) * Math.cos(yaw) >=
+      -0.5 * travel
+    )
+      return undefined;
+    // The pelvis at the toe-off as every second's solve settles it.
+    const amount: number = steps.amount(swing.off);
+    return (swing.side === "left" ? left : right)(
+      ground.settle(
+        swing.off,
+        {
+          left: steps.foot("left", swing.off),
+          right: steps.foot("right", swing.off),
+        },
+        amount,
+        pelvis(swing.off, steps.phase(swing.off), amount),
+      ),
+      from,
+    );
+  };
+}
+
+/*
+ * A foot as reached under a settled pelvis, where the legs ask it.
+ */
+type IReach = (
+  settled: IWalkReachGround,
+  foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
+  legs: readonly AutoMovieHumanSide[],
+) => IWalkFootEnd;
+
+/*
+ * One foot as reached.
+ */
+function prepareReach(
+  side: AutoMovieHumanSide,
+  ranged: Ranged,
+  swings: readonly IWalkLocomoteSwingsSwing[],
+  prepared: readonly ISwing[],
+): IReach {
+  const placeOf: (off: number) => number = prepareWalkLocomoteSwingPlace(
+    swings,
+    side,
+  );
+  return (
+    settled: IWalkReachGround,
+    foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
+    legs: readonly AutoMovieHumanSide[],
+  ): IWalkFootEnd => {
+    const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] = foot.swing;
+    if (!legs.includes(side)) return walkLocomoteGroundScheduled(foot);
+    if (swing === undefined) return settled.feet[side];
+    const own: ISwing | undefined = prepared[placeOf(swing.off)];
+    if (own === undefined)
+      throw new Error(
+        `walkLocomoteSolve: the ${side} swing from ${swing.off} s is not prepared.`,
+      );
+    return ranged(
+      settled,
+      own.read(swing.u),
+      own.fades ? swing.u : Math.min(swing.u, 0.5),
+      own.excess,
+      Math.max(0, own.lift(swing.u)[0] ?? 0),
+      own.flexion,
+    );
   };
 }

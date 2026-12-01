@@ -135,82 +135,82 @@ export namespace physicalPlaybackInterpolation {
     const third: number = h / 3;
     const perSecond: number = 1 / h;
     return (a, b, u) => {
-    function axis(key: "x" | "y" | "z"): [number, number] {
-      const value: number = AutoMovieEngineMath.cubicHermiteValue(
-        a.position[key],
-        a.velocity[key],
-        b.position[key],
-        b.velocity[key],
-        h,
-        u,
-      );
-      // The Hermite basis's derivative, per second.
-      const rate: number =
-        ((6 * u * u - 6 * u) * (a.position[key] - b.position[key])) / h +
-        (3 * u * u - 4 * u + 1) * a.velocity[key] +
-        (3 * u * u - 2 * u) * b.velocity[key];
-      return [value, rate];
-    }
-    const [px, vx]: [number, number] = axis("x");
-    const [py, vy]: [number, number] = axis("y");
-    const [pz, vz]: [number, number] = axis("z");
+      function axis(key: "x" | "y" | "z"): [number, number] {
+        const value: number = AutoMovieEngineMath.cubicHermiteValue(
+          a.position[key],
+          a.velocity[key],
+          b.position[key],
+          b.velocity[key],
+          h,
+          u,
+        );
+        // The Hermite basis's derivative, per second.
+        const rate: number =
+          ((6 * u * u - 6 * u) * (a.position[key] - b.position[key])) / h +
+          (3 * u * u - 4 * u + 1) * a.velocity[key] +
+          (3 * u * u - 2 * u) * b.velocity[key];
+        return [value, rate];
+      }
+      const [px, vx]: [number, number] = axis("x");
+      const [py, vy]: [number, number] = axis("y");
+      const [pz, vz]: [number, number] = axis("z");
 
-    const r1: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      local(a.rotation, a.angularVelocity),
-      third,
-    );
-    const r3: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      local(b.rotation, b.angularVelocity),
-      third,
-    );
-    const r2: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
-      AutoMovieEngineQuaternion.multiply(
+      const r1: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        local(a.rotation, a.angularVelocity),
+        third,
+      );
+      const r3: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        local(b.rotation, b.angularVelocity),
+        third,
+      );
+      const r2: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r1)),
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(a.rotation),
-            b.rotation,
+            AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r1)),
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.inverse(a.rotation),
+              b.rotation,
+            ),
           ),
+          AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r3)),
         ),
-        AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r3)),
-      ),
-    );
-    const s: number = 1 - u;
-    const e1: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
-      AutoMovieEngineVector3.scale(r1, 1 - s * s * s),
-    );
-    const e2: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
-      AutoMovieEngineVector3.scale(r2, 3 * u * u - 2 * u * u * u),
-    );
-    const e3: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
-      AutoMovieEngineVector3.scale(r3, u * u * u),
-    );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(a.rotation, e1),
-        e2,
-      ),
-      e3,
-    );
-    const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(
-          local(AutoMovieEngineQuaternion.multiply(e2, e3), r1),
-          3 * s * s,
+      );
+      const s: number = 1 - u;
+      const e1: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
+        AutoMovieEngineVector3.scale(r1, 1 - s * s * s),
+      );
+      const e2: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
+        AutoMovieEngineVector3.scale(r2, 3 * u * u - 2 * u * u * u),
+      );
+      const e3: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
+        AutoMovieEngineVector3.scale(r3, u * u * u),
+      );
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(a.rotation, e1),
+          e2,
         ),
-        AutoMovieEngineVector3.scale(local(e3, r2), 6 * u * s),
-      ),
-      AutoMovieEngineVector3.scale(r3, 3 * u * u),
-    );
-    return {
-      position: { x: px, y: py, z: pz },
-      rotation,
-      velocity: { x: vx, y: vy, z: vz },
-      angularVelocity: AutoMovieEngineVector3.scale(
-        AutoMovieEngineQuaternion.rotateVector(rotation, body),
-        perSecond,
-      ),
-    };
+        e3,
+      );
+      const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(
+            local(AutoMovieEngineQuaternion.multiply(e2, e3), r1),
+            3 * s * s,
+          ),
+          AutoMovieEngineVector3.scale(local(e3, r2), 6 * u * s),
+        ),
+        AutoMovieEngineVector3.scale(r3, 3 * u * u),
+      );
+      return {
+        position: { x: px, y: py, z: pz },
+        rotation,
+        velocity: { x: vx, y: vy, z: vz },
+        angularVelocity: AutoMovieEngineVector3.scale(
+          AutoMovieEngineQuaternion.rotateVector(rotation, body),
+          perSecond,
+        ),
+      };
     };
   }
 

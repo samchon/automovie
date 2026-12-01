@@ -6,22 +6,26 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 /*
  * The root that puts a point of the resting body at a world point under a
  * posture's turn.
- * Parameter posture: The heading, the pitch and the roll.
  * Parameter rest: The point in the resting body's frame, as `IHumanBody.rest`
  * gives a joint.
- * Parameter point: Where it must stand, world metres.
- * Returns: The root.
+ * Returns: The reader of the root from the heading, the pitch and the roll, and
+ * where the point must stand, world metres.
  */
-export function humanPlacedRoot(
-  posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
+export function prepareHumanPlacedRoot(
   rest: IAutoMovieVector3,
+): (
+  posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
   point: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
-    point,
-    AutoMovieEngineQuaternion.rotateVector(
-      humanPostureHeading(posture),
-      rest,
-    ),
-  );
+) => IAutoMovieVector3 {
+  return (
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
+    point: IAutoMovieVector3,
+  ): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.subtract(
+      point,
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(posture),
+        rest,
+      ),
+    );
 }

@@ -27,9 +27,6 @@ export class AutoMovieEngineXpbdBody {
   /** Its handle, unique in its world. */
   public readonly handle: number;
 
-  /** Whether a joint joins it to another body, by the other's handle. */
-  public readonly joined: boolean[] = [];
-
   /** Whether forces and corrections move it. */
   public dynamic: boolean;
   /** World centre of mass, metres. */

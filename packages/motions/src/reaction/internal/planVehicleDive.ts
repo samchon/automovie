@@ -95,28 +95,13 @@ export function planVehicleDive(
 
   // The body is clear while every collider lies outside the car's width,
   // on the side it dives to, in the car's frame at the arrival.
-  function clear(seconds: number): boolean {
-    const posed: IAutoMovieMotionHumanPosture = leap.posture(seconds);
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, posed).pose,
-    );
-    for (const { pose, shapes } of HumanColliderPlacement(body, bones))
-      for (const shape of shapes) {
-        const box: IAutoMoviePhysicalShapeBounds.IResult =
-          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
-        for (const x of [box.min.x, box.max.x])
-          for (const z of [box.min.z, box.max.z]) {
-            const corner: IAutoMovieVector3 = vehicleFront.local(frame, {
-              x,
-              y: box.min.y,
-              z,
-            });
-            if (out * corner.x <= front.half) return false;
-          }
-      }
-    return true;
-  }
+  const clear: (seconds: number) => boolean = prepareClear(
+    body,
+    leap,
+    frame,
+    out,
+    front.half,
+  );
   let clearing: number | undefined;
   for (
     let k: number = Math.ceil(leap.duration / vehicleFront.STEP);
@@ -144,9 +129,11 @@ export function planVehicleDive(
 
   // The dive, shifted to start `delay` after the action's start.
   const duration: number = delay + leap.duration;
-  function shift(share: number): number {
-    return (delay + share * leap.duration) / duration;
-  }
+  const shift: (share: number) => number = prepareShift(
+    delay,
+    leap.duration,
+    duration,
+  );
   const contacts: IAutoMovieMotionHumanContactWindow[] = leap.contacts.map(
     (
       window: IAutoMovieMotionHumanContactWindow,
@@ -187,4 +174,60 @@ export function planVehicleDive(
         ? leap.posture(0, channels, projection)
         : leap.posture(seconds - delay, channels, projection),
   };
+}
+
+/*
+ * Prepare the body's clearance of the car's width over the dive.
+ * Parameter body: The body.
+ * Parameter leap: The dive's plan.
+ * Parameter frame: The car's frame at the arrival.
+ * Parameter out: The side the dive goes to in the car's frame, 1 or -1.
+ * Parameter half: The car's half width, metres.
+ * Returns: The reader of whether every collider lies outside the car's width,
+ * by a second of the dive.
+ */
+function prepareClear(
+  body: IAutoMovieMotionHumanBody,
+  leap: IAutoMovieMotionHumanActionPlan,
+  frame: IAutoMovieRigidTransform,
+  out: number,
+  half: number,
+): (seconds: number) => boolean {
+  return (seconds: number): boolean => {
+    const posed: IAutoMovieMotionHumanPosture = leap.posture(seconds);
+    const bones: IAutoMovieResolvedBones = poseBones(
+      body,
+      resolveHumanPosture(body, posed).pose,
+    );
+    for (const { pose, shapes } of HumanColliderPlacement(body, bones))
+      for (const shape of shapes) {
+        const box: IAutoMoviePhysicalShapeBounds.IResult =
+          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
+        for (const x of [box.min.x, box.max.x])
+          for (const z of [box.min.z, box.max.z]) {
+            const corner: IAutoMovieVector3 = vehicleFront.local(frame, {
+              x,
+              y: box.min.y,
+              z,
+            });
+            if (out * corner.x <= half) return false;
+          }
+      }
+    return true;
+  };
+}
+
+/*
+ * Prepare the dive's shares on the delayed plan.
+ * Parameter delay: The dive's start after the action's start, seconds.
+ * Parameter length: The dive's own duration, seconds.
+ * Parameter duration: The delayed plan's duration, seconds.
+ * Returns: The reader of the delayed plan's share by the dive's share.
+ */
+function prepareShift(
+  delay: number,
+  length: number,
+  duration: number,
+): (share: number) => number {
+  return (share: number): number => (delay + share * length) / duration;
 }

@@ -555,6 +555,8 @@ function prepareReadArm(
       if (bone === upperName && upper === undefined) upper = joint;
       if (bone === lowerName && lower === undefined) lower = joint;
       if (bone === handName && hand === undefined) hand = joint;
+      if (upper !== undefined && lower !== undefined && hand !== undefined)
+        break;
     }
     return {
       upper: [upper?.flexion ?? 0, upper?.abduction ?? 0, upper?.twist ?? 0],

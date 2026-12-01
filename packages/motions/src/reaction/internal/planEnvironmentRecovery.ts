@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -57,7 +56,8 @@ export function planEnvironmentRecovery(
     context.params;
   const side: AutoMovieHumanSide = asked.foot;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const part: IAutoMovieMotionHumanSupport.Part = `${side}Foot`;
+  const part: IAutoMovieMotionHumanSupport.Part =
+    side === "left" ? "leftFoot" : "rightFoot";
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
   if (entry.from?.family !== "walk" && entry.from?.name !== "walk")
@@ -77,7 +77,10 @@ export function planEnvironmentRecovery(
     asked.kind === "trip" ? trip(context, asked) : slip(context, asked);
   const released: IAutoMovieMotionHumanEntryState = {
     ...entry,
-    feet: { ...entry.feet, [side]: { ...foot, planted: false } },
+    feet:
+      side === "left"
+        ? { ...entry.feet, left: { ...foot, planted: false } }
+        : { ...entry.feet, right: { ...foot, planted: false } },
     supports: entry.supports.filter(
       (window: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         window.part !== part,
@@ -126,9 +129,10 @@ export function planEnvironmentRecovery(
   // glides along the slide over it.
   const release: number = Math.min(RELEASE, reacted.duration * 0.25);
   const until: number = release / reacted.duration;
-  const limb: AutoMovieHumanLimb = `${side}Leg`;
   const glide: number =
     asked.kind === "slip" ? GLIDE * body.measure.footLength : 0;
+  const slid: (t: number, goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal =
+    prepareSlide(cue.direction, glide, release);
   return {
     ...reacted,
     ...(asked.outcome === "fall" ? { base: { kind: "lying" as const } } : {}),
@@ -150,28 +154,45 @@ export function planEnvironmentRecovery(
     ): IAutoMovieMotionHumanPosture => {
       const t: number = args[0];
       const pose: IAutoMovieMotionHumanPosture = reacted.posture(...args);
-      const goal: IAutoMovieHumanLimbGoal | undefined = pose.limbs[limb];
+      const goal: IAutoMovieHumanLimbGoal | undefined =
+        side === "left" ? pose.limbs.leftLeg : pose.limbs.rightLeg;
       if (goal === undefined || t < 0 || t >= release) return pose;
       return {
         ...pose,
-        limbs: {
-          ...pose.limbs,
-          [limb]: {
-            ...goal,
-            planted: false,
-            point: AutoMovieEngineVector3.add(
-              goal.point,
-              AutoMovieEngineVector3.scale(
-                cue.direction,
-                glide * Math.sin((Math.PI * t) / release),
-              ),
-            ),
-          },
-        },
+        limbs:
+          side === "left"
+            ? { ...pose.limbs, leftLeg: slid(t, goal) }
+            : { ...pose.limbs, rightLeg: slid(t, goal) },
       };
     },
     yields: [],
   };
+}
+
+/*
+ * Prepare the lost foot's glide over its release.
+ * Parameter direction: The slide's direction.
+ * Parameter glide: The glide's length, metres.
+ * Parameter release: The release's seconds.
+ * Returns: The reader of the lost leg's goal, unplanted and glided, by a second
+ * within the release and the leg's goal.
+ */
+function prepareSlide(
+  direction: IAutoMovieVector3,
+  glide: number,
+  release: number,
+): (t: number, goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal {
+  return (t: number, goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal => ({
+    ...goal,
+    planted: false,
+    point: AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineVector3.scale(
+        direction,
+        glide * Math.sin((Math.PI * t) / release),
+      ),
+    ),
+  });
 }
 
 /*
@@ -243,7 +264,10 @@ function slip(
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[asked.foot];
   const surface: IAutoMovieMotionHumanContactWindow.ISupport =
-    HumanSupportFrame.contact(context, `${asked.foot}Foot`);
+    HumanSupportFrame.contact(
+      context,
+      asked.foot === "left" ? "leftFoot" : "rightFoot",
+    );
   if (
     !foot.planted ||
     asked.coefficient < 0 ||

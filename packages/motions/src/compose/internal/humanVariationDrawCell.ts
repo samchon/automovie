@@ -13,24 +13,44 @@ const HUMAN_VARIATION_DRAW_MARGIN: number = 0.8;
  * last name, which have one neighbour, take the same distance on their open
  * side.
  * Parameter names: The values of an axis's names, in the axis's unit.
- * Parameter value: The value.
- * Returns: The bound, in the axis's unit; 0 when the value lies on or past an
- * edge.
+ * Returns: The reader of the bound, in the axis's unit, from the value; 0 when
+ * the value lies on or past an edge.
  */
-export function humanVariationDrawCell(names: readonly number[], value: number): number {
+export function prepareHumanVariationDrawCell(
+  names: readonly number[],
+): (value: number) => number {
   const sorted: number[] = [...names].sort((a: number, b: number) => a - b);
-  let nearest: number = 0;
-  for (let i: number = 1; i < sorted.length; ++i)
-    if (Math.abs(sorted[i]! - value) < Math.abs(sorted[nearest]! - value))
-      nearest = i;
-  const name: number = sorted[nearest]!;
-  const below: number | undefined =
-    nearest > 0 ? (name - sorted[nearest - 1]!) / 2 : undefined;
-  const above: number | undefined =
-    nearest < sorted.length - 1
-      ? (sorted[nearest + 1]! - name) / 2
-      : undefined;
-  const low: number = name - (below ?? above ?? 0);
-  const high: number = name + (above ?? below ?? 0);
-  return Math.max(0, HUMAN_VARIATION_DRAW_MARGIN * Math.min(value - low, high - value));
+  const cells: readonly ICell[] = sorted.map(
+    (name: number, i: number): ICell => {
+      const below: number | undefined =
+        i > 0 ? (name - sorted[i - 1]!) / 2 : undefined;
+      const above: number | undefined =
+        i < sorted.length - 1 ? (sorted[i + 1]! - name) / 2 : undefined;
+      return {
+        name,
+        low: name - (below ?? above ?? 0),
+        high: name + (above ?? below ?? 0),
+      };
+    },
+  );
+  return (value: number): number => {
+    let nearest: ICell = cells[0]!;
+    for (const cell of cells)
+      if (Math.abs(cell.name - value) < Math.abs(nearest.name - value))
+        nearest = cell;
+    return Math.max(
+      0,
+      HUMAN_VARIATION_DRAW_MARGIN *
+        Math.min(value - nearest.low, nearest.high - value),
+    );
+  };
+}
+
+/*
+ * A name's value and its cell's two edges.
+ */
+interface ICell {
+  name: number;
+  low: number;
+  high: number;
 }

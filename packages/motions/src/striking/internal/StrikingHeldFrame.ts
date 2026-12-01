@@ -78,16 +78,14 @@ export namespace StrikingHeldFrame {
       AutoMovieEngineQuaternion.rotateVector(pointFrame, { x: 0, y: 0, z: 1 }),
       AutoMovieEngineQuaternion.rotateVector(pointFrame, { x: 1, y: 0, z: 0 }),
     ];
+    const edge: IAutoMovieAffordance | undefined = held.affordances.find(
+      (a: IAutoMovieAffordance): boolean => a.id === points.edge,
+    );
     const edged: IReadEdged | undefined =
-      points.edge !== undefined &&
-      held.affordances.some(
-        (a: IAutoMovieAffordance): boolean => a.id === points.edge,
-      )
+      points.edge !== undefined && edge !== undefined
         ? humanHeldPoint(held, points.edge)
         : undefined;
-    const run: number | undefined = held.affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === points.edge,
-    )?.length;
+    const run: number | undefined = edge?.length;
     const length: number =
       runFrom === undefined
         ? Math.max(0, AutoMovieEngineVector3.dot(tip.point, axis))

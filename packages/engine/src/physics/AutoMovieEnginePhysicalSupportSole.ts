@@ -34,26 +34,33 @@ export namespace AutoMovieEnginePhysicalSupportSole {
   }
 
   /**
-   * A limb's sole frame: origin at its support endpoint (or a given place) and
-   * forward along its heading, the limb's as latched when its stance began,
-   * else its present one, each relative to its authored rotation, which faces
-   * +z.
+   * Prepare a limb's sole frame: origin at its support endpoint (or a given
+   * place) and forward along its heading, the limb's as latched when its stance
+   * began, else its present one, each relative to its authored rotation, which
+   * faces +z.
    *
-   * @param sense The body's readings.
-   * @param state The recovery's state.
+   * @param profile The body's profile.
    * @param bone The limb's endpoint bone.
-   * @param at A place for the limb, world metres, if any.
-   * @returns The sole frame, world x and z.
+   * @returns From the body's readings, the recovery's state and a place for the
+   *   limb, world metres, if any, the sole frame, world x and z.
    */
-  export function frame(
+  export function prepareFrame(
+    profile: IAutoMoviePhysicalProfile,
+    bone: string,
+  ): (
     sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
-    bone: string,
     at?: IAutoMovieVector3,
-  ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
+  ) => AutoMovieEnginePhysicalPlanarPolygon.IFrame {
+    const index: number = physicalSegmentIndex(profile, bone);
+    return (
+      sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
+      state: Readonly<IAutoMoviePhysicalRecoveryState>,
+      at?: IAutoMovieVector3,
+    ): AutoMovieEnginePhysicalPlanarPolygon.IFrame => {
     const rotation: IAutoMovieQuaternion =
       state.seating?.[bone]?.anchor?.rotation ??
-      sense.segments[physicalSegmentIndex(sense.profile, bone)]!.rotation();
+      sense.segments[index]!.rotation();
     const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(
         rotation,
@@ -70,52 +77,85 @@ export namespace AutoMovieEnginePhysicalSupportSole {
           ? { x: turned.x / length, z: turned.z / length }
           : { x: 0, z: 1 },
     };
-  }
-
-  /**
-   * A planted limb: its endpoint bone, its side, its sole frame (`frame`) and
-   * its contact outline in that frame.
-   *
-   * @param sense The body's readings.
-   * @param state The recovery's state.
-   * @param bone The limb's endpoint bone.
-   * @param side Its side.
-   * @returns The limb.
-   */
-  export function foot(
-    sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
-    state: Readonly<IAutoMoviePhysicalRecoveryState>,
-    bone: string,
-    side: "left" | "right",
-  ): IFoot {
-    const sole: AutoMovieEnginePhysicalPlanarPolygon.IFrame = frame(sense, state, bone);
-    return {
-      bone,
-      side,
-      frame: sole,
-      polygon: AutoMovieEnginePhysicalPlanarPolygon.hull(
-        sense
-          .footprint(sense.limb(bone), state)
-          .points.map(
-            (p: IAutoMovieVector3): AutoMovieEnginePhysicalPlanarPolygon.IPoint => AutoMovieEnginePhysicalPlanarPolygon.local(sole, p),
-          ),
-      ),
     };
   }
 
   /**
-   * Which side a limb is on: left when its endpoint lies left of the other
-   * limbs' mean, left being up x the root's heading, which faces +z as
+   * Prepare a planted limb: its endpoint bone, its side, its sole frame
+   * (`prepareFrame`) and its contact outline in that frame.
+   *
+   * @param profile The body's profile.
+   * @param limb The limb.
+   * @returns From the body's readings, the recovery's state and the limb's
+   *   side, the planted limb.
+   */
+  export function prepareFoot(
+    profile: IAutoMoviePhysicalProfile,
+    limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,
+  ): (
+    sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
+    state: Readonly<IAutoMoviePhysicalRecoveryState>,
+    side: "left" | "right",
+  ) => IFoot {
+    const { bone } = limb;
+    const frame: (
+      sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
+      state: Readonly<IAutoMoviePhysicalRecoveryState>,
+      at?: IAutoMovieVector3,
+    ) => AutoMovieEnginePhysicalPlanarPolygon.IFrame = prepareFrame(
+      profile,
+      bone,
+    );
+    return (
+      sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
+      state: Readonly<IAutoMoviePhysicalRecoveryState>,
+      side: "left" | "right",
+    ): IFoot => {
+      const sole: AutoMovieEnginePhysicalPlanarPolygon.IFrame = frame(
+        sense,
+        state,
+      );
+      const local: (
+        p: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+      ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+        AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(sole);
+      return {
+        bone,
+        side,
+        frame: sole,
+        polygon: AutoMovieEnginePhysicalPlanarPolygon.hull(
+          sense
+            .footprint(limb, state)
+            .points.map(
+              (
+                p: IAutoMovieVector3,
+              ): AutoMovieEnginePhysicalPlanarPolygon.IPoint => local(p),
+            ),
+        ),
+      };
+    };
+  }
+
+  /**
+   * Prepare which side a limb is on: left when its endpoint lies left of the
+   * other limbs' mean, left being up x the root's heading, which faces +z as
    * authored.
    *
-   * @param sense The body's readings.
+   * @param limbs The body's limbs.
    * @param bone The limb's endpoint bone.
-   * @returns Its side.
+   * @returns From the body's readings, its side.
    */
-  export function side(
-    sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
+  export function prepareSide(
+    limbs: readonly AutoMovieEnginePhysicalBalanceTypes.ILimb[],
     bone: string,
-  ): "left" | "right" {
+  ): (sense: AutoMovieEnginePhysicalBalanceTypes.ISense) => "left" | "right" {
+    const others: AutoMovieEnginePhysicalBalanceTypes.ILimb[] = limbs.filter(
+      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
+        limb.bone !== bone,
+    );
+    return (
+      sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
+    ): "left" | "right" => {
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.multiply(
         sense.root.body.rotation(),
@@ -124,9 +164,7 @@ export namespace AutoMovieEnginePhysicalSupportSole {
       { x: 0, y: 0, z: 1 },
     );
     const at: IAutoMovieVector3 = sense.actual(bone);
-    const others: AutoMovieEnginePhysicalBalanceTypes.ILimb[] = sense.limbs.filter(
-      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean => limb.bone !== bone,
-    );
+
     const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       others.reduce(
         (
@@ -140,5 +178,6 @@ export namespace AutoMovieEnginePhysicalSupportSole {
     return (at.x - mean.x) * forward.z - (at.z - mean.z) * forward.x >= 0
       ? "left"
       : "right";
+    };
   }
 }

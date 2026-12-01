@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieFootfallPattern,
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieQuaternion,
@@ -19,8 +20,8 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 /** The servo {@link physicalRootServo} sets. */
 export namespace AutoMovieEnginePhysicalRootServo {
   /**
-   * The trunk's orientation servo (`trackPhysicalRoot`): the attitude it holds
-   * and the moment it asks for this step.
+   * Prepare the trunk's orientation servo (`trackPhysicalRoot`), which reads the
+   * attitude it holds and the moment it asks for a step.
    *
    * Under internal actuation the intended attitude is turned by the stance
    * feet's heading as each was latched when its stance began, so the yaw servo
@@ -33,36 +34,50 @@ export namespace AutoMovieEnginePhysicalRootServo {
    * strength; none without a declared root torque, a non-dynamic root or zero
    * strength.
    *
-   * @param input The simulated body, its root's native body and whether it is
-   *   dynamically owned, the root's authored intent, the tracking strength,
-   *   whether actuation is internal, the feet's seating and planted poses, the
-   *   lifted limbs and the integration duration, seconds.
-   * @returns The intended attitude and the servo's moment, world N m.
+   * @param prepared The simulated body, its root's native body and the
+   *   integration duration, seconds.
+   * @returns From whether the root is dynamically owned, its authored intent,
+   *   the tracking strength, whether actuation is internal, the feet's seating
+   *   and planted poses and the lifted limbs, the intended attitude and the
+   *   servo's moment, world N m.
    */
-  export function compute(
-    input: IInput,
-  ): AutoMovieEnginePhysicalRootServo.IResult {
-    const { body, base, rootIntent } = input;
+  export function prepareCompute(
+    prepared: IPrepareInput,
+  ): (input: IInput) => AutoMovieEnginePhysicalRootServo.IResult {
+    const { body, base } = prepared;
+    const latchedHeading: LatchedHeading = prepareLatchedHeading(
+      (body.supportTracking?.pattern ?? body.balance?.pattern)?.limbs ?? [],
+    );
+    const { rootTorque } = body;
+    const torque:
+      | ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareTorque>
+      | undefined =
+      rootTorque &&
+      AutoMovieEnginePhysicalTracking.prepareTorque(
+        (["x", "y", "z"] as const).map(
+          (axis: "x" | "y" | "z"): IAutoMoviePhysicalJointAxis => ({
+            axis,
+            minimum: -Math.PI,
+            maximum: Math.PI,
+            channel: `root.${axis}`,
+            ...rootTorque,
+          }),
+        ),
+        prepared.dt,
+      );
+    return (input: IInput): AutoMovieEnginePhysicalRootServo.IResult => {
+    const { rootIntent } = input;
     const intended: IAutoMovieQuaternion = input.internal
       ? AutoMovieEngineQuaternion.multiply(
-          latchedHeading(body, input.seating, input.planted, input.swinging),
+          latchedHeading(input.seating, input.planted, input.swinging),
           rootIntent.pose.rotation,
         )
       : rootIntent.pose.rotation;
-    if (!input.rootDynamic || !body.rootTorque || input.strength <= 0)
+    if (!input.rootDynamic || !torque || input.strength <= 0)
       return { intended, orientation: { x: 0, y: 0, z: 0 } };
-    const axes: IAutoMoviePhysicalJointAxis[] = (["x", "y", "z"] as const).map(
-      (axis: "x" | "y" | "z"): IAutoMoviePhysicalJointAxis => ({
-        axis,
-        minimum: -Math.PI,
-        maximum: Math.PI,
-        channel: `root.${axis}`,
-        ...body.rootTorque!,
-      }),
-    );
     return {
       intended,
-      orientation: AutoMovieEnginePhysicalTracking.torque(
+      orientation: torque(
         base.rotation(),
         input.internal
           ? AutoMovieEnginePhysicalStanceBalance.saturate(
@@ -75,20 +90,25 @@ export namespace AutoMovieEnginePhysicalRootServo {
           base.angvel(),
           rootIntent.angularVelocity,
         ),
-        axes,
         AutoMovieEnginePhysics.physicalJointInertia({ x: 0, y: 0, z: 0, w: 1 }, base),
-        input.dt,
         input.strength,
       ).torque,
     };
+    };
   }
 
-  /** Inputs for one control step. */
-  export interface IInput {
+  /** What every control step of a body shares. */
+  export interface IPrepareInput {
     /** Admitted body and physical controller settings. */
     body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Native body at the root. */
     base: AutoMovieEngineXpbdBody;
+    /** The integration duration, seconds. */
+    dt: number;
+  }
+
+  /** Inputs for one control step. */
+  export interface IInput {
     /** Whether the root is currently dynamic. */
     rootDynamic: boolean;
     /** Sampled authored root target. */
@@ -103,8 +123,6 @@ export namespace AutoMovieEnginePhysicalRootServo {
     planted?: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /** Endpoint bones currently in swing. */
     swinging: readonly string[];
-    /** Elapsed time in seconds. */
-    dt: number;
   }
 
   /** The servo's attitude and moment. */
@@ -132,22 +150,24 @@ export namespace AutoMovieEnginePhysicalRootServo {
 }
 
 /*
- * The yaw the stance feet stand turned by from their planted poses, as each
+ * Prepare the limbs a stance is named from, which read the yaw the stance feet
+ * stand turned by from their planted poses, as each
  * foot's world rotation was latched when its stance began or it last touched
  * again: their mean heading turn about the vertical, identity without a
  * latched foot (Pratt et al., M2V2,
  * Section VII-C: a frame fixed to the supporting foot).
  */
-function latchedHeading(
-  body: IAutoMoviePhysicalSimulationInput.IBody,
-  seating: Readonly<Record<string, ILatchedHeadingSeatingEntry>> | undefined,
-  planted: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined,
-  swinging: readonly string[],
-): IAutoMovieQuaternion {
+function prepareLatchedHeading(
+  limbs: readonly IAutoMovieFootfallPattern.ILimb[],
+): LatchedHeading {
+  return (
+    seating: Readonly<Record<string, ILatchedHeadingSeatingEntry>> | undefined,
+    planted: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined,
+    swinging: readonly string[],
+  ): IAutoMovieQuaternion => {
   let sum: number = 0;
   let count: number = 0;
-  for (const limb of (body.supportTracking?.pattern ?? body.balance?.pattern)
-    ?.limbs ?? []) {
+  for (const limb of limbs) {
     const anchor: ILatchedHeadingAnchor | undefined =
       seating?.[limb.bone]?.anchor;
     const goal: IAutoMovieRigidTransform | undefined = planted?.[limb.bone];
@@ -169,7 +189,17 @@ function latchedHeading(
         ((sum / count) * 180) / Math.PI,
       )
     : { x: 0, y: 0, z: 0, w: 1 };
+  };
 }
+
+/*
+ * A body's latched heading.
+ */
+type LatchedHeading = (
+  seating: Readonly<Record<string, ILatchedHeadingSeatingEntry>> | undefined,
+  planted: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined,
+  swinging: readonly string[],
+) => IAutoMovieQuaternion;
 
 interface ILatchedHeadingSeatingEntryAnchor {
   rotation: IAutoMovieQuaternion;

@@ -79,26 +79,20 @@ export function grappleArms(
     { name: "ready", seconds: take },
     { name: "relax", seconds: release },
   ]);
-  const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-    (side: AutoMovieHumanSide): boolean => regions[side] !== undefined,
+  const placed: IPlaced[] = [];
+  if (regions.left !== undefined)
+    placed.push({ side: "left", region: regions.left });
+  if (regions.right !== undefined)
+    placed.push({ side: "right", region: regions.right });
+  const bones: AutoMovieHumanoidBone[] = placed.map(
+    ({ region }: IPlaced): AutoMovieHumanoidBone =>
+      partner.body.surfaces.regions[region].bone,
   );
-  const needed: AutoMovieHumanoidBone[] = sides
-    .map(
-      (side: AutoMovieHumanSide): AutoMovieHumanoidBone =>
-        partner.body.surfaces.regions[regions[side]!].bone,
-    )
-    .filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
-  function shoulder(side: AutoMovieHumanSide): boolean {
-    return regions[side]!.startsWith("shoulder");
-  }
-  const forms: IAutoMovieMotionHumanPrimitive[] = sides.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
+  // Both hands on one bone ask for it once.
+  const needed: AutoMovieHumanoidBone[] =
+    bones.length === 2 && bones[0] === bones[1] ? [bones[0]!] : bones;
+  const forms: IAutoMovieMotionHumanPrimitive[] = placed.map(
+    ({ side }: IPlaced): IAutoMovieMotionHumanPrimitive =>
       humanHandForm(
         clock,
         side,
@@ -107,115 +101,126 @@ export function grappleArms(
         "flat",
       ),
   );
-  const others: Record<string, ReturnType<typeof touchHold.others>> = {};
-  for (const side of sides)
-    others[side] = touchHold.others(
+  const reachable: number = body.measure.upperArm + body.measure.forearm;
+  const seen: ReturnType<typeof prepareSeen> = prepareSeen(
+    partner,
+    needed,
+    context.start,
+    take,
+    release,
+  );
+
+  // One hand's goal on the partner's region at a second: the sleeve hand of the
+  // shoulder throw first separates along the material's normal, the offset
+  // zero at release and at the end.
+  function prepareGoal(
+    side: AutoMovieHumanSide,
+    region: AutoMovieHumanoidRegion,
+  ): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal {
+    const others: ReturnType<typeof touchHold.others> = touchHold.others(
       context,
-      { subject: p.partner, region: regions[side]! },
+      { subject: p.partner, region },
       held,
     );
-  const reachable: number = body.measure.upperArm + body.measure.forearm;
-
-  // The partner as the performer has them at a second since the start:
-  // a feedback delay behind on the hold, its ends included so the held
-  // goal starts where the hold does, a reaction time behind elsewhere.
-  function seen(
-    seconds: number,
-  ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
-    return partner.bones(
-      Math.max(
+    const sleeved: boolean = props.sleeve === side;
+    const returning: number = rest - release;
+    const separation: number = grappleArms.SEPARATION * body.measure.hand;
+    // The horizontal tangent of a thigh at its normal, the way a hand's
+    // fingers wrap it with the thumb up: one way for each hand.
+    const sign: number = side === "left" ? 1 : -1;
+    const upperArm: AutoMovieHumanoidBone =
+      side === "left" ? "leftUpperArm" : "rightUpperArm";
+    const upperArmIndex: number =
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm;
+    const shoulder: boolean = region.startsWith("shoulder");
+    const wrapped: boolean =
+      region.startsWith("thigh") || region.startsWith("ribs");
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const reached: IAutoMovieMotionHumanClinch.IPlaceResult = clinch.place(
+        partner.body,
+        seen(t),
+        region,
         0,
-        context.start +
-          seconds -
-          (seconds >= take && seconds <= release
-            ? HumanPerception.HELD
-            : HumanPerception.REACTION),
-      ),
-      needed,
-    );
-  }
-  // The horizontal tangent of a thigh at its normal, the way a hand's
-  // fingers wrap it with the thumb up: one way for each hand.
-  function around(
-    side: AutoMovieHumanSide,
-    normal: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, normal),
-        side === "left" ? 1 : -1,
-      ),
-    );
-  }
-  function goal(
-    side: AutoMovieHumanSide,
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ): IAutoMovieHumanLimbGoal {
-    const region: AutoMovieHumanoidRegion = regions[side]!;
-    const contact: IAutoMovieMotionHumanClinch.IPlaceResult = clinch.place(
-      partner.body,
-      seen(seconds),
-      region,
-      0,
-    );
-    // The sleeve hand of the shoulder throw first separates along the
-    // material's normal; the offset is zero at release and at the end.
-    if (props.sleeve === side && seconds > release && seconds < rest) {
-      const phase: number = (seconds - release) / (rest - release);
-      contact.point = AutoMovieEngineVector3.add(
-        contact.point,
-        AutoMovieEngineVector3.scale(
-          contact.normal,
-          grappleArms.SEPARATION *
-            body.measure.hand *
-            Math.sin(Math.PI * phase) ** 2,
-        ),
       );
-    }
-    const laid: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
-      body,
-      side,
-      humanTargetHand(body, posture, side, contact, {
-        surface: "palm",
-        shape: "flat",
-        bend: "forward",
-        // The palm lies open on the region: curled fingers folded the thumb
-        // and tips into the partner's thigh or chest. On a shoulder its
-        // fingers point up. On a thigh they wrap around it, so the thumb
-        // lies along the cylinder, up the thigh, instead of across it; on the
-        // side of the chest likewise, the push's hazu grip with the thumb up
-        // under the armpit and the fingers round the side.
-        ...(shoulder(side)
-          ? { forward: { x: 0, y: 1, z: 0 } }
-          : region.startsWith("thigh") || region.startsWith("ribs")
-            ? { forward: around(side, contact.normal) }
-            : {}),
-      }),
-    );
-    if (seconds >= take && seconds <= release) {
-      const at: IAutoMovieVector3 = resolveHumanTrunk(
+      const contact: IAutoMovieMotionHumanClinch.IPlaceResult =
+        sleeved && release <= t && t < rest
+          ? {
+              ...reached,
+              point: AutoMovieEngineVector3.add(
+                reached.point,
+                AutoMovieEngineVector3.scale(
+                  reached.normal,
+                  separation *
+                    Math.sin(Math.PI * ((t - release) / returning)) ** 2,
+                ),
+              ),
+            }
+          : reached;
+      const laid: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
         body,
-        posture,
-        undefined,
-        [`${side}UpperArm`],
-      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        laid.point,
-        at,
+        side,
+        humanTargetHand(body, posture, side, contact, {
+          surface: "palm",
+          shape: "flat",
+          bend: "forward",
+          // The palm lies open on the region: curled fingers folded the thumb
+          // and tips into the partner's thigh or chest. On a shoulder its
+          // fingers point up. On a thigh they wrap around it, so the thumb
+          // lies along the cylinder, up the thigh, instead of across it; on the
+          // side of the chest likewise, the push's hazu grip with the thumb up
+          // under the armpit and the fingers round the side.
+          ...(shoulder
+            ? { forward: { x: 0, y: 1, z: 0 } }
+            : wrapped
+              ? {
+                  forward: AutoMovieEngineVector3.normalize(
+                    AutoMovieEngineVector3.scale(
+                      AutoMovieEngineVector3.cross(
+                        { x: 0, y: 1, z: 0 },
+                        contact.normal,
+                      ),
+                      sign,
+                    ),
+                  ),
+                }
+              : {}),
+        }),
       );
-      const distance: number = AutoMovieEngineVector3.length(offset);
-      if (distance > reachable)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "partner",
-          value: p.partner,
-          reason: `the staged ${side} wrist needs ${distance.toFixed(3)} m to reach the partner's ${region} at ${seconds.toFixed(3)} s, beyond its ${reachable.toFixed(3)} m reach (world offset ${offset.x.toFixed(3)}, ${offset.y.toFixed(3)}, ${offset.z.toFixed(3)} m)`,
-          fix: "reposition the two actors on closer marks or select a different staged scene",
-        });
-    }
-    return { ...laid, ...others[side]!(posture, seconds) };
+      if (take <= t && t < release) {
+        const at: IAutoMovieVector3 = resolveHumanTrunk(
+          body,
+          posture,
+          undefined,
+          [upperArm],
+        )[upperArmIndex]!.worldPosition;
+        const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          laid.point,
+          at,
+        );
+        const distance: number = AutoMovieEngineVector3.length(offset);
+        if (distance > reachable)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: "partner",
+            value: p.partner,
+            reason: `the staged ${side} wrist needs ${distance.toFixed(3)} m to reach the partner's ${region} at ${t.toFixed(3)} s, beyond its ${reachable.toFixed(3)} m reach (world offset ${offset.x.toFixed(3)}, ${offset.y.toFixed(3)}, ${offset.z.toFixed(3)} m)`,
+            fix: "reposition the two actors on closer marks or select a different staged scene",
+          });
+      }
+      return { ...laid, ...others(posture, t) };
+    };
   }
+  const arms: IArm[] = placed.map(
+    ({ side, region }: IPlaced): IArm => ({
+      side,
+      goal: prepareGoal(side, region),
+    }),
+  );
 
   // The floor with the fingers shaped: the trajectory is laid on it.
   const base: IAutoMovieMotionHumanActionPlan = {

@@ -1,6 +1,9 @@
 import type {
   IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,16 +23,21 @@ import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
  */
 export namespace AutoMovieEnginePhysicalStanceHip {
   /**
-   * The body's composite moment of inertia about horizontal axes through its
-   * centre of mass, kg m^2: the mean over the two horizontal axes of sum I_i +
-   * m_i d_i^2, each segment's principal moments turned into the world
-   * (parallel-axis theorem).
+   * Prepare a body, which reads from its native segments and its centre of mass
+   * its composite moment of inertia about horizontal axes through that centre,
+   * kg m^2: the mean over the two horizontal axes of sum I_i + m_i d_i^2, each
+   * segment's principal moments turned into the world (parallel-axis theorem).
    */
-  export function inertia(
-    profile: IAutoMoviePhysicalProfile,
+  export function prepareInertia(
+    profile: Pick<IAutoMoviePhysicalProfile, "segments">,
+  ): (
     segments: readonly AutoMovieEngineXpbdBody[],
     center: IAutoMovieVector3,
-  ): number {
+  ) => number {
+    return (
+      segments: readonly AutoMovieEngineXpbdBody[],
+      center: IAutoMovieVector3,
+    ): number => {
     let total: number = 0;
     for (const axis of [
       { x: 1, y: 0, z: 0 },
@@ -59,6 +67,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
           segment.mass * (AutoMovieEngineVector3.dot(arm, arm) - along * along);
       }
     return total / 2;
+    };
   }
 
   /**
@@ -69,7 +78,8 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   export const HIP_RANGE: number = 0.25;
 
   /**
-   * The hip strategy a stance has toward a horizontal direction: the trunk,
+   * Prepare a body's hip strategy, which a stance has toward a horizontal
+   * direction: the trunk,
    * every segment off the support limbs, turned about the stance hips' axis
    * across the direction, a = y x n, by their joints' torque (Horak and Nashner
    * 1986; Stephens 2011, Section 4.2). A hip off that axis by e rises or sinks
@@ -87,99 +97,141 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * left is `HIP_RANGE` less the trunk's lean toward the direction from its
    * intended attitude, and the rate is its turning rate that way.
    *
-   * @param input The profile, its segments, every support limb, the stance
-   *   limbs, the outward direction, and the trunk's intended world rotation.
-   * @returns The torque, N m; the inertia, kg m^2; the angle left, radians; the
-   *   rate, radians per second; or undefined without a hip strategy.
+   * @param prepared The profile, every support limb and the limbs a stance is
+   *   named from.
+   * @returns From the segments, the stance limbs' places and the trunk's
+   *   intended world rotation, the reader of the outward direction: the torque,
+   *   N m; the inertia, kg m^2; the angle left, radians; the rate, radians per
+   *   second; or undefined without a hip strategy.
    */
-  export function hip(input: IHipInput): IHipResult | undefined {
-    const size: number = Math.hypot(input.direction.x, input.direction.z);
-    if (size <= 0 || input.stance.length === 0) return undefined;
-    const n: IAutoMovieVector3 = {
-      x: input.direction.x / size,
-      y: 0,
-      z: input.direction.z / size,
-    };
-    const axis: IAutoMovieVector3 = { x: n.z, y: 0, z: -n.x };
-    const hips: IHip[] = [];
-    for (const limb of input.stance) {
-      const held = stanceHip(input.profile, input.segments, limb, axis);
-      if (!held) return undefined;
-      hips.push(held);
-    }
-    const along: number[] = hips.map((h) =>
-      AutoMovieEngineVector3.dot(h.pivot, n),
+  export function prepareHip(
+    prepared: IPrepareHipInput,
+  ): (
+    input: IHipInput,
+  ) => (direction: IAutoMovieVector3) => IHipResult | undefined {
+    const hips: readonly StanceHip[] = prepared.stance.map(
+      (limb: IAutoMovieFootfallPattern.ILimb): StanceHip =>
+        prepareStanceHip(prepared.profile, limb),
     );
-    if (
-      Math.max(...along) - Math.min(...along) >
-      AutoMovieEnginePhysicalStanceBalance.LIFT / HIP_RANGE
-    )
-      return undefined;
-    const torque: number = hips.reduce((sum, h) => sum + h.torque, 0);
-    const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      hips.reduce(
-        (sum: IAutoMovieVector3, h): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(sum, h.pivot),
-        { x: 0, y: 0, z: 0 },
-      ),
-      1 / hips.length,
-    );
-    const legs: string[] = input.limbs.flatMap(
+    const legs: string[] = prepared.limbs.flatMap(
       (limb: IAutoMovieFootfallPattern.ILimb): string[] => [
         ...limb.chain,
         ...(limb.contacts ?? []),
       ],
     );
-    let inertia: number = 0;
-    let root: Pick<AutoMovieEngineXpbdBody, "rotation" | "angvel"> | undefined;
-    for (const [index, segment] of input.profile.segments.entries()) {
-      const rigid:
-        | Pick<AutoMovieEngineXpbdBody, "rotation" | "worldCom" | "angvel">
-        | undefined = input.segments[index];
-      if (!rigid || legs.includes(segment.bone)) continue;
-      if (!input.profile.joints.some((joint) => joint.child === segment.bone))
-        root = rigid;
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(
+    const trunk: readonly ITrunkPart[] = prepared.profile.segments.flatMap(
+      (segment: IAutoMoviePhysicalSegment, index: number): ITrunkPart[] =>
+        legs.includes(segment.bone)
+          ? []
+          : [
+              {
+                index,
+                segment,
+                root: !prepared.profile.joints.some(
+                  (joint) => joint.child === segment.bone,
+                ),
+              },
+            ],
+    );
+    return (
+      input: IHipInput,
+    ): ((direction: IAutoMovieVector3) => IHipResult | undefined) => {
+      const stance: IStanceHip[] = [];
+      for (const limb of input.stance) {
+        const held: IStanceHip | undefined = hips[limb]!(input.segments);
+        if (!held) return (): undefined => undefined;
+        stance.push(held);
+      }
+      const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        stance.reduce(
+          (sum: IAutoMovieVector3, h: IStanceHip): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(sum, h.pivot),
+          { x: 0, y: 0, z: 0 },
+        ),
+        1 / stance.length,
+      );
+      const parts: ITrunkMoment[] = [];
+      let root: Pick<AutoMovieEngineXpbdBody, "rotation" | "angvel"> | undefined;
+      for (const part of trunk) {
+        const rigid:
+          | Pick<AutoMovieEngineXpbdBody, "rotation" | "worldCom" | "angvel">
+          | undefined = input.segments[part.index];
+        if (!rigid) continue;
+        if (part.root) root = rigid;
+        parts.push({
+          segment: part.segment,
+          turned: AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(
+              rigid.rotation(),
+              part.segment.inertiaRotation,
+            ),
+          ),
+          arm: AutoMovieEngineVector3.subtract(rigid.worldCom(), mean),
+        });
+      }
+      const turning: ITrunkTurning | undefined = root && {
+        lean: AutoMovieEnginePhysicalRotationVector.log(
           AutoMovieEngineQuaternion.multiply(
-            rigid.rotation(),
-            segment.inertiaRotation,
+            root.rotation(),
+            AutoMovieEngineQuaternion.inverse(input.intended),
           ),
         ),
-        axis,
-      );
-      const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        rigid.worldCom(),
-        mean,
-      );
-      const on: number = AutoMovieEngineVector3.dot(arm, axis);
-      inertia +=
-        segment.inertia.x * local.x * local.x +
-        segment.inertia.y * local.y * local.y +
-        segment.inertia.z * local.z * local.z +
-        segment.mass * (AutoMovieEngineVector3.dot(arm, arm) - on * on);
-    }
-    if (!root || torque <= 0 || inertia <= 0) return undefined;
-    const lean: number = AutoMovieEngineVector3.dot(
-      AutoMovieEnginePhysicalRotationVector.log(
-        AutoMovieEngineQuaternion.multiply(
-          root.rotation(),
-          AutoMovieEngineQuaternion.inverse(input.intended),
-        ),
-      ),
-      axis,
-    );
-    return {
-      torque,
-      inertia,
-      angle: HIP_RANGE - lean,
-      rate: AutoMovieEngineVector3.dot(root.angvel(), axis),
+        rate: root.angvel(),
+      };
+      return (direction: IAutoMovieVector3): IHipResult | undefined => {
+        const size: number = Math.hypot(direction.x, direction.z);
+        if (size <= 0 || stance.length === 0) return undefined;
+        const n: IAutoMovieVector3 = {
+          x: direction.x / size,
+          y: 0,
+          z: direction.z / size,
+        };
+        const axis: IAutoMovieVector3 = { x: n.z, y: 0, z: -n.x };
+        const along: number[] = stance.map((h: IStanceHip): number =>
+          AutoMovieEngineVector3.dot(h.pivot, n),
+        );
+        if (
+          Math.max(...along) - Math.min(...along) >
+          AutoMovieEnginePhysicalStanceBalance.LIFT / HIP_RANGE
+        )
+          return undefined;
+        const torque: number = stance.reduce(
+          (sum: number, h: IStanceHip): number =>
+            sum +
+            h.axes.reduce(
+              (total: number, entry: IStanceHipAxis): number =>
+                total +
+                entry.held *
+                  Math.abs(AutoMovieEngineVector3.dot(entry.axis, axis)),
+              0,
+            ),
+          0,
+        );
+        let inertia: number = 0;
+        for (const { segment, turned, arm } of parts) {
+          const local: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(turned, axis);
+          const on: number = AutoMovieEngineVector3.dot(arm, axis);
+          inertia +=
+            segment.inertia.x * local.x * local.x +
+            segment.inertia.y * local.y * local.y +
+            segment.inertia.z * local.z * local.z +
+            segment.mass * (AutoMovieEngineVector3.dot(arm, arm) - on * on);
+        }
+        if (!turning || torque <= 0 || inertia <= 0) return undefined;
+        return {
+          torque,
+          inertia,
+          angle: HIP_RANGE - AutoMovieEngineVector3.dot(turning.lean, axis),
+          rate: AutoMovieEngineVector3.dot(turning.rate, axis),
+        };
+      };
     };
   }
 
   /**
-   * The moment the stance hips can still deliver about a horizontal axis, N m:
-   * each stance limb's first joint, its axes counted by their alignment with
+   * Prepare a body's hips, which read the moment a stance's can still deliver
+   * about a horizontal axis, N m: each stance limb's first joint, its axes counted by their alignment with
    * the axis, each with its cap on the side its foot's force already turns it
    * less the torque that force takes, sum (tau_dir - |tau_support|) |e_i . a|,
    * tau_support = J^T f (`AutoMovieEnginePhysicalLegCapacity`), since the
@@ -188,21 +240,54 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * so the pivot lies at most this over the vertical force from the centre of
    * pressure.
    *
-   * @param input The profile, its segments, each stance limb with the point and
-   *   normal force its foot carries, world metres and newtons, and the axis,
-   *   world, unit length.
-   * @returns The moment, N m; zero without a stance hip.
+   * @param prepared The profile and the limbs a stance is named from.
+   * @returns From the segments and each stance limb's place with the point and
+   *   normal force its foot carries, world metres and newtons, the reader of
+   *   the axis, world, unit length: the moment, N m; zero without a stance hip.
    */
-  export function hipRoom(input: IHipRoomInput): number {
-    return input.stance.reduce(
-      (sum: number, foot): number =>
-        sum +
-        (stanceHip(input.profile, input.segments, foot.limb, input.axis, {
-          point: foot.point,
-          force: foot.force,
-        })?.torque ?? 0),
-      0,
+  export function prepareHipRoom(
+    prepared: IPrepareHipRoomInput,
+  ): (input: IHipRoomInput) => (axis: IAutoMovieVector3) => number {
+    const hips: readonly StanceHip[] = prepared.stance.map(
+      (limb: IAutoMovieFootfallPattern.ILimb): StanceHip =>
+        prepareStanceHip(prepared.profile, limb),
     );
+    return (input: IHipRoomInput): ((axis: IAutoMovieVector3) => number) => {
+      const feet: readonly (readonly IStanceHipRoom[])[] = input.stance.map(
+        (foot: IHipRoomInputStanceItem): IStanceHipRoom[] => {
+          const hip: IStanceHip | undefined = hips[foot.limb]!(input.segments);
+          if (!hip) return [];
+          const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+            AutoMovieEngineVector3.subtract(foot.point, hip.pivot),
+            { x: 0, y: 1, z: 0 },
+          );
+          return hip.axes.map((entry: IStanceHipAxis): IStanceHipRoom => {
+            const taken: number =
+              -foot.force * AutoMovieEngineVector3.dot(entry.axis, moment);
+            return {
+              axis: entry.axis,
+              room: Math.max(
+                0,
+                (taken > 0 ? entry.maximum : entry.reverse) - Math.abs(taken),
+              ),
+            };
+          });
+        },
+      );
+      return (axis: IAutoMovieVector3): number =>
+        feet.reduce(
+          (sum: number, foot: readonly IStanceHipRoom[]): number =>
+            sum +
+            foot.reduce(
+              (total: number, entry: IStanceHipRoom): number =>
+                total +
+                entry.room *
+                  Math.abs(AutoMovieEngineVector3.dot(entry.axis, axis)),
+              0,
+            ),
+          0,
+        );
+    };
   }
 
   /**
@@ -231,8 +316,8 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   }
 
   /**
-   * Whether the capture point has gone past what the stance holds without a
-   * step: past the support by more than the margin and the hip strategy's reach
+   * Prepare a support, which reads whether the capture point has gone past what
+   * the stance holds without a step: past the support by more than the margin and the hip strategy's reach
    * toward it, and not shrinking (Koolen et al., Corollary 3). Whether it
    * shrinks is measured, its distance past the support against the previous
    * step's: a capture point that stalls outside, its pivot held off the
@@ -242,61 +327,70 @@ export namespace AutoMovieEnginePhysicalStanceHip {
    * point along the excess, since xi_eff' = omega (xi - p) with p at that point
    * (derived).
    *
-   * @param input The support, the capture point with spin and the spin's shift,
-   *   world metres; the margin, metres; the hip strategy's reach along an
-   *   outward direction, metres; and the capture point's distance past the
-   *   support at the previous controller step, metres, if it was measured.
-   * @returns Whether a step is due.
+   * @param prepared The support, world metres; the margin, metres; and the hip
+   *   strategy's reach along an outward direction, metres.
+   * @returns From the capture point with spin and the spin's shift, world
+   *   metres, and the capture point's distance past the support at the previous
+   *   controller step, metres, if it was measured, whether a step is due.
    */
-  export function exceeds(input: IExceedsInput): boolean {
-    const edge: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
-      input.support,
-      input.capture,
-    );
+  export function prepareExceeds(
+    prepared: IPrepareExceedsInput,
+  ): (input: IExceedsInput) => boolean {
+    const nearest: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieEnginePhysicalBalance.prepareNearest(prepared.support);
+    return (input: IExceedsInput): boolean => {
+    const edge: IAutoMovieVector3 = nearest(input.capture);
     const gap: number = Math.hypot(
       input.capture.x - edge.x,
       input.capture.z - edge.z,
     );
-    if (gap <= input.margin) return false;
+    if (gap <= prepared.margin) return false;
     const n: IAutoMovieVector3 = {
       x: (input.capture.x - edge.x) / gap,
       y: 0,
       z: (input.capture.z - edge.z) / gap,
     };
-    if (gap <= input.margin + input.reach(n)) return false;
+    if (gap <= prepared.margin + prepared.reach(n)) return false;
     if (input.previous !== undefined) return gap >= input.previous;
     return (
       (input.capture.x - input.spin.x - edge.x) * n.x +
         (input.capture.z - input.spin.z - edge.z) * n.z >=
       0
     );
+    };
   }
 
-  /** The `input` argument of `hip`. */
-  export interface IHipInput {
+  /** The `prepared` argument of `prepareHip`. */
+  export interface IPrepareHipInput extends IPrepareHipRoomInput {
+    /** Every support limb of the body's pattern; the rest is the trunk. */
+    limbs: readonly IAutoMovieFootfallPattern.ILimb[];
+  }
+
+  /** The `prepared` argument of `prepareHipRoom`. */
+  export interface IPrepareHipRoomInput {
     /** The body's physical profile: its joints and segments. */
     profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">;
 
+    /** The limbs a stance is named from, whose first joints are the hips. */
+    stance: readonly IAutoMovieFootfallPattern.ILimb[];
+  }
+
+  /** The `input` argument of a prepared hip strategy. */
+  export interface IHipInput {
     /** Each segment's rigid body, by bone. */
     segments: readonly Pick<
       AutoMovieEngineXpbdBody,
       "translation" | "rotation" | "worldCom" | "angvel"
     >[];
 
-    /** Every support limb of the body's pattern; the rest is the trunk. */
-    limbs: readonly IAutoMovieFootfallPattern.ILimb[];
-
-    /** The stance limbs, whose first joints are the hips. */
-    stance: readonly IAutoMovieFootfallPattern.ILimb[];
-
-    /** The outward horizontal direction, world; only x and z are read. */
-    direction: IAutoMovieVector3;
+    /** The stance limbs' places in the prepared ones. */
+    stance: readonly number[];
 
     /** The trunk's intended world rotation, which its lean is measured from. */
     intended: IAutoMovieQuaternion;
   }
 
-  /** The result of `hip`. */
+  /** The result of a prepared hip strategy. */
   export interface IHipResult {
     /** The stance hips' torque bound about the strategy's axis, N m. */
     torque: number;
@@ -311,11 +405,8 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     rate: number;
   }
 
-  /** The `input` argument of `hipRoom`. */
+  /** The `input` argument of a prepared hip room. */
   export interface IHipRoomInput {
-    /** The body's physical profile: its joints. */
-    profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">;
-
     /** Each segment's rigid body, by bone. */
     segments: readonly Pick<
       AutoMovieEngineXpbdBody,
@@ -324,20 +415,12 @@ export namespace AutoMovieEnginePhysicalStanceHip {
 
     /** Each stance limb with the point and normal force its foot carries. */
     stance: readonly IHipRoomInputStanceItem[];
-
-    /** The horizontal axis the moment is taken about, world, unit length. */
-    axis: IAutoMovieVector3;
   }
 
-  interface IHip {
-    pivot: IAutoMovieVector3;
-    torque: number;
-  }
-
-  /** One element of `stance` of the `input` argument of `hipRoom`. */
+  /** One element of `stance` of `IHipRoomInput`. */
   export interface IHipRoomInputStanceItem {
-    /** The stance limb. */
-    limb: IAutoMovieFootfallPattern.ILimb;
+    /** The stance limb's place in the prepared ones. */
+    limb: number;
 
     /** The point its foot carries the force at, world metres. */
     point: IAutoMovieVector3;
@@ -367,22 +450,25 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     omega: number;
   }
 
-  /** The `input` argument of `exceeds`. */
-  export interface IExceedsInput {
+  /** The `prepared` argument of `prepareExceeds`. */
+  export interface IPrepareExceedsInput {
     /** The support's outline, world metres; only x and z are read. */
     support: readonly IAutoMovieVector3[];
-
-    /** The capture point including the body's spin, world metres. */
-    capture: IAutoMovieVector3;
-
-    /** The shift the body's spin adds to the capture point, world metres. */
-    spin: IAutoMovieVector3;
 
     /** How far past the support the capture point may lie, metres. */
     margin: number;
 
     /** The hip strategy's reach along an outward horizontal direction, metres. */
     reach: (direction: IAutoMovieVector3) => number;
+  }
+
+  /** The `input` argument of a prepared `prepareExceeds`. */
+  export interface IExceedsInput {
+    /** The capture point including the body's spin, world metres. */
+    capture: IAutoMovieVector3;
+
+    /** The shift the body's spin adds to the capture point, world metres. */
+    spin: IAutoMovieVector3;
 
     /**
      * The capture point's distance past the support at the previous controller
@@ -392,86 +478,133 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   }
 }
 
-/** A support limb of the balance pattern. */
-
 /*
- * A stance limb's hip: its first joint's centre, world metres, and the moment
- * its axes hold about a horizontal axis, N m: sum min(tau+, tau-) |e_i . a|,
- * or, for a foot carrying a force, each axis's cap on the side it already turns
+ * Prepare a stance limb's hip, which reads from the native segments its first
+ * joint's centre, world metres, and its axes with their caps: the moment they
+ * hold about a horizontal axis a, N m, is sum min(tau+, tau-) |e_i . a|, or,
+ * for a foot carrying a force, each axis's cap on the side it already turns
  * less the torque that force takes, tau_i = -f e_i . ((p - o) x n) (tau = J^T
- * f, as `AutoMovieEnginePhysicalLegCapacity` reads it), the room left. Undefined without the
- * joint or its parent.
+ * f, as `AutoMovieEnginePhysicalLegCapacity` reads it), the room left.
+ * Undefined without the joint or its parent.
  */
-function stanceHip(
+function prepareStanceHip(
   profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">,
-  segments: readonly Pick<
-      AutoMovieEngineXpbdBody,
-      "translation" | "rotation"
-    >[],
   limb: IAutoMovieFootfallPattern.ILimb,
-  axis: IAutoMovieVector3,
-  carried?: IStanceHipCarried,
-): IStanceHipResult | undefined {
-  const joint = profile.joints.find(
-    (candidate): boolean => candidate.child === limb.chain[0],
+): StanceHip {
+  const joint: IAutoMoviePhysicalJoint | undefined = profile.joints.find(
+    (candidate: IAutoMoviePhysicalJoint): boolean =>
+      candidate.child === limb.chain[0],
   );
-  const parent:
-    | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-    | undefined = joint ? segments[physicalSegmentIndex(profile, joint.parent)] : undefined;
-  if (!joint || !parent) return undefined;
-  const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    parent.rotation(),
-    joint.parentFrame.rotation,
-  );
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    parent.translation(),
-    AutoMovieEngineQuaternion.rotateVector(
-      parent.rotation(),
-      joint.parentFrame.position,
-    ),
-  );
-  const moment: IAutoMovieVector3 | undefined = carried
-    ? AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(carried.point, pivot),
-        {
-          x: 0,
-          y: 1,
-          z: 0,
-        },
-      )
-    : undefined;
-  return {
-    pivot,
-    torque: joint.axes.reduce((sum: number, entry): number => {
-      const e: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame,
-        {
+  if (!joint) return (): undefined => undefined;
+  const index: number = physicalSegmentIndex(profile, joint.parent);
+  const axes: readonly IStanceHipAxis[] = joint.axes.map(
+    (entry: IAutoMoviePhysicalJointAxis): IStanceHipAxis => {
+      const reverse: number = entry.reverseTorque ?? entry.maximumTorque;
+      return {
+        axis: {
           x: entry.axis === "x" ? 1 : 0,
           y: entry.axis === "y" ? 1 : 0,
           z: entry.axis === "z" ? 1 : 0,
         },
-      );
-      const reverse: number = entry.reverseTorque ?? entry.maximumTorque;
-      let room: number = Math.min(entry.maximumTorque, reverse);
-      if (carried && moment) {
-        const taken: number =
-          -carried.force * AutoMovieEngineVector3.dot(e, moment);
-        room = Math.max(
-          0,
-          (taken > 0 ? entry.maximumTorque : reverse) - Math.abs(taken),
-        );
-      }
-      return sum + room * Math.abs(AutoMovieEngineVector3.dot(e, axis));
-    }, 0),
+        maximum: entry.maximumTorque,
+        reverse,
+        held: Math.min(entry.maximumTorque, reverse),
+      };
+    },
+  );
+  return (
+    segments: readonly Pick<
+      AutoMovieEngineXpbdBody,
+      "translation" | "rotation"
+    >[],
+  ): IStanceHip | undefined => {
+    const parent:
+      | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
+      | undefined = segments[index];
+    if (!parent) return undefined;
+    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      parent.rotation(),
+      joint.parentFrame.rotation,
+    );
+    return {
+      pivot: AutoMovieEngineVector3.add(
+        parent.translation(),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation(),
+          joint.parentFrame.position,
+        ),
+      ),
+      axes: axes.map(
+        (entry: IStanceHipAxis): IStanceHipAxis => ({
+          ...entry,
+          axis: AutoMovieEngineQuaternion.rotateVector(frame, entry.axis),
+        }),
+      ),
+    };
   };
 }
 
-interface IStanceHipCarried {
-  point: IAutoMovieVector3;
-  force: number;
+/*
+ * A prepared stance limb's hip.
+ */
+type StanceHip = (
+  segments: readonly Pick<
+    AutoMovieEngineXpbdBody,
+    "translation" | "rotation"
+  >[],
+) => IStanceHip | undefined;
+
+/*
+ * A stance limb's hip at one moment: its centre, world metres, and its axes.
+ */
+interface IStanceHip {
+  pivot: IAutoMovieVector3;
+  axes: readonly IStanceHipAxis[];
 }
 
-interface IStanceHipResult {
-  pivot: IAutoMovieVector3;
-  torque: number;
+/*
+ * One axis of a hip, in its frame or the world, and its caps, N m: the forward
+ * one, the reverse one and the less of them.
+ */
+interface IStanceHipAxis {
+  axis: IAutoMovieVector3;
+  maximum: number;
+  reverse: number;
+  held: number;
+}
+
+/*
+ * One axis of a hip, world, and the room its foot's force leaves it, N m.
+ */
+interface IStanceHipRoom {
+  axis: IAutoMovieVector3;
+  room: number;
+}
+
+/*
+ * One trunk segment, its place in the profile and whether no joint carries it.
+ */
+interface ITrunkPart {
+  index: number;
+  segment: IAutoMoviePhysicalSegment;
+  root: boolean;
+}
+
+/*
+ * One trunk segment at one moment: the world's turn into its principal axes and
+ * its centre of mass from the hips' mean, world metres.
+ */
+interface ITrunkMoment {
+  segment: IAutoMoviePhysicalSegment;
+  turned: IAutoMovieQuaternion;
+  arm: IAutoMovieVector3;
+}
+
+/*
+ * The trunk's lean from its intended attitude, a rotation vector, and its
+ * angular velocity.
+ */
+interface ITrunkTurning {
+  lean: IAutoMovieVector3;
+  rate: IAutoMovieVector3;
 }

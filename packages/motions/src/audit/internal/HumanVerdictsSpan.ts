@@ -19,7 +19,6 @@ export function prepareHumanVerdictsSpan(
   start: number,
   end: number,
 ): IAutoMovieMotionHumanAuditMotion {
-  const { bones, support, water }: IAutoMovieMotionHumanAuditMotion = motion;
   return start === 0 && end === motion.duration
     ? motion
     : {
@@ -28,21 +27,21 @@ export function prepareHumanVerdictsSpan(
           subject: string,
           t: number,
         ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =>
-          bones.call(motion, subject, start + t),
-        ...(support === undefined
+          motion.bones(subject, start + t),
+        ...(motion.support === undefined
           ? {}
           : {
               support: (
-                carrier: IAutoMovieMotionHumanContactWindow.ISupport,
+                support: IAutoMovieMotionHumanContactWindow.ISupport,
                 t: number,
               ): IAutoMovieRigidTransform =>
-                support.call(motion, carrier, start + t),
+                motion.support!(support, start + t),
             }),
-        ...(water === undefined
+        ...(motion.water === undefined
           ? {}
           : {
               water: (subject: string, t: number): boolean =>
-                water.call(motion, subject, start + t),
+                motion.water!(subject, start + t),
             }),
         segments: (subject: string): IAutoMovieMotionHumanAuditMotion.ISpan[] =>
           motion.segments(subject).map(

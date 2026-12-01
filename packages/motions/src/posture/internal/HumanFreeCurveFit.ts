@@ -7,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -16,7 +15,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { preparePoseBones } from "./preparePoseBones";
@@ -26,7 +24,7 @@ import type { IHumanFreeCurveFitObserved } from "./IHumanFreeCurveFitObserved";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "./humanPosturePreparationPrepare";
-import { humanPosturePreparationSource } from "./humanPosturePreparationSource";
+import { prepareHumanPosturePreparationSource } from "./humanPosturePreparationSource";
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
@@ -41,7 +39,7 @@ import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrectio
  * Parameter scope: What the curve builds the fits from.
  * Returns: The fits.
  */
-export function HumanFreeCurveFit(
+export function prepareHumanFreeCurveFit(
   scope: IHumanFreeCurveFitScope,
 ): IHumanFreeCurveFitFits {
   const { body, at, tolerance, radians, legality }: IHumanFreeCurveFitScope =
@@ -49,25 +47,20 @@ export function HumanFreeCurveFit(
 
   // The observed bones depend only on which legs' goals a posture holds, so
   // each of the three sets and its bound demand is prepared here.
-  const sets: Record<ObservedSide, IHumanFreeCurveFitObserved> = {
-    left: observedOf(body, ["left"]),
-    right: observedOf(body, ["right"]),
-    both: observedOf(body, ["left", "right"]),
-  };
+  const left: IObserved = prepareObserved(body, [LEFT]);
+  const right: IObserved = prepareObserved(body, [RIGHT]);
+  const both: IObserved = prepareObserved(body, [LEFT, RIGHT]);
+  const prepare: ReturnType<typeof humanPosturePreparationPrepare> =
+    humanPosturePreparationPrepare(body, "continuous");
   /*
    * Actual current admission/solve remains the ordinary owner in every
    * fallback.
    */
   function cold(
-    share: number,
-    raw: IAutoMovieMotionHumanPosture = at(share),
+    ratio: number,
+    raw: IAutoMovieMotionHumanPosture = at(ratio),
   ): IHumanPosturePreparationPrepared {
-    return humanPosturePreparationPrepare(
-      body,
-      raw,
-      "continuous",
-      {},
-    );
+    return prepare(raw, {});
   }
 
   /*
@@ -80,20 +73,14 @@ export function HumanFreeCurveFit(
   ): IHumanFreeCurveFitAnchor | undefined {
     if (raw.rotation !== undefined || !humanPostureRawEligible(raw))
       return undefined;
-    const limbs: [AutoMovieHumanLimb, IAutoMovieHumanLimbGoal][] =
-      Object.entries(raw.limbs) as [
-        AutoMovieHumanLimb,
-        IAutoMovieHumanLimbGoal,
-      ][];
-    if (limbs.length === 0) return undefined;
+    const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
+      raw.limbs;
+    if (leftLeg === undefined && rightLeg === undefined) return undefined;
 
-    const left: boolean = raw.limbs.leftLeg !== undefined;
-    const right: boolean = raw.limbs.rightLeg !== undefined;
-    const observed: IHumanFreeCurveFitObserved =
-      sets[left && right ? "both" : left ? "left" : "right"];
-    const names: readonly AutoMovieHumanoidBone[] = observed.names;
+    const observed: IObserved =
+      leftLeg === undefined ? right : rightLeg === undefined ? left : both;
     const source: IHumanPosturePreparationObservation | undefined =
-      humanPosturePreparationSource(prepared, names);
+      observed.source(prepared);
     let bones: IAutoMovieResolvedBones;
     if (source === undefined) {
       const pose: IHumanPosturePreparationPrepared["pose"] = prepared.pose;
@@ -115,11 +102,11 @@ export function HumanFreeCurveFit(
       bones = source.bones;
     }
     const rotations: IAutoMovieQuaternion[] = [];
-    for (const [limb, goal] of limbs) {
-      const side: AutoMovieHumanSide = limb === "leftLeg" ? "left" : "right";
-      const hip: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
-      const knee: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
-      const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    for (const leg of observed.legs) {
+      const goal: IAutoMovieHumanLimbGoal = leg.goal(raw.limbs)!;
+      const hip: IAutoMovieResolvedBone = bones[leg.hip]!;
+      const knee: IAutoMovieResolvedBone = bones[leg.knee]!;
+      const foot: IAutoMovieResolvedBone = bones[leg.foot]!;
       const length: number =
         AutoMovieEngineVector3.distance(hip.worldPosition, knee.worldPosition) +
         AutoMovieEngineVector3.distance(knee.worldPosition, foot.worldPosition);
@@ -177,10 +164,10 @@ export function HumanFreeCurveFit(
     const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
       prepared.source.solved.seeds;
     if (
-      limbs.some(
-        ([limb]: [AutoMovieHumanLimb, IAutoMovieHumanLimbGoal]): boolean =>
-          seeds[limb] === null || seeds[limb] === undefined,
-      )
+      observed.legs.some((leg: ILeg): boolean => {
+        const seed: Seed = leg.seed(seeds);
+        return seed === null || seed === undefined;
+      })
     )
       return undefined;
     return { seeds, rotations };
@@ -206,50 +193,32 @@ export function HumanFreeCurveFit(
    * gates.
    */
   function correct(
-    share: number,
+    ratio: number,
     prior: IHumanFreeCurveFitAnchor,
-    raw: IAutoMovieMotionHumanPosture = at(share),
+    raw: IAutoMovieMotionHumanPosture = at(ratio),
   ): IHumanFreeCurveFitCorrection {
-    const near: IAutoMovieMotionHumanResolveHumanPosture.INear =
-      Object.fromEntries(
-        Object.entries(prior.seeds).flatMap(
-          ([limb, seed]: [
-            string,
-            IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"][AutoMovieHumanLimb],
-          ]): [AutoMovieHumanLimb, IAutoMovieSwivelNear][] =>
-            seed === null || seed === undefined
-              ? []
-              : [[limb as AutoMovieHumanLimb, { ...seed, tolerance }]],
-        ),
-      );
-    const prepared: IHumanPosturePreparationPrepared =
-      humanPosturePreparationPrepare(
-        body,
-        raw,
-        "continuous",
-        near,
-      );
-    const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-      prepared.source.solved.seeds;
-    const interior: boolean = Object.entries(seeds).every(
-      ([limb, seed]: [
-        string,
-        IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"][AutoMovieHumanLimb],
-      ]): boolean => {
-        const before: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"][AutoMovieHumanLimb] =
-          prior.seeds[limb as AutoMovieHumanLimb];
-        return (
-          seed !== null &&
-          seed !== undefined &&
-          before !== null &&
-          before !== undefined &&
-          seed.branch === before.branch &&
-          Math.abs(seed.swivel - before.swivel) <
-            AutoMovieEngineHingedArmSwivel.STEP - tolerance
-        );
-      },
-    );
-    if (!interior) {
+    const before: Seeds = prior.seeds;
+    const prepared: IHumanPosturePreparationPrepared = prepare(raw, {
+      ...(before.leftArm === null || before.leftArm === undefined
+        ? {}
+        : { leftArm: { ...before.leftArm, tolerance } }),
+      ...(before.rightArm === null || before.rightArm === undefined
+        ? {}
+        : { rightArm: { ...before.rightArm, tolerance } }),
+      ...(before.leftLeg === null || before.leftLeg === undefined
+        ? {}
+        : { leftLeg: { ...before.leftLeg, tolerance } }),
+      ...(before.rightLeg === null || before.rightLeg === undefined
+        ? {}
+        : { rightLeg: { ...before.rightLeg, tolerance } }),
+    });
+    const seeds: Seeds = prepared.source.solved.seeds;
+    if (
+      !interior(seeds.leftArm, before.leftArm) ||
+      !interior(seeds.rightArm, before.rightArm) ||
+      !interior(seeds.leftLeg, before.leftLeg) ||
+      !interior(seeds.rightLeg, before.rightLeg)
+    ) {
       return { kind: "refine" };
     }
     const value: IHumanFreeCurveFitAnchor | undefined = observe(prepared, raw);
@@ -271,26 +240,80 @@ export function HumanFreeCurveFit(
     }
     return { kind: "accepted", prepared, anchor: value };
   }
+
+  /*
+   * Whether a limb's fit, where it has one, stays on the prior branch inside
+   * its one-step bracket.
+   */
+  function interior(seed: Seed, before: Seed): boolean {
+    return (
+      seed === undefined ||
+      (seed !== null &&
+        before !== null &&
+        before !== undefined &&
+        seed.branch === before.branch &&
+        Math.abs(seed.swivel - before.swivel) <
+          AutoMovieEngineHingedArmSwivel.STEP - tolerance)
+    );
+  }
   return { cold, observe, correct };
 }
 
-/*
- * Which legs' goals a posture holds.
- */
-type ObservedSide = "left" | "right" | "both";
+type Seeds = IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
+
+type Seed = Seeds[AutoMovieHumanLimb];
 
 /*
- * The hip, knee and ankle bones of some legs, and their bound demand.
+ * A leg: its bones, their indices, and its goal and seed among a posture's.
  */
-function observedOf(
+interface ILeg {
+  names: readonly AutoMovieHumanoidBone[];
+  hip: number;
+  knee: number;
+  foot: number;
+  goal: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ) => IAutoMovieHumanLimbGoal | undefined;
+  seed: (seeds: Seeds) => Seed;
+}
+
+const LEFT: ILeg = {
+  names: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
+  hip: AutoMovieEngineBoneIndex.leftUpperLeg,
+  knee: AutoMovieEngineBoneIndex.leftLowerLeg,
+  foot: AutoMovieEngineBoneIndex.leftFoot,
+  goal: (limbs) => limbs.leftLeg,
+  seed: (seeds) => seeds.leftLeg,
+};
+
+const RIGHT: ILeg = {
+  names: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],
+  hip: AutoMovieEngineBoneIndex.rightUpperLeg,
+  knee: AutoMovieEngineBoneIndex.rightLowerLeg,
+  foot: AutoMovieEngineBoneIndex.rightFoot,
+  goal: (limbs) => limbs.rightLeg,
+  seed: (seeds) => seeds.rightLeg,
+};
+
+/*
+ * Some legs' bound demand, and the prepared postures' observation of it.
+ */
+interface IObserved extends IHumanFreeCurveFitObserved {
+  legs: readonly ILeg[];
+  source: ReturnType<typeof prepareHumanPosturePreparationSource>;
+}
+
+function prepareObserved(
   body: IAutoMovieMotionHumanBody,
-  sides: readonly AutoMovieHumanSide[],
-): IHumanFreeCurveFitObserved {
-  const names: AutoMovieHumanoidBone[] = [];
-  for (const side of sides) {
-    if (!names.includes(`${side}UpperLeg`)) names.push(`${side}UpperLeg`);
-    if (!names.includes(`${side}LowerLeg`)) names.push(`${side}LowerLeg`);
-    if (!names.includes(`${side}Foot`)) names.push(`${side}Foot`);
-  }
-  return { names, read: preparePoseBones(body, names) };
+  legs: readonly ILeg[],
+): IObserved {
+  const names: readonly AutoMovieHumanoidBone[] = legs.flatMap(
+    (leg: ILeg): readonly AutoMovieHumanoidBone[] => leg.names,
+  );
+  return {
+    legs,
+    names,
+    read: preparePoseBones(body, names),
+    source: prepareHumanPosturePreparationSource(body, names),
+  };
 }

@@ -1,6 +1,7 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -13,9 +14,10 @@ import type {
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
@@ -40,99 +42,181 @@ import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
  * with.
  * Parameter plan: The law's plan, whose events the display knots at.
  * Parameter shown: The posture the display shows before the trajectories.
- * Parameter arms: The arms whose trajectories start at `start`.
- * Parameter start: The trajectories' start, seconds since the plan's start, positive.
- * Returns: Each arm's rest.
+ * Parameter arms: The arms whose trajectories start together.
+ * Returns: Each arm's rest, in the arms' order, at the trajectories' start,
+ * seconds since the plan's start, positive.
  */
-export function trajectoryArmGoalShownRests(
+export function prepareTrajectoryArmGoalShownRests(
   context: ITrajectoryArmGoalContext,
   plan: IAutoMovieMotionHumanActionPlan,
-  shown: (seconds: number) => IAutoMovieMotionHumanPosture,
+  shown: (t: number) => IAutoMovieMotionHumanPosture,
   arms: readonly ITrajectoryArmGoalArm[],
-  start: number,
-): Partial<
-  Record<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles>
-> {
+): (start: number) => readonly IAutoMovieMotionHumanArmAngles.IAngles[] {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const out: Partial<
-    Record<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles>
-  > = {};
-  function limb(arm: ITrajectoryArmGoalArm): TrajectoryArmGoalLimb {
-    return `${arm.side}Arm`;
-  }
-  const step: number = HUMAN_ARM_TRAJECTORY_STEP;
-  const instants: number[] = plan.events
-    .map((event: IAutoMovieMotionEvent): number => event.share * plan.duration)
-    .filter((t: number): boolean => t > 0 && t < start - 1e-9);
-  let last: number = step * Math.floor((start - 1e-9) / step);
-  for (const t of instants) if (t > last) last = t;
-  const written: ITrajectoryArmGoalArm[] = arms.filter(
-    (arm: ITrajectoryArmGoalArm): boolean =>
-      shown(last).limbs[limb(arm)] !== undefined,
+  const events: readonly number[] = plan.events.map(
+    (event: IAutoMovieMotionEvent): number => event.share * plan.duration,
   );
-  const at: IAutoMovieMotionHumanPosture = shown(start);
-
-  // An arm with no goal before its trajectory: the plan's own joints.
-  if (written.length < arms.length) {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...at.limbs };
-    for (const arm of arms) delete limbs[limb(arm)];
-    const pose: IAutoMoviePose = resolveHumanPosture(body, {
-      ...at,
-      limbs,
-    }).pose;
-    for (const arm of arms)
-      if (!written.includes(arm))
-        out[limb(arm)] = humanArmAnglesAngles(pose, arm.side);
-  }
-  if (written.length === 0) return out;
-
-  // An arm on a goal before its trajectory: the display's trajectory of the goals,
-  // its first knot placed at the arms as entered (`rest`, on the plan's own
-  // posture at its start), read at its last knot before the start.
-  const first: IAutoMovieMotionHumanPosture = shown(0);
-  const bare: IAutoMovieMotionHumanPosture["limbs"] = { ...first.limbs };
-  for (const arm of written) delete bare[limb(arm)];
-  let entered: IAutoMoviePose = resolveHumanPosture(body, {
-    ...first,
-    limbs: bare,
-  }).pose;
-  for (const arm of written)
-    entered = HumanArmClearance.posed(
-      entered,
-      arm.side,
-      trajectoryArmGoalRest(context, arm),
-    );
-  const entry: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-  for (const arm of written) {
-    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-      body,
-      entered,
-      limb(arm),
-    );
-    if (seed !== null) entry[limb(arm)] = seed;
-  }
-  const seeds: Readonly<
-    Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
-  > = trajectoryLimbSwivelsSwivels({
-    body,
-    posture: shown,
-    limbs: written.map(limb),
-    span: { start: 0, end: last },
-    instants,
-    entry,
-  })(last);
-  const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
-  for (const held of written.map(limb)) {
-    const seed: IAutoMovieSwivelSeed | undefined = seeds[held];
-    if (seed !== undefined)
-      near[held] = {
-        ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        prescribed: true,
+  const members: readonly IArm[] = arms.map(
+    (arm: ITrajectoryArmGoalArm): IArm => {
+      const left: boolean = arm.side === "left";
+      return {
+        limb: left ? "leftArm" : "rightArm",
+        goal: left
+          ? ({ limbs }) => limbs.leftArm
+          : ({ limbs }) => limbs.rightArm,
+        without: prepareHumanArmObservationLimbs(arm.side),
+        angles: prepareHumanArmAnglesAngles(arm.side),
+        posed: HumanArmClearance.preparePosed(arm.side),
+        rest: (): IAutoMovieMotionHumanArmAngles.IAngles =>
+          trajectoryArmGoalRest(context, arm),
       };
-  }
-  const pose: IAutoMoviePose = resolveHumanPosture(body, at, { near }).pose;
-  for (const arm of written)
-    out[limb(arm)] = humanArmAnglesAngles(pose, arm.side);
-  return out;
+    },
+  );
+  return (start: number): readonly IAutoMovieMotionHumanArmAngles.IAngles[] => {
+    const step: number = HUMAN_ARM_TRAJECTORY_STEP;
+    const instants: number[] = events.filter(
+      (t: number): boolean => t > 0 && t < start - 1e-9,
+    );
+    const last: number = instants.reduce(
+      (latest: number, t: number): number => Math.max(latest, t),
+      step * Math.floor((start - 1e-9) / step),
+    );
+    const placed: readonly boolean[] = members.map(
+      ({ goal }: IArm): boolean => goal(shown(last)) !== undefined,
+    );
+    const written: readonly IArm[] = members.filter(
+      (_: IArm, a: number): boolean => placed[a]!,
+    );
+    const at: IAutoMovieMotionHumanPosture = shown(start);
+
+    // An arm with no goal before its trajectory: the plan's own joints.
+    const own: IAutoMoviePose | undefined =
+      written.length < members.length
+        ? resolveHumanPosture(body, withoutArms(at, members)).pose
+        : undefined;
+    if (written.length === 0)
+      return members.map(
+        ({ angles }: IArm): IAutoMovieMotionHumanArmAngles.IAngles =>
+          angles(own!),
+      );
+
+    // An arm on a goal before its trajectory: the display's trajectory of the goals,
+    // its first knot placed at the arms as entered (`rest`, on the plan's own
+    // posture at its start), read at its last knot before the start.
+    const entered: IAutoMoviePose = written.reduce(
+      (pose: IAutoMoviePose, { posed, rest }: IArm): IAutoMoviePose =>
+        posed(pose, rest()),
+      resolveHumanPosture(body, withoutArms(shown(0), written)).pose,
+    );
+    const entry: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
+    for (const { limb } of written) {
+      const seed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
+        body,
+        limb,
+      )(entered);
+      if (seed === null) continue;
+      if (limb === "leftArm") entry.leftArm = seed;
+      else entry.rightArm = seed;
+    }
+    const seeds: Readonly<
+      Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>
+    > = trajectoryLimbSwivelsSwivels({
+      body,
+      posture: shown,
+      limbs: written.map(({ limb }: IArm): TrajectoryArmGoalLimb => limb),
+      span: { start: 0, end: last },
+      instants,
+      entry,
+    })(last);
+    const left: IAutoMovieSwivelSeed | undefined = written.some(
+      ({ limb }: IArm): boolean => limb === "leftArm",
+    )
+      ? seeds.leftArm
+      : undefined;
+    const right: IAutoMovieSwivelSeed | undefined = written.some(
+      ({ limb }: IArm): boolean => limb === "rightArm",
+    )
+      ? seeds.rightArm
+      : undefined;
+    const pose: IAutoMoviePose = resolveHumanPosture(body, at, {
+      near: {
+        ...(left === undefined ? {} : { leftArm: prescribed(left) }),
+        ...(right === undefined ? {} : { rightArm: prescribed(right) }),
+      },
+    }).pose;
+    return members.map(
+      (
+        { angles }: IArm,
+        a: number,
+      ): IAutoMovieMotionHumanArmAngles.IAngles =>
+        angles(placed[a]! ? pose : own!),
+    );
+  };
+}
+
+/*
+ * One arm that a trajectory takes over.
+ */
+interface IArm {
+  /*
+   * Its limb.
+   */
+  limb: TrajectoryArmGoalLimb;
+
+  /*
+   * Its goal in a posture.
+   */
+  goal: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieHumanLimbGoal | undefined;
+
+  /*
+   * A posture's goals without its own.
+   */
+  without: ReturnType<typeof prepareHumanArmObservationLimbs>;
+
+  /*
+   * Its angles in a pose.
+   */
+  angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
+
+  /*
+   * A pose with the arm at given angles.
+   */
+  posed: ReturnType<typeof HumanArmClearance.preparePosed>;
+
+  /*
+   * The angles it is entered at.
+   */
+  rest: () => IAutoMovieMotionHumanArmAngles.IAngles;
+}
+
+/*
+ * A posture without the given arms' goals.
+ */
+function withoutArms(
+  posture: IAutoMovieMotionHumanPosture,
+  arms: readonly IArm[],
+): IAutoMovieMotionHumanPosture {
+  return {
+    ...posture,
+    limbs: arms.reduce(
+      (
+        limbs: IAutoMovieMotionHumanPosture["limbs"],
+        { without }: IArm,
+      ): IAutoMovieMotionHumanPosture["limbs"] => without(limbs),
+      posture.limbs,
+    ),
+  };
+}
+
+/*
+ * A limb placed at a seed.
+ */
+function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
+  return {
+    ...seed,
+    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+    prescribed: true,
+  };
 }

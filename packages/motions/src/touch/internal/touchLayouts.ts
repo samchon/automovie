@@ -17,21 +17,29 @@ export function touchLayouts(
   hands: readonly (readonly [AutoMovieHumanSide, IAutoMovieMotionTarget])[],
   read: touchHold.Lay,
 ): touchHold.Lay {
-  const completed: readonly touchHold.ILaid[] = hands.map(
-    ([side, target]: readonly [AutoMovieHumanSide, IAutoMovieMotionTarget]) =>
-      read(side, target),
+  const completed: readonly ICompleted[] = hands.map(
+    ([side, target]: readonly [
+      AutoMovieHumanSide,
+      IAutoMovieMotionTarget,
+    ]): ICompleted => ({ side, target, laid: read(side, target) }),
   );
   return (
     side: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget,
   ): touchHold.ILaid => {
-    const index: number = hands.findIndex(
-      ([hand, at]: readonly [
-        AutoMovieHumanSide,
-        IAutoMovieMotionTarget,
-      ]): boolean => hand === side && at === target,
+    const found: ICompleted | undefined = completed.find(
+      (one: ICompleted): boolean => one.side === side && one.target === target,
     );
-    if (index < 0) return read(side, target);
-    return { ...completed[index]! };
+    if (found === undefined) return read(side, target);
+    return { ...found.laid };
   };
+}
+
+/*
+ * One declared hand and target with the layout decided for them.
+ */
+interface ICompleted {
+  side: AutoMovieHumanSide;
+  target: IAutoMovieMotionTarget;
+  laid: touchHold.ILaid;
 }

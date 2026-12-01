@@ -217,73 +217,73 @@ function preparePhysicalShapeGjk(
   axis?: IAutoMovieVector3,
 ) => AutoMovieEnginePhysicsGjkTypes.IBound {
   return (a, b, axis) => {
-  const radius: number = a.radius + b.radius;
-  let vx: number;
-  let vy: number;
-  let vz: number;
-  let lower: number = 0;
-  if (axis === undefined || (axis.x === 0 && axis.y === 0 && axis.z === 0)) {
-    const p: IAutoMovieVector3 = a.points[0]!;
-    const q: IAutoMovieVector3 = b.points[0]!;
-    vx = p.x - q.x;
-    vy = p.y - q.y;
-    vz = p.z - q.z;
-  } else {
-    // JoltPhysics 7f019b7, Jolt/Geometry/GJKClosestPoint.h, GetClosestPoints:
-    // the support along the prepared axis, and its early out once the
-    // separation along it exceeds the caller's limit (`dot * dot > v_len_sq *
-    // inMaxDistSq`), here the floor. Jolt returns the axis unchanged there.
-    const p: IAutoMovieVector3 = support(a.points, -axis.x, -axis.y, -axis.z);
-    const q: IAutoMovieVector3 = support(b.points, axis.x, axis.y, axis.z);
-    vx = p.x - q.x;
-    vy = p.y - q.y;
-    vz = p.z - q.z;
-    lower = Math.max(
-      0,
-      (axis.x * vx + axis.y * vy + axis.z * vz) /
-        Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z),
-    );
-    if (floor !== undefined && lower > 0 && lower - radius >= floor)
-      return finish(
-        lower,
-        AutoMovieEngineVector3.length({ x: vx, y: vy, z: vz }),
-        radius,
-        axis,
+    const radius: number = a.radius + b.radius;
+    let vx: number;
+    let vy: number;
+    let vz: number;
+    let lower: number = 0;
+    if (axis === undefined || (axis.x === 0 && axis.y === 0 && axis.z === 0)) {
+      const p: IAutoMovieVector3 = a.points[0]!;
+      const q: IAutoMovieVector3 = b.points[0]!;
+      vx = p.x - q.x;
+      vy = p.y - q.y;
+      vz = p.z - q.z;
+    } else {
+      // JoltPhysics 7f019b7, Jolt/Geometry/GJKClosestPoint.h, GetClosestPoints:
+      // the support along the prepared axis, and its early out once the
+      // separation along it exceeds the caller's limit (`dot * dot > v_len_sq *
+      // inMaxDistSq`), here the floor. Jolt returns the axis unchanged there.
+      const p: IAutoMovieVector3 = support(a.points, -axis.x, -axis.y, -axis.z);
+      const q: IAutoMovieVector3 = support(b.points, axis.x, axis.y, axis.z);
+      vx = p.x - q.x;
+      vy = p.y - q.y;
+      vz = p.z - q.z;
+      lower = Math.max(
+        0,
+        (axis.x * vx + axis.y * vy + axis.z * vz) /
+          Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z),
       );
-  }
+      if (floor !== undefined && lower > 0 && lower - radius >= floor)
+        return finish(
+          lower,
+          AutoMovieEngineVector3.length({ x: vx, y: vy, z: vz }),
+          radius,
+          axis,
+        );
+    }
 
-  // The query owns its simplex and the reduction state on it; Jolt keeps
-  // its simplex in fixed arrays the same way (`mY`).
-  const simplex: ISimplex = createSimplex();
-  append(simplex, vx, vy, vz, undefined);
-  let squared: number = vx * vx + vy * vy + vz * vz;
-  for (;;) {
-    const upper: number = Math.sqrt(squared);
-    if (upper <= PhysicalShapeGjkImplementationData.ZERO)
-      return { lower: -Infinity, upper: -radius };
-    const p: IAutoMovieVector3 = support(a.points, -vx, -vy, -vz);
-    const q: IAutoMovieVector3 = support(b.points, vx, vy, vz);
-    const wx: number = p.x - q.x;
-    const wy: number = p.y - q.y;
-    const wz: number = p.z - q.z;
-    lower = Math.max(lower, (vx * wx + vy * wy + vz * wz) / upper);
-    if (
-      upper - lower <= PhysicalShapeGjkImplementationData.GAP ||
-      (floor !== undefined &&
-        (lower - radius >= floor || upper - radius < floor))
-    )
-      return finish(lower, upper, radius, { x: vx, y: vy, z: vz });
-    append(simplex, wx, wy, wz, undefined);
-    if (!reduce(simplex)) return { lower: -Infinity, upper: -radius };
-    const after: number =
-      simplex.closestX * simplex.closestX + simplex.closestY * simplex.closestY + simplex.closestZ * simplex.closestZ;
-    if (after >= squared)
-      return finish(lower, upper, radius, { x: vx, y: vy, z: vz });
-    vx = simplex.closestX;
-    vy = simplex.closestY;
-    vz = simplex.closestZ;
-    squared = after;
-  }
+    // The query owns its simplex and the reduction state on it; Jolt keeps
+    // its simplex in fixed arrays the same way (`mY`).
+    const simplex: ISimplex = createSimplex();
+    append(simplex, vx, vy, vz, undefined);
+    let squared: number = vx * vx + vy * vy + vz * vz;
+    for (;;) {
+      const upper: number = Math.sqrt(squared);
+      if (upper <= PhysicalShapeGjkImplementationData.ZERO)
+        return { lower: -Infinity, upper: -radius };
+      const p: IAutoMovieVector3 = support(a.points, -vx, -vy, -vz);
+      const q: IAutoMovieVector3 = support(b.points, vx, vy, vz);
+      const wx: number = p.x - q.x;
+      const wy: number = p.y - q.y;
+      const wz: number = p.z - q.z;
+      lower = Math.max(lower, (vx * wx + vy * wy + vz * wz) / upper);
+      if (
+        upper - lower <= PhysicalShapeGjkImplementationData.GAP ||
+        (floor !== undefined &&
+          (lower - radius >= floor || upper - radius < floor))
+      )
+        return finish(lower, upper, radius, { x: vx, y: vy, z: vz });
+      append(simplex, wx, wy, wz, undefined);
+      if (!reduce(simplex)) return { lower: -Infinity, upper: -radius };
+      const after: number =
+        simplex.closestX * simplex.closestX + simplex.closestY * simplex.closestY + simplex.closestZ * simplex.closestZ;
+      if (after >= squared)
+        return finish(lower, upper, radius, { x: vx, y: vy, z: vz });
+      vx = simplex.closestX;
+      vy = simplex.closestY;
+      vz = simplex.closestZ;
+      squared = after;
+    }
   };
 }
 

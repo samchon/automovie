@@ -22,24 +22,25 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
  * transform ownership. An optional requested set limits outputs and computed
  * ancestry while every authored joint is still admitted in order.
  */
-export function resolveBoneMap(
+export function prepareBoneMap(
   skeleton: IAutoMovieSkeleton,
-  pose: IAutoMoviePose,
   topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   requested?: readonly AutoMovieHumanoidBone[],
-): IAutoMovieResolvedBones {
-  const resolved: (IAutoMovieResolvedBone | undefined)[] =
-    AutoMovieEngineBoneNames.map((): undefined => undefined);
-  for (const bone of AutoMovieEngineKinematics.resolvePose(
-    pose,
-    skeleton,
-    jointAxes,
-    restFrames,
-    topology,
-    requested,
-  ))
-    resolved[AutoMovieEngineBoneIndex[bone.bone]] = bone;
-  return resolved;
+): (pose: IAutoMoviePose) => IAutoMovieResolvedBones {
+  return (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
+    const resolved: (IAutoMovieResolvedBone | undefined)[] =
+      AutoMovieEngineBoneNames.map((): undefined => undefined);
+    for (const bone of AutoMovieEngineKinematics.resolvePose(
+      pose,
+      skeleton,
+      jointAxes,
+      restFrames,
+      topology,
+      requested,
+    ))
+      resolved[AutoMovieEngineBoneIndex[bone.bone]] = bone;
+    return resolved;
+  };
 }

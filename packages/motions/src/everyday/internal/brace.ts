@@ -234,21 +234,29 @@ export namespace brace {
       ),
     );
     const swing: readonly [number, number] = STEP;
-    function footAt(side: AutoMovieHumanSide, t: number): IPlanFootAt {
-      if (side !== back || t <= swing[0])
-        return { ankle: feet[side], planted: true };
-      if (t >= swing[1]) return { ankle: placed, planted: true };
-      const u: number = (t - swing[0]) / (swing[1] - swing[0]);
-      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        feet[side],
-        placed,
-        AutoMovieEngineMotionSampling.minimumJerkShare(u),
-      );
-      return {
-        ankle: { ...ankle, y: ankle.y + LIFT * Math.sin(Math.PI * u) },
-        planted: false,
+    function prepareFootAt(side: AutoMovieHumanSide): (t: number) => IPlanFootAt {
+      const standing: IAutoMovieVector3 = feet[side];
+      const landing: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+        AutoMovieEngineVector3.prepareLerp(standing, placed);
+      const stepping: boolean = side === back;
+      return (t: number): IPlanFootAt => {
+        if (!stepping || t < swing[0])
+          return { ankle: standing, planted: true };
+        if (swing[1] <= t) return { ankle: placed, planted: true };
+        const u: number = (t - swing[0]) / (swing[1] - swing[0]);
+        const ankle: IAutoMovieVector3 = landing(
+          AutoMovieEngineMotionSampling.minimumJerkShare(u),
+        );
+        return {
+          ankle: { ...ankle, y: ankle.y + LIFT * Math.sin(Math.PI * u) },
+          planted: false,
+        };
       };
     }
+    const footAt: braceBody.IScope["footAt"] = {
+      left: prepareFootAt("left"),
+      right: prepareFootAt("right"),
+    };
 
     // The pelvis settles over the new base, lowered; the trunk leans into the force.
     const centre: IAutoMovieVector3 = humanFramePoint(
@@ -378,6 +386,8 @@ export namespace brace {
     // stays in the same stance. Optional balance keeps its live window.
     const heldFrom: number = Math.max(SET, swing[1] + swing[0]);
     if (window === null && heldFrom <= duration) {
+      const written: ReturnType<typeof gestureHands.prepareWritten> =
+        gestureHands.prepareWritten(["left", "right"], arms);
       let held: IAutoMovieMotionHumanPosture;
       HumanPreparedPlayback.attach(planned, body, {
         mode: "posture",
@@ -388,13 +398,8 @@ export namespace brace {
           {
             from: heldFrom,
             to: duration,
-            sample: (seconds) => ({
-              posture: gestureHands.written(
-                structuredClone(held),
-                ["left", "right"],
-                arms,
-                seconds,
-              ),
+            sample: (t) => ({
+              posture: written(structuredClone(held), t),
             }),
           },
         ],

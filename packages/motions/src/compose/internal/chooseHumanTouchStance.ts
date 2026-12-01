@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTouchStanceChoice } from "./IHumanTouchStanceChoice";
-import { humanTouchStanceReached } from "./humanTouchStanceReached";
+import { prepareHumanTouchStanceReached } from "./humanTouchStanceReached";
 
 /*
  * Choose among a law's stances, steps, strategies or grips as Algorithm 1 of
@@ -23,14 +23,14 @@ import { humanTouchStanceReached } from "./humanTouchStanceReached";
 export function chooseHumanTouchStance<Candidate, Stance>(
   props: IHumanTouchStanceChoice<Candidate, Stance>,
 ): Stance {
+  const reached: ReturnType<
+    typeof prepareHumanTouchStanceReached<Candidate, Stance>
+  > = prepareHumanTouchStanceReached(props.reach);
   const refused: AutoMovieMotionHumanRefusal[] = [];
   for (const candidate of props.candidates) {
-    const stance: Stance | undefined = humanTouchStanceReached(
-      props.reach,
-      candidate,
-      refused,
-    );
-    if (stance !== undefined) return stance;
+    const tried: ReturnType<typeof reached> = reached(candidate);
+    if (tried.stance !== undefined) return tried.stance;
+    if (tried.refused !== undefined) refused.push(tried.refused);
   }
   const first: AutoMovieMotionHumanRefusal | undefined = refused[0];
   if (first === undefined)

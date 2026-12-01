@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFitBalance } from "./HumanFitBalance";
-import { HumanFloorReading } from "./HumanFloorReading";
+import { prepareHumanFitBalance } from "./HumanFitBalance";
+import { prepareHumanFloorReading } from "./HumanFloorReading";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
-import { humanFitPairGap } from "./humanFitPairGap";
+import { prepareHumanFitPairGap } from "./humanFitPairGap";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { humanBodyFitLowest } from "./humanBodyFitLowest";
@@ -22,10 +22,10 @@ import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluatio
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
-import { humanFitTargetsMisses } from "./humanFitTargetsMisses";
-import { humanFitVariablesWritten } from "./humanFitVariablesWritten";
+import { prepareHumanFitTargetsMisses } from "./humanFitTargetsMisses";
+import { prepareHumanFitVariablesWritten } from "./humanFitVariablesWritten";
 import { humanFitVariablesWeight } from "./humanFitVariablesWeight";
-import { humanFitGoalsRead } from "./humanFitGoalsRead";
+import { prepareHumanFitGoalsRead } from "./humanFitGoalsRead";
 import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
 import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
@@ -35,7 +35,7 @@ import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
  * Parameter props: The fit's resolved inputs.
  * Returns: Its evaluation and its feasibility.
  */
-export function HumanBodyFitMerit(
+export function prepareHumanBodyFitMerit(
   props: IHumanBodyFitMeritProps,
 ): IHumanBodyFitMeritMerit {
   const {
@@ -55,52 +55,88 @@ export function HumanBodyFitMerit(
   // The points the named bearing parts bear on at a reading: each of their
   // support candidates within the bearing margin of the part's lowest,
   // with the bone each rides, so the base moves with them in the rows.
-  const named: string[] = props.balance?.type === "parts"
-      ? props.balance.parts.map((p: RegExp): string => p.source)
-      : [];
+  const parts: readonly RegExp[] =
+    props.balance?.type === "parts" ? props.balance.parts : [];
+  const named: readonly number[] = bearing.flatMap(
+    (part: RegExp, k: number): number[] =>
+      parts.some((p: RegExp): boolean => p.source === part.source) ? [k] : [],
+  );
+  const write: (x: Float64Array) => IAutoMovieMotionHumanPosture =
+    prepareHumanFitVariablesWritten(variables, posture);
+  const floorAt: ReturnType<typeof prepareHumanFloorReading> =
+    prepareHumanFloorReading(body, bearing, targets);
+  const goalsAt: ReturnType<typeof prepareHumanFitGoalsRead> =
+    prepareHumanFitGoalsRead(body, props.angles, props.centre);
+  const balanceAt: ReturnType<typeof prepareHumanFitBalance> =
+    prepareHumanFitBalance(body);
+  const weights: readonly number[] = variables.map((v): number =>
+    humanFitVariablesWeight(v),
+  );
+  const goals: readonly IGoal[] = targets.map(
+    (
+      target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+      k: number,
+    ): IGoal => ({
+      misses: prepareHumanFitTargetsMisses(target, k),
+      required: target.required === true,
+      bounded: target.bound !== undefined,
+      weight: target.required === true ? 1 : (target.price ?? price) / price,
+      tolerance:
+        target.required === true
+          ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE
+          : HUMAN_BODY_FIT_TOLERANCE,
+    }),
+  );
+  const angles: readonly IAngle[] = props.angles.map(
+    (target: IAutoMovieMotionHumanFitGoals.IAngle): IAngle => {
+      const [low, high]: readonly [number, number] =
+        humanFitGoalsBounds(target);
+      return { low, high, weight: (target.price ?? price) / price };
+    },
+  );
+  const centre: ICentre | undefined =
+    props.centre === undefined
+      ? undefined
+      : {
+          point: props.centre.point,
+          axes: humanFitGoalsDirections(props.centre),
+        };
+  const centreWeight: number = (props.centre?.price ?? price) / price;
+  const gapsAt: readonly ReturnType<typeof prepareHumanFitPairGap>[] =
+    pairs.map((pair: IHumanFitPairsPair) => prepareHumanFitPairGap(pair));
   function supports(r: IHumanFloorReadingReading): IOfSupports {
     const out: IAutoMovieVector3[] = [];
     const owners: AutoMovieHumanoidBone[] = [];
-    bearing.forEach((part: RegExp, k: number): void => {
-      if (!named.includes(part.source)) return;
-      const mine: number[] = r.members[k] ?? [];
+    for (const k of named) {
+      const mine: boolean[] = [];
+      for (const shape of r.members[k] ?? []) mine[shape] = true;
       r.heights.forEach((h: number, c: number): void => {
-        if (mine.includes(r.of[c]!) && h <= r.parts[k]! + HUMAN_FOOT_BEARING) {
+        if (mine[r.of[c]!] && h <= r.parts[k]! + HUMAN_FOOT_BEARING) {
           out.push(r.spots[c]!);
           owners.push(r.owners[r.of[c]!]!);
         }
       });
-    });
+    }
     return { points: out, owners };
   }
   function read(x: Float64Array): IHumanBodyFitRowsReading {
-    const written: IAutoMovieMotionHumanPosture = humanFitVariablesWritten(
-      variables,
-      posture,
-      x,
-    );
-    const r: IHumanFloorReadingReading = HumanFloorReading(
-      body,
-      written,
-      bearing,
-      targets,
-    );
+    const written: IAutoMovieMotionHumanPosture = write(x);
+    const r: IHumanFloorReadingReading = floorAt(written);
     const measured: IHumanBodyFitRowsReading = {
       ...r,
-      ...humanFitGoalsRead(body, r.bones, props.angles, props.centre),
+      ...goalsAt(r.bones),
       written,
     };
     if (props.balance === undefined) return measured;
     if (props.balance.type === "feet")
       return {
         ...measured,
-        balance: HumanFitBalance(body, r.bones, undefined, measured.centre),
+        balance: balanceAt(r.bones, undefined, measured.centre),
       };
     const bearers: IOfReadBearers = supports(r);
     return {
       ...measured,
-      balance: HumanFitBalance(
-        body,
+      balance: balanceAt(
         r.bones,
         bearers.points,
         measured.centre,
@@ -116,46 +152,30 @@ export function HumanBodyFitMerit(
   // one reading of the rows the model linearises.
   function misses(
     r: IHumanBodyFitRowsReading,
-    lowest: readonly number[],
-    gaps: IHumanFitPairsGap[],
+    lowest: readonly boolean[],
+    gaps: readonly IHumanFitPairsGap[],
   ): IHumanBodyFitMeritMisses {
-    let centreDelta: IAutoMovieVector3 | undefined;
-    const floor: number[] = r.heights.map((h: number, c: number): number =>
-      lowest.includes(c) ? Math.abs(h) : -h,
-    );
-    const goals: number[][] = targets.map(
-      (t: IAutoMovieMotionHumanBodyFitTypes.ITarget, k: number): number[] =>
-        humanFitTargetsMisses(t, r, k),
-    );
+    const off: IAutoMovieVector3 | undefined =
+      centre === undefined
+        ? undefined
+        : AutoMovieEngineVector3.subtract(r.centre!, centre.point);
     return {
-      floor,
+      floor: r.heights.map((h: number, c: number): number =>
+        lowest[c] ? Math.abs(h) : -h,
+      ),
       balance: (r.balance?.inside ?? []).map((d: number): number => -d),
-      goals,
-      angles: props.angles.map(
-        (target: IAutoMovieMotionHumanFitGoals.IAngle, k: number): number => {
-          const [lo, hi]: readonly [number, number] =
-            humanFitGoalsBounds(target);
-          return r.angles[k]! - Math.min(hi, Math.max(lo, r.angles[k]!));
-        },
+      goals: goals.map((goal: IGoal): number[] => goal.misses(r)),
+      angles: angles.map(
+        ({ low, high }: IAngle, k: number): number =>
+          r.angles[k]! - Math.min(high, Math.max(low, r.angles[k]!)),
       ),
       centre:
-        props.centre === undefined
+        centre === undefined
           ? []
-          : humanFitGoalsDirections(props.centre).map(
-              (axis: IAutoMovieVector3): number =>
-                AutoMovieEngineVector3.dot(
-                  (centreDelta ??= AutoMovieEngineVector3.subtract(
-                    r.centre!,
-                    props.centre!.point,
-                  )),
-                  axis,
-                ),
+          : centre.axes.map((axis: IAutoMovieVector3): number =>
+              AutoMovieEngineVector3.dot(off!, axis),
             ),
-      pairs: pairs.map((pair: IHumanFitPairsPair, k: number): number => {
-        const gap: IHumanFitPairsGap = humanFitPairGap(r.bones, pair);
-        gaps[k] = gap;
-        return -gap.distance;
-      }),
+      pairs: gaps.map((gap: IHumanFitPairsGap): number => -gap.distance),
     };
   }
 
@@ -190,60 +210,61 @@ export function HumanBodyFitMerit(
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const r: IHumanBodyFitRowsReading = read(x);
       const touching: number[] = humanBodyFitLowest(r);
-      const touchingSet: readonly number[] = touching.filter(
-(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
-);
-      const gaps: IHumanFitPairsGap[] = new Array(pairs.length);
-      const m: IHumanBodyFitMeritMisses = misses(r, touchingSet, gaps);
+      const lowest: boolean[] = [];
+      const touchingSet: number[] = [];
+      for (const c of touching) {
+        if (!lowest[c]) touchingSet.push(c);
+        lowest[c] = true;
+      }
+      const gaps: readonly IHumanFitPairsGap[] = gapsAt.map(
+        (gap): IHumanFitPairsGap => gap(r.bones),
+      );
+      const m: IHumanBodyFitMeritMisses = misses(r, lowest, gaps);
       let pull: number = 0;
       for (let i: number = 0; i < n; i++)
         pull +=
           0.5 *
-          humanFitVariablesWeight(variables[i]!) *
+          weights[i]! *
           (x[i]! - key[i]!) ** 2;
       // Each row's violation is one of sco's `cnt_viols`: the loop reads
       // their sum and their greatest.
-      const summed: ISummed = { violation: 0, greatest: 0 };
-      function add(term: number): void {
-        summed.violation += term;
-        summed.greatest = Math.max(summed.greatest, term);
-      }
-      for (const d of m.floor) add(beyond(d));
-      for (const d of m.balance) add(beyond(d));
-      for (const d of m.pairs) add(beyond(d));
-      m.goals.forEach((g: number[], k: number): void => {
-        const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = targets[k]!;
-        const share: number =
-          target.required === true ? 1 : (target.price ?? price) / price;
-        g.forEach((d: number, j: number): void => {
-          // A physical maximum distance has no extra numerical radius.
-          add(
-            share *
-              (target.bound !== undefined && j === 0
-                ? Math.max(0, d)
-                : target.required === true
-                  ? Math.abs(d)
-                  : beyond(Math.abs(d))),
-          );
-        });
-      });
-      m.angles.forEach((d: number, k: number): void => {
+      const terms: readonly number[] = [
+        ...m.floor.map(beyond),
+        ...m.balance.map(beyond),
+        ...m.pairs.map(beyond),
+        ...goals.flatMap(
+          ({ bounded, required, weight }: IGoal, k: number): number[] =>
+            // A physical maximum distance has no extra numerical radius.
+            m.goals[k]!.map(
+              (d: number, j: number): number =>
+                weight *
+                (bounded && j === 0
+                  ? Math.max(0, d)
+                  : required
+                    ? Math.abs(d)
+                    : beyond(Math.abs(d))),
+            ),
+        ),
         // A measured interval is held to its own ends, with no numerical
-        // band beyond them (`HumanBodyFitRows.rows`); one value keeps it.
-        const [lo, hi]: readonly [number, number] = humanFitGoalsBounds(
-          props.angles[k]!,
-        );
-        add(
-          ((props.angles[k]!.price ?? price) / price) *
-            (hi > lo ? Math.abs(d) : beyond(Math.abs(d))),
-        );
-      });
-      for (const d of m.centre)
-        add(((props.centre?.price ?? price) / price) * beyond(Math.abs(d)));
+        // band beyond them (`prepareHumanBodyFitRows`); one value keeps it.
+        ...angles.map(({ low, high, weight }: IAngle, k: number): number => {
+          const d: number = Math.abs(m.angles[k]!);
+          return weight * (high > low ? d : beyond(d));
+        }),
+        ...m.centre.map(
+          (d: number): number => centreWeight * beyond(Math.abs(d)),
+        ),
+      ];
+      let violation: number = 0;
+      let greatest: number = 0;
+      for (const term of terms) {
+        violation += term;
+        greatest = Math.max(greatest, term);
+      }
       return {
         objective: pull,
-        violation: summed.violation * MM,
-        greatest: summed.greatest * MM,
+        violation: violation * MM,
+        greatest: greatest * MM,
         r,
         misses: m,
         touching,
@@ -257,19 +278,41 @@ export function HumanBodyFitMerit(
       all(m.pairs, inside) &&
       all(m.angles, close) &&
       all(m.centre, close) &&
-      m.goals.every((g: number[], k: number): boolean => {
-        const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = targets[k]!;
-        const tolerance: number =
-          target.required === true
-            ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE
-            : HUMAN_BODY_FIT_TOLERANCE;
-        return g.every((d: number, j: number): boolean =>
-          target.bound !== undefined && j === 0
-            ? d <= 0
-            : Math.abs(d) <= tolerance,
-        );
-      }),
+      goals.every(({ bounded, tolerance }: IGoal, k: number): boolean =>
+        m.goals[k]!.every((d: number, j: number): boolean =>
+          bounded && j === 0 ? d <= 0 : Math.abs(d) <= tolerance,
+        ),
+      ),
   };
+}
+
+/*
+ * A target's misses, whether it is required and bounded, its price against the
+ * fit's and its feasibility's tolerance.
+ */
+interface IGoal {
+  misses: ReturnType<typeof prepareHumanFitTargetsMisses>;
+  required: boolean;
+  bounded: boolean;
+  weight: number;
+  tolerance: number;
+}
+
+/*
+ * An angle's interval and its price against the fit's.
+ */
+interface IAngle {
+  low: number;
+  high: number;
+  weight: number;
+}
+
+/*
+ * The centre goal's point and the directions it is read along.
+ */
+interface ICentre {
+  point: IAutoMovieVector3;
+  axes: readonly IAutoMovieVector3[];
 }
 
 interface IOfReadBearers {
@@ -292,17 +335,3 @@ type Of =
   | "key"
   | "price";
 
-/*
- * The rows' violations as they are added: their sum and their greatest.
- */
-interface ISummed {
-  /*
-   * The sum, in the misses' units.
-   */
-  violation: number;
-
-  /*
-   * The greatest single row's, in the same units.
-   */
-  greatest: number;
-}

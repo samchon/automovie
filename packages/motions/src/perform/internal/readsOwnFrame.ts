@@ -8,33 +8,42 @@ export function readsOwnFrame(
   target: IAutoMovieMotionFrameTarget,
   subject: string,
 ): boolean {
-  return target.type === "world" ? false : names(target, subject);
-}
-
-/*
- * The frame kinds that read one entity, the acting one when none is named.
- */
-const ENTITY: readonly string[] = [
-  "root",
-  "link",
-  "site",
-  "segment",
-  "held",
-  "worn",
-];
-
-/*
- * Whether a target or a target within it names the subject's body.
- */
-function names(node: object, subject: string): boolean {
-  if ("type" in node && typeof node.type === "string" && ENTITY.includes(node.type))
-    return (
-      !("entity" in node) ||
-      node.entity === undefined ||
-      node.entity === subject
-    );
-  return Object.values(node).some(
-    (value: unknown): boolean =>
-      typeof value === "object" && value !== null && names(value, subject),
-  );
+  switch (target.type) {
+    case "root":
+    case "link":
+    case "site":
+    case "segment":
+      return target.entity === undefined || target.entity === subject;
+    case "held":
+    case "worn":
+      return true;
+    case "offset":
+    case "ring":
+      return readsOwnFrame(target.of, subject);
+    case "mirror":
+      return (
+        readsOwnFrame(target.of, subject) ||
+        readsOwnFrame(target.plane, subject)
+      );
+    case "turn":
+      return (
+        readsOwnFrame(target.of, subject) ||
+        readsOwnFrame(target.from, subject) ||
+        readsOwnFrame(target.to, subject)
+      );
+    case "between":
+      return (
+        readsOwnFrame(target.a, subject) || readsOwnFrame(target.b, subject)
+      );
+    case "aimed":
+      return (
+        readsOwnFrame(target.at, subject) ||
+        readsOwnFrame(target.toward, subject) ||
+        readsOwnFrame(target.roll, subject)
+      );
+    case "world":
+    case "place":
+    case "surface":
+      return false;
+  }
 }

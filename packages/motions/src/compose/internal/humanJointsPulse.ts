@@ -24,18 +24,22 @@ export function humanJointsPulse(
   fall: readonly [string, string],
   peak: IAutoMovieMotionHumanJoints.Angles,
 ): IAutoMovieMotionHumanPrimitive {
+  const angles: readonly (readonly [
+    AutoMovieHumanoidBone,
+    readonly [number, number, number],
+  ])[] = Object.entries(peak) as [
+    AutoMovieHumanoidBone,
+    readonly [number, number, number],
+  ][];
   return humanJointsAdd({
     channels: humanJointsChannels(peak),
     from: clock.at(rise[0]),
     to: clock.at(fall[1]),
-    delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles => {
-      const share: number = clock.envelope(rise, fall, seconds);
+    delta: (t: number): IAutoMovieMotionHumanJoints.Angles => {
+      const weight: number = clock.envelope(rise, fall, t);
       const out: IAutoMovieMotionHumanJoints.Angles = {};
-      for (const [bone, full] of Object.entries(peak) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][])
-        out[bone] = [full[0] * share, full[1] * share, full[2] * share];
+      for (const [bone, full] of angles)
+        out[bone] = [full[0] * weight, full[1] * weight, full[2] * weight];
       return out;
     },
   });

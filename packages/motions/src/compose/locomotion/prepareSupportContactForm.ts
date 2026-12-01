@@ -4,22 +4,22 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { standPosture } from "./stand";
-import type { ISupportContactForm } from "./supportContact";
+import { prepareStandPosture } from "./stand";
+import type { ISupportContactForm, SupportContactForm } from "./supportContact";
 
 /*
  * Prepare contact forms for one unchanged body operation. Foot normals come
@@ -29,156 +29,233 @@ import type { ISupportContactForm } from "./supportContact";
  * Parameter normals: Whether the consumer needs target normals; false only for
  * point observations.
  * Returns: Contact forms with the original normal fields by default, or their
- * point-only geometry when normals is false.
+ * point-only geometry when normals is false, by the contact and then by where
+ * it is aimed.
  */
 export function prepareSupportContactForm(
   body: IAutoMovieMotionHumanBody,
   normals: boolean = true,
-): (
-  contact: IAutoMovieMotionHumanSupport.IContact,
-  aimed: IAutoMovieVector3 | null,
-) => ISupportContactForm {
+): SupportContactForm {
   // The quiet stance's toe frames, read once here when normals are wanted,
   // keeping only world down in each toe's local rotation. A canonical rig
   // may omit a toe bone, which then has no normal.
-  const feet: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
-  if (normals) {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0))
-        .pose,
-      HUMAN_BONES_TOES,
-    );
-    for (const side of ["left", "right"] as const)
-      if (bones[AutoMovieEngineBoneIndex[`${side}Toes`]] !== undefined)
-        feet[side] = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(
-            bones[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldRotation,
-          ),
-          { x: 0, y: -1, z: 0 },
-        );
-  }
-
-  /*
-   * A toe's prepared local down.
-   */
-  function toeNormal(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return { ...feet[side]! };
-  }
-  return (
-    c: IAutoMovieMotionHumanSupport.IContact,
-    aimed: IAutoMovieVector3 | null,
-  ): ISupportContactForm => {
-    const side: AutoMovieHumanSide = c.part.startsWith("left")
-      ? "left"
-      : "right";
-    const point: IAutoMovieVector3 = aimed ?? { x: 0, y: 0, z: 0 };
-    const floor: boolean = supportContactOnFloor(point);
-    const axes: readonly ("x" | "y" | "z")[] =
-      aimed === null ? [] : floor ? ["x", "z"] : ["x", "y", "z"];
-    const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-    if (c.part.endsWith("Foot")) {
-      const target: IAutoMovieMotionHumanSupport.IContact["target"] = c.target;
-      const outward: IAutoMovieVector3 | undefined =
-        target !== "on" && target?.kind === "point" && target.frame === "world"
-          ? target.normal
-          : undefined;
-      return {
-        target: {
-          bone: `${side}Toes`,
-          goal: point,
-          axes,
-          ...(normals
-            ? {
-                normal: {
-                  local: toeNormal(side),
-                  world:
-                    outward === undefined
-                      ? down
-                      : AutoMovieEngineVector3.scale(
-                          AutoMovieEngineVector3.normalize(outward),
-                          -1,
-                        ),
-                },
-              }
-            : {}),
-        },
-        ...(floor ? { bearing: new RegExp(`^${side}(Foot|Toes)$`) } : {}),
-      };
-    }
-
-    const trunk: boolean =
-      c.part === "seat" || c.part === "back" || c.part === "front";
-    if (trunk || c.part.endsWith("Knee")) {
-      if (floor)
-        return {
-          target: {
-            bone: trunk ? "hips" : `${side}LowerLeg`,
-            goal: point,
-            axes,
-          },
-          bearing: trunk
-            ? c.part === "seat"
-              ? /^(hips|leftUpperLeg|rightUpperLeg)$/
-              : /^(hips|spine|chest)$/
-            : new RegExp(`^${side}LowerLeg$`),
-        };
-      const region: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-        body.surfaces.regions[
-          c.part === "seat"
-            ? "seat"
-            : c.part === "back"
-              ? "upperBack"
-              : c.part === "front"
-                ? "abdomen"
-                : side === "left"
-                  ? "kneeLeft"
-                  : "kneeRight"
-        ];
-      return {
-        target: {
-          bone: region.bone,
-          point: region.point,
-          goal: point,
-          axes,
-          ...(normals ? { normal: { local: region.normal, world: down } } : {}),
-        },
-      };
-    }
-    // A palm-to-palm clasp fixes the exposed palm surface on both bodies.
-    const clasp: boolean =
-      c.target !== "on" &&
-      c.target?.kind === "person" &&
-      (c.target.region === "palmLeft" || c.target.region === "palmRight");
-    const surface: IAutoMovieMotionHumanHand.IFrame | undefined =
-      !floor || (normals && c.kind === "bear")
-        ? HumanHand.offset(
-            body,
-            side,
-            c.kind === "grip" && !clasp ? "grip" : "palm",
+  const bones: IAutoMovieResolvedBones = normals
+    ? preparePoseBones(
+        body,
+        HUMAN_BONES_TOES,
+      )(
+        prepareResolveHumanPosture(body)(
+          prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0),
+        ).pose,
+      )
+    : [];
+  const left: ISide = {
+    toes: "leftToes",
+    toe: toeDown(bones[AutoMovieEngineBoneIndex.leftToes]),
+    foot: /^left(Foot|Toes)$/,
+    shin: "leftLowerLeg",
+    shinBearing: /^leftLowerLeg$/,
+    knee: body.surfaces.regions.kneeLeft,
+    hand: "leftHand",
+    handBearing: /^left(Hand|Thumb|Index|Middle|Ring|Little)/,
+  };
+  const right: ISide = {
+    toes: "rightToes",
+    toe: toeDown(bones[AutoMovieEngineBoneIndex.rightToes]),
+    foot: /^right(Foot|Toes)$/,
+    shin: "rightLowerLeg",
+    shinBearing: /^rightLowerLeg$/,
+    knee: body.surfaces.regions.kneeRight,
+    hand: "rightHand",
+    handBearing: /^right(Hand|Thumb|Index|Middle|Ring|Little)/,
+  };
+  return (c: IAutoMovieMotionHumanSupport.IContact) => {
+    const side: ISide = c.part.startsWith("left") ? left : right;
+    const form: (aimed: IAimed) => ISupportContactForm = c.part.endsWith("Foot")
+      ? prepareFoot(side, c, normals)
+      : c.part === "seat"
+        ? prepareTrunk(
+            body.surfaces.regions.seat,
+            /^(hips|leftUpperLeg|rightUpperLeg)$/,
+            normals,
           )
-        : undefined;
-    return {
-      target: {
-        bone: `${side}Hand`,
-        ...(floor ? {} : { point: surface!.point }),
-        goal: point,
-        axes,
-        ...(normals && c.kind === "bear"
-          ? { normal: { local: surface!.normal, world: down } }
-          : {}),
-        // A grip that states its turn holds the hand at it.
-        ...(c.kind === "grip" && c.rotation !== undefined
-          ? { rotation: c.rotation }
-          : {}),
-      },
-      ...(floor
-        ? {
-            bearing: new RegExp(
-              `^${side}(Hand|Thumb|Index|Middle|Ring|Little)`,
-            ),
-          }
-        : {}),
+        : c.part === "back"
+          ? prepareTrunk(
+              body.surfaces.regions.upperBack,
+              /^(hips|spine|chest)$/,
+              normals,
+            )
+          : c.part === "front"
+            ? prepareTrunk(
+                body.surfaces.regions.abdomen,
+                /^(hips|spine|chest)$/,
+                normals,
+              )
+            : c.part.endsWith("Knee")
+              ? prepareBone(
+                  side.shin,
+                  side.knee,
+                  side.shinBearing,
+                  normals,
+                )
+              : prepareHand(body, side, c, normals);
+    return (aimed) => {
+      const point: IAutoMovieVector3 = aimed ?? { x: 0, y: 0, z: 0 };
+      const floor: boolean = supportContactOnFloor(point);
+      return form({
+        point,
+        floor,
+        axes: aimed === null ? [] : floor ? ["x", "z"] : ["x", "y", "z"],
+      });
     };
   };
+}
+
+/*
+ * Where a contact is aimed: its point, whether that lies on the floor, and the
+ * axes the point constrains.
+ */
+interface IAimed {
+  point: IAutoMovieVector3;
+  floor: boolean;
+  axes: readonly ("x" | "y" | "z")[];
+}
+
+/*
+ * One side's bones, bearing parts and prepared toe normal.
+ */
+interface ISide {
+  toes: AutoMovieHumanoidBone;
+  toe: IAutoMovieVector3 | undefined;
+  foot: RegExp;
+  shin: AutoMovieHumanoidBone;
+  shinBearing: RegExp;
+  knee: Region;
+  hand: "leftHand" | "rightHand";
+  handBearing: RegExp;
+}
+
+type Region = IAutoMovieMotionHumanBody["surfaces"]["regions"]["seat"];
+
+/*
+ * World down in a toe's local rotation; none for a rig without the toe.
+ */
+function toeDown(
+  bone: IAutoMovieResolvedBone | undefined,
+): IAutoMovieVector3 | undefined {
+  return bone === undefined
+    ? undefined
+    : AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(bone.worldRotation),
+        { x: 0, y: -1, z: 0 },
+      );
+}
+
+/*
+ * A foot's form, its sole laid on a named target's normal.
+ */
+function prepareFoot(
+  { toes, toe, foot }: ISide,
+  { target }: IAutoMovieMotionHumanSupport.IContact,
+  normals: boolean,
+): (aimed: IAimed) => ISupportContactForm {
+  const outward: IAutoMovieVector3 | undefined =
+    target !== "on" && target?.kind === "point" && target.frame === "world"
+      ? target.normal
+      : undefined;
+  const world: IAutoMovieVector3 =
+    outward === undefined
+      ? { x: 0, y: -1, z: 0 }
+      : AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(outward),
+          -1,
+        );
+  return ({ point, floor, axes }) => ({
+    target: {
+      bone: toes,
+      goal: point,
+      axes,
+      ...(normals
+        ? { normal: { local: { ...toe! }, world: { ...world } } }
+        : {}),
+    },
+    ...(floor ? { bearing: foot } : {}),
+  });
+}
+
+/*
+ * A trunk part's form.
+ */
+function prepareTrunk(
+  region: Region,
+  bearing: RegExp,
+  normals: boolean,
+): (aimed: IAimed) => ISupportContactForm {
+  return prepareBone("hips", region, bearing, normals);
+}
+
+/*
+ * The form of a part that bears by its bone on the floor and by its region
+ * above it.
+ */
+function prepareBone(
+  bone: AutoMovieHumanoidBone,
+  region: Region,
+  bearing: RegExp,
+  normals: boolean,
+): (aimed: IAimed) => ISupportContactForm {
+  return ({ point, floor, axes }) =>
+    floor
+      ? { target: { bone, goal: point, axes }, bearing }
+      : {
+          target: {
+            bone: region.bone,
+            point: region.point,
+            goal: point,
+            axes,
+            ...(normals
+              ? {
+                  normal: { local: region.normal, world: { x: 0, y: -1, z: 0 } },
+                }
+              : {}),
+          },
+        };
+}
+
+/*
+ * A hand's form.
+ */
+function prepareHand(
+  body: IAutoMovieMotionHumanBody,
+  side: ISide,
+  c: IAutoMovieMotionHumanSupport.IContact,
+  normals: boolean,
+): (aimed: IAimed) => ISupportContactForm {
+  // A palm-to-palm clasp fixes the exposed palm surface on both bodies.
+  const clasp: boolean =
+    c.target !== "on" &&
+    c.target?.kind === "person" &&
+    (c.target.region === "palmLeft" || c.target.region === "palmRight");
+  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    body,
+    side.hand === "leftHand" ? "left" : "right",
+    c.kind === "grip" && !clasp ? "grip" : "palm",
+  );
+  const bears: boolean = normals && c.kind === "bear";
+  return ({ point, floor, axes }) => ({
+    target: {
+      bone: side.hand,
+      ...(floor ? {} : { point: surface.point }),
+      goal: point,
+      axes,
+      ...(bears
+        ? { normal: { local: surface.normal, world: { x: 0, y: -1, z: 0 } } }
+        : {}),
+      // A grip that states its turn holds the hand at it.
+      ...(c.kind === "grip" && c.rotation !== undefined
+        ? { rotation: c.rotation }
+        : {}),
+    },
+    ...(floor ? { bearing: side.handBearing } : {}),
+  });
 }

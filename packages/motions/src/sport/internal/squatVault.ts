@@ -268,8 +268,9 @@ export namespace squatVault {
     const hold: number = context.params.hold ?? 0.5;
     const touchdown: number = push + flight;
     const duration: number = touchdown + hold;
+    const pushRatio: number = push / duration;
     function share(ratio: number): number {
-      return (ratio * push) / duration;
+      return ratio * pushRatio;
     }
     return {
       duration,
@@ -315,7 +316,7 @@ export namespace squatVault {
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(duration, Math.max(0, t));
-        if (clamped <= push) return held.posture(clamped, channels, projection);
+        if (clamped < push) return held.posture(clamped, channels, projection);
         if (clamped >= touchdown) return landing;
         const flown: number = clamped - push;
         const shaped: IAutoMovieMotionHumanPosture = flyingShape(

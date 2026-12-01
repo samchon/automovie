@@ -77,16 +77,22 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
    * while it brakes (Hofmann, Popovic and Herr 2009; Pratt et al. 2006, the
    * flywheel model). Without one the trunk's moment is served as inside.
    *
-   * @param input The capture point with spin, its reference and the law's
-   *   command, world metres; the trunk's offset delta, metres; the shrunken
-   *   polygon and the support, world metres; the hip strategy's signed pivot
-   *   offset along an outward direction, metres, or undefined for none; and the
-   *   farthest the pivot may lie from the centre of pressure along a horizontal
-   *   direction, metres, absent for no bound.
-   * @returns The centre of pressure, the pivot, and whether the command was
-   *   trimmed.
+   * @param prepared The shrunken polygon and the support, world metres; the hip
+   *   strategy's signed pivot offset along an outward direction, metres, or
+   *   undefined for none; and the farthest the pivot may lie from the centre of
+   *   pressure along a horizontal direction, metres, absent for no bound.
+   * @returns From the capture point with spin, its reference and the law's
+   *   command, world metres, and the trunk's offset delta, metres, the centre
+   *   of pressure, the pivot, and whether the command was trimmed.
    */
-  export function allocate(input: IAllocateInput): IAllocateResult {
+  export function prepareAllocate(
+    prepared: IPrepareAllocateInput,
+  ): (input: IAllocateInput) => IAllocateResult {
+    const nearestSupport: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieEnginePhysicalBalance.prepareNearest(prepared.support);
+    const nearestShrunken: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieEnginePhysicalBalance.prepareNearest(prepared.shrunken);
+    return (input: IAllocateInput): IAllocateResult => {
     const { capture, command, offset } = input;
     // Every branch keeps the pivot within the stance hips' hold of the centre
     // of pressure along the pivot's own direction from it (rule 2); the
@@ -102,8 +108,8 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
       const dz: number = wanted.z - pressure.z;
       const length: number = Math.hypot(dx, dz);
       const most: number =
-        input.bound && length > 1e-12
-          ? Math.max(0, input.bound({ x: dx / length, y: 0, z: dz / length }))
+        prepared.bound && length > 1e-12
+          ? Math.max(0, prepared.bound({ x: dx / length, y: 0, z: dz / length }))
           : Infinity;
       const pivot: IAutoMovieVector3 =
         length > most
@@ -120,18 +126,15 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
         ...(strategy ? { strategy } : {}),
       };
     }
-    const edge: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
-      input.support,
-      capture,
-    );
+    const edge: IAutoMovieVector3 = nearestSupport(capture);
     const gap: number = Math.hypot(capture.x - edge.x, capture.z - edge.z);
-    if (input.support.length >= 3 && gap > 1e-9) {
+    if (prepared.support.length >= 3 && gap > 1e-9) {
       const direction: IAutoMovieVector3 = {
         x: (capture.x - edge.x) / gap,
         y: 0,
         z: (capture.z - edge.z) / gap,
       };
-      const strategy: number | undefined = input.hip?.(direction);
+      const strategy: number | undefined = prepared.hip?.(direction);
       if (strategy !== undefined) {
         const along: number =
           (command.x - edge.x) * direction.x +
@@ -149,14 +152,16 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
       }
       return result(edge, AutoMovieEngineVector3.subtract(edge, offset));
     }
-    const inner: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
-      input.shrunken,
-      capture,
-    );
+    const inner: IAutoMovieVector3 = nearestShrunken(capture);
     const sheltered: boolean =
       Math.hypot(capture.x - inner.x, capture.z - inner.z) <= 1e-9;
-    const room: readonly IAutoMovieVector3[] =
-      input.shrunken.length >= 3 && sheltered ? input.shrunken : input.support;
+    const inward: boolean = prepared.shrunken.length >= 3 && sheltered;
+    const room: readonly IAutoMovieVector3[] = inward
+      ? prepared.shrunken
+      : prepared.support;
+    const nearestRoom: (point: IAutoMovieVector3) => IAutoMovieVector3 = inward
+      ? nearestShrunken
+      : nearestSupport;
     const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       capture,
       input.reference,
@@ -169,15 +174,15 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
             y: 0,
             z: away.z / length,
           })
-        : [...room];
+        : [];
     const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       command,
       offset,
     );
-    const pressure: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
-      admissible.length > 0 ? admissible : room,
-      wanted,
-    );
+    const pressure: IAutoMovieVector3 =
+      admissible.length > 0
+        ? AutoMovieEnginePhysicalBalance.prepareNearest(admissible)(wanted)
+        : nearestRoom(wanted);
     // In the band, past the shrunken edge and inside the support, capture is
     // at risk: convergence goes before the trunk, the pivot keeping the law's
     // command and the trunk's offset trimmed to the room left, as far past
@@ -193,7 +198,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
           }
         : undefined;
     const strategy: number | undefined = outward
-      ? input.hip?.(outward)
+      ? prepared.hip?.(outward)
       : undefined;
     if (outward && strategy !== undefined) {
       const excess: number =
@@ -231,6 +236,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
           )
         : pivot,
     );
+    };
   }
 
   /** The `bias` argument of `law`. */
@@ -242,20 +248,8 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     z: number;
   }
 
-  /** The `input` argument of `allocate`. */
-  export interface IAllocateInput {
-    /** The capture point with the body's spin, world metres. */
-    capture: IAutoMovieVector3;
-
-    /** The capture point's reference, world metres. */
-    reference: IAutoMovieVector3;
-
-    /** The law's command `u_law`, world metres (`law`). */
-    command: IAutoMovieVector3;
-
-    /** The trunk's offset delta from the pivot, metres. */
-    offset: IAutoMovieVector3;
-
+  /** The `prepared` argument of `prepareAllocate`. */
+  export interface IPrepareAllocateInput {
     /** The shrunken support polygon, world metres. */
     shrunken: readonly IAutoMovieVector3[];
 
@@ -275,7 +269,22 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     bound?: (direction: IAutoMovieVector3) => number;
   }
 
-  /** The result of `allocate`. */
+  /** The `input` argument of the prepared allocation. */
+  export interface IAllocateInput {
+    /** The capture point with the body's spin, world metres. */
+    capture: IAutoMovieVector3;
+
+    /** The capture point's reference, world metres. */
+    reference: IAutoMovieVector3;
+
+    /** The law's command `u_law`, world metres (`law`). */
+    command: IAutoMovieVector3;
+
+    /** The trunk's offset delta from the pivot, metres. */
+    offset: IAutoMovieVector3;
+  }
+
+  /** The result of the prepared allocation. */
   export interface IAllocateResult {
     /** The centre of pressure p, on the support, world metres. */
     pressure: IAutoMovieVector3;

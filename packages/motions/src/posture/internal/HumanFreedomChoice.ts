@@ -52,12 +52,13 @@ export function humanFreedomChoiceChosen(
 
   // The pattern search from one start, its steps judged against the
   // start's own trajectory, the budget shared by every start.
-  let fits: number = 0;
   function search(
     start: number[],
     missed: number,
     shares: readonly number[],
+    spent: number,
   ): IChosenSearchResult {
+    let fits: number = spent;
     let here: number[] = start;
     let low: number = missed;
     for (const share of shares)
@@ -83,7 +84,7 @@ export function humanFreedomChoiceChosen(
             }
           }
       }
-    return { values: here, miss: low };
+    return { values: here, miss: low, fits };
   }
 
   // A fitted body's miss over a freedom has many local least points (an
@@ -115,6 +116,7 @@ export function humanFreedomChoiceChosen(
     values: best,
     miss: least,
   };
+  let fits: number = 0;
   for (const seed of [
     first,
     ...seeds
@@ -124,11 +126,13 @@ export function humanFreedomChoiceChosen(
     if (least <= HUMAN_FREEDOM_CHOICE_EXACT || fits >= HUMAN_FREEDOM_CHOICE_FITS) break;
     if (ended.some((end: number[]): boolean => near(seed.values, end)))
       continue;
-    const found: IChosenFound = search(
+    const found: IChosenSearchResult = search(
       seed.values,
       seed.miss,
       seed === first ? HUMAN_FREEDOM_CHOICE_REFINE : HUMAN_FREEDOM_CHOICE_REFINE.slice(1),
+      fits,
     );
+    fits = found.fits;
     ended.push(found.values);
     if (found.miss < least - HUMAN_FREEDOM_CHOICE_EXACT) {
       least = found.miss;
@@ -138,7 +142,6 @@ export function humanFreedomChoiceChosen(
   return { values: best, miss: least };
 }
 
-type IChosenFound = { values: number[]; miss: number };
 
 type IChosenB = { miss: number };
 
@@ -148,6 +151,6 @@ type IChosenS = { values: number[] };
 
 type IChosenFirst = { values: number[]; miss: number };
 
-type IChosenSearchResult = { values: number[]; miss: number };
+type IChosenSearchResult = { values: number[]; miss: number; fits: number };
 
 type IChosenSeedsItem = { values: number[]; miss: number };

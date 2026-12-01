@@ -9,28 +9,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "./resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 
 /*
  * The midpoint of the two shoulder joints on a posture, world metres.
  * Parameter body: The body.
- * Parameter posture: The posture, as written so far.
- * Returns: The point.
+ * Returns: The reader of the point on a posture, as written so far.
  */
-export function humanPlacedShoulders(
+export function prepareHumanPlacedShoulders(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 {
-  const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
-    body,
-    posture,
-    undefined,
-    HUMAN_BONES_SHOULDERS,
-  );
-  return AutoMovieEngineVector3.lerp(
-    bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-    0.5,
-  );
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(body, HUMAN_BONES_SHOULDERS);
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+    const bones: IAutoMovieResolvedBones = trunk(posture);
+    return AutoMovieEngineVector3.lerp(
+      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+      0.5,
+    );
+  };
 }

@@ -168,11 +168,37 @@ export namespace crawlFrame {
       };
     }
     const readers: IArmReaders = { left: arm("left"), right: arm("right") };
+    // Each hand's digits in the flat shape's order, with the held angles'
+    // finger each takes at ratio 0, and, when every digit has one, the blend
+    // to the flat shape, the same at every moment.
+    function digitsOf(side: AutoMovieHumanSide): IDigits {
+      const list: IDigit[] = (
+        Object.keys(FLAT[side]) as AutoMovieHumanoidBone[]
+      ).map(
+        (bone: AutoMovieHumanoidBone): IDigit => ({
+          bone,
+          fixed: held[side].fingers?.[bone],
+        }),
+      );
+      const fixed: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const digit of list)
+        if (digit.fixed !== undefined) fixed[digit.bone] = digit.fixed;
+      return {
+        list,
+        blend: list.every((digit: IDigit): boolean => digit.fixed !== undefined)
+          ? prepareHumanShapeBlend(fixed, FLAT[side])
+          : undefined,
+      };
+    }
+    const digits: Record<AutoMovieHumanSide, IDigits> = {
+      left: digitsOf("left"),
+      right: digitsOf("right"),
+    };
     return (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IAutoMovieMotionHumanPosture =>
-      writeArms(posture, held, ratio, readers);
+      writeArms(posture, ratio, readers, digits);
   }
 
   /*
@@ -301,30 +327,33 @@ export namespace crawlFrame {
    */
   function writeArms(
     posture: IAutoMovieMotionHumanPosture,
-    held: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>,
     ratio: number,
     prepared: IArmReaders,
+    digits: Record<AutoMovieHumanSide, IDigits>,
   ): IAutoMovieMotionHumanPosture {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const side of ["left", "right"] as const) {
-      const from: IAutoMovieMotionHumanArmAngles.IAngles = held[side];
       for (const [bone, key] of [
         [`${side}UpperArm`, "upper"],
         [`${side}LowerArm`, "lower"],
         [`${side}Hand`, "hand"],
       ] as const)
         joints[bone] = prepared[side][key](ratio);
-      const flat: IAutoMovieMotionHumanPosture["joints"] = FLAT[side];
-      const was: IAutoMovieMotionHumanPosture["joints"] = {};
-      for (const bone of FLAT_BONES[side]) {
-        const held: readonly [number, number, number] | undefined =
-          from.fingers?.[bone] ?? posture.joints[bone];
-        if (held !== undefined) was[bone] = held;
+      if (digits[side].blend !== undefined)
+        Object.assign(joints, digits[side].blend(ratio));
+      else {
+        // A digit the held angles leave out starts from the posture's own.
+        const was: IAutoMovieMotionHumanPosture["joints"] = {};
+        for (const digit of digits[side].list) {
+          const start: readonly [number, number, number] | undefined =
+            digit.fixed ?? posture.joints[digit.bone];
+          if (start !== undefined) was[digit.bone] = start;
+        }
+        Object.assign(joints, prepareHumanShapeBlend(was, FLAT[side])(ratio));
       }
-      Object.assign(joints, prepareHumanShapeBlend(was, flat)(ratio));
       delete limbs[`${side}Arm`];
     }
     return { ...posture, joints, limbs };
@@ -341,15 +370,21 @@ export namespace crawlFrame {
   };
 
   /*
-   * The same deterministic digit order is used when reading held finger
-   * endpoints.
+   * A digit of the flat hand and the finger the held angles give it, if any.
    */
-  const FLAT_BONES: Readonly<
-    Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
-  > = {
-    left: Object.keys(FLAT.left) as AutoMovieHumanoidBone[],
-    right: Object.keys(FLAT.right) as AutoMovieHumanoidBone[],
-  };
+  interface IDigit {
+    bone: AutoMovieHumanoidBone;
+    fixed: readonly [number, number, number] | undefined;
+  }
+
+  /*
+   * A hand's digits in the deterministic order of the flat shape, and the blend
+   * to it where every digit is fixed.
+   */
+  interface IDigits {
+    list: IDigit[];
+    blend: ((ratio: number) => IAutoMovieMotionHumanPosture["joints"]) | undefined;
+  }
 
   /*
    * Six arm-joint fixed-endpoint readers owned by one descent plan.

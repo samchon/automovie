@@ -4,7 +4,7 @@ import type { AutoMovieEngineDistalTwistSwivelRange } from "../AutoMovieEngineDi
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 
 /*
- * The arc of swivels around a given one over which a chain whose mid segment
+ * Prepare the arc of swivels around a given one over which a chain whose mid segment
  * twists distally (an arm) takes a requested end rotation: outside the arcs its
  * end joint's box refuses (`distalEndSwivelArcs`) and where the twist the
  * rotation leaves the mid segment lies inside its range
@@ -29,62 +29,62 @@ import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
  * (`swivelArcs.union`), or every swivel.
  * Parameter range: The twist range's breakpoints and admission; null when that
  * analysis does not apply, the box alone then deciding.
- * Parameter swivel: The swivel, degrees.
  * Parameter resolution: How far the swivel is known to, degrees; 0 when absent.
- * Returns: The interval, degrees in the swivel's own turn, a full turn centred
- * on it when nothing bounds it; null when no swivel within the resolution is
- * admitted.
+ * Returns: A reader of the interval around a swivel, degrees in the swivel's own
+ * turn, a full turn centred on it when nothing bounds it; null when no swivel
+ * within the resolution is admitted.
  */
-export function distalEndSwivelAdmitted(
+export function prepareDistalEndSwivelAdmitted(
   arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",
   range: AutoMovieEngineDistalTwistSwivelRange.IRange | null,
-  swivel: number,
   resolution: number = 0,
-): IAutoMovieSwivelArcs.IArc | null {
-  if (arcs === "all") return null;
+): (swivel: number) => IAutoMovieSwivelArcs.IArc | null {
+  if (arcs === "all") return (): null => null;
   // A hoisted function declaration does not see the narrowing above.
   const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
-  function refused(at: number): boolean {
-    const turned: number = at - 360 * Math.floor(at / 360);
-    return refusals.some(
-      (arc: IAutoMovieSwivelArcs.IArc): boolean =>
-        arc.from < turned && turned < arc.to,
-    );
-  }
   function admitted(at: number): boolean {
-    return !refused(at) && (range === null || range.admits(at));
+    const turned: number = at - 360 * Math.floor(at / 360);
+    let refused: boolean = false;
+    for (const arc of refusals)
+      refused ||= arc.from < turned && turned < arc.to;
+    return !refused && (range === null || range.admits(at));
   }
+  const ends: readonly number[] = [
+    ...arcs.flatMap((arc: IAutoMovieSwivelArcs.IArc): number[] => [
+      arc.from,
+      arc.to,
+    ]),
+    ...(range === null ? [] : range.breaks),
+  ];
+  return (swivel: number): IAutoMovieSwivelArcs.IArc | null => {
+    // The admitted swivel the interval is read around: the swivel itself, or
+    // the admitted one nearest it within the resolution.
+    let around: number = swivel;
+    if (!admitted(swivel)) {
+      const nearest: number | null =
+        AutoMovieEngineKinematics.distalEndSwivelNearest(arcs, range, swivel);
+      if (nearest === null || !admitted(nearest)) return null;
+      const turn: number = nearest - swivel;
+      const offset: number = turn - 360 * Math.round(turn / 360);
+      if (Math.abs(offset) > resolution) return null;
+      around = swivel + offset;
+    }
 
-  // The admitted swivel the interval is read around: the swivel itself, or
-  // the admitted one nearest it within the resolution.
-  let around: number = swivel;
-  if (!admitted(swivel)) {
-    const nearest: number | null =
-      AutoMovieEngineKinematics.distalEndSwivelNearest(arcs, range, swivel);
-    if (nearest === null || !admitted(nearest)) return null;
-    const turn: number = nearest - swivel;
-    const offset: number = turn - 360 * Math.round(turn / 360);
-    if (Math.abs(offset) > resolution) return null;
-    around = swivel + offset;
-  }
-
-  // Each end, as an offset from that swivel within half a turn either way.
-  const ends: number[] = [];
-  for (const arc of arcs) ends.push(arc.from, arc.to);
-  if (range !== null) ends.push(...range.breaks);
-  let up: number = 180;
-  let down: number = 180;
-  for (const end of ends) {
-    const turn: number = end - around;
-    const offset: number = turn - 360 * Math.round(turn / 360);
-    if (offset > 0 && offset < up && !admitted(around + offset + APART))
-      up = offset;
-    if (offset < 0 && -offset < down && !admitted(around + offset - APART))
-      down = -offset;
-  }
-  return {
-    from: Math.min(swivel, around - down),
-    to: Math.max(swivel, around + up),
+    // Each end, as an offset from that swivel within half a turn either way.
+    let up: number = 180;
+    let down: number = 180;
+    for (const end of ends) {
+      const turn: number = end - around;
+      const offset: number = turn - 360 * Math.round(turn / 360);
+      if (offset > 0 && offset < up && !admitted(around + offset + APART))
+        up = offset;
+      if (offset < 0 && -offset < down && !admitted(around + offset - APART))
+        down = -offset;
+    }
+    return {
+      from: Math.min(swivel, around - down),
+      to: Math.max(swivel, around + up),
+    };
   };
 }
 

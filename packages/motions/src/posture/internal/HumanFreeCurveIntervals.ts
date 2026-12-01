@@ -3,7 +3,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type { AutoMovieHumanLimb, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
@@ -28,35 +28,37 @@ import { humanPostureRawEligible } from "./humanPostureRawEligible";
  * the start's basin (a movement that returns). Where a knot's fit fails its
  * gates the chain stops at the knot before it, so the phases past its last knot
  * have no continuation and are fitted cold.
- * Parameter scope: The curve's authoring and correction, the directed interval and
- * the knot at its start.
- * Returns: The knots after the start toward the end, in that order.
+ * Parameter curve: The curve's authoring and correction.
+ * Returns: The reader, at the directed interval and the knot at its start, of
+ * the knots after the start toward the end, in that order.
  */
-export function HumanFreeCurveIntervals(
-  scope: IHumanFreeCurveIntervalsScope,
-): IHumanFreeCurveIntervalsKnot[] {
-  const {
-    at,
-    correct,
-    origin,
-  }: IHumanFreeCurveIntervalsScope = scope;
+export function prepareHumanFreeCurveIntervals({
+  at,
+  correct,
+}: Pick<IHumanFreeCurveIntervalsScope, "at" | "correct">): (
+  scope: Omit<IHumanFreeCurveIntervalsScope, "at" | "correct">,
+) => IHumanFreeCurveIntervalsKnot[] {
+  return (
+    scope: Omit<IHumanFreeCurveIntervalsScope, "at" | "correct">,
+  ): IHumanFreeCurveIntervalsKnot[] => {
+  const { origin }: typeof scope = scope;
   const span: number = Math.abs(scope.to - scope.from);
   if (span === 0) return [];
   const sign: number = scope.to > scope.from ? 1 : -1;
-  const limbs: AutoMovieHumanLimb[] = (
-    Object.keys(origin.seeds) as AutoMovieHumanLimb[]
-  ).filter((limb: AutoMovieHumanLimb): boolean => {
-    const seed: IAutoMovieSwivelSeed | null | undefined = origin.seeds[limb];
-    return seed !== null && seed !== undefined;
-  });
+  const limbs: readonly ((seeds: Seeds) => Seed)[] = LIMBS.filter(
+    (seedOf: (seeds: Seeds) => Seed): boolean => {
+      const seed: Seed = seedOf(origin.seeds);
+      return seed !== null && seed !== undefined;
+    },
+  );
 
   // Each leg's swivel, unwrapped against the knot the solve continues.
   function swivels(
     anchor: IHumanFreeCurveFitAnchor,
     near: readonly number[] | undefined,
   ): number[] {
-    return limbs.map((limb: AutoMovieHumanLimb, c: number): number => {
-      const swivel: number = anchor.seeds[limb]!.swivel;
+    return limbs.map((seedOf: (seeds: Seeds) => Seed, c: number): number => {
+      const swivel: number = seedOf(anchor.seeds)!.swivel;
       if (near === undefined) return swivel;
       const turn: number = swivel - near[c]!;
       return near[c]! + turn - 360 * Math.round(turn / 360);
@@ -82,12 +84,12 @@ export function HumanFreeCurveIntervals(
       const prior: IHumanFreeCurveFitAnchor | undefined = near.payload;
       if (prior === undefined)
         return { values: near.values, payload: undefined };
-      const share: number = scope.from + sign * u;
-      const raw: IAutoMovieMotionHumanPosture = at(share);
+      const ratio: number = scope.from + sign * u;
+      const raw: IAutoMovieMotionHumanPosture = at(ratio);
       if (excludesFootTurn(raw, prior))
         return { values: near.values, payload: undefined };
       const corrected: IHumanFreeCurveFitCorrection = correct(
-        share,
+        ratio,
         prior,
         raw,
       );
@@ -119,7 +121,22 @@ export function HumanFreeCurveIntervals(
     out.push({ share: scope.from + sign * knots.times[k]!, anchor });
   }
   return out;
+  };
 }
+
+type Seeds = IHumanFreeCurveFitAnchor["seeds"];
+
+type Seed = Seeds[AutoMovieHumanLimb];
+
+/*
+ * Each limb's seed among a fit's.
+ */
+const LIMBS: readonly ((seeds: Seeds) => Seed)[] = [
+  (seeds) => seeds.leftArm,
+  (seeds) => seeds.rightArm,
+  (seeds) => seeds.leftLeg,
+  (seeds) => seeds.rightLeg,
+];
 
 /*
  * A validated previous foot and a current orientation goal bound an interval
@@ -134,7 +151,12 @@ function excludesFootTurn(
 ): boolean {
   if (raw.rotation !== undefined || !humanPostureRawEligible(raw))
     return false;
-  const goals: readonly IAutoMovieHumanLimbGoal[] = Object.values(raw.limbs);
+  const { leftLeg, rightLeg }: IAutoMovieMotionHumanPosture["limbs"] =
+    raw.limbs;
+  const goals: readonly IAutoMovieHumanLimbGoal[] = [
+    ...(leftLeg === undefined ? [] : [leftLeg]),
+    ...(rightLeg === undefined ? [] : [rightLeg]),
+  ];
   if (goals.length * 3 !== prior.rotations.length) return false;
   for (let index: number = 0; index < goals.length; ++index) {
     const goal: IAutoMovieQuaternion | undefined = goals[index]!.rotation;

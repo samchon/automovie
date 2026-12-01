@@ -20,14 +20,14 @@ export interface IHumanWeaponStop {
 
   /*
    * A posture carried by the ride, or as given when the weapon met nothing.
-   * Parameter posture: The strike's posture.
    * Parameter limb: The stopped limb.
-   * Parameter t: The film time.
-   * Returns: The posture.
+   * Returns: The reader, at the strike's posture and the film time, of the
+   * posture.
    */
   carry: (
-    posture: IAutoMovieMotionHumanPosture,
     limb: AutoMovieHumanLimb,
+  ) => (
+    posture: IAutoMovieMotionHumanPosture,
     t: number,
   ) => IAutoMovieMotionHumanPosture;
 }

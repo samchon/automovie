@@ -95,7 +95,9 @@ export namespace HumanSeatedReach {
     );
     const chain: readonly AutoMovieHumanoidBone[] = ["hips", ...spine, "neck"];
     // Each chain joint's place, read from its bone once.
-    const places: readonly IAutoMovieVector3[] = chain.map(at);
+    // Only a spine joint reads its chain's places.
+    const places: readonly IAutoMovieVector3[] =
+      spine.length === 0 ? [] : chain.map(at);
     function flexion(k: number): number {
       const below: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         places[k]!,

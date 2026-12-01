@@ -194,7 +194,7 @@ export function HumanArmTrajectoryContactContinuation(
         };
         return {
           evaluate: prepareHumanArmTrajectoryEvaluate(local),
-          optimise: HumanArmOptimiser.prepareOptimise(local),
+          local,
           circles: x.map(
             (
               _arm: number[][],
@@ -339,7 +339,8 @@ export function HumanArmTrajectoryContactContinuation(
           let measured: HumanArmTrajectoryModel.IEvaluation =
             interval.evaluate(seed);
           if (measured.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-            const fit: HumanArmOptimiser.IOptimised = interval.optimise(seed);
+            const fit: HumanArmOptimiser.IOptimised =
+              HumanArmOptimiser.prepareOptimise(interval.local)(seed);
             if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
             tracked = fit.x;
             measured = fit.evaluation;
@@ -429,9 +430,9 @@ interface IInterval {
   evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>;
 
   /*
-   * The step's local solve.
+   * The step's own context, which a local solve reads where its reading fails.
    */
-  optimise: ReturnType<typeof HumanArmOptimiser.prepareOptimise>;
+  local: HumanArmTrajectoryModel.IContext;
 
   /*
    * Each arm's contact circle at the step's end, from its start.

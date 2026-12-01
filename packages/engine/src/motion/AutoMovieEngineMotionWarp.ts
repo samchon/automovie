@@ -176,8 +176,9 @@ export namespace AutoMovieEngineMotionWarp {
     start: number,
     end: number,
   ): (t: number) => number {
+    const span: number = end - start;
     return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / (end - start));
+      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / span);
   }
 
   /**
@@ -196,9 +197,10 @@ export namespace AutoMovieEngineMotionWarp {
     end: number,
     rate: number,
   ): (t: number) => number {
+    const span: number = end - start;
     return (t: number): number =>
       AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, ((t - start) / (end - start)) * rate),
+        Math.min(1, ((t - start) / span) * rate),
       );
   }
 
@@ -224,12 +226,13 @@ export namespace AutoMovieEngineMotionWarp {
     end: number,
     step: number,
   ): (t: number) => number {
-    const count: number = Math.max(1, Math.ceil((end - start) / step));
+    const span: number = end - start;
+    const count: number = Math.max(1, Math.ceil(span / step));
     const lengths: number[] = [0];
     let previous: IAutoMovieVector3 = { ...path(start) };
     for (let i: number = 1; i <= count; ++i) {
       const point: IAutoMovieVector3 = {
-        ...path(i === count ? end : start + ((end - start) * i) / count),
+        ...path(i === count ? end : start + (span * i) / count),
       };
       lengths.push(
         lengths[i - 1]! + AutoMovieEngineVector3.distance(previous, point),
@@ -241,7 +244,7 @@ export namespace AutoMovieEngineMotionWarp {
       whole === 0
         ? prepareShare(start, end)
         : (t: number): number => {
-            const along: number = ((t - start) / (end - start)) * count;
+            const along: number = ((t - start) / span) * count;
             const i: number = Math.min(count - 1, Math.floor(along));
             return (
               (lengths[i]! + (lengths[i + 1]! - lengths[i]!) * (along - i)) /

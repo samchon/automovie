@@ -225,16 +225,6 @@ export namespace leggedStances {
     return { effector, count: 0, stride, start, end };
   }
 
-  function limbIndex<Effector extends string>(
-    limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[],
-    effector: Effector,
-  ): number {
-    return limbs.findIndex(
-      (limb: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
-        limb.effector === effector,
-    );
-  }
-
   /*
    * The strides of swing a foot still had to go when the clock stopped: its
    * touchdown's place in the plan's strides less the clock's at the stop.
@@ -297,8 +287,6 @@ export namespace leggedStances {
     start: number,
     horizon: number,
   ): IAutoMovieMotionEntityPlan.IInstant[] {
-    const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
-      reading.table.limbs;
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
     for (const entry of stances) {
       if (entry.start > start && entry.start <= horizon)
@@ -317,9 +305,8 @@ export namespace leggedStances {
       right: { Diagonal: 0, Lateral: 0 },
     };
     for (const stride of strides) {
-      for (const pair of leggedTable.pairs(reading, stride.slots)) {
-        const second: number =
-          landed[stride.index]![limbIndex(limbs, pair.fore)]!;
+      for (const { fore, pair } of leggedTable.pairs(reading, stride.slots)) {
+        const second: number = landed[stride.index]![fore]!;
         if (Number.isNaN(second) || second <= start) continue;
         const type: "Diagonal" | "Lateral" =
           pair.type === "diagonal" ? "Diagonal" : "Lateral";

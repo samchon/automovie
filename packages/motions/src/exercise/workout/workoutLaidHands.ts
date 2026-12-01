@@ -64,27 +64,31 @@ export function workoutLaidHands(
       y: 0,
       z: wrist.z - laid.z,
     };
-    function arm(from: number, to: number, rest: IAutoMoviePose): void {
-      primitives.push(
-        ...AutoMovieMotionHumanPlaced.arm({
-          body,
-          side,
-          from,
-          to,
-          rest: humanArmAnglesAngles(rest, side),
-          weight: props.present,
-          place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
-            point,
-            facing: { x: 0, y: -1, z: 0 },
-            forward,
-          }),
+    function arm(
+      from: number,
+      to: number,
+      rest: IAutoMoviePose,
+    ): IAutoMovieMotionHumanPrimitive[] {
+      return AutoMovieMotionHumanPlaced.arm({
+        body,
+        side,
+        from,
+        to,
+        rest: humanArmAnglesAngles(rest, side),
+        weight: props.present,
+        place: (): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
+          point,
+          facing: { x: 0, y: -1, z: 0 },
+          forward,
         }),
-      );
+      });
     }
     const release: number =
       restored === undefined ? duration : props.clock.at("release");
-    arm(0, release, context.entry.pose);
-    if (restored !== undefined) arm(release, duration, restored);
+    primitives.push(
+      ...arm(0, release, context.entry.pose),
+      ...(restored === undefined ? [] : arm(release, duration, restored)),
+    );
   }
   return primitives;
 }

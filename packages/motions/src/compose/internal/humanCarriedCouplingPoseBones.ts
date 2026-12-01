@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "./resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
@@ -47,8 +47,7 @@ export function prepareHumanCarriedCouplingPoseBones(
   requested?: readonly AutoMovieHumanoidBone[],
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
   return HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor)
-    ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-        resolveHumanTrunk(body, posture, undefined, requested)
+    ? prepareResolveHumanTrunk(body, requested)
     : (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
         poseBones(body, resolveHumanPosture(body, posture).pose, requested);
 }

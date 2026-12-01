@@ -91,6 +91,11 @@ export namespace leggedSwingFold {
     const a: number = AutoMovieEngineVector3.length(
       chain[lower]!.rest.position,
     );
+    // Each link's world frame from its parent's, by its rest placement.
+    const advances: ReturnType<typeof prepareAdvance>[] = chain.map(
+      (link: IAutoMovieMotionChain.ILink): ReturnType<typeof prepareAdvance> =>
+        prepareAdvance(link.rest),
+    );
 
     // The fused segment from the bent joint's parent joint to the foot's
     // joint, in the lower link's frame: u + R(rest) R(axis, theta) v, whose
@@ -127,10 +132,9 @@ export namespace leggedSwingFold {
     ): readonly IAutoMovieQuaternion[] => {
       let base: IAutoMovieRigidTransform = parent;
       for (let j: number = 0; j < upper; ++j)
-        base = advance(base, chain[j]!.rest, rotations[j]!);
-      const first: IAutoMovieRigidTransform = advance(
+        base = advances[j]!(base, rotations[j]!);
+      const first: IAutoMovieRigidTransform = advances[upper]!(
         base,
-        chain[upper]!.rest,
         rotations[upper]!,
       );
       const root: IAutoMovieVector3 = first.position;
@@ -213,13 +217,8 @@ export namespace leggedSwingFold {
       folded[upper] = pair.rotations[0]!;
       folded[lower] = pair.rotations[1]!;
       folded[bent] = flexion;
-      const carried: IAutoMovieRigidTransform = advance(
-        advance(
-          advance(base, chain[upper]!.rest, folded[upper]!),
-          chain[lower]!.rest,
-          folded[lower]!,
-        ),
-        chain[bent]!.rest,
+      const carried: IAutoMovieRigidTransform = advances[bent]!(
+        advances[lower]!(advances[upper]!(base, folded[upper]!), folded[lower]!),
         flexion,
       );
       folded[n - 1] = AutoMovieEngineQuaternion.normalize(
@@ -245,12 +244,17 @@ export namespace leggedSwingFold {
  */
 const STRAIGHT: number = 1e-6;
 
-function advance(
-  parent: IAutoMovieRigidTransform,
+/* Prepare a link's world frame from its parent's and its turn. */
+function prepareAdvance(
   rest: IAutoMovieRigidTransform,
+): (
+  parent: IAutoMovieRigidTransform,
   rotation: IAutoMovieQuaternion,
-): IAutoMovieRigidTransform {
-  return {
+) => IAutoMovieRigidTransform {
+  return (
+    parent: IAutoMovieRigidTransform,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieRigidTransform => ({
     position: AutoMovieEngineVector3.add(
       parent.position,
       AutoMovieEngineQuaternion.rotateVector(parent.rotation, rest.position),
@@ -261,5 +265,5 @@ function advance(
         rotation,
       ),
     ),
-  };
+  });
 }

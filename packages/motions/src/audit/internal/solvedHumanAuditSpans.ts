@@ -1,9 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -58,11 +53,9 @@ export function solvedHumanAuditSpans(
     ) => IAutoMovieMotionHumanAuditMotion.ISpan[] =
       prepareSplitSolvedHumanAuditSpan(
         owned,
-        contacts(record, subject),
+        contacts(record, subject, owned.segments),
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
-          bones(window, body).some((bone: string): boolean =>
-            owned.bones.includes(bone),
-          ),
+          owns(owned.segments, window, body),
       );
     read = read.flatMap(split);
   }
@@ -88,14 +81,34 @@ export namespace solvedHumanAuditSpans {
     end: number;
 
     /*
-     * The segments it owns at some instant of the span.
+     * The person's declared segments.
      */
-    bones: readonly string[];
+    segments: readonly ISegment[];
 
     /*
      * Whether it owns the root segment, the body's whole support.
      */
     root: boolean;
+  }
+
+  /*
+   * A segment a person's solved body declares.
+   */
+  export interface ISegment {
+    /*
+     * Its bone.
+     */
+    bone: string;
+
+    /*
+     * The contact part it bears with; none for a segment that bears with none.
+     */
+    part: IAutoMovieMotionHumanContactWindow["part"] | undefined;
+
+    /*
+     * Whether the window owns it at some instant of the span.
+     */
+    taken: boolean;
   }
 
   /*
@@ -148,8 +161,15 @@ export namespace solvedHumanAuditSpans {
             joint.child === segment.bone,
         ),
     )!.bone;
-    const bones: string[] = taken.map(
-      (event: IAutoMoviePhysicalOwnershipEvent): string => event.bone,
+    const segments: ISegment[] = solved.profile.segments.map(
+      ({ bone }: IAutoMoviePhysicalSegment): ISegment => ({
+        bone,
+        part: partOf(bone),
+        taken: taken.some(
+          (event: IAutoMoviePhysicalOwnershipEvent): boolean =>
+            event.bone === bone,
+        ),
+      }),
     );
     return {
       start: record.window.from + first,
@@ -163,15 +183,17 @@ export namespace solvedHumanAuditSpans {
                   event.seconds,
               ),
             )),
-      bones,
-      root: bones.includes(root),
+      segments,
+      root: segments.some(
+        (segment: ISegment): boolean => segment.taken && segment.bone === root,
+      ),
     };
   }
 
   /*
    * The parts of a film span where no solved window owns a foot segment of a
-   * person (`FEET`): the span less each window's owned span that takes one of
-   * them, in order.
+   * person, whose unloaded range the window supersedes: the span less each
+   * window's owned span that takes one of them, in order.
    * Parameter simulations: The performance's solved windows.
    * Parameter subject: The person.
    * Parameter start: First film second of the span.
@@ -189,24 +211,17 @@ export namespace solvedHumanAuditSpans {
       const taken: IOwned | null = owned(record, subject);
       if (
         taken === null ||
-        !FEET.some((bone: string): boolean => taken.bones.includes(bone))
+        !taken.segments.some(
+          (segment: ISegment): boolean =>
+            segment.taken &&
+            (segment.part === "leftFoot" || segment.part === "rightFoot"),
+        )
       )
         continue;
       pieces = subtractHumanAuditInterval(pieces, taken);
     }
     return pieces;
   }
-
-  /*
-   * The canonical foot segments, whose unloaded range a solved window
-   * supersedes.
-   */
-  export const FEET: readonly string[] = [
-    "leftFoot",
-    "rightFoot",
-    "leftToes",
-    "rightToes",
-  ];
 }
 
 /*
@@ -216,6 +231,7 @@ export namespace solvedHumanAuditSpans {
 function contacts(
   record: IAutoMovieMotionHumanSimulation,
   subject: string,
+  segments: readonly solvedHumanAuditSpans.ISegment[],
 ): prepareSplitSolvedHumanAuditSpan.IContact[] {
   const out: prepareSplitSolvedHumanAuditSpan.IContact[] = [];
   for (const receipt of record.simulation.cache.contacts)
@@ -225,7 +241,10 @@ function contacts(
     ] as const) {
       if (own.body !== subject) continue;
       const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
-        PARTS[AutoMovieEngineBoneIndex[own.bone as AutoMovieHumanoidBone]];
+        segments.find(
+          (segment: solvedHumanAuditSpans.ISegment): boolean =>
+            segment.bone === own.bone,
+        )?.part;
       const support: IAutoMovieMotionHumanContactWindow.ISupport | null =
         other.body === "floor"
           ? { kind: "ground" }
@@ -244,18 +263,24 @@ function contacts(
 }
 
 /*
- * The segments a contact window's part names: its region's bone, else the bones
- * the part spans.
+ * Whether a solved window owns a segment a contact window's part names: its
+ * region's bone, else the bones the part spans.
  */
-function bones(
+function owns(
+  segments: readonly solvedHumanAuditSpans.ISegment[],
   window: IAutoMovieMotionHumanContactWindow,
   body: IAutoMovieMotionHumanBody,
-): readonly string[] {
-  if (window.region !== undefined)
-    return [body.surfaces.regions[window.region].bone];
-  return AutoMovieEngineBoneNames.filter(
-    (_: AutoMovieHumanoidBone, index: number): boolean =>
-      PARTS[index] === window.part,
+): boolean {
+  const bone: string | undefined =
+    window.region === undefined
+      ? undefined
+      : body.surfaces.regions[window.region].bone;
+  return segments.some(
+    (segment: solvedHumanAuditSpans.ISegment): boolean =>
+      segment.taken &&
+      (bone === undefined
+        ? segment.part === window.part
+        : segment.bone === bone),
   );
 }
 
@@ -266,35 +291,38 @@ function bones(
 const PROP: string = "prop:";
 
 /*
- * The contact part each canonical segment bears with, by its bone's index.
+ * The contact part a canonical segment bears with; none for any other.
  */
-const PARTS: readonly (
-  | IAutoMovieMotionHumanContactWindow["part"]
-  | undefined
-)[] = [
-  "seat", // hips
-  "back", // spine
-  "chest", // chest
-  undefined, // upperChest
-  "head", // neck
-  "head", // head
-  undefined, // leftEye
-  undefined, // rightEye
-  undefined, // jaw
-  undefined, // leftShoulder
-  "leftUpperArm",
-  "leftLowerArm",
-  "leftHand",
-  undefined, // rightShoulder
-  "rightUpperArm",
-  "rightLowerArm",
-  "rightHand",
-  "leftUpperLeg",
-  "leftLowerLeg",
-  "leftFoot",
-  "leftFoot", // leftToes
-  "rightUpperLeg",
-  "rightLowerLeg",
-  "rightFoot",
-  "rightFoot", // rightToes
-];
+function partOf(
+  bone: string,
+): IAutoMovieMotionHumanContactWindow["part"] | undefined {
+  switch (bone) {
+    case "hips":
+      return "seat";
+    case "spine":
+      return "back";
+    case "neck":
+    case "head":
+      return "head";
+    case "leftToes":
+      return "leftFoot";
+    case "rightToes":
+      return "rightFoot";
+    case "chest":
+    case "leftUpperArm":
+    case "rightUpperArm":
+    case "leftLowerArm":
+    case "rightLowerArm":
+    case "leftHand":
+    case "rightHand":
+    case "leftUpperLeg":
+    case "rightUpperLeg":
+    case "leftLowerLeg":
+    case "rightLowerLeg":
+    case "leftFoot":
+    case "rightFoot":
+      return bone;
+    default:
+      return undefined;
+  }
+}

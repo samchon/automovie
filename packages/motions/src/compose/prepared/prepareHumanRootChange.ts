@@ -18,7 +18,7 @@ export function prepareHumanRootChange(
   keys: readonly IHumanChangeKey[],
   start: number,
   end: number,
-):IAutoMovieMotionHumanPreparedTrack[] {
+): IAutoMovieMotionHumanPreparedTrack[] {
   const moves: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.map(
     (key: IHumanChangeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
       type: key.type,

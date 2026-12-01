@@ -339,11 +339,11 @@ export namespace PrecisionStrokeForms {
     const facing: IAutoMovieVector3 = cue ? up : direction;
     const forearm: number = body.measure.forearm;
     const radius: number = tool.length + forearm * 0.25;
-    if (form.sweep === 0)
+    if (form.sweep === 0) {
+      const place: ReturnType<typeof StrikingHeld.prepareHand> =
+        StrikingHeld.prepareHand(tool, 0, working, facing);
       return (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-        StrikingHeld.hand(
-          tool,
-          0,
+        place(
           AutoMovieEngineVector3.add(
             contact,
             AutoMovieEngineVector3.scale(
@@ -351,9 +351,8 @@ export namespace PrecisionStrokeForms {
               (ratio - 1) * form.draw * forearm,
             ),
           ),
-          working,
-          facing,
         );
+    }
     const arc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       working,
       direction,
@@ -437,6 +436,11 @@ export namespace PrecisionStrokeForms {
       props.side === "left"
         ? AutoMovieEngineBoneIndex.leftUpperArm
         : AutoMovieEngineBoneIndex.rightUpperArm;
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(props.body);
+    const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      props.body,
+    );
     return (at: IAutoMovieVector3): FitClearArmPoseVerdict => {
       const stance: IAutoMovieMotionHumanPosture = standPosture(
         props.body,
@@ -455,10 +459,7 @@ export namespace PrecisionStrokeForms {
         contact: contacted,
         direction,
         entry: stance,
-        shoulder: poseBones(
-          props.body,
-          resolveHumanPosture(props.body, stance).pose,
-        )[upperArm]!.worldPosition,
+        shoulder: read(resolve(stance).pose)[upperArm]!.worldPosition,
       });
       const hinge: ReturnType<typeof prepareAddressPrecisionStroke> =
         prepareAddressPrecisionStroke(

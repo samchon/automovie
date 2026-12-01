@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
@@ -141,8 +140,8 @@ export function planSnowGlide(
       reason: `${stroke.on} has no point named ${stroke.grip}`,
       fix: "name one of the pole's grip points",
     });
-  const leg: AutoMovieHumanLimb =
-    stroke.hand === "left" ? "rightLeg" : "leftLeg";
+  // The opposite ski kicks.
+  const kicksRight: boolean = stroke.hand === "left";
   const duration: number = base.duration;
   const holding: number = end - start;
   const recovery: number = duration - end;
@@ -177,7 +176,9 @@ export function planSnowGlide(
         channels,
         projection,
       );
-      const foot: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
+      const foot: IAutoMovieHumanLimbGoal | undefined = kicksRight
+        ? posture.limbs.rightLeg
+        : posture.limbs.leftLeg;
       if (foot === undefined) return posture;
       const amount: number =
         AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / holding) *
@@ -191,15 +192,16 @@ export function planSnowGlide(
           z: -stroke.kick * amount,
         },
       );
+      const moved: IAutoMovieHumanLimbGoal = {
+        ...foot,
+        point: AutoMovieEngineVector3.add(foot.point, kick),
+        bend: AutoMovieEngineVector3.add(foot.bend, kick),
+      };
       return {
         ...posture,
         limbs: {
           ...posture.limbs,
-          [leg]: {
-            ...foot,
-            point: AutoMovieEngineVector3.add(foot.point, kick),
-            bend: AutoMovieEngineVector3.add(foot.bend, kick),
-          },
+          ...(kicksRight ? { rightLeg: moved } : { leftLeg: moved }),
         },
       };
     },

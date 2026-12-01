@@ -23,21 +23,31 @@ export function workoutFloorStance(
     kind.hands === true &&
     kind.base === "leaning" &&
     kind.anchor === "hips";
+  // Whether each part a held floor stance bears on has a ground plant or
+  // bear in the entry's supports.
+  let leftHand: boolean = false;
+  let rightHand: boolean = false;
+  let leftFoot: boolean = false;
+  let rightFoot: boolean = false;
+  for (const support of context.entry.supports) {
+    if (
+      support.support.kind !== "ground" ||
+      (support.kind !== "plant" && support.kind !== "bear")
+    )
+      continue;
+    if (support.part === "leftHand") leftHand = true;
+    else if (support.part === "rightHand") rightHand = true;
+    else if (support.part === "leftFoot") leftFoot = true;
+    else if (support.part === "rightFoot") rightFoot = true;
+  }
   const held: boolean =
     floorStance &&
     (p.kind === "plank" || p.kind === "pushUp") &&
     context.entry.base.kind === "leaning" &&
-    BEARING.every(
-      (part: "leftHand" | "rightHand" | "leftFoot" | "rightFoot"): boolean =>
-        context.entry.supports.some(
-          (
-            support: IAutoMovieMotionHumanActionContext["entry"]["supports"][number],
-          ): boolean =>
-            support.part === part &&
-            support.support.kind === "ground" &&
-            (support.kind === "plant" || support.kind === "bear"),
-        ),
-    );
+    leftHand &&
+    rightHand &&
+    leftFoot &&
+    rightFoot;
   const lowered: boolean =
     floorStance &&
     (context.entry.base.kind === "kneeling" ||
@@ -71,8 +81,3 @@ export namespace workoutFloorStance {
     entered: IAutoMovieMotionHumanPosture | null;
   }
 }
-
-/*
- * The parts a held floor stance bears on.
- */
-const BEARING = ["leftHand", "rightHand", "leftFoot", "rightFoot"] as const;

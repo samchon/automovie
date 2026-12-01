@@ -21,95 +21,98 @@ import type {
  * that of its nearest point, or of the origin's barycentric mix when a
  * tetrahedron of the difference holds the origin.
  * Parameter hull: The hull, built once with its shape, spanning a volume.
- * Parameter a: The segment's start, at parameter 0, in the same frame.
- * Parameter b: Its end, at parameter 1.
- * Returns: The parameter in [0, 1].
- * When the points span no volume.
+ * Returns: The parameter in [0, 1] of a segment from `a`, at parameter 0, to
+ * `b`, at parameter 1, in the same frame. A read throws when the points span no
+ * volume.
  */
-export function solveHullSegment(
+export function prepareSolveHullSegment(
   hull: IAutoMoviePhysicalHullFaces.IHull,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  work: IHullSegmentWorkspace,
-): number {
-  if (!hull.faces.length) throw new Error("A hull must span a volume");
+): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
+  if (!hull.faces.length)
+    return () => {
+      throw new Error("A hull must span a volume");
+    };
   const vertices: readonly IAutoMovieVector3[] = hull.vertices;
-  function support(d: IAutoMovieVector3, out: IVertex): void {
-    let vertex: number = 0;
-    let most: number = -Infinity;
-    for (let i: number = 0; i < vertices.length; ++i) {
-      const p: IAutoMovieVector3 = vertices[i]!;
-      const along: number = p.x * d.x + p.y * d.y + p.z * d.z;
-      if (along > most) {
-        most = along;
-        vertex = i;
-      }
-    }
-    out.vertex = vertex;
-    out.end = dot(d, a) <= dot(d, b) ? 0 : 1;
-    const point: IAutoMovieVector3 = hull.vertices[vertex]!;
-    const end: IAutoMovieVector3 = out.end === 0 ? a : b;
-    out.w.x = point.x - end.x;
-    out.w.y = point.y - end.y;
-    out.w.z = point.z - end.z;
-  }
-  const direction: IAutoMovieVector3 = work.direction;
   const centre: IAutoMovieVector3 = hull.centre;
-  direction.x = a.x - centre.x;
-  direction.y = a.y - centre.y;
-  direction.z = a.z - centre.z;
-  const first: IVertex = work.supports[0]!;
-  support(direction, first);
-  let simplex: ISimplex = work.first;
-  let reduced: ISimplex = work.second;
-  alone(simplex, first);
-  let used: number = 1;
-  let v: IAutoMovieVector3 = first.w;
-  let parameter: number = first.end;
-  const limit: number = 2 * hull.vertices.length + 1;
-  for (let step: number = 0; step < limit; step++) {
-    const vv: number = dot(v, v);
-    if (vv <= hull.tolerance * hull.tolerance)
-      return deepest(hull, a, b) ?? parameter;
-    // Keep active support records intact while adding the fourth possible one.
-    let free: number = 0;
-    while ((used & (1 << free)) !== 0) ++free;
-    const next: IVertex = work.supports[free]!;
-    direction.x = -v.x;
-    direction.y = -v.y;
-    direction.z = -v.z;
-    support(direction, next);
-    // The difference lies where v.x >= v.w, so |v| - v.w/|v| bounds the gap.
-    if (vv - dot(v, next.w) <= hull.tolerance * Math.sqrt(vv)) break;
-    let duplicate: boolean = false;
-    for (let i: number = 0; i < simplex.size; ++i) {
-      const prior: IVertex = simplex.vertices[i]!;
-      if (prior.vertex === next.vertex && prior.end === next.end) {
-        duplicate = true;
-        break;
+  const limit: number = 2 * vertices.length + 1;
+  const deepest: ReturnType<typeof prepareDeepest> = prepareDeepest(hull);
+  return (a, b) => {
+    const work: IHullSegmentWorkspace = hullSegmentWorkspace();
+    function support(d: IAutoMovieVector3, out: IVertex): void {
+      let vertex: number = 0;
+      let most: number = -Infinity;
+      for (let i: number = 0; i < vertices.length; ++i) {
+        const p: IAutoMovieVector3 = vertices[i]!;
+        const along: number = p.x * d.x + p.y * d.y + p.z * d.z;
+        if (along > most) {
+          most = along;
+          vertex = i;
+        }
+      }
+      out.vertex = vertex;
+      out.end = dot(d, a) <= dot(d, b) ? 0 : 1;
+      const point: IAutoMovieVector3 = vertices[vertex]!;
+      const end: IAutoMovieVector3 = out.end === 0 ? a : b;
+      out.w.x = point.x - end.x;
+      out.w.y = point.y - end.y;
+      out.w.z = point.z - end.z;
+    }
+    const direction: IAutoMovieVector3 = work.direction;
+    direction.x = a.x - centre.x;
+    direction.y = a.y - centre.y;
+    direction.z = a.z - centre.z;
+    const first: IVertex = work.supports[0]!;
+    support(direction, first);
+    let simplex: ISimplex = work.first;
+    let reduced: ISimplex = work.second;
+    alone(simplex, first);
+    let used: number = 1;
+    let v: IAutoMovieVector3 = first.w;
+    let parameter: number = first.end;
+    for (let step: number = 0; step < limit; step++) {
+      const vv: number = dot(v, v);
+      if (vv <= hull.tolerance * hull.tolerance)
+        return deepest(a, b) ?? parameter;
+      // Keep active support records intact while adding the fourth possible one.
+      let free: number = 0;
+      while ((used & (1 << free)) !== 0) ++free;
+      const next: IVertex = work.supports[free]!;
+      direction.x = -v.x;
+      direction.y = -v.y;
+      direction.z = -v.z;
+      support(direction, next);
+      // The difference lies where v.x >= v.w, so |v| - v.w/|v| bounds the gap.
+      if (vv - dot(v, next.w) <= hull.tolerance * Math.sqrt(vv)) break;
+      let duplicate: boolean = false;
+      for (let i: number = 0; i < simplex.size; ++i) {
+        const prior: IVertex = simplex.vertices[i]!;
+        if (prior.vertex === next.vertex && prior.end === next.end) {
+          duplicate = true;
+          break;
+        }
+      }
+      if (duplicate) break;
+      simplex.vertices[simplex.size++] = next;
+      if (!nearest(simplex, reduced, work))
+        return (
+          deepest(a, b) ?? enclosing(simplex.vertices) ?? parameter
+        );
+      const u: IAutoMovieVector3 = combined(reduced, work.ray);
+      if (dot(u, u) >= vv) break;
+      const previous: ISimplex = simplex;
+      simplex = reduced;
+      reduced = previous;
+      v = u;
+      used = 0;
+      parameter = 0;
+      for (let i: number = 0; i < simplex.size; ++i) {
+        const point: IVertex = simplex.vertices[i]!;
+        used |= 1 << point.slot;
+        parameter += simplex.weights[i]! * point.end;
       }
     }
-    if (duplicate) break;
-    simplex.vertices[simplex.size++] = next;
-    if (!nearest(simplex, reduced, work))
-      return (
-        deepest(hull, a, b) ?? enclosing(simplex.vertices) ?? parameter
-      );
-    const u: IAutoMovieVector3 = combined(reduced, work.ray);
-    if (dot(u, u) >= vv) break;
-    const previous: ISimplex = simplex;
-    simplex = reduced;
-    reduced = previous;
-    v = u;
-    used = 0;
-    parameter = 0;
-    for (let i: number = 0; i < simplex.size; ++i) {
-      const point: IVertex = simplex.vertices[i]!;
-      used |= 1 << point.slot;
-      parameter += simplex.weights[i]! * point.end;
-    }
-  }
-  return Math.min(1, Math.max(0, parameter));
+    return Math.min(1, Math.max(0, parameter));
+  };
 }
 
 /*
@@ -144,7 +147,7 @@ interface ISimplex {
  * its workspace (modules/godot_physics_3d/gjk_epa.cpp, struct GJK). Use the
  * same bounded arrangement for our ordered Ericson projections.
  */
-export interface IHullSegmentWorkspace {
+interface IHullSegmentWorkspace {
   supports: IVertex[];
   first: ISimplex;
   second: ISimplex;
@@ -168,7 +171,7 @@ function supportSlot(slot: number): IVertex {
   return { w: vector(), slot, vertex: 0, end: 0 };
 }
 
-export function hullSegmentWorkspace(): IHullSegmentWorkspace {
+function hullSegmentWorkspace(): IHullSegmentWorkspace {
   return {
     supports: [0, 1, 2, 3].map(supportSlot),
     first: simplexSlots(),
@@ -413,48 +416,48 @@ function triangle(
  * when that least value is not positive; null when the segment stays outside
  * every face plane's reach, so it does not enter the hull.
  */
-function deepest(
+function prepareDeepest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number | null {
-  const e: IAutoMovieVector3 = minus(b, a);
+): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number | null {
   const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
-  const level: Float64Array = new Float64Array(faces.length);
-  const slope: Float64Array = new Float64Array(faces.length);
-  for (let f: number = 0; f < faces.length; f++) {
-    level[f] = dot(faces[f]!.normal, a) - faces[f]!.offset;
-    slope[f] = dot(faces[f]!.normal, e);
-  }
-  // The plane greatest just after the start: the steepest among equals.
-  let current: number = 0;
-  for (let f: number = 0; f < level.length; f++) {
-    const l: number = level[f]!;
-    if (
-      l > level[current]! ||
-      (l === level[current]! && slope[f]! > slope[current]!)
-    )
-      current = f;
-  }
-  let t: number = 0;
-  while (slope[current]! < 0) {
-    let meet: number = 1;
-    let after: number = -1;
+  return (a, b) => {
+    const e: IAutoMovieVector3 = minus(b, a);
+    const level: Float64Array = new Float64Array(faces.length);
+    const slope: Float64Array = new Float64Array(faces.length);
+    for (let f: number = 0; f < faces.length; f++) {
+      level[f] = dot(faces[f]!.normal, a) - faces[f]!.offset;
+      slope[f] = dot(faces[f]!.normal, e);
+    }
+    // The plane greatest just after the start: the steepest among equals.
+    let current: number = 0;
     for (let f: number = 0; f < level.length; f++) {
-      if (slope[f]! <= slope[current]!) continue;
-      const s: number =
-        (level[current]! - level[f]!) / (slope[f]! - slope[current]!);
-      if (s < meet || (s === meet && after >= 0 && slope[f]! > slope[after]!)) {
-        meet = s;
-        after = f;
+      const l: number = level[f]!;
+      if (
+        l > level[current]! ||
+        (l === level[current]! && slope[f]! > slope[current]!)
+      )
+        current = f;
+    }
+    let t: number = 0;
+    while (slope[current]! < 0) {
+      let meet: number = 1;
+      let after: number = -1;
+      for (let f: number = 0; f < level.length; f++) {
+        if (slope[f]! <= slope[current]!) continue;
+        const s: number =
+          (level[current]! - level[f]!) / (slope[f]! - slope[current]!);
+        if (s < meet || (s === meet && after >= 0 && slope[f]! > slope[after]!)) {
+          meet = s;
+          after = f;
+        }
       }
+      if (after < 0) {
+        t = 1;
+        break;
+      }
+      t = Math.max(t, meet);
+      current = after;
     }
-    if (after < 0) {
-      t = 1;
-      break;
-    }
-    t = Math.max(t, meet);
-    current = after;
-  }
-  return level[current]! + slope[current]! * t > 0 ? null : t;
+    return level[current]! + slope[current]! * t > 0 ? null : t;
+  };
 }

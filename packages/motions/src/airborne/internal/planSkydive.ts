@@ -227,9 +227,9 @@ export function planSkydive(
     t: number,
   ): IAutoMovieMotionHumanPosture => {
     // Read clamped to the jump.
-    t = Math.max(0, Math.min(duration, t));
-    if (t >= touchdown) {
-      const s: number = t - touchdown;
+    const within: number = Math.max(0, Math.min(duration, t));
+    if (within >= touchdown) {
+      const s: number = within - touchdown;
       if (absorb !== undefined) {
         // The flare's bent knees straighten into the stand on the feet
         // planted where they touched down.
@@ -269,11 +269,11 @@ export function planSkydive(
         { x: along.x, y: ground, z: along.z },
       );
     }
-    const at: skydivePath.IAt = path.at(t);
+    const at: skydivePath.IAt = path.at(within);
     switch (at.phase) {
       case "freefall": {
         const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, t / EXIT_TURN),
+          Math.min(1, within / EXIT_TURN),
         );
         const from: IAutoMovieMotionHumanPosture = stuntFallPose.at(
           { ...entry, yaw: at.heading },
@@ -312,7 +312,7 @@ export function planSkydive(
           ...hang.joints,
         };
         for (const arm of arms) {
-          const w: number = arm.pulled(t);
+          const w: number = arm.pulled(within);
           if (w === 0) continue;
           for (const { bone, from, to } of arm.joints)
             joints[bone] = [
@@ -337,10 +337,7 @@ export function planSkydive(
     }
   };
 
-  function prepareRatio(total: number): (t: number) => number {
-    return (t: number): number => t / total;
-  }
-  const ratio: ReturnType<typeof prepareRatio> = prepareRatio(duration);
+  const ratio = (t: number): number => t / duration;
   const contacts: IAutoMovieMotionHumanContactWindow[] =
     landing === "standUp"
       ? [

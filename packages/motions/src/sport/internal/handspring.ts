@@ -115,18 +115,6 @@ export namespace handspring {
   export const LAND: number = 330;
 
   /*
-   * The body-dependent lunge with the left leg leading, constructed by
-   * `handspringKeys.lunged` with the law's existing provisional angles.
-   */
-  export const lunged: typeof handspringKeys.lunged = handspringKeys.lunged;
-
-  /*
-   * The body-dependent arched line of the wheel and flight, constructed by
-   * `handspringKeys.arched` with the law's existing provisional angles.
-   */
-  export const arched: typeof handspringKeys.arched = handspringKeys.arched;
-
-  /*
    * Plan a front handspring on the floor.
    * Parameter context: The action's context.
    * Returns: The plan.
@@ -167,13 +155,11 @@ export namespace handspring {
       params: { hold: 1 },
     }).posture(0);
     const yaw: number = standing.yaw;
-    function ease(x: number): number {
-      return AutoMovieEngineMotionSampling.minimumJerkShare(x);
-    }
     const reached: IAutoMovieMotionHumanExerciseKey.IKey = left
-      ? lunged(body)
-      : ExerciseKey.mirror(lunged(body));
-    const line: IAutoMovieMotionHumanExerciseKey.IKey = arched(body);
+      ? handspringKeys.lunged(body)
+      : ExerciseKey.mirror(handspringKeys.lunged(body));
+    const line: IAutoMovieMotionHumanExerciseKey.IKey =
+      handspringKeys.arched(body);
     const stood: IAutoMovieMotionHumanExerciseKey.IKey =
       ExerciseKey.standing(body);
     const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
@@ -188,8 +174,14 @@ export namespace handspring {
       return {
         ...ExerciseKey.posed(
           angle <= REACH
-            ? entering(ease(angle / REACH))
-            : arching(ease((angle - REACH) / (RELEASE - REACH))),
+            ? entering(
+                AutoMovieEngineMotionSampling.minimumJerkShare(angle / REACH),
+              )
+            : arching(
+                AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (angle - REACH) / (RELEASE - REACH),
+                ),
+              ),
           yaw,
         ),
         pitch: angle,
@@ -378,11 +370,11 @@ export namespace handspring {
     function angleAt(t: number): number {
       return RELEASE * Math.min(1, t / support) ** 2;
     }
-    function share(angle: number): number {
+    function ratio(angle: number): number {
       return (support * Math.sqrt(angle / RELEASE)) / duration;
     }
 
-    // The flight posture at seconds since the release.
+    // The flight posture at the seconds since the release.
     const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
       prepareGymnasticsPlacement(body, model, ExerciseKey.posed(line, yaw));
     function flying(t: number): IAutoMovieMotionHumanPosture {
@@ -403,12 +395,11 @@ export namespace handspring {
       flying,
       flight,
       rising,
-      ease,
       land: LAND,
     });
 
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
-      ...GymnasticsWheel.contacts(wheel, spokes, share),
+      ...GymnasticsWheel.contacts(wheel, spokes, ratio),
       ...(["leftFoot", "rightFoot"] as const).map(
         (part: OverContactsPart): IAutoMovieMotionHumanContactWindow => ({
           part,
@@ -420,7 +411,7 @@ export namespace handspring {
       ),
     ];
     const events: IAutoMovieMotionEvent[] = [
-      { name: "handsDown", share: share(down.angle) },
+      { name: "handsDown", share: ratio(down.angle) },
       { name: "release", share: support / duration },
       { name: "touchdown", share: touchdown / duration },
       { name: "settled", share: settled / duration },
@@ -432,13 +423,13 @@ export namespace handspring {
       contacts,
       contact: "touchdown",
       posture: (
-        seconds: number,
+        t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t < support) return placedAt(angleAt(t));
-        if (t < touchdown) return flying(t - support);
-        return after(t - touchdown);
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        if (clamped < support) return placedAt(angleAt(clamped));
+        if (clamped < touchdown) return flying(clamped - support);
+        return after(clamped - touchdown);
       },
     };
 
@@ -450,24 +441,24 @@ export namespace handspring {
           from: touchdown,
           to: duration,
           sample: (
-            seconds: number,
+            t: number,
             _channels?: readonly AutoMovieMotionHumanChannel[],
           ): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: after(seconds - touchdown),
+            posture: after(t - touchdown),
           }),
         },
         {
           from: support,
           to: touchdown,
-          sample: (seconds: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: flying(seconds - support),
+          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
+            posture: flying(t - support),
           }),
         },
         {
           from: 0,
           to: support,
-          sample: (seconds: number): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: placedAt(angleAt(seconds)),
+          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
+            posture: placedAt(angleAt(t)),
           }),
         },
       ],

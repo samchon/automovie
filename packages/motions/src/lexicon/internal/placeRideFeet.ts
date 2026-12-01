@@ -67,7 +67,7 @@ export namespace placeRideFeet {
     /*
      * Read the support point and its outward normal in world coordinates.
      */
-    at(film: number): IAutoMovieMotionHumanProp.IPlacedPoint;
+    at(t: number): IAutoMovieMotionHumanProp.IPlacedPoint;
   }
 
   /*
@@ -113,7 +113,7 @@ export namespace placeRideFeet {
      * Carry the entering goal in the stirrup at the film second.
      */
     at(
-      film: number,
+      t: number,
       sample?: AutoMovieEngineRigidCarrierSample.IRead,
     ): IAutoMovieHumanLimbGoal;
   }
@@ -234,14 +234,14 @@ export namespace placeRideFeet {
       id,
       socket,
       at(
-        film: number,
+        t: number,
         sample?: AutoMovieEngineRigidCarrierSample.IRead,
       ): IAutoMovieHumanLimbGoal {
         const part: IAutoMovieTransform | undefined = sample?.point(id);
         const ankle: IAutoMovieRigidTransform =
           AutoMovieEngineRigidTransform.compose(
             part === undefined
-              ? site.call(support, id, film)
+              ? site.call(support, id, t)
               : { position: part.translation, rotation: part.rotation },
             local,
           );
@@ -274,9 +274,10 @@ export namespace placeRideFeet {
     const placed: IRideFoot[] = [];
     const retained: IRetained[] = [];
     for (const side of ["left", "right"] as const) {
-      const id: string | undefined = feet?.[side];
+      const id: string | undefined = side === "left" ? feet?.left : feet?.right;
       if (id === undefined) continue;
-      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[`${side}Leg`];
+      const goal: IAutoMovieHumanLimbGoal | undefined =
+        side === "left" ? limbs.leftLeg : limbs.rightLeg;
       if (support.prop.points[id] === undefined || goal === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -345,52 +346,60 @@ export namespace placeRideFeet {
    * Move the displayed ball from its carried pose to the surface, level with
    * its forward slope.
    */
-  export function acquire(
+  export function prepareAcquire(
     foot: IRideFoot,
+  ): (
     pose: IAutoMovieMotionHumanPosture,
-    film: number,
-    share: number,
-  ): IAutoMovieHumanLimbGoal {
-    const goal: IAutoMovieHumanLimbGoal =
-      pose.limbs[foot.side === "left" ? "leftLeg" : "rightLeg"]!;
-    if (share <= 0) return goal;
-    const level: IAutoMovieQuaternion = humanPostureHeading(pose);
-    const entry: IAutoMovieQuaternion = goal.rotation ?? level;
-    const target: IAutoMovieMotionHumanProp.IPlacedPoint = foot.at(film);
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(level),
-      target.normal,
-    );
-    const bearing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      level,
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 1, y: 0, z: 0 },
-        (Math.atan2(normal.z, normal.y) * 180) / Math.PI,
-      ),
-    );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-      entry,
-      bearing,
-      share,
-    );
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      AutoMovieEngineVector3.add(
-        goal.point,
-        AutoMovieEngineQuaternion.rotateVector(entry, foot.contact),
-      ),
-      target.point,
-      share,
-    );
-    // The entry seed prescribes a fit for its entering target and rotation.
-    const { seed: _seed, ...entering }: IAutoMovieHumanLimbGoal = goal;
-    return {
-      ...entering,
-      point: AutoMovieEngineVector3.subtract(
-        ball,
-        AutoMovieEngineQuaternion.rotateVector(rotation, foot.contact),
-      ),
-      contact: foot.contact,
-      rotation,
+    t: number,
+    weight: number,
+  ) => IAutoMovieHumanLimbGoal {
+    return (
+      pose: IAutoMovieMotionHumanPosture,
+      t: number,
+      weight: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const goal: IAutoMovieHumanLimbGoal = (
+        foot.side === "left" ? pose.limbs.leftLeg : pose.limbs.rightLeg
+      )!;
+      if (weight <= 0) return goal;
+      const level: IAutoMovieQuaternion = humanPostureHeading(pose);
+      const entry: IAutoMovieQuaternion = goal.rotation ?? level;
+      const target: IAutoMovieMotionHumanProp.IPlacedPoint = foot.at(t);
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(level),
+        target.normal,
+      );
+      const bearing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        level,
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 1, y: 0, z: 0 },
+          (Math.atan2(normal.z, normal.y) * 180) / Math.PI,
+        ),
+      );
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        entry,
+        bearing,
+        weight,
+      );
+      const ball: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        AutoMovieEngineVector3.add(
+          goal.point,
+          AutoMovieEngineQuaternion.rotateVector(entry, foot.contact),
+        ),
+        target.point,
+        weight,
+      );
+      // The entry seed prescribes a fit for its entering target and rotation.
+      const { seed: _seed, ...entering }: IAutoMovieHumanLimbGoal = goal;
+      return {
+        ...entering,
+        point: AutoMovieEngineVector3.subtract(
+          ball,
+          AutoMovieEngineQuaternion.rotateVector(rotation, foot.contact),
+        ),
+        contact: foot.contact,
+        rotation,
+      };
     };
   }
 
@@ -410,21 +419,14 @@ export namespace placeRideFeet {
           side === "left" ? "ballLeft" : "ballRight"
         ],
     );
+    // Each foot has its own side and so its own socket bone: none repeats.
     const bones: IHumanPoseBones = preparePoseBones(
       context.body,
-      sockets
-        .map(
-          ({
-            bone,
-          }: IAutoMovieHumanoidSurfaces.IFrame): AutoMovieHumanoidBone => bone,
-        )
-        .filter(
-          (
-            value: AutoMovieHumanoidBone,
-            at: number,
-            list: readonly AutoMovieHumanoidBone[],
-          ): boolean => list.indexOf(value) === at,
-        ),
+      sockets.map(
+        ({
+          bone,
+        }: IAutoMovieHumanoidSurfaces.IFrame): AutoMovieHumanoidBone => bone,
+      ),
     );
     const duration: number = context.params.duration;
     const sampleCount: number = Math.max(1, Math.ceil((duration - from) * 24));
@@ -494,12 +496,12 @@ export namespace placeRideFeet {
      * Each pedal foot's turn at a ride second, in the order of `pedals`, with
      * its ankle's distance from the hip and the straight leg's shortfall.
      */
-    turns(at: number): readonly ankleRidePedalFoot.ITurn[];
+    turns(t: number): readonly ankleRidePedalFoot.ITurn[];
 
     /*
      * The posture the ride samples at a ride second.
      */
-    posture(at: number): IAutoMovieMotionHumanPosture;
+    posture(t: number): IAutoMovieMotionHumanPosture;
   }
 
   /*
@@ -628,11 +630,11 @@ export namespace placeRideFeet {
       side,
       id,
       contact,
-      at(film: number): IAutoMovieMotionHumanProp.IPlacedPoint {
+      at(t: number): IAutoMovieMotionHumanProp.IPlacedPoint {
         const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-          support.prop.point?.(id, film, support.state?.(film) ?? {});
+          support.prop.point?.(id, t, support.state?.(t) ?? {});
         if (point !== undefined) return point;
-        const frame: IAutoMovieRigidTransform = support.frame(film);
+        const frame: IAutoMovieRigidTransform = support.frame(t);
         return {
           point: AutoMovieEngineVector3.add(
             frame.position,

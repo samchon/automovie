@@ -112,6 +112,8 @@ export namespace orbitConic {
     mu: number,
   ): (position: IAutoMovieVector3, velocity: IAutoMovieVector3) => IElements {
     const tol: number = 1e-8;
+    const inverse: number = 1 / mu;
+    const turn: number = 2 * Math.PI;
     return (
       position: IAutoMovieVector3,
       velocity: IAutoMovieVector3,
@@ -129,14 +131,13 @@ export namespace orbitConic {
           AutoMovieEngineVector3.scale(r, vv - mu / rNorm),
           AutoMovieEngineVector3.scale(v, rv),
         ),
-        1 / mu,
+        inverse,
       );
       const ecc: number = AutoMovieEngineVector3.length(e);
       const p: number = (hNorm * hNorm) / mu;
       const inc: number = Math.acos(h.z / hNorm);
       const circular: boolean = ecc < tol;
       const equatorial: boolean = Math.abs(inc) < tol;
-      const turn: number = 2 * Math.PI;
       let raan: number;
       let argp: number;
       let nu: number;

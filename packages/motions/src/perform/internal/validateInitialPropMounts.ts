@@ -17,16 +17,28 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function validateInitialPropMounts(
   props: readonly IAutoMovieMotionHumanProp[],
 ): void {
-  const verified: string[] = [];
-  for (const start of props) {
-    if (start.mounted === undefined || verified.includes(start.subject))
-      continue;
+  // The prop each one is mounted on, by its place in the list.
+  const parents: readonly number[] = props.map(
+    ({ mounted }: IAutoMovieMotionHumanProp): number =>
+      mounted === undefined
+        ? -1
+        : props.findIndex(
+            ({ subject }: IAutoMovieMotionHumanProp): boolean =>
+              subject === mounted.prop,
+          ),
+  );
+  const verified: boolean[] = props.map((): boolean => false);
+  for (let first: number = 0; first < props.length; ++first) {
     const path: string[] = [];
-    let prop: IAutoMovieMotionHumanProp = start;
-    while (prop.mounted !== undefined && !verified.includes(prop.subject)) {
-      const mount: IAutoMovieMotionHumanProp.IMounted = prop.mounted;
+    const visited: boolean[] = props.map((): boolean => false);
+    let place: number = first;
+    while (!verified[place]!) {
+      const prop: IAutoMovieMotionHumanProp = props[place]!;
+      const mount: IAutoMovieMotionHumanProp.IMounted | undefined =
+        prop.mounted;
+      if (mount === undefined) break;
       const axis: string = `props.${prop.subject}.mounted`;
-      if (path.includes(prop.subject))
+      if (visited[place]!)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
@@ -35,6 +47,7 @@ export function validateInitialPropMounts(
           fix: "break the chain at a prop with an independent placement",
         });
       path.push(prop.subject);
+      visited[place] = true;
 
       if (
         prop.worn !== undefined ||
@@ -50,10 +63,8 @@ export function validateInitialPropMounts(
           fix: "use either the socket mount or the conflicting prop declaration",
         });
 
-      const parent: IAutoMovieMotionHumanProp | undefined = props.find(
-        ({ subject }: IAutoMovieMotionHumanProp): boolean =>
-          subject === mount.prop,
-      );
+      const parent: IAutoMovieMotionHumanProp | undefined =
+        props[parents[place]!];
       if (parent === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "participant",
@@ -93,8 +104,10 @@ export function validateInitialPropMounts(
             .join(", "),
           fix: "give an offset position and a unit rotation",
         });
-      prop = parent;
+      place = parents[place]!;
     }
-    verified.push(...path);
+    visited.forEach((seen: boolean, i: number): void => {
+      if (seen) verified[i] = true;
+    });
   }
 }

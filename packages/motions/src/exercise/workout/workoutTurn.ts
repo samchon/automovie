@@ -11,12 +11,12 @@ import { WorkoutStance } from "./WorkoutStance";
 /*
  * A full turn on the left foot's ball with the arms as given at its half: a
  * workout kind of three steps, stood, half turned and closed.
- * Parameter seconds: Each half turn's seconds.
+ * Parameter duration: Each half turn's duration, seconds.
  * Parameter arms: The arms at the half turn.
  * Returns: The turn's workout kind.
  */
 export function workoutTurn(
-  seconds: number,
+  duration: number,
   arms: IAutoMovieMotionHumanExerciseKey.ILimb,
 ): IAutoMovieMotionHumanWorkoutKind {
   return WorkoutStance.kind(
@@ -30,13 +30,13 @@ export function workoutTurn(
       WorkoutKind.step(ExerciseKey.standing(body), 0, "reset", "stood"),
       WorkoutKind.step(
         ExerciseKey.from(body, { yaw: 180 }, arms, {}, { hip: 25, knee: 50 }),
-        seconds,
+        duration,
         "turn",
         "half",
       ),
       WorkoutKind.step(
         { ...ExerciseKey.standing(body), yaw: 360 },
-        seconds,
+        duration,
         "close",
         "full",
       ),

@@ -39,46 +39,46 @@ export function preparePairXpbdContactRow(
     direction: AutoMovieEngineVector3.scale(direction, -1),
   };
   return () => {
-  const jointed: readonly boolean[] = [
-    trees?.has(first) === true,
-    trees?.has(second) === true,
-  ];
-  const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
-  if (jointed[0]) impulses.push(onFirst);
-  if (jointed[1]) impulses.push(onSecond);
-  const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
-    impulses.length === 0 ? null : trees!.respond(impulses);
+    const jointed: readonly boolean[] = [
+      trees?.has(first) === true,
+      trees?.has(second) === true,
+    ];
+    const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
+    if (jointed[0]) impulses.push(onFirst);
+    if (jointed[1]) impulses.push(onSecond);
+    const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
+      impulses.length === 0 ? null : trees!.respond(impulses);
 
-  // A body no tree answers for moves rigidly, as it did alone.
-  const tree: boolean = response !== null;
-  const rigidFirst: boolean = !(tree && jointed[0]);
-  const rigidSecond: boolean = !(tree && jointed[1]);
-  return {
-    weight:
-      (response?.weight ?? 0) +
-      (rigidFirst
-        ? AutoMovieEngineXpbdMath.weight(first, direction, armA)
-        : 0) +
-      (rigidSecond
-        ? AutoMovieEngineXpbdMath.weight(second, direction, armB)
-        : 0),
-    limit: (scale: number): boolean => response?.limit(scale) === true,
-    apply: (scale: number): void => {
-      response?.apply(scale);
-      const p: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        direction,
-        scale,
-      );
-      if (rigidFirst) AutoMovieEngineXpbdMath.apply(first, null, p, armA, armA);
-      if (rigidSecond)
-        AutoMovieEngineXpbdMath.apply(
-          second,
-          null,
-          AutoMovieEngineVector3.scale(p, -1),
-          armB,
-          armB,
+    // A body no tree answers for moves rigidly, as it did alone.
+    const tree: boolean = response !== null;
+    const rigidFirst: boolean = !(tree && jointed[0]);
+    const rigidSecond: boolean = !(tree && jointed[1]);
+    return {
+      weight:
+        (response?.weight ?? 0) +
+        (rigidFirst
+          ? AutoMovieEngineXpbdMath.weight(first, direction, armA)
+          : 0) +
+        (rigidSecond
+          ? AutoMovieEngineXpbdMath.weight(second, direction, armB)
+          : 0),
+      limit: (scale: number): boolean => response?.limit(scale) === true,
+      apply: (scale: number): void => {
+        response?.apply(scale);
+        const p: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          direction,
+          scale,
         );
-    },
-  };
+        if (rigidFirst) AutoMovieEngineXpbdMath.apply(first, null, p, armA, armA);
+        if (rigidSecond)
+          AutoMovieEngineXpbdMath.apply(
+            second,
+            null,
+            AutoMovieEngineVector3.scale(p, -1),
+            armB,
+            armB,
+          );
+      },
+    };
   };
 }

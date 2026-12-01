@@ -10,7 +10,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
@@ -30,85 +30,110 @@ export function prepareSupportHeldLegs(
   body: IAutoMovieMotionHumanBody,
   frames: readonly IPrepareSupportHeldFramesHeldFrames[],
 ): IPrepareSupportHeldLegsReader | null {
-  const requested: AutoMovieHumanoidBone[] = [];
-  for (const frame of frames) {
-    if (!frame.limb.endsWith("Leg")) continue;
-    const side: AutoMovieHumanSide = frame.limb.startsWith("left")
-      ? "left"
-      : "right";
-    for (const bone of ["UpperLeg", "LowerLeg", "Foot", "Toes"] as const)
-      if (!requested.includes(`${side}${bone}`))
-        requested.push(`${side}${bone}`);
-  }
+  const left: boolean = frames.some(
+    ({ limb }: IPrepareSupportHeldFramesHeldFrames): boolean =>
+      limb === "leftLeg",
+  );
+  const right: boolean = frames.some(
+    ({ limb }: IPrepareSupportHeldFramesHeldFrames): boolean =>
+      limb === "rightLeg",
+  );
+  const requested: readonly AutoMovieHumanoidBone[] = [
+    ...(left ? LEFT : []),
+    ...(right ? RIGHT : []),
+  ];
   if (requested.length === 0) return null;
   const placed: IHumanPoseBones = preparePoseBones(body, requested);
   const minimum: (bones: IAutoMovieResolvedBones) => number[] =
     prepareHumanColliderMinima(body, [requested]);
-  const held: PrepareSupportHeldLegsHeldLeg[] = frames.flatMap(
-    (
-      frame: IPrepareSupportHeldFramesHeldFrames,
-    ): PrepareSupportHeldLegsHeldLeg[] =>
-      frame.limb === "leftLeg" || frame.limb === "rightLeg" ? [frame.limb] : [],
-  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
   return {
     lowest: (
       posture: IAutoMovieMotionHumanPosture,
-      _project: IAutoMovieMotionHumanPosture.Projection,
       near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    ): number =>
-      minimum(
-        placed(
-          resolveHumanPosture(body, posture, { near, requested }).pose,
-        ),
-      )[0]!,
+    ): number => minimum(placed(resolve(posture, { near }).pose))[0]!,
     seeds: (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanResolveHumanPosture.INear => {
-      const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
-        resolveHumanPosture(
-          body,
-          posture, { requested },
-        ).seeds;
-      const out: Partial<
-        Record<PrepareSupportHeldLegsHeldLeg, IAutoMovieSwivelNear>
-      > = {};
-      for (const limb of held) {
-        const seed: IAutoMovieSwivelSeed | null | undefined = seeds[limb];
-        if (seed !== null && seed !== undefined)
-          out[limb] = {
-            branch: seed.branch,
-            swivel: seed.swivel,
-            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-          };
-      }
-      return out;
+      const { seeds } = resolve(posture);
+      const leftLeg: IAutoMovieSwivelNear | undefined = left
+        ? near(seeds.leftLeg)
+        : undefined;
+      const rightLeg: IAutoMovieSwivelNear | undefined = right
+        ? near(seeds.rightLeg)
+        : undefined;
+      return {
+        ...(leftLeg === undefined ? {} : { leftLeg }),
+        ...(rightLeg === undefined ? {} : { rightLeg }),
+      };
     },
-    between: (
-      a: IAutoMovieMotionHumanResolveHumanPosture.INear,
-      b: IAutoMovieMotionHumanResolveHumanPosture.INear,
-      w: number,
-    ): IAutoMovieMotionHumanResolveHumanPosture.INear => {
-      // The swivel the shorter way round on the ends' common branch; a leg
-      // whose ends differ in branch, or lack a seed, is swept as before.
-      const out: Partial<
-        Record<PrepareSupportHeldLegsHeldLeg, IAutoMovieSwivelNear>
-      > = {};
-      for (const limb of held) {
-        const from: IAutoMovieSwivelNear | undefined = a[limb];
-        const to: IAutoMovieSwivelNear | undefined = b[limb];
-        if (from === undefined || to === undefined || from.branch !== to.branch)
-          continue;
-        const turn: number = to.swivel - from.swivel;
-        const delta: number = turn - 360 * Math.round(turn / 360);
-        out[limb] = {
-          branch: from.branch,
-          swivel: from.swivel + w * delta,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-        };
-      }
-      return out;
+    prepareBetween: (a, b) => {
+      const leftLeg: Between = left
+        ? prepareTurned(a.leftLeg, b.leftLeg)
+        : undefined;
+      const rightLeg: Between = right
+        ? prepareTurned(a.rightLeg, b.rightLeg)
+        : undefined;
+      return (w: number): IAutoMovieMotionHumanResolveHumanPosture.INear => ({
+        ...(leftLeg === undefined ? {} : { leftLeg: leftLeg(w) }),
+        ...(rightLeg === undefined ? {} : { rightLeg: rightLeg(w) }),
+      });
     },
   };
+}
+
+/*
+ * A leg's bones, whose colliders its floor lift clears.
+ */
+const LEFT: readonly AutoMovieHumanoidBone[] = [
+  "leftUpperLeg",
+  "leftLowerLeg",
+  "leftFoot",
+  "leftToes",
+];
+const RIGHT: readonly AutoMovieHumanoidBone[] = [
+  "rightUpperLeg",
+  "rightLowerLeg",
+  "rightFoot",
+  "rightToes",
+];
+
+/*
+ * The continuation of a leg's seed.
+ */
+function near(
+  seed: IAutoMovieSwivelSeed | null | undefined,
+): IAutoMovieSwivelNear | undefined {
+  return seed === null || seed === undefined
+    ? undefined
+    : {
+        branch: seed.branch,
+        swivel: seed.swivel,
+        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      };
+}
+
+/*
+ * A leg's swivel the shorter way round on its ends' common branch; a leg whose
+ * ends differ in branch, or lack a seed, is swept as before.
+ */
+type Between = ((w: number) => IAutoMovieSwivelNear) | undefined;
+
+function prepareTurned(
+  from: IAutoMovieSwivelNear | undefined,
+  to: IAutoMovieSwivelNear | undefined,
+): Between {
+  if (from === undefined || to === undefined || from.branch !== to.branch)
+    return undefined;
+  const { branch, swivel } = from;
+  const turn: number = to.swivel - swivel;
+  const delta: number = turn - 360 * Math.round(turn / 360);
+  return (w: number): IAutoMovieSwivelNear => ({
+    branch,
+    swivel: swivel + w * delta,
+    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+  });
 }
 
 /*
@@ -129,7 +154,6 @@ export interface IPrepareSupportHeldLegsReader {
    */
   lowest(
     posture: IAutoMovieMotionHumanPosture,
-    project: IAutoMovieMotionHumanPosture.Projection,
     near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
   ): number;
 
@@ -138,16 +162,14 @@ export interface IPrepareSupportHeldLegsReader {
    */
   seeds(
     posture: IAutoMovieMotionHumanPosture,
-    project: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanResolveHumanPosture.INear;
 
   /*
-   * Two seeds' swivels carried at a share, the shorter way round on a common
+   * Two seeds' swivels carried at a ratio, the shorter way round on a common
    * branch.
    */
-  between(
+  prepareBetween(
     a: IAutoMovieMotionHumanResolveHumanPosture.INear,
     b: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    w: number,
-  ): IAutoMovieMotionHumanResolveHumanPosture.INear;
+  ): (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear;
 }

@@ -36,39 +36,42 @@ import { HumanHand } from "../../posture/internal/HumanHand";
  * Parameter prop: The prop's subject id.
  * Parameter lying: The prop's world frame.
  * Parameter affordances: The prop's contacts, in its own frame.
- * Parameter wrist: The candidate hand's wrist, world.
- * Returns: The prop in that hand's grip frame.
+ * Returns: The reader of the prop in the grip frame of a candidate hand, from
+ * its wrist, world.
  */
-export function humanHeldGrasped(
+export function prepareHumanHeldGrasped(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   prop: string,
   lying: IAutoMovieRigidTransform,
   affordances: readonly IAutoMovieAffordance[],
+): (
   wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
-): IAutoMovieMotionHumanHeld.IHeld {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    wrist.rotation,
-  );
-  const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    wrist.point,
-    AutoMovieEngineQuaternion.rotateVector(
+) => IAutoMovieMotionHumanHeld.IHeld {
+  const grip: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
+  return (
+    wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
+  ): IAutoMovieMotionHumanHeld.IHeld => {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       wrist.rotation,
-      HumanHand.offset(body, side, "grip").point,
-    ),
-  );
-  return {
-    prop,
-    side,
-    frame: {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(lying.position, socket),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, lying.rotation),
-      ),
-    },
-    affordances,
+    );
+    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      wrist.point,
+      AutoMovieEngineQuaternion.rotateVector(wrist.rotation, grip),
+    );
+    return {
+      prop,
+      side,
+      frame: {
+        position: AutoMovieEngineQuaternion.rotateVector(
+          inverse,
+          AutoMovieEngineVector3.subtract(lying.position, socket),
+        ),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(inverse, lying.rotation),
+        ),
+      },
+      affordances,
+    };
   };
 }

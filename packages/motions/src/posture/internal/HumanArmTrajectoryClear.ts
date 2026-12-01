@@ -213,7 +213,7 @@ export namespace HumanArmTrajectoryClear {
       // Each pair near its bound there, a row: the change of its distance by
       // a change of the arm's coordinates, millimetres per unit, and what the
       // distance must gain to reach its bound less the tolerance. Only this
-      // waypoint's Jacobian is read, so only it is made.
+      // waypoint's Jacobian is read.
       const { normals, jacobian }: IWaypoint = waypoints[waypoint - from]!;
       const jac: IHumanArmTrajectoryJacobiansJacobian = jacobian(x, at);
       const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =

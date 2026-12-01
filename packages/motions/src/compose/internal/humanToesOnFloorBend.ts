@@ -18,33 +18,42 @@ import { HUMAN_TOES_ON_FLOOR_TOUCH } from "./HUMAN_TOES_ON_FLOOR_TOUCH";
  * the toes' tip from passing under the support.
  * Parameter body: The body.
  * Parameter side: The foot.
- * Parameter at: The foot's placement, its pitch read for the heel's lift.
- * Parameter floor: The support's height under the ball, world metres.
- * Returns: The toes' extension, degrees, at least 0.
+ * Returns: The reader of the toes' extension, degrees, at least 0, from the
+ * foot's placement, its pitch read for the heel's lift, and the support's
+ * height under the ball, world metres.
  */
-export function humanToesOnFloorBend(
+export function prepareHumanToesOnFloorBend(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  at: IAutoMovieMotionHumanFoot.IPlacement,
-  floor: number,
-): number {
-  const lift: number = -humanFootPitch(at.rotation);
-  const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(at);
-  const near: number = Math.max(0, Math.min(1, 1 - (ball.y - floor) / HUMAN_TOES_ON_FLOOR_TOUCH));
-  const faded: number = Math.max(0, lift) * near * near * (3 - 2 * near);
-  // Above the support the toes still bend at their joint as far as keeps
-  // their tip on it: a foot pitched toes down nearing the floor (a risen
-  // foot landing, a heel lifted in the air) would otherwise put the tips
-  // under the support before the ball is down. The toes turn about the
-  // ball, so the tip's angle below it may be no more than the one that
-  // reaches down to the support (closed form, by the arcsine).
-  const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe")(at);
-  const length: number = AutoMovieEngineVector3.distance(ball, toe);
-  if (length <= 1e-9) return faded;
-  function down(drop: number): number {
-    return (
-      (Math.asin(Math.max(-1, Math.min(1, drop / length))) * 180) / Math.PI
+): (at: IAutoMovieMotionHumanFoot.IPlacement, floor: number) => number {
+  const ballOf: (at: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
+    prepareHumanFootPoint(body, side, "ball");
+  const toeOf: (at: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
+    prepareHumanFootPoint(body, side, "toe");
+  return (at: IAutoMovieMotionHumanFoot.IPlacement, floor: number): number => {
+    const lift: number = -humanFootPitch(at.rotation);
+    const ball: IAutoMovieVector3 = ballOf(at);
+    const near: number = Math.max(0, Math.min(1, 1 - (ball.y - floor) / HUMAN_TOES_ON_FLOOR_TOUCH));
+    const faded: number = Math.max(0, lift) * near * near * (3 - 2 * near);
+    // Above the support the toes still bend at their joint as far as keeps
+    // their tip on it: a foot pitched toes down nearing the floor (a risen
+    // foot landing, a heel lifted in the air) would otherwise put the tips
+    // under the support before the ball is down. The toes turn about the
+    // ball, so the tip's angle below it may be no more than the one that
+    // reaches down to the support (closed form, by the arcsine).
+    const toe: IAutoMovieVector3 = toeOf(at);
+    const length: number = AutoMovieEngineVector3.distance(ball, toe);
+    if (length <= 1e-9) return faded;
+    return Math.max(
+      faded,
+      down(ball.y - toe.y, length) - down(ball.y - floor, length),
     );
-  }
-  return Math.max(faded, down(ball.y - toe.y) - down(ball.y - floor));
+  };
+}
+
+/*
+ * The angle below the level, degrees, at which a length drops by a height.
+ */
+function down(drop: number, length: number): number {
+  return (Math.asin(Math.max(-1, Math.min(1, drop / length))) * 180) / Math.PI;
 }

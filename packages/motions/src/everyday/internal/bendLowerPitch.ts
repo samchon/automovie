@@ -39,28 +39,40 @@ import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
  * point over the inclinations tried as the feasible range, or none when the
  * point lies beyond the arm's reach across the floor at all of them.
  */
-export function bendLowerPitch(
+export function prepareBendLowerPitch(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  target: IAutoMovieVector3,
   side: AutoMovieHumanSide,
   strategy: IAutoMovieMotionHumanBendLower.ISolved["strategy"],
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  target: IAutoMovieVector3,
   lean: number,
-  reach: number = BEND_LOWER_REACH *
-    (body.measure.upperArm + body.measure.forearm) +
-    AutoMovieEngineVector3.length(HumanHand.offset(body, side, "palm").point),
+  reach?: number,
   wristAt?: BendLowerWristAt,
-  lateral: number = 0,
-): number {
+  lateral?: number,
+) => number {
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
   const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(body, [name]);
+  const shoulderIndex: number = AutoMovieEngineBoneIndex[name];
   const lowerAt: ReturnType<typeof prepareBendLower> = prepareBendLower(
     body,
     strategy,
   );
-  let lowest: number = Infinity;
-  function gap(deg: number): number {
+  const palmReach: number =
+    BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm) +
+    AutoMovieEngineVector3.length(HumanHand.offset(body, side, "palm").point);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieVector3,
+    lean: number,
+    reach: number = palmReach,
+    wristAt?: BendLowerWristAt,
+    lateral: number = 0,
+  ): number => {
+  // What the inclination `deg` leaves between the shoulder and the wrist, and
+  // the height the hand reaches there when it can reach across.
+  function read(deg: number): { gap: number; floor: number } {
     const lowered: IAutoMovieMotionHumanPosture = lowerAt(
       posture,
       deg,
@@ -69,23 +81,31 @@ export function bendLowerPitch(
       lateral,
     );
     const shoulder: IAutoMovieVector3 =
-      shoulderAt(lowered)[AutoMovieEngineBoneIndex[name]]!.worldPosition;
+      shoulderAt(lowered)[shoulderIndex]!.worldPosition;
     const point: IAutoMovieVector3 =
       wristAt === undefined ? target : wristAt(lowered);
     const across: number = Math.hypot(
       point.x - shoulder.x,
       point.z - shoulder.z,
     );
-    if (across <= reach)
-      lowest = Math.min(
-        lowest,
-        shoulder.y - Math.sqrt(reach * reach - across * across),
-      );
-    return AutoMovieEngineVector3.distance(point, shoulder) - reach;
+    return {
+      gap: AutoMovieEngineVector3.distance(point, shoulder) - reach,
+      floor:
+        across <= reach
+          ? shoulder.y - Math.sqrt(reach * reach - across * across)
+          : Infinity,
+    };
   }
-  if (gap(0) <= 0) return 0;
+  const first: { gap: number; floor: number } = read(0);
+  if (first.gap <= 0) return 0;
+  let lowest: number = first.floor;
   let hi: number = SCAN;
-  while (hi <= DEEPEST && gap(hi) > 0) hi += SCAN;
+  while (hi <= DEEPEST) {
+    const scanned: { gap: number; floor: number } = read(hi);
+    lowest = Math.min(lowest, scanned.floor);
+    if (scanned.gap <= 0) break;
+    hi += SCAN;
+  }
   if (hi > DEEPEST) {
     const feasible: IAutoMovieMotionHumanRefusalRange = {
       kind: "range",
@@ -108,10 +128,11 @@ export function bendLowerPitch(
   let lo: number = hi - SCAN;
   for (let i: number = 0; i < 30; i++) {
     const mid: number = (lo + hi) / 2;
-    if (gap(mid) > 0) lo = mid;
+    if (read(mid).gap > 0) lo = mid;
     else hi = mid;
   }
   return hi;
+  };
 }
 
 /*

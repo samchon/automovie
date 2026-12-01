@@ -120,32 +120,35 @@ export namespace perturb {
     });
 
   /*
-   * The recovery step's swing time for a push: `stagger`'s step time for a step
-   * forward when the push lies within 45 degrees of the heading, backward when
-   * within 45 degrees of behind, and to the side otherwise; a push of no level
-   * size steps forward.
-   * Parameter impulse: The push's impulse, N s.
+   * Prepare the recovery step's swing time for a push: `stagger`'s step time for
+   * a step forward when the push lies within 45 degrees of the heading,
+   * backward when within 45 degrees of behind, and to the side otherwise; a
+   * push of no level size steps forward.
    * Parameter yaw: The body's heading, degrees.
-   * Returns: The swing's seconds.
+   * Returns: The reader of the swing's seconds by the push's impulse, N s.
    */
-  export function stepTime(impulse: IAutoMovieVector3, yaw: number): number {
+  export function prepareStepTime(
+    yaw: number,
+  ): (impulse: IAutoMovieVector3) => number {
     const facing: IAutoMovieVector3 = {
       x: Math.sin((yaw * Math.PI) / 180),
       y: 0,
       z: Math.cos((yaw * Math.PI) / 180),
     };
-    const pushedAt: number = Math.hypot(impulse.x, impulse.z);
-    const ahead: number =
-      pushedAt > 0
-        ? (impulse.x * facing.x + impulse.z * facing.z) / pushedAt
-        : 1;
-    return staggerBounds.STEP_TIME[
-      ahead >= Math.SQRT1_2
-        ? "forward"
-        : ahead <= -Math.SQRT1_2
-          ? "backward"
-          : "side"
-    ];
+    return (impulse: IAutoMovieVector3): number => {
+      const pushedAt: number = Math.hypot(impulse.x, impulse.z);
+      const ahead: number =
+        pushedAt > 0
+          ? (impulse.x * facing.x + impulse.z * facing.z) / pushedAt
+          : 1;
+      return staggerBounds.STEP_TIME[
+        ahead >= Math.SQRT1_2
+          ? "forward"
+          : ahead <= -Math.SQRT1_2
+            ? "backward"
+            : "side"
+      ];
+    };
   }
   /*
    * Plan a perturbation.
@@ -211,11 +214,9 @@ export namespace perturb {
 
     // Prepare both sides' fixed socket demand without observing planted
     // state before the original pose admission and centre measurement.
-    for (const side of ["left", "right"] as const) {
-      const suffix: PlanSuffix = side === "left" ? "Left" : "Right";
-      for (const socket of ["heel", "ball", "toe"] as const) {
-        const bone: AutoMovieHumanoidBone =
-          body.surfaces.sockets[`${socket}${suffix}`].bone;
+    for (const sockets of SOCKETS) {
+      for (const socket of sockets) {
+        const bone: AutoMovieHumanoidBone = body.surfaces.sockets[socket].bone;
         if (listed[AutoMovieEngineBoneIndex[bone]] !== true) {
           listed[AutoMovieEngineBoneIndex[bone]] = true;
           requestedBones.push(bone);
@@ -240,7 +241,7 @@ export namespace perturb {
     // The steps' times are `stagger`'s: each later one after the swing of a
     // recovery step in the push's direction from the heading, the first at
     // the landing of the step `stagger` itself takes, read from its plan.
-    const swing: number = stepTime(impulse, entry.posture.yaw);
+    const swing: number = prepareStepTime(entry.posture.yaw)(impulse);
 
     const decide: (first: number) => IAutoMovieResolveBalanceOutcome.IOutcome =
       prepareDecide({
@@ -564,6 +565,9 @@ type PlanChosen = "absorb" | "step" | "fall";
 type PlanAsked = "auto" | "absorb" | "step" | "fall";
 
 /*
- * The alternatives of `PlanSuffix`'s site.
+ * Each side's heel, ball and toe sockets, left then right.
  */
-type PlanSuffix = "Left" | "Right";
+const SOCKETS = [
+  ["heelLeft", "ballLeft", "toeLeft"],
+  ["heelRight", "ballRight", "toeRight"],
+] as const;

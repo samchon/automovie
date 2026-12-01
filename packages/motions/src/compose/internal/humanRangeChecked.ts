@@ -5,12 +5,13 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /*
  * Refuses explicit degrees that are unsourced, negative or past a limit.
  */
-export function humanRangeChecked(
-  amount: IAutoMovieMotionHumanRangeExplicit,
+export function prepareHumanRangeChecked(
   most: number,
   what: string,
-): void {
-  if (amount.source.trim() === "")
-    throw new Error("Explicit degrees state their source");
-  AutoMovieMotionHumanRefusal.Bound.within(what, amount.degrees, 0, most, "degrees");
+): (amount: IAutoMovieMotionHumanRangeExplicit) => void {
+  return (amount: IAutoMovieMotionHumanRangeExplicit): void => {
+    if (amount.source.trim() === "")
+      throw new Error("Explicit degrees state their source");
+    AutoMovieMotionHumanRefusal.Bound.within(what, amount.degrees, 0, most, "degrees");
+  };
 }

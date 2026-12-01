@@ -9,14 +9,14 @@ import type {
 export interface IHumanWeaponRide {
   /*
    * A posture with one limb's goal carried by the met segment.
-   * Parameter posture: The law's posture at the second.
    * Parameter limb: The stopped limb.
-   * Parameter seconds: Film seconds.
-   * Returns: The posture, unchanged until two steps past the stop.
+   * Returns: The reader, at the law's posture and its film time, of the posture,
+   * unchanged until two steps past the stop.
    */
-  carry(
-    posture: IAutoMovieMotionHumanPosture,
+  carry: (
     limb: AutoMovieHumanLimb,
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture;
+  ) => (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieMotionHumanPosture;
 }

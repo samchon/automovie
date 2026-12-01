@@ -44,6 +44,8 @@ export function prepareInitialPropHolds(
   props: Iterable<IAutoMovieMotionHumanProp>,
 ): prepareInitialPropHolds.IHeld[] {
   const out: prepareInitialPropHolds.IHeld[] = [];
+  let left: prepareInitialPropHolds.IHeld | undefined;
+  let right: prepareInitialPropHolds.IHeld | undefined;
   for (const prop of props) {
     const held: IAutoMovieMotionHumanProp.IHeld | undefined = prop.held;
     if (held === undefined || held.subject !== performer) continue;
@@ -62,9 +64,8 @@ export function prepareInitialPropHolds(
         reason: `${prop.subject} must be rigid and have one initial placement authority`,
         fix: "use either the held hand or the conflicting prop declaration",
       });
-    const taken: prepareInitialPropHolds.IHeld | undefined = out.find(
-      (h: prepareInitialPropHolds.IHeld): boolean => h.side === held.side,
-    );
+    const taken: prepareInitialPropHolds.IHeld | undefined =
+      held.side === "left" ? left : right;
     if (taken !== undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -128,7 +129,7 @@ export function prepareInitialPropHolds(
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       wrist.rotation,
     );
-    out.push({
+    const own: prepareInitialPropHolds.IHeld = {
       prop: prop.subject,
       side: held.side,
       fingers: closed.joints,
@@ -139,7 +140,10 @@ export function prepareInitialPropHolds(
         ),
         rotation: AutoMovieEngineQuaternion.normalize(inverse),
       },
-    });
+    };
+    if (held.side === "left") left = own;
+    else right = own;
+    out.push(own);
   }
   return out;
 }

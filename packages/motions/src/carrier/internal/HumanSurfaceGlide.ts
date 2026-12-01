@@ -4,7 +4,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -205,22 +204,22 @@ export namespace HumanSurfaceGlide {
         reason: `a ${grade} degree descent glides on a slope, and no slope is named under the skis`,
         fix: "name the scene's slope the skis glide on, or glide on level snow",
       });
+    const bears = (part: "leftFoot" | "rightFoot"): boolean =>
+      entry.supports.some(
+        (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          support.part === part &&
+          (support.support.kind === "ground" ||
+            (slope !== undefined &&
+              support.support.kind === "prop" &&
+              support.support.subject === slope)) &&
+          (support.kind === "plant" ||
+            support.kind === "pivot" ||
+            support.kind === "bear"),
+      );
     if (
       entry.base.kind !== "standing" ||
-      SIDES.some(
-        (side: AutoMovieHumanSide): boolean =>
-          !entry.supports.some(
-            (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-              support.part === `${side}Foot` &&
-              (support.support.kind === "ground" ||
-                (slope !== undefined &&
-                  support.support.kind === "prop" &&
-                  support.support.subject === slope)) &&
-              (support.kind === "plant" ||
-                support.kind === "pivot" ||
-                support.kind === "bear"),
-          ),
-      )
+      !bears("leftFoot") ||
+      !bears("rightFoot")
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
@@ -232,10 +231,6 @@ export namespace HumanSurfaceGlide {
       });
 
     const start: IAutoMovieMotionHumanPosture = entry.posture;
-    const ankle: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: entry.feet.left.ankle,
-      right: entry.feet.right.ankle,
-    };
     const desired: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.fromAxisAngle(UP, start.yaw),
       AutoMovieEngineQuaternion.fromAxisAngle(RIGHT, grade),
@@ -245,7 +240,11 @@ export namespace HumanSurfaceGlide {
         ? undefined
         : prepareGlideSlope(context, slope, desired);
     const origin: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.lerp(ankle.left, ankle.right, 0.5),
+      position: AutoMovieEngineVector3.lerp(
+        entry.feet.left.ankle,
+        entry.feet.right.ankle,
+        0.5,
+      ),
       rotation: deck?.rotation ?? desired,
     };
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -262,37 +261,39 @@ export namespace HumanSurfaceGlide {
     const trajectory: ITrajectory = motionClock.prepare(enteredSpeed);
     const curvature: number =
       (turn * AutoMovieEngineQuaternion.DEG2RAD) / trajectory.travel;
-    const offsets: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
-      left: humanFootOffset(body, "left", "sole"),
-      right: humanFootOffset(body, "right", "sole"),
-    };
-    function contact(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return deck === undefined
-        ? ankle[side]
-        : deck.enter(
-            AutoMovieEngineVector3.add(
-              ankle[side],
-              AutoMovieEngineQuaternion.rotateVector(
-                entry.feet[side].rotation,
-                offsets[side],
+    const leftOffset: IAutoMovieVector3 = humanFootOffset(body, "left", "sole");
+    const rightOffset: IAutoMovieVector3 = humanFootOffset(
+      body,
+      "right",
+      "sole",
+    );
+    // A foot's sole in the glide's frame, on the deck when there is one.
+    function foot(
+      entered: IAutoMovieMotionHumanEntryState.IFoot,
+      offset: IAutoMovieVector3,
+    ): IAutoMovieVector3 {
+      const contact: IAutoMovieVector3 =
+        deck === undefined
+          ? entered.ankle
+          : deck.enter(
+              AutoMovieEngineVector3.add(
+                entered.ankle,
+                AutoMovieEngineQuaternion.rotateVector(
+                  entered.rotation,
+                  offset,
+                ),
               ),
-            ),
-          );
-    }
-    function foot(side: AutoMovieHumanSide): IAutoMovieVector3 {
+            );
       return AutoMovieEngineQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(contact(side), origin.position),
+        AutoMovieEngineVector3.subtract(contact, origin.position),
       );
     }
-    const local: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: foot("left"),
-      right: foot("right"),
-    };
+    const leftLocal: IAutoMovieVector3 = foot(entry.feet.left, leftOffset);
+    const rightLocal: IAutoMovieVector3 = foot(entry.feet.right, rightOffset);
     if (
-      SIDES.some(
-        (side: AutoMovieHumanSide): boolean =>
-          1 - curvature * local[side].x <= 0,
+      [leftLocal, rightLocal].some(
+        (local: IAutoMovieVector3): boolean => 1 - curvature * local.x <= 0,
       )
     )
       throw new AutoMovieMotionHumanRefusal({
@@ -303,31 +304,50 @@ export namespace HumanSurfaceGlide {
         reason: "the glide arc must turn outside both skate or ski paths",
         fix: "use a gentler turn, a longer duration or a higher travel speed",
       });
-    if (deck !== undefined)
-      for (const side of SIDES)
-        deck.travel(origin.position, local[side], trajectory.travel, curvature);
+    if (deck !== undefined) {
+      deck.travel(origin.position, leftLocal, trajectory.travel, curvature);
+      deck.travel(origin.position, rightLocal, trajectory.travel, curvature);
+    }
 
-    function tangent(side: AutoMovieHumanSide): IAutoMovieQuaternion {
+    function tangent(local: IAutoMovieVector3): IAutoMovieQuaternion {
       return AutoMovieEngineQuaternion.fromAxisAngle(
         UP,
-        Math.atan2(curvature * local[side].z, 1 - curvature * local[side].x) /
+        Math.atan2(curvature * local.z, 1 - curvature * local.x) /
           AutoMovieEngineQuaternion.DEG2RAD,
       );
     }
-    const toe: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-      left: tangent("left"),
-      right: tangent("right"),
-    };
+    const leftToe: IAutoMovieQuaternion = tangent(leftLocal);
+    const rightToe: IAutoMovieQuaternion = tangent(rightLocal);
     const knees: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
       body,
       start.root,
       start.yaw,
-      ankle,
+      { left: entry.feet.left.ankle, right: entry.feet.right.ankle },
       0,
     );
-    const contacts: IAutoMovieMotionHumanContactWindow[] = SIDES.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-        part: `${side}Foot`,
+    const legs: ILeg[] = [
+      {
+        limb: "leftLeg",
+        knee: knees.leftLeg!,
+        entered: entry.feet.left.rotation,
+        local: leftLocal,
+        toe: leftToe,
+        offset: leftOffset,
+      },
+      {
+        limb: "rightLeg",
+        knee: knees.rightLeg!,
+        entered: entry.feet.right.rotation,
+        local: rightLocal,
+        toe: rightToe,
+        offset: rightOffset,
+      },
+    ];
+    const contacts: IAutoMovieMotionHumanContactWindow[] = (
+      ["leftFoot", "rightFoot"] as const
+    ).map(
+      (part: "leftFoot" | "rightFoot"): IAutoMovieMotionHumanContactWindow => ({
+        part,
         kind: "bear",
         from: 0,
         to: 1,
@@ -410,25 +430,21 @@ export namespace HumanSurfaceGlide {
           frame.rotation,
           inverse,
         );
-        for (const side of SIDES) {
-          const part: PlanPart = `${side}Leg`;
-          const knee: IAutoMovieHumanLimbGoal = knees[part]!;
+        for (const leg of legs) {
+          const knee: IAutoMovieHumanLimbGoal = leg.knee;
           const before: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.multiply(
-              delta,
-              entry.feet[side].rotation,
-            );
+            AutoMovieEngineQuaternion.multiply(delta, leg.entered);
           const rotation: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.slerp(
               before,
-              AutoMovieEngineQuaternion.multiply(frame.rotation, toe[side]),
+              AutoMovieEngineQuaternion.multiply(frame.rotation, leg.toe),
               set,
             );
           const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             frame.position,
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, local[side]),
+            AutoMovieEngineQuaternion.rotateVector(frame.rotation, leg.local),
           );
-          limbs[part] = {
+          limbs[leg.limb] = {
             ...knee,
             point:
               deck === undefined
@@ -437,7 +453,7 @@ export namespace HumanSurfaceGlide {
                     contact,
                     AutoMovieEngineQuaternion.rotateVector(
                       rotation,
-                      offsets[side],
+                      leg.offset,
                     ),
                   ),
             bend: AutoMovieEngineVector3.add(
@@ -462,11 +478,6 @@ export namespace HumanSurfaceGlide {
 }
 
 /*
- * Fixed traversal order of the two independently fitted feet.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-/*
  * Up and right of the tangent-plane frame before it is turned to the entry.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -488,6 +499,15 @@ function rampIntegral(u: number): number {
 }
 
 /*
- * The alternatives of `PlanPart`'s site.
+ * One foot of the glide: its limb and standing knee goal, the rotation it
+ * entered with, its sole in the glide's frame with the tangent it turns to and
+ * the sole's offset from the ankle.
  */
-type PlanPart = "leftLeg" | "rightLeg";
+interface ILeg {
+  limb: "leftLeg" | "rightLeg";
+  knee: IAutoMovieHumanLimbGoal;
+  entered: IAutoMovieQuaternion;
+  local: IAutoMovieVector3;
+  toe: IAutoMovieQuaternion;
+  offset: IAutoMovieVector3;
+}

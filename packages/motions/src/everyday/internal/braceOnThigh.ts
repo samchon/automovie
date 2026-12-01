@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { handReach } from "./handReach";
+import { prepareHandReach } from "./handReach";
 import { palmSagitta } from "./palmSagitta";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
@@ -61,7 +61,7 @@ export function braceOnThigh(
   segmentShare?: number,
 ): IAutoMovieMotionHumanPrimitive {
   const body = context.body;
-  const brace: braceOnThigh.Read = braceOnThigh.palm(
+  const brace: braceOnThigh.Read = braceOnThigh.preparePalm(
     context,
     side,
     normal,
@@ -90,9 +90,9 @@ export function braceOnThigh(
         : { together: group }),
     goal: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieHumanLimbGoal => {
-      const laid: braceOnThigh.IBrace = brace(posture, seconds);
+      const laid: braceOnThigh.IBrace = brace(posture, t);
       return goal({
         point: laid.point,
         rotation: laid.rotation,
@@ -126,7 +126,7 @@ export namespace braceOnThigh {
    */
   export type Read = (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IBrace;
 
   /*
@@ -140,7 +140,7 @@ export namespace braceOnThigh {
    * Parameter segmentShare: The prepared alternative site on the thigh.
    * Returns: The reader.
    */
-  export function palm(
+  export function preparePalm(
     context: IAutoMovieMotionHumanActionContext,
     side: AutoMovieHumanSide,
     normal: "surface" | "up",
@@ -164,14 +164,13 @@ export namespace braceOnThigh {
     const standoff: number =
       Math.max(
         0,
-        handReach(
+        prepareHandReach(
           body,
           neutral,
           side,
-          AutoMovieEngineQuaternion.identity(),
           "palm",
           "flat",
-        )(hand.normal),
+        )(AutoMovieEngineQuaternion.identity(), hand.normal),
       ) + palmSagitta(body);
     const target: IAutoMovieMotionFrameTarget =
       segmentShare === undefined
@@ -182,12 +181,12 @@ export namespace braceOnThigh {
             share: segmentShare,
             face: "front",
           };
-    return (posture, seconds) => {
+    return (posture, t) => {
       const place: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
         context,
         {
           target,
-          seconds,
+          seconds: t,
           before: () => posture,
         },
       );

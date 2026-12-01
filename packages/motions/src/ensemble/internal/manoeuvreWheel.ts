@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormation } from "./HumanFormation";
+import type { HumanManoeuvre } from "./HumanManoeuvre";
 
 /*
  * A wheel on a fixed pivot: the formation turned rigidly about its pivot flank,
@@ -45,15 +46,13 @@ import { HumanFormation } from "./HumanFormation";
 export function manoeuvreWheel(
   ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
   manoeuvre: IAutoMovieMotionHumanManoeuvre,
-  starts: readonly IAutoMovieVector3[],
-  ends: readonly IAutoMovieMotionHumanFormation.ISlot[],
-  speeds: readonly number[],
+  walks: readonly HumanManoeuvre.IWalk[],
   column: HumanFormation.IPrepared,
   line: HumanFormation.IPrepared,
 ): IAutoMovieMotionHumanManoeuvreWheel.IWheel {
   const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
     ensemble.members;
-  const pivot: IAutoMovieVector3 = pivotOf(manoeuvre, members, starts);
+  const pivot: IAutoMovieVector3 = pivotOf(manoeuvre, walks);
   const origin: IAutoMovieMotionHumanFormation.IFrameResult = column.frame(
     manoeuvre.at,
   );
@@ -63,39 +62,42 @@ export function manoeuvreWheel(
   );
 
   // `to` must be `from` turned about the pivot.
-  starts.forEach((s: IAutoMovieVector3, i: number): void => {
-    const turned: IAutoMovieVector3 = turn(pivot, s, sweep);
+  const turned: ReturnType<typeof prepareTurn> = prepareTurn(pivot, sweep);
+  for (const walk of walks) {
+    const at: IAutoMovieVector3 = turned(walk.start);
     const off: number = Math.hypot(
-      turned.x - ends[i]!.at.x,
-      turned.z - ends[i]!.at.z,
+      at.x - walk.end.at.x,
+      at.z - walk.end.at.z,
     );
     if (off > manoeuvreWheel.FIT)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
-        performer: members[i]!.subject,
+        performer: walk.member.subject,
         axis: `${ensemble.input.id}.manoeuvre`,
         value: off,
-        reason: `a wheel turns the formation about its pivot by ${sweep.toFixed(1)} degrees, and ${members[i]!.subject}'s slot in the target lies ${off.toFixed(3)} m from where the turn takes it`,
+        reason: `a wheel turns the formation about its pivot by ${sweep.toFixed(1)} degrees, and ${walk.member.subject}'s slot in the target lies ${off.toFixed(3)} m from where the turn takes it`,
         fix: "give the wheel the formation turned about its pivot, or use another drill for a change of shape",
       });
-  });
-  const ways: IAutoMovieVector3[][] = starts.map(
-    (s: IAutoMovieVector3, i: number): IAutoMovieVector3[] =>
-      arc(pivot, s, ends[i]!.at),
+  }
+  const ways: IAutoMovieVector3[][] = walks.map(
+    (walk: HumanManoeuvre.IWalk): IAutoMovieVector3[] =>
+      arc(pivot, walk.start, walk.end.at),
   );
   const outward: number = Math.max(
     0,
-    ...starts.map((s: IAutoMovieVector3): number =>
-      Math.hypot(s.x - pivot.x, s.z - pivot.z),
+    ...walks.map((walk: HumanManoeuvre.IWalk): number =>
+      Math.hypot(walk.start.x - pivot.x, walk.start.z - pivot.z),
     ),
   );
   const whole: number = (Math.abs(sweep) * Math.PI) / 180;
-  if (outward < 1e-6 || whole < 1e-9 || speeds.length === 0)
+  if (outward < 1e-6 || whole < 1e-9 || walks.length === 0)
     return { ways, stations: null };
 
   // The angular profile: gathered and shed at the outward man's acceleration, cruising at his lengthened step.
   const fastest: number =
-    (manoeuvreWheel.LENGTHENED * Math.min(...speeds)) / outward;
+    (manoeuvreWheel.LENGTHENED *
+      Math.min(...walks.map((walk: HumanManoeuvre.IWalk): number => walk.speed))) /
+    outward;
   const gather: number = HumanFormation.ACCELERATION / outward;
   const ramp: number = Math.min(fastest / gather, Math.sqrt(whole / gather));
   const peak: number = gather * ramp;
@@ -188,18 +190,21 @@ export namespace manoeuvreWheel {
 /*
  * Turn a point about a pivot by degrees about +Y, as a heading turns.
  */
-function turn(
+function prepareTurn(
   pivot: IAutoMovieVector3,
-  p: IAutoMovieVector3,
   degrees: number,
-): IAutoMovieVector3 {
+): (p: IAutoMovieVector3) => IAutoMovieVector3 {
   const radians: number = (degrees * Math.PI) / 180;
-  const dx: number = p.x - pivot.x;
-  const dz: number = p.z - pivot.z;
-  return {
-    x: pivot.x + dx * Math.cos(radians) + dz * Math.sin(radians),
-    y: 0,
-    z: pivot.z - dx * Math.sin(radians) + dz * Math.cos(radians),
+  const cosine: number = Math.cos(radians);
+  const sine: number = Math.sin(radians);
+  return (p: IAutoMovieVector3): IAutoMovieVector3 => {
+    const dx: number = p.x - pivot.x;
+    const dz: number = p.z - pivot.z;
+    return {
+      x: pivot.x + dx * cosine + dz * sine,
+      y: 0,
+      z: pivot.z - dx * sine + dz * cosine,
+    };
   };
 }
 /*
@@ -213,44 +218,38 @@ type PivotOfSide = "left" | "right" | "centre";
  */
 function pivotOf(
   manoeuvre: IAutoMovieMotionHumanManoeuvre,
-  members: readonly IAutoMovieMotionHumanEnsemble.IMember[],
-  starts: readonly IAutoMovieVector3[],
+  walks: readonly HumanManoeuvre.IWalk[],
 ): IAutoMovieVector3 {
-  const front: number[] = members
+  // The front rank of the first block, its files in order.
+  const front: IFront[] = walks
     .map(
-      (
-        m: IAutoMovieMotionHumanEnsemble.IMember,
-        i: number,
-      ): [number, IAutoMovieMotionHumanFormation.ILocal] => [
-        i,
-        HumanFormation.local(manoeuvre.from, m.index),
-      ],
+      (walk: HumanManoeuvre.IWalk): IFront => ({
+        walk,
+        place: HumanFormation.local(manoeuvre.from, walk.member.index),
+      }),
     )
-    .filter(
-      (e: [number, IAutoMovieMotionHumanFormation.ILocal]): boolean =>
-        e[1].rank === 0 && e[1].block === 0,
-    )
-    .sort(
-      (
-        a: [number, IAutoMovieMotionHumanFormation.ILocal],
-        b: [number, IAutoMovieMotionHumanFormation.ILocal],
-      ): number => a[1].file - b[1].file,
-    )
-    .map((e: [number, IAutoMovieMotionHumanFormation.ILocal]): number => e[0]);
-  if (front.length === 0) return starts[0] ?? { x: 0, y: 0, z: 0 };
+    .filter((e: IFront): boolean => e.place.rank === 0 && e.place.block === 0)
+    .sort((a: IFront, b: IFront): number => a.place.file - b.place.file);
+  if (front.length === 0) return walks[0]?.start ?? { x: 0, y: 0, z: 0 };
   const side: PivotOfSide = manoeuvre.pivot ?? "left";
   if (side === "centre") {
     const n: number = front.length;
     return {
-      x:
-        front.reduce((s: number, i: number): number => s + starts[i]!.x, 0) / n,
+      x: front.reduce((s: number, e: IFront): number => s + e.walk.start.x, 0) / n,
       y: 0,
-      z:
-        front.reduce((s: number, i: number): number => s + starts[i]!.z, 0) / n,
+      z: front.reduce((s: number, e: IFront): number => s + e.walk.start.z, 0) / n,
     };
   }
   // The layout's files run from the frame's left (file 0) to its right.
-  return starts[side === "left" ? front[0]! : front[front.length - 1]!]!;
+  return (side === "left" ? front[0]! : front[front.length - 1]!).walk.start;
+}
+
+/*
+ * A walk with the slot's local place it starts from.
+ */
+interface IFront {
+  walk: HumanManoeuvre.IWalk;
+  place: IAutoMovieMotionHumanFormation.ILocal;
 }
 
 /*

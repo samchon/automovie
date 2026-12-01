@@ -4,24 +4,26 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { humanVariationDrawNormals } from "./humanVariationDrawNormals";
-import { humanReactionSeconds } from "./humanReactionSeconds";
+import { prepareHumanVariationDrawNormals } from "./humanVariationDrawNormals";
+import { prepareHumanReactionSeconds } from "./humanReactionSeconds";
 
 /*
  * A reaction time drawn from one stream.
  * Parameter skill: The skill the range is read at.
  * Parameter range: The reaction's range, seconds.
- * Parameter random: The stream; reads its first uniform.
- * Returns: Seconds, positive.
+ * Returns: The reader of the seconds, positive, from the stream; it reads its
+ * first uniform.
  */
-export function humanReactionDraw(
+export function prepareHumanReactionDraw(
   skill: IAutoMovieMotionHumanSkill,
   range: IAutoMovieMotionHumanVariation.IRange,
-  random: IAutoMovieRandom,
-): number {
-  return humanReactionSeconds(
+): (random: IAutoMovieRandom) => number {
+  const duration: (z: number) => number = prepareHumanReactionSeconds(
     skill,
     range,
-    humanVariationDrawNormals({ random, index: 0 }, 1)[0]!,
   );
+  const normals: ReturnType<typeof prepareHumanVariationDrawNormals> =
+    prepareHumanVariationDrawNormals(1);
+  return (random: IAutoMovieRandom): number =>
+    duration(normals({ random, index: 0 })[0]!);
 }

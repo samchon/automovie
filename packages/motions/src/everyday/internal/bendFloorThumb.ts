@@ -32,26 +32,25 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * contact and every other finger left in place. The twist is bisected to the
  * engine's joint-angle resolution.
  * Parameter body: The body.
- * Parameter shape: The posture whose root and heading the hand is read in.
  * Parameter side: The hand.
- * Returns: The twist added to the flat shape's thumb metacarpal, degrees; zero
- * when the rig gives that joint no twist range or the flat thumb already
- * clears the palm.
+ * Returns: For the posture whose root and heading the hand is read in, the
+ * twist added to the flat shape's thumb metacarpal, degrees; zero when the rig
+ * gives that joint no twist range or the flat thumb already clears the palm.
  */
-export function bendFloorThumb(
+export function prepareBendFloorThumb(
   body: IAutoMovieMotionHumanBody,
-  shape: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): number {
+): (shape: IAutoMovieMotionHumanPosture) => number {
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
   const range: IAutoMovieAngleRange | null | undefined =
     AutoMovieEngineKinematics.getConstraint(
       thumb,
       body.bones[AutoMovieEngineBoneIndex[thumb]]?.constraint ?? null,
     )?.twist;
-  if (range === null || range === undefined) return 0;
+  if (range === null || range === undefined) return (): number => 0;
+  const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const requested: readonly AutoMovieHumanoidBone[] = [
-    `${side}Hand`,
+    hand,
     thumb,
     `${side}ThumbProximal`,
     `${side}ThumbDistal`,
@@ -64,48 +63,51 @@ export function bendFloorThumb(
     "flat",
   );
   const base: readonly [number, number, number] = straight[thumb]!;
-  function penetration(twist: number): number {
-    const pose: IAutoMovieMotionHumanPosture = {
-      ...shape,
-      limbs: {},
-      joints: { ...straight, [thumb]: [base[0], base[1], twist] },
-    };
-    const bones: IAutoMovieResolvedBones = read(
-      resolveHumanPosture(body, pose, { requested }).pose,
-    );
-    const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
-      body,
-      bones,
-      side,
-      "palm",
-      "flat",
-    );
-    let highest: number = -Infinity;
-    for (const part of place(bones))
-      if (part.bone !== `${side}Hand`)
-        for (const collider of part.shapes)
-          highest = Math.max(
-            highest,
-            AutoMovieEnginePhysics.physicalShapeSpan(
-              part.pose,
-              collider,
-              palm.normal,
-            )[1],
+  return (shape: IAutoMovieMotionHumanPosture): number => {
+    function penetration(twist: number): number {
+      const pose: IAutoMovieMotionHumanPosture = {
+        ...shape,
+        limbs: {},
+        joints: { ...straight, [thumb]: [base[0], base[1], twist] },
+      };
+      const bones: IAutoMovieResolvedBones = read(
+        resolveHumanPosture(body, pose, { requested }).pose,
+      );
+      const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
+        body,
+        bones,
+        side,
+        "palm",
+        "flat",
+      );
+      let highest: number = -Infinity;
+      for (const part of place(bones))
+        if (part.bone !== hand)
+          for (const collider of part.shapes)
+            highest = Math.max(
+              highest,
+              AutoMovieEnginePhysics.physicalShapeSpan(
+                part.pose,
+                collider,
+                palm.normal,
+              )[1],
+            );
+      return highest - AutoMovieEngineVector3.dot(palm.point, palm.normal);
+    }
+    if (penetration(base[2]) <= 0) return 0;
+    const lower: number = penetration(range.min);
+    const upper: number = penetration(range.max);
+    const limit: number = (lower < upper ? range.min : range.max) - base[2];
+    const sign: number = Math.sign(limit);
+    return Math.min(lower, upper) > 0
+      ? limit
+      : sign *
+          AutoMovieEngineMath.bracketedBisection(
+            (offset: number): boolean =>
+              penetration(base[2] + sign * offset) > 0,
+            0,
+            Math.abs(limit),
+            AutoMovieEngineRomTolerance,
           );
-    return highest - AutoMovieEngineVector3.dot(palm.point, palm.normal);
-  }
-  if (penetration(base[2]) <= 0) return 0;
-  const lower: number = penetration(range.min);
-  const upper: number = penetration(range.max);
-  const limit: number = (lower < upper ? range.min : range.max) - base[2];
-  const sign: number = Math.sign(limit);
-  return Math.min(lower, upper) > 0
-    ? limit
-    : sign *
-        AutoMovieEngineMath.bracketedBisection(
-          (offset: number): boolean => penetration(base[2] + sign * offset) > 0,
-          0,
-          Math.abs(limit),
-          AutoMovieEngineRomTolerance,
-        );
+  };
 }

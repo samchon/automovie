@@ -20,16 +20,17 @@ const HUMAN_VARIATION_DRAW_ALPHA: readonly (readonly number[])[] = [
 
 /*
  * The uniform values of one repeat of a slot.
- * Parameter draws: The slot's stream and the repeat's index.
  * Parameter count: The slot's number of components, 1 to 3.
- * Returns: One value in [0, 1) per component.
+ * Returns: The reader, from the slot's stream and the repeat's index, of one
+ * value in [0, 1) per component.
  */
-export function humanVariationDrawUniforms(
-  draws: IAutoMovieMotionHumanActionContext.ISeries,
+export function prepareHumanVariationDrawUniforms(
   count: 1 | 2 | 3,
-): number[] {
-  return HUMAN_VARIATION_DRAW_ALPHA[count]!.map((alpha: number, c: number): number => {
-    const value: number = draws.random.float(c) + draws.index * alpha;
-    return value - Math.floor(value);
-  });
+): (draws: IAutoMovieMotionHumanActionContext.ISeries) => number[] {
+  const alphas: readonly number[] = HUMAN_VARIATION_DRAW_ALPHA[count]!;
+  return (draws: IAutoMovieMotionHumanActionContext.ISeries): number[] =>
+    alphas.map((alpha: number, c: number): number => {
+      const value: number = draws.random.float(c) + draws.index * alpha;
+      return value - Math.floor(value);
+    });
 }

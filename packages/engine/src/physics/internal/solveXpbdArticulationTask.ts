@@ -59,233 +59,233 @@ export namespace solveXpbdArticulationTask {
     const room: ReturnType<typeof AutoMovieEngineXpbdArticulation.prepareRoom> =
       AutoMovieEngineXpbdArticulation.prepareRoom(h);
     return (tree, factored, base, set, task, warm) => {
-    const actuators: IActuator[] = chain(tree, set, task.stance ?? []);
-    const propagate: ReturnType<
-      typeof AutoMovieEngineXpbdArticulation.preparePropagate
-    > = preparePropagate(tree, factored, false);
-    const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
-      ...set.rows.map(
-        (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
-          propagate({
-            state: row.state,
-            impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
-          }),
-      ),
-      ...actuators.map(
-        (actuator: IActuator): AutoMovieEngineXpbdArticulation.IResponse =>
-          propagate(undefined, {
-            edge: actuator.edge,
-            axis: actuator.axis,
-            impulse: 1,
-          }),
-      ),
-    ];
-    // The support chains' own motor impulses leave the base response and
-    // become the program's unknowns, tracked as its posture objective.
-    const drive: number[] = actuators.map(
-      (actuator: IActuator): number =>
-        factored.edges[actuator.edge]!.impulse[actuator.axis]!,
-    );
-    const free: AutoMovieEngineXpbdArticulation.IResponse =
-      readXpbdArticulationContactResponse.combine(
-        base,
-        responses.slice(set.rows.length),
-        drive.map((value: number): number => -value),
-        { rows: [], patches: [] },
-      ).response;
-    const k: number[][] = set.rows.map((row: IRow): number[] =>
-      responses.map(
-        (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-          AutoMovieEngineXpbdSupportRows.along(row, response),
-      ),
-    );
-    const u: number[] = set.rows.map((row: IRow): number =>
-      AutoMovieEngineXpbdSupportRows.along(row, free),
-    );
-    // The ground reaction's rows: force, then moment about the task's
-    // origin over the longest lever, so both read in newton seconds.
-    const levers: IAutoMovieVector3[] = set.rows.map(
-      (row: IRow): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(row.point, tree.origin),
-          task.origin,
+      const actuators: IActuator[] = chain(tree, set, task.stance ?? []);
+      const propagate: ReturnType<
+        typeof AutoMovieEngineXpbdArticulation.preparePropagate
+      > = preparePropagate(tree, factored, false);
+      const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
+        ...set.rows.map(
+          (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
+            propagate({
+              state: row.state,
+              impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
+            }),
         ),
-    );
-    const length: number = Math.max(
-      Number.EPSILON,
-      ...levers.map((lever: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.length(lever),
-      ),
-    );
-    const perLength: number = 1 / length;
-    function wrench(row: IRow, lever: IAutoMovieVector3): number[] {
-      if (row.moment === true)
-        return [
-          0,
-          0,
-          0,
-          row.direction.x / length,
-          row.direction.y / length,
-          row.direction.z / length,
-        ];
-      const force: IAutoMovieVector3 = row.direction;
-      const moment: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.cross(lever, row.direction),
-        perLength,
+        ...actuators.map(
+          (actuator: IActuator): AutoMovieEngineXpbdArticulation.IResponse =>
+            propagate(undefined, {
+              edge: actuator.edge,
+              axis: actuator.axis,
+              impulse: 1,
+            }),
+        ),
+      ];
+      // The support chains' own motor impulses leave the base response and
+      // become the program's unknowns, tracked as its posture objective.
+      const drive: number[] = actuators.map(
+        (actuator: IActuator): number =>
+          factored.edges[actuator.edge]!.impulse[actuator.axis]!,
       );
-      return [force.x, force.y, force.z, moment.x, moment.y, moment.z];
-    }
-    // With IHMC's objective, the rows are its tasks instead (`objective`):
-    // the force, the yaw moment about the centre of mass when selected, and
-    // the moment about the desired centre of pressure over its body's rows.
-    const objective: AutoMovieEngineXpbdWorld.IObjective | undefined =
-      task.objective;
-    const width: number = objective
-      ? 3 + (objective.yaw ? 1 : 0) + (objective.pressure ? 2 : 0)
-      : 6;
-    const columns: number[][] = responses.map(
-      (_: AutoMovieEngineXpbdArticulation.IResponse, s: number): number[] =>
-        s >= set.rows.length
-          ? new Array<number>(width).fill(0)
-          : objective
-            ? readXpbdArticulationContactResponse.objectiveRow(
-                set.rows[s]!,
-                AutoMovieEngineVector3.add(set.rows[s]!.point, tree.origin),
-                tree.states[set.rows[s]!.state]!.body,
-                objective,
-              )
-            : wrench(set.rows[s]!, levers[s]!),
-    );
-    // The contact passes already gave each pressed point its normal impulse
-    // and each patch its friction; the task asks the total.
-    let prior: number[] = new Array<number>(width).fill(0);
-    set.rows.forEach((row: IRow, r: number): void => {
-      const given: number =
-        row.lower !== undefined
-          ? -row.lower
-          : set.patches.reduce(
-              (sum: number, patch: IPatch): number =>
-                patch.tangents[0] === r
-                  ? sum + patch.prior.first
-                  : patch.tangents[1] === r
-                    ? sum + patch.prior.second
-                    : sum,
-              0,
-            );
-      prior = prior.map(
-        (value: number, m: number): number => value + given * columns[r]![m]!,
+      const free: AutoMovieEngineXpbdArticulation.IResponse =
+        readXpbdArticulationContactResponse.combine(
+          base,
+          responses.slice(set.rows.length),
+          drive.map((value: number): number => -value),
+          { rows: [], patches: [] },
+        ).response;
+      const k: number[][] = set.rows.map((row: IRow): number[] =>
+        responses.map(
+          (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
+            AutoMovieEngineXpbdSupportRows.along(row, response),
+        ),
       );
-    });
-    // IHMC's tasks ask the force, a yaw moment of zero and a moment of zero
-    // about the desired centre of pressure, each weighted by its command.
-    const target: number[] = (
-      objective
-        ? [
-            task.force.x * h,
-            task.force.y * h,
-            task.force.z * h,
-            ...(objective.yaw ? [0] : []),
-            ...(objective.pressure ? [0, 0] : []),
-          ]
-        : [
-            task.force.x * h,
-            task.force.y * h,
-            task.force.z * h,
-            (task.torque.x * h) / length,
-            (task.torque.y * h) / length,
-            (task.torque.z * h) / length,
-          ]
-    ).map((value: number, m: number): number => value - prior[m]!);
-    const weights: number[] | undefined = objective
-      ? [
-          objective.force.x,
-          objective.force.y,
-          objective.force.z,
-          ...(objective.yaw ? [objective.yaw.weight] : []),
-          ...(objective.pressure
-            ? [objective.pressure.weight, objective.pressure.weight]
-            : []),
-        ]
-      : undefined;
-    // A bounded group's normal rows add at most the room its bound leaves
-    // (`room`).
-    const bounds: AutoMovieEngineXpbdSupportRows.IBound[] = (
-      task.bounds ?? []
-    ).map(
-      (
-        bound: AutoMovieEngineXpbdWorld.IBound,
-      ): AutoMovieEngineXpbdSupportRows.IBound => {
-        const patches: IPatch[] = set.patches.filter((patch: IPatch): boolean =>
-          bound.bodies.includes(
-            tree.states[set.rows[patch.normals[0]!]!.state]!.body,
+      const u: number[] = set.rows.map((row: IRow): number =>
+        AutoMovieEngineXpbdSupportRows.along(row, free),
+      );
+      // The ground reaction's rows: force, then moment about the task's
+      // origin over the longest lever, so both read in newton seconds.
+      const levers: IAutoMovieVector3[] = set.rows.map(
+        (row: IRow): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.add(row.point, tree.origin),
+            task.origin,
           ),
+      );
+      const length: number = Math.max(
+        Number.EPSILON,
+        ...levers.map((lever: IAutoMovieVector3): number =>
+          AutoMovieEngineVector3.length(lever),
+        ),
+      );
+      const perLength: number = 1 / length;
+      function wrench(row: IRow, lever: IAutoMovieVector3): number[] {
+        if (row.moment === true)
+          return [
+            0,
+            0,
+            0,
+            row.direction.x / length,
+            row.direction.y / length,
+            row.direction.z / length,
+          ];
+        const force: IAutoMovieVector3 = row.direction;
+        const moment: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.cross(lever, row.direction),
+          perLength,
         );
-        return {
-          rows: patches.flatMap((patch: IPatch): number[] => patch.normals),
-          impulse: room({
-            force: bound.force,
-            given: patches.reduce(
-              (sum: number, patch: IPatch): number => sum + patch.normal,
-              0,
+        return [force.x, force.y, force.z, moment.x, moment.y, moment.z];
+      }
+      // With IHMC's objective, the rows are its tasks instead (`objective`):
+      // the force, the yaw moment about the centre of mass when selected, and
+      // the moment about the desired centre of pressure over its body's rows.
+      const objective: AutoMovieEngineXpbdWorld.IObjective | undefined =
+        task.objective;
+      const width: number = objective
+        ? 3 + (objective.yaw ? 1 : 0) + (objective.pressure ? 2 : 0)
+        : 6;
+      const columns: number[][] = responses.map(
+        (_: AutoMovieEngineXpbdArticulation.IResponse, s: number): number[] =>
+          s >= set.rows.length
+            ? new Array<number>(width).fill(0)
+            : objective
+              ? readXpbdArticulationContactResponse.objectiveRow(
+                  set.rows[s]!,
+                  AutoMovieEngineVector3.add(set.rows[s]!.point, tree.origin),
+                  tree.states[set.rows[s]!.state]!.body,
+                  objective,
+                )
+              : wrench(set.rows[s]!, levers[s]!),
+      );
+      // The contact passes already gave each pressed point its normal impulse
+      // and each patch its friction; the task asks the total.
+      let prior: number[] = new Array<number>(width).fill(0);
+      set.rows.forEach((row: IRow, r: number): void => {
+        const given: number =
+          row.lower !== undefined
+            ? -row.lower
+            : set.patches.reduce(
+                (sum: number, patch: IPatch): number =>
+                  patch.tangents[0] === r
+                    ? sum + patch.prior.first
+                    : patch.tangents[1] === r
+                      ? sum + patch.prior.second
+                      : sum,
+                0,
+              );
+        prior = prior.map(
+          (value: number, m: number): number => value + given * columns[r]![m]!,
+        );
+      });
+      // IHMC's tasks ask the force, a yaw moment of zero and a moment of zero
+      // about the desired centre of pressure, each weighted by its command.
+      const target: number[] = (
+        objective
+          ? [
+              task.force.x * h,
+              task.force.y * h,
+              task.force.z * h,
+              ...(objective.yaw ? [0] : []),
+              ...(objective.pressure ? [0, 0] : []),
+            ]
+          : [
+              task.force.x * h,
+              task.force.y * h,
+              task.force.z * h,
+              (task.torque.x * h) / length,
+              (task.torque.y * h) / length,
+              (task.torque.z * h) / length,
+            ]
+      ).map((value: number, m: number): number => value - prior[m]!);
+      const weights: number[] | undefined = objective
+        ? [
+            objective.force.x,
+            objective.force.y,
+            objective.force.z,
+            ...(objective.yaw ? [objective.yaw.weight] : []),
+            ...(objective.pressure
+              ? [objective.pressure.weight, objective.pressure.weight]
+              : []),
+          ]
+        : undefined;
+      // A bounded group's normal rows add at most the room its bound leaves
+      // (`room`).
+      const bounds: AutoMovieEngineXpbdSupportRows.IBound[] = (
+        task.bounds ?? []
+      ).map(
+        (
+          bound: AutoMovieEngineXpbdWorld.IBound,
+        ): AutoMovieEngineXpbdSupportRows.IBound => {
+          const patches: IPatch[] = set.patches.filter((patch: IPatch): boolean =>
+            bound.bodies.includes(
+              tree.states[set.rows[patch.normals[0]!]!.state]!.body,
             ),
-          }),
-        };
-      },
-    );
-    // The posture as motion: each support-chain axis's rate after the step
-    // should be what its servo asks, and the root's spin what the task asks.
-    const motion: AutoMovieEngineXpbdSupportRows.IMotion[] = [
-      ...actuators.map(
-        (actuator: IActuator): AutoMovieEngineXpbdSupportRows.IMotion => {
-          const axis: AutoMovieEngineXpbdArticulation.IAxis =
-            tree.edges[actuator.edge]!.axes[actuator.axis]!;
+          );
           return {
-            weights: responses.map(
-              (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-                response.rates[actuator.edge]![actuator.axis]!,
-            ),
-            value:
-              (axis.motor!.target ?? axis.motor!.speed) -
-              axis.present -
-              free.rates[actuator.edge]![actuator.axis]!,
+            rows: patches.flatMap((patch: IPatch): number[] => patch.normals),
+            impulse: room({
+              force: bound.force,
+              given: patches.reduce(
+                (sum: number, patch: IPatch): number => sum + patch.normal,
+                0,
+              ),
+            }),
           };
         },
-      ),
-      ...(task.spin === undefined
-        ? []
-        : (["x", "y", "z"] as const).map(
-            (
-              name: "x" | "y" | "z",
-              m: number,
-            ): AutoMovieEngineXpbdSupportRows.IMotion => ({
+      );
+      // The posture as motion: each support-chain axis's rate after the step
+      // should be what its servo asks, and the root's spin what the task asks.
+      const motion: AutoMovieEngineXpbdSupportRows.IMotion[] = [
+        ...actuators.map(
+          (actuator: IActuator): AutoMovieEngineXpbdSupportRows.IMotion => {
+            const axis: AutoMovieEngineXpbdArticulation.IAxis =
+              tree.edges[actuator.edge]!.axes[actuator.axis]!;
+            return {
               weights: responses.map(
                 (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-                  response.change[0]![m]!,
+                  response.rates[actuator.edge]![actuator.axis]!,
               ),
               value:
-                task.spin![name] -
-                tree.states[0]!.body.angularVelocity[name] -
-                free.change[0]![m]!,
-            }),
-          )),
-    ];
-    const x: number[] | null = solveXpbdSupportCascadeImplementation({
-      k,
-      u,
-      columns,
-      target,
-      ...(weights ? { weights } : {}),
-      set,
-      actuators,
-      motion,
-      bounds: bounds.filter(
-        (bound: AutoMovieEngineXpbdSupportRows.IBound): boolean =>
-          bound.rows.length > 0,
-      ),
-      warm,
-    });
-    if (x === null) return null;
-    return readXpbdArticulationContactResponse.combine(free, responses, x, set);
+                (axis.motor!.target ?? axis.motor!.speed) -
+                axis.present -
+                free.rates[actuator.edge]![actuator.axis]!,
+            };
+          },
+        ),
+        ...(task.spin === undefined
+          ? []
+          : (["x", "y", "z"] as const).map(
+              (
+                name: "x" | "y" | "z",
+                m: number,
+              ): AutoMovieEngineXpbdSupportRows.IMotion => ({
+                weights: responses.map(
+                  (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
+                    response.change[0]![m]!,
+                ),
+                value:
+                  task.spin![name] -
+                  tree.states[0]!.body.angularVelocity[name] -
+                  free.change[0]![m]!,
+              }),
+            )),
+      ];
+      const x: number[] | null = solveXpbdSupportCascadeImplementation({
+        k,
+        u,
+        columns,
+        target,
+        ...(weights ? { weights } : {}),
+        set,
+        actuators,
+        motion,
+        bounds: bounds.filter(
+          (bound: AutoMovieEngineXpbdSupportRows.IBound): boolean =>
+            bound.rows.length > 0,
+        ),
+        warm,
+      });
+      if (x === null) return null;
+      return readXpbdArticulationContactResponse.combine(free, responses, x, set);
     };
   }
 
@@ -305,43 +305,43 @@ export namespace solveXpbdArticulationTask {
       impulse: number,
     ) => number = AutoMovieEngineXpbdJoint.prepareCap(h);
     return (tree, set, stance) => {
-    const starts: number[] = [
-      ...set.rows.map((row: IRow): number => row.state),
-      ...stance
-        .map(
-          (body: AutoMovieEngineXpbdBody): number =>
-            tree.places[body.handle] ?? -1,
+      const starts: number[] = [
+        ...set.rows.map((row: IRow): number => row.state),
+        ...stance
+          .map(
+            (body: AutoMovieEngineXpbdBody): number =>
+              tree.places[body.handle] ?? -1,
+          )
+          .filter((state: number): boolean => state >= 0),
+      ];
+      // The joint into a body stands one place before it.
+      const carried: boolean[] = tree.edges.map((): boolean => false);
+      for (const start of starts)
+        for (
+          let edge: number = start - 1;
+          edge >= 0 && carried[edge] !== true;
+          edge = tree.edges[edge]!.parent - 1
         )
-        .filter((state: number): boolean => state >= 0),
-    ];
-    // The joint into a body stands one place before it.
-    const carried: boolean[] = tree.edges.map((): boolean => false);
-    for (const start of starts)
-      for (
-        let edge: number = start - 1;
-        edge >= 0 && carried[edge] !== true;
-        edge = tree.edges[edge]!.parent - 1
-      )
-        carried[edge] = true;
-    return tree.edges.flatMap(
-      ({ axes }: AutoMovieEngineXpbdArticulation.IEdge, edge: number): IActuator[] =>
-        carried[edge] !== true ? [] : axes.flatMap(
-          (
-            axis: AutoMovieEngineXpbdArticulation.IAxis,
-            index: number,
-          ): IActuator[] =>
-            axis.motor === undefined
-              ? []
-              : [
-                  {
-                    edge,
-                    axis: index,
-                    cap: cap(axis.motor, 1),
-                    reverse: cap(axis.motor, -1),
-                  },
-                ],
-        ),
-      );
+          carried[edge] = true;
+      return tree.edges.flatMap(
+        ({ axes }: AutoMovieEngineXpbdArticulation.IEdge, edge: number): IActuator[] =>
+          carried[edge] !== true ? [] : axes.flatMap(
+            (
+              axis: AutoMovieEngineXpbdArticulation.IAxis,
+              index: number,
+            ): IActuator[] =>
+              axis.motor === undefined
+                ? []
+                : [
+                    {
+                      edge,
+                      axis: index,
+                      cap: cap(axis.motor, 1),
+                      reverse: cap(axis.motor, -1),
+                    },
+                  ],
+          ),
+        );
     };
   }
 }

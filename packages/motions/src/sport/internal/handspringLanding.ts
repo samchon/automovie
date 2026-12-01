@@ -42,7 +42,6 @@ export function handspringLanding(
     flying,
     flight,
     rising,
-    ease,
     land,
   } = input;
 
@@ -108,7 +107,7 @@ export function handspringLanding(
   };
   const span: number = JUMP_ABSORB + JUMP_RISE;
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const u: number = ease(t / span);
+    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / span);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.lerp(rootDown, rootUp, u),
       AutoMovieEngineVector3.scale(
@@ -185,11 +184,6 @@ interface IHandspringLanding {
    * The arch-to-stand articulation at eased recovery share.
    */
   rising: ReturnType<typeof ExerciseKey.prepareBlend>;
-
-  /*
-   * The minimum-jerk recovery progress function.
-   */
-  ease: (ratio: number) => number;
 
   /*
    * The unwrapped touchdown pitch, degrees.

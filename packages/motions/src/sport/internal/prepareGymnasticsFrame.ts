@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanDigitGoal,
@@ -81,13 +78,8 @@ export namespace prepareGymnasticsFrame {
     model: IAutoMovieResolveCenterOfMass.IModel,
   ): AutoMovieHumanoidBone[] {
     const bones: AutoMovieHumanoidBone[] = [...asked];
-    const seen: boolean[] = [];
-    for (const bone of asked) seen[AutoMovieEngineBoneIndex[bone]] = true;
     for (const segment of model.segments)
-      if (seen[AutoMovieEngineBoneIndex[segment.bone]] !== true) {
-        seen[AutoMovieEngineBoneIndex[segment.bone]] = true;
-        bones.push(segment.bone);
-      }
+      if (!bones.includes(segment.bone)) bones.push(segment.bone);
     return bones;
   }
 }

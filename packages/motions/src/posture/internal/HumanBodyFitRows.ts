@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { humanFitBalanceVelocities } from "./humanFitBalanceVelocities";
+import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+import { prepareHumanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import { humanFitBalanceAt } from "./humanFitBalanceAt";
 import { humanFitBalanceSlopes } from "./humanFitBalanceSlopes";
@@ -7,21 +8,34 @@ import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
-import { humanFitTargetsRows } from "./humanFitTargetsRows";
-import { humanFitGoalsRows } from "./humanFitGoalsRows";
+import { prepareHumanFitTargetsRows } from "./humanFitTargetsRows";
+import { prepareHumanFitGoalsRows } from "./humanFitGoalsRows";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import { humanBodyFitRowsLow } from "./humanBodyFitRowsLow";
 
 /*
  * A step's rows, but the floor's under the colliders.
- * Parameter step: The step.
- * Returns: The rows of the contacts, the targets and the balance.
+ * Parameter fixed: What every step of the fit shares.
+ * Parameter moves: Which bones each variable moves.
+ * Returns: The reader of the rows of the contacts, the targets and the balance
+ * at a step.
  */
-export function HumanBodyFitRows(
-  step: IHumanBodyFitRowsStep,
-): IHumanBodyFitRowsRead[] {
-  const { at, motions }: Pick<IHumanBodyFitRowsStep, Of> = step;
-  const all: readonly number[] = step.index;
+export function prepareHumanBodyFitRows(
+  fixed: Omit<IHumanBodyFitRowsStep, Live>,
+  moves: readonly IAutoMovieMotionHumanJacobian.IMotion["moves"][],
+): (step: Pick<IHumanBodyFitRowsStep, Live>) => IHumanBodyFitRowsRead[] {
+  const all: readonly number[] = fixed.index;
+  const targetRows: ReturnType<typeof prepareHumanFitTargetsRows> =
+    prepareHumanFitTargetsRows(fixed, moves, HUMAN_BODY_FIT_MM);
+  const goalRows: ReturnType<typeof prepareHumanFitGoalsRows> =
+    prepareHumanFitGoalsRows(fixed, moves, HUMAN_BODY_FIT_MM);
+  const velocities: ReturnType<typeof prepareHumanFitBalanceVelocities> =
+    prepareHumanFitBalanceVelocities(fixed.body, moves);
+  return (
+    live: Pick<IHumanBodyFitRowsStep, Live>,
+  ): IHumanBodyFitRowsRead[] => {
+  const step: IHumanBodyFitRowsStep = { ...fixed, ...live };
+  const { at, motions }: Pick<IHumanBodyFitRowsStep, Live> = live;
   const rows: IHumanBodyFitRowsRead[] = [];
   function equal(
     key: string,
@@ -62,24 +76,19 @@ export function HumanBodyFitRows(
       humanBodyFitRowsLow(step, c),
       step.price,
     );
-  rows.push(...humanFitTargetsRows(step, equal, HUMAN_BODY_FIT_MM));
+  rows.push(...targetRows(step, equal));
 
-  // Centre goals request these at their original post-angle phase; balance
-  // then consumes the same completed columns for this unchanged model.
-  let massColumns: readonly IAutoMovieVector3[] | undefined;
-  const readColumns: (() => readonly IAutoMovieVector3[]) | undefined =
-    step.centre === undefined || at.balance === undefined
+  // The centre goals and the balance consume the same columns of the mass's
+  // centre.
+  const columns: readonly IAutoMovieVector3[] | undefined =
+    at.balance === undefined ? undefined : velocities(at.bones, motions);
+  goalRows(
+    step,
+    equal,
+    columns === undefined
       ? undefined
-      : (): readonly IAutoMovieVector3[] => {
-          if (massColumns === undefined)
-            massColumns = humanFitBalanceVelocities(
-              step.body,
-              at.bones,
-              motions,
-            );
-          return massColumns;
-        };
-  humanFitGoalsRows(step, equal, HUMAN_BODY_FIT_MM, readColumns);
+      : (): readonly IAutoMovieVector3[] => columns,
+  );
 
   // The centre of mass inside each half-plane of the base of support, the
   // half-planes read where the step starts and moved with their corners'
@@ -93,7 +102,7 @@ export function HumanBodyFitRows(
       at.bones,
       motions,
       at.balance,
-      readColumns?.(),
+      columns,
     ).forEach((slope: number[], e: number): void => {
       function inside(r: IHumanBodyFitRowsReading): number {
         return r === at
@@ -117,6 +126,10 @@ export function HumanBodyFitRows(
     });
   }
   return rows;
+  };
 }
 
-type Of = "at" | "motions";
+/*
+ * What a step alone knows of the fit.
+ */
+type Live = "at" | "motions" | "price" | "touching";

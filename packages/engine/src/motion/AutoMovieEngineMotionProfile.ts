@@ -229,7 +229,7 @@ function prepareMinimumJerk(
     start,
     end,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return rest(release);
+      if (t < start) return rest(from);
       if (t >= end) return rest(to);
       // The quintic's derivatives are per unit of normalised time.
       const shape: IAutoMovieMinimumJerk.IProfile = jerk.profile(
@@ -278,7 +278,7 @@ function prepareRest(
     start,
     end,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return rest(release);
+      if (t < start) return rest(from);
       if (t >= end) return rest(to);
       return motionProfileRest.sample(layout, from, to, t - start);
     },
@@ -297,7 +297,7 @@ function prepareDamped(
     start,
     end: Infinity,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return rest(release);
+      if (t < start) return rest(from);
       // x = to + gap (1 + w t) e^(-w t), so x' = -gap w^2 t e^(-w t) and x'' = gap w^2 (w t - 1) e^(-w t).
       const tau: number = t - start;
       const decay: number = Math.exp(-omega * tau);
@@ -332,7 +332,7 @@ function prepareBraked(
     start,
     end,
     at: (t: number): IAutoMovieMotionProfile.IState => {
-      if (t < start) return rest(release);
+      if (t < start) return rest(from);
       if (t >= end) return rest(to);
       // x = from + D u (2 - u), so x' = 2 D (1 - u) / T and x'' = -2 D / T^2.
       const u: number = (t - start) / duration;

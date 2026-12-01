@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieMotionHumanChannel,
@@ -50,39 +49,70 @@ export function prepareSupportHelperGrip(
     context.body.surfaces.regions[region];
   const other: IAutoMovieHumanoidSurfaces.IFrame =
     partner.body.surfaces.regions[region];
-  const limb: AutoMovieHumanLimb = `${assist.hand}Arm`;
   const requested: readonly AutoMovieHumanoidBone[] = [other.bone];
-  const from: number = grip.from * duration;
-  const to: number = grip.to * duration;
+  const index: number = AutoMovieEngineBoneIndex[other.bone];
+  const pointOn: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    other,
+  );
+  const limb: "leftArm" | "rightArm" =
+    assist.hand === "left" ? "leftArm" : "rightArm";
+  const { goalOf, written }: IArm =
+    assist.hand === "left"
+      ? {
+          goalOf: ({ limbs }) => limbs.leftArm,
+          written: (posture, goal) => ({
+            ...posture,
+            limbs: { ...posture.limbs, leftArm: goal },
+          }),
+        }
+      : {
+          goalOf: ({ limbs }) => limbs.rightArm,
+          written: (posture, goal) => ({
+            ...posture,
+            limbs: { ...posture.limbs, rightArm: goal },
+          }),
+        };
+  const start: number = grip.from * duration;
+  const end: number = grip.to * duration;
+  // The grip's last second is read where it is the sequence's own.
+  const closes: boolean = end >= duration;
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture => {
-    const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+    const goal: IAutoMovieHumanLimbGoal | undefined = goalOf(posture);
     if (
-      seconds < from ||
-      seconds > to ||
+      t < start ||
+      (t >= end && !closes) ||
       goal?.rotation === undefined ||
       (channels !== undefined && !channels.includes(limb))
     )
       return posture;
     const bone: IAutoMovieResolvedBone = partner.bones(
-      context.start + seconds,
+      context.start + t,
       requested,
-    )[AutoMovieEngineBoneIndex[other.bone]]!;
-    const point: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-        other,
-        bone,
-      );
+    )[index]!;
+    const point: IAutoMovieVector3 = pointOn(bone);
     const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       point,
       AutoMovieEngineQuaternion.rotateVector(goal.rotation, own.point),
     );
-    return {
-      ...posture,
-      limbs: { ...posture.limbs, [limb]: { ...goal, point: wrist } },
-    };
+    return written(posture, { ...goal, point: wrist });
   };
+}
+
+/*
+ * The gripping arm's goal in a posture and its writing.
+ */
+interface IArm {
+  goalOf: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieHumanLimbGoal | undefined;
+  written: (
+    posture: IAutoMovieMotionHumanPosture,
+    goal: IAutoMovieHumanLimbGoal,
+  ) => IAutoMovieMotionHumanPosture;
 }

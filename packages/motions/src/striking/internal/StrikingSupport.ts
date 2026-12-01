@@ -11,6 +11,7 @@ import type {
 
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { StrikingHeld } from "./StrikingHeld";
 
 /*
@@ -21,110 +22,108 @@ import { StrikingHeld } from "./StrikingHeld";
  */
 export namespace StrikingSupport {
   /*
-   * Where the supporting hand grips a held tool: the support's offset laid
-   * along the tool's axis, its edge and their cross product, in the hand's
-   * frame, from the held point.
-   * Parameter frame: The held point and the hand's attitude.
-   * Parameter tool: The tool's axis and edge, in the hand's frame.
-   * Parameter offset: The support's offset along axis, edge and their cross,
-   * metres.
-   * Returns: World metres.
-   */
-  export function point(
-    frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-    tool: Pick<IAutoMovieMotionHumanStrikingHeld.ITool, "axis" | "edge">,
-    offset: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      tool.axis,
-    );
-    const edge: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      tool.edge,
-    );
-    return AutoMovieEngineVector3.add(
-      frame.point,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(axis, offset.x),
-          AutoMovieEngineVector3.scale(edge, offset.y),
-        ),
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(axis, edge), offset.z),
-      ),
-    );
-  }
-
-  /*
-   * The supporting hand on the tool at a frame of the holding hand.
+   * The supporting hand on the tool at a frame of the holding hand: it grips
+   * where the support's offset lies along the tool's axis, its edge and their
+   * cross product, in the hand's frame, from the held point.
    * Parameter body: The body.
-   * Parameter posture: The body beneath the hands.
    * Parameter tool: The held tool.
-   * Parameter frame: Its holding hand's grip frame, world.
-   * Parameter support: The other handle in the tool's own axis-edge basis.
-   * Returns: The other arm's goal, with its elbow left to the fit.
+   * Returns: A reader of the other arm's goal, with its elbow left to the fit,
+   * at the body beneath the hands, the holding hand's grip frame, world, and
+   * the other handle in the tool's own axis-edge basis.
    */
-  export function goal(
+  export function prepareGoal(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     support: IAutoMovieMotionHumanStrikingBlade.ISupport,
-  ): IAutoMovieHumanLimbGoal {
+  ) => IAutoMovieHumanLimbGoal {
     const other: AutoMovieHumanSide = tool.side === "left" ? "right" : "left";
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      tool.axis,
+    const bare: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeld.bare(
+      body,
+      other,
     );
-    const edge: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      tool.edge,
-    );
-    const offset: IAutoMovieVector3 = support.offset;
-    const along: boolean = support.handle === "axis";
-    return {
-      ...AutoMovieMotionHumanArmTarget.goal(body, other, {
-        surface: "grip",
-        shape: "fist",
-        ...StrikingHeld.hand(
-          StrikingHeld.bare(body, other),
-          0,
-          point(frame, tool, offset),
-
-          along ? axis : edge,
-          along ? edge : axis,
+    const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(body, other);
+    const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
+      prepareHumanArmTargetGoal(body, other);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+      support: IAutoMovieMotionHumanStrikingBlade.ISupport,
+    ): IAutoMovieHumanLimbGoal => {
+      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        tool.axis,
+      );
+      const edge: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        tool.edge,
+      );
+      const along: boolean = support.handle === "axis";
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        frame.point,
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(axis, support.offset.x),
+            AutoMovieEngineVector3.scale(edge, support.offset.y),
+          ),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.cross(axis, edge),
+            support.offset.z,
+          ),
         ),
-        bend: AutoMovieMotionHumanBend.hang(body, posture, other),
-      }),
-      elbow: "strain",
+      );
+      return {
+        ...goal({
+          surface: "grip",
+          shape: "fist",
+          ...StrikingHeld.prepareHand(
+            bare,
+            0,
+            along ? axis : edge,
+            along ? edge : axis,
+          )(at),
+          bend: hang(posture),
+        }),
+        elbow: "strain",
+      };
     };
   }
 
   /*
    * The body with its supporting hand on that handle, unchanged for one hand.
    * Parameter body: The body.
-   * Parameter posture: The body beneath the hands.
    * Parameter tool: The held tool.
-   * Parameter frame: The holding hand's grip frame.
-   * Parameter support: The support contact, or null for one hand.
-   * Returns: The posture with the supporting arm's goal.
+   * Returns: A reader of the posture with the supporting arm's goal, at the body
+   * beneath the hands, the holding hand's grip frame and the support contact, or
+   * null for one hand.
    */
-  export function posture(
+  export function preparePosture(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     tool: IAutoMovieMotionHumanStrikingHeld.ITool,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     support: IAutoMovieMotionHumanStrikingBlade.ISupport | null,
-  ): IAutoMovieMotionHumanPosture {
-    const other: AutoMovieHumanSide = tool.side === "left" ? "right" : "left";
-    return support === null
-      ? posture
-      : {
-          ...posture,
-          limbs: {
-            ...posture.limbs,
-            [`${other}Arm`]: goal(body, posture, tool, frame, support),
-          },
-        };
+  ) => IAutoMovieMotionHumanPosture {
+    const left: boolean = tool.side !== "left";
+    const goal: ReturnType<typeof prepareGoal> = prepareGoal(body, tool);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+      support: IAutoMovieMotionHumanStrikingBlade.ISupport | null,
+    ): IAutoMovieMotionHumanPosture => {
+      if (support === null) return posture;
+      const arm: IAutoMovieHumanLimbGoal = goal(posture, frame, support);
+      return {
+        ...posture,
+        limbs: {
+          ...posture.limbs,
+          ...(left ? { leftArm: arm } : { rightArm: arm }),
+        },
+      };
+    };
   }
 }

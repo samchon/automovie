@@ -68,6 +68,21 @@ export namespace grappleSumo {
   }
 
   /*
+   * A support key with the scene's share at which it ends.
+   */
+  interface ITimed {
+    /*
+     * The scene's share at which the key ends.
+     */
+    share: number;
+
+    /*
+     * The support key.
+     */
+    key: IAutoMovieMotionHumanSupport.IStance;
+  }
+
+  /*
    * The shikiri lines' separation, metres.
    */
   export const LINES: number = 0.7;
@@ -231,92 +246,104 @@ export namespace grappleSumo {
     // same contact as the stance before's (`supportContact`), and a foot
     // left to bear without its place was set down again by the fit, the lead
     // foot drawn 0.15 m back under the body at the tachiai.
-    const placed: Partial<Record<AutoMovieHumanSide, number>> = {};
-    function stepTo(
-      side: AutoMovieHumanSide,
-      z: number,
-    ): IAutoMovieMotionHumanSupport.IContact {
-      placed[side] = z;
-      return at(side, z);
-    }
-    function planted(
-      side: AutoMovieHumanSide,
-      z: number,
-    ): IAutoMovieMotionHumanSupport.IContact {
-      const kept: number | undefined = placed[side];
-      return kept === undefined ? at(side, z, false) : at(side, kept);
-    }
-    const keys: IAutoMovieMotionHumanSupport.IStance[] = [
+    // The lead foot steps at the charge, the trail foot at the tachiai; each
+    // stays where it stepped until it steps again.
+    const lead: number = charge + foot / 2;
+    const trail: number = charge - foot / 2;
+    const timed: ITimed[] = [
       {
-        event: "shikiri",
-        contacts: [at("left", 0, false), at("right", 0, false), ...fists],
-        prefer: CROUCH,
+        share: SHIKIRI,
+        key: {
+          event: "shikiri",
+          contacts: [at("left", 0, false), at("right", 0, false), ...fists],
+          prefer: CROUCH,
+        },
       },
       {
-        event: "charge",
-        contacts: [stepTo("left", charge + foot / 2), planted("right", 0)],
-        prefer: CHARGE,
+        share: (SHIKIRI + TACHIAI) / 2,
+        key: {
+          event: "charge",
+          contacts: [at("left", lead), at("right", 0, false)],
+          prefer: CHARGE,
+        },
       },
       {
-        event: "tachiai",
-        contacts: [planted("left", charge), stepTo("right", charge - foot / 2)],
-        prefer: CHARGE,
+        share: TACHIAI,
+        key: {
+          event: "tachiai",
+          contacts: [at("left", lead), at("right", trail)],
+          prefer: CHARGE,
+        },
       },
     ];
-    const shares: number[] = [SHIKIRI, (SHIKIRI + TACHIAI) / 2, TACHIAI];
 
     if (p.kind === "uwateNage" && complete) {
-      keys.push(
-        receiver
-          ? {
-              event: "matTransfer",
-              contacts: [{ part: "seat", kind: "bear" }],
-              prefer: LIE_DOWN_POSES_POSES.sit,
-              turn: 60,
-            }
-          : {
-              event: "transfer",
-              contacts: [stepTo("right", charge), planted("left", charge)],
-              prefer: CHARGE,
-              turn: -60,
-            },
-        receiver
-          ? {
-              event: "thrown",
-              contacts: [{ part: "back", kind: "bear" }],
-              prefer: LIE_DOWN_POSES_POSES.supine,
-              turn: 90,
-            }
-          : {
-              event: "thrown",
-              contacts: [planted("left", charge), planted("right", charge)],
-              prefer: CHARGE,
-              turn: -60,
-            },
+      timed.push(
+        {
+          share: 0.6,
+          key: receiver
+            ? {
+                event: "matTransfer",
+                contacts: [{ part: "seat", kind: "bear" }],
+                prefer: LIE_DOWN_POSES_POSES.sit,
+                turn: 60,
+              }
+            : {
+                event: "transfer",
+                contacts: [at("right", charge), at("left", lead)],
+                prefer: CHARGE,
+                turn: -60,
+              },
+        },
+        {
+          share: FINISH,
+          key: receiver
+            ? {
+                event: "thrown",
+                contacts: [{ part: "back", kind: "bear" }],
+                prefer: LIE_DOWN_POSES_POSES.supine,
+                turn: 90,
+              }
+            : {
+                event: "thrown",
+                contacts: [at("left", lead), at("right", charge)],
+                prefer: CHARGE,
+                turn: -60,
+              },
+        },
       );
-      shares.push(0.6, FINISH);
     } else {
       // The drive: alternate steps, the receiver back, the initiator after.
       const count: number = complete ? Math.ceil(DRIVE / STEP) : 1;
       const travel: number = complete ? DRIVE : 0;
+      const place = (k: number): number =>
+        charge + ((receiver ? -1 : 1) * (travel * k)) / count;
       for (let k: number = 1; k <= count; ++k) {
-        const z: number = charge + ((receiver ? -1 : 1) * (travel * k)) / count;
         const side: AutoMovieHumanSide =
           (k % 2 === 1) === receiver ? "right" : "left";
-        keys.push({
-          event: k === count ? (complete ? "pushedOut" : "held") : `drive.${k}`,
-          contacts: [
-            stepTo(side, z),
-            planted(side === "left" ? "right" : "left", z),
-          ],
-          prefer: CHARGE,
+        // The foot that stays bears where it last stepped: its place in the
+        // step before, or where it stepped into the tachiai.
+        timed.push({
+          share: TACHIAI + ((FINISH - TACHIAI) * k) / count,
+          key: {
+            event:
+              k === count ? (complete ? "pushedOut" : "held") : `drive.${k}`,
+            contacts: [
+              at(side, place(k)),
+              at(
+                side === "left" ? "right" : "left",
+                k === 1 ? (side === "left" ? trail : lead) : place(k - 1),
+              ),
+            ],
+            prefer: CHARGE,
+          },
         });
-        shares.push(TACHIAI + ((FINISH - TACHIAI) * k) / count);
       }
     }
     const thrown: boolean = p.kind === "uwateNage" && complete && receiver;
-    keys.push(
-      thrown
+    timed.push({
+      share: 1,
+      key: thrown
         ? {
             event: "recoveredOnMat",
             contacts: [{ part: "back", kind: "bear" }],
@@ -331,17 +358,14 @@ export namespace grappleSumo {
             ],
             prefer: GET_UP_POSES_POSES.stood,
           },
-    );
-    shares.push(1);
-    return keys.map(
-      (
-        key: IAutoMovieMotionHumanSupport.IStance,
-        index: number,
-      ): IAutoMovieMotionHumanSupport.IStance => ({
-        ...key,
-        seconds: duration * (shares[index]! - (shares[index - 1] ?? 0)),
-      }),
-    );
+    });
+    const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
+    let before: number = 0;
+    for (const { key, share } of timed) {
+      stances.push({ ...key, seconds: duration * (share - before) });
+      before = share;
+    }
+    return stances;
   }
 
   /*

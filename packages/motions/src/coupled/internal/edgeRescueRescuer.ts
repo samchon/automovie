@@ -328,10 +328,7 @@ export function edgeRescueRescuer(
       },
     };
   };
-  function prepareRatio(total: number): (t: number) => number {
-    return (t: number): number => Math.min(1, t / total);
-  }
-  const ratio: ReturnType<typeof prepareRatio> = prepareRatio(span);
+  const ratio = (t: number): number => Math.min(1, t / span);
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.filter(
     (window: IAutoMovieMotionHumanContactWindow): boolean =>
       !(window.part === "rightHand" && window.kind === "grip"),

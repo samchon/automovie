@@ -15,7 +15,7 @@ import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import { humanHandShape } from "./humanHandShape";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 import { humanPalmOnSphereAxes } from "./humanPalmOnSphereAxes";
-import { humanPalmOnSpherePlace } from "./humanPalmOnSpherePlace";
+import { prepareHumanPalmOnSpherePlace } from "./humanPalmOnSpherePlace";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 
 /*
@@ -70,6 +70,11 @@ export function humanPlacedArm(
       : sphere !== undefined
         ? { type: "sphere", normal }
         : { type: "slab", normal };
+  const round: ReturnType<typeof prepareHumanPalmOnSpherePlace> | undefined =
+    sphere === undefined
+      ? undefined
+      : prepareHumanPalmOnSpherePlace(sphere.radius);
+  const key: string = `placed:${props.side}:${props.from}:${props.to}`;
   let taken: readonly number[] = axes.map(
     (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
   );
@@ -85,11 +90,11 @@ export function humanPlacedArm(
       ...(props.together === undefined ? {} : { together: props.together }),
       goal: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
         projection?: IROM,
       ): IAutoMovieHumanLimbGoal => {
         const at: ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =
-          props.place(posture, seconds, projection);
+          props.place(posture, t, projection);
         const forward: IAutoMovieVector3 | undefined = at.forward;
         // A place that names no forward has no turn of its own to free or
         // carry round a sphere: it is held as it is.
@@ -98,11 +103,10 @@ export function humanPlacedArm(
           const moved: Omit<IHumanPalmOnSpherePlace, "forward"> & {
             forward: IAutoMovieVector3 | undefined;
           } =
-            !chosen || sphere === undefined || forward === undefined
+            !chosen || round === undefined || forward === undefined
               ? { point: at.point, facing: at.facing, forward }
-              : humanPalmOnSpherePlace(
+              : round(
                   { point: at.point, facing: at.facing, forward },
-                  sphere.radius,
                   values[0]!,
                   values[1]!,
                 );
@@ -122,11 +126,11 @@ export function humanPlacedArm(
         // nothing: its goal keeps the wrist where the held frame puts it,
         // and asks no turn, surface contact or task limit of the hand.
         const released: boolean =
-          sphere?.until !== undefined && seconds > sphere.until;
+          sphere?.until !== undefined && t > sphere.until;
         // The release is the hand's last touch of the sphere, met exactly
         // (`IAutoMovieHumanLimbGoal.touch`).
         const touching: boolean =
-          sphere?.until !== undefined && seconds === sphere.until;
+          sphere?.until !== undefined && t === sphere.until;
         function written(values: readonly number[]): IAutoMovieHumanLimbGoal {
           const held: IAutoMovieHumanLimbGoal = placed(values);
           if (touching) return { ...held, touch: true };
@@ -145,7 +149,7 @@ export function humanPlacedArm(
         return {
           ...goal,
           family: {
-            key: `placed:${props.side}:${props.from}:${props.to}`,
+            key,
             axes,
             choose: (values: readonly number[]): void => {
               taken = [...values];

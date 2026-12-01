@@ -407,17 +407,14 @@ function isAirborne(
  * (`IAutoMovieMotionHumanSwimImmersed.IParams.water`), so the water, not a
  * floor, bears the body.
  */
-function prepareInWater(
+function inWater(
   spans: readonly IAutoMovieMotionHumanVerdicts.ISegment[],
-): (t: number) => boolean {
-  const watered: readonly boolean[] = spans.map((span): boolean =>
-    surface((span.params as IWatered).water),
-  );
-  return (t: number): boolean => {
-    for (let i: number = spans.length - 1; i >= 0; --i)
-      if (spans[i]!.entryTime <= t) return watered[i]!;
-    return false;
-  };
+  t: number,
+): boolean {
+  for (let i: number = spans.length - 1; i >= 0; --i)
+    if (spans[i]!.entryTime <= t)
+      return surface((spans[i]!.params as IWatered).water);
+  return false;
 }
 
 /*
@@ -499,7 +496,7 @@ function prepareMotion(
       );
     },
     water: (subject: string, t: number): boolean =>
-      prepareInWater(performance.segments(subject))(t),
+      inWater(performance.segments(subject), t),
     bones: (
       subject: string,
       t: number,

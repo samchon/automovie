@@ -96,8 +96,18 @@ export namespace leggedStrides {
         (index: number): number => cueStarts[index]!,
         t,
       );
-    const called: (speed: number, from: Gait) => Gait =
+    const called: (speed: number, from: number) => number =
       leggedTable.prepareCalled(reading);
+    // The place in the order of each cue's gait and of the backward gait, -1
+    // outside it, found once where the cues and the table enter.
+    const cuePlaces: number[] = props.cues.map(
+      (cue: IAutoMovieMotionLegged.ICue<Gait>): number =>
+        order.indexOf(cue.gait),
+    );
+    const backwardPlace: number =
+      reading.table.backward === undefined
+        ? -1
+        : order.indexOf(reading.table.backward);
     const admit: ReturnType<typeof prepareAdmit<Gait, Effector>> =
       prepareAdmit(reading);
     function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
@@ -122,7 +132,8 @@ export namespace leggedStrides {
     let departing: boolean = props.standing;
     // Whether the stride before ended at a cue's start, its shift then fixed.
     let cued: boolean = false;
-    let automatic: Gait = order[0]!;
+    // The place in the order of the gait the speed last called for.
+    let automatic: number = 0;
     let blend: IBlend | undefined;
     let t: number = profile.start;
     for (let n: number = 0; n < LIMIT; ++n) {
@@ -150,12 +161,15 @@ export namespace leggedStrides {
           reason: `the trajectory backs here, where the table's backward gait, ${backward}, is taken`,
           fix: "end the cue before the backed leg, or command the backward gait there",
         };
+      const place: number =
+        backward !== undefined
+          ? backwardPlace
+          : cue >= 0
+            ? cuePlaces[cue]!
+            : called(state.speed, automatic);
       const gait: Gait =
-        backward ??
-        (cue >= 0
-          ? props.cues[cue]!.gait
-          : called(state.speed, automatic));
-      if (order.includes(gait)) automatic = gait;
+        backward ?? (cue >= 0 ? props.cues[cue]!.gait : order[place]!);
+      if (place >= 0) automatic = place;
       const lead: IAutoMovieMotionLegged.Lead = leggedTable.leaded(
         reading,
         gait,
@@ -203,11 +217,13 @@ export namespace leggedStrides {
           periods,
         );
         if (!cued && chosen.sigma !== 0) {
-          previous.span = 1 + chosen.sigma;
-          previous.end = previous.cycle.when(previous.base + previous.span);
+          // The stride before is lengthened or shortened to end at the change.
+          const lengthened: number = 1 + chosen.sigma;
+          const ended: number = previous.cycle.when(previous.base + lengthened);
+          strides[n - 1] = { ...previous, span: lengthened, end: ended };
           // The trajectory ends inside the lengthened stride: the change never comes.
-          if (previous.end === Infinity) return strides;
-          t = previous.end;
+          if (ended === Infinity) return strides;
+          t = ended;
           nextCue = cuesBy(t);
           speed = trajectory.at(t).speed;
           target = row(speed);

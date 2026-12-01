@@ -99,138 +99,138 @@ export namespace AutoMovieEngineMotionTrajectory {
     let s: number = 0;
     let v: number = props.speed;
     for (const [k, stretch] of props.stretches.entries()) {
-        const end: number = stretch.speed;
-        if (end < 0) fail(`stretch ${k}'s speed ${end} is negative`);
-        if (stretch.kind === "seconds") {
-          // One constant rate from the entry speed to the mark over the stated time.
-          const seconds: number = stretch.seconds;
-          if (seconds <= 0)
-            fail(`stretch ${k}'s duration ${seconds} is not positive`);
-          const change: number = (end - v) / seconds;
-          if (change > 0 && change > accelerationFor(k))
-            fail(
-              `stretch ${k} speeds up at ${change} m/s squared, past the acceleration ${props.acceleration}`,
-            );
-          if (change < 0 && -change > decelerationFor(k))
-            fail(
-              `stretch ${k} slows at ${-change} m/s squared, past the deceleration ${props.deceleration}`,
-            );
-          const to: number = s + ((v + end) * seconds) / 2;
-          phases.push({
-            start: t,
-            end: t + seconds,
-            from: s,
-            to,
-            speed: v,
-            acceleration: change,
-            anchor: "start",
-            stretch: k,
-          });
-          stretches.push({
-            start: t,
-            end: t + seconds,
-            from: s,
-            to,
-            peak: Math.max(v, end),
-            up: change > 0 ? seconds : 0,
-            level: change === 0 ? seconds : 0,
-            down: change < 0 ? seconds : 0,
-          });
-          t += seconds;
-          s = to;
-          v = end;
-          continue;
-        }
-
-        // A distance stretch: accelerate toward the cap, hold, brake onto the mark.
-        const length: number = stretch.length;
-        const cap: number = stretch.cap;
-        if (length <= 0)
-          fail(`stretch ${k}'s length ${length} is not positive`);
-        if (cap <= 0 || cap < v || cap < end)
+      const end: number = stretch.speed;
+      if (end < 0) fail(`stretch ${k}'s speed ${end} is negative`);
+      if (stretch.kind === "seconds") {
+        // One constant rate from the entry speed to the mark over the stated time.
+        const seconds: number = stretch.seconds;
+        if (seconds <= 0)
+          fail(`stretch ${k}'s duration ${seconds} is not positive`);
+        const change: number = (end - v) / seconds;
+        if (change > 0 && change > accelerationFor(k))
           fail(
-            `stretch ${k}'s cap ${cap} is not positive or lies below its entry ${v} or its mark ${end}`,
+            `stretch ${k} speeds up at ${change} m/s squared, past the acceleration ${props.acceleration}`,
           );
-        // A stretch entered at its cap never speeds up and one that ends at it never slows; each reads only the rate it uses, and its peak is its cap.
-        const rises: boolean = v < cap;
-        const falls: boolean = end < cap;
-        // A rate the stretch does not use still labels its empty phase when given, so a profile with both rates lays as it always has.
-        const a: number = rises
-          ? accelerationFor(k)
-          : (props.acceleration ?? 0);
-        const b: number = falls
-          ? decelerationFor(k)
-          : (props.deceleration ?? 0);
-        const highest: number = rises ? Math.sqrt(v * v + 2 * a * length) : v;
-        const lowest: number = falls
-          ? Math.sqrt(Math.max(0, v * v - 2 * b * length))
-          : v;
-        if (end < lowest || end > highest)
+        if (change < 0 && -change > decelerationFor(k))
           fail(
-            `stretch ${k}'s mark ${end} lies outside the ${lowest} to ${highest} m/s its length reaches`,
+            `stretch ${k} slows at ${-change} m/s squared, past the deceleration ${props.deceleration}`,
           );
-        const peak: number =
-          rises && falls
-            ? Math.min(
-                cap,
-                Math.sqrt(
-                  (2 * length * a * b + b * v * v + a * end * end) / (a + b),
-                ),
-              )
-            : cap;
-        const up: number = rises ? (peak - v) / a : 0;
-        const down: number = falls ? (peak - end) / b : 0;
-        const upDistance: number = ((v + peak) * up) / 2;
-        const downDistance: number = ((peak + end) * down) / 2;
-        const level: number = (length - upDistance - downDistance) / peak;
-        const finish: number = s + length;
-        const cruising: number = t + up;
-        const braking: number = cruising + level;
-        phases.push(
-          {
-            start: t,
-            end: cruising,
-            from: s,
-            to: s + upDistance,
-            speed: v,
-            acceleration: a,
-            anchor: "start",
-            stretch: k,
-          },
-          {
-            start: cruising,
-            end: braking,
-            from: s + upDistance,
-            to: finish - downDistance,
-            speed: peak,
-            acceleration: 0,
-            anchor: "start",
-            stretch: k,
-          },
-          {
-            start: braking,
-            end: braking + down,
-            from: finish - downDistance,
-            to: finish,
-            speed: end,
-            acceleration: -b,
-            anchor: "end",
-            stretch: k,
-          },
-        );
+        const to: number = s + ((v + end) * seconds) / 2;
+        phases.push({
+          start: t,
+          end: t + seconds,
+          from: s,
+          to,
+          speed: v,
+          acceleration: change,
+          anchor: "start",
+          stretch: k,
+        });
         stretches.push({
           start: t,
-          end: braking + down,
+          end: t + seconds,
           from: s,
-          to: finish,
-          peak,
-          up,
-          level,
-          down,
+          to,
+          peak: Math.max(v, end),
+          up: change > 0 ? seconds : 0,
+          level: change === 0 ? seconds : 0,
+          down: change < 0 ? seconds : 0,
         });
-        t = braking + down;
-        s = finish;
+        t += seconds;
+        s = to;
         v = end;
+        continue;
+      }
+
+      // A distance stretch: accelerate toward the cap, hold, brake onto the mark.
+      const length: number = stretch.length;
+      const cap: number = stretch.cap;
+      if (length <= 0)
+        fail(`stretch ${k}'s length ${length} is not positive`);
+      if (cap <= 0 || cap < v || cap < end)
+        fail(
+          `stretch ${k}'s cap ${cap} is not positive or lies below its entry ${v} or its mark ${end}`,
+        );
+      // A stretch entered at its cap never speeds up and one that ends at it never slows; each reads only the rate it uses, and its peak is its cap.
+      const rises: boolean = v < cap;
+      const falls: boolean = end < cap;
+      // A rate the stretch does not use still labels its empty phase when given, so a profile with both rates lays as it always has.
+      const a: number = rises
+        ? accelerationFor(k)
+        : (props.acceleration ?? 0);
+      const b: number = falls
+        ? decelerationFor(k)
+        : (props.deceleration ?? 0);
+      const highest: number = rises ? Math.sqrt(v * v + 2 * a * length) : v;
+      const lowest: number = falls
+        ? Math.sqrt(Math.max(0, v * v - 2 * b * length))
+        : v;
+      if (end < lowest || end > highest)
+        fail(
+          `stretch ${k}'s mark ${end} lies outside the ${lowest} to ${highest} m/s its length reaches`,
+        );
+      const peak: number =
+        rises && falls
+          ? Math.min(
+              cap,
+              Math.sqrt(
+                (2 * length * a * b + b * v * v + a * end * end) / (a + b),
+              ),
+            )
+          : cap;
+      const up: number = rises ? (peak - v) / a : 0;
+      const down: number = falls ? (peak - end) / b : 0;
+      const upDistance: number = ((v + peak) * up) / 2;
+      const downDistance: number = ((peak + end) * down) / 2;
+      const level: number = (length - upDistance - downDistance) / peak;
+      const finish: number = s + length;
+      const cruising: number = t + up;
+      const braking: number = cruising + level;
+      phases.push(
+        {
+          start: t,
+          end: cruising,
+          from: s,
+          to: s + upDistance,
+          speed: v,
+          acceleration: a,
+          anchor: "start",
+          stretch: k,
+        },
+        {
+          start: cruising,
+          end: braking,
+          from: s + upDistance,
+          to: finish - downDistance,
+          speed: peak,
+          acceleration: 0,
+          anchor: "start",
+          stretch: k,
+        },
+        {
+          start: braking,
+          end: braking + down,
+          from: finish - downDistance,
+          to: finish,
+          speed: end,
+          acceleration: -b,
+          anchor: "end",
+          stretch: k,
+        },
+      );
+      stretches.push({
+        start: t,
+        end: braking + down,
+        from: s,
+        to: finish,
+        peak,
+        up,
+        level,
+        down,
+      });
+      t = braking + down;
+      s = finish;
+      v = end;
     }
 
     const length: number = s;
@@ -240,12 +240,21 @@ export namespace AutoMovieEngineMotionTrajectory {
     const moving: readonly IMoving[] = phases.map(prepareMoving);
     const arrivals: readonly ((distance: number) => number)[] =
       phases.map(prepareArrival);
-    const locateTime: (t: number) => number | undefined = preparePhaseSearch(
+    const inTime: IReaching = reachingPhases(
       phases.map(({ end }: IAutoMovieSpeedProfile.IPhase): number => end),
     );
-    const locateDistance: (distance: number) => number | undefined =
-      preparePhaseSearch(
-        phases.map(({ to }: IAutoMovieSpeedProfile.IPhase): number => to),
+    const inDistance: IReaching = reachingPhases(
+      phases.map(({ to }: IAutoMovieSpeedProfile.IPhase): number => to),
+    );
+    const phaseAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        inTime.ends.length,
+        (index: number): number => inTime.ends[index]!,
+      );
+    const phaseReaching: (distance: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        inDistance.ends.length,
+        (index: number): number => inDistance.ends[index]!,
       );
     function at(t: number): IAutoMovieSpeedProfile.IState {
       // Held at the start before the first second, then moving at the start speed from it.
@@ -253,7 +262,11 @@ export namespace AutoMovieEngineMotionTrajectory {
       if (phases.length === 0 || t === first)
         return { distance: 0, speed: props.speed, acceleration: 0 };
       const clamped: number = Math.min(last, t);
-      const index: number = locateTime(clamped) ?? phases.length - 1;
+      // The last second is the last phase's that reaches it.
+      const index: number =
+        inTime.phases[
+          Math.min(inTime.phases.length - 1, phaseAfter(clamped))
+        ]!;
       return {
         ...moving[index]!(clamped),
         acceleration: t > last ? 0 : phases[index]!.acceleration,
@@ -261,7 +274,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     }
     function when(distance: number): number {
       const d: number = Math.max(0, Math.min(length, distance));
-      const index: number | undefined = locateDistance(d);
+      const index: number | undefined = inDistance.phases[phaseReaching(d)];
       if (index === undefined) return phases.length === 0 ? first : last;
       return arrivals[index]!(d);
     }
@@ -323,23 +336,27 @@ export namespace AutoMovieEngineMotionTrajectory {
    * normalized-time admission; an empty unit list performs no time admission,
    * as in the complete reader.
    *
-   * @param origin Where the point starts, metres.
    * @param units Displacements in metres with their start and duration in
    *   seconds.
    * @returns A reader of the position (m), velocity (m/s) and acceleration
-   *   (m/s²) at `t` seconds.
+   *   (m/s²) by where the point starts, metres, and `t` seconds.
    */
   export function prepareSuperposeMinimumJerk(
-    origin: IAutoMovieVector3,
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
-  ): (t: number) => IAutoMovieSuperposeMinimumJerk.IState {
+  ): (
+    origin: IAutoMovieVector3,
+    t: number,
+  ) => IAutoMovieSuperposeMinimumJerk.IState {
     const ratios: readonly ((t: number) => number)[] =
       units.map(prepareUnitRatio);
     const squares: readonly number[] = units.map(
       ({ duration }: IAutoMovieSuperposeMinimumJerk.IUnit): number =>
         duration * duration,
     );
-    return (t: number): IAutoMovieSuperposeMinimumJerk.IState => {
+    return (
+      origin: IAutoMovieVector3,
+      t: number,
+    ): IAutoMovieSuperposeMinimumJerk.IState => {
       const position: IAutoMovieVector3 = { ...origin };
       const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       const acceleration: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -370,12 +387,11 @@ export namespace AutoMovieEngineMotionTrajectory {
    * units return a fresh origin clone without adding a time check.
    */
   export function prepareSuperposeMinimumJerkPosition(
-    origin: IAutoMovieVector3,
     units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[],
-  ): (t: number) => IAutoMovieVector3 {
+  ): (origin: IAutoMovieVector3, t: number) => IAutoMovieVector3 {
     const ratios: readonly ((t: number) => number)[] =
       units.map(prepareUnitRatio);
-    return (t: number): IAutoMovieVector3 => {
+    return (origin: IAutoMovieVector3, t: number): IAutoMovieVector3 => {
       const position: IAutoMovieVector3 = { ...origin };
       for (let k: number = 0; k < units.length; ++k) {
         const { displacement }: IAutoMovieSuperposeMinimumJerk.IUnit =
@@ -658,30 +674,30 @@ export namespace AutoMovieEngineMotionTrajectory {
         );
         let first: number = Infinity;
         for (const [k, e] of events.entries()) {
-            const before: number = signs[k]!;
-            const now: number = after[k]!;
-            const rising: boolean = before < 0 && now >= 0;
-            const falling: boolean = before > 0 && now <= 0;
-            const counted: boolean =
-              e.direction === "rising"
-                ? rising
-                : e.direction === "falling"
-                  ? falling
-                  : rising || falling;
-            if (!counted) continue;
-            const root: number =
-              now === 0
-                ? next
-                : AutoMovieEngineMath.bracketedRoot(
-                    (at: number): number => e.g(at, hermite(at)),
-                    t,
-                    next,
-                    dt * 2 ** -40,
-                  );
-            if (root < first) {
-              first = root;
-              stopped = k;
-            }
+          const before: number = signs[k]!;
+          const now: number = after[k]!;
+          const rising: boolean = before < 0 && now >= 0;
+          const falling: boolean = before > 0 && now <= 0;
+          const counted: boolean =
+            e.direction === "rising"
+              ? rising
+              : e.direction === "falling"
+                ? falling
+                : rising || falling;
+          if (!counted) continue;
+          const root: number =
+            now === 0
+              ? next
+              : AutoMovieEngineMath.bracketedRoot(
+                  (at: number): number => e.g(at, hermite(at)),
+                  t,
+                  next,
+                  dt * 2 ** -40,
+                );
+          if (root < first) {
+            first = root;
+            stopped = k;
+          }
         }
         signs = after;
         if (stopped !== undefined) {
@@ -1105,29 +1121,29 @@ export namespace AutoMovieEngineMotionTrajectory {
 }
 
 /*
- * A reader of the phase that reaches a value: the first whose endpoint is at or
- * after it. Only phases that reach a new maximum are kept: a hold repeats an
+ * The phases that reach a new maximum and their endpoints: a hold repeats an
  * endpoint, and roundoff can make a nominally empty cruise end before its
  * acceleration phase.
  */
-function preparePhaseSearch(
-  ends: readonly number[],
-): (value: number) => number | undefined {
-  const endpoints: number[] = [];
-  const reaching: number[] = [];
-  for (const [index, end] of ends.entries()) {
-    const previous: number | undefined = endpoints[endpoints.length - 1];
+function reachingPhases(all: readonly number[]): IReaching {
+  const ends: number[] = [];
+  const phases: number[] = [];
+  for (const [index, end] of all.entries()) {
+    const previous: number | undefined = ends[ends.length - 1];
     if (Number.isNaN(end) || (previous !== undefined && end <= previous))
       continue;
-    endpoints.push(end);
-    reaching.push(index);
+    ends.push(end);
+    phases.push(index);
   }
-  const locate: (value: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      endpoints.length,
-      (index: number): number => endpoints[index]!,
-    );
-  return (value: number): number | undefined => reaching[locate(value)];
+  return { ends, phases };
+}
+
+/*
+ * Increasing endpoints and the phase that reaches each.
+ */
+interface IReaching {
+  ends: readonly number[];
+  phases: readonly number[];
 }
 
 /*

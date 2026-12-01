@@ -270,10 +270,14 @@ export namespace leggedTable {
   export function pairs<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
     slots: readonly ISlot[],
-  ): IAutoMovieMotionLegged.IPair<Effector>[] {
+  ): { fore: number; pair: IAutoMovieMotionLegged.IPair<Effector> }[] {
     const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
       reading.table.limbs;
-    const found: IAutoMovieMotionLegged.IPair<Effector>[] = [];
+    // Each pair with the table's index of its fore limb.
+    const found: {
+      fore: number;
+      pair: IAutoMovieMotionLegged.IPair<Effector>;
+    }[] = [];
     limbs.forEach(
       (fore: IAutoMovieGaitTable.ILimb<Effector>, i: number): void => {
         if (fore.pair !== "fore") return;
@@ -285,10 +289,13 @@ export namespace leggedTable {
             );
             if (Math.min(apart, 1 - apart) >= TOGETHER) return;
             found.push({
-              type: fore.side === hind.side ? "lateral" : "diagonal",
-              side: fore.side,
-              fore: fore.effector,
-              hind: hind.effector,
+              fore: i,
+              pair: {
+                type: fore.side === hind.side ? "lateral" : "diagonal",
+                side: fore.side,
+                fore: fore.effector,
+                hind: hind.effector,
+              },
             });
           },
         );
@@ -331,7 +338,7 @@ export namespace leggedTable {
    */
   export function prepareCalled<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
-  ): (speed: number, from: Gait) => Gait {
+  ): (speed: number, from: number) => number {
     const order: readonly Gait[] = reading.table.order;
     const gap: number = reading.table.hysteresis * reading.scale;
     // Each change point and whether its boundary is inclusive, from the gait
@@ -342,15 +349,16 @@ export namespace leggedTable {
         point: point(reading, order[k]!, higher),
         inclusive: gait(reading, higher).change!.type === "speed",
       }));
-    return (speed: number, from: Gait): Gait => {
-      let k: number = Math.max(0, order.indexOf(from));
+    // The gait in force and the one called for are places of the order.
+    return (speed: number, from: number): number => {
+      let k: number = Math.max(0, from);
       while (k < order.length - 1) {
         const boundary: number = changes[k]!.point + gap;
         if (changes[k]!.inclusive ? speed < boundary : speed <= boundary) break;
         k++;
       }
       while (k > 0 && speed < changes[k - 1]!.point - gap) k--;
-      return order[k]!;
+      return k;
     };
   }
 

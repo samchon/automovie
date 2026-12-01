@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionPropDrive,
@@ -19,17 +18,38 @@ export function planHumanAction(
   action: IAutoMovieMotionHumanActionPlan,
 ): IHumanPlan {
   action.prepare?.();
+  const { playback }: IAutoMovieMotionHumanActionPlan = action;
   return {
     duration: action.duration,
     events: action.events,
     contacts: action.contacts,
-    posture: prepareRead(action),
+    posture: action.posture,
     ...(action.legsStill === undefined ? {} : { legsStill: action.legsStill }),
     ...(action.follows === undefined ? {} : { follows: action.follows }),
     ...(action.still === undefined ? {} : { still: action.still }),
-    ...preparePlaced(action),
-    ...prepareStop(action),
-    ...prepareVerify(action),
+    // The writer is installed as the playback is prepared, and reads every bone.
+    ...(playback === undefined
+      ? {}
+      : {
+          placed: (
+            t: number,
+            pose: IAutoMoviePose,
+          ): IAutoMoviePose | undefined => playback.placed?.(t, pose),
+        }),
+    ...(action.stop === undefined
+      ? {}
+      : {
+          stop: (
+            contacts: readonly IAutoMovieMotionWeaponContact[],
+          ): IAutoMovieMotionHumanPreparedPosture["read"] => {
+            action.stop!(contacts);
+            action.prepare?.();
+            return action.posture;
+          },
+        }),
+    ...(action.verifyDisplayed === undefined
+      ? {}
+      : { verifyDisplayed: action.verifyDisplayed }),
     ...(action.hands === undefined ? {} : { hands: action.hands }),
     ...(action.base === undefined ? {} : { base: action.base }),
     ...(action.holds === undefined ? {} : { holds: action.holds }),
@@ -54,60 +74,4 @@ export function planHumanAction(
       },
     ),
   };
-}
-
-/*
- * The action's posture by the second.
- */
-function prepareRead(
-  action: IAutoMovieMotionHumanActionPlan,
-): (t: number) => IAutoMovieMotionHumanPosture {
-  return (t: number): IAutoMovieMotionHumanPosture => action.posture(t);
-}
-
-/*
- * What the action writes over the pose displayed.
- */
-function preparePlaced({
-  playback,
-}: IAutoMovieMotionHumanActionPlan): Pick<IHumanPlan, "placed"> {
-  return playback === undefined
-    ? {}
-    : {
-        placed: (t: number, pose: IAutoMoviePose): IAutoMoviePose | undefined =>
-          playback.placed?.(t, pose),
-      };
-}
-
-/*
- * The action's reader under its stops.
- */
-function prepareStop(
-  action: IAutoMovieMotionHumanActionPlan,
-): Pick<IHumanPlan, "stop"> {
-  return action.stop === undefined
-    ? {}
-    : {
-        stop: (
-          contacts: readonly IAutoMovieMotionWeaponContact[],
-        ): IAutoMovieMotionHumanPreparedPosture["read"] => {
-          action.stop!(contacts);
-          action.prepare?.();
-          return prepareRead(action);
-        },
-      };
-}
-
-/*
- * The action's check of its contacts on what is displayed.
- */
-function prepareVerify(
-  action: IAutoMovieMotionHumanActionPlan,
-): Pick<IHumanPlan, "verifyDisplayed"> {
-  return action.verifyDisplayed === undefined
-    ? {}
-    : {
-        verifyDisplayed: (bones, interval): void =>
-          action.verifyDisplayed!(bones, interval),
-      };
 }

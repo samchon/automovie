@@ -415,7 +415,7 @@ export function prepareCrutchHeldLeg(
     base: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture => {
-    if (t <= lifted) return base;
+    if (t < lifted) return base;
     return posed(base, from, trajectory(t).coordinates, fold(t));
   };
 }

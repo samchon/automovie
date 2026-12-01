@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPlacedCarryFrom } from "./humanPlacedCarryFrom";
+import { prepareHumanPlacedCarryFrom } from "./humanPlacedCarryFrom";
 
 /*
  * A point carried with the chest from one posture to another: where a point
@@ -13,15 +13,20 @@ import { humanPlacedCarryFrom } from "./humanPlacedCarryFrom";
  * bend ride the chest this way.
  * Parameter body: The body.
  * Parameter standing: The posture the point was stated on.
- * Parameter posture: The posture, as written so far.
- * Parameter point: The point on `standing`, world metres.
- * Returns: The point on `posture`, world metres.
+ * Returns: The reader of the point on a posture, as written so far, from that
+ * posture and the point on `standing`, world metres.
  */
-export function humanPlacedCarried(
+export function prepareHumanPlacedCarried(
   body: IAutoMovieMotionHumanBody,
   standing: IAutoMovieMotionHumanPosture,
+): (
   posture: IAutoMovieMotionHumanPosture,
   point: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return humanPlacedCarryFrom(body, standing)(posture)(point);
+) => IAutoMovieVector3 {
+  const carry: ReturnType<typeof prepareHumanPlacedCarryFrom> =
+    prepareHumanPlacedCarryFrom(body, standing);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    point: IAutoMovieVector3,
+  ): IAutoMovieVector3 => carry(posture)(point);
 }

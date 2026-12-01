@@ -161,16 +161,16 @@ export function edgeRescueFaller(
     t: number,
   ): IAutoMovieMotionHumanPosture => {
     // Read clamped to the scene.
-    t = Math.max(0, Math.min(duration, t));
-    if (t < scene.release)
-      return t >= SETTLE
+    const within: number = Math.max(0, Math.min(duration, t));
+    if (within < scene.release)
+      return within >= SETTLE
         ? at(hung)
         : stuntFallPose.blend(
             entry,
             at(hung),
-            AutoMovieEngineMotionSampling.minimumJerkShare(t / SETTLE),
+            AutoMovieEngineMotionSampling.minimumJerkShare(within / SETTLE),
           );
-    const s: number = t - scene.release;
+    const s: number = within - scene.release;
     if (!scene.holds) {
       if (s < missFall) return at({ ...hung, y: hung.y - 0.5 * g * s * s });
       // The collapse rests its own lowest collider on the floor at every
@@ -187,7 +187,7 @@ export function edgeRescueFaller(
         collapsedAt!,
       );
     }
-    if (t < scene.caught) {
+    if (within < scene.caught) {
       // Falling to the grip, the body drawn out to it as it drops.
       const u: number = Math.min(1, s / (scene.caught - scene.release));
       const target: IAutoMovieVector3 = gripped!;
@@ -203,9 +203,9 @@ export function edgeRescueFaller(
             AutoMovieEngineMotionSampling.minimumJerkShare(u),
       });
     }
-    if (t < scene.kneel) return at(byRight(scene.gripAt(t)));
+    if (within < scene.kneel) return at(byRight(scene.gripAt(within)));
     // Over the lip: up to the waypoint, then down into the kneel.
-    const u: number = (t - scene.kneel) / (scene.end - scene.kneel);
+    const u: number = (within - scene.kneel) / (scene.end - scene.kneel);
     const from: IAutoMovieMotionHumanPosture = climbed!;
     const root: IAutoMovieVector3 =
       u < 0.5
@@ -227,10 +227,7 @@ export function edgeRescueFaller(
     return { ...shaped, root };
   };
 
-  function prepareRatio(total: number): (t: number) => number {
-    return (t: number): number => Math.min(1, t / total);
-  }
-  const ratio: ReturnType<typeof prepareRatio> = prepareRatio(duration);
+  const ratio = (t: number): number => Math.min(1, t / duration);
   const lip: IAutoMovieMotionHumanContactWindow["support"] = {
     kind: "prop",
     subject: p.ledge,

@@ -3,28 +3,31 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { readClinicalAxisAngle } from "./readClinicalAxisAngle";
+import { type IClinicalAxis, prepareClinicalAxis } from "./readClinicalAxisAngle";
 
 /*
- * Whether the clamp left the asked reading as it is on every axis, to the
- * coordinate sweep's own 1e-9 degrees. A null coordinate reads as its axis's
- * clinical zero.
+ * A reader of whether the clamp left the asked reading as it is on every axis,
+ * to the coordinate sweep's own 1e-9 degrees. A null coordinate reads as its
+ * axis's clinical zero.
  */
-export function clampKeepsJointReading(
+export function prepareClampKeepsJointReading(
   frame: IAutoMovieRestFrame | undefined,
-  shown: IAutoMovieJointPose,
-  raw: IAutoMovieJointPose,
-): boolean {
-  for (const axis of ["flexion", "abduction", "twist"] as const) {
-    const held: number | null = shown[axis];
-    const asked: number | null = raw[axis];
-    if (
-      Math.abs(
-        (held === null ? readClinicalAxisAngle(frame, axis, 0) : held) -
-          (asked === null ? readClinicalAxisAngle(frame, axis, 0) : asked),
-      ) > 1e-9
-    )
-      return false;
-  }
-  return true;
+): (shown: IAutoMovieJointPose, raw: IAutoMovieJointPose) => boolean {
+  const flexion: IKept = prepareKept(prepareClinicalAxis(frame, "flexion"));
+  const abduction: IKept = prepareKept(prepareClinicalAxis(frame, "abduction"));
+  const twist: IKept = prepareKept(prepareClinicalAxis(frame, "twist"));
+  return (shown: IAutoMovieJointPose, raw: IAutoMovieJointPose): boolean =>
+    flexion(shown, raw) && abduction(shown, raw) && twist(shown, raw);
+}
+
+/*
+ * Whether one coordinate is left as it was asked.
+ */
+interface IKept {
+  (shown: IAutoMovieJointPose, raw: IAutoMovieJointPose): boolean;
+}
+
+function prepareKept({ read, zero }: IClinicalAxis): IKept {
+  return (shown: IAutoMovieJointPose, raw: IAutoMovieJointPose): boolean =>
+    !(Math.abs((read(shown) ?? zero) - (read(raw) ?? zero)) > 1e-9);
 }

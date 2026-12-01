@@ -216,7 +216,7 @@ export namespace AutoMovieMotionHumanAuditContact {
             const prior: AutoMovieMotionHumanAuditGround.IHeld = held(
               previous!,
             );
-            if (prior.place !== low.place) continue;
+            if (prior.key !== low.key) continue;
             const here: IAutoMovieVector3 = local(t, low.point);
             const past: IAutoMovieVector3 = local(last, prior.point);
             const v: number =

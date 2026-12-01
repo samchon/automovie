@@ -64,66 +64,66 @@ export namespace solveXpbdArticulationContacts {
       solveXpbdArticulationResponse.preparePropagate,
     );
     return (tree, factored, base, contacts, task, warm) => {
-    const set: AutoMovieEngineXpbdArticulation.ISet = collect(tree, contacts);
-    if (set.rows.length === 0) return { response: base, records: [] };
-    // Without a feasible cascade this substep, the supports hold the motors'
-    // own response, as for a tree without a root task. The task holds only
-    // the supports it keeps: a released body's patches are left to the
-    // contact passes. Its patches carry their torsional rows, so the ground's
-    // moment about the vertical is the task's too.
-    if (task !== undefined) {
-      const kept: AutoMovieEngineXpbdArticulation.ISet = keep(
-        tree,
-        collectTask(tree, contacts),
-        task.released,
-      );
-      if (kept.rows.length === 0) return { response: base, records: [] };
-      const tasked: AutoMovieEngineXpbdArticulation.IHeld | null =
-        solveTask(
+      const set: AutoMovieEngineXpbdArticulation.ISet = collect(tree, contacts);
+      if (set.rows.length === 0) return { response: base, records: [] };
+      // Without a feasible cascade this substep, the supports hold the motors'
+      // own response, as for a tree without a root task. The task holds only
+      // the supports it keeps: a released body's patches are left to the
+      // contact passes. Its patches carry their torsional rows, so the ground's
+      // moment about the vertical is the task's too.
+      if (task !== undefined) {
+        const kept: AutoMovieEngineXpbdArticulation.ISet = keep(
           tree,
-          factored,
-          base,
-          kept,
-          task,
-          warm ?? { first: [], second: [] },
+          collectTask(tree, contacts),
+          task.released,
         );
-      if (tasked !== null) return tasked;
-    }
-    const propagate: ReturnType<
-      typeof solveXpbdArticulationResponse.preparePropagate
-    > = solveXpbdArticulationResponse.preparePropagate(tree, factored, false);
-    const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
-      (
-        row: AutoMovieEngineXpbdArticulation.IRow,
-      ): AutoMovieEngineXpbdArticulation.IResponse =>
-        propagate({
-          state: row.state,
-          impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
-        }),
-    );
-    const k: number[][] = set.rows.map(
-      (row: AutoMovieEngineXpbdArticulation.IRow, r: number): number[] =>
-        responses.map(
-          (
-            response: AutoMovieEngineXpbdArticulation.IResponse,
-            s: number,
-          ): number => {
-            const value: number = AutoMovieEngineXpbdSupportRows.along(row, response);
-            return r === s ? value * (1 + REGULARIZATION) : value;
-          },
-        ),
-    );
-    const u: number[] = set.rows.map(
-      (row: AutoMovieEngineXpbdArticulation.IRow): number =>
-        AutoMovieEngineXpbdSupportRows.along(row, base),
-    );
-    const lambda: number[] | null = solveXpbdSupportComplementarityImplementation({
-      k,
-      u,
-      set,
-    });
-    if (lambda === null) return { response: base, records: [] };
-    return readXpbdArticulationContactResponse.combine(base, responses, lambda, set);
+        if (kept.rows.length === 0) return { response: base, records: [] };
+        const tasked: AutoMovieEngineXpbdArticulation.IHeld | null =
+          solveTask(
+            tree,
+            factored,
+            base,
+            kept,
+            task,
+            warm ?? { first: [], second: [] },
+          );
+        if (tasked !== null) return tasked;
+      }
+      const propagate: ReturnType<
+        typeof solveXpbdArticulationResponse.preparePropagate
+      > = solveXpbdArticulationResponse.preparePropagate(tree, factored, false);
+      const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
+        (
+          row: AutoMovieEngineXpbdArticulation.IRow,
+        ): AutoMovieEngineXpbdArticulation.IResponse =>
+          propagate({
+            state: row.state,
+            impulse: AutoMovieEngineXpbdSupportRows.impulse(row),
+          }),
+      );
+      const k: number[][] = set.rows.map(
+        (row: AutoMovieEngineXpbdArticulation.IRow, r: number): number[] =>
+          responses.map(
+            (
+              response: AutoMovieEngineXpbdArticulation.IResponse,
+              s: number,
+            ): number => {
+              const value: number = AutoMovieEngineXpbdSupportRows.along(row, response);
+              return r === s ? value * (1 + REGULARIZATION) : value;
+            },
+          ),
+      );
+      const u: number[] = set.rows.map(
+        (row: AutoMovieEngineXpbdArticulation.IRow): number =>
+          AutoMovieEngineXpbdSupportRows.along(row, base),
+      );
+      const lambda: number[] | null = solveXpbdSupportComplementarityImplementation({
+        k,
+        u,
+        set,
+      });
+      if (lambda === null) return { response: base, records: [] };
+      return readXpbdArticulationContactResponse.combine(base, responses, lambda, set);
     };
   }
 

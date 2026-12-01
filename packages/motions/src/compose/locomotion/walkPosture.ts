@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStandUpright,
@@ -12,15 +13,14 @@ import type {
 
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
 import { standAbduction } from "./stand";
-import { humanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
-import { readUpright } from "./standUpright";
+import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanTrunkPoseIncline } from "../internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../internal/humanTrunkPoseIncline";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import { WALK_REACH_SIDES } from "./walkReach";
 import type { IWalkReachGround } from "./walkReach";
 import type { IWalkFootEnd } from "./walkFoot";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -39,133 +39,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * Returns: A clamped action-second reader; omitted leg/channel demand writes
  * the complete posture.
  */
-export function walkPosture(
-  body: IAutoMovieMotionHumanBody,
-  gait: IAutoMovieMotionHumanWalkGait,
-  arms: number,
-  elbows: number,
-  steps: IAutoMovieMotionHumanWalkSteps.IPlan,
-  solve: (
-    seconds: number,
-    legs: readonly AutoMovieHumanSide[],
-    phase: number,
-    amount: number,
-  ) => IWalkPostureSettled,
-  swings: readonly IWalkLocomoteSwingsSwing[],
-): (
-  seconds: number,
-  legs?: readonly AutoMovieHumanSide[],
-  channels?: readonly AutoMovieMotionHumanChannel[],
-) => IAutoMovieMotionHumanPosture {
-  const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
-    readUpright(body);
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
-  const abduction: number = standAbduction(body);
-  const shapes: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanPosture["joints"]
-  > = {
-    left: HumanHandShape("left", "relaxed"),
-    right: HumanHandShape("right", "relaxed"),
-  };
-  const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
-    right: body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
-  };
-  function read(
-    seconds: number,
-    legs: readonly AutoMovieHumanSide[] = WALK_REACH_SIDES,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    adjust?: ReturnType<typeof prepareWalkSwingSeams>,
-  ): IAutoMovieMotionHumanPosture {
-    const t: number = Math.min(steps.duration, Math.max(0, seconds));
-    const phase: number = steps.phase(t);
-    const amount: number = steps.amount(t);
-    const swing: number = Math.sin(2 * Math.PI * phase) * amount;
-    const { feet, hips, settled, reached }: IWalkPostureSettled = solve(
-      t,
-      legs,
-      phase,
-      amount,
-    );
-    const root: IAutoMovieVector3 = settled.root;
-    const yaw: number = settled.yaw;
-
-    // The inclination grows and fades with the gait, leaving and joining
-    // upright standing while its pelvis share turns about the fixed hips.
-    const inclined: IAutoMovieMotionHumanTrunk.IInclineResult =
-      humanTrunkPoseIncline(upright.joints, gait.lean * amount);
-    const swinging: boolean =
-      channels === undefined ||
-      channels.includes("leftArm") ||
-      channels.includes("rightArm");
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...(swinging ? relaxed : {}),
-      ...inclined.joints,
-      hips,
-      leftToes: [reached.left.toes, 0, 0],
-      rightToes: [reached.right.toes, 0, 0],
-      chest: [inclined.joints.chest?.[0] ?? 0, 0, -WALK_POSTURE_PELVIS * swing],
-    };
-    if (swinging) {
-      // The arms hang their standing clearance out from the body plus the
-      // pelvis's tilt: the trunk tilts with the pelvis while the planted feet
-      // hold the legs, so a stance thigh swings out toward the hanging hand by
-      // up to that angle about its hip. The tilt, the authored abduction and
-      // the gait's elbow come in and go with the gait, so a walk leaves and
-      // joins the relaxed standing arms.
-      const rest: number = abduction;
-      const bent: number = relaxed.leftLowerArm![0];
-      const held: number = rest + (WALK_POSTURE_PELVIS + elbows) * amount;
-      const elbow: number = bent + (gait.arms.elbow - bent) * amount;
-      joints.leftUpperArm = [-gait.arms.shoulder * arms * swing, held, 0];
-      joints.rightUpperArm = [gait.arms.shoulder * arms * swing, held, 0];
-      joints.leftLowerArm = [elbow - gait.arms.swing * arms * swing, 0, 0];
-      joints.rightLowerArm = [elbow + gait.arms.swing * arms * swing, 0, 0];
-    } else {
-      for (const side of WALK_REACH_SIDES)
-        if (channels?.includes(`${side}Hand`))
-          Object.assign(joints, shapes[side]);
-    }
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const side of legs) {
-      const flight: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
-        feet[side].swing;
-
-      // The foot has no axial joint: its own heading carries the knee's
-      // bend hint even when a folded shank pitches it past vertical.
-      const knee: IAutoMovieVector3 = humanFramePoint(
-        {
-          origin: humanFramePoint({ origin: root, yaw }, rest[side]),
-          yaw: humanFootHeading(reached[side].rotation),
-        },
-        { x: 0, y: 0, z: 1 },
-      );
-      limbs[`${side}Leg`] = {
-        point: reached[side].ankle,
-        bend: knee,
-        rotation: reached[side].rotation,
-        ...(flight === undefined
-          ? { planted: true, contact: settled.contacts[side] }
-          : {}),
-      };
-      if (flight !== undefined && adjust !== undefined)
-        adjust(side, flight, limbs[`${side}Leg`]!, joints);
-    }
-    return humanTrunkPosePivot(
-      body,
-      { root, yaw, pitch: 0, roll: 0, joints, limbs },
-      { pitch: inclined.pitch, roll: 0 },
-    );
-  }
-  if (swings.length === 0) return read;
-  const adjust: ReturnType<typeof prepareWalkSwingSeams> =
-    prepareWalkSwingSeams(body, swings, (side, seconds) =>
-      read(seconds, [side], [`${side}Leg`]),
-    );
-  return (seconds, legs, channels) => read(seconds, legs, channels, adjust);
-}
-
+// MIDDLE
 /*
  * The record a stepping take's solve hands the posture, and the chest's
  * counter-rotation.

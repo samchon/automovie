@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -45,10 +46,13 @@ export function prepareInitialHoldingArm(
   side: AutoMovieHumanSide,
   elbow: number,
 ): readonly [number, number, number] {
-  const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const relaxed: readonly [number, number, number] = body.relaxed[
-    upper
-  ] ?? [0, 0, 0];
+  const left: boolean = side === "left";
+  const relaxed: readonly [number, number, number] = (left
+    ? body.relaxed.leftUpperArm
+    : body.relaxed.rightUpperArm) ?? [0, 0, 0];
+  const shoulder: number = left
+    ? AutoMovieEngineBoneIndex.leftUpperArm
+    : AutoMovieEngineBoneIndex.rightUpperArm;
   const standing: IAutoMovieMotionHumanPosture = standPosture(
     body,
     { x: 0, y: 0, z: 0 },
@@ -56,10 +60,20 @@ export function prepareInitialHoldingArm(
   );
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = omitHumanLimbs(
     standing.limbs,
-    [`${side}Arm`],
+    [left ? "leftArm" : "rightArm"],
   );
+  // By the bone, whether it is the forearm or the hand, and whether it is of
+  // the rest of the body.
   const own: RegExp = new RegExp(
-    `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
+    `^${side}(Shoulder$|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
+  );
+  const rest: readonly boolean[] = AutoMovieEngineBoneNames.map(
+    (bone: AutoMovieHumanoidBone): boolean => !own.test(bone),
+  );
+  const ahead: readonly boolean[] = AutoMovieEngineBoneNames.map(
+    (bone: AutoMovieHumanoidBone): boolean =>
+      bone === (left ? "leftLowerArm" : "rightLowerArm") ||
+      bone === (left ? "leftHand" : "rightHand"),
   );
   function reading(abduction: number): IReading {
     const bones: IAutoMovieResolvedBones =
@@ -69,9 +83,11 @@ export function prepareInitialHoldingArm(
           ...standing,
           joints: {
             ...standing.joints,
-            [upper]: [relaxed[0], abduction, relaxed[2]],
-            [`${side}LowerArm`]: [elbow, 0, 0],
-            [`${side}Hand`]: [0, 0, 0],
+            ...poseInitialHoldingArm(
+              side,
+              [relaxed[0], abduction, relaxed[2]],
+              elbow,
+            ),
           },
           limbs,
         }).pose,
@@ -80,9 +96,9 @@ export function prepareInitialHoldingArm(
       HumanColliderPlacement(body, bones);
     let least: IAutoMoviePhysicalShapePairContact | undefined;
     for (const a of placed)
-      if (a.bone === `${side}LowerArm` || a.bone === `${side}Hand`)
+      if (ahead[AutoMovieEngineBoneIndex[a.bone]]!)
         for (const b of placed)
-          if (!own.test(b.bone) && b.bone !== `${side}Shoulder`)
+          if (rest[AutoMovieEngineBoneIndex[b.bone]]!)
             for (const sa of a.shapes)
               for (const sb of b.shapes) {
                 const contact: IAutoMoviePhysicalShapePairContact =
@@ -97,8 +113,8 @@ export function prepareInitialHoldingArm(
               }
     return {
       contact: least!,
-      shoulder: bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
-      hips: bones[AutoMovieEngineBoneIndex["hips"]]!.worldPosition,
+      shoulder: bones[shoulder]!.worldPosition,
+      hips: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
     };
   }
 
@@ -129,6 +145,28 @@ export function prepareInitialHoldingArm(
     abduction += ((CLEAR - read.contact.distance) / rate) * DEGREES;
   }
   return [relaxed[0], abduction, relaxed[2]];
+}
+
+/*
+ * The joints of an arm that holds a prop from the film's start: its upper arm,
+ * its elbow's flexion in degrees and a straight wrist.
+ */
+export function poseInitialHoldingArm(
+  side: AutoMovieHumanSide,
+  upper: readonly [number, number, number],
+  elbow: number,
+): IAutoMovieMotionHumanPosture["joints"] {
+  return side === "left"
+    ? {
+        leftUpperArm: upper,
+        leftLowerArm: [elbow, 0, 0],
+        leftHand: [0, 0, 0],
+      }
+    : {
+        rightUpperArm: upper,
+        rightLowerArm: [elbow, 0, 0],
+        rightHand: [0, 0, 0],
+      };
 }
 
 /*

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionPropHold,
 } from "@automovie/interface";
 
-import { humanGripFingers } from "./humanGripFingers";
+import { prepareHumanGripFingers } from "./humanGripFingers";
 
 /*
  * The hold the prop is left in when the action ends, with the fingers the
@@ -23,7 +23,7 @@ export function humanHeldHold(
     side: held.side,
     prop: held.prop,
     from: 0,
-    fingers: humanGripFingers(context.entry.pose, held.side),
+    fingers: prepareHumanGripFingers(held.side)(context.entry.pose),
     ...(use === undefined ? {} : { use }),
   };
 }

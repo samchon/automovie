@@ -1,6 +1,8 @@
 import type {
   IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -19,32 +21,26 @@ import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
  */
 export namespace AutoMovieEnginePhysicalStanceSwing {
   /**
-   * How far a point inside a convex polygon may move along a direction before
-   * it reaches the polygon's edge, metres; zero from outside. The polygon is
+   * Prepare a convex polygon's edges, which read how far a point inside it may
+   * move along a direction before it reaches the polygon's edge, metres; zero
+   * from outside. The polygon is
    * the intersection of its edges' half-planes n . x <= n . a, so the room is
    * the least (n . (a - p)) / (n . d) over the edges the direction heads out
    * of, n . d > 0: a point on an edge keeps its whole room inward and none
    * outward, with no ray-edge crossing for round-off to decide.
    *
    * @param polygon The convex polygon, world metres.
-   * @param from The point, world metres.
-   * @param direction The direction; its length is ignored.
-   * @returns The distance to the edge.
+   * @returns From the point, world metres, and the direction, whose length is
+   *   ignored, the distance to the edge.
    */
-  export function reach(
+  export function prepareReach(
     polygon: readonly IAutoMovieVector3[],
-    from: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-  ): number {
-    const length: number = Math.hypot(direction.x, direction.z);
-    if (polygon.length < 3 || length <= 0) return 0;
-    const dx: number = direction.x / length;
-    const dz: number = direction.z / length;
+  ): (from: IAutoMovieVector3, direction: IAutoMovieVector3) => number {
     const mean: IReachMean = {
       x: polygon.reduce((sum, p) => sum + p.x, 0) / polygon.length,
       z: polygon.reduce((sum, p) => sum + p.z, 0) / polygon.length,
     };
-    let best: number = Infinity;
+    const edges: IReachEdge[] = [];
     for (let i: number = 0; i < polygon.length; i++) {
       const a: IAutoMovieVector3 = polygon[i]!;
       const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
@@ -58,12 +54,22 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
         nx = -nx;
         nz = -nz;
       }
-      const slack: number = nx * (a.x - from.x) + nz * (a.z - from.z);
-      if (slack < -1e-9) return 0;
-      const rate: number = nx * dx + nz * dz;
-      if (rate > 0) best = Math.min(best, Math.max(0, slack) / rate);
+      edges.push({ a, nx, nz });
     }
-    return best === Infinity ? 0 : best;
+    return (from: IAutoMovieVector3, direction: IAutoMovieVector3): number => {
+      const length: number = Math.hypot(direction.x, direction.z);
+      if (polygon.length < 3 || length <= 0) return 0;
+      const dx: number = direction.x / length;
+      const dz: number = direction.z / length;
+      let best: number = Infinity;
+      for (const { a, nx, nz } of edges) {
+        const slack: number = nx * (a.x - from.x) + nz * (a.z - from.z);
+        if (slack < -1e-9) return 0;
+        const rate: number = nx * dx + nz * dz;
+        if (rate > 0) best = Math.min(best, Math.max(0, slack) / rate);
+      }
+      return best === Infinity ? 0 : best;
+    };
   }
 
   /**
@@ -83,51 +89,65 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     return input.torque / (input.effective * input.length);
   }
   /**
-   * A swinging limb's effective mass at its endpoint, kilograms: the rate of
-   * its linear momentum, the reaction the stance carries, is sum m_i a_i, and a
-   * limb swinging about its first joint accelerates each part by a r_i / l, so
-   * the endpoint's acceleration a meets a reaction of (sum m_i r_i / l) a: the
-   * limb's first moment about that joint over the endpoint's distance from it
-   * (derived).
+   * Prepare a swinging limb, which reads from the body's native segments its
+   * effective mass at its endpoint, kilograms, the endpoint's distance from its
+   * first joint, metres, and that joint's declared torque, N m: its strongest
+   * axis's bound.
+   *
+   * The effective mass is the rate of the limb's linear momentum, the reaction
+   * the stance carries, sum m_i a_i, and a limb swinging about its first joint
+   * accelerates each part by a r_i / l, so the endpoint's acceleration a meets
+   * a reaction of (sum m_i r_i / l) a: the limb's first moment about that joint
+   * over the endpoint's distance from it (derived).
    */
-  export function swingMass(
+  export function prepareSwingLeg(
     profile: IAutoMoviePhysicalProfile,
+    limb: IAutoMovieFootfallPattern.ILimb,
+  ): (
     poses: readonly Pick<
       AutoMovieEngineXpbdBody,
       "translation" | "rotation"
     >[],
-    limb: IAutoMovieFootfallPattern.ILimb,
-  ): number {
-    return swingLeg(profile, poses, limb).mass;
-  }
-
-  /**
-   * A swinging limb's effective mass at its endpoint (`swingMass`), the
-   * endpoint's distance from its first joint, metres, and that joint's declared
-   * torque, N m: its strongest axis's bound.
-   */
-  export function swingLeg(
-    profile: IAutoMoviePhysicalProfile,
-    poses: readonly Pick<
-      AutoMovieEngineXpbdBody,
-      "translation" | "rotation"
-    >[],
-    limb: IAutoMovieFootfallPattern.ILimb,
-  ): ISwingLegResult {
-    function pose(bone: string): IAutoMovieRigidTransform | undefined {
+  ) => ISwingLegResult {
+    const first: IAutoMoviePhysicalJoint | undefined = profile.joints.find(
+      (joint: IAutoMoviePhysicalJoint): boolean =>
+        joint.child === limb.chain[0],
+    );
+    const parentAt: number = first
+      ? physicalSegmentIndex(profile, first.parent)
+      : -1;
+    const tipAt: number = physicalSegmentIndex(profile, limb.bone);
+    const torque: number = first
+      ? Math.max(...first.axes.map((axis) => axis.maximumTorque))
+      : 0;
+    const parts: readonly ISwingLegPart[] = [
+      ...limb.chain,
+      ...(limb.contacts ?? []),
+    ]
+      .filter((bone, index, list) => list.indexOf(bone) === index)
+      .flatMap((bone: string): ISwingLegPart[] => {
+        const index: number = physicalSegmentIndex(profile, bone);
+        const segment: IAutoMoviePhysicalSegment | undefined =
+          profile.segments[index];
+        return segment ? [{ index, segment }] : [];
+      });
+    return (
+      poses: readonly Pick<
+        AutoMovieEngineXpbdBody,
+        "translation" | "rotation"
+      >[],
+    ): ISwingLegResult => {
+    function pose(index: number): IAutoMovieRigidTransform | undefined {
       const rigid:
         | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-        | undefined = poses[physicalSegmentIndex(profile, bone)];
+        | undefined = poses[index];
       return rigid
         ? { position: rigid.translation(), rotation: rigid.rotation() }
         : undefined;
     }
-    const first = profile.joints.find(
-      (joint): boolean => joint.child === limb.chain[0],
-    );
     const parent: IAutoMovieRigidTransform | undefined =
-      first && pose(first.parent);
-    const tip: IAutoMovieRigidTransform | undefined = pose(limb.bone);
+      first && pose(parentAt);
+    const tip: IAutoMovieRigidTransform | undefined = pose(tipAt);
     if (!first || !parent || !tip) return { mass: 0, length: 0, torque: 0 };
     const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       parent.position,
@@ -148,12 +168,9 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     );
     if (length <= 0) return { mass: 0, length: 0, torque: 0 };
     let moment: number = 0;
-    for (const bone of [...limb.chain, ...(limb.contacts ?? [])].filter(
-      (bone, index, list) => list.indexOf(bone) === index,
-    )) {
-      const segment = profile.segments.find((s): boolean => s.bone === bone);
-      const at: IAutoMovieRigidTransform | undefined = pose(bone);
-      if (!segment || !at) continue;
+    for (const { index, segment } of parts) {
+      const at: IAutoMovieRigidTransform | undefined = pose(index);
+      if (!at) continue;
       const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         at.position,
         AutoMovieEngineQuaternion.rotateVector(
@@ -170,7 +187,8 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     return {
       mass: moment / length,
       length,
-      torque: Math.max(...first.axes.map((axis) => axis.maximumTorque)),
+      torque,
+    };
     };
   }
 
@@ -193,15 +211,21 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
   }
 
   /**
-   * The body's centroidal angular momentum about its centre of mass, kg m^2 /
-   * s: sum of I_i w_i + m_i (c_i - c) x v_i over its segments, each segment's
-   * principal moments turned into the world by its pose and principal axes.
+   * Prepare a body, which reads from its native segments and its centre of mass
+   * its centroidal angular momentum about it, kg m^2 / s: sum of I_i w_i + m_i
+   * (c_i - c) x v_i over its segments, each segment's principal moments turned
+   * into the world by its pose and principal axes.
    */
-  export function momentum(
-    profile: IAutoMoviePhysicalProfile,
+  export function prepareMomentum(
+    profile: Pick<IAutoMoviePhysicalProfile, "segments">,
+  ): (
     segments: readonly AutoMovieEngineXpbdBody[],
     center: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
+  ) => IAutoMovieVector3 {
+    return (
+      segments: readonly AutoMovieEngineXpbdBody[],
+      center: IAutoMovieVector3,
+    ): IAutoMovieVector3 => {
     let total: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const [index, segment] of profile.segments.entries()) {
       const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
@@ -237,6 +261,7 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       );
     }
     return total;
+    };
   }
 
   /**
@@ -280,6 +305,19 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     z: number;
   }
 
+  /** One edge and its outward unit normal. */
+  interface IReachEdge {
+    a: IAutoMovieVector3;
+    nx: number;
+    nz: number;
+  }
+
+  /** One part of a swinging limb and its place in the profile. */
+  interface ISwingLegPart {
+    index: number;
+    segment: IAutoMoviePhysicalSegment;
+  }
+
   /** The `input` argument of `swingBound`. */
   export interface ISwingBoundInput {
     /** The limb's effective mass at its endpoint, kg. */
@@ -292,9 +330,9 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
     torque: number;
   }
 
-  /** The result of `swingLeg`. */
+  /** The result of a prepared swinging limb. */
   export interface ISwingLegResult {
-    /** The limb's effective mass at its endpoint, kg (`swingMass`). */
+    /** The limb's effective mass at its endpoint, kg. */
     mass: number;
 
     /** The endpoint's distance from the limb's first joint, metres. */

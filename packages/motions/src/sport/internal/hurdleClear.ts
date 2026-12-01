@@ -360,7 +360,7 @@ export namespace hurdleClear {
     const hipsRest: IAutoMovieVector3 =
       body.rest[AutoMovieEngineBoneIndex.hips]!;
     function root(t: number): IAutoMovieVector3 {
-      if (t <= off) {
+      if (t < off) {
         const u: number = t / off;
         const h00: number = 2 * u ** 3 - 3 * u ** 2 + 1;
         const h10: number = u ** 3 - 2 * u ** 2 + u;
@@ -383,7 +383,7 @@ export namespace hurdleClear {
         y: r1.y + vy * flight - (g * flight * flight) / 2,
         z: r1.z + v1.z * flight,
       };
-      return t <= down
+      return t < down
         ? flown
         : AutoMovieEngineVector3.add(
             flown,
@@ -456,6 +456,10 @@ export namespace hurdleClear {
         to: recovery,
       });
 
+    // The trail swing's two halves: the rise from take-off to the tuck, the
+    // fall from the tuck to the lead touchdown.
+    const rising: number = tucked - off;
+    const falling: number = down - tucked;
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
       {
         channels: ["root", "trunk"],
@@ -494,14 +498,14 @@ export namespace hurdleClear {
           _: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
-          t <= off
+          t < off
             ? AthleticsRunUp.stance(context, take, t)
             : trailSwing(
-                t <= tucked
-                  ? (0.5 * (t - off)) / (tucked - off)
-                  : 0.5 + (0.5 * (t - tucked)) / (down - tucked),
+                t < tucked
+                  ? (0.5 * (t - off)) / rising
+                  : 0.5 + (0.5 * (t - tucked)) / falling,
               ),
-        planted: (t: number): boolean => t <= off,
+        planted: (t: number): boolean => t < off,
       }),
       placeHumanLeg({
         body,

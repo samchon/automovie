@@ -18,21 +18,24 @@ export function grappleMatRoll(
   body: IAutoMovieMotionHumanBody,
   plan: IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
-  const start: number = plan.contacts.find(
+  const onset: number = plan.contacts.find(
     (contact) => contact.part === "seat",
   )!.from;
-  const end: number = plan.events.find(
+  const landed: number = plan.events.find(
     (event) => event.name === "settled",
   )!.share;
-  const startTime: number = start * plan.duration;
-  const endTime: number = end * plan.duration;
+  const span: { start: number; end: number } = {
+    start: onset * plan.duration,
+    end: landed * plan.duration,
+  };
+  const length: number = span.end - span.start;
   const seated: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
     body,
-    plan.posture(startTime),
+    plan.posture(span.start),
   );
   const settled: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
     body,
-    plan.posture(endTime),
+    plan.posture(span.end),
   );
   const roll: ReturnType<typeof floorEntryBetween> = floorEntryBetween(
     body,
@@ -44,24 +47,26 @@ export function grappleMatRoll(
   return {
     ...plan,
     events: [
-      ...plan.events.filter((event) => event.share < start),
-      { name: "matTransfer", share: start },
-      { name: "settled", share: end },
+      ...plan.events.filter((event) => event.share < onset),
+      { name: "matTransfer", share: onset },
+      { name: "settled", share: landed },
       { name: "recoveredOnMat", share: 1 },
     ],
     contacts: plan.contacts.map((contact) => {
-      if (contact.part === "seat") return { ...contact, to: end };
-      if (contact.part === "back") return { ...contact, from: end };
-      return { ...contact, to: Math.min(start, contact.to) };
+      if (contact.part === "seat") return { ...contact, to: landed };
+      if (contact.part === "back") return { ...contact, from: landed };
+      return { ...contact, to: Math.min(onset, contact.to) };
     }),
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
-      const [time, , projection] = args;
-      if (time <= startTime) return plan.posture(...args);
-      if (time >= endTime) return settled;
+      const [t, , projection] = args;
+      if (t < span.start) return plan.posture(...args);
+      if (t >= span.end) return settled;
       const posture: IAutoMovieMotionHumanPosture = roll(
-        AutoMovieEngineMotionSampling.minimumJerkShare((time - startTime) / (endTime - startTime)),
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - span.start) / length,
+        ),
       );
       return {
         ...posture,

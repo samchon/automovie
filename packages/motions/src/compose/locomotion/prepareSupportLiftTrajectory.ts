@@ -21,10 +21,10 @@ export function prepareSupportLiftTrajectory(
   least: number,
   exact: PrepareSupportLiftTrajectoryExact,
 ): IPrepareSupportLiftTrajectoryTrajectory {
-  const trajectory: (share: number) => number[] = prepareHumanSampledTrajectory({
+  const trajectory: (ratio: number) => number[] = prepareHumanSampledTrajectory({
     from: 0,
     to: 1,
-    sample: (share: number): number[] => [exact(share)],
+    sample: (ratio: number): number[] => [exact(ratio)],
     tolerance: {
       kind: "absolute",
       absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
@@ -32,7 +32,7 @@ export function prepareSupportLiftTrajectory(
     step: least,
   });
   return {
-    read: (share: number): number => trajectory(share)[0]!,
+    read: (ratio: number): number => trajectory(ratio)[0]!,
   };
 }
 
@@ -43,7 +43,7 @@ export function prepareSupportLiftTrajectory(
 /*
  * The exact root lift at a share of the interval, metres.
  */
-export type PrepareSupportLiftTrajectoryExact = (share: number) => number;
+export type PrepareSupportLiftTrajectoryExact = (ratio: number) => number;
 
 /*
  * A planned lift: its reader.
@@ -52,5 +52,5 @@ export interface IPrepareSupportLiftTrajectoryTrajectory {
   /*
    * The lift at a share, metres, read from the prepared knots.
    */
-  read(share: number): number;
+  read(ratio: number): number;
 }

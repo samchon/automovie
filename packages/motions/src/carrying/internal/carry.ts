@@ -284,6 +284,9 @@ function places(
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const arm: number = m.upperArm + m.forearm;
+  // A turn about +Z by an angle in degrees.
+  const turnZ: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   // The rest skeleton stands on the rig origin, the root frame's origin on
   // the floor, so a rest joint is already in the root frame.
   function rested(bone: "UpperArm" | "UpperLeg", side: AutoMovieHumanSide): IAutoMovieVector3 {
@@ -425,11 +428,6 @@ function rootPosition(hold: IHold): IAutoMovieVector3 {
     : { x: 0, y: 0, z: 0 };
 }
 
-/*
- * A turn about +Z by an angle in degrees.
- */
-const turnZ: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
 /*
  * The sides.

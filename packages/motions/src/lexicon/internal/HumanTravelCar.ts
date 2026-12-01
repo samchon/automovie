@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -32,7 +33,7 @@ import { sitPlace } from "../../everyday/internal/sitPlace";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { supportContactOnFloors } from "../../compose/locomotion/supportContact";
@@ -381,9 +382,8 @@ export namespace HumanTravelCar {
         if (hold !== undefined) {
           const normal: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(hold.rotation, UP);
-          const wrist: ReturnType<typeof HumanMountRider.wrist> =
-            HumanMountRider.wrist(
-              body,
+          const wrist: ReturnType<ReturnType<typeof HumanMountRider.prepareWrist>> =
+            HumanMountRider.prepareWrist(body)(
               { ...context.entry.posture, yaw: seat.yaw, pitch: 0, roll: 0 },
               {
                 point: hold.position,
@@ -534,34 +534,46 @@ export namespace HumanTravelCar {
                   .map((event: { share: number }): number => event.share)
                   .filter((share: number): boolean => share < holding.from),
               );
-        const arm: AutoMovieHumanLimb = `${lead}Arm`;
-        function ducked(
+        const arm: AutoMovieHumanLimb = lead === "left" ? "leftArm" : "rightArm";
+        const hand: AutoMovieHumanoidBone =
+          lead === "left" ? "leftHand" : "rightHand";
+        const elbow: AutoMovieHumanoidBone =
+          lead === "left" ? "leftLowerArm" : "rightLowerArm";
+        const upper: AutoMovieHumanoidBone =
+          lead === "left" ? "leftUpperArm" : "rightUpperArm";
+        const handIndex: number =
+          lead === "left"
+            ? AutoMovieEngineBoneIndex.leftHand
+            : AutoMovieEngineBoneIndex.rightHand;
+        const elbowIndex: number =
+          lead === "left"
+            ? AutoMovieEngineBoneIndex.leftLowerArm
+            : AutoMovieEngineBoneIndex.rightLowerArm;
+        const readArm = preparePoseBones(body, [hand, elbow]);
+        const bowed = prepareBowed();
+        const ducked = (
           posture: IAutoMovieMotionHumanPosture,
-          share: number,
+          ratio: number,
           t: number,
-        ): IAutoMovieMotionHumanPosture {
-          if (share === 0) return posture;
-          const bent: IAutoMovieMotionHumanPosture = bowed(posture, share);
+        ): IAutoMovieMotionHumanPosture => {
+          if (ratio === 0) return posture;
+          const bent: IAutoMovieMotionHumanPosture = bowed(posture, ratio);
           if (
             holding === undefined ||
             t < reaches * duration ||
             t > holding.to * duration ||
-            posture.limbs[arm] !== undefined
+            (lead === "left" ? posture.limbs.leftArm : posture.limbs.rightArm) !==
+              undefined
           )
             return bent;
-          const hand: AutoMovieHumanoidBone = `${lead}Hand`;
-          const elbow: AutoMovieHumanoidBone = `${lead}LowerArm`;
           const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-          const bones: IAutoMovieResolvedBones = poseBones(body, pose, [
-            hand,
-            elbow,
-          ]);
+          const bones: IAutoMovieResolvedBones = readArm(pose);
           const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
             body,
             pose,
             arm,
           );
-          // The share of the way from where the ducked trunk carries the
+          // The ratio of the way from where the ducked trunk carries the
           // hand to where the entry puts it, 1 once the hold has begun.
           const along: number =
             t >= holding.from * duration
@@ -573,49 +585,46 @@ export namespace HumanTravelCar {
           const carried: IAutoMovieResolvedBones | undefined =
             along === 1
               ? undefined
-              : poseBones(body, resolveHumanPosture(body, bent).pose, [
-                  hand,
-                  elbow,
-                ]);
-          function toward(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-            const entry: IAutoMovieVector3 =
-              bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+              : readArm(resolveHumanPosture(body, bent).pose);
+          const toward = (index: number): IAutoMovieVector3 => {
+            const entry: IAutoMovieVector3 = bones[index]!.worldPosition;
             return carried === undefined
               ? entry
               : AutoMovieEngineVector3.lerp(
-                  carried[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+                  carried[index]!.worldPosition,
                   entry,
                   along,
                 );
-          }
+          };
+          // The posture's own arm angles and swivel keep the upper arm's
+          // near-free twist, as a held limb's goal keeps its keys'
+          // (`prepareSupportHeldFrames`).
+          const goal: IAutoMovieHumanLimbGoal = {
+            point: toward(handIndex),
+            rotation:
+              carried === undefined
+                ? bones[handIndex]!.worldRotation
+                : AutoMovieEngineQuaternion.slerp(
+                    carried[handIndex]!.worldRotation,
+                    bones[handIndex]!.worldRotation,
+                    along,
+                  ),
+            bend: toward(elbowIndex),
+            reference: {
+              upper: posture.joints[upper] ?? [0, 0, 0],
+              lower: posture.joints[elbow] ?? [0, 0, 0],
+            },
+            ...(seed === null ? {} : { seed }),
+          };
           return {
             ...bent,
-            limbs: {
-              ...bent.limbs,
-              // The posture's own arm angles and swivel keep the upper arm's
-              // near-free twist, as a held limb's goal keeps its keys'
-              // (`prepareSupportHeldFrames`).
-              [arm]: {
-                point: toward(hand),
-                rotation:
-                  carried === undefined
-                    ? bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation
-                    : AutoMovieEngineQuaternion.slerp(
-                        carried[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
-                        bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
-                        along,
-                      ),
-                bend: toward(elbow),
-                reference: {
-                  upper: posture.joints[`${lead}UpperArm`] ?? [0, 0, 0],
-                  lower: posture.joints[elbow] ?? [0, 0, 0],
-                },
-                ...(seed === null ? {} : { seed }),
-              },
-            },
+            limbs:
+              lead === "left"
+                ? { ...bent.limbs, leftArm: goal }
+                : { ...bent.limbs, rightArm: goal },
           };
-        }
-        function over(posture: IAutoMovieMotionHumanPosture): number {
+        };
+        const over = (posture: IAutoMovieMotionHumanPosture): number => {
           const crown: IAutoMovieVector3 = solveHumanTrunkRegion({
             body,
             posture,
@@ -624,7 +633,7 @@ export namespace HumanTravelCar {
           const beyond: number =
             (crown.x - through.at.x) * out.x + (crown.z - through.at.z) * out.z;
           return beyond > HEAD ? -Infinity : crown.y - top;
-        }
+        };
         const needs: IGetInDuckNeed[] = [];
         for (let k: number = 0; k <= SAMPLES; ++k) {
           const t: number = (k / SAMPLES) * duration;
@@ -632,9 +641,8 @@ export namespace HumanTravelCar {
           if (over(posture) <= 0) continue;
 
           // This sample's trials change only the bowing joints' flexion.
-          function overAt(share: number): number {
-            return over(bowed(posture, share));
-          }
+          const overAt = (ratio: number): number =>
+            over(bowed(posture, ratio));
           const excess: number = overAt(1);
           if (excess > 0)
             throw new AutoMovieMotionHumanRefusal({
@@ -662,14 +670,13 @@ export namespace HumanTravelCar {
         // A duck is held in full over the interval on either side of its instant and grows and fades over `LEAD` beyond it.
         const spacing: number = duration / SAMPLES;
         const radius: number = LEAD + spacing;
-        function duck(t: number): number {
-          let lo: number = 0;
-          let hi: number = needs.length;
-          while (lo < hi) {
-            const mid: number = Math.floor((lo + hi) / 2);
-            if (t - needs[mid]!.at > radius) lo = mid + 1;
-            else hi = mid;
-          }
+        const firstNeeded: (t: number) => number =
+          AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+            needs.length,
+            (index: number): number => needs[index]!.at,
+          );
+        const duck = (t: number): number => {
+          const lo: number = firstNeeded(t - radius);
           let most: number = 0;
           for (let i: number = lo; i < needs.length; i++) {
             const need: IGetInDuckNeed = needs[i]!;
@@ -689,7 +696,7 @@ export namespace HumanTravelCar {
             );
           }
           return most;
-        }
+        };
 
         // A foot left on its rest bears on the car's own rest when the seat
         // names its carrier and that rest, and on the rest's place in the
@@ -811,20 +818,33 @@ type IGetInDuckNeed = { at: number; share: number };
  * the trunk and the neck and drop the head: each flexes the duck's share of
  * the flexion its range has left (`humanRangeLimit`).
  */
-function bowed(
+function prepareBowed(): (
   posture: IAutoMovieMotionHumanPosture,
-  share: number,
-): IAutoMovieMotionHumanPosture {
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+  ratio: number,
+) => IAutoMovieMotionHumanPosture {
+  // Each bowing bone with the flexion its range allows.
+  const bows: { bone: AutoMovieHumanoidBone; limit: number }[] = [];
   for (const bone of HumanTravelCar.BOW) {
     const limit: number | null = humanRangeLimit(bone, "flexion");
-    if (limit === null) continue;
-    const angles: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-    joints[bone] = [
-      angles[0] + share * Math.max(0, limit - angles[0]),
-      angles[1],
-      angles[2],
-    ];
+    if (limit !== null) bows.push({ bone, limit });
   }
-  return { ...posture, joints };
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ): IAutoMovieMotionHumanPosture => {
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    for (const { bone, limit } of bows) {
+      const angles: readonly [number, number, number] = joints[bone] ?? [
+        0, 0, 0,
+      ];
+      joints[bone] = [
+        angles[0] + ratio * Math.max(0, limit - angles[0]),
+        angles[1],
+        angles[2],
+      ];
+    }
+    return { ...posture, joints };
+  };
 }

@@ -42,7 +42,6 @@ export namespace grappleStances {
     side: AutoMovieHumanSide,
   ): Readonly<Partial<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>>> {
     if (grappleSumo.is(kind)) return grappleSumo.regions(kind);
-    const opposite: AutoMovieHumanSide = other(side);
     const grip: IRow["grip"] = rows[kind].grip;
     switch (grip) {
       case "collarSleeve": {
@@ -53,17 +52,17 @@ export namespace grappleStances {
         return { left: paired.left.region, right: paired.right.region };
       }
       case "oneLeg":
-        return {
-          [side]: side === "right" ? "thighFrontLeft" : "thighFrontRight",
-        };
+        return side === "right"
+          ? { right: "thighFrontLeft" }
+          : { left: "thighFrontRight" };
       case "bothLegs":
         return { left: "thighFrontRight", right: "thighFrontLeft" };
       case "shoulders":
         return { left: "shoulderRight", right: "shoulderLeft" };
       case "mat":
-        return {
-          [opposite]: opposite === "right" ? "shoulderLeft" : "shoulderRight",
-        };
+        return side === "right"
+          ? { left: "shoulderRight" }
+          : { right: "shoulderLeft" };
     }
   }
 
@@ -100,7 +99,9 @@ export namespace grappleStances {
     const receiver: boolean = p.role === "receiver";
     const step: AutoMovieHumanSide = receiver ? other(lead) : lead;
     const direction: number = lead === "right" ? 1 : -1;
-    const entry: IEntry = row[p.role];
+    const entry: IEntry = receiver ? row.receiver : row.initiator;
+    const stanceOf: (share: number) => IAutoMovieMotionHumanLieDown.IPose =
+      prepareStance(entry, direction);
     const turn: number = direction * entry.turn;
     const complete: boolean = p.outcome !== "denied";
     const down: boolean = complete && receiver && row.finish !== "reset";
@@ -131,60 +132,80 @@ export namespace grappleStances {
       { part: "back", kind: "bear" },
     ];
 
-    const stances: readonly IAutoMovieMotionHumanSupport.IStance[] = [
-      {
-        event: "ready",
-        contacts: feet(),
-        prefer: stance(entry, direction, 0.3),
-      },
-      {
-        event: "entry",
-        contacts: feet(step),
-        prefer: stance(entry, direction, 1),
-        turn,
-      },
-      down
-        ? {
-            event: "matTransfer",
-            contacts: sitting,
-            prefer: LIE_DOWN_POSES_POSES.sit,
+    return timed(
+      [
+        {
+          share: SHARES.ready,
+          key: {
+            event: "ready",
+            contacts: feet(),
+            prefer: stanceOf(0.3),
+          },
+        },
+        {
+          share: SHARES.entry,
+          key: {
+            event: "entry",
+            contacts: feet(step),
+            prefer: stanceOf(1),
             turn,
-          }
-        : {
-            event: complete ? "transfer" : "interrupted",
-            contacts: feet(other(step)),
-            prefer: stance(entry, direction, 0.7),
-            turn: turn * 0.6,
           },
-      down
-        ? { event: "settled", contacts: back, prefer: floorPose, turn }
-        : kneeling
-          ? {
-              event: "settled",
-              contacts: low,
-              prefer: LIE_DOWN_POSES_POSES.kneel,
-              turn: turn * 0.6,
-            }
-          : {
-              event: "supportRegained",
-              contacts: feet(step),
-              prefer: stance(entry, direction, 0.12),
-            },
-      down || kneeling
-        ? {
-            event: "recoveredOnMat",
-            contacts: down ? back : low,
-            prefer: down ? floorPose : LIE_DOWN_POSES_POSES.kneel,
-            turn: down ? turn : turn * 0.6,
-          }
-        : {
-            event:
-              result === "mmaReset" && complete ? "separated" : "recovered",
-            contacts: feet(other(step)),
-            prefer: GET_UP_POSES_POSES.stood,
-          },
-    ];
-    return timed(stances, shares, duration);
+        },
+        {
+          share: SHARES.transfer,
+          key: down
+            ? {
+                event: "matTransfer",
+                contacts: sitting,
+                prefer: LIE_DOWN_POSES_POSES.sit,
+                turn,
+              }
+            : {
+                event: complete ? "transfer" : "interrupted",
+                contacts: feet(other(step)),
+                prefer: stanceOf(0.7),
+                turn: turn * 0.6,
+              },
+        },
+        {
+          share: SHARES.settled,
+          key: down
+            ? { event: "settled", contacts: back, prefer: floorPose, turn }
+            : kneeling
+              ? {
+                  event: "settled",
+                  contacts: low,
+                  prefer: LIE_DOWN_POSES_POSES.kneel,
+                  turn: turn * 0.6,
+                }
+              : {
+                  event: "supportRegained",
+                  contacts: feet(step),
+                  prefer: stanceOf(0.12),
+                },
+        },
+        {
+          share: SHARES.recovered,
+          key:
+            down || kneeling
+              ? {
+                  event: "recoveredOnMat",
+                  contacts: down ? back : low,
+                  prefer: down ? floorPose : LIE_DOWN_POSES_POSES.kneel,
+                  turn: down ? turn : turn * 0.6,
+                }
+              : {
+                  event:
+                    result === "mmaReset" && complete
+                      ? "separated"
+                      : "recovered",
+                  contacts: feet(other(step)),
+                  prefer: GET_UP_POSES_POSES.stood,
+                },
+        },
+      ],
+      duration,
+    );
   }
 
   /*
@@ -286,9 +307,13 @@ export namespace grappleStances {
   /*
    * Unscaled shares at which the paired floor keys arrive.
    */
-  const shares: readonly [number, number, number, number, number] = [
-    0.18, 0.38, 0.61, 0.78, 1,
-  ];
+  const SHARES = {
+    ready: 0.18,
+    entry: 0.38,
+    transfer: 0.61,
+    settled: 0.78,
+    recovered: 1,
+  } as const;
 
   /*
    * Both feet bearing, with one optionally set down anew by the support law.
@@ -313,30 +338,38 @@ export namespace grappleStances {
   }
 
   /*
-   * Standing stance which lets the pelvis and trunk turn separately.
+   * Prepare the standing stance which lets the pelvis and trunk turn
+   * separately.
+   * Parameter entry: The actor's entry.
+   * Parameter direction: 1 for a right lead, -1 for a left.
+   * Returns: The reader of the stance by the share of the entry.
    */
-  function stance(
+  function prepareStance(
     entry: IEntry,
     direction: number,
-    share: number,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    const depth: number = entry.depth * share;
-    const armSpread: number = 12 + (entry.armSpread ?? 0) * share;
-    return {
-      pitch: entry.pitch * share,
-      roll: direction * entry.roll * share,
-      joints: {
-        spine: [0, 0, direction * entry.twist * share * 0.4],
-        chest: [0, 0, direction * entry.twist * share * 0.6],
-        leftUpperLeg: [depth, 7, 0],
-        rightUpperLeg: [depth, 7, 0],
-        leftLowerLeg: [depth, 0, 0],
-        rightLowerLeg: [depth, 0, 0],
-        leftUpperArm: [16 * share, armSpread, 0],
-        rightUpperArm: [16 * share, armSpread, 0],
-        leftLowerArm: [35 * share, 0, 0],
-        rightLowerArm: [35 * share, 0, 0],
-      },
+  ): (share: number) => IAutoMovieMotionHumanLieDown.IPose {
+    const tilt: number = direction * entry.roll;
+    const twist: number = direction * entry.twist;
+    const spread: number = entry.armSpread ?? 0;
+    return (share: number): IAutoMovieMotionHumanLieDown.IPose => {
+      const depth: number = entry.depth * share;
+      const armSpread: number = 12 + spread * share;
+      return {
+        pitch: entry.pitch * share,
+        roll: tilt * share,
+        joints: {
+          spine: [0, 0, twist * share * 0.4],
+          chest: [0, 0, twist * share * 0.6],
+          leftUpperLeg: [depth, 7, 0],
+          rightUpperLeg: [depth, 7, 0],
+          leftLowerLeg: [depth, 0, 0],
+          rightLowerLeg: [depth, 0, 0],
+          leftUpperArm: [16 * share, armSpread, 0],
+          rightUpperArm: [16 * share, armSpread, 0],
+          leftLowerArm: [35 * share, 0, 0],
+          rightLowerArm: [35 * share, 0, 0],
+        },
+      };
     };
   }
 
@@ -352,40 +385,54 @@ export namespace grappleStances {
     const direction: number = lead === "right" ? 1 : -1;
     const turn: number = direction * (receiver ? 1 : 24);
     const entry: IEntry = {
-      ...rows.seoiNage[role],
+      ...(receiver ? rows.seoiNage.receiver : rows.seoiNage.initiator),
       depth: receiver ? 20 : 28,
       pitch: receiver ? 8 : 22,
     };
+    const stanceOf: (share: number) => IAutoMovieMotionHumanLieDown.IPose =
+      prepareStance(entry, direction);
     const ready: IAutoMovieMotionHumanSupport.IStance = {
       event: "ready",
       contacts: feet(),
-      prefer: stance(entry, direction, receiver ? 0.18 : 0.2),
+      prefer: stanceOf(receiver ? 0.18 : 0.2),
     };
     const loaded: IAutoMovieMotionHumanSupport.IStance = {
       event: "entry",
       contacts: feet(),
-      prefer: stance(entry, direction, receiver ? 0.78 : 1),
+      prefer: stanceOf(receiver ? 0.78 : 1),
       turn,
     };
     if (!receiver)
       return timed(
         [
-          ready,
-          loaded,
+          { share: 0.12, key: ready },
+          { share: SHOULDER_ENTRY, key: loaded },
           {
-            ...loaded,
-            event: "transfer",
-            prefer: stance(entry, direction, 0.7),
+            share: 0.61,
+            key: {
+              ...loaded,
+              event: "transfer",
+              prefer: stanceOf(0.7),
+            },
           },
           {
-            ...loaded,
-            event: "supportRegained",
-            prefer: stance(entry, direction, 0.15),
-            turn: turn * 0.3,
+            share: 0.79,
+            key: {
+              ...loaded,
+              event: "supportRegained",
+              prefer: stanceOf(0.15),
+              turn: turn * 0.3,
+            },
           },
-          { ...ready, event: "recovered", prefer: GET_UP_POSES_POSES.stood },
+          {
+            share: 1,
+            key: {
+              ...ready,
+              event: "recovered",
+              prefer: GET_UP_POSES_POSES.stood,
+            },
+          },
         ],
-        [0.12, SHOULDER_ENTRY, 0.61, 0.79, 1],
         duration,
       );
 
@@ -417,39 +464,56 @@ export namespace grappleStances {
     };
     return timed(
       [
-        ready,
-        loaded,
+        { share: 0.12, key: ready },
+        { share: SHOULDER_ENTRY, key: loaded },
         {
-          event: "matTransfer",
-          contacts: [{ part: "seat", kind: "bear" }, ...feet()],
-          prefer: seated,
-          turn,
+          share: 0.56,
+          key: {
+            event: "matTransfer",
+            contacts: [{ part: "seat", kind: "bear" }, ...feet()],
+            prefer: seated,
+            turn,
+          },
         },
-        settled,
-        { ...settled, event: "recoveredOnMat" },
+        { share: 0.79, key: settled },
+        { share: 1, key: { ...settled, event: "recoveredOnMat" } },
       ],
-      [0.12, SHOULDER_ENTRY, 0.56, 0.79, 1],
       duration,
     );
   }
 
   /*
    * Convert cumulative phase shares to the support owner's durations.
+   * Parameter keys: The support keys, each with the cumulative share at which it
+   * ends.
+   * Parameter duration: The scene's seconds.
+   * Returns: The support keys with their durations.
    */
   function timed(
-    stances: readonly IAutoMovieMotionHumanSupport.IStance[],
-    at: readonly number[],
+    keys: readonly ITimed[],
     duration: number,
   ): readonly IAutoMovieMotionHumanSupport.IStance[] {
-    return stances.map(
-      (
-        key: IAutoMovieMotionHumanSupport.IStance,
-        index: number,
-      ): IAutoMovieMotionHumanSupport.IStance => ({
-        ...key,
-        seconds: duration * (at[index]! - (at[index - 1] ?? 0)),
-      }),
-    );
+    const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
+    let before: number = 0;
+    for (const { key, share } of keys) {
+      stances.push({ ...key, seconds: duration * (share - before) });
+      before = share;
+    }
+    return stances;
+  }
+
+  /*
+   * A support key with the cumulative share at which it ends.
+   */
+  interface ITimed {
+    /*
+     * The cumulative share at which the key ends.
+     */
+    share: number;
+    /*
+     * The support key.
+     */
+    key: IAutoMovieMotionHumanSupport.IStance;
   }
 
   /*

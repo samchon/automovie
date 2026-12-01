@@ -4,6 +4,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
@@ -12,13 +13,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
-import { readHumanFrame } from "./readHumanFrame";
+import { prepareReadHumanFrame } from "./readHumanFrame";
 import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 import { findHumanPerson } from "./findHumanPerson";
 
@@ -248,16 +250,28 @@ export namespace HumanPerformanceRead {
    * was placed: the end of the partner's placed actions, where their part still
    * waited.
    */
-  export function root(
+  export function prepareRoot(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
-    seconds: number,
     axis: RootAxis,
     met?: number,
-  ): IAutoMovieMotionHumanActionContext.IRoot {
-    const read: IAvailable = available(self, subject, seconds, axis, met);
-    const posture: IAutoMovieMotionHumanPosture = readHumanFrame(read.person, read.seconds, ["root"]).posture;
-    return { position: posture.root, yaw: posture.yaw };
+  ): (t: number) => IAutoMovieMotionHumanActionContext.IRoot {
+    const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
+      findHumanPerson(self, subject);
+    if (person === undefined) return prepareMissing(self, subject);
+    const cleared: (t: number) => number = prepareAvailable(
+      self,
+      person,
+      axis,
+      met,
+    );
+    const frame: ReturnType<typeof prepareReadHumanFrame> =
+      prepareReadHumanFrame(person);
+    const channels: readonly AutoMovieMotionHumanChannel[] = ["root"];
+    return (t: number): IAutoMovieMotionHumanActionContext.IRoot => {
+      const { posture }: IHumanFrame = frame(cleared(t), channels);
+      return { position: posture.root, yaw: posture.yaw };
+    };
   }
 
   /*
@@ -267,22 +281,25 @@ export namespace HumanPerformanceRead {
    * placed, where their part still waited; refused where the performer is not
    * known there.
    * Parameter subject: The performer read.
-   * Parameter seconds: Film seconds.
    * Parameter axis: The reader of the refusal's axis.
    * Parameter met: The performer's meeting instant the reader recorded when it was
    * placed, if it shares a parallel group with them.
-   * Returns: The second to read the performer at.
+   * Returns: The reader, at a film second, of the second to read the performer
+   * at.
    * When where the performer is at that second is not
    * known yet.
    */
-  export function when(
+  export function prepareWhen(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
-    seconds: number,
     axis: WhenAxis,
     met?: number,
-  ): number {
-    return available(self, subject, seconds, axis, met).seconds;
+  ): (t: number) => number {
+    const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
+      findHumanPerson(self, subject);
+    return person === undefined
+      ? prepareMissing(self, subject)
+      : prepareAvailable(self, person, axis, met);
   }
 
   /*
@@ -294,37 +311,61 @@ export namespace HumanPerformanceRead {
   ): IAutoMovieMotionHumanSegment.IPerson {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
       findHumanPerson(self, subject);
-    if (person === undefined)
-      throw refuseHumanMissing("performer", subject, [
-        ...self.people.map(({ performer }): string => performer.subject),
-      ]);
+    if (person === undefined) throw missing(self, subject);
     return person;
   }
 
   /*
    * Read the same raw root for projectile broad-phase rejection.
    */
-  export function projectileRoot(
+  export function prepareProjectileRoot(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture["root"] {
-    return readHumanFrame(HumanPerformanceRead.person(self, subject), seconds).posture.root;
+  ): (t: number) => IAutoMovieMotionHumanPosture["root"] {
+    const frame: (t: number) => IHumanFrame = prepareFrame(self, subject);
+    return (t: number): IAutoMovieMotionHumanPosture["root"] =>
+      frame(t).posture.root;
+  }
+
+  /*
+   * The refusal of a person the performance declares none under, listing the
+   * available performers.
+   */
+  function missing(
+    self: IAutoMovieMotionHumanPerformanceState,
+    subject: string,
+  ): ReturnType<typeof refuseHumanMissing> {
+    return refuseHumanMissing("performer", subject, [
+      ...self.people.map(({ performer }): string => performer.subject),
+    ]);
+  }
+
+  /*
+   * A reader of a person the performance declares none under, refused where it
+   * is read.
+   */
+  function prepareMissing(
+    self: IAutoMovieMotionHumanPerformanceState,
+    subject: string,
+  ): () => never {
+    return (): never => {
+      throw missing(self, subject);
+    };
   }
 
   /*
    * Apply the original unresolved-future refusal without evaluating a raw
-   * posture.
+   * posture: the second the person is read at, the asked one, or no later than
+   * the recorded end of a waiting partner's placed actions.
    */
-  function available(
+  function prepareAvailable(
     self: IAutoMovieMotionHumanPerformanceState,
-    subject: string,
-    seconds: number,
+    person: IAutoMovieMotionHumanSegment.IPerson,
     axis: AvailableAxis,
-    met?: number,
-  ): IAvailable {
-    const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(self, subject);
+    met: number | undefined,
+  ): (t: number) => number {
+    const { subject }: IAutoMovieMotionHumanPerformer = person.performer;
+    return (t: number): number => {
     // A person whose part still waits is placed first where the read needs
     // it, holding their placed pose up to that part's start
     // (`placeDemandedHumanPerformer`), a partner of the reader's own group as
@@ -343,7 +384,7 @@ export namespace HumanPerformanceRead {
       self,
       person,
       subject,
-      seconds,
+      t,
       axis,
       meeting,
     );
@@ -351,17 +392,15 @@ export namespace HumanPerformanceRead {
       person.segments.at(-1);
     const waits: boolean =
       person.intended.length > person.segments.length;
-    const at: number =
-      meeting && waits
-        ? Math.min(seconds, Math.max(met!, last?.end ?? 0))
-        : seconds;
+    const time: number =
+      meeting && waits ? Math.min(t, Math.max(met!, last?.end ?? 0)) : t;
     const left: number =
       person.intended.length - person.segments.length;
     const known: number = Math.max(
       last?.end ?? 0,
       self.horizon?.(subject) ?? -Infinity,
     );
-    if (!held && self.resolving && left > 0 && at > known + 1e-9)
+    if (!held && self.resolving && left > 0 && time > known + 1e-9)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
         axis: axis(),
@@ -372,45 +411,32 @@ export namespace HumanPerformanceRead {
           maximum: Math.floor((last?.end ?? 0) * 1000) / 1000,
           unit: "s",
         },
-        reason: `where ${subject} is at ${seconds.toFixed(2)} s is not known yet: ${
+        reason: `where ${subject} is at ${t.toFixed(2)} s is not known yet: ${
           last === undefined
             ? "none of their actions is placed"
             : `their placed actions end at ${last.end.toFixed(2)} s with ${last.name}`
         }, and ${left} more of theirs come later in the composition`,
         fix: `compose ${subject}'s actions before this one: put their chain first in the parallel group, or join both chains with a mutual action`,
       });
-    return { person, seconds: at };
+    return time;
+    };
   }
 
-  /*
-   * A person cleared for a read, and the film second to read them at.
-   */
-  interface IAvailable {
-    /*
-     * The person.
-     */
-    person: IAutoMovieMotionHumanSegment.IPerson;
-
-    /*
-     * The second the person is read at: the asked one, or no later than the
-     * recorded end of a waiting partner's placed actions.
-     */
-    seconds: number;
-  }
   /*
    * Fresh demanded bones of an already resolved person's displayed pose
    * (`HumanSegmentShown.bones`); never stores a bone map.
    */
-  function placedBones(
+  function preparePlacedBones(
     person: IAutoMovieMotionHumanSegment.IPerson,
-    seconds: number,
     requested?: readonly AutoMovieHumanoidBone[],
-  ): IAutoMovieResolvedBones {
-    return poseBones(
+  ): (t: number) => IAutoMovieResolvedBones {
+    const frame: ReturnType<typeof prepareReadHumanFrame> =
+      prepareReadHumanFrame(person);
+    const bones: IHumanPoseBones = preparePoseBones(
       person.performer.body,
-      readHumanFrame(person, seconds).pose,
       requested,
     );
+    return (t: number): IAutoMovieResolvedBones => bones(frame(t).pose);
   }
 }
 

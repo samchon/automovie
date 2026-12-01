@@ -107,6 +107,8 @@ export namespace HumanIceGlide {
     const acquired: number =
       ((step?.window.end ?? 0) - grazing) / base.duration;
     const stopped: boolean = context.params.stop === true;
+    const turnUp: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     const stepFoot: string | undefined =
       step === undefined ? undefined : `${step.side}Foot`;
     const span: number =
@@ -191,8 +193,7 @@ export namespace HumanIceGlide {
           );
           const eased: number =
             AutoMovieEngineMotionSampling.minimumJerkShare(u);
-          const rotation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.fromAxisAngle(UP, posture.yaw);
+          const rotation: IAutoMovieQuaternion = turnUp(posture.yaw);
           const shift: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(rotation, {
               x: step.offset.x * eased,
@@ -203,7 +204,7 @@ export namespace HumanIceGlide {
           limbs[leg.id] = leg.shed(
             posture,
             moved,
-            t <= step.window.start
+            t < step.window.start
               ? humanFootRelaxLoad(t, step.window.start)
               : t >= step.window.end
                 ? humanFootRelaxLoad(t, Infinity, step.window.end)
@@ -263,10 +264,10 @@ export namespace HumanIceGlide {
       goal: IAutoMovieHumanLimbGoal,
       degrees: number,
     ) => IAutoMovieHumanLimbGoal = preparePivotSurfaceFoot(ball, CROSS);
-    const trailing: AutoMovieHumanLimb = `${side}Leg`;
-    const leading: AutoMovieHumanLimb = `${params.lead}Leg`;
-    const toes: `${AutoMovieHumanSide}Toes` = `${side}Toes`;
+    const leadsLeft: boolean = params.lead === "left";
     const stopped: boolean = params.stop === true;
+    const turnUp: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     return {
       ...base,
       events: [...base.events, { name: "delivery", share: CURL_DELIVERY }].sort(
@@ -284,8 +285,7 @@ export namespace HumanIceGlide {
                 (ratio - 1 + HumanSurfaceGlide.BRAKE) / HumanSurfaceGlide.BRAKE,
               )
             : 1);
-        const facing: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.fromAxisAngle(UP, posture.yaw);
+        const facing: IAutoMovieQuaternion = turnUp(posture.yaw);
         const back: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           facing,
           {
@@ -294,27 +294,37 @@ export namespace HumanIceGlide {
             z: -params.trail * set,
           },
         );
-        const goal: IAutoMovieHumanLimbGoal = posture.limbs[trailing]!;
+        const ahead: IAutoMovieHumanLimbGoal = shifted(
+          leadsLeft ? posture.limbs.leftLeg! : posture.limbs.rightLeg!,
+          AutoMovieEngineVector3.scale(back, -1),
+        );
+        const behind: IAutoMovieHumanLimbGoal = shifted(
+          pivot(
+            leadsLeft ? posture.limbs.rightLeg! : posture.limbs.leftLeg!,
+            params.heel * set,
+          ),
+          back,
+        );
+        // The trailing shoe's heel rises about its ball; its toes extend
+        // by as much, so they lie on the ice ahead of the ball instead of
+        // dipping into it.
+        const lifted: readonly [number, number, number] = [
+          params.heel * set,
+          0,
+          0,
+        ];
         return {
           ...posture,
           root: { ...posture.root, y: posture.root.y - params.drop * set },
-          // The trailing shoe's heel rises about its ball; its toes extend
-          // by as much, so they lie on the ice ahead of the ball instead of
-          // dipping into it.
           joints: {
             ...posture.joints,
-            [toes]: [params.heel * set, 0, 0],
+            ...(leadsLeft ? { rightToes: lifted } : { leftToes: lifted }),
           },
           limbs: {
             ...posture.limbs,
-            [leading]: shifted(
-              posture.limbs[leading]!,
-              AutoMovieEngineVector3.scale(back, -1),
-            ),
-            [trailing]: shifted(
-              pivot(goal, params.heel * set),
-              back,
-            ),
+            ...(leadsLeft
+              ? { leftLeg: ahead, rightLeg: behind }
+              : { rightLeg: ahead, leftLeg: behind }),
           },
         };
       },

@@ -43,7 +43,7 @@ import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { motionManner } from "./motionManner";
 import { motionClockPhrase } from "./motionClockPhrase";
 import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
-import { humanTimingAimed } from "./humanTimingAimed";
+import { prepareHumanTimingAimed } from "./humanTimingAimed";
 import { motionMannerTime } from "./motionMannerTime";
 import { humanOperateBalance } from "./humanOperateBalance";
 import { HUMAN_OPERATE_PACE } from "./HUMAN_OPERATE_PACE";
@@ -147,10 +147,9 @@ export function humanOperatePlan(
       humanArmTargetPoint(context.entry.posture, origin),
     ),
   );
-  const reach: number = humanTimingAimed(
-    distance,
+  const reach: number = prepareHumanTimingAimed(
     HUMAN_OPERATE_WIDTH[mechanism.kind],
-  );
+  )(distance);
   const clock: IAutoMovieMotionClock = motionMannerTime(
     motionClockPhrase({
       prepare: reach,
@@ -243,10 +242,10 @@ export function humanOperatePlan(
     // intercepted where it is, from the ready pose on.
     path: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      progress: number,
+      t: number,
+      ratio: number,
     ): IAutoMovieMotionHumanArmTarget.ITarget =>
-      target(posture, progress, seconds),
+      target(posture, ratio, t),
   };
   function compose(
     arm: IAutoMovieMotionHumanPrimitive,
@@ -278,8 +277,8 @@ export function humanOperatePlan(
       prepareHumanArmPhrasedStroke(
         stroke,
         part !== undefined || mechanism.kind === "insert"
-          ? (posture, seconds): void => {
-              hand.wrist(posture, 0, seconds);
+          ? (posture, t): void => {
+              hand.wrist(posture, 0, t);
             }
           : undefined,
       ),

@@ -40,9 +40,7 @@ export namespace HumanFingering {
     const n: number = pitches.length;
     if (n === 0) return { fingers: [], cost: 0 };
     const sign: number = side === "left" ? -1 : 1;
-    const black: boolean[] = pitches.map((p: Pitch): boolean =>
-      BLACK.includes(((p % 12) + 12) % 12),
-    );
+    const black: boolean[] = pitches.map(isBlack);
     function single(k: number, f: number): number {
       return weak(f) + onBlack(f, k, black);
     }
@@ -154,8 +152,11 @@ export namespace HumanFingering {
   ];
 }
 
-/* The pitch classes of the black keys: C#, D#, F#, G#, A#. */
-const BLACK: readonly number[] = [1, 3, 6, 8, 10];
+/* Whether a pitch is a black key's: C#, D#, F#, G# or A#. */
+function isBlack(pitch: HumanFingering.Pitch): boolean {
+  const c: number = ((pitch % 12) + 12) % 12;
+  return c === 1 || c === 3 || c === 6 || c === 8 || c === 10;
+}
 
 function max(table: readonly (readonly number[])[], f: number, g: number): number {
   return table[f - 1]![g - 1]!;
@@ -254,8 +255,7 @@ function tripled(
     // change of zero size.
     points += 1;
   // 7. Three-Four-Five.
-  if ([e, f, g].sort((a: number, b: number): number => a - b).join("") === "345")
-    points += 1;
+  if (e >= 3 && f >= 3 && g >= 3 && e !== f && f !== g && e !== g) points += 1;
   return points;
 }
 

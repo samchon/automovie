@@ -9,8 +9,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 
 /*
@@ -30,36 +30,20 @@ import { humanLimbChain } from "../../posture/internal/humanLimbChain";
  * the key after's from there.
  * Parameter body: The canonical motion body.
  * Parameter limb: The limb.
- * Parameter a: The key before.
- * Parameter b: The key after.
- * Returns: The seed at a share in [0, 1]; none where either key places the
- * limb on no hinged chain.
+ * Returns: By the key before and the key after, the seed at a ratio in [0, 1];
+ * none where either key places the limb on no hinged chain.
  */
-export function supportLimbSeed(
+export function prepareSupportLimbSeed(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
+): (
   a: IAutoMovieMotionHumanPosture,
   b: IAutoMovieMotionHumanPosture,
-): ((share: number) => IAutoMovieSwivelSeed) | undefined {
-  const posed: readonly [IAutoMoviePose, IAutoMoviePose] = [
-    resolveHumanPosture(body, a).pose,
-    resolveHumanPosture(body, b).pose,
-  ];
-  const from: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-    body,
-    posed[0],
-    limb,
-  );
-  const to: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-    body,
-    posed[1],
-    limb,
-  );
-  if (from === null || to === null) return undefined;
-  const swivel: number = AutoMovieEngineMath.wrapDegrees(
-    to.swivel - from.swivel,
-  );
-  const twist: number = (to.twist ?? 0) - (from.twist ?? 0);
+) => ((ratio: number) => IAutoMovieSwivelSeed) | undefined {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const seedOf: ReturnType<typeof prepareReadHumanLimbSeed> =
+    prepareReadHumanLimbSeed(body, limb);
   const middle: AutoMovieHumanoidBone = humanLimbChain(limb).lower;
   function bent(pose: IAutoMoviePose): number {
     return Math.abs(
@@ -68,15 +52,27 @@ export function supportLimbSeed(
       )?.flexion ?? 0,
     );
   }
-  const before: number = bent(posed[0]);
-  const after: number = bent(posed[1]);
-  const straight: number =
-    from.branch === to.branch || before + after === 0
-      ? Infinity
-      : before / (before + after);
-  return (share: number): IAutoMovieSwivelSeed => ({
-    swivel: from.swivel + swivel * share,
-    branch: share < straight ? from.branch : to.branch,
-    twist: (from.twist ?? 0) + twist * share,
-  });
+  return (a, b) => {
+    const departed: IAutoMoviePose = resolve(a).pose;
+    const arrived: IAutoMoviePose = resolve(b).pose;
+    const from: IAutoMovieSwivelSeed | null = seedOf(departed);
+    const to: IAutoMovieSwivelSeed | null = seedOf(arrived);
+    if (from === null || to === null) return undefined;
+    const swivel: number = AutoMovieEngineMath.wrapDegrees(
+      to.swivel - from.swivel,
+    );
+    const turned: number = from.twist ?? 0;
+    const twist: number = (to.twist ?? 0) - turned;
+    const before: number = bent(departed);
+    const after: number = bent(arrived);
+    const straight: number =
+      from.branch === to.branch || before + after === 0
+        ? Infinity
+        : before / (before + after);
+    return (ratio: number): IAutoMovieSwivelSeed => ({
+      swivel: from.swivel + swivel * ratio,
+      branch: ratio < straight ? from.branch : to.branch,
+      twist: turned + twist * ratio,
+    });
+  };
 }

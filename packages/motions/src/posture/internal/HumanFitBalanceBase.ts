@@ -14,7 +14,7 @@ export function HumanFitBalanceBase(
   points: readonly IAutoMovieVector3[],
 ): IHumanFitBalanceBasePlanes & IOfResult {
   const corners: IHumanFitBalanceBaseCorner[] =
-    AutoMovieEnginePlanarHull.vertices(
+    vertices(
       points.map(
         (p: IAutoMovieVector3, i: number): IHumanFitBalanceBaseCorner => ({
           x: p.x,
@@ -22,11 +22,16 @@ export function HumanFitBalanceBase(
           i,
         }),
       ),
-      "x",
-      "z",
     );
   return { ...halfPlanes(corners), corners };
 }
+
+/*
+ * The corners of floor points' hull.
+ */
+const vertices: ReturnType<
+  typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">
+> = AutoMovieEnginePlanarHull.prepareVertices("x", "z");
 
 /*
  * The unit inward normal of a convex polygon's edge from corner `k` to the

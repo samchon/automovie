@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
-import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 
@@ -18,7 +18,7 @@ export function trajectoryArmGoalRest(
 ): IAutoMovieMotionHumanArmAngles.IAngles {
   return (
     arm.rest ??
-    humanArmAnglesAngles(context.entry.pose, arm.side)
+    prepareHumanArmAnglesAngles(arm.side)(context.entry.pose)
   );
 }
 

@@ -26,20 +26,16 @@ export interface IJointProjectionClamp {
   readonly nativeInitial: boolean;
 
   /*
-   * The argument list a foreign clamp is applied with; its one entry is
-   * overwritten per call.
+   * Admit one joint through a clamp of the props.
    */
-  readonly args: [IAutoMovieJointPose];
+  readonly admit: (
+    clamp: IJointClamp,
+    joint: IAutoMovieJointPose,
+  ) => IAutoMovieJointPose;
 
   /*
    * First admitted reading; a foreign clamp's output is copied by its four
    * fields.
    */
   readonly reference: IAutoMovieJointPose;
-
-  /*
-   * A native clamp's private candidate record, which later admissions
-   * overwrite instead of cloning the reference; undefined for a foreign clamp.
-   */
-  readonly scratch: IAutoMovieJointPose | undefined;
 }

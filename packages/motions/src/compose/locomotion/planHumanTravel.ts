@@ -128,11 +128,32 @@ function prepareRouted(
               ? WALK_FROUDE.fast
               : WALK_FROUDE.normal,
         );
-  return (t: number): IHumanPlan => {
-  function read(target: IAutoMovieMotionFrameTarget): IAutoMovieRigidTransform {
-    return AutoMovieMotionHumanFrame.prepareAt(context, { target })(t);
+  const stance: IAutoMovieMotionHumanActionContext["entry"] | undefined =
+    props.stance === undefined
+      ? undefined
+      : prepareStood(context)(props.stance);
+  function prepareRead(
+    target: IAutoMovieMotionFrameTarget,
+  ): (t: number) => IAutoMovieRigidTransform {
+    return AutoMovieMotionHumanFrame.prepareAt(context, { target });
   }
-  const arrival: IAutoMovieRigidTransform = read(props.target);
+  const arrivalAt: (t: number) => IAutoMovieRigidTransform = prepareRead(
+    props.target,
+  );
+  const viaAt: readonly ((t: number) => IAutoMovieRigidTransform)[] | undefined =
+    props.via?.map(prepareRead);
+  const toward: ((t: number) => IAutoMovieRigidTransform) | undefined =
+    props.facing === undefined ||
+    props.facing === "path" ||
+    props.facing.type === "yaw"
+      ? undefined
+      : prepareRead(props.facing);
+  const held: IAutoMovieMotionHumanWalkParams["facing"] =
+    typeof props.facing === "object" && props.facing.type === "yaw"
+      ? props.facing
+      : undefined;
+  return (t: number): IHumanPlan => {
+  const arrival: IAutoMovieRigidTransform = arrivalAt(t);
   const ahead: IAutoMovieVector3 | undefined =
     props.arrivalFacing === "path"
       ? undefined
@@ -141,16 +162,13 @@ function prepareRouted(
           y: 0,
           z: 1,
         });
-  const via: IAutoMovieVector3[] | undefined = props.via?.map(
-    (target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
-      read(target).position,
+  const via: IAutoMovieVector3[] | undefined = viaAt?.map(
+    (read): IAutoMovieVector3 => read(t).position,
   );
   const facing: IAutoMovieMotionHumanWalkParams["facing"] =
-    props.facing === undefined || props.facing === "path"
-      ? undefined
-      : props.facing.type === "yaw"
-        ? props.facing
-        : { type: "toward", toward: read(props.facing).position };
+    toward === undefined
+      ? held
+      : { type: "toward", toward: toward(t).position };
   const common: Omit<IAutoMovieMotionHumanWalkParams, "pace" | "facing"> = {
     to: arrival.position,
     ...(ahead === undefined
@@ -176,9 +194,7 @@ function prepareRouted(
   return planHumanGait(
     {
       ...context,
-      ...(props.stance === undefined
-        ? {}
-        : { entry: prepareStood(context)(props.stance) }),
+      ...(stance === undefined ? {} : { entry: stance }),
       params,
     },
     {

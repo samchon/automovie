@@ -298,35 +298,35 @@ export namespace solveXpbdArticulation {
     const clamp: ReturnType<typeof prepareClamp> = prepareClamp(h);
     const lock: ReturnType<typeof prepareLock> = prepareLock(h);
     return (top, contacts, task, warm) => {
-    const tree: AutoMovieEngineXpbdArticulation.ITree = build(top);
-    if (
-      !tree.edges.some((edge: AutoMovieEngineXpbdArticulation.IEdge): boolean =>
-        edge.axes.some(
-          (axis: AutoMovieEngineXpbdArticulation.IAxis): boolean =>
-            axis.motor !== undefined,
-        ),
+      const tree: AutoMovieEngineXpbdArticulation.ITree = build(top);
+      if (
+        !tree.edges.some((edge: AutoMovieEngineXpbdArticulation.IEdge): boolean =>
+          edge.axes.some(
+            (axis: AutoMovieEngineXpbdArticulation.IAxis): boolean =>
+              axis.motor !== undefined,
+          ),
+        )
       )
-    )
-      return;
-    let held: AutoMovieEngineXpbdArticulation.IHeld;
-    let factored: AutoMovieEngineXpbdArticulation.IFactor | null;
-    do {
-      factored = factor(tree);
-      if (factored === null) return;
-      held = solve(
-        tree,
-        factored,
-        solveXpbdArticulationResponse.preparePropagate(tree, factored, true)(),
-        contacts,
-        task,
-        warm,
+        return;
+      let held: AutoMovieEngineXpbdArticulation.IHeld;
+      let factored: AutoMovieEngineXpbdArticulation.IFactor | null;
+      do {
+        factored = factor(tree);
+        if (factored === null) return;
+        held = solve(
+          tree,
+          factored,
+          solveXpbdArticulationResponse.preparePropagate(tree, factored, true)(),
+          contacts,
+          task,
+          warm,
+        );
+      } while (
+        clamp(tree, factored, held.response) ||
+        lock(tree, held.response)
       );
-    } while (
-      clamp(tree, factored, held.response) ||
-      lock(tree, held.response)
-    );
-    AutoMovieEngineXpbdArticulation.commit(held);
-    apply(tree, held.response);
+      AutoMovieEngineXpbdArticulation.commit(held);
+      apply(tree, held.response);
     };
   }
 
@@ -434,31 +434,31 @@ export namespace solveXpbdArticulation {
       impulse: number,
     ) => number = AutoMovieEngineXpbdJoint.prepareCap(h);
     return (tree, factored, response) => {
-    let clamped: boolean = false;
-    tree.edges.forEach(
-      (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
-        const f: AutoMovieEngineXpbdArticulation.IEdgeFactor =
-          factored.edges[e]!;
-        edge.axes.forEach(
-          (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
-            if (
-              axis.motor === undefined ||
-              axis.fixed !== undefined ||
-              axis.locked === true
-            )
-              return;
-            const mu: number =
-              f.impulse[k]! - f.damping[k]! * response.rates[e]![k]!;
-            const cap: number = capOf(axis.motor, mu);
-            if (Math.abs(mu) > cap) {
-              axis.fixed = Math.sign(mu) * cap;
-              clamped = true;
-            }
-          },
-        );
-      },
-    );
-    return clamped;
+      let clamped: boolean = false;
+      tree.edges.forEach(
+        (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
+          const f: AutoMovieEngineXpbdArticulation.IEdgeFactor =
+            factored.edges[e]!;
+          edge.axes.forEach(
+            (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
+              if (
+                axis.motor === undefined ||
+                axis.fixed !== undefined ||
+                axis.locked === true
+              )
+                return;
+              const mu: number =
+                f.impulse[k]! - f.damping[k]! * response.rates[e]![k]!;
+              const cap: number = capOf(axis.motor, mu);
+              if (Math.abs(mu) > cap) {
+                axis.fixed = Math.sign(mu) * cap;
+                clamped = true;
+              }
+            },
+          );
+        },
+      );
+      return clamped;
     };
   }
 
@@ -479,26 +479,26 @@ export namespace solveXpbdArticulation {
     response: AutoMovieEngineXpbdArticulation.IResponse,
   ) => boolean {
     return (tree, response) => {
-    let locked: boolean = false;
-    tree.edges.forEach(
-      (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
-        const joint: AutoMovieEngineXpbdJoint = edge.joint;
-        const relative: IAutoMovieQuaternion = readXpbdJointRelation(joint);
-        edge.axes.forEach(
-          (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
-            if (axis.locked === true || axis.fixed !== undefined) return;
-            const fixed: AutoMovieEngineXpbdJoint.IAxis = joint.axes[k]!;
-            const q: number | null = fixed.coordinate(relative);
-            const rate: number = axis.present + response.rates[e]![k]!;
-            if (q !== null && fixed.reaches(q + rate * h)) {
-              axis.locked = true;
-              locked = true;
-            }
-          },
-        );
-      },
-    );
-    return locked;
+      let locked: boolean = false;
+      tree.edges.forEach(
+        (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
+          const joint: AutoMovieEngineXpbdJoint = edge.joint;
+          const relative: IAutoMovieQuaternion = readXpbdJointRelation(joint);
+          edge.axes.forEach(
+            (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
+              if (axis.locked === true || axis.fixed !== undefined) return;
+              const fixed: AutoMovieEngineXpbdJoint.IAxis = joint.axes[k]!;
+              const q: number | null = fixed.coordinate(relative);
+              const rate: number = axis.present + response.rates[e]![k]!;
+              if (q !== null && fixed.reaches(q + rate * h)) {
+                axis.locked = true;
+                locked = true;
+              }
+            },
+          );
+        },
+      );
+      return locked;
     };
   }
 }

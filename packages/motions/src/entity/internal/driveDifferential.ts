@@ -31,14 +31,19 @@ export function driveDifferential<Link extends string>(
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
-    ): IAutoMovieMotionPose<Link> => ({
-      root: {
-        position: state.placement.translation,
-        rotation: state.placement.rotation,
-      },
-      links: {},
-      travels: wheels.spins(t),
-    }),
+    ): IAutoMovieMotionPose<Link> => {
+      // The pose's travels are keyed by link, as its contract states them.
+      const travels: Partial<Record<Link, number>> = {};
+      for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
+      return {
+        root: {
+          position: state.placement.translation,
+          rotation: state.placement.rotation,
+        },
+        links: {},
+        travels,
+      };
+    },
     cycles: wheels.cycles,
     instants: [],
     analytic: true,

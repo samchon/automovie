@@ -107,7 +107,9 @@ export function driveTwoWheel<Link extends string>(
           ),
         ),
       };
-      const travels: Partial<Record<Link, number>> = wheels.spins(t);
+      // The pose's travels are keyed by link, as its contract states them.
+      const travels: Partial<Record<Link, number>> = {};
+      for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
       if (vehicle.fork !== undefined)
         travels[vehicle.fork] = steer(
           AutoMovieEngineMotionVehicle.fork({

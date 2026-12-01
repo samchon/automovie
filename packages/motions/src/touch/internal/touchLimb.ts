@@ -72,8 +72,13 @@ export namespace touchLimb {
     bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
   ): (target: BodyTarget) => IAutoMovieMotionHumanColliders.IPlaced[] {
+    // The bones but the touching arm's, read from the regex once.
     const arm: RegExp = new RegExp(
       `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
+    );
+    const apart: IAutoMovieResolvedBones = bones.map(
+      (bone: IAutoMovieResolvedBone | undefined): IAutoMovieResolvedBone | undefined =>
+        bone !== undefined && !arm.test(bone.bone) ? bone : undefined,
     );
     return (target: BodyTarget): IAutoMovieMotionHumanColliders.IPlaced[] => {
       if (target.kind === "person") {
@@ -94,13 +99,11 @@ export namespace touchLimb {
         context.body.surfaces.regions[target.region].bone;
       return HumanColliderPlacement(
         context.body,
-        bones.map(
+        apart.map(
           (
             bone: IAutoMovieResolvedBone | undefined,
           ): IAutoMovieResolvedBone | undefined =>
-            bone !== undefined && bone.bone !== own && !arm.test(bone.bone)
-              ? bone
-              : undefined,
+            bone !== undefined && bone.bone !== own ? bone : undefined,
         ),
       );
     };

@@ -374,10 +374,15 @@ export namespace HumanFormation {
       };
     };
     const path: IPrepared["path"] = (index: number) => {
-      const spot: IAutoMovieMotionHumanFormation.ILocal = local(
-        formation,
-        index,
-      );
+      // A slot outside the formation is refused after the way's own bounds, as
+      // the way's reader states them first.
+      let spot: IAutoMovieMotionHumanFormation.ILocal | undefined;
+      let outside: unknown;
+      try {
+        spot = local(formation, index);
+      } catch (error) {
+        outside = error;
+      }
       return (
         start: number,
         end: number,
@@ -388,6 +393,7 @@ export namespace HumanFormation {
           throw new RangeError(
             `A slot's way runs forward in positive steps: ${start} to ${end} by ${step}`,
           );
+        if (spot === undefined) throw outside;
         const last: number = Math.ceil((end - start) / step - 1e-9);
         const samples: IAutoMovieMotionHumanFormation.ISample[] = [];
         for (let k: number = 0; k <= last; ++k) {

@@ -463,10 +463,8 @@ export namespace AutoMovieEngineSoftBody {
       skin === null
         ? []
         : weightedBones(skin.particles);
-    if (movingAnchors.length === 0 && bodyCapsules.length === 0 && skin === null)
-      throw new Error(
-        `soft body "${props.domain.id}" declares no moving boundary; use the static solver`,
-      );
+    const unmoved: boolean =
+      movingAnchors.length === 0 && bodyCapsules.length === 0 && skin === null;
 
     const refuseRepeatedNode: (ids: readonly string[], step: number) => void =
       prepareRefuseRepeated("node");
@@ -509,6 +507,10 @@ export namespace AutoMovieEngineSoftBody {
       if (frames.length !== step + 1)
         throw new Error(
           `wearable soft solve needs primary-motion frames 0 through ${step}`,
+        );
+      if (unmoved)
+        throw new Error(
+          `soft body "${props.domain.id}" declares no moving boundary; use the static solver`,
         );
       const boundaries: IAutoMovieSoftBodyBoundarySample[] = frames.map(
         (
@@ -1759,9 +1761,10 @@ export namespace AutoMovieEngineSoftBody {
 
     // Anchors are resolved once: a named state is a boundary condition held for
     // the whole solve, not a keyframe that moves while it is being integrated.
+    const declaredState: boolean = declaresState(domain, state);
     const initial: Float64Array<ArrayBufferLike> = softBodyRestBuffer(
       domain,
-      state,
+      declaredState ? state : null,
     );
     const anchoredMass: Float64Array<ArrayBuffer> = new Float64Array(count);
     const valence: Int32Array<ArrayBuffer> = new Int32Array(count);
@@ -1965,6 +1968,7 @@ export namespace AutoMovieEngineSoftBody {
       throw new Error(
         `soft body "${domain.id}" cannot be seeked to step ${step}: the declared budget stops at ${domain.solver.maxSteps}`,
       );
+    if (!declaredState) throw undeclaredState(domain, state);
     if (skinned !== null && boundaries === null)
       throw new Error(
         `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
@@ -3343,11 +3347,35 @@ function resolveState(
   const named: IAutoMovieSoftNamedState | undefined = domain.states.find(
     (candidate: IAutoMovieSoftNamedState): boolean => candidate.id === state,
   );
-  if (named === undefined)
-    throw new Error(
-      `soft body "${domain.id}" does not declare a named state "${state}"`,
-    );
+  if (named === undefined) throw undeclaredState(domain, state);
   return named.anchors;
+}
+
+/*
+ * Whether a domain declares a named state; none is always declared.
+ */
+function declaresState(
+  domain: IAutoMovieSoftBodyDomain,
+  state: string | null,
+): boolean {
+  return (
+    state === null ||
+    domain.states.some(
+      (candidate: IAutoMovieSoftNamedState): boolean => candidate.id === state,
+    )
+  );
+}
+
+/*
+ * The refusal of a named state a domain does not declare.
+ */
+function undeclaredState(
+  domain: IAutoMovieSoftBodyDomain,
+  state: string | null,
+): Error {
+  return new Error(
+    `soft body "${domain.id}" does not declare a named state "${state}"`,
+  );
 }
 
 interface SelectProductionLiveWearableSoftBodiesISelectProductionLiveWearableSoftBodiesResultItem<

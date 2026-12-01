@@ -81,8 +81,8 @@ export namespace motionCycleDistance {
 
   /*
    * A reader of the turns from the profile's start to `t` on the film's clock,
-   * without the offset. A phase is the first whose end is at or after `t`, as
-   * the profile's own `at` chooses.
+   * without the offset. A phase is the first whose end is after `t`, as the
+   * profile's own `at` chooses.
    */
   export function prepareTurns({
     profile,
@@ -95,7 +95,7 @@ export namespace motionCycleDistance {
     const total: number = before[phases.length]!;
     const last: number = phases.length - 1;
     const locate: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         last,
         (index: number): number => ends[index]!,
       );
@@ -223,18 +223,17 @@ export namespace motionCycleDistance {
       return start === 0
         ? (): number => 0
         : (t: number): number => (t <= 0 ? 0 : (start * t) / constantLength);
-    // A sample on a crossing uses the preceding piece.
     const rising: (speed: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
         marks.length + 1,
         (index: number): number => marks[index]!.speed,
-        "previous",
+        "next",
       );
     const falling: (speed: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
         marks.length + 1,
         (index: number): number => -marks[index]!.speed,
-        "previous",
+        "next",
       );
     return (t: number): number => {
       if (t <= 0) return 0;

@@ -22,17 +22,44 @@ import { humanInteractionMeshAdapt } from "./HumanInteractionMesh";
  * Parameter contacts: The pose's contacts, joints the key pose has.
  * Returns: Each target body's adapted pose, in the key pose's frame.
  */
-export function humanHoldMeshAdapt(
+export function prepareHumanHoldMeshAdapt(
+  to: readonly [IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBody],
+  contacts: readonly IAutoMovieMotionHumanMeeting.IMeshContact[],
+): (
   key: readonly [
     IAutoMovieMotionHumanMeeting.IMeshKey,
     IAutoMovieMotionHumanMeeting.IMeshKey,
   ],
-  to: readonly [IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBody],
-  contacts: readonly IAutoMovieMotionHumanMeeting.IMeshContact[],
-): [
+) => [
   IAutoMovieMotionHumanMeeting.IMeshRole,
   IAutoMovieMotionHumanMeeting.IMeshRole,
 ] {
+  const links: readonly (readonly ILink[])[] = to.map(
+    (body: IAutoMovieMotionHumanBody): readonly ILink[] =>
+      body.skeleton.bones.flatMap((bone): ILink[] => {
+        if (bone.parent === null) return [];
+        const from: number = AutoMovieEngineBoneIndex[bone.bone];
+        const to: number = AutoMovieEngineBoneIndex[bone.parent];
+        return [
+          {
+            from,
+            to,
+            length: AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(body.rest[from]!, body.rest[to]!),
+            ),
+          },
+        ];
+      }),
+  );
+  return (
+    key: readonly [
+      IAutoMovieMotionHumanMeeting.IMeshKey,
+      IAutoMovieMotionHumanMeeting.IMeshKey,
+    ],
+  ): [
+    IAutoMovieMotionHumanMeeting.IMeshRole,
+    IAutoMovieMotionHumanMeeting.IMeshRole,
+  ] => {
   const points: IAutoMovieVector3[] = [];
   // Each side's joints' places among the points, by the bone's index.
   const index: [(number | undefined)[], (number | undefined)[]] = [[], []];
@@ -51,23 +78,13 @@ export function humanHoldMeshAdapt(
     return index[side][AutoMovieEngineBoneIndex[bone]]!;
   }
   const bones: IAutoMovieMotionHumanInteractionMesh.IBone[] = [];
-  to.forEach((body: IAutoMovieMotionHumanBody, side: number): void => {
-    for (const bone of body.skeleton.bones)
-      if (
-        bone.parent !== null &&
-        index[side]![AutoMovieEngineBoneIndex[bone.bone]] !== undefined &&
-        index[side]![AutoMovieEngineBoneIndex[bone.parent]] !== undefined
-      )
-        bones.push({
-          from: at(side as Side, bone.bone),
-          to: at(side as Side, bone.parent),
-          length: AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              body.rest[AutoMovieEngineBoneIndex[bone.bone]]!,
-              body.rest[AutoMovieEngineBoneIndex[bone.parent]]!,
-            ),
-          ),
-        });
+  links.forEach((own: readonly ILink[], side: number): void => {
+    for (const { from, to: parent, length } of own) {
+      const a: number | undefined = index[side]![from];
+      const b: number | undefined = index[side]![parent];
+      if (a !== undefined && b !== undefined)
+        bones.push({ from: a, to: b, length });
+    }
   });
   const result: IAutoMovieMotionHumanInteractionMesh.IResult =
     humanInteractionMeshAdapt({
@@ -110,6 +127,16 @@ export function humanHoldMeshAdapt(
     };
   }
   return [adapted(0), adapted(1)];
+  };
+}
+
+/*
+ * A bone and its parent, by their indices, and the rest length between them.
+ */
+interface ILink {
+  from: number;
+  to: number;
+  length: number;
 }
 
 /*

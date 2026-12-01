@@ -152,10 +152,11 @@ export namespace HumanSupportFrame {
     // 0.34 m above the quiet stance's after getting off).
     const rests: IAutoMovieMotionHumanBase.ISeat["footrests"] =
       entry.base.kind === "seated" ? entry.base.seat?.footrests : undefined;
-    const planted: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean =>
-        entry.feet[side].planted && rests?.[side] === undefined,
-    );
+    const planted: AutoMovieHumanSide[] = [];
+    if (entry.feet.left.planted && rests?.left === undefined)
+      planted.push("left");
+    if (entry.feet.right.planted && rests?.right === undefined)
+      planted.push("right");
     if (planted.length === 0) return 0;
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       entry.pose,

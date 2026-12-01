@@ -35,16 +35,16 @@ export function ropeSwingTrajectory(
   }
   return {
     half: Math.PI / omega,
-    at: (seconds: number): IAutoMovieVector3 => {
-      const theta: number = theta0 * Math.cos(omega * seconds);
+    at: (t: number): IAutoMovieVector3 => {
+      const theta: number = theta0 * Math.cos(omega * t);
       return AutoMovieEngineVector3.add(
         anchor,
         point(radius * Math.sin(theta), -radius * Math.cos(theta)),
       );
     },
-    velocity: (seconds: number): IAutoMovieVector3 => {
-      const theta: number = theta0 * Math.cos(omega * seconds);
-      const rate: number = -theta0 * omega * Math.sin(omega * seconds);
+    velocity: (t: number): IAutoMovieVector3 => {
+      const theta: number = theta0 * Math.cos(omega * t);
+      const rate: number = -theta0 * omega * Math.sin(omega * t);
       return point(
         radius * rate * Math.cos(theta),
         radius * rate * Math.sin(theta),
@@ -69,11 +69,11 @@ export namespace ropeSwingTrajectory {
     /*
      * The hanging point, world metres at the requested trajectory instant.
      */
-    at(seconds: number): IAutoMovieVector3;
+    at(t: number): IAutoMovieVector3;
 
     /*
      * Its analytic tangent, world metres per second at the same instant.
      */
-    velocity(seconds: number): IAutoMovieVector3;
+    velocity(t: number): IAutoMovieVector3;
   }
 }

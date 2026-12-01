@@ -37,23 +37,21 @@ export function prepareMeasureHumanClearance(
       touched: touches.includes(bone),
     }),
   );
-  const pairs: readonly IHumanClearance.IPair[] = sided.flatMap(
-    (own, part: number): IHumanClearance.IPair[] =>
-      sided.flatMap((rest, other: number): IHumanClearance.IPair[] =>
-        !own.mine || rest.mine || model.related[part]![other]! || rest.touched
-          ? []
-          : [{ part, other }],
-      ),
+  const pairs: IHumanClearance.IPair[] = [];
+  const held: boolean[] = sided.map((): boolean => false);
+  sided.forEach((own, part: number): void =>
+    sided.forEach((rest, other: number): void => {
+      if (!own.mine || rest.mine || model.related[part]![other]!) return;
+      if (rest.touched) return;
+      pairs.push({ part, other });
+      held[part] = true;
+      held[other] = true;
+    }),
   );
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return {
     pairs,
-    held: sided.map((_unused, i: number): boolean =>
-      pairs.some(
-        (pair: IHumanClearance.IPair): boolean =>
-          pair.part === i || pair.other === i,
-      ),
-    ),
+    held,
     rooms: (pose: IAutoMoviePose): readonly number[] => {
       const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
         HumanColliderPlacement(body, bones(pose));

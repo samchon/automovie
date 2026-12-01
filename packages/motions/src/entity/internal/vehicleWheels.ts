@@ -33,8 +33,8 @@ export namespace vehicleWheels {
     /* The vehicle's link frames at rest, in the root frame, in the rig's order. */
     frames: readonly (IAutoMovieTransform | undefined)[];
 
-    /* Each wheel's spin value at a time, degrees, by spin link. */
-    spins(t: number): Partial<Record<Link, number>>;
+    /* Each wheel's spin value at a time, degrees, in the wheels' order. */
+    spins(t: number): { link: Link; degrees: number }[];
 
     /* Prepare a wheel's signed roll at a time, metres. */
     prepareRoll(link: Link): (t: number) => number;
@@ -91,14 +91,11 @@ export namespace vehicleWheels {
     }
     return {
       frames,
-      spins: (t: number): Partial<Record<Link, number>> => {
-        const spins: Partial<Record<Link, number>> = {};
-        for (const each of rolling)
-          spins[each.spin] = each.travel(
-            (each.roll.at(t) / each.radius) * DEGREES,
-          );
-        return spins;
-      },
+      spins: (t: number): { link: Link; degrees: number }[] =>
+        rolling.map((each: IRolling<Link>): { link: Link; degrees: number } => ({
+          link: each.spin,
+          degrees: each.travel((each.roll.at(t) / each.radius) * DEGREES),
+        })),
       prepareRoll: (link: Link): ((t: number) => number) => of(link).at,
       prepareRate: (link: Link): ((t: number) => number) => of(link).rate,
       // A cycle's turns never decrease, so it counts the path covered: on a

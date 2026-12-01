@@ -86,20 +86,38 @@ const PAIRED: readonly IAutoMovieMotionHumanRest.Place[] = [
 type Moved = Exclude<IAutoMovieMotionHumanRest.Place, "side">;
 
 /*
+ * One hand that moves: its side, its place and its goal.
+ */
+interface IMove {
+  side: AutoMovieHumanSide;
+  place: Moved;
+  goal: IAutoMovieMotionHumanEffectorGoal;
+}
+
+/*
  * The elbow's bend preset by place (`AutoMovieMotionHumanBend`); crossed arms
  * bend toward the elbows `restCrossedArms` sets with their palms instead.
  */
-const ELBOW: Readonly<
-  Record<Exclude<Moved, "crossed">, IAutoMovieMotionHumanBend.Arm>
-> = {
-  pocket: "tucked",
-  hip: "akimbo",
-  claspedFront: "front",
-  claspedBehind: "behind",
-  behindHead: "raised",
-  chinRest: "forward",
-  elbowSupport: "folded",
-};
+function elbowOf(
+  place: Exclude<Moved, "crossed">,
+): IAutoMovieMotionHumanBend.Arm {
+  switch (place) {
+    case "pocket":
+      return "tucked";
+    case "hip":
+      return "akimbo";
+    case "claspedFront":
+      return "front";
+    case "claspedBehind":
+      return "behind";
+    case "behindHead":
+      return "raised";
+    case "chinRest":
+      return "forward";
+    case "elbowSupport":
+      return "folded";
+  }
+}
 
 /*
  * The hand's shape by place, carried with the arm (`Reach.arm`'s `shape`):
@@ -108,17 +126,22 @@ const ELBOW: Readonly<
  * its own: it keeps the shape it enters with and its digits close round the
  * other arm (`act`).
  */
-const SHAPE: Readonly<
-  Record<Exclude<Moved, "crossed">, IAutoMovieMotionHumanHand.Shape>
-> = {
-  pocket: "flat",
-  hip: "flat",
-  claspedFront: "flat",
-  claspedBehind: "flat",
-  behindHead: "flat",
-  chinRest: "fist",
-  elbowSupport: "relaxed",
-};
+function shapeOf(
+  place: Exclude<Moved, "crossed">,
+): IAutoMovieMotionHumanHand.Shape {
+  switch (place) {
+    case "pocket":
+    case "hip":
+    case "claspedFront":
+    case "claspedBehind":
+    case "behindHead":
+      return "flat";
+    case "chinRest":
+      return "fist";
+    case "elbowSupport":
+      return "relaxed";
+  }
+}
 
 /*
  * A rest's act: the hands' reach to their places and the hold, over a stand or
@@ -131,48 +154,54 @@ const SHAPE: Readonly<
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
-  const places: Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.Place> = {
-    left: context.params.left ?? "side",
-    right: context.params.right ?? "side",
-  };
-  admit(places);
+  const left: IAutoMovieMotionHumanRest.Place =
+    context.params.left ?? "side";
+  const right: IAutoMovieMotionHumanRest.Place =
+    context.params.right ?? "side";
+  admit(left, right);
   const hold: number = context.params.hold ?? 2;
   AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
-  const goals: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal>
-  > = {};
-  for (const side of ["left", "right"] as const) {
-    const goal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
-      context,
-      side,
-      places,
-    );
-    if (goal !== undefined) goals[side] = goal;
-  }
-  const moving: readonly AutoMovieHumanSide[] = (
-    ["left", "right"] as const
-  ).filter((side: AutoMovieHumanSide): boolean => goals[side] !== undefined);
+  // Crossed arms are set together, before either moves, and once for both.
+  const crossed:
+    | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
+    | undefined =
+    left === "crossed" ? AutoMovieMotionHumanBend.crossed(context) : undefined;
+  const leftGoal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
+    context,
+    "left",
+    left,
+    right,
+    crossed,
+  );
+  const rightGoal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
+    context,
+    "right",
+    right,
+    left,
+    crossed,
+  );
+  const moving: readonly IMove[] = [
+    ...(leftGoal === undefined
+      ? []
+      : [{ side: "left" as const, place: left as Moved, goal: leftGoal }]),
+    ...(rightGoal === undefined
+      ? []
+      : [{ side: "right" as const, place: right as Moved, goal: rightGoal }]),
+  ];
   // The farther hand's travel times the shared reach.
   const reach: number = Math.max(
     0,
     ...moving.map(
-      (side: AutoMovieHumanSide): number =>
+      ({ side, goal }: IMove): number =>
         AutoMovieMotionHumanReach.measure(context, {
           limb: `${side}Arm`,
           side,
-          target: goals[side]!.target,
+          target: goal.target,
           seconds: 0,
-          effector: goals[side]!.effector,
+          effector: goal.effector,
         }).travel,
     ),
   );
-  // Crossed arms are set together, before either moves.
-  const crossed:
-    | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>
-    | undefined =
-    places.left === "crossed"
-      ? AutoMovieMotionHumanBend.crossed(context)
-      : undefined;
   // Crossed hands land on the arms at `placed` and wrap them as the hold
   // begins: their digits close only once the palm lies on the arm, as a grasp
   // closes after the hand's approach (Miller and Allen 2004), never on the way
@@ -198,21 +227,19 @@ function act(
             ]),
       ],
     });
-  const arms: Partial<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanReach.IArm<RestInstant>>
-  > = {};
-  for (const side of moving) {
-    const place: Moved = places[side] as Moved;
+  function armOf({
+    side,
+    place,
+    goal,
+  }: IMove): IAutoMovieMotionHumanReach.IArm<RestInstant> {
     const arm: IAutoMovieMotionHumanReach.IArm<RestInstant> = {
       phases,
       side,
-      stages: [
-        { type: "goal", goal: goals[side]!, at: "placed", until: "end" },
-      ],
+      stages: [{ type: "goal", goal, at: "placed", until: "end" }],
     };
     if (place !== "crossed") {
-      arm.shape = SHAPE[place];
-      arm.elbow = { type: "preset", preset: ELBOW[place] };
+      arm.shape = shapeOf(place);
+      arm.elbow = { type: "preset", preset: elbowOf(place) };
     }
     // Crossed arms lay the right forearm over the left: that touch, from
     // either forearm, is the pose. Each elbow bends toward the elbow the
@@ -226,19 +253,23 @@ function act(
         },
       ];
     }
-    arms[side] = arm;
+    return arm;
   }
+  const arms: readonly IAutoMovieMotionHumanReach.IArm<RestInstant>[] =
+    moving.map(armOf);
   const reaching: IAutoMovieMotionHumanAuthoring.IPart[] =
-    arms.left !== undefined && arms.right !== undefined
+    arms.length === 2
       ? [
           AutoMovieMotionHumanReach.both(context, {
-            left: arms.left,
-            right: arms.right,
+            left: arms[0]!,
+            right: arms[1]!,
           }),
         ]
-      : moving.map(
-          (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
-            AutoMovieMotionHumanReach.arm(context, arms[side]!),
+      : arms.map(
+          (
+            arm: IAutoMovieMotionHumanReach.IArm<RestInstant>,
+          ): IAutoMovieMotionHumanAuthoring.IPart =>
+            AutoMovieMotionHumanReach.arm(context, arm),
         );
   // A crossed hand lies round the other upper arm: it opens on the way
   // (`open`, a reaching hand's aperture, Jeannerod 1984) and its digits then
@@ -253,7 +284,7 @@ function act(
       ? []
       : moving.map(
           (
-            side: AutoMovieHumanSide,
+            { side }: IMove,
             index: number,
           ): IAutoMovieMotionHumanAuthoring.IPart => {
             const part: IAutoMovieMotionHumanAuthoring.IPart =
@@ -288,10 +319,11 @@ function act(
  * hand at `chinRest`.
  */
 function admit(
-  places: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.Place>>,
+  left: IAutoMovieMotionHumanRest.Place,
+  right: IAutoMovieMotionHumanRest.Place,
 ): void {
   for (const place of PAIRED)
-    if ((places.left === place) !== (places.right === place))
+    if ((left === place) !== (right === place))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "rest",
@@ -299,19 +331,18 @@ function admit(
         reason: `${place} holds both hands; name it for both`,
         fix: `name ${place} for both hands`,
       });
-  for (const side of ["left", "right"] as const)
-    if (
-      places[side] === "elbowSupport" &&
-      places[side === "left" ? "right" : "left"] !== "chinRest"
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "rest",
-        value: "elbowSupport",
-        reason:
-          "elbowSupport holds the other arm's elbow; the other hand must be at chinRest",
-        fix: "put the other hand at chinRest",
-      });
+  if (
+    (left === "elbowSupport" && right !== "chinRest") ||
+    (right === "elbowSupport" && left !== "chinRest")
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "rest",
+      value: "elbowSupport",
+      reason:
+        "elbowSupport holds the other arm's elbow; the other hand must be at chinRest",
+      fix: "put the other hand at chinRest",
+    });
 }
 
 /*

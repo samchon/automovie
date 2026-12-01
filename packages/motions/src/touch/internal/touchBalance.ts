@@ -50,6 +50,8 @@ export function touchBalance(
 ): IAutoMovieMotionHumanTouchStance.ICorrection | undefined {
   if (window === null) return undefined;
   const key: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
+  const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
+    HumanPhysics.prepareWeightAt(window);
   function weighed(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
@@ -85,7 +87,7 @@ export function touchBalance(
           posture: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const weight: number = HumanPhysics.weightAt(window, t);
+          const weight: number = weightAt(t);
           return weight === 0
             ? posture
             : {
@@ -137,7 +139,7 @@ export function touchBalance(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieMotionHumanPosture => {
-      const back: number = shift(t)[0]! * HumanPhysics.weightAt(window, t);
+      const back: number = shift(t)[0]! * weightAt(t);
       return back === 0
         ? posture
         : { ...posture, root: moved(weighed(posture), back).root };

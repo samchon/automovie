@@ -189,6 +189,11 @@ export namespace leggedArticulation {
       side,
       chain[bent]!.rest.position,
     );
+    // Each link's world frame from its parent's, by its rest placement.
+    const advances: ReturnType<typeof prepareAdvance>[] = chain.map(
+      (link: IAutoMovieMotionChain.ILink): ReturnType<typeof prepareAdvance> =>
+        prepareAdvance(link.rest),
+    );
     return (
       parent: IAutoMovieRigidTransform,
       guides: readonly IAutoMovieQuaternion[],
@@ -198,7 +203,7 @@ export namespace leggedArticulation {
       const frames: IAutoMovieRigidTransform[] = [];
       let frame: IAutoMovieRigidTransform = parent;
       for (let j: number = 0; j <= bent; ++j) {
-        frame = advance(frame, chain[j]!.rest, guides[j]!);
+        frame = advances[j]!(frame, guides[j]!);
         frames.push(frame);
       }
       const base: IAutoMovieRigidTransform =
@@ -244,9 +249,8 @@ export namespace leggedArticulation {
         rotations[first] = pair[0]!;
         rotations[first + 1] = pair[1]!;
       }
-      const carried: IAutoMovieRigidTransform = advance(
-        advance(base, chain[first]!.rest, rotations[first]!),
-        chain[first + 1]!.rest,
+      const carried: IAutoMovieRigidTransform = advances[first + 1]!(
+        advances[first]!(base, rotations[first]!),
         rotations[first + 1]!,
       );
       rotations[bent] = AutoMovieEngineQuaternion.normalize(
@@ -292,7 +296,12 @@ export namespace leggedArticulation {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
     for (let j: number = 0; j <= end; ++j) {
-      frame = advance(frame, chain[j]!.rest, { x: 0, y: 0, z: 0, w: 1 });
+      frame = prepareAdvance(chain[j]!.rest)(frame, {
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 1,
+      });
       frames.push(frame);
     }
     const root: IAutoMovieVector3 = frames[first]!.position;
@@ -394,12 +403,17 @@ function hermite(
   };
 }
 
-function advance(
-  parent: IAutoMovieRigidTransform,
+/* Prepare a link's world frame from its parent's and its turn. */
+function prepareAdvance(
   rest: IAutoMovieRigidTransform,
+): (
+  parent: IAutoMovieRigidTransform,
   rotation: IAutoMovieQuaternion,
-): IAutoMovieRigidTransform {
-  return {
+) => IAutoMovieRigidTransform {
+  return (
+    parent: IAutoMovieRigidTransform,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieRigidTransform => ({
     position: AutoMovieEngineVector3.add(
       parent.position,
       AutoMovieEngineQuaternion.rotateVector(parent.rotation, rest.position),
@@ -410,7 +424,7 @@ function advance(
         rotation,
       ),
     ),
-  };
+  });
 }
 
 /*
@@ -538,17 +552,19 @@ function prepareReachTip(
     side,
     chain[2]!.rest.position,
   );
+  const advanceFirst: ReturnType<typeof prepareAdvance> = prepareAdvance(
+    chain[0]!.rest,
+  );
+  const advanceSecond: ReturnType<typeof prepareAdvance> = prepareAdvance(
+    chain[1]!.rest,
+  );
   return (
     parent: IAutoMovieRigidTransform,
     guides: readonly IAutoMovieQuaternion[],
     tip: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion[] => {
-    const first: IAutoMovieRigidTransform = advance(
-      parent,
-      chain[0]!.rest,
-      guides[0]!,
-    );
+    const first: IAutoMovieRigidTransform = advanceFirst(parent, guides[0]!);
     const rotations: IAutoMovieQuaternion[] = [...guides];
     const pair: readonly IAutoMovieQuaternion[] | null = bending(
       [guides[0]!, guides[1]!],
@@ -560,9 +576,8 @@ function prepareReachTip(
       rotations[0] = pair[0]!;
       rotations[1] = pair[1]!;
     }
-    const carried: IAutoMovieRigidTransform = advance(
-      advance(parent, chain[0]!.rest, rotations[0]!),
-      chain[1]!.rest,
+    const carried: IAutoMovieRigidTransform = advanceSecond(
+      advanceFirst(parent, rotations[0]!),
       rotations[1]!,
     );
     rotations[2] = AutoMovieEngineQuaternion.normalize(

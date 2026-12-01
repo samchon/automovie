@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionManner } from "../../compose/internal/motionManner";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -102,23 +102,29 @@ export namespace HumanSwordTiming {
     posture: IAutoMovieMotionHumanPosture,
   ): number {
     const side: AutoMovieHumanSide = tool.side;
-    const elbows: readonly AutoMovieHumanoidBone[] = [`${side}LowerArm`];
+    const left: boolean = side === "left";
+    const elbows: readonly AutoMovieHumanoidBone[] = [
+      left ? "leftLowerArm" : "rightLowerArm",
+    ];
+    const elbow: number = left
+      ? AutoMovieEngineBoneIndex.leftLowerArm
+      : AutoMovieEngineBoneIndex.rightLowerArm;
+    const readElbow = preparePoseBones(context.body, elbows);
     const goalAt: ReturnType<typeof StrikingHeld.prepareGoal> =
       StrikingHeld.prepareGoal(context, tool, 0);
-    function elbowOf(
+    const elbowOf = (
       on: IAutoMovieMotionHumanPosture,
       frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       bend: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
-      return poseBones(
-        context.body,
+    ): IAutoMovieVector3 =>
+      readElbow(
         resolveHumanPosture(context.body, {
           ...on,
-          limbs: { ...on.limbs, [`${side}Arm`]: goalAt(frame, bend) },
+          limbs: left
+            ? { ...on.limbs, leftArm: goalAt(frame, bend) }
+            : { ...on.limbs, rightArm: goalAt(frame, bend) },
         }).pose,
-        elbows,
-      )[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
-    }
+      )[elbow]!.worldPosition;
     const landedElbow: IAutoMovieVector3 = elbowOf(
       posture,
       landed,
@@ -135,9 +141,7 @@ export namespace HumanSwordTiming {
     return Math.max(
       travel(tool, entered, start),
       AutoMovieEngineVector3.distance(
-        poseBones(context.body, context.entry.pose, elbows)[
-          AutoMovieEngineBoneIndex[`${side}LowerArm`]
-        ]!.worldPosition,
+        readElbow(context.entry.pose)[elbow]!.worldPosition,
         startElbow,
       ),
     );

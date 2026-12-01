@@ -13,8 +13,8 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
  */
 export namespace AutoMovieEnginePhysicalSupportFit {
   /**
-   * Choose one bounded support fit among candidates fitted from different
-   * seeds.
+   * Prepare the choice of one bounded support fit, by its tolerance and the
+   * joints compared, among candidates fitted from different seeds.
    *
    * A warm seed keeps temporal continuity but can trap the bounded fit in a
    * poor local solution that it then carries into every later replan; an
@@ -26,9 +26,24 @@ export namespace AutoMovieEnginePhysicalSupportFit {
    * residual wins. Ties keep the earlier candidate, so callers list the
    * authored-seed fit first.
    */
-  export function choose<Fit extends IFit>(
-    input: IAutoMovieChoosePhysicalSupportFit.IInput<Fit>,
-  ): Fit {
+  export function prepareChoose(
+    prepared: Pick<
+      IAutoMovieChoosePhysicalSupportFit.IInput<IFit>,
+      "tolerance" | "joints"
+    >,
+  ): <Fit extends IFit>(
+    input: Pick<
+      IAutoMovieChoosePhysicalSupportFit.IInput<Fit>,
+      "candidates" | "reference"
+    >,
+  ) => Fit {
+    const angles: readonly Angle[] = prepared.joints.map(prepareAngle);
+    return <Fit extends IFit>(
+      input: Pick<
+        IAutoMovieChoosePhysicalSupportFit.IInput<Fit>,
+        "candidates" | "reference"
+      >,
+    ): Fit => {
     if (!input.candidates.length)
       throw new Error("Missing physical support fit candidates");
     const scored: IChooseScoredItem<Fit>[] = input.candidates.map(
@@ -36,9 +51,9 @@ export namespace AutoMovieEnginePhysicalSupportFit {
         fit,
         error: Math.max(0, ...Object.values(fit.residuals)),
         distance: input.reference
-          ? input.joints.reduce(
-              (sum: number, joint: IAutoMoviePhysicalJoint): number =>
-                sum + angle(fit.targets, input.reference!, joint) ** 2,
+          ? angles.reduce(
+              (sum: number, angle: Angle): number =>
+                sum + angle(fit.targets, input.reference!) ** 2,
               0,
             )
           : 0,
@@ -46,7 +61,7 @@ export namespace AutoMovieEnginePhysicalSupportFit {
     );
     const admissible: typeof scored = scored.filter(
       (entry: (typeof scored)[number]): boolean =>
-        entry.error <= input.tolerance,
+        entry.error <= prepared.tolerance,
     );
     const pool: typeof scored = admissible.length ? admissible : scored;
     return pool.reduce(
@@ -62,6 +77,7 @@ export namespace AutoMovieEnginePhysicalSupportFit {
           ? entry
           : best,
     ).fit;
+    };
   }
 
   /** A fitted support candidate. */
@@ -86,13 +102,21 @@ export namespace AutoMovieEnginePhysicalSupportFit {
 }
 
 /*
- * Geodesic angle between one joint's relative rotations in two pose records.
+ * The geodesic angle between one joint's relative rotations in two pose records.
  */
-function angle(
+type Angle = (
   first: Readonly<Record<string, IAutoMovieRigidTransform>>,
   second: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  joint: IAutoMoviePhysicalJoint,
-): number {
+) => number;
+
+/*
+ * Prepare one joint's angle between two pose records.
+ */
+function prepareAngle(joint: IAutoMoviePhysicalJoint): Angle {
+  return (
+    first: Readonly<Record<string, IAutoMovieRigidTransform>>,
+    second: Readonly<Record<string, IAutoMovieRigidTransform>>,
+  ): number => {
   const difference: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEnginePhysics.physicalJointRelativeRotation(first, joint),
@@ -107,4 +131,5 @@ function angle(
       Math.abs(difference.w),
     )
   );
+  };
 }

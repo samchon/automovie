@@ -103,19 +103,20 @@ export namespace motionProfileRest {
     const top: number = jerk * ramp;
     const peak: number = top * (accelerating - ramp);
     const Ta: number = accelerating;
+    const falling: number = Ta - ramp;
     return {
       distance,
       accelerating,
       cruising,
       peak,
       phase: (t: number): IAutoMovieMotionProfile.IState => {
-        if (t <= ramp)
+        if (t < ramp)
           return {
             value: (jerk * t * t * t) / 6,
             rate: (jerk * t * t) / 2,
             acceleration: jerk * t,
           };
-        if (t <= Ta - ramp)
+        if (t < falling)
           return {
             value: (top / 6) * (3 * t * t - 3 * ramp * t + ramp * ramp),
             rate: top * (t - ramp / 2),
@@ -152,7 +153,7 @@ export namespace motionProfileRest {
     return (t: number): IAutoMovieMotionProfile.IState => {
       if (t <= 0) return { value: from, rate: 0, acceleration: 0 };
       if (t >= total) return { value: to, rate: 0, acceleration: 0 };
-      if (t <= Ta) {
+      if (t < Ta) {
         const state: IAutoMovieMotionProfile.IState = layout.phase(t);
         return {
           value: from + sign * state.value,
@@ -160,7 +161,7 @@ export namespace motionProfileRest {
           acceleration: sign * state.acceleration,
         };
       }
-      if (t <= braking)
+      if (t < braking)
         return {
           value: from + sign * (reached + layout.peak * (t - Ta)),
           rate: cruise,

@@ -280,7 +280,13 @@ function planFootfalls<Gait extends string, Effector extends string>(
           lead: stride.lead,
           footfalls: footfallsOf(stride),
           settled: stride.settled,
-          pairs: leggedTable.pairs(reading, stride.slots),
+          pairs: leggedTable
+            .pairs(reading, stride.slots)
+            .map(
+              (found: {
+                pair: IAutoMovieMotionLegged.IPair<Effector>;
+              }): IAutoMovieMotionLegged.IPair<Effector> => found.pair,
+            ),
         }),
       ),
       stances: feet.stances,

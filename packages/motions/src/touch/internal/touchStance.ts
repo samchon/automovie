@@ -11,6 +11,7 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { humanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { solveHumanTouchStance } from "../../compose/internal/solveHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
@@ -198,6 +199,8 @@ function stepped(
     ): IAutoMovieMotionHumanActionPlan => {
       const ready: number = clock.at("ready");
       const relax: number = clock.at("relax");
+      const weight: ReturnType<typeof prepareMotionClockEnvelope> =
+        prepareMotionClockEnvelope(clock, ["start", "ready"], ["relax", "end"]);
       return {
         duration: clock.duration,
         events: [],
@@ -209,7 +212,7 @@ function stepped(
           1,
         ),
         posture: (t, _channels): IAutoMovieMotionHumanPosture =>
-          stride.at(clock.envelope(["start", "ready"], ["relax", "end"], t)),
+          stride.at(weight(t)),
       };
     },
   };

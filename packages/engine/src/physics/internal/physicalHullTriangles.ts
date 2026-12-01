@@ -140,7 +140,7 @@ export function physicalHullTriangles(
             from: face.corners[edge]!,
             to: face.corners[(edge + 1) % 3]!,
             beyond: next,
-            side: next.neighbours.indexOf(face),
+            side: face.sides[edge]!,
           });
       }
     }
@@ -171,8 +171,11 @@ export function physicalHullTriangles(
       );
       if (after === undefined || before === undefined)
         throw new Error("A hull horizon must be one closed loop");
+      // The fan's triangles meet along the edges to and from the apex.
       created.neighbours[1] = after;
+      created.sides[1] = 2;
       created.neighbours[2] = before;
+      created.sides[2] = 1;
     }
     faces.push(...fan);
     for (const face of visible)
@@ -209,6 +212,11 @@ interface ITriangle {
    * The triangle across the edge leaving each corner.
    */
   neighbours: [ITriangle | null, ITriangle | null, ITriangle | null];
+
+  /*
+   * Which edge of that triangle each of those edges is.
+   */
+  sides: [number, number, number];
 
   /*
    * Points filed in front of this triangle.
@@ -268,6 +276,7 @@ function triangle(
     normal,
     offset: normal[0] * a.x + normal[1] * a.y + normal[2] * a.z,
     neighbours: [null, null, null],
+    sides: [0, 0, 0],
     outside: [],
     alive: true,
   };
@@ -290,5 +299,7 @@ function distance(face: ITriangle, p: IAutoMovieVector3): number {
  */
 function join(a: ITriangle, edge: number, b: ITriangle, other: number): void {
   a.neighbours[edge] = b;
+  a.sides[edge] = other;
   b.neighbours[other] = a;
+  b.sides[other] = edge;
 }

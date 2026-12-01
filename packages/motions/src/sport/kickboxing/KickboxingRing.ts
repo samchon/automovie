@@ -70,14 +70,15 @@ function readRing(
     size,
     yaw: (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
   };
-  for (const name of Object.keys(
-    KickboxingRing.POSTS,
-  ) as IAutoMovieMotionHumanKickboxingRing.Corner[]) {
-    const post: IAutoMovieVector3 = at(KickboxingRing.POSTS[name]);
+  for (const [name, id] of Object.entries(KickboxingRing.POSTS) as [
+    IAutoMovieMotionHumanKickboxingRing.Corner,
+    string,
+  ][]) {
+    const post: IAutoMovieVector3 = at(id);
     const foot: IAutoMovieVector3 = KickboxingRing.corner(ring, name);
     if (Math.hypot(post.x - foot.x, post.z - foot.z) > 1e-3)
       throw refuse(
-        `${prop.subject}'s ${KickboxingRing.POSTS[name]} stands off the ${name} corner its ropes put it at`,
+        `${prop.subject}'s ${id} stands off the ${name} corner its ropes put it at`,
       );
   }
   return ring;
@@ -137,80 +138,82 @@ export namespace KickboxingRing {
       neutralB: [-h, h],
     };
     const [x, z] = local[corner];
-    return world(ring, x, z);
+    return prepareWorld(ring)(x, z);
   }
 
   /*
-   * Whether a floor point lies at least a margin inside the ropes.
+   * Prepare whether a floor point lies at least a margin inside the ropes.
    * Parameter ring: The ring.
-   * Parameter point: The point, world metres.
    * Parameter margin: The margin, metres.
-   * Returns: True inside.
+   * Returns: The reader of a point, world metres: true inside.
    */
-  export function inside(
+  export function prepareInside(
     ring: IAutoMovieMotionHumanKickboxingRing.IRing,
-    point: IAutoMovieVector3,
     margin: number = 0,
-  ): boolean {
-    const [x, z] = local(ring, point);
+  ): (point: IAutoMovieVector3) => boolean {
+    const toLocal: (p: IAutoMovieVector3) => [number, number] =
+      prepareLocal(ring);
     const h: number = ring.size / 2 - margin;
-    return Math.abs(x) <= h + 1e-12 && Math.abs(z) <= h + 1e-12;
-  }
-
-  /*
-   * The nearest floor point at least a margin inside the ropes.
-   * Parameter ring: The ring.
-   * Parameter point: The point, world metres.
-   * Parameter margin: The margin, metres; below half the size.
-   * Returns: World metres, at floor height.
-   * When the margin is half the size or more.
-   */
-  export function clamp(
-    ring: IAutoMovieMotionHumanKickboxingRing.IRing,
-    point: IAutoMovieVector3,
-    margin: number = 0,
-  ): IAutoMovieVector3 {
-    const h: number = ring.size / 2 - margin;
-    if (h < 0) throw new Error("A ring margin is less than half its size");
-    const [x, z] = local(ring, point);
-    return world(
-      ring,
-      Math.max(-h, Math.min(h, x)),
-      Math.max(-h, Math.min(h, z)),
-    );
-  }
-
-  /*
-   * A ring-local point in world metres.
-   */
-  function world(
-    ring: IAutoMovieMotionHumanKickboxingRing.IRing,
-    x: number,
-    z: number,
-  ): IAutoMovieVector3 {
-    const r: number = (ring.yaw * Math.PI) / 180;
-    const c: number = Math.cos(r);
-    const s: number = Math.sin(r);
-    return {
-      x: ring.centre.x + x * c + z * s,
-      y: ring.centre.y,
-      z: ring.centre.z - x * s + z * c,
+    return (point: IAutoMovieVector3): boolean => {
+      const [x, z] = toLocal(point);
+      return Math.abs(x) <= h + 1e-12 && Math.abs(z) <= h + 1e-12;
     };
   }
 
   /*
-   * A world point in ring-local coordinates.
+   * Prepare the nearest floor point at least a margin inside the ropes.
+   * Parameter ring: The ring.
+   * Parameter margin: The margin, metres; below half the size.
+   * Returns: The reader of a point, world metres: world metres, at floor
+   * height.
+   * When the margin is half the size or more.
    */
-  function local(
+  export function prepareClamp(
     ring: IAutoMovieMotionHumanKickboxingRing.IRing,
-    p: IAutoMovieVector3,
-  ): [number, number] {
+    margin: number = 0,
+  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    const h: number = ring.size / 2 - margin;
+    if (h < 0) throw new Error("A ring margin is less than half its size");
+    const toLocal: (p: IAutoMovieVector3) => [number, number] =
+      prepareLocal(ring);
+    const toWorld: (x: number, z: number) => IAutoMovieVector3 =
+      prepareWorld(ring);
+    return (point: IAutoMovieVector3): IAutoMovieVector3 => {
+      const [x, z] = toLocal(point);
+      return toWorld(Math.max(-h, Math.min(h, x)), Math.max(-h, Math.min(h, z)));
+    };
+  }
+
+  /*
+   * Prepare the reader of a ring-local point in world metres.
+   */
+  function prepareWorld(
+    ring: IAutoMovieMotionHumanKickboxingRing.IRing,
+  ): (x: number, z: number) => IAutoMovieVector3 {
     const r: number = (ring.yaw * Math.PI) / 180;
     const c: number = Math.cos(r);
     const s: number = Math.sin(r);
-    const dx: number = p.x - ring.centre.x;
-    const dz: number = p.z - ring.centre.z;
-    return [dx * c - dz * s, dx * s + dz * c];
+    return (x: number, z: number): IAutoMovieVector3 => ({
+      x: ring.centre.x + x * c + z * s,
+      y: ring.centre.y,
+      z: ring.centre.z - x * s + z * c,
+    });
+  }
+
+  /*
+   * Prepare the reader of a world point in ring-local coordinates.
+   */
+  function prepareLocal(
+    ring: IAutoMovieMotionHumanKickboxingRing.IRing,
+  ): (p: IAutoMovieVector3) => [number, number] {
+    const r: number = (ring.yaw * Math.PI) / 180;
+    const c: number = Math.cos(r);
+    const s: number = Math.sin(r);
+    return (p: IAutoMovieVector3): [number, number] => {
+      const dx: number = p.x - ring.centre.x;
+      const dz: number = p.z - ring.centre.z;
+      return [dx * c - dz * s, dx * s + dz * c];
+    };
   }
 }
 

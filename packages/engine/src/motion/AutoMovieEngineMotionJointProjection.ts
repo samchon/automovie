@@ -94,48 +94,61 @@ export namespace AutoMovieEngineMotionJointProjection {
   ): IAutoMoviePrepareJointRotationProjection.IProjector {
     const constraint: IAutoMovieJointRotationDomain["constraint"] =
       props.domain.constraint;
-    const axes: readonly AutoMovieClinicalAxis[] = [
-      "flexion",
-      "abduction",
-      "twist",
+    // The joint's three coordinates, each with its range, its reading in a pose
+    // and its rig angle.
+    const coordinates: readonly ICoordinate[] = [
+      {
+        axis: "flexion",
+        range: constraint?.flexion ?? null,
+        read: (joint: IAutoMovieJointPose): number | null => joint.flexion,
+        toRig: AutoMovieEngineKinematics.prepareToRigAngle(
+          props.frame?.flexion,
+        ),
+      },
+      {
+        axis: "abduction",
+        range: constraint?.abduction ?? null,
+        read: (joint: IAutoMovieJointPose): number | null => joint.abduction,
+        toRig: AutoMovieEngineKinematics.prepareToRigAngle(
+          props.frame?.abduction,
+        ),
+      },
+      {
+        axis: "twist",
+        range: constraint?.twist ?? null,
+        read: (joint: IAutoMovieJointPose): number | null => joint.twist,
+        toRig: AutoMovieEngineKinematics.prepareToRigAngle(props.frame?.twist),
+      },
     ];
-    const mobile: AutoMovieClinicalAxis[] = [];
-    const immobile: AutoMovieClinicalAxis[] = [];
+    const immobile: AutoMovieClinicalAxis[] = coordinates
+      .filter((each: ICoordinate): boolean => each.range === null)
+      .map((each: ICoordinate): AutoMovieClinicalAxis => each.axis);
     const fixed: IAutoMovieJointPose = {
       bone: props.domain.bone,
-      flexion: 0,
-      abduction: 0,
-      twist: 0,
+      flexion: constraint?.flexion?.min ?? 0,
+      abduction: constraint?.abduction?.min ?? 0,
+      twist: constraint?.twist?.min ?? 0,
     };
-    for (const axis of axes) {
-      const range: IAutoMovieAngleRange | null = constraint?.[axis] ?? null;
-      if (range === null) {
-        immobile.push(axis);
-        continue;
-      }
-      fixed[axis] = range.min;
-      if (range.max > range.min) mobile.push(axis);
-    }
+    const moving: ICoordinate[] = coordinates.filter(
+      ({ range }: ICoordinate): boolean =>
+        range !== null && range.max > range.min,
+    );
+    const mobile: AutoMovieClinicalAxis[] = moving.map(
+      (each: ICoordinate): AutoMovieClinicalAxis => each.axis,
+    );
     const box: boolean =
       constraint !== null &&
       (constraint.swingTwist === undefined || constraint.swingTwist === null) &&
       (constraint.swingDeg === undefined || constraint.swingDeg === null) &&
-      !axes.some((axis: AutoMovieClinicalAxis): boolean => {
-        const range: IAutoMovieAngleRange | null = constraint[axis] ?? null;
-        return range !== null && range.min > range.max;
-      }) &&
+      coordinates.every(
+        ({ range }: ICoordinate): boolean =>
+          range === null || !(range.min > range.max),
+      ) &&
       mobile.length <= 2;
     const ranges: IAutoMovieAngleRange[] = box
-      ? mobile.map((axis: AutoMovieClinicalAxis): IAutoMovieAngleRange => {
-          const range: IAutoMovieAngleRange = constraint![axis]!;
-          const a: number = AutoMovieEngineKinematics.toRigAngle(
-            range.min,
-            props.frame?.[axis],
-          )!;
-          const b: number = AutoMovieEngineKinematics.toRigAngle(
-            range.max,
-            props.frame?.[axis],
-          )!;
+      ? moving.map(({ range, toRig }: ICoordinate): IAutoMovieAngleRange => {
+          const a: number = toRig(range!.min)!;
+          const b: number = toRig(range!.max)!;
           return { min: Math.min(a, b), max: Math.max(a, b) };
         })
       : [];
@@ -197,88 +210,88 @@ export namespace AutoMovieEngineMotionJointProjection {
         ? prepareCardinalWristChord(props.basis, ranges[0]!, ranges[1]!)
         : undefined;
 
+    const first: ICoordinate | undefined = moving[0];
+    const second: ICoordinate | undefined = moving[1];
+
     /*
      * Every target owns its references, candidates and completed compositions.
      */
-    function evaluate(
-      rotation: IAutoMovieQuaternion,
+    function prepareEvaluate(
       requested: boolean,
-    ): IJointProjectionEvaluation {
-      const local: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(rotation);
-      const raw: IAutoMovieJointPose = {
-        bone: props.domain.bone,
-        ...readJointRotation(local),
-      };
-      const clamp: IJointProjectionClamp = prepareJointProjectionClamp(
-        props,
-        raw,
-      );
-      const reference: IAutoMovieJointPose = clamp.reference;
-      if (!box || coefficientDots === null || candidateBox === null) {
-        if (box && mobile.length === 0)
+    ): (rotation: IAutoMovieQuaternion) => IJointProjectionEvaluation {
+      return (rotation: IAutoMovieQuaternion): IJointProjectionEvaluation => {
+        const local: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.normalize(rotation);
+        const raw: IAutoMovieJointPose = {
+          bone: props.domain.bone,
+          ...readJointRotation(local),
+        };
+        const clamp: IJointProjectionClamp = prepareJointProjectionClamp(
+          props,
+          raw,
+        );
+        const reference: IAutoMovieJointPose = clamp.reference;
+        if (
+          first === undefined ||
+          coefficientDots === null ||
+          candidateBox === null
+        ) {
+          if (box && first === undefined)
+            return pairJointProjection(
+              props.basis,
+              props.frame,
+              reference,
+              requested,
+            );
+          return solveJointByCoordinateSweep({
+            props,
+            basis: props.basis,
+            frame: props.frame,
+            compose,
+            local,
+            raw,
+            reference,
+            clamp,
+            requested,
+          });
+        }
+
+        // A reading its clamp leaves as it is lies inside the box already: it
+        // composes the asked rotation itself, no admitted articulation is
+        // nearer than none away, and it is the reference every tie keeps.
+        if (clampKeepsJointReading(props.frame, reference, raw))
           return pairJointProjection(
             props.basis,
             props.frame,
             reference,
             requested,
           );
-        return solveJointByCoordinateSweep({
-          props,
-          basis: props.basis,
-          frame: props.frame,
-          compose,
-          local,
-          raw,
-          reference,
-          clamp,
-          requested,
-        });
-      }
-
-      // A reading its clamp leaves as it is lies inside the box already: it
-      // composes the asked rotation itself, no admitted articulation is
-      // nearer than none away, and it is the reference every tie keeps.
-      if (clampKeepsJointReading(props.frame, reference, raw))
-        return pairJointProjection(
-          props.basis,
-          props.frame,
-          reference,
-          requested,
+        const dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[] =
+          coefficientDots(reference);
+        const pairs: number[] | null = candidateBox.fromScalarsFlat(
+          dots[0]!(local),
+          dots[2]!(local),
+          dots[1]!(local),
+          dots[3]!(local),
+          first.toRig(first.read(reference)) ?? 0,
+          second === undefined
+            ? 0
+            : (second.toRig(second.read(reference)) ?? 0),
         );
-      const first: AutoMovieClinicalAxis = mobile[0]!;
-      const second: AutoMovieClinicalAxis | undefined = mobile[1];
-      const dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[] =
-        coefficientDots(reference);
-      const pairs: number[] | null = candidateBox.fromScalarsFlat(
-        dots[0]!(local),
-        dots[2]!(local),
-        dots[1]!(local),
-        dots[3]!(local),
-        AutoMovieEngineKinematics.toRigAngle(
-          reference[first],
-          props.frame?.[first],
-        ) ?? 0,
-        second === undefined
-          ? 0
-          : (AutoMovieEngineKinematics.toRigAngle(
-              reference[second],
-              props.frame?.[second],
-            ) ?? 0),
-      );
-      if (pairs === null)
-        return solveJointByCoordinateSweep({
-          props,
-          basis: props.basis,
-          frame: props.frame,
-          compose,
-          local,
-          raw,
-          reference,
-          clamp,
-          requested,
-        });
-      return scoreBox!(local, reference, pairs, clamp, requested);
+        if (pairs === null)
+          return solveJointByCoordinateSweep({
+            props,
+            basis: props.basis,
+            frame: props.frame,
+            compose,
+            local,
+            raw,
+            reference,
+            clamp,
+            requested,
+          });
+        return scoreBox!(local, reference, pairs, clamp, requested);
+      };
     }
 
     /*
@@ -286,18 +299,15 @@ export namespace AutoMovieEngineMotionJointProjection {
      */
     const withQuaternion: IAutoMovieEngineMotionJointProjectionPairReader &
       IChorded = Object.assign(
-      (
+      prepareEvaluate(true) as (
         rotation: IAutoMovieQuaternion,
-      ): IAutoMoviePrepareJointRotationProjection.IProjection =>
-        evaluate(
-          rotation,
-          true,
-        ) as IAutoMoviePrepareJointRotationProjection.IProjection,
+      ) => IAutoMoviePrepareJointRotationProjection.IProjection,
       { chord },
     );
     return Object.assign(
-      (rotation: IAutoMovieQuaternion): IAutoMovieJointPose =>
-        evaluate(rotation, false) as IAutoMovieJointPose,
+      prepareEvaluate(false) as (
+        rotation: IAutoMovieQuaternion,
+      ) => IAutoMovieJointPose,
       {
         withQuaternion,
         swivelCandidates: (
@@ -321,20 +331,22 @@ export namespace AutoMovieEngineMotionJointProjection {
     );
   }
 
-  /**
-   * Read a squared angular lower bound owned by the exact paired callback.
-   * Native box ownership, zero rig twist and cardinal arcs are checked at
-   * construction. A foreign, wrapped or unsupported callback has no bound.
-   */
-  export function wristChord(
-    projector: (IAutoMovieEngineMotionJointProjectionPairReader & IChorded) | undefined,
-  ): IAutoMovieEngineMotionWristChord | undefined {
-    return projector?.chord;
-  }
-
   /** A paired projection carries its wrist chord bound. */
   export interface IChorded {
-    /** The cardinal wrist bound, made with the projection; absent when none. */
+    /**
+     * The squared angular lower bound owned by the exact paired callback: native
+     * box ownership, zero rig twist and cardinal arcs are checked when it is
+     * made with the projection. A foreign, wrapped or unsupported callback has
+     * none.
+     */
     readonly chord?: IAutoMovieEngineMotionWristChord | undefined;
+  }
+
+  /* One clinical coordinate of the projected joint. */
+  interface ICoordinate {
+    axis: AutoMovieClinicalAxis;
+    range: IAutoMovieAngleRange | null;
+    read: (joint: IAutoMovieJointPose) => number | null;
+    toRig: (clinical: number | null) => number | null;
   }
 }

@@ -141,29 +141,34 @@ export function ropeTraverse(
   }
   const leads: AutoMovieHumanSide =
     sign * (shoulder("left") - shoulder("right")) > 0 ? "left" : "right";
-  const place: Record<AutoMovieHumanSide, number> = {
+  // Each hand's place along the rope, passed on from one step to the next.
+  const start: Record<AutoMovieHumanSide, number> = {
     left: here + ((leads === "left" ? 1 : -1) * sign * step) / 2,
     right: here + ((leads === "right" ? 1 : -1) * sign * step) / 2,
   };
-  function rear(): number {
+  function rear(place: Record<AutoMovieHumanSide, number>): number {
     return sign > 0
       ? Math.min(place.left, place.right)
       : Math.max(place.left, place.right);
   }
-  function front(): number {
+  function front(place: Record<AutoMovieHumanSide, number>): number {
     return sign > 0
       ? Math.max(place.left, place.right)
       : Math.min(place.left, place.right);
   }
-  function hands(): IAutoMovieMotionHumanBase.IHold[] {
+  function hands(
+    place: Record<AutoMovieHumanSide, number>,
+  ): IAutoMovieMotionHumanBase.IHold[] {
     return [hand("right", place.right), hand("left", place.left)];
   }
-  function feet(): IAutoMovieMotionHumanBase.IHold[] {
+  function feet(
+    place: Record<AutoMovieHumanSide, number>,
+  ): IAutoMovieMotionHumanBase.IHold[] {
     if (!monkey) return [];
     // Each foot needs its own section of rope. A shared contact point forces
     // the toes together and lets the fit fold the hips up over the rope.
     const half: number = Math.min(measure.footLength, line.length) / 2;
-    const s: number = rear() - sign * hooked.value * measure.hipHeight;
+    const s: number = rear(place) - sign * hooked.value * measure.hipHeight;
     const center: number = Math.max(half, Math.min(line.length - half, s));
     return [
       hook("left", center - sign * half),
@@ -171,9 +176,12 @@ export function ropeTraverse(
     ];
   }
   const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = [
-    { at: "grip", holds: [ground("left"), ground("right"), ...hands()] },
-    { at: "leftOff", holds: [ground("right"), ...hands()] },
-    { at: "hang", holds: hands(), prefer: TUCK },
+    {
+      at: "grip",
+      holds: [ground("left"), ground("right"), ...hands(start)],
+    },
+    { at: "leftOff", holds: [ground("right"), ...hands(start)] },
+    { at: "hang", holds: hands(start), prefer: TUCK },
   ];
   // A monkey crawl lies under the rope along it, the head toward the travel:
   // a quarter turn away from the travel, then the back to the floor.
@@ -188,29 +196,33 @@ export function ropeTraverse(
   // then swings each foot up over it.
   if (monkey)
     stances.push(
-      { at: "turn", holds: hands(), prefer: TUCK, turn: along.turn! },
-      { at: "hookLeft", holds: [...hands(), feet()[0]!], ...along },
-      { at: "hookRight", holds: [...hands(), ...feet()], ...along },
+      { at: "turn", holds: hands(start), prefer: TUCK, turn: along.turn! },
+      { at: "hookLeft", holds: [...hands(start), feet(start)[0]!], ...along },
+      { at: "hookRight", holds: [...hands(start), ...feet(start)], ...along },
     );
   // Hand over hand: the rear hand passes the front one by a step, until the
   // front hand reaches the end. In a monkey crawl the hooked feet follow the
   // new rear hand after it has moved, one foot after the other, so two hands
   // and a foot or both feet and a hand always bear.
-  while (sign * (end - front()) > 1e-6) {
+  let place: Record<AutoMovieHumanSide, number> = start;
+  while (sign * (end - front(place)) > 1e-6) {
     const passing: AutoMovieHumanSide =
       sign * (place.right - place.left) < 0 ? "right" : "left";
-    const to: number = front() + sign * step;
-    const trailing: IAutoMovieMotionHumanBase.IHold[] = feet();
-    place[passing] = sign > 0 ? Math.min(end, to) : Math.max(end, to);
+    const to: number = front(place) + sign * step;
+    const trailing: IAutoMovieMotionHumanBase.IHold[] = feet(place);
+    place = {
+      ...place,
+      [passing]: sign > 0 ? Math.min(end, to) : Math.max(end, to),
+    };
     stances.push({
       at: `move${stances.length}`,
-      holds: [...hands(), ...trailing],
+      holds: [...hands(place), ...trailing],
       ...(monkey ? along : { prefer: TUCK }),
     });
     if (monkey)
       stances.push({
         at: `hook${stances.length}`,
-        holds: [...hands(), ...feet()],
+        holds: [...hands(place), ...feet(place)],
         ...along,
       });
   }

@@ -66,17 +66,15 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
       relaxed,
       lean * s * bearing,
     );
-    const leftFoot: ReturnType<typeof footAt> = footAt("left", t);
-    const rightFoot: ReturnType<typeof footAt> = footAt("right", t);
+    const leftFoot: braceBody.IFoot = footAt.left(t);
+    const rightFoot: braceBody.IFoot = footAt.right(t);
     const legs: IAutoMovieMotionHumanPosture["limbs"] = legsAt(root, {
       left: leftFoot.ankle,
       right: rightFoot.ankle,
     });
-    for (const side of ["left", "right"] as const) {
-      const limb: PlanBodyAtLimb = side === "left" ? "leftLeg" : "rightLeg";
-      if (!(side === "left" ? leftFoot : rightFoot).planted)
-        legs[limb] = { ...legs[limb]!, planted: false };
-    }
+    if (!leftFoot.planted) legs.leftLeg = { ...legs.leftLeg!, planted: false };
+    if (!rightFoot.planted)
+      legs.rightLeg = { ...legs.rightLeg!, planted: false };
     return lower(
       {
         root,
@@ -94,19 +92,16 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   // landing and the set's end change its support.
   const corrected: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanPosture =
     window === null
       ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
           posture
       : prepareHumanPostureCorrection(
-          (t: number): IAutoMovieMotionHumanPosture => rawAt(t),
+          rawAt,
           window,
           [swing[0], swing[1], SET],
-          (
-            posture: IAutoMovieMotionHumanPosture,
-            t: number,
-          ): IAutoMovieMotionHumanPosture => adjust(posture, t),
+          adjust,
           {
             root: HUMAN_BALANCE_TOLERANCE,
             angle: AutoMovieEngineRomTolerance,
@@ -127,43 +122,40 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   // places (Vitenti et al. 2024, arXiv:2412.13423) to the rise's angular
   // resolution (`AutoMovieEngineRomTolerance`), knots forced where the foot leaves and
   // lands, and read from their trajectory.
-  const rise: (seconds: number) => number[] = ((): ((
-    seconds: number,
-  ) => number[]) => {
-    return prepareHumanSampledTrajectory({
-      from: 0,
-      to: swing[1] + transfer,
-      marks: [swing[0], swing[1]],
-      sample: (t: number): number[] => [
-        rangeSteppingFootPitch(
-          body,
-          corrected(rawAt(t), t),
-          back,
-          walkLegDorsal(load(t)),
-        ),
-      ],
-      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      step: HUMAN_ARM_TRAJECTORY_STEP,
-    });
-  })();
-  function bodyAt(
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture {
-    const t: number = Math.min(duration, Math.max(0, seconds));
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
+  const rise: (t: number) => number[] = prepareHumanSampledTrajectory({
+    from: 0,
+    to: swing[1] + transfer,
+    marks: [swing[0], swing[1]],
+    sample: (t: number): number[] => [
+      rangeSteppingFootPitch(
+        body,
+        corrected(rawAt(t), t),
+        back,
+        walkLegDorsal(load(t)),
+      ),
+    ],
+    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+    step: HUMAN_ARM_TRAJECTORY_STEP,
+  });
+  function bodyAt(t: number): IAutoMovieMotionHumanPosture {
+    // The last instant of the brace is read by clamping.
+    const clamped: number = Math.min(duration, Math.max(0, t));
+    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      clamped / SET,
+    );
     let posture: IAutoMovieMotionHumanPosture = corrected(
-      rawAt(t),
-      t,
+      rawAt(clamped),
+      clamped,
     );
     // The rear foot's forefoot keeps the planned trajectory while its heel
     // gives to the actual shank, at its prepared pitch.
-    if (t > 0 && t < swing[1] + transfer)
+    if (clamped > 0 && clamped < swing[1] + transfer)
       posture = rangeSteppingFoot(
         body,
         posture,
         back,
-        walkLegDorsal(load(t)),
-        rise(t)[0]!,
+        walkLegDorsal(load(clamped)),
+        rise(clamped)[0]!,
       );
     // The hands open on the set's own share: written flat at once from
     // the first instant past zero, the fingers jumped from the entry's.
@@ -236,7 +228,7 @@ export namespace braceBody {
      * Parameter t: Seconds.
      * Returns: The ankle and whether it is planted.
      */
-    footAt: (side: AutoMovieHumanSide, t: number) => IFoot;
+    footAt: Record<AutoMovieHumanSide, (t: number) => IFoot>;
 
     /*
      * The legs' goals on a root (`stand.prepareLegs`).
@@ -286,14 +278,8 @@ export namespace braceBody {
 
   /*
    * The posture without its arms at a second.
-   * Parameter seconds: Seconds.
+   * Parameter t: Seconds.
    * Returns: The posture.
    */
-  export type BodyAt = (
-    seconds: number,
-  ) => IAutoMovieMotionHumanPosture;
+  export type BodyAt = (t: number) => IAutoMovieMotionHumanPosture;
 }
-/*
- * The alternatives of `PlanBodyAtLimb`'s site.
- */
-type PlanBodyAtLimb = "leftLeg" | "rightLeg";

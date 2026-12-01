@@ -1,29 +1,32 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
 
 /*
- * What the base of a traced plan reads.
- */
-/*
- * An arm's angles where its trajectory ended, read off the composition.
- * Parameter composed: The composition.
- * Parameter end: The arm's span end, plan seconds.
+ * An arm's angles where its trajectory ended, read off the composition's
+ * posture there.
  * Parameter side: The arm.
- * Returns: The arm's joints there.
+ * Returns: The posture's joints of the arm, those it states.
  */
-export function trajectoryArmGoalBaseEnded(
-  composed: IAutoMovieMotionHumanActionPlan,
-  end: number,
+export function prepareTrajectoryArmGoalBaseEnded(
   side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const joints: IAutoMovieMotionHumanPosture["joints"] =
-    composed.posture(end).joints;
-  const out: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of trajectoryArmGoalBones(side))
-    if (joints[bone] !== undefined) out[bone] = joints[bone];
-  return out;
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture["joints"] {
+  return side === "left"
+    ? ({
+        joints: { leftUpperArm, leftLowerArm, leftHand },
+      }: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture["joints"] => ({
+        ...(leftUpperArm === undefined ? {} : { leftUpperArm }),
+        ...(leftLowerArm === undefined ? {} : { leftLowerArm }),
+        ...(leftHand === undefined ? {} : { leftHand }),
+      })
+    : ({
+        joints: { rightUpperArm, rightLowerArm, rightHand },
+      }: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture["joints"] => ({
+        ...(rightUpperArm === undefined ? {} : { rightUpperArm }),
+        ...(rightLowerArm === undefined ? {} : { rightLowerArm }),
+        ...(rightHand === undefined ? {} : { rightHand }),
+      });
 }

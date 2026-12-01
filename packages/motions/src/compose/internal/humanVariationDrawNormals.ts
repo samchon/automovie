@@ -1,20 +1,22 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { humanVariationDrawUniforms } from "./humanVariationDrawUniforms";
+import { prepareHumanVariationDrawUniforms } from "./humanVariationDrawUniforms";
 
 /*
  * The truncated standard normal values of one repeat of a slot.
- * Parameter draws: The slot's stream and the repeat's index.
  * Parameter count: The slot's number of components, 1 to 3.
- * Returns: One value in [-`TRUNCATE`, `TRUNCATE`] per component.
+ * Returns: The reader, from the slot's stream and the repeat's index, of one
+ * value in [-`TRUNCATE`, `TRUNCATE`] per component.
  */
-export function humanVariationDrawNormals(
-  draws: IAutoMovieMotionHumanActionContext.ISeries,
+export function prepareHumanVariationDrawNormals(
   count: 1 | 2 | 3,
-): number[] {
-  return humanVariationDrawUniforms(draws, count).map((u: number): number =>
-    quantile(TAIL + u * (1 - 2 * TAIL)),
-  );
+): (draws: IAutoMovieMotionHumanActionContext.ISeries) => number[] {
+  const uniforms: ReturnType<typeof prepareHumanVariationDrawUniforms> =
+    prepareHumanVariationDrawUniforms(count);
+  return (draws: IAutoMovieMotionHumanActionContext.ISeries): number[] =>
+    uniforms(draws).map((u: number): number =>
+      quantile(TAIL + u * (1 - 2 * TAIL)),
+    );
 }
 
 /*
@@ -29,12 +31,6 @@ const TAIL: number = 0.022750131948179195;
  * Returns: The value the standard normal lies below with probability `p`.
  */
 function quantile(p: number): number {
-  function tail(q: number): number {
-    return (
-      (((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5]) /
-      ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1)
-    );
-  }
   if (p < LOW) return tail(Math.sqrt(-2 * Math.log(p)));
   if (p > 1 - LOW) return -tail(Math.sqrt(-2 * Math.log(1 - p)));
   const q: number = p - 0.5;
@@ -43,6 +39,16 @@ function quantile(p: number): number {
     ((((((A[0] * r + A[1]) * r + A[2]) * r + A[3]) * r + A[4]) * r + A[5]) *
       q) /
     (((((B[0] * r + B[1]) * r + B[2]) * r + B[3]) * r + B[4]) * r + 1)
+  );
+}
+
+/*
+ * The quantile's tail form.
+ */
+function tail(q: number): number {
+  return (
+    (((((C[0] * q + C[1]) * q + C[2]) * q + C[3]) * q + C[4]) * q + C[5]) /
+    ((((D[0] * q + D[1]) * q + D[2]) * q + D[3]) * q + 1)
   );
 }
 

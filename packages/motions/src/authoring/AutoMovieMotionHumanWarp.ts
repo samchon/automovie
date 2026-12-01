@@ -304,9 +304,9 @@ export namespace AutoMovieMotionHumanWarp {
    * The effector is a hand surface (the palm when absent), or a foot's
    * bearing point (the sole when absent). The displacement from the
    * effector's place at the landing instant to the target's origin, masked in
-   * the target's axes, is read in the chosen frame (`world`, the root's, or
-   * the shoulder girdle's on the effector's side, each as the body is
-   * entered); a scale warp scales in world axes. Only the effector's position
+   * the target's axes, turns with the chosen frame (`world`, the root's, or
+   * the shoulder girdle's on the effector's side) from where the frame is as
+   * the warp lands; a scale warp scales in world axes. Only the effector's position
    * is warped; the mask's rotation fields do not apply, a hand's or foot's
    * rotation being its grip's or plant's. The limb's goal is the one a part
    * beneath holds for it, else its place as the body is entered, moved in the
@@ -425,6 +425,15 @@ export namespace AutoMovieMotionHumanWarp {
       start,
       end: landTime,
     });
+    const under: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(context);
+    const turn: (t: number) => IAutoMovieQuaternion = prepareTurn(
+      context,
+      props.frame ?? "world",
+      side,
+      under,
+      landTime,
+    );
     // The world shift of the effector at a second from where it is then.
     function shift(t: number, now: IAutoMovieVector3): IAutoMovieVector3 {
       const aim: IAutoMovieRigidTransform = target(Math.min(t, landTime));
@@ -435,13 +444,11 @@ export namespace AutoMovieMotionHumanWarp {
       ).translation;
       return mode !== "scale"
         ? AutoMovieEngineVector3.scale(
-            whole,
+            AutoMovieEngineQuaternion.rotateVector(turn(t), whole),
             skew?.(t) ?? AutoMovieEngineMotionWarp.share(start, landTime, t),
           )
         : AutoMovieEngineVector3.subtract(moved(now, whole, t), now);
     }
-    const under: (t: number) => IAutoMovieMotionHumanPosture =
-      prepareHumanBeneath(context);
     const effectorIndex: number =
       AutoMovieEngineBoneIndex[body.chains[limb]!.chain.effector];
     // A key's goal moved by what the effector still misses where the limb's fit
@@ -572,6 +579,38 @@ export namespace AutoMovieMotionHumanWarp {
       inputs: input === undefined ? [] : [input],
     });
   }
+}
+
+/*
+ * How far a frame's axes have turned from where they were as the warp lands, on
+ * the posture beneath: none for the world's, the root's, or the shoulder
+ * girdle's on the effector's side.
+ */
+function prepareTurn(
+  context: IAutoMovieMotionHumanActionContext,
+  frame: "world" | "root" | "shoulder",
+  side: AutoMovieHumanSide,
+  posture: (t: number) => IAutoMovieMotionHumanPosture,
+  time: number,
+): (t: number) => IAutoMovieQuaternion {
+  if (frame === "world") {
+    const still: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    return (): IAutoMovieQuaternion => still;
+  }
+  const placed: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform =
+    frame === "root"
+      ? humanFrameScope.root
+      : humanFrameScope.prepareLink(
+          context.body,
+          side === "left" ? "leftShoulder" : "rightShoulder",
+        );
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    placed(posture(time)).rotation,
+  );
+  return (t: number): IAutoMovieQuaternion =>
+    AutoMovieEngineQuaternion.multiply(placed(posture(t)).rotation, inverse);
 }
 
 /*

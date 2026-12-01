@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
- * The spherical distance, degrees, from a unit direction to a rectangle of
+ * Prepare the spherical distance, degrees, from a unit direction to a rectangle of
  * latitudes and longitudes on the unit sphere: the directions `d(f, a) = (-sin
  * a, cos a sin f, cos a cos f)` with the middle angle `a` inside one interval
  * and the outer angle `f` inside another, which is the set a joint with two
@@ -13,44 +13,69 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
  * middle angle `a` is `-x sin a + c cos a`, `c = y sin e + z cos e` for the
  * meridian at outer angle `e`, greatest at the middle angle nearest `atan2(-x,
  * c)`.
- * Parameter x: The direction's component on the pole axis, the one the middle
- * angle's sine is the negative of.
- * Parameter y: Its component on the axis the outer angle's sine multiplies.
- * Parameter z: Its component on the axis the outer angle's cosine multiplies.
  * Parameter middle: The middle angle's interval, degrees within a quarter turn
  * either way.
  * Parameter outer: The outer angle's interval, degrees; null when every outer angle
  * is inside.
- * Returns: The distance, degrees; zero inside the rectangle.
+ * Returns: A reader of the distance, degrees, zero inside the rectangle, of a
+ * direction by its component on the pole axis, the one the middle angle's sine
+ * is the negative of, and its components on the axes the outer angle's sine and
+ * cosine multiply.
  */
-export function sphericalBoxMiss(
-  x: number,
-  y: number,
-  z: number,
+export function prepareSphericalBoxMiss(
   middle: readonly [number, number],
   outer: readonly [number, number] | null,
-): number {
-  function clamp(value: number): number {
-    return Math.max(-1, Math.min(1, value));
-  }
+): (x: number, y: number, z: number) => number {
+  const DEG2RAD: number = AutoMovieEngineQuaternion.DEG2RAD;
   const [lowest, highest]: readonly [number, number] = middle;
-  const abduction: number = Math.asin(clamp(-x)) / AutoMovieEngineQuaternion.DEG2RAD;
-  const band: number = Math.max(0, lowest - abduction, abduction - highest);
-  if (outer === null) return band;
-  const turned: number =
-    (((Math.atan2(y, z) / AutoMovieEngineQuaternion.DEG2RAD - outer[0]) % 360) + 360) % 360;
-  if (turned <= outer[1] - outer[0]) return band;
-  let least: number = Infinity;
-  for (const end of outer) {
-    const c: number = y * Math.sin(end * AutoMovieEngineQuaternion.DEG2RAD) + z * Math.cos(end * AutoMovieEngineQuaternion.DEG2RAD);
-    const peak: number = Math.atan2(-x, c) / AutoMovieEngineQuaternion.DEG2RAD;
-    let cosine: number = Math.max(
-      -x * Math.sin(lowest * AutoMovieEngineQuaternion.DEG2RAD) + c * Math.cos(lowest * AutoMovieEngineQuaternion.DEG2RAD),
-      -x * Math.sin(highest * AutoMovieEngineQuaternion.DEG2RAD) + c * Math.cos(highest * AutoMovieEngineQuaternion.DEG2RAD),
-    );
-    if (peak >= lowest && peak <= highest)
-      cosine = Math.max(cosine, Math.hypot(x, c));
-    least = Math.min(least, Math.acos(clamp(cosine)) / AutoMovieEngineQuaternion.DEG2RAD);
-  }
-  return least;
+  const bandOf: (x: number) => number = (x: number): number => {
+    const abduction: number = Math.asin(clampUnit(-x)) / DEG2RAD;
+    return Math.max(0, lowest - abduction, abduction - highest);
+  };
+  if (outer === null) return bandOf;
+  const start: number = outer[0];
+  const width: number = outer[1] - outer[0];
+  const lowestSine: number = Math.sin(lowest * DEG2RAD);
+  const lowestCosine: number = Math.cos(lowest * DEG2RAD);
+  const highestSine: number = Math.sin(highest * DEG2RAD);
+  const highestCosine: number = Math.cos(highest * DEG2RAD);
+  const meridians: readonly IMeridian[] = outer.map(
+    (end: number): IMeridian => ({
+      sine: Math.sin(end * DEG2RAD),
+      cosine: Math.cos(end * DEG2RAD),
+    }),
+  );
+  return (x: number, y: number, z: number): number => {
+    const turned: number =
+      (((Math.atan2(y, z) / DEG2RAD - start) % 360) + 360) % 360;
+    if (turned <= width) return bandOf(x);
+    let least: number = Infinity;
+    for (const meridian of meridians) {
+      const c: number = y * meridian.sine + z * meridian.cosine;
+      const peak: number = Math.atan2(-x, c) / DEG2RAD;
+      let cosine: number = Math.max(
+        -x * lowestSine + c * lowestCosine,
+        -x * highestSine + c * highestCosine,
+      );
+      if (peak >= lowest && peak <= highest)
+        cosine = Math.max(cosine, Math.hypot(x, c));
+      least = Math.min(least, Math.acos(clampUnit(cosine)) / DEG2RAD);
+    }
+    return least;
+  };
+}
+
+/*
+ * One bounding meridian's outer angle.
+ */
+interface IMeridian {
+  sine: number;
+  cosine: number;
+}
+
+/*
+ * A value within the unit interval either way.
+ */
+function clampUnit(value: number): number {
+  return Math.max(-1, Math.min(1, value));
 }

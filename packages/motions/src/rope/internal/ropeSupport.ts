@@ -109,6 +109,8 @@ export namespace ropeSupport {
       context.entry.posture.yaw + 90,
     );
     const holds: ropeHolds.IOn = ropeHolds.on(context, p.rope, p.line);
+    const atHeight: ReturnType<typeof ropeLine.prepareAtHeight> =
+      ropeLine.prepareAtHeight(line);
     const toBody: IAutoMovieVector3 = ropeHolds.prepareToward(line)(
       context.entry.posture.root,
     );
@@ -118,7 +120,7 @@ export namespace ropeSupport {
     ): IAutoMovieMotionHumanBase.IHold {
       return {
         effector: { type: "hand", side },
-        target: holds.at(ropeLine.atHeight(line, height), toBody),
+        target: holds.at(atHeight(height), toBody),
       };
     }
     function lock(
@@ -129,7 +131,7 @@ export namespace ropeSupport {
         effector: { type: "foot", side },
         target: holds.at(
           AutoMovieEngineVector3.add(
-            ropeLine.atHeight(line, height),
+            atHeight(height),
             AutoMovieEngineVector3.scale(
               lateral,
               side === "left" ? split : -split,
@@ -154,7 +156,7 @@ export namespace ropeSupport {
             p.kind === "climb"
               ? entered(`${side}Toes`)
               : AutoMovieEngineVector3.add(
-                  { ...ropeLine.atHeight(line, floor), y: floor },
+                  { ...atHeight(floor), y: floor },
                   AutoMovieEngineVector3.add(
                     AutoMovieEngineVector3.scale(forward, -standOff),
                     AutoMovieEngineVector3.scale(
@@ -237,22 +239,20 @@ export namespace ropeSupport {
       const seconds: number = Math.max(beat, (2 * step) / speed);
       let right: number = entered("rightHand").y;
       let left: number = entered("leftHand").y;
+      // The feet's holds of the last stance, the left then the right.
+      let feet: IAutoMovieMotionHumanBase.IHold[] = locked(right, left);
       steps.push(
         stance(
           "onRope",
-          [hand("right", right), hand("left", left), ...locked(right, left)],
+          [hand("right", right), hand("left", left), ...feet],
           CLIMB,
         ),
       );
       while (Math.max(right, left) - 2 * step >= start - step) {
         if (right >= left) right -= 2 * step;
         else left -= 2 * step;
-        const held: IAutoMovieMotionHumanBase.IHold[] = steps
-          .at(-1)!
-          .stance.holds.filter(
-            (hold: IAutoMovieMotionHumanBase.IHold): boolean =>
-              hold.effector.type === "foot",
-          );
+        const held: IAutoMovieMotionHumanBase.IHold[] = feet;
+        feet = locked(right, left);
         steps.push(
           stance(
             `hand${steps.length}`,
@@ -263,7 +263,7 @@ export namespace ropeSupport {
           ),
           stance(
             `lock${steps.length + 1}`,
-            [hand("right", right), hand("left", left), ...locked(right, left)],
+            [hand("right", right), hand("left", left), ...feet],
             CLIMB,
             seconds,
             true,
@@ -271,18 +271,13 @@ export namespace ropeSupport {
         );
       }
       // The feet come down to the floor one at a time.
-      const lockedRight: IAutoMovieMotionHumanBase.IHold | undefined = steps
-        .at(-1)!
-        .stance.holds.find(
-          (hold: IAutoMovieMotionHumanBase.IHold): boolean =>
-            hold.effector.type === "foot" && hold.effector.side === "right",
-        );
+      const lockedRight: IAutoMovieMotionHumanBase.IHold = feet[1]!;
       steps.push(
         stance(
           "floorLeft",
           [
             ground("left"),
-            ...(lockedRight === undefined ? [] : [lockedRight]),
+            lockedRight,
             hand("right", right),
             hand("left", left),
           ],

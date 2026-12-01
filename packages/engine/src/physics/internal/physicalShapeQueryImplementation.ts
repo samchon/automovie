@@ -13,6 +13,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { prepareReadPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
 import { physicalShapeFrame, preparePhysicalShapeFrame } from "./physicalShapeFrame";
+import { prepareSolveHullSegment } from "./solveHullSegment";
 
 /*
  * Internal typed entry points for full and scalar shape proximity.
@@ -106,6 +107,10 @@ function prepareQuery(
     shape.kind === "hull"
       ? AutoMovieEnginePhysics.physicalShapeHull(shape)
       : undefined;
+  const hullSegment:
+    | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
+    | undefined =
+    hull === undefined ? undefined : prepareSolveHullSegment(hull);
   const solid: ISolid = prepareSolid(shape, hull);
   return (pose) => {
     const { centre, rotation }: physicalShapeFrame.IFrame = frameAt(pose);
@@ -145,12 +150,8 @@ function prepareQuery(
         return taper === undefined ? 0 : taper[0] + (taper[1] - taper[0]) * u;
       }
       let parameter: number = 0;
-      if (!point && hull !== undefined && taper === undefined) {
-        parameter = AutoMovieEnginePhysics.physicalHullFacesSegment(
-          hull,
-          la,
-          lb,
-        );
+      if (!point && hullSegment !== undefined && taper === undefined) {
+        parameter = hullSegment(la, lb);
       } else if (!point) {
         // The search consumes only a scalar; point and normal construction
         // belongs to the final contact reading.

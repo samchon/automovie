@@ -10,7 +10,7 @@ export interface ISupportInterval {
    */
   write(
     w: number,
-    seconds: number,
+    t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture;
 }

@@ -178,7 +178,7 @@ export namespace AutoMovieMotionHumanAuditGround {
       ): IHeld => {
         const foot: IAutoMovieResolvedBone = bones[ankle]!;
         return {
-          place: DECLARED,
+          key: "contact",
           point: AutoMovieEngineVector3.add(
             foot.worldPosition,
             AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, point),
@@ -187,15 +187,18 @@ export namespace AutoMovieMotionHumanAuditGround {
       };
     }
     if (selection !== undefined) {
-      // The sole's sockets are listed heel, ball and toe.
-      const place: number =
-        selection.name === "heel" ? 0 : selection.name === "ball" ? 1 : 2;
+      const { name }: typeof selection = selection;
       return (
         bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
-      ): IHeld => ({
-        place,
-        point: humanFootSockets(body, bones, side)[place]!.point,
-      });
+      ): IHeld => {
+        // The sole's sockets are listed heel, ball and toe.
+        const [heel, ball, toe]: IAutoMovieMotionHumanFoot.ISocket[] =
+          humanFootSockets(body, bones, side);
+        return {
+          key: name,
+          point: (name === "heel" ? heel : name === "ball" ? ball : toe)!.point,
+        };
+      };
     }
     return (
       bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
@@ -205,22 +208,21 @@ export namespace AutoMovieMotionHumanAuditGround {
         bones,
         side,
       );
-      let place: number = 0;
-      for (let i: number = 0; i < sole.length; ++i)
-        if (sole[i]!.point.y < sole[place]!.point.y - 1e-6) place = i;
-      return { place, point: sole[place]!.point };
+      let contact: IAutoMovieMotionHumanFoot.ISocket = sole[0]!;
+      for (const socket of sole)
+        if (socket.point.y < contact.point.y - 1e-6) contact = socket;
+      return { key: contact.socket, point: contact.point };
     };
   }
 
   /*
-   * A planted foot's contact point at an instant, by which point it is.
+   * A planted foot's contact point at an instant, keyed by which point it is.
    */
   export interface IHeld {
     /*
-     * The socket's place in the sole, heel first, or `DECLARED` for a declared
-     * rest-frame point.
+     * The socket's name, or `contact` for a declared rest-frame point.
      */
-    place: number;
+    key: "contact" | IAutoMovieMotionHumanFoot.ISocket["socket"];
 
     /*
      * Where it is, world metres.
@@ -228,11 +230,6 @@ export namespace AutoMovieMotionHumanAuditGround {
     point: IAutoMovieVector3;
   }
 }
-
-/*
- * The place of a declared rest-frame point, after the sole's three sockets.
- */
-const DECLARED: number = 3;
 
 /*
  * The side of each leg bone, thigh to toes, which the floor under its own foot
@@ -294,9 +291,11 @@ function plants(
     if (height && surface.kind !== "ground") continue;
     const elevation: number =
       surface.kind === "ground" ? (surface.height ?? 0) : 0;
-    // Slip is read in the support's frame: the first point of each place of
-    // the contact (`IHeld.place`) is its anchor there.
-    const anchors: (IAutoMovieVector3 | undefined)[] = [];
+    // Slip is read in the support's frame: each anchor is kept in it.
+    let heel: IAutoMovieVector3 | undefined;
+    let ball: IAutoMovieVector3 | undefined;
+    let toe: IAutoMovieVector3 | undefined;
+    let point: IAutoMovieVector3 | undefined;
     const held: (
       bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
     ) => AutoMovieMotionHumanAuditGround.IHeld =
@@ -334,8 +333,21 @@ function plants(
                   carrier.position,
                 ),
               );
-        const anchor: IAutoMovieVector3 = anchors[contact.place] ?? local;
-        anchors[contact.place] = anchor;
+        let anchor: IAutoMovieVector3;
+        switch (contact.key) {
+          case "heel":
+            anchor = heel = heel ?? local;
+            break;
+          case "ball":
+            anchor = ball = ball ?? local;
+            break;
+          case "toe":
+            anchor = toe = toe ?? local;
+            break;
+          case "contact":
+            anchor = point = point ?? local;
+            break;
+        }
         const stood: IAutoMovieVector3 =
           carrier === null
             ? anchor

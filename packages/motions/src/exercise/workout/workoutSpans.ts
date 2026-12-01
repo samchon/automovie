@@ -19,73 +19,115 @@ export function workoutSpans(
   const route: readonly IAutoMovieMotionHumanWorkoutKind.IStep[] = props.route;
   const reps: number = props.reps;
   const first: IAutoMovieMotionHumanWorkoutKind.IStep = route[0]!;
-  const mirrored: readonly IAutoMovieMotionHumanExerciseKey.IKey[] | undefined =
-    kind.alternate === true && reps >= 2
-      ? route.map(
-          (
-            step: IAutoMovieMotionHumanWorkoutKind.IStep,
-            i: number,
-          ): IAutoMovieMotionHumanExerciseKey.IKey =>
-            i === 0 ? step.key : ExerciseKey.mirror(step.key),
-        )
-      : undefined;
+  const alternates: boolean = kind.alternate === true && reps >= 2;
+
+  // Each route step with the step it leaves and, when the work alternates, its
+  // key on the other side; the step after the last is the first.
+  const legs: IWorkoutSpansLeg[] = route.map(
+    (
+      was: IAutoMovieMotionHumanWorkoutKind.IStep,
+      index: number,
+    ): IWorkoutSpansLeg => {
+      const next: number = (index + 1) % route.length;
+      const step: IAutoMovieMotionHumanWorkoutKind.IStep = route[next]!;
+      return {
+        was,
+        step,
+        closing: index === route.length - 1,
+        mirrored: alternates
+          ? next === 0
+            ? step.key
+            : ExerciseKey.mirror(step.key)
+          : undefined,
+      };
+    },
+  );
   function stayed(step: IAutoMovieMotionHumanWorkoutKind.IStep): number {
     return step.held === true && props.hold !== undefined
       ? props.hold
       : step.hold;
   }
-
-  // The spans: down from standing, the repetitions, up again.
-  const planned: workoutSpans.IPlanned = {
-    phases: [],
-    spans: [],
-    between: [],
-    held: [],
-  };
-  function span(
+  function piece(
     from: string,
-    seconds: number,
+    duration: number,
     a: IAutoMovieMotionHumanExerciseKey.IKey,
     b: IAutoMovieMotionHumanExerciseKey.IKey,
-  ): void {
-    planned.phases.push({ name: from, seconds });
-    planned.spans.push({ from, a, b });
+  ): IWorkoutSpansPiece {
+    return {
+      phase: { name: from, seconds: duration },
+      span: { from, a, b },
+    };
   }
-  span("enter", props.setup, props.stood, first.key);
+
+  // The spans: down from standing, the repetitions, up again.
+  const pieces: IWorkoutSpansPiece[] = [
+    piece("enter", props.setup, props.stood, first.key),
+  ];
 
   // Each repetition's span with the postures it goes between, by their
   // events, and whether it is done on the other side: what a support
   // borne only in some postures reads.
+  const between: workoutSpans.IBetween[] = [];
+  const held: string[] = [];
   let last: IAutoMovieMotionHumanExerciseKey.IKey = first.key;
   for (let r: number = 1; r <= reps; r++) {
-    for (let i: number = 1; i <= route.length; i++) {
-      const step: IAutoMovieMotionHumanWorkoutKind.IStep =
-        route[i % route.length]!;
-      const other: boolean = kind.alternate === true && r % 2 === 0;
+    const other: boolean = kind.alternate === true && r % 2 === 0;
+    for (const leg of legs) {
+      const step: IAutoMovieMotionHumanWorkoutKind.IStep = leg.step;
       const key: IAutoMovieMotionHumanExerciseKey.IKey =
-        i < route.length && other ? mirrored![i % route.length]! : step.key;
-      span(`${step.leave}${r}`, step.seconds, last, key);
-      span(`${step.event}${r}`, stayed(step), key, key);
-      planned.between.push(
+        !leg.closing && other ? leg.mirrored! : step.key;
+      between.push(
+        { place: pieces.length, was: leg.was.event, is: step.event, other },
         {
-          name: `${step.leave}${r}`,
-          was: route[i - 1]!.event,
+          place: pieces.length + 1,
+          was: step.event,
           is: step.event,
           other,
         },
-        { name: `${step.event}${r}`, was: step.event, is: step.event, other },
       );
-      if (step.held === true) planned.held.push(`${step.event}${r}`);
+      pieces.push(
+        piece(`${step.leave}${r}`, step.seconds, last, key),
+        piece(`${step.event}${r}`, stayed(step), key, key),
+      );
+      if (step.held === true) held.push(`${step.event}${r}`);
       last = key;
     }
   }
-  if (!props.stay) span("release", kind.enter, last, props.stood);
+  if (!props.stay) pieces.push(piece("release", kind.enter, last, props.stood));
   const left: IAutoMovieMotionHumanExerciseKey.IKey = props.stay
     ? last
     : props.stood;
-  span("relax", props.relax, left, left);
-  return planned;
+  pieces.push(piece("relax", props.relax, left, left));
+  return {
+    phases: pieces.map(
+      (one: IWorkoutSpansPiece): IAutoMovieMotionClockPhase => one.phase,
+    ),
+    spans: pieces.map(
+      (one: IWorkoutSpansPiece): workoutSpans.ISpan => one.span,
+    ),
+    between,
+    held,
+  };
 }
+
+/*
+ * One route step with the step it leaves, whether it closes the route, and its
+ * key on the other side when the work alternates.
+ */
+type IWorkoutSpansLeg = {
+  was: IAutoMovieMotionHumanWorkoutKind.IStep;
+  step: IAutoMovieMotionHumanWorkoutKind.IStep;
+  closing: boolean;
+  mirrored: IAutoMovieMotionHumanExerciseKey.IKey | undefined;
+};
+
+/*
+ * One span with its clock phase.
+ */
+type IWorkoutSpansPiece = {
+  phase: IAutoMovieMotionClockPhase;
+  span: workoutSpans.ISpan;
+};
 
 /*
  * A workout's spans: down from standing into the first key, each repetition's
@@ -118,9 +160,9 @@ export namespace workoutSpans {
    */
   export interface IBetween {
     /*
-     * The instant that opens the span.
+     * The span's place among the spans.
      */
-    name: string;
+    place: number;
 
     /*
      * The route event the span leaves.

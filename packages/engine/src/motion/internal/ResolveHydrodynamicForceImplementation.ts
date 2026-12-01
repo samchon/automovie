@@ -35,34 +35,56 @@ export namespace ResolveHydrodynamicForceImplementation {
    * every segment, so a limb's drag along and across its axis is the same.
    * Unsteady effects and the free surface's waves are outside a quasi-steady
    * model.
-   * Parameter props: The segment's volume, its centre and velocity, the water plane
-   * and the water's density.
-   * Returns: The buoyant force, the drag and the submerged volume.
-   * When the volume or the density is not positive.
+   * Parameter props: The segment's volume, the water's density and gravity.
+   * Returns: A reader of the buoyant force, the drag and the submerged volume by
+   * the segment's centre and velocity and the water plane, which refuses a
+   * volume or a density that is not positive.
    */
-  export function resolveHydrodynamicForce(
-    props: IAutoMovieResolveHydrodynamicForce.IProps,
-  ): IAutoMovieResolveHydrodynamicForce.IForce {
+  export function prepareResolveHydrodynamicForce(
+    props: Pick<
+      IAutoMovieResolveHydrodynamicForce.IProps,
+      "volume" | "density" | "gravity"
+    >,
+  ): (
+    state: Omit<
+      IAutoMovieResolveHydrodynamicForce.IProps,
+      "volume" | "density" | "gravity"
+    >,
+  ) => IAutoMovieResolveHydrodynamicForce.IForce {
+    const { volume } = props;
     const density: number = props.density ?? WATER;
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-    if (props.volume <= 0 || density <= 0)
-      throw new Error("The water's force needs a positive volume and density");
-    const r: number = Math.cbrt((3 * props.volume) / (4 * Math.PI));
-    const depth: number = Math.max(
-      0,
-      Math.min(2 * r, props.surface - (props.centre.y - r)),
-    );
-    const submerged: number = (Math.PI * depth * depth * (3 * r - depth)) / 3;
-    const share: number = submerged / props.volume;
-    const speed: number = AutoMovieEngineVector3.length(props.velocity);
-    const area: number = Math.PI * r * r * share;
-    return {
-      submerged,
-      buoyancy: { x: 0, y: density * gravity * submerged, z: 0 },
-      drag: AutoMovieEngineVector3.scale(
-        props.velocity,
-        -0.5 * density * DRAG * area * speed,
-      ),
+    if (volume <= 0 || density <= 0)
+      return (): never => {
+        throw new Error("The water's force needs a positive volume and density");
+      };
+    const r: number = Math.cbrt((3 * volume) / (4 * Math.PI));
+    const diameter: number = 2 * r;
+    const thrice: number = 3 * r;
+    const section: number = Math.PI * r * r;
+    const weight: number = density * gravity;
+    const factor: number = -0.5 * density * DRAG;
+    return ({
+      centre,
+      velocity,
+      surface,
+    }: Omit<
+      IAutoMovieResolveHydrodynamicForce.IProps,
+      "volume" | "density" | "gravity"
+    >): IAutoMovieResolveHydrodynamicForce.IForce => {
+      const depth: number = Math.max(
+        0,
+        Math.min(diameter, surface - (centre.y - r)),
+      );
+      const submerged: number =
+        (Math.PI * depth * depth * (thrice - depth)) / 3;
+      const speed: number = AutoMovieEngineVector3.length(velocity);
+      const area: number = section * (submerged / volume);
+      return {
+        submerged,
+        buoyancy: { x: 0, y: weight * submerged, z: 0 },
+        drag: AutoMovieEngineVector3.scale(velocity, factor * area * speed),
+      };
     };
   }
 

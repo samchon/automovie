@@ -9,17 +9,15 @@ import type { IHumanGoalKey } from "./IHumanGoalKey";
 /*
  * One key posture as it is displayed, its goals fitted once.
  */
-export function prepareDisplayHumanGoalKey({
-  work,
-  body,
-  entry: { pose },
-}: IAutoMovieMotionHumanActionContext): (key: IHumanGoalKey) => IAutoMoviePose {
+export function prepareDisplayHumanGoalKey(
+  context: IAutoMovieMotionHumanActionContext,
+): (key: IHumanGoalKey) => IAutoMoviePose {
   return (key: IHumanGoalKey): IAutoMoviePose => {
-    work?.({
+    context.work?.({
       kind: "fit",
       operation: "displayHumanPosture",
       command: "prepareHumanGoalTracks",
     });
-    return displayHumanPosture(body, key.posture, pose);
+    return displayHumanPosture(context.body, key.posture, context.entry.pose);
   };
 }

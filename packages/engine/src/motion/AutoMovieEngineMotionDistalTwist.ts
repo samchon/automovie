@@ -1,9 +1,11 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
   IAutoMovieSolveDistalTwist,
   IAutoMovieSwingTwistResult,
   IAutoMovieVector3,
@@ -101,12 +103,18 @@ export namespace AutoMovieEngineMotionDistalTwist {
    *   at the original inverse-use site. The target, preceding frame and
    *   admitted inputs stay unchanged throughout this synchronous solve,
    *   including while its pure readers/clamps run.
-   * @returns The mid joint with its twist solved, clamped to the rig's range.
+   * @returns The reader of one request, its joints, `above`, rotation and
+   *   reference: the mid joint with its twist solved, clamped to the rig's
+   *   range.
    */
-  export function solve(
-    props: AutoMovieEngineMotionDistalTwist.IProps,
-  ): IAutoMovieJointPose {
-    return solveProjection(props, false).joint;
+  export function prepareSolve(
+    props: IBody,
+  ): (request: IRequest) => IAutoMovieJointPose {
+    const solve: (request: IRequest) => ISolution = prepareSolveProjection(
+      props,
+      false,
+    );
+    return (request: IRequest): IAutoMovieJointPose => solve(request).joint;
   }
 
   /**
@@ -169,11 +177,17 @@ export namespace AutoMovieEngineMotionDistalTwist {
    * own query. These readings never cross targets or operations and the
    * selected caller-owned result retains no solver, history or handles.
    */
-  export function withProjection(
-    props: AutoMovieEngineMotionDistalTwist.IProps,
-  ): IResult {
-    const result: ISolution = solveProjection(props, true);
-    return { joint: result.joint, projection: result.projection! };
+  export function prepareWithProjection(
+    props: IBody,
+  ): (request: IRequest) => IResult {
+    const solve: (request: IRequest) => ISolution = prepareSolveProjection(
+      props,
+      true,
+    );
+    return (request: IRequest): IResult => {
+      const result: ISolution = solve(request);
+      return { joint: result.joint, projection: result.projection! };
+    };
   }
 
   /** The interface contract (`IAutoMovieSolveDistalTwist.IZero`). */
@@ -214,8 +228,9 @@ export namespace AutoMovieEngineMotionDistalTwist {
         : -1;
     const phi: number =
       (handed *
-        (AutoMovieEngineKinematics.toRigAngle(0, props.effectorFrame?.twist) ??
-          0) *
+        (AutoMovieEngineKinematics.prepareToRigAngle(
+          props.effectorFrame?.twist,
+        )(0) ?? 0) *
         Math.PI) /
       180;
     const zero: IAutoMovieSolveDistalTwist.IZero = {
@@ -230,10 +245,27 @@ export namespace AutoMovieEngineMotionDistalTwist {
   }
 
   /**
-   * The solve's props: the interface demand with optional readers and
-   * projectors an operation prepared once for this same chain.
+   * What every solve of one chain shares: the interface demand's fixed inputs,
+   * with the readers and projectors an operation prepared once for this same
+   * chain.
    */
-  export interface IProps extends IAutoMovieSolveDistalTwist.IProps {
+  export interface IBody
+    extends Pick<
+      IAutoMovieSolveDistalTwist.IProps,
+      | "lowerBasis"
+      | "lowerFrame"
+      | "effectorRest"
+      | "effectorBasis"
+      | "effectorFrame"
+      | "skeleton"
+      | "clamps"
+    > {
+    /** The mid bone. */
+    lower: AutoMovieHumanoidBone;
+
+    /** The effector bone. */
+    effector: AutoMovieHumanoidBone;
+
     /**
      * The inverse of `effectorRest`, already computed; absent, the solve
      * inverts it.
@@ -252,6 +284,25 @@ export namespace AutoMovieEngineMotionDistalTwist {
      */
     projectEffectorWithQuaternion?: IAutoMovieEngineMotionJointProjectionPairReader;
 
+    /**
+     * The mid bone's prepared clinical composition on its basis; absent, the
+     * solve prepares it.
+     */
+    composeLower?: AutoMovieEngineKinematicsJointRotation.IComposer;
+
+    /**
+     * The effector's fixed-source readers (`prepare`); absent, the solve
+     * prepares them.
+     */
+    preparedEffector?: IPrepared;
+  }
+
+  /** One solve's request: the interface demand's live inputs. */
+  export interface IRequest
+    extends Pick<
+      IAutoMovieSolveDistalTwist.IProps,
+      "joint" | "effector" | "above" | "rotation" | "reference"
+    > {
     /**
      * The mid bone's articulated rotation at `joint`; absent, it is composed
      * from the joint.
@@ -272,41 +323,29 @@ export namespace AutoMovieEngineMotionDistalTwist {
 
     /** The inverse of a held rotation; absent, the solve inverts it. */
     readHeldInverse?: (heldRaw: IAutoMovieQuaternion) => IAutoMovieQuaternion;
-
-    /**
-     * The mid bone's prepared clinical composition on its basis; absent, the
-     * solve composes it directly.
-     */
-    composeLower?: AutoMovieEngineKinematicsJointRotation.IComposer;
-
-    /**
-     * The effector's fixed-source readers (`prepare`); absent, the solve
-     * prepares them.
-     */
-    preparedEffector?: IPrepared;
   }
 }
 
 /*
- * Solve once, optionally retaining only the selected candidate's actual
- * projection.
+ * Prepare the solves of one chain, optionally retaining only the selected
+ * candidate's actual projection.
  */
-function solveProjection(
-  props: AutoMovieEngineMotionDistalTwist.IProps,
+function prepareSolveProjection(
+  props: AutoMovieEngineMotionDistalTwist.IBody,
   paired: boolean,
-): ISolution {
+): (request: AutoMovieEngineMotionDistalTwist.IRequest) => ISolution {
   // Each joint's clamp, handed in by a sweep that resolved it once for all
   // its candidates, or prepared once per skeleton and bone.
   const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.lower ??
-    AutoMovieEngineKinematics.clampJointToSkeletonOf(
-      props.joint.bone,
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      props.lower,
       props.skeleton,
     );
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.effector ??
-    AutoMovieEngineKinematics.clampJointToSkeletonOf(
-      props.effector.bone,
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      props.effector,
       props.skeleton,
     );
   const preparedProject:
@@ -315,12 +354,12 @@ function solveProjection(
     props.projectEffector === undefined
       ? AutoMovieEngineMotionJointProjection.prepare({
           domain: {
-            bone: props.effector.bone,
+            bone: props.effector,
             constraint: AutoMovieEngineKinematics.getConstraint(
-              props.effector.bone,
+              props.effector,
               props.skeleton.bones.find(
                 (record: IAutoMovieBone): boolean =>
-                  record.bone === props.effector.bone,
+                  record.bone === props.effector,
               )?.constraint ?? null,
             ),
           },
@@ -331,22 +370,13 @@ function solveProjection(
       : undefined;
   const project: IAutoMovieEngineMotionJointProjectionReader =
     preparedProject ?? props.projectEffector!;
-  const projectWithQuaternion:
-    | IAutoMovieEngineMotionJointProjectionPairReader
-    | undefined =
+  const projectWithQuaternion: PairReader | undefined =
     props.projectEffectorWithQuaternion ?? preparedProject?.withQuaternion;
-  const readings: ISolveProjectionReading[] | undefined =
-    AutoMovieEngineKinematics.borrowClampJoint(clampLower) === undefined
-      ? undefined
-      : [];
-  function at(twist: number): IAutoMovieJointPose {
-    if (readings !== undefined)
-      for (const reading of readings)
-        if (Object.is(reading.twist, twist)) return reading.joint;
-    const joint: IAutoMovieJointPose = clampLower({ ...props.joint, twist });
-    readings?.push({ twist, joint });
-    return joint;
-  }
+  const composeEffector: AutoMovieEngineKinematicsJointRotation.IComposer =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      props.effectorBasis,
+      props.effectorFrame,
+    );
   const effectorRestInverse: IAutoMovieQuaternion =
     props.effectorRestInverse ??
     AutoMovieEngineQuaternion.inverse(props.effectorRest);
@@ -356,139 +386,24 @@ function solveProjection(
       props.lowerBasis,
       props.lowerFrame,
     );
-  function effectorOf(joint: IAutoMovieJointPose): IAutoMovieQuaternion {
-    // The same three coordinates on this fixed basis/frame compose the
-    // original articulation, so its already completed needed rotation is exact.
-    const unchanged: boolean =
-      Object.is(joint.flexion, props.joint.flexion) &&
-      Object.is(joint.abduction, props.joint.abduction) &&
-      Object.is(joint.twist, props.joint.twist);
-    const carried: IAutoMovieQuaternion = unchanged
-      ? needed
-      : AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
-              props.above,
-              lowerRotation(joint),
-            ),
-          ),
-          props.rotation,
-        );
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(effectorRestInverse, carried),
+  const decomposeLower: (
+    q: IAutoMovieQuaternion,
+  ) => IAutoMovieResolvedJointAngles =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      props.lowerBasis,
+      props.lowerFrame,
     );
-  }
+  const splitTwist: (
+    rotation: IAutoMovieQuaternion,
+  ) => IAutoMovieSwingTwistResult =
+    AutoMovieEngineMath.prepareDecomposeSwingTwist(props.lowerBasis.twist);
+  const toClinical: (rig: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToClinicalAngle(props.lowerFrame?.twist);
+  const restTwist: number | null = toClinical(0);
 
   // How far the effector, clamped to its range, shows its asked rotation.
   const chord: IAutoMovieEngineMotionWristChord | undefined =
-    AutoMovieEngineMotionJointProjection.wristChord(projectWithQuaternion);
-  let latestProjection:
-    | AutoMovieEngineMotionDistalTwist.IProjection
-    | undefined;
-  function missed(twist: number, demand?: IAutoMovieQuaternion): number {
-    const local: IAutoMovieQuaternion = demand ?? effectorOf(at(twist));
-    let effector: IAutoMovieJointPose;
-    let shown: IAutoMovieQuaternion;
-    if (projectWithQuaternion === undefined) {
-      effector = project(local);
-      shown = AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-        effector,
-        props.effectorBasis,
-        props.effectorFrame,
-      );
-    } else {
-      const projected: IAutoMoviePrepareJointRotationProjection.IProjection =
-        projectWithQuaternion(local);
-      effector = projected.joint;
-      shown = projected.quaternion;
-    }
-    if (paired)
-      latestProjection = {
-        local,
-        joint: {
-          bone: effector.bone,
-          flexion: effector.flexion,
-          abduction: effector.abduction,
-          twist: effector.twist,
-        },
-        quaternion: { x: shown.x, y: shown.y, z: shown.z, w: shown.w },
-      };
-    return AutoMovieEngineQuaternion.angleAfterNormalize(shown, local);
-  }
-
-  // The start: the current twist plus the twist, about the mid bone's axis,
-  // of the change from the effector's current rotation to the requested one.
-  const articulated: IAutoMovieQuaternion =
-    props.readArticulated?.() ?? lowerRotation(props.joint);
-  const needed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(props.above, articulated),
-    ),
-    props.rotation,
-  );
-  const held: IAutoMovieQuaternion =
-    props.readHeldRotation?.() ??
-    AutoMovieEngineQuaternion.multiply(
-      props.effectorRest,
-      AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-        props.effector,
-        props.effectorBasis,
-        props.effectorFrame,
-      ),
-    );
-  const { twist }: IAutoMovieSwingTwistResult =
-    AutoMovieEngineMath.decomposeSwingTwist(
-      AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          needed,
-          props.readHeldInverse?.(held) ??
-            AutoMovieEngineQuaternion.inverse(held),
-        ),
-      ),
-      props.lowerBasis.twist,
-    );
-  const turned: number =
-    AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-      AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(articulated, twist),
-      ),
-      props.lowerBasis,
-      props.lowerFrame,
-    ).twist ?? 0;
-  // A continued solve starts from the twist it continues (Tolani, Goswami
-  // and Badler 2000: the feasible value nearest the previous solution), not
-  // from the estimate: the fit hands the forearm in at its hinge's own twist,
-  // so the estimate reads the change from that twist, and for a hand turned
-  // about half a turn from it the estimate falls on either side of the
-  // barrier between the range's ends, frame by frame.
-  const start: number = at(props.reference ?? turned).twist ?? 0;
-
-  // K: the request seen from the mid bone's articulation before its twist.
-  const untwisted: IAutoMovieQuaternion =
-    props.readUntwisted?.() ??
-    lowerRotation({
-      ...props.joint,
-      twist: AutoMovieEngineKinematics.toClinicalAngle(
-        0,
-        props.lowerFrame?.twist,
-      ),
-    });
-  // Both raw readers still ran. Equal components on this query's unchanged
-  // above/request give the same original multiply-inverse-multiply result.
-  const sameRawRotation: boolean =
-    Object.is(articulated.x, untwisted.x) &&
-    Object.is(articulated.y, untwisted.y) &&
-    Object.is(articulated.z, untwisted.z) &&
-    Object.is(articulated.w, untwisted.w);
-  const K: IAutoMovieQuaternion = sameRawRotation
-    ? needed
-    : AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(props.above, untwisted),
-        ),
-        props.rotation,
-      );
-  const u: IAutoMovieVector3 = props.lowerBasis.twist;
+    projectWithQuaternion?.chord;
   const e: IAutoMovieJointAxes = props.effectorBasis;
   const fixed: AutoMovieEngineMotionDistalTwist.IPrepared =
     props.preparedEffector ??
@@ -498,11 +413,365 @@ function solveProjection(
       effectorFrame: props.effectorFrame,
     });
   const abduction: IAutoMovieVector3 = fixed.abduction();
-  // n . T(u, -r) x = alpha + beta cos r + gamma sin r (Rodrigues).
-  function harmonic(
-    n: IAutoMovieVector3,
-    x: IAutoMovieVector3,
-  ): [number, number, number] {
+  const flexion: IAutoMovieVector3 = fixed.flexion();
+  const { cosine, sine }: AutoMovieEngineMotionDistalTwist.IZero = fixed.zero();
+  const harmonic: (n: IAutoMovieVector3, x: IAutoMovieVector3) => Harmonic =
+    prepareHarmonic(props.lowerBasis.twist);
+  // Explicit F·A·T reads twist from minus the flexion/abduction matrix
+  // entry and the flexion diagonal, as the inverse chart does.
+  const charted: boolean = e.rotationOrder === "flexion-abduction-twist";
+  const missed: (local: IAutoMovieQuaternion) => IMiss = prepareMissed(
+    project,
+    projectWithQuaternion,
+    composeEffector,
+    paired,
+  );
+  return (request: AutoMovieEngineMotionDistalTwist.IRequest): ISolution => {
+    function clampedAt(twist: number): IAutoMovieJointPose {
+      return clampLower({ ...request.joint, twist });
+    }
+    function effectorOf(joint: IAutoMovieJointPose): IAutoMovieQuaternion {
+      // The same three coordinates on this fixed basis/frame compose the
+      // original articulation, so its already completed needed rotation is exact.
+      const unchanged: boolean =
+        Object.is(joint.flexion, request.joint.flexion) &&
+        Object.is(joint.abduction, request.joint.abduction) &&
+        Object.is(joint.twist, request.joint.twist);
+      const carried: IAutoMovieQuaternion = unchanged
+        ? needed
+        : AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(
+              AutoMovieEngineQuaternion.multiply(
+                request.above,
+                lowerRotation(joint),
+              ),
+            ),
+            request.rotation,
+          );
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(effectorRestInverse, carried),
+      );
+    }
+
+    // The start: the current twist plus the twist, about the mid bone's axis,
+    // of the change from the effector's current rotation to the requested one.
+    const articulated: IAutoMovieQuaternion =
+      request.readArticulated?.() ?? lowerRotation(request.joint);
+    const needed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(
+        AutoMovieEngineQuaternion.multiply(request.above, articulated),
+      ),
+      request.rotation,
+    );
+    const held: IAutoMovieQuaternion =
+      request.readHeldRotation?.() ??
+      AutoMovieEngineQuaternion.multiply(
+        props.effectorRest,
+        composeEffector(request.effector),
+      );
+    const { twist }: IAutoMovieSwingTwistResult =
+      splitTwist(
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            needed,
+            request.readHeldInverse?.(held) ??
+              AutoMovieEngineQuaternion.inverse(held),
+          ),
+        ),
+      );
+    const turned: number =
+      decomposeLower(
+        AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(articulated, twist),
+        ),
+      ).twist ?? 0;
+    // A continued solve starts from the twist it continues (Tolani, Goswami
+    // and Badler 2000: the feasible value nearest the previous solution), not
+    // from the estimate: the fit hands the forearm in at its hinge's own twist,
+    // so the estimate reads the change from that twist, and for a hand turned
+    // about half a turn from it the estimate falls on either side of the
+    // barrier between the range's ends, frame by frame.
+    const start: number = clampedAt(request.reference ?? turned).twist ?? 0;
+
+    // K: the request seen from the mid bone's articulation before its twist.
+    const untwisted: IAutoMovieQuaternion =
+      request.readUntwisted?.() ??
+      lowerRotation({ ...request.joint, twist: restTwist });
+    // Both raw readers still ran. Equal components on this query's unchanged
+    // above/request give the same original multiply-inverse-multiply result.
+    const sameRawRotation: boolean =
+      Object.is(articulated.x, untwisted.x) &&
+      Object.is(articulated.y, untwisted.y) &&
+      Object.is(articulated.z, untwisted.z) &&
+      Object.is(articulated.w, untwisted.w);
+    const K: IAutoMovieQuaternion = sameRawRotation
+      ? needed
+      : AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(
+            AutoMovieEngineQuaternion.multiply(request.above, untwisted),
+          ),
+          request.rotation,
+        );
+    const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      K,
+      e.flexion,
+    );
+    const [P, Q]: Harmonic[] = charted
+      ? [
+          harmonic(
+            flexion,
+            AutoMovieEngineQuaternion.rotateVector(K, e.abduction),
+          ),
+          harmonic(flexion, x),
+        ]
+      : e.twistPlacement === "distal"
+        ? [
+            harmonic(abduction, x),
+            harmonic(
+              abduction,
+              AutoMovieEngineQuaternion.rotateVector(K, e.abduction),
+            ),
+          ]
+        : [harmonic(abduction, x), harmonic(flexion, x)];
+    const [A, B, C]: number[] = [0, 1, 2].map(
+      (i: number): number =>
+        (charted ? -P![i]! : P![i]!) * cosine - Q![i]! * sine,
+    );
+
+    // The forearm's range, and the clinical twist of each solution inside it.
+    const low: number = clampedAt(-1e6).twist ?? 0;
+    const high: number = clampedAt(1e6).twist ?? 0;
+    const candidates: number[] = [low, high, start];
+    for (const r of sinusoidZeros([A!, B!, C!])) {
+      const clinical: number = toClinical((r * 180) / Math.PI) ?? 0;
+      // The alias of the solution nearest the range's middle.
+      const middle: number = (low + high) / 2;
+      candidates.push(clinical - 360 * Math.round((clinical - middle) / 360));
+    }
+
+    // The candidate whose clamped effector misses least; between equals, the
+    // nearest to the start.
+    const startJoint: IAutoMovieJointPose = clampedAt(start);
+    const startRead: IMiss = missed(effectorOf(startJoint));
+    let chosen: number = start;
+    let chosenRead: IMiss = startRead;
+
+    // A start the effector shows within TIE can be neither beaten, since no
+    // miss is below zero, nor tied by a twist nearer to itself.
+    if (startRead.miss <= TIE && startJoint.twist === start)
+      return { joint: startJoint, projection: startRead.projection };
+
+    // A continued solve keeps the start's basin (Tolani, Goswami and Badler
+    // 2000: the feasible value nearest the previous solution), the basin of
+    // the effector's twist share `φ = atan2(E, G)` beyond its clinical zero,
+    // `E = R sin φ` the equation above and `G = R cos φ`: the wrist cannot
+    // twist, so it misses its request by `|φ|` before its own range clamps.
+    // `|φ|` peaks where `φ` is a half turn (the equation's root with `G < 0`)
+    // and where `φ` turns back away from zero (`E G' - G E' = 0`, itself
+    // first-order in the twist), so those twists bound the start's basin, in
+    // closed form. Its least, at its other root, its other turning twist or a
+    // range end it meets, sets the tolerance by the actual miss. The
+    // least miss over every candidate jumps from one end of the range to the
+    // other where an unreachable request's two ends cross, between two frames,
+    // and a descent over sparse candidates hops a peak between neighbours;
+    // the basin moves with the request instead.
+    if (request.reference !== undefined) {
+      const G: number[] = [0, 1, 2].map(
+        (i: number): number =>
+          (charted ? -P![i]! : P![i]!) * sine + Q![i]! * cosine,
+      );
+      const E: number[] = [A!, B!, C!];
+      // E G' - G E' = k0 + k1 cos r + k2 sin r (both first-order sinusoids).
+      const turning: number[] = [
+        B! * G[2]! - C! * G[1]!,
+        A! * G[2]! - G[0]! * C!,
+        G[0]! * B! - A! * G[1]!,
+      ];
+      const peaks: number[] = [];
+      const troughs: number[] = [];
+      for (const r of sinusoidZeros(E)) {
+        const g: number = sinusoidAt(G, r);
+        if (g !== 0)
+          (g < 0 ? peaks : troughs).push(toClinical((r * 180) / Math.PI) ?? 0);
+      }
+      for (const r of sinusoidZeros(turning)) {
+        // φ' = -(E G' - G E') / R², so φ'' there has the sign of
+        // k1 sin r - k2 cos r: a peak of |φ| where it and φ differ in sign.
+        const side: number =
+          Math.atan2(sinusoidAt(E, r), sinusoidAt(G, r)) *
+          (turning[1]! * Math.sin(r) - turning[2]! * Math.cos(r));
+        if (side !== 0)
+          (side < 0 ? peaks : troughs).push(
+            toClinical((r * 180) / Math.PI) ?? 0,
+          );
+      }
+      let below: number = -Infinity;
+      let above: number = Infinity;
+      for (const peak of peaks) {
+        const under: number = peak + 360 * Math.floor((start - peak) / 360);
+        below = Math.max(below, under);
+        above = Math.min(above, under + 360);
+      }
+      const from: number = Math.max(low, below);
+      const to: number = Math.min(high, above);
+      const basin: number[] = [start];
+      if (from === low) basin.push(low);
+      if (to === high) basin.push(high);
+      for (const trough of troughs) {
+        const alias: number = trough - 360 * Math.round((trough - start) / 360);
+        if (alias >= from && alias <= to) basin.push(alias);
+      }
+      // A twist listed twice reads the same miss again: it neither beats nor,
+      // at its own distance, ties more nearly than it did.
+      for (const twist of basin) {
+        if (twist === chosen) continue;
+        // A candidate the chord bound puts beyond the best miss and a second
+        // tie width (the candidates' own rounding reserve below) can neither
+        // win nor tie, so its projection is not read.
+        const demand: IAutoMovieQuaternion = effectorOf(clampedAt(twist));
+        if (chord !== undefined) {
+          const outside: number = chosenRead.miss + 2 * TIE;
+          if (chord(demand) > outside * outside) continue;
+        }
+        const read: IMiss = missed(demand);
+        if (
+          read.miss < chosenRead.miss ||
+          (read.miss === chosenRead.miss &&
+            Math.abs(twist - start) < Math.abs(chosen - start))
+        ) {
+          chosen = twist;
+          chosenRead = read;
+        }
+      }
+      const ceiling: number = chosenRead.miss + TIE;
+      if (startRead.miss <= ceiling)
+        return { joint: startJoint, projection: startRead.projection };
+
+      // Project the previous twist onto this branch's error band. At a simple
+      // crossing its boundary approaches the start as the excess approaches
+      // zero. Switching straight to the best candidate would jump in angle.
+      // Dowell and Jarratt (1971) close the bracket from its two known scores.
+      const direction: number = Math.sign(chosen - start);
+      const travel: number = Math.abs(chosen - start);
+      const { high: inBand } = AutoMovieEngineMath.bracketedCrossing({
+        f: (distance: number): number =>
+          missed(effectorOf(clampedAt(start + direction * distance))).miss -
+          ceiling,
+        past: (error: number): boolean => error <= 0,
+        low: 0,
+        high: travel,
+        known: {
+          low: startRead.miss - ceiling,
+          high: chosenRead.miss - ceiling,
+        },
+        tolerance: (TIE * 180) / Math.PI,
+      });
+      if (inBand === travel)
+        return { joint: clampedAt(chosen), projection: chosenRead.projection };
+      // A boundary short of the travel is a distance the crossing read, and
+      // the same twist reads the same projection.
+      const boundary: IAutoMovieJointPose = clampedAt(
+        start + direction * inBand,
+      );
+      return {
+        joint: boundary,
+        projection: paired ? missed(effectorOf(boundary)).projection : undefined,
+      };
+    }
+
+    // A candidate that clamps to a twist already read is the same pose: the
+    // same miss, never strictly nearer, so it is not read again.
+    const read: number[] = [startJoint.twist ?? 0];
+    let chosenJoint: IAutoMovieJointPose = startJoint;
+    for (const twist of candidates) {
+      const joint: IAutoMovieJointPose = clampedAt(twist);
+      const clamped: number = joint.twist ?? 0;
+      if (!read.every((other: number): boolean => other !== clamped)) continue;
+      read.push(clamped);
+      const demand: IAutoMovieQuaternion = effectorOf(joint);
+      if (chord !== undefined) {
+        // A candidate beyond even the nearest-start tie cannot win. Reserve
+        // a second tie width for the original normalized Hamilton/atan2 score's
+        // rounding. The lower bound is squared, so this needs no angle read.
+        const outside: number = chosenRead.miss + 2 * TIE;
+        if (chord(demand) > outside * outside) continue;
+      }
+      const missing: IMiss = missed(demand);
+      if (
+        missing.miss < chosenRead.miss - TIE ||
+        (Math.abs(missing.miss - chosenRead.miss) <= TIE &&
+          Math.abs(clamped - start) <
+            Math.abs((chosenJoint.twist ?? 0) - start))
+      ) {
+        chosenJoint = joint;
+        chosenRead = missing;
+      }
+    }
+    return { joint: chosenJoint, projection: chosenRead.projection };
+  };
+}
+
+/*
+ * A paired effector projection, which may carry its wrist chord bound.
+ */
+type PairReader = IAutoMovieEngineMotionJointProjectionPairReader &
+  AutoMovieEngineMotionJointProjection.IChorded;
+
+/*
+ * Prepare how far the effector, clamped to its range, shows a local demand, and
+ * in paired mode the projection it shows.
+ */
+function prepareMissed(
+  project: IAutoMovieEngineMotionJointProjectionReader,
+  projectWithQuaternion: PairReader | undefined,
+  composeEffector: AutoMovieEngineKinematicsJointRotation.IComposer,
+  paired: boolean,
+): (local: IAutoMovieQuaternion) => IMiss {
+  const projection: (
+    local: IAutoMovieQuaternion,
+  ) => IAutoMoviePrepareJointRotationProjection.IProjection =
+    projectWithQuaternion ??
+    ((
+      local: IAutoMovieQuaternion,
+    ): IAutoMoviePrepareJointRotationProjection.IProjection => {
+      const joint: IAutoMovieJointPose = project(local);
+      return { joint, quaternion: composeEffector(joint) };
+    });
+  return (local: IAutoMovieQuaternion): IMiss => {
+    const {
+      joint,
+      quaternion,
+    }: IAutoMoviePrepareJointRotationProjection.IProjection = projection(local);
+    return {
+      miss: AutoMovieEngineQuaternion.angleAfterNormalize(quaternion, local),
+      projection: paired
+        ? {
+            local,
+            joint: {
+              bone: joint.bone,
+              flexion: joint.flexion,
+              abduction: joint.abduction,
+              twist: joint.twist,
+            },
+            quaternion: {
+              x: quaternion.x,
+              y: quaternion.y,
+              z: quaternion.z,
+              w: quaternion.w,
+            },
+          }
+        : undefined,
+    };
+  };
+}
+
+/*
+ * Prepare `n . T(u, -r) x = alpha + beta cos r + gamma sin r` (Rodrigues).
+ */
+function prepareHarmonic(
+  u: IAutoMovieVector3,
+): (n: IAutoMovieVector3, x: IAutoMovieVector3) => Harmonic {
+  return (n: IAutoMovieVector3, x: IAutoMovieVector3): Harmonic => {
     const along: number =
       AutoMovieEngineVector3.dot(n, u) * AutoMovieEngineVector3.dot(u, x);
     const across: number = AutoMovieEngineVector3.dot(n, x) - along;
@@ -511,224 +780,20 @@ function solveProjection(
       across,
       -AutoMovieEngineVector3.dot(n, AutoMovieEngineVector3.cross(u, x)),
     ];
-  }
-  const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    K,
-    e.flexion,
-  );
-  // Explicit F·A·T reads twist from minus the flexion/abduction matrix
-  // entry and the flexion diagonal, as the inverse chart does.
-  const charted: boolean = e.rotationOrder === "flexion-abduction-twist";
-  const [P, Q]: [number, number, number][] = charted
-    ? [
-        harmonic(
-          fixed.flexion(),
-          AutoMovieEngineQuaternion.rotateVector(K, e.abduction),
-        ),
-        harmonic(fixed.flexion(), x),
-      ]
-    : e.twistPlacement === "distal"
-      ? [
-          harmonic(abduction, x),
-          harmonic(
-            abduction,
-            AutoMovieEngineQuaternion.rotateVector(K, e.abduction),
-          ),
-        ]
-      : [harmonic(abduction, x), harmonic(fixed.flexion(), x)];
-  const { cosine, sine }: AutoMovieEngineMotionDistalTwist.IZero = fixed.zero();
-  const [A, B, C]: number[] = [0, 1, 2].map(
-    (i: number): number => (charted ? -P[i]! : P[i]!) * cosine - Q[i]! * sine,
-  );
+  };
+}
 
-  // The forearm's range, and the clinical twist of each solution inside it.
-  const low: number = at(-1e6).twist ?? 0;
-  const high: number = at(1e6).twist ?? 0;
-  const candidates: number[] = [low, high, start];
-  for (const r of sinusoidZeros([A!, B!, C!])) {
-    const clinical: number =
-      AutoMovieEngineKinematics.toClinicalAngle(
-        (r * 180) / Math.PI,
-        props.lowerFrame?.twist,
-      ) ?? 0;
-    // The alias of the solution nearest the range's middle.
-    const middle: number = (low + high) / 2;
-    candidates.push(clinical - 360 * Math.round((clinical - middle) / 360));
-  }
+/*
+ * The mean, cosine and sine coefficients of a first-order sinusoid.
+ */
+type Harmonic = [number, number, number];
 
-  // The candidate whose clamped effector misses least; between equals, the
-  // nearest to the start.
-  let chosen: number = start;
-  let least: number = missed(start);
-  let chosenProjection:
-    | AutoMovieEngineMotionDistalTwist.IProjection
-    | undefined = latestProjection;
-
-  // A start the effector shows within TIE can be neither beaten, since no
-  // miss is below zero, nor tied by a twist nearer to itself.
-  if (least <= TIE && at(start).twist === start)
-    return { joint: at(start), projection: chosenProjection };
-
-  // A continued solve keeps the start's basin (Tolani, Goswami and Badler
-  // 2000: the feasible value nearest the previous solution), the basin of
-  // the effector's twist share `φ = atan2(E, G)` beyond its clinical zero,
-  // `E = R sin φ` the equation above and `G = R cos φ`: the wrist cannot
-  // twist, so it misses its request by `|φ|` before its own range clamps.
-  // `|φ|` peaks where `φ` is a half turn (the equation's root with `G < 0`)
-  // and where `φ` turns back away from zero (`E G' - G E' = 0`, itself
-  // first-order in the twist), so those twists bound the start's basin, in
-  // closed form. Its least, at its other root, its other turning twist or a
-  // range end it meets, sets the tolerance by the actual miss. The
-  // least miss over every candidate jumps from one end of the range to the
-  // other where an unreachable request's two ends cross, between two frames,
-  // and a descent over sparse candidates hops a peak between neighbours;
-  // the basin moves with the request instead.
-  if (props.reference !== undefined) {
-    const startMiss: number = least;
-    const startProjection:
-      | AutoMovieEngineMotionDistalTwist.IProjection
-      | undefined = chosenProjection;
-    const G: number[] = [0, 1, 2].map(
-      (i: number): number => (charted ? -P[i]! : P[i]!) * sine + Q[i]! * cosine,
-    );
-    const E: number[] = [A!, B!, C!];
-    // E G' - G E' = k0 + k1 cos r + k2 sin r (both first-order sinusoids).
-    const turning: number[] = [
-      B! * G[2]! - C! * G[1]!,
-      A! * G[2]! - G[0]! * C!,
-      G[0]! * B! - A! * G[1]!,
-    ];
-    function clinicalOf(r: number): number {
-      return (
-        AutoMovieEngineKinematics.toClinicalAngle(
-          (r * 180) / Math.PI,
-          props.lowerFrame?.twist,
-        ) ?? 0
-      );
-    }
-    const peaks: number[] = [];
-    const troughs: number[] = [];
-    for (const r of sinusoidZeros(E)) {
-      const g: number = sinusoidAt(G, r);
-      if (g !== 0) (g < 0 ? peaks : troughs).push(clinicalOf(r));
-    }
-    for (const r of sinusoidZeros(turning)) {
-      // φ' = -(E G' - G E') / R², so φ'' there has the sign of
-      // k1 sin r - k2 cos r: a peak of |φ| where it and φ differ in sign.
-      const side: number =
-        Math.atan2(sinusoidAt(E, r), sinusoidAt(G, r)) *
-        (turning[1]! * Math.sin(r) - turning[2]! * Math.cos(r));
-      if (side !== 0) (side < 0 ? peaks : troughs).push(clinicalOf(r));
-    }
-    let below: number = -Infinity;
-    let above: number = Infinity;
-    for (const peak of peaks) {
-      const under: number = peak + 360 * Math.floor((start - peak) / 360);
-      below = Math.max(below, under);
-      above = Math.min(above, under + 360);
-    }
-    const from: number = Math.max(low, below);
-    const to: number = Math.min(high, above);
-    const basin: number[] = [start];
-    if (from === low) basin.push(low);
-    if (to === high) basin.push(high);
-    for (const t of troughs) {
-      const alias: number = t - 360 * Math.round((t - start) / 360);
-      if (alias >= from && alias <= to) basin.push(alias);
-    }
-    const distinct: number[] = [];
-    for (const t of basin) if (!distinct.includes(t)) distinct.push(t);
-    for (const t of distinct) {
-      if (t === chosen) continue;
-      // A candidate the chord bound puts beyond the best miss and a second
-      // tie width (the candidates' own rounding reserve below) can neither
-      // win nor tie, so its projection is not read.
-      let demand: IAutoMovieQuaternion | undefined;
-      if (chord !== undefined) {
-        demand = effectorOf(at(t));
-        const outside: number = least + 2 * TIE;
-        if (chord(demand) > outside * outside) continue;
-      }
-      const m: number = missed(t, demand);
-      if (
-        m < least ||
-        (m === least && Math.abs(t - start) < Math.abs(chosen - start))
-      ) {
-        chosen = t;
-        least = m;
-        chosenProjection = latestProjection;
-      }
-    }
-    const ceiling: number = least + TIE;
-    if (startMiss <= ceiling)
-      return { joint: at(start), projection: startProjection };
-
-    // Project the previous twist onto this branch's error band. At a simple
-    // crossing its boundary approaches the start as the excess approaches
-    // zero. Switching straight to the best candidate would jump in angle.
-    // Dowell and Jarratt (1971) close the bracket from its two known scores.
-    const direction: number = Math.sign(chosen - start);
-    const travel: number = Math.abs(chosen - start);
-    // Each read's projection, by its distance, for the boundary's below.
-    const projections: IDistanceProjection[] = [];
-    const { high: inBand } = AutoMovieEngineMath.bracketedCrossing({
-      f: (distance: number): number => {
-        const m: number = missed(start + direction * distance);
-        if (paired)
-          projections.push({ distance, projection: latestProjection });
-        return m - ceiling;
-      },
-      past: (error: number): boolean => error <= 0,
-      low: 0,
-      high: travel,
-      known: { low: startMiss - ceiling, high: least - ceiling },
-      tolerance: (TIE * 180) / Math.PI,
-    });
-    if (inBand === travel)
-      return { joint: at(chosen), projection: chosenProjection };
-    // A boundary short of the travel is a distance the crossing read (it
-    // reads its known ends without the function), so its projection is that
-    // read's, the same projection of the same twist.
-    const boundary: number = start + direction * inBand;
-    let boundaryRead: IDistanceProjection | undefined;
-    for (const read of projections)
-      if (read.distance === inBand) boundaryRead = read;
-    return {
-      joint: at(boundary),
-      projection: paired ? boundaryRead?.projection : latestProjection,
-    };
-  }
-
-  // A candidate that clamps to a twist already read is the same pose: the
-  // same miss, never strictly nearer, so it is not read again.
-  const read: number[] = [at(start).twist ?? 0];
-  for (const t of candidates) {
-    const clamped: number = at(t).twist ?? 0;
-    if (read.includes(clamped)) continue;
-    read.push(clamped);
-    let demand: IAutoMovieQuaternion | undefined;
-    if (chord !== undefined) {
-      demand = effectorOf(at(t));
-
-      // A candidate beyond even the nearest-start tie cannot win. Reserve
-      // a second tie width for the original normalized Hamilton/atan2 score's
-      // rounding. The lower bound is squared, so this needs no angle read.
-      const outside: number = least + 2 * TIE;
-      if (chord(demand) > outside * outside) continue;
-    }
-    const m: number = missed(t, demand);
-    if (
-      m < least - TIE ||
-      (Math.abs(m - least) <= TIE &&
-        Math.abs((at(t).twist ?? 0) - start) <
-          Math.abs((at(chosen).twist ?? 0) - start))
-    ) {
-      chosen = t;
-      least = m;
-      chosenProjection = latestProjection;
-    }
-  }
-  return { joint: at(chosen), projection: chosenProjection };
+/*
+ * A twist's effector miss, radians, and in paired mode the projection it shows.
+ */
+interface IMiss {
+  miss: number;
+  projection: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
 }
 
 /*
@@ -769,18 +834,5 @@ interface ISolution {
   /*
    * Retained only in paired mode, after at least the start was scored.
    */
-  projection: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
-}
-
-interface ISolveProjectionReading {
-  twist: number;
-  joint: IAutoMovieJointPose;
-}
-
-/*
- * One bracketed read's projection, by the distance it read.
- */
-interface IDistanceProjection {
-  distance: number;
   projection: AutoMovieEngineMotionDistalTwist.IProjection | undefined;
 }

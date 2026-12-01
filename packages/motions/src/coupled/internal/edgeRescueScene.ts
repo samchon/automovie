@@ -241,7 +241,7 @@ export namespace edgeRescueScene {
     const retreat: number = AutoMovieEngineVector3.distance(raised, over);
     const span: number = rise + retreat;
     function gripAt(t: number): IAutoMovieVector3 {
-      if (t <= haul) return grip;
+      if (t < haul) return grip;
       const u: number = Math.min(1, (t - haul) / HAUL);
       // Minimum jerk along the two stretches by length: up past the lip, then back.
       const s: number = (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5) * span;

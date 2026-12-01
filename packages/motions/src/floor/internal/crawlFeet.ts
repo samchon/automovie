@@ -139,12 +139,14 @@ export namespace crawlFeet {
         rotation: goal.rotation ?? humanFrameTurn(measured.yaw),
       };
       const at: IAutoMovieVector3 = humanFramePoint(measured, knees[side]);
+      const mtpAt: ReturnType<typeof prepareHumanFootPoint> =
+        prepareHumanFootPoint(body, side, "mtp");
       const foot: kneelKeys.IFoot = kneelKeys.tucked(
         body,
         side,
         at,
         measured.yaw,
-        prepareHumanFootPoint(body, side, "mtp")(placement).y,
+        mtpAt(placement).y,
       );
       const toes: IAutoMovieVector3 = prepareRoll(
         body,

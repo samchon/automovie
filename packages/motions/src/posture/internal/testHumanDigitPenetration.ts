@@ -1,5 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
@@ -23,11 +24,12 @@ import { HumanColliderPlacement } from "./HumanColliderPlacement";
 export function prepareTestHumanDigitPenetration(
   body: IAutoMovieMotionHumanBody,
   segments: readonly Pick<
-    IAutoMovieMotionHumanColliders.IPlaced,
+    IAutoMovieMotionHumanColliders.ISegment,
     "bone" | "shapes"
   >[] = body.colliders.segments.filter(
-    (segment): boolean =>
-      body.bones[AutoMovieEngineBoneIndex[segment.bone]] !== undefined,
+    ({ bone }): boolean =>
+      body.bones[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] !==
+      undefined,
   ),
 ): (
   bones: IAutoMovieResolvedBones,

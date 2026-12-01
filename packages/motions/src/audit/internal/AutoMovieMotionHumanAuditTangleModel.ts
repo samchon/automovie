@@ -41,15 +41,13 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
    * Parameter bone: The bone.
    * Returns: The part's name; the bone's own otherwise.
    */
-  export function group(bone: AutoMovieHumanoidBone): string {
-    const side: string = bone.startsWith("left")
-      ? "left"
-      : bone.startsWith("right")
-        ? "right"
-        : "";
-    if (side === "") return bone;
-    if (bone.endsWith("Hand") || DIGIT.test(bone)) return `${side}Hand`;
-    if (bone.endsWith("Foot") || bone.endsWith("Toes")) return `${side}Foot`;
+  export function group(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone {
+    const left: boolean = bone.startsWith("left");
+    if (!left && !bone.startsWith("right")) return bone;
+    if (bone.endsWith("Hand") || DIGIT.test(bone))
+      return left ? "leftHand" : "rightHand";
+    if (bone.endsWith("Foot") || bone.endsWith("Toes"))
+      return left ? "leftFoot" : "rightFoot";
     return bone;
   }
 
@@ -211,9 +209,7 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
       forearm: IAutoMovieMotionHumanAuditTangleModel.IPart,
     ): boolean {
       const hand: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
-        placedAt[
-          AutoMovieEngineBoneIndex[group(digit.bone) as AutoMovieHumanoidBone]
-        ];
+        placedAt[AutoMovieEngineBoneIndex[group(digit.bone)]];
       return (
         hand !== undefined &&
         hand.bone !== digit.bone &&

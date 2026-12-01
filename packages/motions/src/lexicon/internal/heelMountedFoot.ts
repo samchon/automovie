@@ -21,37 +21,44 @@ import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
  * foot's own up toward its front.
  * Parameter body: The body.
  * Parameter side: The leg.
- * Parameter goal: The leg's goal, its point the ankle, with the ball as its
- * contact.
- * Parameter hip: The hip joint, in the goal's frame.
  * Parameter limit: The dorsiflexion the ankle may reach, degrees; the range table's
  * loaded limit when absent, the unloaded one for a foot hanging free.
- * Returns: The goal turned about its ball where the ankle would pass its range;
- * the goal itself otherwise, or when it names no contact or rotation.
+ * Returns: The reader of the goal turned about its ball where the ankle would
+ * pass its range, from the leg's goal (its point the ankle, with the ball as
+ * its contact) and the hip joint, in the goal's frame; the goal itself
+ * otherwise, or when it names no contact or rotation.
  */
-export function heelMountedFoot(
+export function prepareHeelMountedFoot(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  limit?: number,
+): (
   goal: IAutoMovieHumanLimbGoal,
   hip: IAutoMovieVector3,
-  limit?: number,
-): IAutoMovieHumanLimbGoal {
+) => IAutoMovieHumanLimbGoal {
   const range: number | null =
-    limit ?? humanRangeLimit(`${side}Foot`, "flexion");
+    limit ??
+    humanRangeLimit(side === "left" ? "leftFoot" : "rightFoot", "flexion");
+  const a: number = body.measure.thigh;
+  const b: number = body.measure.shank;
+  const gap: number = Math.abs(a - b);
+  const reach: number = a + b;
+  return (
+    goal: IAutoMovieHumanLimbGoal,
+    hip: IAutoMovieVector3,
+  ): IAutoMovieHumanLimbGoal => {
   if (
     goal.contact === undefined ||
     goal.rotation === undefined ||
     range === null
   )
     return goal;
-  const a: number = body.measure.thigh;
-  const b: number = body.measure.shank;
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     goal.point,
     hip,
   );
   const d: number = AutoMovieEngineVector3.length(toward);
-  if (d <= Math.abs(a - b) || d >= a + b) return goal;
+  if (d <= gap || d >= reach) return goal;
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / d);
   const aside: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     goal.bend,
@@ -127,5 +134,6 @@ export function heelMountedFoot(
       ball,
       AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
     ),
+  };
   };
 }

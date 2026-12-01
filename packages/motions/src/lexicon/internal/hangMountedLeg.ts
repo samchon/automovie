@@ -18,43 +18,53 @@ import { HumanMount } from "./HumanMount";
  * hanging plumb under the knee, the foot level and bearing on nothing, as a
  * sitting leg with no rest hangs (`HumanMountOn`).
  * Parameter body: The body.
- * Parameter posture: The seated posture, in the carrier frame whose `+Y` is up.
  * Parameter side: The leg.
- * Returns: The hanging leg's goal.
+ * Returns: The reader of the hanging leg's goal, from the seated posture, in the
+ * carrier frame whose `+Y` is up.
  */
-export function hangMountedLeg(
+export function prepareHangMountedLeg(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): IAutoMovieHumanLimbGoal {
-  const turn: IAutoMovieQuaternion = humanPostureHeading({
-    ...posture,
-    pitch: 0,
-    roll: 0,
-  });
-  const hip: IAutoMovieVector3 = hipJoints(
-    body,
-    posture.root,
-    humanPostureHeading(posture),
-    posture.joints.hips,
-  )[side];
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
   const [out, down, ahead]: readonly [number, number, number] =
     HumanMount.HANG.astride;
-  const thigh: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    turn,
-    AutoMovieEngineVector3.normalize({ x: side === "left" ? out : -out, y: down, z: ahead }),
-  );
-  const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    hip,
-    AutoMovieEngineVector3.scale(thigh, body.measure.thigh),
-  );
-  return {
-    point: { ...knee, y: knee.y - body.measure.shank },
-    bend: AutoMovieEngineVector3.add(
-      knee,
-      AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 0, z: body.measure.thigh }),
-    ),
-    rotation: turn,
-    planted: false,
+  const spread: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    x: side === "left" ? out : -out,
+    y: down,
+    z: ahead,
+  });
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
+    const turn: IAutoMovieQuaternion = humanPostureHeading({
+      ...posture,
+      pitch: 0,
+      roll: 0,
+    });
+    const hip: IAutoMovieVector3 = hipJoints(
+      body,
+      posture.root,
+      humanPostureHeading(posture),
+      posture.joints.hips,
+    )[side];
+    const thigh: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      spread,
+    );
+    const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      hip,
+      AutoMovieEngineVector3.scale(thigh, body.measure.thigh),
+    );
+    return {
+      point: { ...knee, y: knee.y - body.measure.shank },
+      bend: AutoMovieEngineVector3.add(
+        knee,
+        AutoMovieEngineQuaternion.rotateVector(turn, {
+          x: 0,
+          y: 0,
+          z: body.measure.thigh,
+        }),
+      ),
+      rotation: turn,
+      planted: false,
+    };
   };
 }

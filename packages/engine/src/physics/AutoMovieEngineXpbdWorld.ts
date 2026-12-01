@@ -169,8 +169,6 @@ export class AutoMovieEngineXpbdWorld {
    */
   public adoptJoint(joint: AutoMovieEngineXpbdJoint): void {
     this.joints.push(joint);
-    joint.parent.joined[joint.child.handle] = true;
-    joint.child.joined[joint.parent.handle] = true;
   }
 
   /**
@@ -186,7 +184,7 @@ export class AutoMovieEngineXpbdWorld {
    * a dynamic body in it, and every later pass moves only dynamic bodies, so
    * the step skips them.
    *
-   * Prepare it once the world's joints and settings stand.
+   * Prepare it once the world's colliders, joints and settings stand.
    *
    * @param filter Whether two colliders may touch; every pair when absent.
    * @returns One step. Its argument is called once every body stands at its
@@ -204,10 +202,17 @@ export class AutoMovieEngineXpbdWorld {
       AutoMovieEngineXpbdIntegration.prepareDerive(h);
     const detect: ReturnType<typeof AutoMovieEngineXpbdWorld.prepareDetect> =
       AutoMovieEngineXpbdWorld.prepareDetect(
-        (a, b): boolean =>
-          a.body.joined[b.body.handle] !== true &&
-          (filter === undefined || filter(a, b)),
+        (a, b): boolean => filter === undefined || filter(a, b),
         this.allowedError,
+        this.colliders.map(({ body: first }): boolean[] =>
+          this.colliders.map(({ body: second }): boolean =>
+            this.joints.some(
+              (joint): boolean =>
+                (joint.parent === first && joint.child === second) ||
+                (joint.parent === second && joint.child === first),
+            ),
+          ),
+        ),
       );
     const jointPositions: ReturnType<
       typeof AutoMovieEngineXpbdJoint.preparePositions
@@ -230,33 +235,33 @@ export class AutoMovieEngineXpbdWorld {
     const motors: ReturnType<typeof AutoMovieEngineXpbdJoint.prepareMotors> =
       AutoMovieEngineXpbdJoint.prepareMotors(h);
     return (predicted) => {
-    for (const body of this.bodies) {
-      predict(body);
-      if (body.dynamic) body.freezeInverseInertia();
-    }
-    predicted?.();
-    if (
-      !this.bodies.some(
+      for (const body of this.bodies) {
+        predict(body);
+        if (body.dynamic) body.freezeInverseInertia();
+      }
+      predicted?.();
+      if (
+        !this.bodies.some(
+          (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
+        )
+      ) {
+        this.found = [];
+        for (const body of this.bodies) body.rootTask = undefined;
+        return;
+      }
+      this.found = detect(this.colliders);
+      const dynamic: AutoMovieEngineXpbdBody[] = this.bodies.filter(
         (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
-      )
-    ) {
-      this.found = [];
+      );
+      jointPositions(this.joints);
+      // The contacts' corrections move each jointed body's whole tree along
+      // its joints' free axes (`respondXpbdArticulation`), so a contact
+      // no longer pulls a body off its joints after the joints' pass.
+      contactPositions(this.found, respond(this.found));
+      for (const body of dynamic) derive(body);
+      contactVelocities(this.found);
+      motors(this.joints, this.found);
       for (const body of this.bodies) body.rootTask = undefined;
-      return;
-    }
-    this.found = detect(this.colliders);
-    const dynamic: AutoMovieEngineXpbdBody[] = this.bodies.filter(
-      (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
-    );
-    jointPositions(this.joints);
-    // The contacts' corrections move each jointed body's whole tree along
-    // its joints' free axes (`respondXpbdArticulation`), so a contact
-    // no longer pulls a body off its joints after the joints' pass.
-    contactPositions(this.found, respond(this.found));
-    for (const body of dynamic) derive(body);
-    contactVelocities(this.found);
-    motors(this.joints, this.found);
-    for (const body of this.bodies) body.rootTask = undefined;
     };
   }
 
@@ -725,8 +730,9 @@ export namespace AutoMovieEngineXpbdWorld {
   export function prepareDetect(
     filter: Filter,
     band: number,
+    joined?: readonly (readonly boolean[])[],
   ): (colliders: readonly AutoMovieEngineXpbdCollider[]) => IContact[] {
-    return solveXpbdContacts.prepareDetect(filter, band);
+    return solveXpbdContacts.prepareDetect(filter, band, joined);
   }
 
   /**

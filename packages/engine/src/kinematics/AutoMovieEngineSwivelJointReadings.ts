@@ -98,18 +98,19 @@ export namespace AutoMovieEngineSwivelJointReadings {
   export const AXES: readonly Axis[] = ["flexion", "abduction", "twist"];
 
   /**
-   * Read a joint's three angles as sinusoids of the swivel.
+   * Prepare a joint's three angles as sinusoids of the swivel.
    *
    * @param basis The joint's clinical basis, admitted and normalized
    *   (`normalizeJointAxes`).
-   * @param rotation The joint's bone-local rotation at a swivel, degrees: a
-   *   fixed rotation turned about a fixed axis by the swivel.
-   * @returns Each axis's reading.
+   * @returns A reader of each axis's reading from the joint's bone-local
+   *   rotation at a swivel, degrees: a fixed rotation turned about a fixed axis
+   *   by the swivel.
    */
-  export function of(
+  export function prepareOf(
     basis: IAutoMovieJointAxes,
+  ): (
     rotation: (swivel: number) => IAutoMovieQuaternion,
-  ): Record<Axis, IRead> {
+  ) => Record<Axis, IRead> {
     const handed: 1 | -1 =
       AutoMovieEngineVector3.dot(
         basis.twist,
@@ -123,75 +124,79 @@ export namespace AutoMovieEngineSwivelJointReadings {
       AutoMovieEngineVector3.scale(basis.twist, handed),
     ];
 
-    // The entries R'[i][j] = axis_i · (R axis_j) at swivels 0, 90 and 180.
-    const sampled: number[][][] = [0, 90, 180].map(
-      (swivel: number): number[][] => {
-        const q: IAutoMovieQuaternion = rotation(swivel);
-        const turned: IAutoMovieVector3[] = axes.map(
-          (axis: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineQuaternion.rotateVector(q, axis),
-        );
-        return axes.map((row: IAutoMovieVector3): number[] =>
-          turned.map((column: IAutoMovieVector3): number =>
-            AutoMovieEngineVector3.dot(row, column),
-          ),
-        );
-      },
-    );
-    function entry(i: number, j: number): IAutoMovieSwivelArcs.ISinusoid {
-      const [zero, quarter, half] = sampled.map(
-        (m: number[][]): number => m[i]![j]!,
-      ) as [number, number, number];
-      return AutoMovieEngineSwivelArcs.fitted(zero, quarter, half);
-    }
-    // On the handed clinical basis, F·A·T is Rx(f)·Ry(a)·Rz(t).
-    if (basis.rotationOrder === "flexion-abduction-twist")
-      return {
-        flexion: {
-          type: "outer",
-          y: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1),
-          x: entry(2, 2),
-          turn: 1,
+    return (
+      rotation: (swivel: number) => IAutoMovieQuaternion,
+    ): Record<Axis, IRead> => {
+      // The entries R'[i][j] = axis_i · (R axis_j) at swivels 0, 90 and 180.
+      const sampled: number[][][] = [0, 90, 180].map(
+        (swivel: number): number[][] => {
+          const q: IAutoMovieQuaternion = rotation(swivel);
+          const turned: IAutoMovieVector3[] = axes.map(
+            (axis: IAutoMovieVector3): IAutoMovieVector3 =>
+              AutoMovieEngineQuaternion.rotateVector(q, axis),
+          );
+          return axes.map((row: IAutoMovieVector3): number[] =>
+            turned.map((column: IAutoMovieVector3): number =>
+              AutoMovieEngineVector3.dot(row, column),
+            ),
+          );
         },
-        abduction: { type: "middle", sine: entry(0, 2) },
-        twist: {
-          type: "outer",
-          y: AutoMovieEngineSwivelArcs.scaled(entry(0, 1), -1),
-          x: entry(0, 0),
-          turn: handed,
-        },
-      };
-    return basis.twistPlacement === "distal"
-      ? {
+      );
+      function entry(i: number, j: number): IAutoMovieSwivelArcs.ISinusoid {
+        const [zero, quarter, half] = sampled.map(
+          (m: number[][]): number => m[i]![j]!,
+        ) as [number, number, number];
+        return AutoMovieEngineSwivelArcs.fitted(zero, quarter, half);
+      }
+      // On the handed clinical basis, F·A·T is Rx(f)·Ry(a)·Rz(t).
+      if (basis.rotationOrder === "flexion-abduction-twist")
+        return {
           flexion: {
-            type: "middle",
-            sine: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1),
+            type: "outer",
+            y: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1),
+            x: entry(2, 2),
+            turn: 1,
           },
-          abduction: { type: "outer", y: entry(0, 2), x: entry(2, 2), turn: 1 },
+          abduction: { type: "middle", sine: entry(0, 2) },
           twist: {
             type: "outer",
-            y: entry(1, 0),
-            x: entry(1, 1),
-            turn: handed,
-          },
-        }
-      : {
-          flexion: { type: "outer", y: entry(2, 1), x: entry(2, 2), turn: 1 },
-          abduction: {
-            type: "middle",
-            sine: AutoMovieEngineSwivelArcs.scaled(entry(2, 0), -1),
-          },
-          twist: {
-            type: "outer",
-            y: entry(1, 0),
+            y: AutoMovieEngineSwivelArcs.scaled(entry(0, 1), -1),
             x: entry(0, 0),
             turn: handed,
           },
         };
+      return basis.twistPlacement === "distal"
+        ? {
+            flexion: {
+              type: "middle",
+              sine: AutoMovieEngineSwivelArcs.scaled(entry(1, 2), -1),
+            },
+            abduction: { type: "outer", y: entry(0, 2), x: entry(2, 2), turn: 1 },
+            twist: {
+              type: "outer",
+              y: entry(1, 0),
+              x: entry(1, 1),
+              turn: handed,
+            },
+          }
+        : {
+            flexion: { type: "outer", y: entry(2, 1), x: entry(2, 2), turn: 1 },
+            abduction: {
+              type: "middle",
+              sine: AutoMovieEngineSwivelArcs.scaled(entry(2, 0), -1),
+            },
+            twist: {
+              type: "outer",
+              y: entry(1, 0),
+              x: entry(0, 0),
+              turn: handed,
+            },
+          };
+    };
   }
 
   /**
-   * A box's swing cone (`swingDeg`) as the swivel reads it: the cone holds
+   * Prepare a box's swing cone (`swingDeg`) as the swivel reads it: the cone holds
    * where `(1 + cos f)(1 + cos a) >= 2 (1 + cos swingDeg)`, since the cone
    * (`swingConeAngle`) is `2 acos(cos(f/2) cos(a/2))`.
    *
@@ -206,35 +211,38 @@ export namespace AutoMovieEngineSwivelJointReadings {
    *
    * @param constraint The joint's box.
    * @param frame The joint's rest frame; omitted, its angles are clinical.
-   * @param reading The joint's reading (`of`).
-   * @returns The cone's reading; null without a cone, under a frame with a
-   *   nonzero flexion or abduction neutral, or for a reading whose flexion and
-   *   abduction are not one middle and one outer angle, which no composition
-   *   order gives.
+   * @returns A reader of the cone of a joint's reading (`prepareOf`); null
+   *   without a cone, under a frame with a nonzero flexion or abduction neutral,
+   *   or for a reading whose flexion and abduction are not one middle and one
+   *   outer angle, which no composition order gives.
    */
-  export function cone(
+  export function prepareCone(
     constraint: IAutoMovieJointConstraint,
     frame: IAutoMovieRestFrame | undefined,
-    reading: Record<Axis, ReadInput>,
-  ): ICone | null {
-    if (typeof constraint.swingDeg !== "number") return null;
-    if ((frame?.flexion?.neutral ?? 0) !== 0) return null;
-    if ((frame?.abduction?.neutral ?? 0) !== 0) return null;
-    const flexion: IRead = readAngle(reading.flexion);
-    const abduction: IRead = readAngle(reading.abduction);
+  ): (reading: Record<Axis, ReadInput>) => ICone | null {
+    if (
+      typeof constraint.swingDeg !== "number" ||
+      (frame?.flexion?.neutral ?? 0) !== 0 ||
+      (frame?.abduction?.neutral ?? 0) !== 0
+    )
+      return (): null => null;
     const held: number =
       2 *
       (1 + Math.cos(constraint.swingDeg * AutoMovieEngineQuaternion.DEG2RAD));
-    if (flexion.type === "outer" && abduction.type === "middle")
-      return { middle: abduction.sine, outer: flexion.x, held };
-    if (abduction.type === "outer" && flexion.type === "middle")
-      return { middle: flexion.sine, outer: abduction.x, held };
-    return null;
+    return (reading: Record<Axis, ReadInput>): ICone | null => {
+      const flexion: IRead = readAngle(reading.flexion);
+      const abduction: IRead = readAngle(reading.abduction);
+      if (flexion.type === "outer" && abduction.type === "middle")
+        return { middle: abduction.sine, outer: flexion.x, held };
+      if (abduction.type === "outer" && flexion.type === "middle")
+        return { middle: flexion.sine, outer: abduction.x, held };
+      return null;
+    };
   }
 
   /**
-   * Whether a swing cone is certainly exceeded by more than `margin` radians at
-   * every swivel from `low` to `high` degrees, in one chart.
+   * Prepare whether a swing cone is certainly exceeded by more than `margin`
+   * radians at every swivel from `low` to `high` degrees, in one chart.
    *
    * Over the interval each sinusoid's range is read in closed form (its two
    * ends, and its peak or trough where the interval holds one). The middle
@@ -245,91 +253,94 @@ export namespace AutoMovieEngineSwivelJointReadings {
    * greatest values, so the cone is at least `2 acos(sqrt(that) / 2)` over the
    * whole interval.
    *
-   * @param cone The cone's reading (`cone`).
-   * @param low The interval's start, degrees.
-   * @param high Its end, degrees.
+   * @param cone The cone's reading (`prepareCone`).
    * @param alternate Whether the chart is the alternate one, whose cosines are
    *   negated.
    * @param margin Radians the cone must exceed its limit by.
-   * @returns Whether the cone is certainly exceeded; false where the middle
-   *   cosine may vanish, which leaves the outer cosine unbounded.
+   * @returns A reader of whether the cone is certainly exceeded over an
+   *   interval, its start and end in degrees; false where the middle cosine may
+   *   vanish, which leaves the outer cosine unbounded.
    */
-  export function coneExceeded(
+  export function prepareConeExceeded(
     cone: ICone,
-    low: number,
-    high: number,
     alternate: boolean,
     margin: number,
-  ): boolean {
-    const range: IConeRange | null = coneRange(cone, low, high);
-    if (range === null) return false;
-    const { rhoLow, rhoHigh, xLow, xHigh }: IConeRange = range;
+  ): (low: number, high: number) => boolean {
+    const rangeOf: (low: number, high: number) => IConeRange | null =
+      prepareConeRange(cone);
     const sign: number = alternate ? -1 : 1;
-    // The greatest of `1 + sign · cos` for the outer cosine `x / ρ` and for
-    // the middle cosine `ρ`, each at the end of its range the sign favours.
-    const outer: number = Math.max(
-      1 + (sign * xLow) / rhoLow,
-      1 + (sign * xLow) / rhoHigh,
-      1 + (sign * xHigh) / rhoLow,
-      1 + (sign * xHigh) / rhoHigh,
-    );
-    const middle: number = 1 + sign * (alternate ? rhoLow : rhoHigh);
-    const most: number = Math.max(0, outer) * Math.max(0, middle);
-    if (most >= cone.held) return false;
-    const least: number = 2 * Math.acos(Math.min(1, Math.sqrt(most) / 2));
     const limit: number = 2 * Math.acos(Math.min(1, Math.sqrt(cone.held) / 2));
-    return least - limit > margin;
+    return (low: number, high: number): boolean => {
+      const range: IConeRange | null = rangeOf(low, high);
+      if (range === null) return false;
+      const { rhoLow, rhoHigh, xLow, xHigh }: IConeRange = range;
+      // The greatest of `1 + sign · cos` for the outer cosine `x / ρ` and for
+      // the middle cosine `ρ`, each at the end of its range the sign favours.
+      const outer: number = Math.max(
+        1 + (sign * xLow) / rhoLow,
+        1 + (sign * xLow) / rhoHigh,
+        1 + (sign * xHigh) / rhoLow,
+        1 + (sign * xHigh) / rhoHigh,
+      );
+      const middle: number = 1 + sign * (alternate ? rhoLow : rhoHigh);
+      const most: number = Math.max(0, outer) * Math.max(0, middle);
+      if (most >= cone.held) return false;
+      const least: number = 2 * Math.acos(Math.min(1, Math.sqrt(most) / 2));
+      return least - limit > margin;
+    };
   }
 
   /**
-   * Whether a swing cone certainly stays within its limit plus `margin` radians
-   * at every swivel from `low` to `high` degrees, in one chart: the counterpart
-   * of `coneExceeded`, which then refuses no part of the interval.
+   * Prepare whether a swing cone certainly stays within its limit plus `margin`
+   * radians at every swivel from `low` to `high` degrees, in one chart: the
+   * counterpart of `prepareConeExceeded`, which then refuses no part of the
+   * interval.
    *
    * The middle cosine `ρ` and the outer cosine `x / ρ` lie in the ranges
-   * `coneExceeded` reads, and the product `(1 ± cos f)(1 ± cos a)` of two
+   * `prepareConeExceeded` reads, and the product `(1 ± cos f)(1 ± cos a)` of two
    * non-negative factors is at least the product of their least values, so the
    * cone is at most `2 acos(sqrt(that) / 2)` over the whole interval. Every
-   * part's `coneExceeded` bound reads the product at its greatest there, no
+   * part's `prepareConeExceeded` bound reads the product at its greatest there, no
    * less than this least, so none of them exceeds the limit by more than
    * `margin` either.
    *
-   * @param cone The cone's reading (`cone`).
-   * @param low The interval's start, degrees.
-   * @param high Its end, degrees.
+   * @param cone The cone's reading (`prepareCone`).
    * @param alternate Whether the chart is the alternate one, whose cosines are
    *   negated.
    * @param margin Radians the cone may exceed its limit by.
-   * @returns Whether the cone certainly stays within; false where the middle
-   *   cosine may vanish, which leaves the outer cosine unbounded.
+   * @returns A reader of whether the cone certainly stays within over an
+   *   interval, its start and end in degrees; false where the middle cosine may
+   *   vanish, which leaves the outer cosine unbounded.
    */
-  export function coneWithin(
+  export function prepareConeWithin(
     cone: ICone,
-    low: number,
-    high: number,
     alternate: boolean,
     margin: number,
-  ): boolean {
-    const range: IConeRange | null = coneRange(cone, low, high);
-    if (range === null) return false;
-    const { rhoLow, rhoHigh, xLow, xHigh }: IConeRange = range;
+  ): (low: number, high: number) => boolean {
+    const rangeOf: (low: number, high: number) => IConeRange | null =
+      prepareConeRange(cone);
     const sign: number = alternate ? -1 : 1;
-    // The least of `1 + sign · cos` for the outer cosine `x / ρ` and for the
-    // middle cosine `ρ`, each at the end of its range the sign disfavours.
-    const outer: number = Math.min(
-      1 + (sign * xLow) / rhoLow,
-      1 + (sign * xLow) / rhoHigh,
-      1 + (sign * xHigh) / rhoLow,
-      1 + (sign * xHigh) / rhoHigh,
-    );
-    const middle: number = 1 + sign * (alternate ? rhoHigh : rhoLow);
-    const least: number = Math.max(0, outer) * Math.max(0, middle);
-    const widest: number = 2 * Math.acos(Math.min(1, Math.sqrt(least) / 2));
     const limit: number = 2 * Math.acos(Math.min(1, Math.sqrt(cone.held) / 2));
-    return widest - limit <= margin;
+    return (low: number, high: number): boolean => {
+      const range: IConeRange | null = rangeOf(low, high);
+      if (range === null) return false;
+      const { rhoLow, rhoHigh, xLow, xHigh }: IConeRange = range;
+      // The least of `1 + sign · cos` for the outer cosine `x / ρ` and for the
+      // middle cosine `ρ`, each at the end of its range the sign disfavours.
+      const outer: number = Math.min(
+        1 + (sign * xLow) / rhoLow,
+        1 + (sign * xLow) / rhoHigh,
+        1 + (sign * xHigh) / rhoLow,
+        1 + (sign * xHigh) / rhoHigh,
+      );
+      const middle: number = 1 + sign * (alternate ? rhoHigh : rhoLow);
+      const least: number = Math.max(0, outer) * Math.max(0, middle);
+      const widest: number = 2 * Math.acos(Math.min(1, Math.sqrt(least) / 2));
+      return widest - limit <= margin;
+    };
   }
 
-  /** A swing cone as the swivel reads it (`cone`). */
+  /** A swing cone as the swivel reads it (`prepareCone`). */
   export interface ICone {
     /** The sine of whichever of flexion and abduction is the middle angle. */
     middle: IAutoMovieSwivelArcs.ISinusoid;
@@ -368,9 +379,10 @@ export namespace AutoMovieEngineSwivelJointReadings {
   }
 
   /**
-   * The sinusoids positive where one chart's reading of an axis lies past its
-   * rest-relative interval `[lo, hi]`, any full-turn alias of the angle
-   * considered (`nearestAngleAlias`); none where the analysis cannot tell.
+   * Prepare the sinusoids positive where one chart's reading of an axis lies
+   * past its rest-relative interval `[lo, hi]`, any full-turn alias of the angle
+   * considered (`prepareNearestAngleAlias`); none where the analysis cannot
+   * tell.
    *
    * The middle angle of the composition (`atan2(s, cos)` with a non-negative
    * cosine, so `asin(s)`) lies past a bound `q` where `s - sin q` is positive;
@@ -384,73 +396,31 @@ export namespace AutoMovieEngineSwivelJointReadings {
    * union, of two arcs) and a middle interval met twice by the half turn the
    * middle angle covers give none.
    *
-   * @param read How the axis reads from the swivel (`of`).
-   * @param bounds The rest-relative interval (`rig`), degrees.
+   * @param range The rest-relative interval (`rig`), degrees.
    * @param alternate Whether the reading is the alternate chart's.
-   * @returns The sinusoids, each positive exactly past one end.
+   * @returns A reader of the sinusoids, each positive exactly past one end, by
+   *   how the axis reads from the swivel (`prepareOf`).
    */
-  export function bounds(
-    source: ReadInput,
+  export function prepareBounds(
     [lo, hi]: [number, number],
     alternate: boolean,
-  ): IAutoMovieSwivelArcs.ISinusoid[] {
-    const read: IRead = readAngle(source);
-    if (hi - lo >= 360) return [];
-    if (read.type === "middle") {
-      // The middle angle is asin(s), or in the alternate chart 180 - asin(s),
-      // which lies in [lo, hi] exactly where asin(s) lies in [180 - hi, 180 - lo].
-      const [from, to] = alternate ? [180 - hi, 180 - lo] : [lo, hi];
-      const first: number = Math.ceil((-90 - to) / 360);
-      const last: number = Math.floor((90 - from) / 360);
-      if (last < first) return [{ a: 1, b: 0, c: 0 }];
-      if (last > first) return [];
-      const p: number = Math.max(from + 360 * first, -90);
-      const q: number = Math.min(to + 360 * first, 90);
-      const out: IAutoMovieSwivelArcs.ISinusoid[] = [];
-      if (q < 90)
-        out.push({
-          ...read.sine,
-          a: read.sine.a - Math.sin(q * AutoMovieEngineQuaternion.DEG2RAD),
-        });
-      if (p > -90)
-        out.push(
-          AutoMovieEngineSwivelArcs.scaled(
-            {
-              ...read.sine,
-              a: read.sine.a - Math.sin(p * AutoMovieEngineQuaternion.DEG2RAD),
-            },
-            -1,
-          ),
-        );
-      return out;
-    }
-    // An outer angle δ = atan2(y, x) reads `turn · δ`, or a half turn more in
-    // the alternate chart, where the vector is negated.
-    if (hi - lo > 180) return [];
-    const ends: number[] = [lo * read.turn, hi * read.turn];
-    const alpha: number = Math.min(...ends) * AutoMovieEngineQuaternion.DEG2RAD;
-    const beta: number = Math.max(...ends) * AutoMovieEngineQuaternion.DEG2RAD;
-    const sign: number = alternate ? -1 : 1;
-    return [
-      AutoMovieEngineSwivelArcs.scaled(
-        AutoMovieEngineSwivelArcs.combined(
-          read.y,
-          Math.cos(beta),
-          read.x,
-          -Math.sin(beta),
-        ),
-        sign,
-      ),
-      AutoMovieEngineSwivelArcs.scaled(
-        AutoMovieEngineSwivelArcs.combined(
-          read.x,
-          Math.sin(alpha),
-          read.y,
-          -Math.cos(alpha),
-        ),
-        sign,
-      ),
-    ];
+  ): (source: ReadInput) => IAutoMovieSwivelArcs.ISinusoid[] {
+    if (hi - lo >= 360) return (): [] => [];
+    const middle: (
+      sine: IAutoMovieSwivelArcs.ISinusoid,
+    ) => IAutoMovieSwivelArcs.ISinusoid[] = prepareMiddleBounds(
+      lo,
+      hi,
+      alternate,
+    );
+    const straight: IOuterBounds = prepareOuterBounds(lo, hi, alternate, 1);
+    const mirrored: IOuterBounds = prepareOuterBounds(lo, hi, alternate, -1);
+    return (source: ReadInput): IAutoMovieSwivelArcs.ISinusoid[] => {
+      const read: IRead = readAngle(source);
+      return read.type === "middle"
+        ? middle(read.sine)
+        : (read.turn === 1 ? straight : mirrored)(read);
+    };
   }
 
   /**
@@ -490,6 +460,81 @@ function readAngle(
 }
 
 /*
+ * The sinusoids positive past the ends of an outer angle's interval.
+ */
+type IOuterBounds = (
+  read: AutoMovieEngineSwivelJointReadings.IOuterRead,
+) => IAutoMovieSwivelArcs.ISinusoid[];
+
+/*
+ * Prepare the sinusoids positive past the ends of a middle angle's rest-relative
+ * interval, by the angle's sine.
+ */
+function prepareMiddleBounds(
+  lo: number,
+  hi: number,
+  alternate: boolean,
+): (
+  sine: IAutoMovieSwivelArcs.ISinusoid,
+) => IAutoMovieSwivelArcs.ISinusoid[] {
+  // The middle angle is asin(s), or in the alternate chart 180 - asin(s),
+  // which lies in [lo, hi] exactly where asin(s) lies in [180 - hi, 180 - lo].
+  const [from, to] = alternate ? [180 - hi, 180 - lo] : [lo, hi];
+  const first: number = Math.ceil((-90 - to) / 360);
+  const last: number = Math.floor((90 - from) / 360);
+  if (last < first)
+    return (): IAutoMovieSwivelArcs.ISinusoid[] => [{ a: 1, b: 0, c: 0 }];
+  if (last > first) return (): [] => [];
+  const p: number = Math.max(from + 360 * first, -90);
+  const q: number = Math.min(to + 360 * first, 90);
+  const upper: number = Math.sin(q * AutoMovieEngineQuaternion.DEG2RAD);
+  const lower: number = Math.sin(p * AutoMovieEngineQuaternion.DEG2RAD);
+  return (
+    sine: IAutoMovieSwivelArcs.ISinusoid,
+  ): IAutoMovieSwivelArcs.ISinusoid[] => [
+    ...(q < 90 ? [{ ...sine, a: sine.a - upper }] : []),
+    ...(p > -90
+      ? [AutoMovieEngineSwivelArcs.scaled({ ...sine, a: sine.a - lower }, -1)]
+      : []),
+  ];
+}
+
+/*
+ * Prepare the sinusoids positive past the ends of an outer angle's rest-relative
+ * interval. The angle δ = atan2(y, x) reads `turn · δ`, or a half turn more in
+ * the alternate chart, where the vector is negated.
+ */
+function prepareOuterBounds(
+  lo: number,
+  hi: number,
+  alternate: boolean,
+  turn: 1 | -1,
+): IOuterBounds {
+  if (hi - lo > 180) return (): [] => [];
+  const ends: number[] = [lo * turn, hi * turn];
+  const alpha: number = Math.min(...ends) * AutoMovieEngineQuaternion.DEG2RAD;
+  const beta: number = Math.max(...ends) * AutoMovieEngineQuaternion.DEG2RAD;
+  const sign: number = alternate ? -1 : 1;
+  const cosBeta: number = Math.cos(beta);
+  const sinBeta: number = -Math.sin(beta);
+  const sinAlpha: number = Math.sin(alpha);
+  const cosAlpha: number = -Math.cos(alpha);
+  return ({
+    x,
+    y,
+  }: AutoMovieEngineSwivelJointReadings.IOuterRead): IAutoMovieSwivelArcs.ISinusoid[] => [
+    AutoMovieEngineSwivelArcs.scaled(
+      AutoMovieEngineSwivelArcs.combined(y, cosBeta, x, sinBeta),
+      sign,
+    ),
+    AutoMovieEngineSwivelArcs.scaled(
+      AutoMovieEngineSwivelArcs.combined(x, sinAlpha, y, cosAlpha),
+      sign,
+    ),
+  ];
+}
+
+/*
  * The ranges a swing cone's two cosines read over an interval of swivels: the
  * middle cosine `ρ = sqrt(1 - s²)` from the range of its sine `s`, and the
  * outer vector `x`, each sinusoid's range read in closed form.
@@ -517,36 +562,40 @@ interface IConeRange {
 }
 
 /*
- * A swing cone's cosine ranges over the swivels from `low` to `high` degrees;
- * none where the middle cosine may vanish, which leaves the outer cosine
+ * Prepare a swing cone's cosine ranges over the swivels from `low` to `high`
+ * degrees; none where the middle cosine may vanish, which leaves the outer cosine
  * unbounded.
  */
-function coneRange(
+function prepareConeRange(
   cone: AutoMovieEngineSwivelJointReadings.ICone,
-  low: number,
-  high: number,
-): IConeRange | null {
-  const sLow: number = AutoMovieEngineSwivelArcs.lowest(cone.middle, low, high);
-  const sHigh: number = -AutoMovieEngineSwivelArcs.lowest(
-    AutoMovieEngineSwivelArcs.scaled(cone.middle, -1),
-    low,
-    high,
-  );
-  const squared: number =
-    sLow <= 0 && sHigh >= 0 ? 0 : Math.min(sLow * sLow, sHigh * sHigh);
-  const rhoHigh: number = Math.sqrt(Math.max(0, 1 - squared));
-  const rhoLow: number = Math.sqrt(
-    Math.max(0, 1 - Math.max(sLow * sLow, sHigh * sHigh)),
-  );
-  if (rhoLow <= 1e-9) return null;
-  return {
-    rhoLow,
-    rhoHigh,
-    xLow: AutoMovieEngineSwivelArcs.lowest(cone.outer, low, high),
-    xHigh: -AutoMovieEngineSwivelArcs.lowest(
+): (low: number, high: number) => IConeRange | null {
+  const sLeast: (low: number, high: number) => number =
+    AutoMovieEngineSwivelArcs.prepareLowest(cone.middle);
+  const sMost: (low: number, high: number) => number =
+    AutoMovieEngineSwivelArcs.prepareLowest(
+      AutoMovieEngineSwivelArcs.scaled(cone.middle, -1),
+    );
+  const xLeast: (low: number, high: number) => number =
+    AutoMovieEngineSwivelArcs.prepareLowest(cone.outer);
+  const xMost: (low: number, high: number) => number =
+    AutoMovieEngineSwivelArcs.prepareLowest(
       AutoMovieEngineSwivelArcs.scaled(cone.outer, -1),
-      low,
-      high,
-    ),
+    );
+  return (low: number, high: number): IConeRange | null => {
+    const sLow: number = sLeast(low, high);
+    const sHigh: number = -sMost(low, high);
+    const squared: number =
+      sLow <= 0 && sHigh >= 0 ? 0 : Math.min(sLow * sLow, sHigh * sHigh);
+    const rhoHigh: number = Math.sqrt(Math.max(0, 1 - squared));
+    const rhoLow: number = Math.sqrt(
+      Math.max(0, 1 - Math.max(sLow * sLow, sHigh * sHigh)),
+    );
+    if (rhoLow <= 1e-9) return null;
+    return {
+      rhoLow,
+      rhoHigh,
+      xLow: xLeast(low, high),
+      xHigh: -xMost(low, high),
+    };
   };
 }

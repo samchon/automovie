@@ -137,17 +137,28 @@ export namespace ropeLine {
    * Parameter height: The height, world metres.
    * Returns: The point on the line at that height, or the nearer end.
    */
-  export function atHeight(line: ILine, height: number): IAutoMovieVector3 {
-    if (Math.abs(line.axis.y) < 1e-6)
-      return AutoMovieEngineVector3.lerp(line.low, line.high, 0.5);
-    const along: number = (height - line.low.y) / line.axis.y;
-    return AutoMovieEngineVector3.add(
-      line.low,
-      AutoMovieEngineVector3.scale(
-        line.axis,
-        Math.max(0, Math.min(line.length, along)),
-      ),
-    );
+  export function prepareAtHeight(
+    line: ILine,
+  ): (height: number) => IAutoMovieVector3 {
+    // A level line has one place at every height: its middle.
+    if (Math.abs(line.axis.y) < 1e-6) {
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        line.low,
+        line.high,
+        0.5,
+      );
+      return (): IAutoMovieVector3 => middle;
+    }
+    return (height: number): IAutoMovieVector3 => {
+      const along: number = (height - line.low.y) / line.axis.y;
+      return AutoMovieEngineVector3.add(
+        line.low,
+        AutoMovieEngineVector3.scale(
+          line.axis,
+          Math.max(0, Math.min(line.length, along)),
+        ),
+      );
+    };
   }
 
   /*
@@ -206,19 +217,32 @@ export namespace ropeLine {
       AutoMovieEngineVector3.length(across) > 1e-6
         ? AutoMovieEngineVector3.normalize(across)
         : { x: 0, y: 1, z: 0 };
-    return (reference: IAutoMovieMotionTarget, seconds: number) => {
-      const point: IAutoMovieVector3 | undefined =
+    // Each staged point with the normal its name gives it: a hand's grip faces
+    // along `out`, anything else faces up.
+    const aimed: { name: string; point: IAutoMovieVector3; normal: IAutoMovieVector3 }[] =
+      staged.map(
+        ({
+          name,
+          point,
+        }: IPoint): {
+          name: string;
+          point: IAutoMovieVector3;
+          normal: IAutoMovieVector3;
+        } => ({
+          name,
+          point,
+          normal: name.includes("Hand") ? out : { x: 0, y: 1, z: 0 },
+        }),
+      );
+    return (reference: IAutoMovieMotionTarget, t: number) => {
+      const found =
         reference.kind === "prop" && reference.subject === rope
-          ? staged.find(({ name }: IPoint): boolean => name === reference.point)?.point
+          ? aimed.find(
+              ({ name }: { name: string }): boolean => name === reference.point,
+            )
           : undefined;
-      if (point === undefined) return context.aim(reference, seconds);
-      return {
-        point,
-        normal:
-          reference.kind === "prop" && reference.point.includes("Hand")
-            ? out
-            : { x: 0, y: 1, z: 0 },
-      };
+      if (found === undefined) return context.aim(reference, t);
+      return { point: found.point, normal: found.normal };
     };
   }
 

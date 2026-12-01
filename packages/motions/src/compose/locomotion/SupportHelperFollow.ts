@@ -9,6 +9,6 @@ import type {
  */
 export type SupportHelperFollow = (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
+  t: number,
   channels?: readonly AutoMovieMotionHumanChannel[],
 ) => IAutoMovieMotionHumanPosture;

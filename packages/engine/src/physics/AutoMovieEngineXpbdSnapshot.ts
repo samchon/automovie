@@ -249,9 +249,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
       world.bodies.push(body);
       bodies[entry.handle] = body;
     }
-    const colliders: (AutoMovieEngineXpbdCollider | undefined)[] = [];
-    for (const entry of state.colliders) {
-      const collider: AutoMovieEngineXpbdCollider =
+    for (const entry of state.colliders)
+      world.colliders.push(
         new AutoMovieEngineXpbdCollider(
           entry.handle,
           bodies[entry.body]!,
@@ -259,10 +258,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
           entry.material[0],
           entry.material[1],
           entry.material[2],
-        );
-      world.colliders.push(collider);
-      colliders[entry.handle] = collider;
-    }
+        ),
+      );
     for (const entry of state.joints) {
       const joint: AutoMovieEngineXpbdJoint = new AutoMovieEngineXpbdJoint(
         entry.handle,
@@ -278,8 +275,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
       state.contacts.map(
         (entry: IContactState): AutoMovieEngineXpbdWorld.IContact => ({
           ...entry,
-          a: colliders[entry.a]!,
-          b: colliders[entry.b]!,
+          a: world.colliders.find(({ handle }) => handle === entry.a)!,
+          b: world.colliders.find(({ handle }) => handle === entry.b)!,
         }),
       ),
     );

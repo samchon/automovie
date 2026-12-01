@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanVariation, IAutoMovieProficiency } from "@automovie/interface";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
-import { humanVariationDrawNormals } from "./humanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "./humanVariationDrawNormals";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 
 /*
@@ -30,6 +30,12 @@ export function humanVariationDrawScalar(
   return (
     Math.min(1, bound / (HUMAN_VARIATION_DRAW_TRUNCATE * sigma)) *
     sigma *
-    humanVariationDrawNormals(source.series(key), 1)[0]!
+    NORMALS(source.series(key))[0]!
   );
 }
+
+/*
+ * The one normal value of an offset.
+ */
+const NORMALS: ReturnType<typeof prepareHumanVariationDrawNormals> =
+  prepareHumanVariationDrawNormals(1);

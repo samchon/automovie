@@ -189,7 +189,10 @@ export namespace HumanCrowd {
   ): IAutoMovieMotionHumanCrowd.IResult {
     const members: readonly IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members;
-    const grouped: (IAutoMovieMotionHumanEnsemble.IGroup | undefined)[] = [];
+    const grouped: (IAutoMovieMotionHumanEnsemble.IGroup | undefined)[] =
+      new Array<IAutoMovieMotionHumanEnsemble.IGroup | undefined>(
+        members.length,
+      ).fill(undefined);
     for (const group of request.groups ?? [])
       for (const index of group.members) grouped[index] = group;
 
@@ -285,24 +288,22 @@ export namespace HumanCrowd {
         samples: values,
       }),
     );
-    const byLeader: (number | undefined)[] = [];
-    leaders.forEach(
-      (m: IAutoMovieMotionHumanEnsemble.IMember, a: number): void => {
-        byLeader[m.index] = a;
-      },
+    // The agent of each member, by its index: its own, or its group leader's.
+    const byLeader: (number | undefined)[] = new Array<number | undefined>(
+      members.length,
+    ).fill(undefined);
+    for (const [a, m] of leaders.entries()) byLeader[m.index] = a;
+    const agentOf: number[] = members.map(
+      (m: IAutoMovieMotionHumanEnsemble.IMember): number =>
+        byLeader[grouped[m.index]?.members[0] ?? m.index]!,
     );
-    function agentOf(m: IAutoMovieMotionHumanEnsemble.IMember): number {
-      return byLeader[grouped[m.index]?.members[0] ?? m.index]!;
-    }
     return {
-      frames: members.map(
-        (
-          m: IAutoMovieMotionHumanEnsemble.IMember,
-        ): IAutoMovieMotionHumanFormationTrajectory => frames[agentOf(m)]!,
+      frames: agentOf.map(
+        (agent: number): IAutoMovieMotionHumanFormationTrajectory =>
+          frames[agent]!,
       ),
-      arrivals: members.map(
-        (m: IAutoMovieMotionHumanEnsemble.IMember): number | null =>
-          pass.trajectories[agentOf(m)]!.arrival,
+      arrivals: agentOf.map(
+        (agent: number): number | null => pass.trajectories[agent]!.arrival,
       ),
     };
   }

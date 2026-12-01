@@ -245,7 +245,7 @@ export function HumanSwingLeap(
         (held - flight) / HumanSwingLeapData.SETTLE,
       );
       const hips: IAutoMovieVector3 =
-        held <= flight
+        held < flight
           ? flown(held)
           : {
               ...AutoMovieEngineVector3.add(
@@ -271,7 +271,7 @@ export function HumanSwingLeap(
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
       for (const side of sides) {
         const free: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          held <= flight ? hips : touchdown,
+          held < flight ? hips : touchdown,
           AutoMovieEngineVector3.lerp(side.seated, side.hanging, unfold),
         );
         const point: IAutoMovieVector3 = {

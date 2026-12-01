@@ -11,7 +11,6 @@ import { readHumanArmSeedPathAt } from "./readHumanArmSeedPathAt";
 import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
 import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 
@@ -298,16 +297,10 @@ function preparePath(
   const nearest: ReturnType<typeof prepareNearest> = prepareNearest(
     scene.times,
   );
-  const invalid: ReturnType<typeof prepareHumanArmTrajectoryInvalid> =
-    prepareHumanArmTrajectoryInvalid(scene);
-  const approaches: readonly Validity[] = scene.times.map(
-    (_: number, k: number): Validity => invalid(k, false, false),
-  );
-  const holds: readonly Validity[] = scene.times.map(
-    (_: number, k: number): Validity => invalid(k, false, true),
-  );
+  const waypoints: readonly HumanArmMotionBound.IWaypoint[] =
+    HumanArmMotionBound.prepareWaypoints(scene);
   const read: ReturnType<typeof HumanArmMotionBound.prepareRead> =
-    HumanArmMotionBound.prepareRead(scene);
+    HumanArmMotionBound.prepareRead(scene, waypoints);
   const compared: ReturnType<typeof HumanArmMotionBound.prepareCompared> =
     HumanArmMotionBound.prepareCompared(scene);
   const covers: ReturnType<typeof HumanArmMotionBound.prepareCovers> =
@@ -338,8 +331,10 @@ function preparePath(
         discs: space.discs,
         valid: (q: readonly number[]): boolean => {
           const state: HumanArmMotionBound.IState = configuration(q);
+          const { approach, hold: held }: HumanArmMotionBound.IWaypoint =
+            waypoints[state.k]!;
           return (
-            (state.tasks ? holds : approaches)[state.k]!(state.q).value <=
+            (state.tasks ? held : approach)(state.q).value <=
             HUMAN_ARM_TRAJECTORY_TOLERANCE
           );
         },
@@ -365,11 +360,6 @@ function preparePath(
     );
   };
 }
-
-/*
- * A waypoint's validity.
- */
-type Validity = ReturnType<ReturnType<typeof prepareHumanArmTrajectoryInvalid>>;
 
 /*
  * Whether hold knot `k` reads what hold knot `j` read: the same base and every

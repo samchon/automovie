@@ -8,18 +8,29 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 
-/* Prepare a collider's signed gap to a phalanx. A measured root overlap still
- * requires each capsule beyond its neutral footprint to clear the entire
- * other capsule. The segment endpoints depend linearly on the sample's full
- * segment, so the curl's bound on distance change holds for the suffix, too.
+/* Prepare a collider's signed gap to a phalanx, its shape and rest overlap
+ * first, then its frame, then the phalanx's bone and radius. A measured root
+ * overlap still requires each capsule beyond its neutral footprint to clear the
+ * entire other capsule. The segment endpoints depend linearly on the sample's
+ * full segment, so the curl's bound on distance change holds for the suffix,
+ * too.
  */
-export function curlColliderGap(
-  collider: IAutoMovieCurlChainUntilContact.ICollider,
-): Gap {
-  const { frame, shape, restOverlap } = collider;
-  const distance: AutoMovieEnginePhysics.ISegmentDistance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, shape);
+export function prepareCurlColliderGap(
+  shape: IAutoMovieCurlChainUntilContact.ICollider["shape"],
+  restOverlap: IAutoMovieCurlChainUntilContact.ICollider["restOverlap"],
+): (
+  frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
+) => (bone: AutoMovieHumanoidBone, radius: number) => Gap {
   if (restOverlap === undefined || shape.kind !== "capsule")
-    return (_bone, from, to, radius): number => distance(from, to) - radius;
+    return (
+      frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
+    ): ((bone: AutoMovieHumanoidBone, radius: number) => Gap) => {
+      const distance: AutoMovieEnginePhysics.ISegmentDistance =
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, shape);
+      return (_bone: AutoMovieHumanoidBone, radius: number): Gap =>
+        (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>
+          distance(from, to) - radius;
+    };
 
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     shape.transform.rotation,
@@ -28,12 +39,12 @@ export function curlColliderGap(
   const away: number = Math.sign(
     AutoMovieEngineVector3.dot(shape.transform.position, axis),
   );
-  const after:
-    | AutoMovieEnginePhysics.ISegmentDistance
+  const shortened:
+    | IAutoMovieCurlChainUntilContact.ICollider["shape"]
     | undefined =
     restOverlap.colliderShare >= 1
       ? undefined
-      : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, {
+      : {
           ...shape,
           halfLength: (1 - restOverlap.colliderShare) * shape.halfLength,
           transform: {
@@ -44,33 +55,49 @@ export function curlColliderGap(
               away * restOverlap.colliderShare * shape.halfLength,
             ),
           },
-        });
-  return (bone, from, to, radius): number => {
-    const exact: number = distance(from, to) - radius;
-    if (bone !== restOverlap.bone) return exact;
-    const suffix: number =
-      restOverlap.chainShare >= 1
-        ? Infinity
-        : distance(
-            AutoMovieEngineVector3.lerp(from, to, restOverlap.chainShare),
-            to,
-          ) - radius;
-    return (
-      Math.min(
-        exact + restOverlap.depth,
-        suffix,
-        after === undefined ? Infinity : after(from, to) - radius,
-      ) + ROUND_OFF
-    );
+        };
+  return (
+    frame: IAutoMovieCurlChainUntilContact.ICollider["frame"],
+  ): ((bone: AutoMovieHumanoidBone, radius: number) => Gap) => {
+    const distance: AutoMovieEnginePhysics.ISegmentDistance =
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(frame, shape);
+    const after: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+      shortened === undefined
+        ? undefined
+        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+            frame,
+            shortened,
+          );
+    return (bone: AutoMovieHumanoidBone, radius: number): Gap => {
+      if (bone !== restOverlap.bone)
+        return (from: IAutoMovieVector3, to: IAutoMovieVector3): number =>
+          distance(from, to) - radius;
+      return (from: IAutoMovieVector3, to: IAutoMovieVector3): number => {
+        const exact: number = distance(from, to) - radius;
+        const suffix: number =
+          restOverlap.chainShare >= 1
+            ? Infinity
+            : distance(
+                AutoMovieEngineVector3.prepareLerp(
+                  from,
+                  to,
+                )(restOverlap.chainShare),
+                to,
+              ) - radius;
+        return (
+          Math.min(
+            exact + restOverlap.depth,
+            suffix,
+            after === undefined ? Infinity : after(from, to) - radius,
+          ) + ROUND_OFF
+        );
+      };
+    };
   };
 }
 
 /* Neutral contact remains admissible across equivalent rigid frames. */
 const ROUND_OFF: number = 1e-9;
 
-export type Gap = (
-  bone: AutoMovieHumanoidBone,
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-  radius: number,
-) => number;
+/* The gap to one phalanx between its ends. */
+export type Gap = (from: IAutoMovieVector3, to: IAutoMovieVector3) => number;

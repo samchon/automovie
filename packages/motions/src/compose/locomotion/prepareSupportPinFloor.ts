@@ -38,17 +38,12 @@ export function prepareSupportPinFloor(
   projection: IAutoMovieMotionHumanPosture.Projection,
 ) => ISupportPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
-    prepareSupportContactForm(body, false)(contact, at).target;
+    prepareSupportContactForm(body, false)(contact)(at).target;
+  const index: number = AutoMovieEngineBoneIndex[target.bone];
   const requested: readonly AutoMovieHumanoidBone[] = [
     ...humanColliderBones(body),
     target.bone,
-  ].filter(
-    (
-      value: AutoMovieHumanoidBone,
-      at: number,
-      list: readonly AutoMovieHumanoidBone[],
-    ): boolean => list.indexOf(value) === at,
-  );
+  ];
   const posed: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -67,8 +62,7 @@ export function prepareSupportPinFloor(
       },
       projection,
     );
-    const bone: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[target.bone]]!;
+    const bone: IAutoMovieResolvedBone = bones[index]!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, offset),

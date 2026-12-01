@@ -14,7 +14,7 @@ import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport"
 import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
 import { bendLowerLower } from "../../compose/internal/bendLowerLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { bendLowerPitch } from "./bendLowerPitch";
+import { prepareBendLowerPitch } from "./bendLowerPitch";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
@@ -27,83 +27,77 @@ import { humanFrameForward } from "../../posture/internal/humanFrameForward";
  * Parameter instant: Action clock for the queried key. The standalone key's start
  * and end coincide at zero when absent.
  */
-export function bendLowerSolve(
+export function prepareBendLowerSolve(
   body: IAutoMovieMotionHumanBody,
-  upright: IAutoMovieMotionHumanPosture,
-  target: IAutoMovieVector3,
   side: AutoMovieHumanSide,
   strategy: IAutoMovieMotionHumanBendLower.ISolved["strategy"],
+): (
+  upright: IAutoMovieMotionHumanPosture,
+  target: IAutoMovieVector3,
   reach?: number,
   balance?: IAutoMovieMotionHumanBalance,
   wristAt?: BendLowerWristAt,
-  lateral: number = 0,
+  lateral?: number,
   instant?: bendLowerSolve.IInstant,
-): IAutoMovieMotionHumanBendLower.ISolved {
-  let lean: number =
+) => IAutoMovieMotionHumanBendLower.ISolved {
+  const pitch: ReturnType<typeof prepareBendLowerPitch> =
+    prepareBendLowerPitch(body, side, strategy);
+  const back: number =
     strategy === "stoop" ? BEND_LOWER_STOOP_BACK * body.measure.stature : 0;
-  let deg: number = bendLowerPitch(
-    body,
-    upright,
-    target,
-    side,
-    strategy,
-    lean,
-    reach,
-    wristAt,
-    lateral,
-  );
-  if (balance === undefined) return { strategy, lean, pitch: deg };
-  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
-    { balance },
-    {},
-    instant?.start ?? 0,
-    instant?.timing ?? { duration: 0, events: [] },
-    instant?.instant,
-  );
-  const weight: number = HumanPhysics.weightAt(window, instant?.seconds ?? 0);
-  if (window === null || weight === 0) return { strategy, lean, pitch: deg };
-  if (window.by !== "hips")
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "balance.by",
-      value: window.by,
-      reason:
-        "a lowering key represents the hips' retreat along the standing heading",
-      fix: "give hips for balance.by",
-    });
-  const sine: number = Math.sin((deg * Math.PI) / 180);
-  const key: IAutoMovieMotionHumanPosture = bendLowerLower(
-    body,
-    upright,
-    strategy,
-    deg,
-    1,
-    lean * sine,
-    lateral,
-  );
-  const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(
-    body,
-    key,
-  );
-  const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
-    support,
-    humanFrameForward(key.yaw),
-  );
-  if (sine !== 0 && shift !== null && shift !== 0) {
-    lean -= (weight * shift) / sine;
-    deg = bendLowerPitch(
+  return (
+    upright: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieVector3,
+    reach?: number,
+    balance?: IAutoMovieMotionHumanBalance,
+    wristAt?: BendLowerWristAt,
+    lateral: number = 0,
+    instant?: bendLowerSolve.IInstant,
+  ): IAutoMovieMotionHumanBendLower.ISolved => {
+    let lean: number = back;
+    let deg: number = pitch(upright, target, lean, reach, wristAt, lateral);
+    if (balance === undefined) return { strategy, lean, pitch: deg };
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
+      { balance },
+      {},
+      instant?.start ?? 0,
+      instant?.timing ?? { duration: 0, events: [] },
+      instant?.instant,
+    );
+    const weight: number = HumanPhysics.weightAt(window, instant?.seconds ?? 0);
+    if (window === null || weight === 0) return { strategy, lean, pitch: deg };
+    if (window.by !== "hips")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "balance.by",
+        value: window.by,
+        reason:
+          "a lowering key represents the hips' retreat along the standing heading",
+        fix: "give hips for balance.by",
+      });
+    const sine: number = Math.sin((deg * Math.PI) / 180);
+    const key: IAutoMovieMotionHumanPosture = bendLowerLower(
       body,
       upright,
-      target,
-      side,
       strategy,
-      lean,
-      reach,
-      wristAt,
+      deg,
+      1,
+      lean * sine,
       lateral,
     );
-  }
-  return { strategy, lean, pitch: deg };
+    const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(
+      body,
+      key,
+    );
+    const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
+      support,
+      humanFrameForward(key.yaw),
+    );
+    if (sine !== 0 && shift !== null && shift !== 0) {
+      lean -= (weight * shift) / sine;
+      deg = pitch(upright, target, lean, reach, wristAt, lateral);
+    }
+    return { strategy, lean, pitch: deg };
+  };
 }
 
 /*

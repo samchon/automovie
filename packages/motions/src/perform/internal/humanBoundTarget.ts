@@ -1,6 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,25 +13,41 @@ import type {
  * rail and one tied to a partner's wrist rides that wrist; a point or a
  * shadow target is the fixed place it was aimed at when the binding went on.
  */
-export function humanBoundTarget(
+export function prepareHumanBoundTarget(
   target: IAutoMovieMotionTarget,
-  place: IAutoMovieVector3,
-): IAutoMovieMotionFrameTarget {
+): (place: IAutoMovieVector3) => IAutoMovieMotionFrameTarget {
   switch (target.kind) {
     case "person":
-      return { type: "site", entity: target.subject, site: target.region };
+      return prepareSite({
+        type: "site",
+        entity: target.subject,
+        site: target.region,
+      });
     case "self":
-      return { type: "site", site: target.region };
+      return prepareSite({ type: "site", site: target.region });
     case "prop":
-      return { type: "site", entity: target.subject, site: target.point };
+      return prepareSite({
+        type: "site",
+        entity: target.subject,
+        site: target.point,
+      });
     case "point":
     case "none":
-      return {
+      return (place: IAutoMovieVector3): IAutoMovieMotionFrameTarget => ({
         type: "world",
         transform: {
           position: place,
           rotation: AutoMovieEngineQuaternion.identity(),
         },
-      };
+      });
   }
+}
+
+/*
+ * The site itself, wherever it was aimed at.
+ */
+function prepareSite(
+  site: IAutoMovieMotionFrameTargetSite,
+): () => IAutoMovieMotionFrameTarget {
+  return (): IAutoMovieMotionFrameTarget => site;
 }

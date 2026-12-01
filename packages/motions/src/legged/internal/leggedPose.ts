@@ -327,6 +327,10 @@ export namespace leggedPose {
         effector,
         pair: limb.pair,
         chain,
+        advances: chain.map(
+          (link: IAutoMovieMotionChain.ILink): ReturnType<typeof prepareAdvance> =>
+            prepareAdvance(link.rest),
+        ),
         parent,
         point: effector.contact.position,
         orientation,
@@ -346,11 +350,11 @@ export namespace leggedPose {
             : rest.links[effector.chain[n - 1]!].position.y,
       });
     }
+    // The links the limbs' chains drive; a link two chains share is listed
+    // twice, which no membership read below tells from once.
     const limbLinks: readonly Link[] = limbs.flatMap(
-        (limb: ILimb<Link>): readonly Link[] => limb.effector.chain,
-      ).filter(
-(value: Link, at: number, list: readonly Link[]): boolean => list.indexOf(value) === at,
-);
+      (limb: ILimb<Link>): readonly Link[] => limb.effector.chain,
+    );
     if (neck !== undefined && limbLinks.includes(neck))
       return refuse(
         "neck",
@@ -703,7 +707,7 @@ export namespace leggedPose {
       const frames: IAutoMovieRigidTransform[] = [];
       let frame: IAutoMovieRigidTransform = parent;
       for (let j: number = 0; j < n - 1; ++j) {
-        frame = advance(frame, chain[j]!.rest, turned[j]!);
+        frame = limb.advances[j]!(frame, turned[j]!);
         frames.push(frame);
       }
       for (const i of n >= 4 ? [n - 4, n - 3] : [n - 3]) {
@@ -770,7 +774,7 @@ export namespace leggedPose {
         rotations[i + 1] = pair.rotations[1]!;
         let bent: IAutoMovieRigidTransform = base;
         for (let j: number = i; j < n - 1; ++j)
-          bent = advance(bent, chain[j]!.rest, rotations[j]!);
+          bent = limb.advances[j]!(bent, rotations[j]!);
         rotations[n - 1] = AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.inverse(
@@ -1043,13 +1047,17 @@ export namespace leggedPose {
     );
   }
 
-  /* A link's world frame from its parent's, its rest placement and its turn. */
-  function advance(
-    parent: IAutoMovieRigidTransform,
+  /* Prepare a link's world frame from its parent's, by its rest placement and its turn. */
+  function prepareAdvance(
     rest: IAutoMovieRigidTransform,
+  ): (
+    parent: IAutoMovieRigidTransform,
     rotation: IAutoMovieQuaternion,
-  ): IAutoMovieRigidTransform {
-    return {
+  ) => IAutoMovieRigidTransform {
+    return (
+      parent: IAutoMovieRigidTransform,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieRigidTransform => ({
       position: AutoMovieEngineVector3.add(
         parent.position,
         AutoMovieEngineQuaternion.rotateVector(parent.rotation, rest.position),
@@ -1060,7 +1068,7 @@ export namespace leggedPose {
           rotation,
         ),
       ),
-    };
+    });
   }
 
   function refuse(
@@ -1164,6 +1172,8 @@ export namespace leggedPose {
     effector: IAutoMovieEffector<Link>;
     pair: "fore" | "hind";
     chain: IAutoMovieMotionChain.ILink[];
+    /* Each link's world frame from its parent's, by its rest placement. */
+    advances: ReturnType<typeof prepareAdvance>[];
     parent: Link;
     point: IAutoMovieVector3;
     /* The tip link's world rotation for the sampled foot. */

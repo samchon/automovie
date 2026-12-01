@@ -3,8 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -133,29 +131,32 @@ export namespace HumanSupportCarry {
     carry: IAutoMovieMotionHumanSupportCarry.ICarry,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const limb of LIMBS) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-      if (goal === undefined) continue;
-      limbs[limb] =
-        goal.on !== undefined
-          ? goal
-          : {
-              ...goal,
-              point: carry.point(goal.point),
-              bend: carry.point(goal.bend),
-              ...(goal.rotation === undefined
-                ? {}
-                : {
-                    rotation: AutoMovieEngineQuaternion.normalize(
-                      AutoMovieEngineQuaternion.multiply(
-                        carry.turn,
-                        goal.rotation,
-                      ),
-                    ),
-                  }),
-            };
-    }
+    // A goal attached to a bone rides it already; a goal the posture lacks stays
+    // lacking.
+    const carried = (
+      goal: IAutoMovieHumanLimbGoal,
+    ): IAutoMovieHumanLimbGoal =>
+      goal.on !== undefined
+        ? goal
+        : {
+            ...goal,
+            point: carry.point(goal.point),
+            bend: carry.point(goal.bend),
+            ...(goal.rotation === undefined
+              ? {}
+              : {
+                  rotation: AutoMovieEngineQuaternion.normalize(
+                    AutoMovieEngineQuaternion.multiply(carry.turn, goal.rotation),
+                  ),
+                }),
+          };
+    const { leftArm, rightArm, leftLeg, rightLeg } = posture.limbs;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+      ...(leftArm === undefined ? {} : { leftArm: carried(leftArm) }),
+      ...(rightArm === undefined ? {} : { rightArm: carried(rightArm) }),
+      ...(leftLeg === undefined ? {} : { leftLeg: carried(leftLeg) }),
+      ...(rightLeg === undefined ? {} : { rightLeg: carried(rightLeg) }),
+    };
     return {
       ...posture,
       root: carry.point(posture.root),
@@ -190,16 +191,16 @@ export namespace HumanSupportCarry {
         : bearing;
     const entered: IAutoMovieMotionHumanEntryState = context.entry;
     function foot(
-      side: AutoMovieHumanSide,
+      standing: IAutoMovieMotionHumanEntryState.IFoot,
     ): IAutoMovieMotionHumanEntryState.IFoot {
       return {
-        ...entered.feet[side],
+        ...standing,
         velocity: AutoMovieEngineVector3.subtract(
-          entered.feet[side].velocity,
+          standing.velocity,
           support.velocity,
         ),
         acceleration: AutoMovieEngineVector3.subtract(
-          entered.feet[side].acceleration,
+          standing.acceleration,
           support.acceleration,
         ),
       };
@@ -217,7 +218,7 @@ export namespace HumanSupportCarry {
         entered.acceleration,
         support.acceleration,
       ),
-      feet: { left: foot("left"), right: foot("right") },
+      feet: { left: foot(entered.feet.left), right: foot(entered.feet.right) },
     };
   }
 
@@ -396,16 +397,6 @@ export namespace HumanSupportCarry {
     };
   }
 }
-
-/*
- * Goals that can be carried through a prop's world motion.
- */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftArm",
-  "rightArm",
-  "leftLeg",
-  "rightLeg",
-];
 
 /*
  * Read the turn's heading in degrees around world up.

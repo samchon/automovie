@@ -1,6 +1,4 @@
 import type {
-  AutoMovieClinicalAxis,
-  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieRestFrame,
@@ -10,16 +8,14 @@ import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/Au
 import { readNormalizedQuaternion } from "../../math/internal/readNormalizedQuaternion";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
-import { clampKeepsJointReading } from "./clampKeepsJointReading";
-import { pairJointProjection } from "./pairJointProjection";
-import { readClinicalAxisAngle } from "./readClinicalAxisAngle";
-import { readJointProjectionClamp } from "./readJointProjectionClamp";
+import { prepareClampKeepsJointReading } from "./clampKeepsJointReading";
+import { preparePairJointProjection } from "./pairJointProjection";
+import { type IClinicalAxis, prepareClinicalAxis } from "./readClinicalAxisAngle";
 
 /*
- * Project one target by refining a clinical coordinate at a time, for a
+ * A reader that projects one target by refining a clinical coordinate at a time, for a
  * domain the analytic box ranking does not cover: at most four sweeps, none
- * after a sweep that moves nothing. The target is known only when it is asked
- * for, so the whole solve is this one call.
+ * after a sweep that moves nothing.
  *
  * Along one clinical coordinate, the others held, the composition is a
  * product of axis rotations of which one turns, so its signed dot with the
@@ -34,67 +30,95 @@ import { readJointProjectionClamp } from "./readJointProjectionClamp";
  * forty-step golden-section search, a bounded local search with no
  * global-optimum guarantee.
  */
-export function solveJointByCoordinateSweep(
+export function prepareSolveJointByCoordinateSweep({
+  frame,
+  compose,
+}: ICoordinateSweepFixed): (
   input: ICoordinateSweepInput,
-): IJointProjectionEvaluation {
-  if (clampKeepsJointReading(input.frame, input.reference, input.raw))
-    return pairJointProjection(
-      input.basis,
-      input.frame,
-      input.reference,
-      input.requested,
-    );
-  let effector: IComposed | null = null;
-  for (let pass: number = 0; pass < 4; pass++) {
-    // A sweep that moves nothing leaves every later sweep the same lines to
-    // read, with the same answers.
-    let moved: boolean = false;
-    for (const axis of AXES) {
-      const held: IAutoMovieJointPose = effector?.joint ?? input.reference;
-      const range: [number, number] | null = span(input, held, axis);
-      if (range === null) continue;
-      const candidate: IComposed =
-        lined(input, held, axis, range[0], range[1]) ??
-        searched(input, held, axis, range[0], range[1]);
-      const kept: IComposed = effector ?? composed(input, held);
-      moved ||= candidate.error < kept.error;
-      effector = candidate.error < kept.error ? candidate : kept;
-    }
-    if (!moved) break;
-  }
-  return pairJointProjection(
-    input.basis,
-    input.frame,
-    effector?.joint ?? input.reference,
-    input.requested,
-    effector?.quaternion,
+) => IJointProjectionEvaluation {
+  const keeps: (
+    shown: IAutoMovieJointPose,
+    raw: IAutoMovieJointPose,
+  ) => boolean = prepareClampKeepsJointReading(frame);
+  const pair: (
+    joint: IAutoMovieJointPose,
+    requested: boolean,
+    quaternion?: IAutoMovieQuaternion,
+  ) => IJointProjectionEvaluation = preparePairJointProjection(compose);
+  const prepareComposed: (
+    local: IAutoMovieQuaternion,
+  ) => (joint: IAutoMovieJointPose) => IComposed = prepareComposition(compose);
+  const lines: readonly ((
+    query: ICoordinateSweepQuery,
+  ) => (held: IAutoMovieJointPose) => IComposed | null)[] = [
+    prepareClinicalAxis(frame, "flexion"),
+    prepareClinicalAxis(frame, "abduction"),
+    prepareClinicalAxis(frame, "twist"),
+  ].map(
+    (
+      axis: IClinicalAxis,
+    ): ((
+      query: ICoordinateSweepQuery,
+    ) => (held: IAutoMovieJointPose) => IComposed | null) =>
+      prepareLine(axis, compose),
   );
+  return ({
+    local,
+    raw,
+    clamp,
+    requested,
+  }: ICoordinateSweepInput): IJointProjectionEvaluation => {
+    const reference: IAutoMovieJointPose = clamp.reference;
+    if (keeps(reference, raw)) return pair(reference, requested);
+    const composed: (joint: IAutoMovieJointPose) => IComposed =
+      prepareComposed(local);
+    const query: ICoordinateSweepQuery = { local, clamp, composed };
+    const read: readonly ((held: IAutoMovieJointPose) => IComposed | null)[] =
+      lines.map(
+        (
+          line: (
+            query: ICoordinateSweepQuery,
+          ) => (held: IAutoMovieJointPose) => IComposed | null,
+        ): ((held: IAutoMovieJointPose) => IComposed | null) => line(query),
+      );
+    let effector: IComposed | null = null;
+    for (let pass: number = 0; pass < 4; pass++) {
+      // A sweep that moves nothing leaves every later sweep the same lines to
+      // read, with the same answers.
+      let moved: boolean = false;
+      for (const line of read) {
+        const held: IAutoMovieJointPose = effector?.joint ?? reference;
+        const candidate: IComposed | null = line(held);
+        if (candidate === null) continue;
+        const kept: IComposed = effector ?? composed(held);
+        moved ||= candidate.error < kept.error;
+        effector = candidate.error < kept.error ? candidate : kept;
+      }
+      if (!moved) break;
+    }
+    return pair(effector?.joint ?? reference, requested, effector?.quaternion);
+  };
 }
 
 /*
- * One query's fixed inputs.
+ * What every query of one projector shares.
  */
-interface ICoordinateSweepInput {
-  /*
-   * The projector's props; their clamp is read live at each call.
-   */
-  props: IJointProjectionClamp["props"];
-
-  /*
-   * The joint's orthonormal clinical basis.
-   */
-  basis: IAutoMovieJointAxes;
-
+interface ICoordinateSweepFixed {
   /*
    * The authored joint rest frame, when available.
    */
   frame: IAutoMovieRestFrame | undefined;
 
   /*
-   * The projector's composer on that basis and frame, held for every query.
+   * The projector's composer on the joint's basis and that frame.
    */
   compose: AutoMovieEngineKinematicsJointRotation.IComposer;
+}
 
+/*
+ * One query.
+ */
+interface ICoordinateSweepInput {
   /*
    * The normalized local target.
    */
@@ -106,12 +130,8 @@ interface ICoordinateSweepInput {
   raw: IAutoMovieJointPose;
 
   /*
-   * That reading clamped, the search's start and every tie's keeper.
-   */
-  reference: IAutoMovieJointPose;
-
-  /*
-   * The query's clamp state.
+   * The query's clamp state, whose reference is the search's start and every
+   * tie's keeper.
    */
   clamp: IJointProjectionClamp;
 
@@ -119,6 +139,15 @@ interface ICoordinateSweepInput {
    * Whether the caller asked for the raw composition too.
    */
   requested: boolean;
+}
+
+/*
+ * What one query's lines read.
+ */
+interface ICoordinateSweepQuery {
+  local: IAutoMovieQuaternion;
+  clamp: IJointProjectionClamp;
+  composed: (joint: IAutoMovieJointPose) => IComposed;
 }
 
 /*
@@ -142,59 +171,79 @@ interface IComposed {
 }
 
 /*
- * Fixed coordinate order used for stable reference and tie bookkeeping.
- */
-const AXES: readonly AutoMovieClinicalAxis[] = ["flexion", "abduction", "twist"];
-
-/*
  * The golden-section ratio.
  */
 const RATIO: number = (Math.sqrt(5) - 1) / 2;
 
 /*
- * The held joint with one coordinate moved, admitted through the live clamp.
+ * A reader of a joint composed and scored against the target.
  */
-function at(
-  input: ICoordinateSweepInput,
-  held: IAutoMovieJointPose,
-  axis: AutoMovieClinicalAxis,
-  value: number,
-): IAutoMovieJointPose {
-  return readJointProjectionClamp(input.clamp, input.props.clamp, {
-    ...held,
-    [axis]: value,
-  });
+function prepareComposition(
+  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
+): (
+  local: IAutoMovieQuaternion,
+) => (joint: IAutoMovieJointPose) => IComposed {
+  return (
+    local: IAutoMovieQuaternion,
+  ): ((joint: IAutoMovieJointPose) => IComposed) =>
+    (joint: IAutoMovieJointPose): IComposed => {
+      const quaternion: IAutoMovieQuaternion = compose(joint);
+      return {
+        joint,
+        quaternion,
+        error: readNormalizedQuaternion(quaternion, unsignedMiss, local),
+      };
+    };
 }
 
 /*
- * A joint composed and scored against the target.
+ * A reader of one coordinate's least-error joint by the held joint, null where
+ * the clamp holds the coordinate.
  */
-function composed(
-  input: ICoordinateSweepInput,
-  joint: IAutoMovieJointPose,
-): IComposed {
-  const quaternion: IAutoMovieQuaternion = input.compose(joint);
-  return {
-    joint,
-    quaternion,
-    error: readNormalizedQuaternion(quaternion, unsignedMiss, input.local),
+function prepareLine(
+  axis: IClinicalAxis,
+  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
+): (
+  query: ICoordinateSweepQuery,
+) => (held: IAutoMovieJointPose) => IComposed | null {
+  return ({
+    local,
+    clamp,
+    composed,
+  }: ICoordinateSweepQuery): ((
+    held: IAutoMovieJointPose,
+  ) => IComposed | null) => {
+    const span: (held: IAutoMovieJointPose) => [number, number] | null =
+      prepareSpan(axis, clamp);
+    return (held: IAutoMovieJointPose): IComposed | null => {
+      const range: [number, number] | null = span(held);
+      if (range === null) return null;
+      // The held joint with the coordinate moved, admitted through the live clamp.
+      const admit = (value: number): IAutoMovieJointPose =>
+        clamp.admit(clamp.props.clamp, axis.moved(held, value));
+      return (
+        lined(axis, compose, local, held, range, admit, composed) ??
+        searched(range, (value: number): IComposed => composed(admit(value)))
+      );
+    };
   };
 }
 
 /*
- * The coordinate's admitted span, clamped to a half turn either way; null
- * where the clamp holds it.
+ * A reader of the coordinate's admitted span, clamped to a half turn either
+ * way; null where the clamp holds it.
  */
-function span(
-  input: ICoordinateSweepInput,
-  held: IAutoMovieJointPose,
-  axis: AutoMovieClinicalAxis,
-): [number, number] | null {
-  const low: number | null = input.props.clamp({ ...held, [axis]: -1e6 })[axis];
-  const high: number | null = input.props.clamp({ ...held, [axis]: 1e6 })[axis];
-  return low === null || high === null || high - low <= 1e-9
-    ? null
-    : [Math.max(low, -180), Math.min(high, 180)];
+function prepareSpan(
+  { read, moved }: IClinicalAxis,
+  { props }: IJointProjectionClamp,
+): (held: IAutoMovieJointPose) => [number, number] | null {
+  return (held: IAutoMovieJointPose): [number, number] | null => {
+    const low: number | null = read(props.clamp(moved(held, -1e6)));
+    const high: number | null = read(props.clamp(moved(held, 1e6)));
+    return low === null || high === null || high - low <= 1e-9
+      ? null
+      : [Math.max(low, -180), Math.min(high, 180)];
+  };
 }
 
 /*
@@ -202,22 +251,21 @@ function span(
  * the span's ends; null where the clamp moves a candidate off the line.
  */
 function lined(
-  input: ICoordinateSweepInput,
+  axis: IClinicalAxis,
+  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
+  local: IAutoMovieQuaternion,
   held: IAutoMovieJointPose,
-  axis: AutoMovieClinicalAxis,
-  lo: number,
-  hi: number,
+  [lo, hi]: [number, number],
+  admit: (value: number) => IAutoMovieJointPose,
+  composed: (joint: IAutoMovieJointPose) => IComposed,
 ): IComposed | null {
-  const { compose, frame, local }: ICoordinateSweepInput = input;
-  const zero: number = readClinicalAxisAngle(frame, axis, 0);
-  const half: number = readClinicalAxisAngle(frame, axis, 180);
   const a: number = readNormalizedQuaternion(
-    compose({ ...held, [axis]: zero }),
+    compose(axis.moved(held, axis.zero)),
     signedDot,
     local,
   );
   const b: number = readNormalizedQuaternion(
-    compose({ ...held, [axis]: half }),
+    compose(axis.moved(held, axis.half)),
     signedDot,
     local,
   );
@@ -225,12 +273,10 @@ function lined(
   if (a !== 0 || b !== 0) {
     // The clinical reading of the stationary rig angle, and its aliases a
     // full turn apart inside the span, the nearest the held value first.
-    const peak: number = readClinicalAxisAngle(
-      frame,
-      axis,
+    const peak: number = axis.clinical(
       (2 * Math.atan2(b, a) * 180) / Math.PI,
     );
-    const current: number = held[axis] ?? zero;
+    const current: number = axis.read(held) ?? axis.zero;
     const nearest: number = peak + 360 * Math.round((current - peak) / 360);
     for (const value of [nearest, nearest - 360, nearest + 360])
       if (value >= lo && value <= hi) values.push(value);
@@ -238,11 +284,15 @@ function lined(
   values.push(lo, hi);
   let best: IComposed | null = null;
   for (const value of values) {
-    const joint: IAutoMovieJointPose = at(input, held, axis, value);
-    for (const other of AXES)
-      if (!Object.is(joint[other], other === axis ? value : held[other]))
-        return null;
-    const reached: IComposed = composed(input, joint);
+    const joint: IAutoMovieJointPose = admit(value);
+    const asked: IAutoMovieJointPose = axis.moved(held, value);
+    if (
+      !Object.is(joint.flexion, asked.flexion) ||
+      !Object.is(joint.abduction, asked.abduction) ||
+      !Object.is(joint.twist, asked.twist)
+    )
+      return null;
+    const reached: IComposed = composed(joint);
     if (reached.error < (best?.error ?? Infinity)) best = reached;
   }
   return best;
@@ -252,34 +302,31 @@ function lined(
  * The line's joint after forty golden-section steps of its span.
  */
 function searched(
-  input: ICoordinateSweepInput,
-  held: IAutoMovieJointPose,
-  axis: AutoMovieClinicalAxis,
-  low: number,
-  high: number,
+  [low, high]: [number, number],
+  at: (value: number) => IComposed,
 ): IComposed {
   let lo: number = low;
   let hi: number = high;
   let c: number = hi - RATIO * (hi - lo);
   let d: number = lo + RATIO * (hi - lo);
-  let fc: number = composed(input, at(input, held, axis, c)).error;
-  let fd: number = composed(input, at(input, held, axis, d)).error;
+  let fc: number = at(c).error;
+  let fd: number = at(d).error;
   for (let i: number = 0; i < 40; i++) {
     if (fc <= fd) {
       hi = d;
       d = c;
       fd = fc;
       c = hi - RATIO * (hi - lo);
-      fc = composed(input, at(input, held, axis, c)).error;
+      fc = at(c).error;
     } else {
       lo = c;
       c = d;
       fc = fd;
       d = lo + RATIO * (hi - lo);
-      fd = composed(input, at(input, held, axis, d)).error;
+      fd = at(d).error;
     }
   }
-  return composed(input, at(input, held, axis, (lo + hi) / 2));
+  return at((lo + hi) / 2);
 }
 
 /*

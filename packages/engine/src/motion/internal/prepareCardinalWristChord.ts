@@ -33,21 +33,24 @@ export function prepareCardinalWristChord(
   if (a < 0 || f < 0 || t < 0 || a === f || a === t || f === t)
     return undefined;
 
-  const abductionKey: "x" | "y" | "z" = AXES[a]!;
-  const flexionKey: "x" | "y" | "z" = AXES[f]!;
-  const crossKey: "x" | "y" | "z" = AXES[t]!;
+  const abductionOf: (vector: IAutoMovieVector3) => number = COMPONENTS[a]!;
+  const flexionOf: (vector: IAutoMovieVector3) => number = COMPONENTS[f]!;
+  const crossOf: (vector: IAutoMovieVector3) => number = COMPONENTS[t]!;
   const sign: number = (a - f + 3) % 3 === 1 ? 1 : -1;
-  const abd: ((x: number, y: number) => number) | undefined = arc(
+  const abd: ((x: number, y: number) => number) | undefined = prepareArc(
     abduction,
-    basis.abduction[abductionKey],
+    abductionOf(basis.abduction),
   );
-  const flex: ((x: number, y: number) => number) | undefined = arc(flexion, basis.flexion[flexionKey]);
+  const flex: ((x: number, y: number) => number) | undefined = prepareArc(
+    flexion,
+    flexionOf(basis.flexion),
+  );
   if (abd === undefined || flex === undefined) return undefined;
 
   return (rotation: IAutoMovieQuaternion): number => {
-    const x: number = rotation[abductionKey];
-    const y: number = rotation[flexionKey];
-    const z: number = rotation[crossKey];
+    const x: number = abductionOf(rotation);
+    const y: number = flexionOf(rotation);
+    const z: number = crossOf(rotation);
     const w: number = rotation.w;
     const xx: number = x * x;
     const yy: number = y * y;
@@ -73,9 +76,13 @@ export function prepareCardinalWristChord(
 }
 
 /*
- * The available cardinal coordinates in quaternion-vector order.
+ * The readers of the cardinal coordinates in quaternion-vector order.
  */
-const AXES: readonly ["x", "y", "z"] = ["x", "y", "z"];
+const COMPONENTS: readonly ((vector: IAutoMovieVector3) => number)[] = [
+  (vector: IAutoMovieVector3): number => vector.x,
+  (vector: IAutoMovieVector3): number => vector.y,
+  (vector: IAutoMovieVector3): number => vector.z,
+];
 
 /*
  * Enclose signed sector tests made from rounded endpoint and direction
@@ -101,7 +108,7 @@ function cardinal(axis: IAutoMovieVector3): number {
 /*
  * The largest dot of a planar direction with any point on a short unit arc.
  */
-function arc(
+function prepareArc(
   range: IAutoMovieAngleRange,
   sign: number,
 ): ((x: number, y: number) => number) | undefined {

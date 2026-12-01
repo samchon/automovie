@@ -42,11 +42,13 @@ export function touchHoldRests(
             readHumanBone(partner, bone)?.parent === one.bone),
       )
       .map((one: IAutoMovieBone): AutoMovieHumanoidBone => one.bone);
+  const index: number | undefined =
+    bone === undefined ? undefined : AutoMovieEngineBoneIndex[bone];
   return (
     bones: IAutoMovieResolvedBones,
   ) => {
     const carrier: IAutoMovieResolvedBone | undefined =
-      bone === undefined ? undefined : bones[AutoMovieEngineBoneIndex[bone]];
+      index === undefined ? undefined : bones[index];
     const at: IAutoMovieVector3 | undefined =
       carrier === undefined || surface === undefined
         ? undefined

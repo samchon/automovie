@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { supportContactSame } from "./supportContact";
+import type { ISupportContactPlaced } from "./supportContact";
 import { supportContactWindow } from "./supportContact";
 
 /*
@@ -28,56 +28,69 @@ export function supportWindows(
   keys: readonly ISupportWindowsKey[],
   duration: number,
   observe?: SupportWindowsObserve,
-  socket?: (
-    contact: IAutoMovieMotionHumanSupport.IContact,
-  ) => "heel" | "ball" | undefined,
+  socket?: (contact: ISupportContactPlaced) => "heel" | "ball" | undefined,
 ): IAutoMovieMotionHumanContactWindow[] {
   // An interval carries exactly the contacts common to its two solved keys.
   // A newly placed contact starts on the arriving key. A lifted contact
   // ends on the departing key, before the limb begins to travel. The
   // ordered keys supply these boundaries independently of event labels.
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-  // Each contact of the key before, and the window it bears in by its place.
-  let before: readonly IAutoMovieMotionHumanSupport.IContact[] = [];
-  let open: (IAutoMovieMotionHumanContactWindow | undefined)[] = [];
+  const bearing: ReturnType<typeof prepareSupportWindowsBearing> =
+    prepareSupportWindowsBearing(context);
+  const opened: IOpened[] = [];
+  // The place among `opened` of each contact the key before bears on, by its
+  // identity.
+  let open: readonly (number | undefined)[] = [];
   for (const key of keys) {
-    const share: number = key.seconds / duration;
-    const held: (IAutoMovieMotionHumanContactWindow | undefined)[] = [];
-    key.contacts.forEach(
-      (contact: IAutoMovieMotionHumanSupport.IContact, place: number): void => {
-        const same = (other: IAutoMovieMotionHumanSupport.IContact): boolean =>
-          supportContactSame(other, contact);
-        const first: number = key.contacts.findIndex(same);
-        const existing: IAutoMovieMotionHumanContactWindow | undefined =
-          first < place ? held[first] : open[before.findIndex(same)];
-        if (existing !== undefined) {
-          existing.to = share;
-          held[place] = existing;
-          return;
-        }
-        const identity:
-          | Pick<
-              IAutoMovieMotionHumanContactWindow,
-              "part" | "kind" | "support"
-            >
-          | undefined = supportWindowsBearing(context, contact);
-        if (identity === undefined) return;
-        const holds: "heel" | "ball" | undefined = socket?.(contact);
-        const window: IAutoMovieMotionHumanContactWindow = {
-          ...identity,
-          from: share,
-          to: share,
-          ...(holds === undefined ? {} : { socket: holds }),
-        };
-        contacts.push(window);
-        held[place] = window;
-        observe?.(window, contact);
-      },
-    );
-    before = key.contacts;
+    const ratio: number = key.time / duration;
+    const held: (number | undefined)[] = [];
+    for (const contact of key.contacts) {
+      const { identity } = contact;
+      const existing: number | undefined = held[identity] ?? open[identity];
+      if (existing !== undefined) {
+        opened[existing] = { ...opened[existing]!, end: ratio };
+        held[identity] = existing;
+        continue;
+      }
+      const borne: ReturnType<typeof bearing> = bearing(contact);
+      if (borne === undefined) continue;
+      held[identity] = opened.length;
+      opened.push({ contact, borne, start: ratio, end: ratio });
+    }
     open = held;
   }
+  const contacts: IAutoMovieMotionHumanContactWindow[] = opened.map(
+    ({
+      contact,
+      borne,
+      start,
+      end,
+    }: IOpened): IAutoMovieMotionHumanContactWindow => {
+      const holds: "heel" | "ball" | undefined = socket?.(contact);
+      return {
+        ...borne,
+        from: start,
+        to: end,
+        ...(holds === undefined ? {} : { socket: holds }),
+      };
+    },
+  );
+  if (observe !== undefined)
+    contacts.forEach(
+      (window: IAutoMovieMotionHumanContactWindow, i: number): void =>
+        observe(window, opened[i]!.contact),
+    );
   return contacts;
+}
+
+/*
+ * A window the keys have opened: its contact, how it bears and its ratios of
+ * the sequence.
+ */
+interface IOpened {
+  contact: ISupportContactPlaced;
+  borne: Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support">;
+  start: number;
+  end: number;
 }
 /*
  * A support sequence's declared windows, including the frame each target
@@ -91,11 +104,11 @@ export interface ISupportWindowsKey {
   /*
    * Seconds since the sequence began.
    */
-  seconds: number;
+  time: number;
   /*
    * Contacts bearing at the solved instant.
    */
-  contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
+  contacts: readonly ISupportContactPlaced[];
 }
 
 /*
@@ -115,48 +128,49 @@ type ContextField = "subject" | "params";
 /*
  * Describe how and where a stance contact bears.
  */
-export function supportWindowsBearing(
+export function prepareSupportWindowsBearing(
   context: Pick<
     IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
     ContextField
   >,
+): (
   contact: IAutoMovieMotionHumanSupport.IContact,
-):
+) =>
   | Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support">
   | undefined {
-  const name: string = supportContactWindow(contact.part);
-  const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
-    HumanContactWindow.PARTS.find(
-      (candidate: IAutoMovieMotionHumanContactWindow["part"]): boolean =>
-        candidate === name,
-    );
-  if (part === undefined) return undefined;
-  const target: IAutoMovieMotionTarget | undefined =
-    contact.target === "on" ? context.params.on : contact.target;
-  const support: IAutoMovieMotionHumanContactWindow.ISupport =
-    target?.kind === "prop"
-      ? { kind: "prop", subject: target.subject, point: target.point }
-      : target?.kind === "person"
-        ? { kind: "person", subject: target.subject, region: target.region }
-        : target?.kind === "self"
-          ? {
-              kind: "person",
-              subject: context.subject,
-              region: target.region,
-            }
-          : { kind: "ground" };
-  return {
-    part,
-    kind:
-      contact.kind === "grip"
-        ? "grip"
-        : part === "seat"
-          ? "seat"
-          : part === "back"
-            ? "lie"
-            : part === "head" || part === "chest"
-              ? "bear"
-              : "plant",
-    support,
+  const { on } = context.params;
+  const { subject } = context;
+  return (contact) => {
+    const name: string = supportContactWindow(contact.part);
+    const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
+      HumanContactWindow.PARTS.find(
+        (candidate: IAutoMovieMotionHumanContactWindow["part"]): boolean =>
+          candidate === name,
+      );
+    if (part === undefined) return undefined;
+    const target: IAutoMovieMotionTarget | undefined =
+      contact.target === "on" ? on : contact.target;
+    const support: IAutoMovieMotionHumanContactWindow.ISupport =
+      target?.kind === "prop"
+        ? { kind: "prop", subject: target.subject, point: target.point }
+        : target?.kind === "person"
+          ? { kind: "person", subject: target.subject, region: target.region }
+          : target?.kind === "self"
+            ? { kind: "person", subject, region: target.region }
+            : { kind: "ground" };
+    return {
+      part,
+      kind:
+        contact.kind === "grip"
+          ? "grip"
+          : part === "seat"
+            ? "seat"
+            : part === "back"
+              ? "lie"
+              : part === "head" || part === "chest"
+                ? "bear"
+                : "plant",
+      support,
+    };
   };
 }

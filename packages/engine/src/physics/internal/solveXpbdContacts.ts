@@ -51,82 +51,85 @@ export namespace solveXpbdContacts {
    * crossing; a pair with a sensor contributes one overlap record.
    * Parameter filter: The pair filter.
    * Parameter band: Depth below a support plane still counted as touching, metres.
+   * Parameter joined: Whether a joint joins the bodies of two colliders, by
+   * their creation indices; such a pair never touches.
    * Returns: The contacts among every collider, in creation order, in pair
    * order; sensors included, flagged by their colliders.
    */
   export function prepareDetect(
     filter: AutoMovieEngineXpbdWorld.Filter,
     band: number,
+    joined?: readonly (readonly boolean[])[],
   ): (
     colliders: readonly AutoMovieEngineXpbdCollider[],
   ) => AutoMovieEngineXpbdWorld.IContact[] {
     return (colliders) => {
-    const found: AutoMovieEngineXpbdWorld.IContact[] = [];
-    let pair: number = 0;
-    for (const candidate of overlapping(colliders)) {
-      const i: number = Math.floor(candidate / colliders.length);
-      const a: AutoMovieEngineXpbdCollider = colliders[i]!;
-      const b: AutoMovieEngineXpbdCollider =
-        colliders[candidate - i * colliders.length]!;
-      if (!filter(a, b)) continue;
-      const measured: IAutoMoviePhysicalShapePairContact | null = measure(a, b);
-      if (measured === null || measured.distance > 0) continue;
-      const patch: AutoMovieEnginePhysicsContactTypes.IPoint[] =
-        a.sensor || b.sensor
-          ? []
-          : AutoMovieEnginePhysics.physicalShapeContactManifold(
-              a.bodyPose(),
-              a.shape,
-              b.bodyPose(),
-              b.shape,
-              measured.normal,
-              band,
-            );
-      const points: AutoMovieEnginePhysicsContactTypes.IPoint[] = patch.length
-        ? patch
-        : [{ pointA: measured.pointA, pointB: measured.pointB }];
-      const twistRadius: number = physicalContactPatchRadius(
-        points.map(
-          (
-            point: AutoMovieEnginePhysicsContactTypes.IPoint,
-          ): IAutoMovieVector3 => point.pointA,
-        ),
-        measured.normal,
-      );
-      for (const point of points) {
-        const gap: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(point.pointB, point.pointA),
+      const found: AutoMovieEngineXpbdWorld.IContact[] = [];
+      let pair: number = 0;
+      for (const candidate of overlapping(colliders)) {
+        const i: number = Math.floor(candidate / colliders.length);
+        const j: number = candidate - i * colliders.length;
+        const a: AutoMovieEngineXpbdCollider = colliders[i]!;
+        const b: AutoMovieEngineXpbdCollider = colliders[j]!;
+        if (joined?.[i]?.[j] === true || !filter(a, b)) continue;
+        const measured: IAutoMoviePhysicalShapePairContact | null = measure(a, b);
+        if (measured === null || measured.distance > 0) continue;
+        const patch: AutoMovieEnginePhysicsContactTypes.IPoint[] =
+          a.sensor || b.sensor
+            ? []
+            : AutoMovieEnginePhysics.physicalShapeContactManifold(
+                a.bodyPose(),
+                a.shape,
+                b.bodyPose(),
+                b.shape,
+                measured.normal,
+                band,
+              );
+        const points: AutoMovieEnginePhysicsContactTypes.IPoint[] = patch.length
+          ? patch
+          : [{ pointA: measured.pointA, pointB: measured.pointB }];
+        const twistRadius: number = physicalContactPatchRadius(
+          points.map(
+            (
+              point: AutoMovieEnginePhysicsContactTypes.IPoint,
+            ): IAutoMovieVector3 => point.pointA,
+          ),
           measured.normal,
         );
-        const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          a.body.velocityAtPoint(point.pointA),
-          b.body.velocityAtPoint(point.pointB),
-        );
-        found.push({
-          a,
-          b,
-          pair,
-          normal: measured.normal,
-          localA: local(a.body, point.pointA),
-          localB: local(b.body, point.pointB),
-          friction: (a.friction + b.friction) / 2,
-          restitution: (a.restitution + b.restitution) / 2,
-          normalLambda: 0,
-          tangentLambda: { x: 0, y: 0, z: 0 },
-          tangentImpulse: 0,
-          frictionImpulse: { x: 0, y: 0, z: 0 },
-          twistRadius,
-          twistLambda: 0,
-          twistImpulse: 0,
-          approach: AutoMovieEngineVector3.dot(relative, measured.normal),
-          separation: gap,
-          detected: gap,
-          velocityImpulse: 0,
-        });
+        for (const point of points) {
+          const gap: number = AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(point.pointB, point.pointA),
+            measured.normal,
+          );
+          const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            a.body.velocityAtPoint(point.pointA),
+            b.body.velocityAtPoint(point.pointB),
+          );
+          found.push({
+            a,
+            b,
+            pair,
+            normal: measured.normal,
+            localA: local(a.body, point.pointA),
+            localB: local(b.body, point.pointB),
+            friction: (a.friction + b.friction) / 2,
+            restitution: (a.restitution + b.restitution) / 2,
+            normalLambda: 0,
+            tangentLambda: { x: 0, y: 0, z: 0 },
+            tangentImpulse: 0,
+            frictionImpulse: { x: 0, y: 0, z: 0 },
+            twistRadius,
+            twistLambda: 0,
+            twistImpulse: 0,
+            approach: AutoMovieEngineVector3.dot(relative, measured.normal),
+            separation: gap,
+            detected: gap,
+            velocityImpulse: 0,
+          });
+        }
+        pair++;
       }
-      pair++;
-    }
-    return found;
+      return found;
     };
   }
   /*
@@ -150,145 +153,145 @@ export namespace solveXpbdContacts {
     const correct: ReturnType<typeof prepareCorrectXpbdContactRow> =
       prepareCorrectXpbdContactRow(2 * Math.PI * frequency, h);
     return (contacts, trees) => {
-    for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
-      for (const contact of patch) {
-        const first: AutoMovieEngineXpbdBody = contact.a.body;
-        const second: AutoMovieEngineXpbdBody = contact.b.body;
-        const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, contact.localA);
-        const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, contact.localB);
-        const depth: number = -AutoMovieEngineVector3.dot(
+      for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
+        for (const contact of patch) {
+          const first: AutoMovieEngineXpbdBody = contact.a.body;
+          const second: AutoMovieEngineXpbdBody = contact.b.body;
+          const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, contact.localA);
+          const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, contact.localB);
+          const depth: number = -AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.add(second.center, armB),
+              AutoMovieEngineVector3.add(first.center, armA),
+            ),
+            contact.normal,
+          );
+          contact.separation = -depth;
+          if (depth <= allowed) continue;
+          const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+            contact.normal,
+            -1,
+          );
+          contact.normalLambda += correct(
+            trees,
+            first,
+            second,
+            away,
+            depth - allowed,
+            armA,
+            armB,
+            contact.normalLambda,
+          );
+        }
+
+        // Static friction acts on the patch as a whole, at its centroid with
+        // the patch's normal multiplier (patch friction): it undoes the
+        // centroid's tangential slip of the substep while the accumulated
+        // tangential multiplier stays inside the cone mu * sum(lambda_n).
+        const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
+        const pressed: number = patch.reduce(
+          (sum: number, contact: AutoMovieEngineXpbdWorld.IContact): number =>
+            sum + contact.normalLambda,
+          0,
+        );
+        if (pressed <= 0) continue;
+        const first: AutoMovieEngineXpbdBody = head.a.body;
+        const second: AutoMovieEngineXpbdBody = head.b.body;
+        const localA: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+          patch.map(
+            (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
+              contact.localA,
+          ),
+        );
+        const localB: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+          patch.map(
+            (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
+              contact.localB,
+          ),
+        );
+        const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, localA);
+        const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, localB);
+
+        const slip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.add(first.center, armA),
+            previous(first, localA),
+          ),
           AutoMovieEngineVector3.subtract(
             AutoMovieEngineVector3.add(second.center, armB),
-            AutoMovieEngineVector3.add(first.center, armA),
+            previous(second, localB),
           ),
-          contact.normal,
         );
-        contact.separation = -depth;
-        if (depth <= allowed) continue;
-        const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          contact.normal,
-          -1,
+        const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          slip,
+          AutoMovieEngineVector3.scale(
+            head.normal,
+            AutoMovieEngineVector3.dot(slip, head.normal),
+          ),
         );
-        contact.normalLambda += correct(
-          trees,
-          first,
-          second,
-          away,
-          depth - allowed,
-          armA,
-          armB,
-          contact.normalLambda,
-        );
-      }
-
-      // Static friction acts on the patch as a whole, at its centroid with
-      // the patch's normal multiplier (patch friction): it undoes the
-      // centroid's tangential slip of the substep while the accumulated
-      // tangential multiplier stays inside the cone mu * sum(lambda_n).
-      const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
-      const pressed: number = patch.reduce(
-        (sum: number, contact: AutoMovieEngineXpbdWorld.IContact): number =>
-          sum + contact.normalLambda,
-        0,
-      );
-      if (pressed <= 0) continue;
-      const first: AutoMovieEngineXpbdBody = head.a.body;
-      const second: AutoMovieEngineXpbdBody = head.b.body;
-      const localA: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
-        patch.map(
-          (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
-            contact.localA,
-        ),
-      );
-      const localB: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
-        patch.map(
-          (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
-            contact.localB,
-        ),
-      );
-      const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(first, localA);
-      const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(second, localB);
-
-      const slip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(first.center, armA),
-          previous(first, localA),
-        ),
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(second.center, armB),
-          previous(second, localB),
-        ),
-      );
-      const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        slip,
-        AutoMovieEngineVector3.scale(
-          head.normal,
-          AutoMovieEngineVector3.dot(slip, head.normal),
-        ),
-      );
-      const length: number = AutoMovieEngineVector3.length(tangent);
-      if (length > 0) {
-        const back: IAutoMovieVector3 = {
-          x: -tangent.x / length,
-          y: -tangent.y / length,
-          z: -tangent.z / length,
-        };
-        const bound: number = head.friction * pressed;
-        const read: () => IAutoMovieXpbdContactRow = preparePairXpbdContactRow(
-          trees,
-          first,
-          second,
-          back,
-          armA,
-          armB,
-        );
-        for (;;) {
-          const along: IAutoMovieXpbdContactRow = read();
-          if (along.weight <= 0) break;
-          const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            head.tangentLambda,
-            AutoMovieEngineVector3.scale(back, length / along.weight),
-          );
-          const size: number = AutoMovieEngineVector3.length(wanted);
-          const next: IAutoMovieVector3 =
-            size > bound
-              ? AutoMovieEngineVector3.scale(wanted, bound / size)
-              : wanted;
-          const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            next,
-            head.tangentLambda,
-          );
-          // The step along the slip moves the pair as the slip's own row; a
-          // part of it off the slip (the cone's projection keeps it along
-          // `back` here) moves them rigidly, as before.
-          const amount: number = AutoMovieEngineVector3.dot(step, back);
-          if (along.limit(amount)) continue;
-          head.tangentLambda = next;
-          along.apply(amount);
-          const rest: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-            step,
+        const length: number = AutoMovieEngineVector3.length(tangent);
+        if (length > 0) {
+          const back: IAutoMovieVector3 = {
+            x: -tangent.x / length,
+            y: -tangent.y / length,
+            z: -tangent.z / length,
+          };
+          const bound: number = head.friction * pressed;
+          const read: () => IAutoMovieXpbdContactRow = preparePairXpbdContactRow(
+            trees,
+            first,
+            second,
             back,
-            -amount,
+            armA,
+            armB,
           );
-          if (AutoMovieEngineVector3.length(rest) > 0)
-            AutoMovieEngineXpbdMath.apply(first, second, rest, armA, armB);
-          break;
+          for (;;) {
+            const along: IAutoMovieXpbdContactRow = read();
+            if (along.weight <= 0) break;
+            const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              head.tangentLambda,
+              AutoMovieEngineVector3.scale(back, length / along.weight),
+            );
+            const size: number = AutoMovieEngineVector3.length(wanted);
+            const next: IAutoMovieVector3 =
+              size > bound
+                ? AutoMovieEngineVector3.scale(wanted, bound / size)
+                : wanted;
+            const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+              next,
+              head.tangentLambda,
+            );
+            // The step along the slip moves the pair as the slip's own row; a
+            // part of it off the slip (the cone's projection keeps it along
+            // `back` here) moves them rigidly, as before.
+            const amount: number = AutoMovieEngineVector3.dot(step, back);
+            if (along.limit(amount)) continue;
+            head.tangentLambda = next;
+            along.apply(amount);
+            const rest: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+              step,
+              back,
+              -amount,
+            );
+            if (AutoMovieEngineVector3.length(rest) > 0)
+              AutoMovieEngineXpbdMath.apply(first, second, rest, armA, armB);
+            break;
+          }
         }
-      }
 
-      // Static torsional friction on the patch: it undoes the pair's relative
-      // turn about the normal this substep while the accumulated torsional
-      // multiplier stays inside the patch's Coulomb limit mu r sum(lambda_n),
-      // a zero-compliance XPBD row as the patch friction is.
-      if (head.twistRadius > 0)
-        twist(
-          trees,
-          head,
-          armA,
-          armB,
-          head.friction * head.twistRadius * pressed,
-        );
-    }
+        // Static torsional friction on the patch: it undoes the pair's relative
+        // turn about the normal this substep while the accumulated torsional
+        // multiplier stays inside the patch's Coulomb limit mu r sum(lambda_n),
+        // a zero-compliance XPBD row as the patch friction is.
+        if (head.twistRadius > 0)
+          twist(
+            trees,
+            head,
+            armA,
+            armB,
+            head.friction * head.twistRadius * pressed,
+          );
+      }
     };
   }
 
@@ -526,44 +529,44 @@ export namespace solveXpbdContacts {
       -1,
     );
     return () => {
-    const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
-    if (trees?.has(first) === true) impulses.push(...onFirst);
-    if (trees?.has(second) === true) impulses.push(...onSecond);
-    const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
-      impulses.length === 0 ? null : trees!.respond(impulses);
+      const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
+      if (trees?.has(first) === true) impulses.push(...onFirst);
+      if (trees?.has(second) === true) impulses.push(...onSecond);
+      const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
+        impulses.length === 0 ? null : trees!.respond(impulses);
 
-    // A body no tree answers for turns rigidly, as it does alone.
-    const rigidFirst: boolean = response === null || trees?.has(first) !== true;
-    const rigidSecond: boolean =
-      response === null || trees?.has(second) !== true;
-    return {
-      weight:
-        (response?.weight ?? 0) +
-        (rigidFirst ? AutoMovieEngineXpbdMath.weight(first, normal) : 0) +
-        (rigidSecond ? AutoMovieEngineXpbdMath.weight(second, normal) : 0),
-      limit: (scale: number): boolean => response?.limit(scale) === true,
-      apply: (scale: number): void => {
-        response?.apply(scale);
-        const moment: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          normal,
-          scale,
-        );
-        if (rigidFirst)
-          AutoMovieEngineXpbdMath.displace(
-            first,
-            ORIGIN,
-            first.frozenInverseInertia(moment),
+      // A body no tree answers for turns rigidly, as it does alone.
+      const rigidFirst: boolean = response === null || trees?.has(first) !== true;
+      const rigidSecond: boolean =
+        response === null || trees?.has(second) !== true;
+      return {
+        weight:
+          (response?.weight ?? 0) +
+          (rigidFirst ? AutoMovieEngineXpbdMath.weight(first, normal) : 0) +
+          (rigidSecond ? AutoMovieEngineXpbdMath.weight(second, normal) : 0),
+        limit: (scale: number): boolean => response?.limit(scale) === true,
+        apply: (scale: number): void => {
+          response?.apply(scale);
+          const moment: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+            normal,
+            scale,
           );
-        if (rigidSecond)
-          AutoMovieEngineXpbdMath.displace(
-            second,
-            ORIGIN,
-            second.frozenInverseInertia(
-              AutoMovieEngineVector3.scale(moment, -1),
-            ),
-          );
-      },
-    };
+          if (rigidFirst)
+            AutoMovieEngineXpbdMath.displace(
+              first,
+              ORIGIN,
+              first.frozenInverseInertia(moment),
+            );
+          if (rigidSecond)
+            AutoMovieEngineXpbdMath.displace(
+              second,
+              ORIGIN,
+              second.frozenInverseInertia(
+                AutoMovieEngineVector3.scale(moment, -1),
+              ),
+            );
+        },
+      };
     };
   }
 }

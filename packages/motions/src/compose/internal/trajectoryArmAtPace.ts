@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,15 +33,19 @@ export function trajectoryArmAtPace(
   side: AutoMovieHumanSide,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
 ): IAutoMovieMotionHumanActionPlan {
-  const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
+  const left: boolean = side === "left";
   const steps: number = Math.max(2, Math.ceil((span.end - span.start) * RATE));
   const read: readonly (readonly IAutoMovieVector3[] | undefined)[] =
     Array.from(
       { length: steps + 1 },
       (_unused: unknown, i: number): readonly IAutoMovieVector3[] | undefined => {
-        const goal: IAutoMovieHumanLimbGoal | undefined = goals.posture(
-          span.start + ((span.end - span.start) * i) / steps,
-        ).limbs?.[limb];
+        const limbs: IAutoMovieMotionHumanPosture["limbs"] | undefined =
+          goals.posture(
+            span.start + ((span.end - span.start) * i) / steps,
+          ).limbs;
+        const goal: IAutoMovieHumanLimbGoal | undefined = left
+          ? limbs?.leftArm
+          : limbs?.rightArm;
         return goal === undefined ? undefined : points(goal);
       },
     );

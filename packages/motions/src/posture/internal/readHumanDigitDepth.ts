@@ -26,7 +26,7 @@ export function prepareReadHumanDigitDepth(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   segments: readonly Pick<
-    IAutoMovieMotionHumanColliders.IPlaced,
+    IAutoMovieMotionHumanColliders.ISegment,
     "bone" | "shapes"
   >[],
 ): (
