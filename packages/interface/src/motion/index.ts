@@ -564,6 +564,8 @@ export type * from "./IAutoMovieMotionHumanStageFight";
 export type * from "./IAutoMovieMotionHumanStance";
 export type * from "./IAutoMovieMotionHumanStrike";
 export type * from "./IAutoMovieMotionHumanBearing";
+export type * from "./IAutoMovieMotionHumanBearingLeanLoad";
+export type * from "./IAutoMovieMotionHumanBearingSegmentLoad";
 export type * from "./IAutoMovieMotionHumanSupport";
 export type * from "./IAutoMovieMotionHumanSwim";
 export type * from "./IAutoMovieMotionHumanThrowCatch";

@@ -7,6 +7,7 @@ import type {
 import { motionHumanBearingCompress } from "../compose/internal/motionHumanBearingCompress";
 import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
 import { motionHumanSupportBear } from "../compose/internal/motionHumanSupportBear";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Supports that bear the body: a body part on a surface, a body borne on other
@@ -98,7 +99,7 @@ export namespace AutoMovieMotionHumanBearing {
    * site claims that site); `phases`, the act's phases; `from`, the instant it
    * bears from; `to`, the instant it lets go (absent: it bears past the
    * action); `replaces`, the supports it takes over, released once it bears
-   * (absent: none).
+   * (absent: none); `load`, the weight it bears (absent: none declared).
    *
    * Result: a part. A hand or a foot is brought onto the surface by
    * `AutoMovieMotionHumanReach` (its limb's channels, defaults and any trunk
@@ -109,7 +110,10 @@ export namespace AutoMovieMotionHumanBearing {
    * there. The part adds one contact window on the surface over the bearing
    * window, and, on an entity's site, a claim in the part's role (`seat`,
    * `back`, `knee`, `foot`, `grip`, or `lean` for an elbow, a forearm, the head
-   * or a held prop's point).
+   * or a held prop's point). With `load`, the window declares the weight the
+   * part bears as its `load`, a share of body weight: the named segments'
+   * share of body mass times `share`, or, for `lean`, the head, arms and
+   * trunk's share times the tangent of the trunk's lean at `from`.
    *
    * Refusals:
    *
@@ -131,19 +135,28 @@ export namespace AutoMovieMotionHumanBearing {
    *
    * Source: the supports rule of the motion laws (a new support bears before
    * the one it replaces is released), and the occupancy ledger
-   * (`AutoMovieEngineMotionSlot.admit`).
+   * (`AutoMovieEngineMotionSlot.admit`); segment masses for `load` (Winter
+   * 2009, Biomechanics and Motor Control of Human Movement, Table 4.1).
    *
    * @param context The occurrence's context.
-   * @param props The body part, the surface, the window and the supports it
-   *   replaces.
+   * @param props The body part, the surface, the window, the supports it
+   *   replaces and the load.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base`, `reach`, `affordance`,
    *   `participant` or `parameter`, as above.
+   * @todo Not implemented: `load` throws until its body lands; without it the
+   *   call works.
    */
   export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.IBear<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (props.load !== undefined)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanBearing.bear load",
+        "human-primitives",
+        [context, props],
+      );
     return motionHumanSupportBear(context, props);
   }
 

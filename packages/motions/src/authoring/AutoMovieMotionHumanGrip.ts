@@ -65,6 +65,7 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
@@ -183,7 +184,10 @@ export namespace AutoMovieMotionHumanGrip {
    *   it.
    * - `along`: on a round affordance with a declared length, where along it the
    *   hand takes it, 0 at its −X end and 1 at its +X end (the middle when
-   *   absent); the hand's slide stays within the bar.
+   *   absent); the hand's slide stays within the bar. `nearest` takes the
+   *   point nearest the hand's shoulder at `from`, clamped to the bar's ends,
+   *   as Godot's `Geometry3D.get_closest_point_to_segment` projects a point
+   *   onto a segment (a hand taking a rail beside it).
    * - `use`: the later use the grasp is chosen for (a knife taken so its blade
    *   can cut, a hammer so its head can strike): among every turn about the
    *   handle and tilt about the approach, the grasp the arm reaches best whose
@@ -208,10 +212,18 @@ export namespace AutoMovieMotionHumanGrip {
    *   stage that keeps the prop where it was closed on (a load phase) holds the
    *   grasp's own goal until its instant. A hand that enters holding another
    *   prop may grip once the act lets that prop go; the performance refuses a
-   *   hand holding two props at once.
+   *   hand holding two props at once unless `digits` splits its digits.
    * - `release`, the instant the hand opens (held past the action when absent);
    *   `back`, the instant the arm is back at its entry angles after the release
    *   (it stays where it let go when absent).
+   * - `digits`: the digits that close on this site, so one hand holds two
+   *   props, the others keeping the prop they hold as the action enters, as
+   *   MoveIt's `AttachedCollisionObject.touch_links` names the links an
+   *   attached object may touch; every digit the grip kind closes when absent.
+   * - `arrive`: `moving` for a site riding a moving support, met at `at` with
+   *   the site's velocity and braked with it over the first stage after `at`,
+   *   as Ruckig's `target_velocity` sets a non-zero target state; `still`
+   *   when absent.
    * - `place`: where the prop is set down at the release, gripped and placed in
    *   one act (a hat lifted off and seated again, a garment taken from a peg
    *   and worn): the hand lays the prop's `via` site (its origin when absent)
@@ -280,12 +292,33 @@ export namespace AutoMovieMotionHumanGrip {
    *   presented for its use: grip another affordance or name another line; and
    *   the refusals of `AutoMovieMotionHumanReach.arm` and
    *   `AutoMovieMotionHumanHand.close`.
+   * @todo Not implemented: `digits`, `arrive: "moving"` and
+   *   `along: "nearest"` throw until their bodies land; without them the call
+   *   works.
    */
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
     options?: { fitDigits?: true },
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (props.digits !== undefined)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanGrip.on digits",
+        "human-primitives",
+        [context, props, options],
+      );
+    if (props.arrive === "moving")
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanGrip.on arrive",
+        "human-primitives",
+        [context, props, options],
+      );
+    if (props.along === "nearest")
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanGrip.on along nearest",
+        "human-primitives",
+        [context, props, options],
+      );
     const duration: number = props.phases.duration;
     const at: number = props.phases.at(props.at);
     const release: number | undefined =
@@ -1469,10 +1502,11 @@ function affordance<Instant extends string>(
   let offset: IAutoMovieRigidTransform = HumanPropFrame.relative(site, socket);
   let freedom: IAutoMovieMotionContactFreedom | undefined =
     props.freedom ?? held.freedom;
-  if (props.along !== undefined) {
+  if (props.along !== undefined && props.along !== "nearest") {
     const moved: IAlong = along(
       context,
       props,
+      props.along,
       prop,
       offset,
       rotation,
@@ -1541,13 +1575,13 @@ interface IHeldGrasp {
 function along<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  share: number,
   prop: string,
   offset: IAutoMovieRigidTransform,
   hand: IAutoMovieQuaternion,
   site: IAutoMovieRigidTransform,
   freedom: IAutoMovieMotionContactFreedom | undefined,
 ): IAlong {
-  const share: number = props.along!;
   const declared: IAutoMovieAffordance | undefined = context
     .prop(prop)
     .prop.affordances?.find(

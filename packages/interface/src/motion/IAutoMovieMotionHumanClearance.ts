@@ -1,3 +1,4 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -103,6 +104,28 @@ export namespace IAutoMovieMotionHumanClearance {
     /** The instant the margin is first kept. */
     from: Instant;
     /** The instant it is last kept. */
+    to: Instant;
+  }
+
+  /**
+   * Hanging arms let out clear of the thighs over a window
+   * (`AutoMovieMotionHumanClearance.arms`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IArms<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /**
+     * The arms that hang, written by joint angles with no hand goal; both
+     * when absent. Leave out an arm the act lays on something.
+     */
+    sides?: readonly AutoMovieHumanSide[];
+    /** The instant the arms are first kept clear. */
+    from: Instant;
+    /** The instant they are last kept clear. */
     to: Instant;
   }
 

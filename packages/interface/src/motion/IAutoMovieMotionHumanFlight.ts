@@ -158,4 +158,185 @@ export namespace IAutoMovieMotionHumanFlight {
      */
     land?: IAutoMovieMotionFrameTarget;
   }
+
+  /**
+   * A trampoline bed and the bouncing on it, as
+   * `AutoMovieMotionHumanFlight.bounced` sizes it and
+   * `AutoMovieMotionHumanFlight.bounce` performs it.
+   */
+  export interface IBed {
+    /**
+     * The bed's surface at rest: origin on it under the feet, +Y up. Read at
+     * the action's start.
+     */
+    bed: IAutoMovieMotionFrameTarget;
+
+    /** The bed's spring, a stiffening spring of the deflection. */
+    stiffness: IStiffness;
+
+    /**
+     * The share of the landing's energy the bed and legs return, in (0, 1].
+     */
+    keep: number;
+
+    /**
+     * The metres of apex height the legs add at each contact; positive. The
+     * first flight, from a standing push, rises this high.
+     */
+    push: number;
+
+    /**
+     * The highest apex, metres above the bed at rest; positive, at most
+     * `push / (1 - keep)`. The apexes build up to it and then hold.
+     */
+    apex: number;
+
+    /** The flights, a whole number of at least 1. */
+    count: number;
+  }
+
+  /**
+   * A trampoline bed's spring: the force `K1 x + K3 x³` at deflection `x`
+   * (Jaques 2008).
+   */
+  export interface IStiffness {
+    /** `K1`, newtons per metre; positive. */
+    linear: number;
+
+    /** `K3`, newtons per cubic metre; not negative. */
+    cubic: number;
+  }
+
+  /**
+   * A bout's timing from `AutoMovieMotionHumanFlight.bounced`: seconds from
+   * the bout's start, one entry per flight in order.
+   */
+  export interface IBounced {
+    /** The bout's seconds, from the first push to standing on the bed. */
+    seconds: number;
+
+    /** Each flight's take-off second. */
+    takeoffs: number[];
+
+    /** Each flight's apex second. */
+    apexes: number[];
+
+    /** Each flight's touchdown second. */
+    touchdowns: number[];
+
+    /** Each flight's apex height, metres above the bed at rest. */
+    heights: number[];
+  }
+
+  /**
+   * A trampoline bout performed by `AutoMovieMotionHumanFlight.bounce`.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IBounce<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IBed {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the first push starts. */
+    from: Instant;
+
+    /**
+     * The instant the body stands still on the bed after the last landing;
+     * at least `bounced`'s `seconds` after `from`.
+     */
+    to: Instant;
+  }
+
+  /**
+   * The pendulum of a rope swing, as `AutoMovieMotionHumanFlight.swung` sizes
+   * it and `AutoMovieMotionHumanFlight.swing` performs it.
+   */
+  export interface IPendulum {
+    /** The rope's anchor, its pivot. Read at the action's start. */
+    anchor: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Where the body lands after letting go: origin on the landing surface,
+     * +Y up. Read at the action's start.
+     */
+    landing: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
+   * A rope swing's timing from `AutoMovieMotionHumanFlight.swung`: seconds
+   * from the take-off.
+   */
+  export interface ISwung {
+    /** The second the hands let go of the rope. */
+    release: number;
+
+    /** The second the feet touch the landing. */
+    touchdown: number;
+
+    /** The swing's seconds, from the take-off to standing on the landing. */
+    seconds: number;
+  }
+
+  /**
+   * A rope swing performed by `AutoMovieMotionHumanFlight.swing`.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISwing<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IPendulum {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The take-off instant, the feet leaving the ground. */
+    from: Instant;
+
+    /** The instant the hands let go; `swung`'s `release` after `from`. */
+    release: Instant;
+
+    /** The instant the body stands settled on the landing. */
+    to: Instant;
+
+    /** The rope's line the hands hold, a prop's site. */
+    rope: IAutoMovieMotionFrameTarget.ISite;
+  }
+
+  /**
+   * A fall arrested by a wire or a line, performed by
+   * `AutoMovieMotionHumanFlight.arrest`.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IArrest<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the body starts to fall. */
+    from: Instant;
+
+    /** The instant the lowered body stands on the floor. */
+    to: Instant;
+
+    /** How far the body falls free before the line takes it, metres; positive. */
+    drop: number;
+
+    /**
+     * The root's height above the floor where the line holds the body still,
+     * metres; not negative.
+     */
+    stop: number;
+
+    /**
+     * The hardest braking the line may apply, metres per second squared;
+     * twice standard gravity (19.6) when absent.
+     */
+    deceleration?: number;
+
+    /** How long the body hangs still at the stop, seconds; 0.4 when absent. */
+    hold?: number;
+  }
 }

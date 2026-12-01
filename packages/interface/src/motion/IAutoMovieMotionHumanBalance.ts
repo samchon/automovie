@@ -121,6 +121,12 @@ export namespace IAutoMovieMotionHumanBalance {
     posture: IAutoMovieMotionHumanPosture;
     /** The centre of mass's velocity, world metres per second; at rest when absent. */
     velocity?: IAutoMovieVector3;
+    /**
+     * A displacement of the centre of mass to judge over the same support,
+     * world metres: a weight shift tested before it is made. Its vertical
+     * part changes the pendulum's length. No shift when absent.
+     */
+    shift?: IAutoMovieVector3;
   }
 
   /** A posture's balance in one reading. */
@@ -276,8 +282,8 @@ export namespace IAutoMovieMotionHumanBalance {
 
   /**
    * A posture's whole-body centre of mass and the support points of its feet
-   * (the bearing outline of each, `HumanFoot.base`), world metres: what
-   * `HumanBalance.support` reads to judge a body's balance.
+   * (the bearing outline of each), world metres: what a balance reading judges
+   * the body's balance by.
    */
   export interface ISupport {
     /**

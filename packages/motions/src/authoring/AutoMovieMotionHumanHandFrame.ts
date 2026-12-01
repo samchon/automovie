@@ -17,12 +17,15 @@ import { poseBones } from "../posture/internal/poseBones";
  * the palm, the grip centre, the fist, the back of the hand, the wrist, or a
  * digit's tip or pad, as a point, an outward normal and a forward.
  *
- * Use it to stage what a hand meets or holds from outside an action law: a ball
- * a passer starts the take holding sits at the passer's `grip` at 0 s, and a
- * pass to a receiver's hand aims one ball radius out along the receiver's
- * `palm` normal at the instant of its catch. Inside a law, read targets with
- * `AutoMovieMotionHumanFrame` and let the reach and grip owners place the hand;
- * this reader only reports where a pose already put it.
+ * Use it to stage what a hand meets or holds from outside an action law. A
+ * prop a passer starts the take holding sits by its size: one the fingers close
+ * round (a baseball, a ball for one hand) at the passer's `grip` at 0 s; a
+ * ball too large for the fingers to close round (a water-polo ball, a
+ * basketball) one radius out along the passer's `palm` normal, so the digits
+ * stay outside it. A pass to a receiver's hand aims one ball radius out along
+ * the receiver's `palm` normal at the instant of its catch. Inside a law, read
+ * targets with `AutoMovieMotionHumanFrame` and let the reach and grip owners
+ * place the hand; this reader only reports where a pose already put it.
  *
  * Each surface is the one the motion laws reach with and the take audits
  * measure (`IAutoMovieMotionHumanHand`), so a target staged from it is the

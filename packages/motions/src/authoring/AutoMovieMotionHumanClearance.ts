@@ -26,6 +26,7 @@ import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { motionHumanClearanceSubjects } from "../compose/internal/motionHumanClearanceSubjects";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { HumanBoneGroups } from "../posture/internal/HumanBoneGroups";
 import { HumanColliders } from "../posture/internal/HumanColliders";
 import { poseBones } from "../posture/internal/poseBones";
@@ -346,11 +347,75 @@ export namespace AutoMovieMotionHumanClearance {
   }
 
   /**
+   * Let hanging arms out clear of the thighs over a window: a gliding, riding
+   * or climbing body's arms, written by joint angles with no hand goal, would
+   * otherwise lay their fingers into the thighs the legs bring under them.
+   *
+   * Use it for arms that hang or swing by joint angles. An arm with a hand
+   * goal keeps clear through `AutoMovieMotionHumanReach.arm`'s `keep`; the
+   * trunk, head and legs through `keep`.
+   *
+   * Result: a part with one `clear`-stage modifier on the named arms' channels
+   * over `[from, to]`. At each second each arm takes the least added shoulder
+   * abduction, up to 40°, at which its room beside the thigh is at least its
+   * room in the quiet stance. An arm that hangs no deeper than in the quiet
+   * stance is left as written. No event, no defaults. Skill and seed change
+   * nothing.
+   *
+   * Source: the least abduction is found by bisection on the thigh clearance
+   * the take's tangle audit measures.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the arms and the window.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `to` when the window
+   *   does not close after it opens (fix: order the instants).
+   */
+  export function arms<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanClearance.IArms<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    if (!(to > from))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: to,
+        reason: `the window ends at ${to.toFixed(3)} s, not after it opens at ${from.toFixed(3)} s`,
+        fix: "end the window at an instant after it opens",
+      });
+    const sides: readonly AutoMovieHumanSide[] = props.sides ?? BOTH;
+    return AutoMovieMotionHumanAuthoring.part({
+      modifiers: [
+        {
+          name: `clearance.arms ${sides.join(" ")}`,
+          stage: "clear",
+          channels: sides.map(
+            (side: AutoMovieHumanSide): AutoMovieMotionHumanChannel =>
+              side === "left" ? "leftArm" : "rightArm",
+          ),
+          influence: { from, to, rise: 0, fall: 0, peak: 1 },
+          write: (
+            write: IAutoMovieMotionHumanModifier.IWrite,
+          ): IAutoMovieMotionHumanPosture =>
+            HumanArmSwing(context.body, write.posture, sides),
+        },
+      ],
+    });
+  }
+
+  /**
    * The most restorations `keep` tries for each target at one second. A
    * minimum still broken after these attempts is refused.
    */
   export const ROUNDS: number = 8;
 }
+
+/*
+ * Both arms, the arms `arms` lets out when none are named.
+ */
+const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /*
  * A kept part: its bone, its chain of free joints and, for a leg, the limb

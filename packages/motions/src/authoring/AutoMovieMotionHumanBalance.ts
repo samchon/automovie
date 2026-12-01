@@ -42,8 +42,8 @@ export namespace AutoMovieMotionHumanBalance {
    * already hold). For the support with the centre and the margin in one
    * reading, use `measure`.
    *
-   * A sole point bears when it lies within the bearing band
-   * (`HumanFoot.BEARING`, 6 mm) of its foot's lowest point, so a raised heel
+   * A sole point bears when it lies within 6 mm of its foot's lowest point,
+   * so a raised heel
    * moves the support onto the forefoot. The hull's corners run
    * counter-clockwise seen from above, each at the height of the sole point it
    * came from. Skill and seed change nothing here.
@@ -194,21 +194,23 @@ export namespace AutoMovieMotionHumanBalance {
    * extrapolated centre to the support's nearest edge, positive inside and
    * negative outside; with no `velocity` it is the static margin. `offset` is
    * the metres the centre lies ahead of the support's middle along the
-   * posture's heading, negative behind. The posture is solved once. Skill and
-   * seed change nothing here.
+   * posture's heading, negative behind. With `shift`, every reading is of
+   * the centre moved by it over the same bearing soles: test a weight shift
+   * before making it, and refuse or step when its `margin` is negative. The
+   * posture is solved once. Skill and seed change nothing here.
    *
    * Source: the margin of stability, the extrapolated centre's distance to the
    * base of support's boundary (Hof, Gazendam and Sinke 2005).
    *
    * @param context The occurrence's context; its body sets masses and soles.
-   * @param props The posture and the centre's velocity.
+   * @param props The posture, the centre's velocity and the shift.
    * @returns The balance reading.
    */
   export function measure(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.IMeasure,
   ): IAutoMovieMotionHumanBalance.IMeasured {
-    const reading: IRead = read(context, props.posture);
+    const reading: IRead = shifted(read(context, props.posture), props.shift);
     const weighed: IAutoMovieMotionHumanBalance.ICentred = centred(
       reading,
       props.velocity,
@@ -252,7 +254,7 @@ export namespace AutoMovieMotionHumanBalance {
    * @param props The window: two instants of the phases or a declared window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `by` when the centre lies
-   *   more than the shift range (`HumanBalance.RANGE`, 0.4 m) off the support
+   *   more than the shift range, 0.4 m, off the support
    *   at the window's opening, middle or close (fix: step under the load, or
    *   reach less).
    */
@@ -365,9 +367,8 @@ export namespace AutoMovieMotionHumanBalance {
    * @param props The phases, the force and the window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `force` when the lean the
-   *   force needs at the window's opening is longer than the shift range
-   *   (`HumanBalance.RANGE`, 0.4 m) (fix: brace with a step or take a smaller
-   *   force).
+   *   force needs at the window's opening is longer than the shift range,
+   *   0.4 m (fix: brace with a step or take a smaller force).
    */
   export function leanInto<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -575,6 +576,21 @@ function read(
     posture,
   );
   return { placed, hull: AutoMovieEngineMath.convexHull2D(placed.base) };
+}
+
+/*
+ * A reading whose centre is moved by a shift over the same bearing points, so
+ * every value `measure` derives from the centre judges the shifted one.
+ */
+function shifted(reading: IRead, shift: IAutoMovieVector3 | undefined): IRead {
+  if (shift === undefined) return reading;
+  return {
+    ...reading,
+    placed: {
+      ...reading.placed,
+      centre: AutoMovieEngineVector3.add(reading.placed.centre, shift),
+    },
+  };
 }
 
 /*

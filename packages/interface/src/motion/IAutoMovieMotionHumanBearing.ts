@@ -1,6 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanBearingLeanLoad } from "./IAutoMovieMotionHumanBearingLeanLoad";
+import type { IAutoMovieMotionHumanBearingSegmentLoad } from "./IAutoMovieMotionHumanBearingSegmentLoad";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -35,7 +37,20 @@ export namespace IAutoMovieMotionHumanBearing {
 
     /** The supports it replaces, released only once it bears; none when absent. */
     replaces?: readonly IAutoMovieMotionHumanEffector[];
+
+    /**
+     * The weight the part bears, written as the contact window's `load`, a
+     * share of body weight: named segments' weight or the trunk's lean.
+     * Absent, the window declares no load and shares the body's weight
+     * equally with the other bearing windows.
+     */
+    load?: Load;
   }
+
+  /** The weight a bearing part carries (`IBear.load`). */
+  export type Load =
+    | IAutoMovieMotionHumanBearingSegmentLoad
+    | IAutoMovieMotionHumanBearingLeanLoad;
 
   /**
    * A chest yielding under another performer's compressions over a window

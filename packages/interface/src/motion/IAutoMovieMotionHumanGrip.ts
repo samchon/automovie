@@ -86,10 +86,12 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The grip kind; the affordance's own when absent, `power` on a body. */
     grip?: AutoMovieGripKind;
     /**
-     * Where along a round affordance's declared length the hand takes it, a
-     * share from 0 (its −X end) to 1 (its +X end); the middle when absent.
+     * Where along a round affordance's declared length the hand takes it: a
+     * share from 0 (its −X end) to 1 (its +X end), or `nearest`, the point of
+     * the bar nearest the hand's shoulder at `from`, clamped to the bar's
+     * ends (a hand taking a rail beside it); the middle when absent.
      */
-    along?: number;
+    along?: number | "nearest";
     /** The later use the grasp must also hold in; none when absent. */
     use?: IAutoMovieMotionHumanGraspUse.IUse;
     /**
@@ -151,6 +153,21 @@ export namespace IAutoMovieMotionHumanGrip {
      * every second the hand's goal is written.
      */
     freedom?: IAutoMovieMotionContactFreedom;
+    /**
+     * The digits that close on this site, so one hand holds two props: the
+     * named digits take this prop while the others keep the prop they hold as
+     * the action enters (a pen held by the ring and little fingers while the
+     * thumb and index take a cap). Every digit the grip kind closes when
+     * absent.
+     */
+    digits?: readonly Digit[];
+    /**
+     * How the hand meets the site at `at`: `still`, coming to rest on it, or
+     * `moving`, matching the velocity of a site that rides a moving support (a
+     * prop on a passing cart) and braking with it over the first stage after
+     * `at`; `still` when absent.
+     */
+    arrive?: "still" | "moving";
   }
 
   /** Both hands sharing one handle without taking custody of the prop. */
@@ -405,9 +422,8 @@ export namespace IAutoMovieMotionHumanGrip {
   export type Digit = "Index" | "Middle" | "Ring" | "Little" | "Thumb";
 
   /**
-   * Close a hand's digits on an object. Result returned by HumanGrip.close. The
-   * closed finger angles of that hand and each closing digit's final gap,
-   * metres.
+   * A hand's digits closed on an object: the closed finger angles of that hand
+   * and each closing digit's final gap, metres.
    */
   export type ICloseResult = {
     /** Closed finger-joint rotations in clinical degrees. */

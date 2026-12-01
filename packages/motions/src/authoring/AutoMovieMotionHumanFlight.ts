@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Moves the body through the air under gravity alone: a jump's rise and
@@ -24,6 +25,8 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * the parabola. A turning flight hands its momentum to the performance,
  * which turns the body about its centre of mass
  * (`AutoMovieEngineMotionAirborneRotation`); this owner writes no rotation.
+ * `bounce`, `swing` and `arrest` chain such flights with what launches or
+ * stops them: a sprung bed, a rope, a braking line.
  *
  * Use it for any phase where nothing supports the body. A body carried off
  * its feet by a partner or keyed through a fall it does not fly is
@@ -273,6 +276,205 @@ export namespace AutoMovieMotionHumanFlight {
             },
           }),
     };
+  }
+
+  /**
+   * Time a trampoline bout before authoring its phases: each flight's
+   * take-off, apex and touchdown second and its apex height.
+   *
+   * Use it to size `bounce`'s window (`to` at least `seconds` after `from`)
+   * and to name instants on the flights. It is pure and places nothing.
+   *
+   * The first flight rises `push` from a standing push. Each later apex is
+   * `min(apex, keep · previous + push)`. On each contact the bed deflects by
+   * the positive root `x` of `m g (h + x) = K1 x² / 2 + K3 x⁴ / 4` for a fall
+   * from height `h`, and the contact lasts while the feet ride the bed down
+   * and back up. Between contacts the body flies a drag-free parabola. Skill
+   * and seed change nothing.
+   *
+   * Source: the trampoline bed as a stiffening spring (Jaques 2008, "The
+   * mechanics of the contact phase in trampolining").
+   *
+   * @param context The occurrence's context; its body sets the mass.
+   * @param props The bed, its spring and the bouncing.
+   * @returns The bout's timing, seconds from its start.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `keep` outside (0,
+   *   1], on `push` or `stiffness.linear` not positive, on `stiffness.cubic`
+   *   negative, or on `count` not a whole number of at least 1 (fix: give a
+   *   value in the stated range); `parameter` on `apex` above
+   *   `push / (1 - keep)`, with `feasible` the heights up to it (fix: lower the
+   *   apex, or raise `keep` or `push`).
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function bounced(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IBed,
+  ): IAutoMovieMotionHumanFlight.IBounced {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.bounced",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Bounce on a trampoline: repeated flights from the bed, building to the
+   * apex, then a last landing absorbed into a stand on the bed.
+   *
+   * Use it for any bouncing on a sprung bed. Size its window with `bounced`.
+   * For one jump off the floor, use `arc`. The body enters standing on the bed.
+   *
+   * The flights and contacts follow `bounced`. On each contact both feet stay
+   * on the bed, which sinks and rises under them on a quarter sine each way,
+   * meeting the landing and take-off speeds. Each flight carries the root on
+   * the parabola `arc` writes. The joints keep the posture before the bout;
+   * compose arm and leg shapes as other parts.
+   *
+   * Result: a part on the root over `[from, to]`, with a plant window per foot
+   * on the bed over each contact and the events `takeoff{k}`, `apex{k}` and
+   * `touchdown{k}` for each flight k from 0. It reports no defaults. Skill and
+   * seed change nothing.
+   *
+   * Source: Jaques 2008 for the bed; ballistic flight in closed form (Hay
+   * 1993).
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the window, the bed and the bouncing.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `bounced`'s refusals; `parameter` on
+   *   `to` when the window is shorter than `bounced`'s `seconds` (fix: end the
+   *   window later, or bounce fewer times).
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function bounce<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IBounce<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.bounce",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Time a rope swing before authoring its phases: when the hands let go and
+   * when the feet land.
+   *
+   * Use it to name `swing`'s `release` and `to`. It is pure and places
+   * nothing.
+   *
+   * The body swings as a pendulum of radius `R`, the anchor to the hips at
+   * take-off: `θ(t) = θ0 cos(ω t)` with `ω = sqrt(g / R)`. The release is the
+   * second on the forward half swing whose drag-free flight brings the hips,
+   * at standing height over the landing, nearest the landing's origin. Skill
+   * and seed change nothing.
+   *
+   * Source: the simple pendulum and drag-free projectile motion in closed
+   * form.
+   *
+   * @param context The occurrence's context; its body sets the hips.
+   * @param props The anchor and the landing.
+   * @returns The swing's timing, seconds from the take-off.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `landing` when no release
+   *   lands within the film's contact tolerance of the landing, with
+   *   `feasible` the landing distances the swing reaches (fix: move the
+   *   landing into that range, or lengthen the rope).
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function swung(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IPendulum,
+  ): IAutoMovieMotionHumanFlight.ISwung {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.swung",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Swing on a rope and let go onto a landing: take off holding the rope,
+   * swing under its anchor, release, fly and land into a stand.
+   *
+   * Use it for a rope or vine swing across a gap. Name `release` and `to` from
+   * `swung`. For a hang that does not swing, use
+   * `AutoMovieMotionHumanBase.hang`.
+   *
+   * Both hands grip the rope where it reaches them at take-off and hold it
+   * until `release`. The body swings as `swung` describes, then flies the
+   * parabola `arc` writes, and the landing is absorbed into a stand.
+   *
+   * Result: a part on the root and both arms over `[from, to]`, with a grip
+   * window per hand on the rope until `release`, a plant window per foot from
+   * the touchdown, and the events `takeoff`, `release` and `touchdown`. It
+   * reports no defaults. Skill and seed change nothing.
+   *
+   * Source: as `swung`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the instants, the anchor, the rope and the
+   *   landing.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `rope` when the rope
+   *   cannot reach the hands at take-off (fix: start nearer the rope);
+   *   `swung`'s refusal on `landing`; `parameter` on `release` or `to` when the
+   *   instants are out of order (fix: order them as `swung` times them).
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function swing<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ISwing<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.swing",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Fall and be caught by a wire or line: a free fall, a braking to rest, a
+   * hold, then a lowering to the floor.
+   *
+   * Use it for a stunt fall on a wire, or a fall stopped by a safety line. For
+   * a fall to the floor with no line, use `arc` and a landing.
+   *
+   * The root falls free for `drop` and reaches `v = sqrt(2 g drop)`. It then
+   * brakes uniformly to rest at `stop` above the floor, hangs for `hold`
+   * seconds and is lowered to the floor on a minimum-jerk profile, the feet
+   * landing at `to`. The joints keep the posture before the fall.
+   *
+   * Result: a part on the root over `[from, to]`, with the events `caught`
+   * (the line takes the body), `stopped` and `land`, and a plant window per
+   * foot from `land`. It reports no defaults. Skill and seed change nothing.
+   *
+   * Source: uniformly accelerated motion in closed form; the minimum-jerk
+   * profile (Flash and Hogan 1985).
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the window, the drop, the stop, the braking bound
+   *   and the hold.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `drop` not positive
+   *   or on `stop` negative (fix: give a value in range); `parameter` on `stop`
+   *   when no room is left above it after the drop, with `feasible` the stops
+   *   that leave room (fix: drop less, stop lower, or raise the body first);
+   *   `parameter` on `deceleration` when stopping within the room needs more
+   *   than the bound (fix: drop less, stop lower, or allow a harder stop);
+   *   `parameter` on `to` when the window is shorter than the fall, the
+   *   braking and the hold (fix: end the window later).
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function arrest<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IArrest<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.arrest",
+      "human-primitives",
+      [context, props],
+    );
   }
 }
 

@@ -144,7 +144,7 @@ export namespace AutoMovieMotionHumanGuard {
    *
    * Source: the boxing, MMA and Muay Thai guards of coaching texts, placed so
    * staged punches and kicks between two guards meet the gloves where a real
-   * guard is struck (`motionHumanGuard`).
+   * guard is struck.
    *
    * @param context The occurrence's context, whose entry feet decide the
    *   default lead.
