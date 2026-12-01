@@ -5,14 +5,15 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSlot,
   IAutoMovieMotionSlot,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { seated } from "../everyday/internal/seated";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { humanFrameScope } from "./internal/humanFrameScope";
@@ -71,13 +72,11 @@ export namespace AutoMovieMotionHumanSlot {
    * @throws {AutoMovieMotionHumanRefusal} `affordance`, when the act and the
    *   performance admit the claim, in the two cases listed above, each with
    *   its fix.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function claim(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSlot.IClaim<string>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const holder: IAutoMovieMotionSlot.IHolder =
       props.side === undefined
         ? { entity: context.subject }
@@ -90,15 +89,7 @@ export namespace AutoMovieMotionHumanSlot {
       from: props.phases.at(props.from),
       to: props.to === "after" ? Infinity : props.phases.at(props.to),
     };
-    return {
-      primitives: [],
-      modifiers: [],
-      events: [],
-      claims: [claimed],
-      defaults: [],
-      leans: [],
-      attachments: [],
-    };
+    return prepareHumanPart({ claims: [claimed] });
   }
 
   /**

@@ -1175,17 +1175,19 @@ export namespace AutoMovieMotionHumanGrip {
             ? {}
             : { until: props.until }),
         }),
-        AutoMovieMotionHumanSlot.claim(context, {
-          phases: props.phases,
-          entity: target.entity ?? context.subject,
-          site: target.site,
-          role: "grip",
-          side,
-          from: props.at,
-          to:
-            to === undefined || props.until === undefined
-              ? "after"
-              : props.until,
+        AutoMovieMotionHumanAuthoring.part({
+          claims: AutoMovieMotionHumanSlot.claim(context, {
+            phases: props.phases,
+            entity: target.entity ?? context.subject,
+            site: target.site,
+            role: "grip",
+            side,
+            from: props.at,
+            to:
+              to === undefined || props.until === undefined
+                ? "after"
+                : props.until,
+          }).claims,
         }),
       );
     }
