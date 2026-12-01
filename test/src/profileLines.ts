@@ -152,13 +152,13 @@ function sourceOf(url: string, line: number): string {
   if (url.length === 0 || url.startsWith("node:")) return "";
   const file: string = url.startsWith("file:") ? fileURLToPath(url) : url;
   const posix: string = file.replaceAll("\\", "/");
-  const installed: number = posix.lastIndexOf("/node_modules/");
-  if (installed !== -1) {
-    const within: string[] = posix
-      .slice(installed + "/node_modules/".length)
-      .split("/");
-    return `node_modules/${within[0]!.startsWith("@") ? `${within[0]}/${within[1]}` : within[0]}`;
-  }
+  // An installed package is the last `node_modules/<name>`. A dot folder is
+  // no package: ttsx runs the repository's own emit from
+  // `node_modules/.cache/ttsc`.
+  const installed: RegExpExecArray | undefined = [
+    ...posix.matchAll(/\/node_modules\/(?!\.)(@[^/]+\/[^/]+|[^/]+)/gu),
+  ].at(-1);
+  if (installed !== undefined) return `node_modules/${installed[1]}`;
 
   const starts: readonly IModuleStart[] = moduleStarts(file);
   if (starts.length !== 0) {
