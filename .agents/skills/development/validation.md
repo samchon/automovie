@@ -2,9 +2,11 @@
 
 ## Type checking
 
-Read type errors from `pnpm test:types:watch`, the test program's no-emit watch, which checks its entire program. Start it only when none is running; its owner shares the log of completed cycles.
+Read type errors from the type-check watch, `pnpm test:types:watch`. It runs `ttsc --watch` over the entire test program and emits no files.
 
-Report files outside that program as unchecked unless authorized to check them separately.
+Start the watch only when none is running. Whoever starts it shares the log of its completed cycles.
+
+Report files outside the test program as unchecked unless authorized to check them separately.
 
 ## Verification rounds
 
@@ -14,7 +16,17 @@ Batch export changes with their readers. Check uses and collisions before editin
 
 ## Tests
 
-Follow task-specific test restrictions and any verification they require. Where tests are allowed, start with a narrow failing case and [run the affected cases](testing.md#running); leave full suites to CI.
+Follow task-specific test restrictions and any verification they require. Where tests are allowed, start with a narrow failing case.
+
+Locally, run only the cases the change affects, as a partial experiment. Select them all in one invocation so they compile once:
+
+```powershell
+pnpm test:esbuild --include x y z
+```
+
+Each term selects every case whose name contains it, such as `handling_shared_carton` for one case or `sport_aquatic_` for the aquatic family.
+
+Never run the full suite locally; CI runs it.
 
 ## Visual changes
 
