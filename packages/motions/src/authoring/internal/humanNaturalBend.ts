@@ -27,12 +27,7 @@ export function humanNaturalBend(
 ): IAutoMovieVector3 | null {
   const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
   const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      context.body,
-      context.entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>(["head", shoulder]),
-    );
+    poseBones(context.body, context.entry.pose);
   const root: IAutoMovieVector3 = bones.get(shoulder)!.worldPosition;
   const pole: IAutoMovieVector3 | null = AutoMovieEngineHingedArmSwivel.natural(
     root,

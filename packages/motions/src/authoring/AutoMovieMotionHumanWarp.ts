@@ -1,22 +1,23 @@
 import {
-  AutoMovieEngineKinematics,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionWarp,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieHumanoidSocket,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanWarp,
-  IAutoMovieMotionInfluence,
   IAutoMovieMotionWarp,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -24,11 +25,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import {
+  readPreparedRotation,
+  readPreparedVector,
+} from "../perform/internal/readPreparedCurve";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { poseBones } from "../posture/internal/poseBones";
+import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { humanFrameScope } from "./internal/humanFrameScope";
+import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
+import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
+import { humanLimbBeneath } from "./internal/humanLimbBeneath";
+import { humanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
+import { humanNaturalBend } from "./internal/humanNaturalBend";
 
 /**
  * Aligns an authored motion to a target that may move, over a window, without
@@ -43,28 +57,32 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  * (its velocity scaled inside the window, so it steps at both ends as Unreal's
  * scale warp does). The mask weighs each axis (Unity's
  * `MatchTargetWeightMask`). The target is read through
- * `AutoMovieMotionHumanFrame` at every second up to the landing instant, so a
+ * `AutoMovieMotionHumanFrame` at every key up to the landing instant, so a
  * moving target is followed, and held as it was there from then on; the
  * displacement holds in full from the landing instant to the action's end.
+ *
+ * The authored motion is what the parts beneath carry (`context.beneath`,
+ * bound by `AutoMovieMotionHumanAuthoring.over`), else the body as it is
+ * entered. The warped path is keyed at the window's ends and at the authored
+ * curves' own keys, with knots added where the keyed curve would stray from
+ * the warped path by more than a film refinement (AutoKnots, Vitenti et al.
+ * 2024), each key read once and each limb key fitted once.
  */
 export namespace AutoMovieMotionHumanWarp {
   /**
    * The whole motion, carried rigidly by its root, aligned to a target by an
-   * instant; a `warp`-stage modifier on the root and the limbs.
+   * instant.
    *
-   * The landing is the root's frame, or the named bone's (`point`), on the
-   * posture so far at the landing instant; the turn about world +Y matches the
-   * target's heading or faces its origin (`mask.turn`), taken about the root,
-   * and the named bone then lands on the target exactly. The turn completes
-   * `mask.rotationRate` times faster than the translation.
+   * The landing is the root's frame, or the named bone's (`point`), at the
+   * landing instant; the turn about world +Y matches the target's heading or
+   * faces its origin (`mask.turn`), taken about the root, and the named bone
+   * then lands on the target exactly. The turn completes `mask.rotationRate`
+   * times faster than the translation.
    *
-   * The body moves as one: its root and every limb goal in the world go with
-   * the displacement, except a planted goal already planted at the same point
-   * as the window opens, which stays, its limb re-solved onto it. A goal
-   * attached to a bone (`on`) rides its bone, and a digit's goal, a contact of
-   * its own, stays. A posture turned whole (`rotation`) keeps its turn about
-   * its own point, the warp composed after it, so the root lands and faces in
-   * the world as an unturned posture would.
+   * The body moves as one: its root and every limb goal held in the world go
+   * with the displacement, except a hand or a foot a contact window beneath
+   * pins as the window opens, which stays, its limb refitted onto it. A goal
+   * held in a live input's frame rides that input and is left as it is.
    *
    * Use it to bring a whole authored movement (a step, a vault, a mount) onto
    * a place it must end at; to move one hand or foot only, use `effector`,
@@ -73,137 +91,220 @@ export namespace AutoMovieMotionHumanWarp {
    * (SIGGRAPH 1995), with the skew warp of Unreal Engine's Motion Warping
    * and the per-axis weights of Unity's `MatchTargetWeightMask`.
    *
-   * @param context The occurrence's context.
+   * @param context The occurrence's context, over the parts it warps.
    * @param props The phases, the target, the point, the window, the mode and
    *   the mask.
-   * @returns The part: one `warp`-stage modifier on the root and the four
-   *   limbs, claiming no channel, emitting no events and reporting no
-   *   defaults.
+   * @returns The part: a root track from the opening instant to the action's
+   *   end, and a limb track for each limb a part beneath holds in the world
+   *   and no contact pins, claiming no channel, emitting no events and
+   *   reporting no defaults.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when the
    *   landing instant is not after the opening instant (fix: name a landing
    *   instant after the opening instant); `parameter` (axis `mask`) for a
    *   weight outside [0, 1] (fix: give every translation and rotation weight
    *   in [0, 1]); `parameter` (axis `mask.rotationRate`) for a rotation rate
-   *   below 1 (fix: give a rotation rate of 1 or more).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   *   below 1 (fix: give a rotation rate of 1 or more). A limb key the limb
+   *   cannot take refuses with the limb fit's kind, its axis under `keys[i]`.
    */
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWarp.IRoot<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const at: number = window(props.phases.at(props.at), from);
+    const end: number = props.phases.duration;
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     const rate: number = mask?.rotationRate ?? 1;
-    interface IPrepared {
-      landing: IAutoMovieRigidTransform;
-      pivot: IAutoMovieVector3 | undefined;
-      opening: IAutoMovieVector3;
-      end: IAutoMovieVector3;
-      skew: ((seconds: number) => number) | undefined;
-      plants: Partial<Record<AutoMovieHumanLimb, IAutoMovieVector3>>;
-    }
-    let prepared: IPrepared | undefined;
-    function prepare(
-      before: (seconds: number) => IAutoMovieMotionHumanPosture,
-    ): IPrepared {
-      const path = (seconds: number): IAutoMovieVector3 =>
-        world(before(seconds));
-      const end: IAutoMovieVector3 = path(at);
-      return (prepared = {
-        landing: copied(
-          AutoMovieMotionHumanFrame.at(context, {
-            target: props.point ?? { type: "root" },
-            seconds: at,
-            before,
-          }),
+    const path: (seconds: number) => IAutoMovieVector3 = (
+      seconds: number,
+    ): IAutoMovieVector3 => rootAt(context, seconds).position;
+    const landed: IAutoMovieVector3 = path(at);
+    const landing: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      { target: props.point ?? { type: "root" }, seconds: at },
+    );
+    const opening: IAutoMovieVector3 = path(from);
+    const skew: ((seconds: number) => number) | undefined =
+      mode === "skew"
+        ? AutoMovieEngineMotionWarp.skew(path, from, at, STEP)
+        : undefined;
+    // The root's turn and shift at a second: the displacement to the target
+    // as it is read there, brought in by the mode's share.
+    function carry(seconds: number): ICarry {
+      const target: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+        context,
+        { target: props.target, seconds: Math.min(seconds, at) },
+      );
+      const warp: IAutoMovieMotionWarp.IDisplacement =
+        AutoMovieEngineMotionWarp.displacement(
+          landing,
+          target,
+          mask,
+          props.point === undefined ? undefined : landed,
+        );
+      const pivot: IAutoMovieRigidTransform = rootAt(context, seconds);
+      return {
+        pivot: pivot.position,
+        turn: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          warp.yaw * AutoMovieEngineMotionWarp.turn(from, at, seconds, rate),
         ),
-        pivot: props.point === undefined ? undefined : end,
-        opening: path(from),
-        end,
-        skew:
-          mode === "skew"
-            ? AutoMovieEngineMotionWarp.skew(path, from, at, STEP)
-            : undefined,
-        plants: planted(before(from)),
-      });
+        shift: AutoMovieEngineVector3.subtract(
+          moved({
+            mode,
+            now: pivot.position,
+            translation: warp.translation,
+            opening,
+            landing: landed,
+            skew,
+            from,
+            at,
+            seconds,
+          }),
+          pivot.position,
+        ),
+      };
     }
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `warp.root.${props.from}.${props.at}`,
-      stage: "warp",
-      channels: ["root", "leftArm", "rightArm", "leftLeg", "rightLeg"],
-      influence: holding(from, props.phases.duration),
-      prepare: (input: IAutoMovieMotionHumanModifier.IPrepare): void => {
-        prepare((seconds: number) => input.before(seconds));
-      },
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture => {
-        if (write.seconds <= from) return write.posture;
-        const before = (seconds: number): IAutoMovieMotionHumanPosture =>
-          write.before(seconds);
-        const ready: IPrepared = prepared ?? prepare(before);
-        const target: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-          context,
-          { target: props.target, seconds: Math.min(write.seconds, at), before },
+    const beneath: readonly IAutoMovieMotionHumanPreparedPart[] =
+      context.beneath ?? [];
+    const root: IAutoMovieMotionHumanPreparedRoot | undefined =
+      lastRoot(beneath, from);
+    const times: readonly number[] = knotted(
+      from,
+      end,
+      [at, ...(root?.position.times ?? [])],
+      (seconds: number): readonly number[] => {
+        const moved: ICarry = carry(seconds);
+        const placed: IAutoMovieRigidTransform = rootAt(context, seconds);
+        const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          placed.position,
+          moved.shift,
         );
-        const warp: IAutoMovieMotionWarp.IDisplacement =
-          AutoMovieEngineMotionWarp.displacement(
-            ready.landing,
-            target,
-            mask,
-            ready.pivot,
+        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          moved.turn,
+          placed.rotation,
+        );
+        return [
+          position.x,
+          position.y,
+          position.z,
+          rotation.x,
+          rotation.y,
+          rotation.z,
+          rotation.w,
+        ];
+      },
+    );
+    const carried: ICarry[] = times.map(carry);
+    const roots: IAutoMovieRigidTransform[] = times.map(
+      (seconds: number): IAutoMovieRigidTransform => rootAt(context, seconds),
+    );
+    const type: (i: number) => "stop" | "pass" = (i: number): "stop" | "pass" =>
+      i === times.length - 1 ? "stop" : "pass";
+    const pinned: readonly AutoMovieHumanLimb[] = pins(beneath, from, end);
+    const limbs: IAutoMovieMotionHumanPreparedLimb[] = beneath
+      .flatMap(
+        (
+          part: IAutoMovieMotionHumanPreparedPart,
+        ): readonly IAutoMovieMotionHumanPreparedTrack[] => part.tracks,
+      )
+      .filter(
+        (
+          track: IAutoMovieMotionHumanPreparedTrack,
+        ): track is IAutoMovieMotionHumanPreparedLimb =>
+          track.type === "limb" &&
+          track.input === undefined &&
+          !pinned.includes(track.limb) &&
+          track.to > from,
+      )
+      .map(
+        (track: IAutoMovieMotionHumanPreparedLimb): IAutoMovieMotionHumanPreparedLimb => {
+          const window: readonly number[] = times.filter(
+            (seconds: number): boolean =>
+              seconds >= track.from && seconds <= track.to,
           );
-        const now: IAutoMovieVector3 = world(write.posture);
-        return carried(
-          write.posture,
-          warp.yaw *
-            AutoMovieEngineMotionWarp.turn(from, at, write.seconds, rate),
-          AutoMovieEngineVector3.subtract(
-            moved({
-              mode,
-              now,
-              translation: warp.translation,
-              opening: ready.opening,
-              landing: ready.end,
-              skew: ready.skew,
-              from,
-              at,
-              seconds: write.seconds,
+          return prepareHumanLimbTrack({
+            from: Math.max(from, track.from),
+            to: Math.min(end, track.to),
+            body: context.body,
+            limb: track.limb,
+            keys: window.map(
+              (seconds: number, i: number): prepareHumanLimbTrack.IKey => {
+                const moved: ICarry = carried[times.indexOf(seconds)]!;
+                const point: IAutoMovieVector3 = carriedPoint(
+                  moved,
+                  readPreparedVector(track.position, seconds),
+                );
+                return {
+                  type: i === window.length - 1 ? "stop" : "pass",
+                  time: seconds,
+                  goal: {
+                    point,
+                    rotation: AutoMovieEngineQuaternion.multiply(
+                      moved.turn,
+                      readPreparedRotation(track.rotation, seconds),
+                    ),
+                    bend: bendOf(context, track.limb, point, moved),
+                  },
+                  pose: context.entry.pose,
+                };
+              },
+            ),
+            command: "AutoMovieMotionHumanWarp.root",
+            ...(context.work === undefined ? {} : { work: context.work }),
+          });
+        },
+      );
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          from,
+          to: end,
+          position: times.map(
+            (seconds: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              type: type(i),
+              time: seconds,
+              value: AutoMovieEngineVector3.add(
+                roots[i]!.position,
+                carried[i]!.shift,
+              ),
             }),
-            now,
           ),
-          ready.plants,
-        );
-      },
-    };
-    return part(modifier);
+          rotation: times.map(
+            (seconds: number, i: number): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+              type: type(i),
+              time: seconds,
+              value: AutoMovieEngineQuaternion.multiply(
+                carried[i]!.turn,
+                roots[i]!.rotation,
+              ),
+            }),
+          ),
+        }),
+        ...limbs,
+      ],
+    });
   }
 
   /**
    * An effector's authored path aligned to a target over a window, the
-   * displacement added in the chosen frame and the limb refitted to the warped
-   * path; a `reach`-stage modifier on the effector's limb.
+   * displacement added in the chosen frame and the limb refitted to the
+   * warped path.
    *
    * The effector is a hand surface (the palm when absent), or a foot's
-   * bearing point (the sole when absent). The displacement from the effector's place on the posture so
-   * far at the landing instant to the target's origin, masked in the target's
-   * axes, is read in the chosen frame there (`world`, the root's, or the
-   * shoulder girdle's on the effector's side) and carried with that frame at
-   * every other second, so a warp in the root's frame turns with the body; a
-   * scale warp scales in world axes. Only the effector's position is warped;
-   * the mask's rotation fields do not apply, a hand's or foot's rotation being
-   * its grip's or plant's. The limb's goal is the posture's own, moved, its
-   * elbow or knee moved alike; where the posture states the limb in joints,
-   * the posed hand or foot moved, its rotation kept. A goal attached to a bone
-   * (`on`) is moved in its bone's frame, and a swivel seed is kept, so the
-   * elbow or knee stays on the branch the law planned. The effector follows
-   * the warped path to a nanometre: where the limb's fit gives way on the
-   * hand's or foot's rotation, so that moving the wrist or ankle does not move
-   * the effector alike, the goal is moved again by what the effector still
-   * misses. A shift within that nanometre leaves the posture as authored.
+   * bearing point (the sole when absent). The displacement from the
+   * effector's place at the landing instant to the target's origin, masked in
+   * the target's axes, is read in the chosen frame (`world`, the root's, or
+   * the shoulder girdle's on the effector's side, each as the body is
+   * entered); a scale warp scales in world axes. Only the effector's position
+   * is warped; the mask's rotation fields do not apply, a hand's or foot's
+   * rotation being its grip's or plant's. The limb's goal is the one a part
+   * beneath holds for it, else its place as the body is entered, moved in the
+   * frame that goal is held in and reading the same live input; the hand's or
+   * foot's rotation is kept, so the effector lies on the warped path at every
+   * key, and an arm's elbow takes its natural pole (Kim, Li, Milutinović and
+   * Rosen 2012) and a leg's knee moves with the ankle.
    *
    * Use it to land an authored hand or foot path on a target that moved (a
    * catch's hand onto a ball off its line, a foot onto a step); to reach a
@@ -212,30 +313,29 @@ export namespace AutoMovieMotionHumanWarp {
    * Witkin and Popović, "Motion Warping" (SIGGRAPH 1995), with the skew warp
    * of Unreal Engine's Motion Warping.
    *
-   * @param context The occurrence's context.
+   * @param context The occurrence's context, over the parts it warps.
    * @param props The phases, the effector, the target, the window, the frame,
    *   the mode and the mask.
-   * @returns The part: one `reach`-stage modifier on the effector's arm or
-   *   leg, claiming no channel, emitting no events and reporting no
-   *   defaults.
+   * @returns The part: one limb track on the effector's arm or leg from the
+   *   opening instant to the action's end, claiming no channel, emitting no
+   *   events and reporting no defaults.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when the
    *   landing instant is not after the opening instant (fix: name a landing
    *   instant after the opening instant); `parameter` (axis `effector`) for
    *   an effector that is not a hand or a foot (fix: warp a hand or a foot,
    *   or warp the root with a point); `parameter` (axis `mask`) for a weight
-   *   outside [0, 1] (fix: give every translation weight in [0, 1]); and,
-   *   when read, `reach` (axis `target`) where the limb cannot bring the
-   *   effector onto its warped path (fix: warp to a target the limb can
-   *   reach with its hand or foot turned as authored).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   *   outside [0, 1] (fix: give every translation weight in [0, 1]). A key the
+   *   limb cannot take refuses with the limb fit's kind, its axis under
+   *   `keys[i]` (fix: warp to a target the limb can reach with its hand or
+   *   foot turned as authored).
    */
   export function effector<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWarp.IEffector<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const from: number = props.phases.at(props.from);
     const at: number = window(props.phases.at(props.at), from);
+    const end: number = props.phases.duration;
     const mask: IAutoMovieMotionWarp.IMask | undefined = admitted(props.mask);
     const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
     if (props.effector.type !== "hand" && props.effector.type !== "foot")
@@ -247,264 +347,146 @@ export namespace AutoMovieMotionHumanWarp {
         fix: "warp a hand or a foot, or warp the root with a point",
       });
     const side: AutoMovieHumanSide = props.effector.side;
-    const foot: boolean = props.effector.type === "foot";
-    const limb: AutoMovieHumanLimb = foot ? `${side}Leg` : `${side}Arm`;
-    const end: AutoMovieHumanoidBone = foot ? `${side}Foot` : `${side}Hand`;
-    const middle: AutoMovieHumanoidBone = foot
-      ? `${side}LowerLeg`
-      : `${side}LowerArm`;
-    const surface: IAutoMovieMotionHumanHand.Surface =
-      props.effector.type === "hand"
-        ? (props.effector.surface ?? "palm")
-        : "palm";
-    const frame: "world" | "root" | "shoulder" = props.frame ?? "world";
-    // Only the bones a read needs are resolved exactly: the hand and its
-    // digits for a hand surface, the shoulder for its frame, the end and
-    // middle joints for a posed goal, a goal's own bone.
-    const hand: readonly AutoMovieHumanoidBone[] = foot
-      ? []
-      : [end, ...DIGITS.flatMap((d) => AutoMovieEngineKinematics.humanoidDigitBones(`${side}${d}`))];
-    const shoulder: AutoMovieHumanoidBone = `${side}Shoulder`;
-    function bones(
-      posture: IAutoMovieMotionHumanPosture,
-      names: readonly AutoMovieHumanoidBone[],
-    ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      return humanFrameScope.posed(context.body, posture, new Set(names));
-    }
-    const socket: AutoMovieHumanoidSocket | undefined =
+    const limb: AutoMovieHumanLimb =
+      props.effector.type === "foot" ? `${side}Leg` : `${side}Arm`;
+    // The effector's point from the wrist or ankle, in the hand's or foot's
+    // own frame.
+    const lever: IAutoMovieVector3 =
       props.effector.type === "foot"
-        ? `${props.effector.point ?? "sole"}${side === "left" ? "Left" : "Right"}`
+        ? context.body.surfaces.sockets[
+            `${props.effector.point ?? "sole"}${side === "left" ? "Left" : "Right"}`
+          ].point
+        : HumanHand.offset(
+            context.body,
+            side,
+            props.effector.surface ?? "palm",
+          ).point;
+    const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
+      context,
+      limb,
+      at,
+    );
+    const entry: IHumanLimbBeneathGoal = goalAtEntry(context, limb, side);
+    function authored(seconds: number): IHumanLimbBeneathGoal {
+      return beneath === undefined
+        ? entry
+        : humanLimbBeneathGoal(context, beneath, seconds);
+    }
+    function point(seconds: number): IAutoMovieVector3 {
+      const goal: IHumanLimbBeneathGoal = authored(seconds);
+      return AutoMovieEngineVector3.add(
+        goal.world,
+        AutoMovieEngineQuaternion.rotateVector(
+          goal.frame === undefined
+            ? goal.rotation
+            : AutoMovieEngineQuaternion.multiply(
+                goal.frame.rotation,
+                goal.rotation,
+              ),
+          lever,
+        ),
+      );
+    }
+    const landing: IAutoMovieVector3 = point(at);
+    const opening: IAutoMovieVector3 = point(from);
+    const skew: ((seconds: number) => number) | undefined =
+      mode === "skew"
+        ? AutoMovieEngineMotionWarp.skew(point, from, at, STEP)
         : undefined;
-    function point(
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    ): IAutoMovieVector3 {
-      return {
-        ...(socket !== undefined
-          ? AutoMovieMotionHumanFrame.at(context, {
-              target: { type: "site", site: socket },
-              seconds,
-              before: () => posture,
-            }).position
-          : HumanHand.frame(
-              context.body,
-              posed ?? bones(posture, hand),
-              side,
-              surface,
-            ).point),
-      };
-    }
-    function axes(
-      posture: IAutoMovieMotionHumanPosture,
-      posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    ): IAutoMovieQuaternion {
-      if (frame === "world") return AutoMovieEngineQuaternion.identity();
-      if (frame === "root") return rooted(posture).rotation;
-      return {
-        ...(posed ?? bones(posture, [shoulder])).get(shoulder)!.worldRotation,
-      };
-    }
-    interface IPrepared {
-      landing: IAutoMovieVector3;
-      axes: IAutoMovieQuaternion;
-      opening: IAutoMovieVector3;
-      skew: ((seconds: number) => number) | undefined;
-    }
-    let prepared: IPrepared | undefined;
-    function prepare(
-      before: (seconds: number) => IAutoMovieMotionHumanPosture,
-    ): IPrepared {
-      const path = (seconds: number): IAutoMovieVector3 =>
-        point(before(seconds), seconds);
-      // The landing's point and frame share one resolve of that second.
-      const landed: IAutoMovieMotionHumanPosture = before(at);
-      const posed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        bones(landed, frame === "shoulder" ? [...hand, shoulder] : hand);
-      return (prepared = {
-        landing: point(landed, at, posed),
-        axes: axes(landed, posed),
-        opening: path(from),
-        skew:
-          mode === "skew"
-            ? AutoMovieEngineMotionWarp.skew(path, from, at, STEP)
-            : undefined,
-      });
-    }
-    /*
-     * A goal moved by a world shift: in its bone's frame when attached, before
-     * the posture's whole-body turn when in the world.
-     */
-    function shifted(
-      posture: IAutoMovieMotionHumanPosture,
-      goal: IAutoMovieHumanLimbGoal,
-      shift: IAutoMovieVector3,
-    ): IAutoMovieHumanLimbGoal {
-      const local: IAutoMovieVector3 =
-        goal.on !== undefined
-          ? AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.inverse(
-                bones(posture, [goal.on]).get(goal.on)!.worldRotation,
-              ),
-              shift,
-            )
-          : unturned(posture, shift);
-      const { family, ...rest } = goal;
-      return {
-        ...rest,
-        point: AutoMovieEngineVector3.add(goal.point, local),
-        bend: AutoMovieEngineVector3.add(goal.bend, local),
-        ...(family === undefined
-          ? {}
-          : {
-              family: {
-                ...family,
-                at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-                  shifted(posture, family.at(values), shift),
-              },
-            }),
-      };
-    }
-    /*
-     * The limb's posed hand or foot, as a world goal before the posture's
-     * whole-body turn, moved by a world shift.
-     */
-    function posed(
-      posture: IAutoMovieMotionHumanPosture,
-      shift: IAutoMovieVector3,
-    ): IAutoMovieHumanLimbGoal {
-      const placed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        bones(posture, [end, middle]);
-      const back = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        posture.rotation === undefined
-          ? p
-          : AutoMovieEngineVector3.add(
-              posture.rotation.about,
-              unturned(
-                posture,
-                AutoMovieEngineVector3.subtract(p, posture.rotation.about),
-              ),
-            );
-      const rotation: IAutoMovieQuaternion = placed.get(end)!.worldRotation;
-      return {
-        point: back(
-          AutoMovieEngineVector3.add(placed.get(end)!.worldPosition, shift),
-        ),
-        bend: back(
-          AutoMovieEngineVector3.add(placed.get(middle)!.worldPosition, shift),
-        ),
-        rotation:
-          posture.rotation === undefined
-            ? { ...rotation }
-            : AutoMovieEngineQuaternion.normalize(
-                AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.inverse(posture.rotation.turn),
-                  rotation,
-                ),
-              ),
-      };
-    }
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `warp.${limb}.${props.from}.${props.at}`,
-      stage: "reach",
-      channels: [limb],
-      influence: holding(from, props.phases.duration),
-      prepare: (input: IAutoMovieMotionHumanModifier.IPrepare): void => {
-        prepare((seconds: number) => input.before(seconds));
-      },
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture => {
-        if (write.seconds <= from) return write.posture;
-        const before = (seconds: number): IAutoMovieMotionHumanPosture =>
-          write.before(seconds);
-        const ready: IPrepared = prepared ?? prepare(before);
-        const target: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-          context,
-          { target: props.target, seconds: Math.min(write.seconds, at), before },
+    // The world shift of the effector at a second.
+    function shift(seconds: number): IAutoMovieVector3 {
+      const target: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+        context,
+        { target: props.target, seconds: Math.min(seconds, at) },
+      );
+      const whole: IAutoMovieVector3 = AutoMovieEngineMotionWarp.displacement(
+        { position: landing, rotation: target.rotation },
+        target,
+        { translation: mask?.translation, rotation: 0 },
+      ).translation;
+      if (mode !== "scale")
+        return AutoMovieEngineVector3.scale(
+          whole,
+          skew?.(seconds) ?? AutoMovieEngineMotionWarp.share(from, at, seconds),
         );
-        const whole: IAutoMovieVector3 = AutoMovieEngineMotionWarp.displacement(
-          { position: ready.landing, rotation: target.rotation },
-          target,
-          { translation: mask?.translation, rotation: 0 },
-        ).translation;
-        const now: IAutoMovieVector3 = point(write.posture, write.seconds);
-        let shift: IAutoMovieVector3;
-        if (mode === "scale") {
-          shift = AutoMovieEngineVector3.subtract(
-            moved({
-              mode,
-              now,
-              translation: whole,
-              opening: ready.opening,
-              landing: ready.landing,
-              skew: undefined,
-              from,
-              at,
-              seconds: write.seconds,
-            }),
-            now,
-          );
-        } else
-          shift = AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.multiply(
-                axes(write.posture),
-                AutoMovieEngineQuaternion.inverse(ready.axes),
-              ),
-              whole,
-            ),
-            ready.skew?.(write.seconds) ??
-              AutoMovieEngineMotionWarp.share(from, at, write.seconds),
-          );
-        // The goal moved by the shift, then by what the effector still misses
-        // where the limb's fit gives way on the hand's or foot's rotation.
-        const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const now: IAutoMovieVector3 = point(seconds);
+      return AutoMovieEngineVector3.subtract(
+        moved({
+          mode,
           now,
-          shift,
-        );
-        const goal: IAutoMovieHumanLimbGoal | undefined =
-          write.posture.limbs[limb];
-        if (AutoMovieEngineVector3.length(shift) <= FIT_TOLERANCE)
-          return write.posture;
-        let warped: IAutoMovieMotionHumanPosture = fitted(
-          write.posture,
-          goal === undefined
-            ? posed(write.posture, shift)
-            : shifted(write.posture, goal, shift),
-        );
-        let miss: IAutoMovieVector3 = shift;
-        for (let i: number = 0; i < FIT_ROUNDS; ++i) {
-          miss = AutoMovieEngineVector3.subtract(
-            desired,
-            point(warped, write.seconds),
-          );
-          if (AutoMovieEngineVector3.length(miss) <= FIT_TOLERANCE)
-            return warped;
-          warped = fitted(
-            warped,
-            shifted(warped, warped.limbs[limb]!, miss),
-          );
-        }
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "target",
-          value: desired,
-          reason: `the ${foot ? "foot" : "hand"} cannot follow its warped path at ${write.seconds} s: it misses by ${AutoMovieEngineVector3.length(miss)} m`,
-          fix: "warp to a target the limb can reach with its hand or foot turned as authored",
-        });
-      },
-    };
-    /*
-     * A posture whose limb takes a goal.
-     */
-    function fitted(
-      posture: IAutoMovieMotionHumanPosture,
-      goal: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieMotionHumanPosture {
-      return { ...posture, limbs: { ...posture.limbs, [limb]: goal } };
+          translation: whole,
+          opening,
+          landing,
+          skew: undefined,
+          from,
+          at,
+          seconds,
+        }),
+        now,
+      );
     }
-    return part(modifier);
+    const times: readonly number[] = knotted(
+      from,
+      end,
+      [at, ...(beneath?.track.position.times ?? [])],
+      (seconds: number): readonly number[] => {
+        const warped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          point(seconds),
+          shift(seconds),
+        );
+        return [warped.x, warped.y, warped.z];
+      },
+    );
+    const input: IAutoMovieMotionHumanPreparedInput | undefined =
+      beneath?.input;
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanLimbTrack({
+          from,
+          to: end,
+          body: context.body,
+          limb,
+          ...(input === undefined ? {} : { input: input.name }),
+          keys: times.map(
+            (seconds: number, i: number): prepareHumanLimbTrack.IKey => {
+              const goal: IHumanLimbBeneathGoal = authored(seconds);
+              const moved: IAutoMovieVector3 = shift(seconds);
+              const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+                goal.world,
+                moved,
+              );
+              const bend: IAutoMovieVector3 =
+                (props.effector.type === "hand"
+                  ? humanNaturalBend(context, side, wrist)
+                  : null) ?? AutoMovieEngineVector3.add(entry.bend, moved);
+              return {
+                type:
+                  i === times.length - 1 || (beneath === undefined && seconds === from)
+                    ? "stop"
+                    : "pass",
+                time: seconds,
+                goal: {
+                  point:
+                    goal.frame === undefined
+                      ? wrist
+                      : AutoMovieEngineRigidTransform.localPoint(goal.frame, wrist),
+                  rotation: goal.rotation,
+                  bend:
+                    goal.frame === undefined
+                      ? bend
+                      : AutoMovieEngineRigidTransform.localPoint(goal.frame, bend),
+                },
+                pose: context.entry.pose,
+                ...(goal.frame === undefined ? {} : { frame: goal.frame }),
+              };
+            },
+          ),
+          command: "AutoMovieMotionHumanWarp.effector",
+          ...(context.work === undefined ? {} : { work: context.work }),
+        }),
+      ],
+      inputs: input === undefined ? [] : [input],
+    });
   }
 }
 
@@ -515,31 +497,217 @@ export namespace AutoMovieMotionHumanWarp {
 const STEP: number = 1 / 120;
 
 /*
- * How closely an effector warp's hand or foot follows its warped path, metres,
- * and the rounds of refitting it takes at most: where the limb's fit gives way
- * on the hand's or foot's rotation, the end joint is moved again by what the
- * effector still misses, a contraction that gains about a decimal digit a
- * round.
+ * The body carried at a second: its root's place, the turn about world +Y
+ * through it, and the shift after the turn.
  */
-const FIT_TOLERANCE: number = 1e-9;
-const FIT_ROUNDS: number = 16;
+interface ICarry {
+  pivot: IAutoMovieVector3;
+  turn: IAutoMovieQuaternion;
+  shift: IAutoMovieVector3;
+}
 
 /*
- * The distance within which a planted goal counts as the plant it was as the
- * window opened, metres: equal up to rounding.
+ * A world point carried with the body: turned about the root and shifted.
  */
-const SAME_PLANT: number = 1e-9;
+function carriedPoint(
+  carry: ICarry,
+  point: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    AutoMovieEngineVector3.add(
+      carry.pivot,
+      AutoMovieEngineQuaternion.rotateVector(
+        carry.turn,
+        AutoMovieEngineVector3.subtract(point, carry.pivot),
+      ),
+    ),
+    carry.shift,
+  );
+}
 
 /*
- * The digits whose bones a hand surface may be read on.
+ * A carried limb's bend hint: an arm's elbow on its natural pole to the
+ * carried wrist, a leg's knee as the body is entered, carried with the body.
  */
-const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
+function bendOf(
+  context: IAutoMovieMotionHumanActionContext,
+  limb: AutoMovieHumanLimb,
+  wrist: IAutoMovieVector3,
+  carry: ICarry,
+): IAutoMovieVector3 {
+  const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
+  return (
+    (limb.endsWith("Arm") ? humanNaturalBend(context, side, wrist) : null) ??
+    carriedPoint(carry, goalAtEntry(context, limb, side).bend)
+  );
+}
 
 /*
- * Rotations about world +Y, degrees.
+ * The knot times of a warped path over [from, to]: the window's ends and the
+ * required times, and the knots AutoKnots adds where the keyed curve would
+ * stray from the path by more than a film refinement (Vitenti, de Simoni,
+ * Penna-Lima and Barroso 2024).
  */
-const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+function knotted(
+  from: number,
+  to: number,
+  required: readonly number[],
+  evaluate: (seconds: number) => readonly number[],
+): readonly number[] {
+  return prepareHumanAdaptiveKnots({
+    from,
+    to,
+    evaluate,
+    tolerance: {
+      kind: "absolute",
+      absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+    },
+    requiredTimes: required.filter(
+      (seconds: number): boolean => seconds > from && seconds < to,
+    ),
+  }).times;
+}
+
+/*
+ * The last root track the parts beneath write at a second; none when no part
+ * places the body then.
+ */
+function lastRoot(
+  parts: readonly IAutoMovieMotionHumanPreparedPart[],
+  seconds: number,
+): IAutoMovieMotionHumanPreparedRoot | undefined {
+  return parts
+    .flatMap(
+      (
+        part: IAutoMovieMotionHumanPreparedPart,
+      ): readonly IAutoMovieMotionHumanPreparedTrack[] => part.tracks,
+    )
+    .filter(
+      (
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): track is IAutoMovieMotionHumanPreparedRoot =>
+        track.type === "root" &&
+        track.from <= seconds &&
+        seconds <= track.to,
+    )
+    .at(-1);
+}
+
+/*
+ * The root's world frame at a second: the root track a part beneath writes
+ * then, read in its input's frame, else the body as it is entered.
+ */
+function rootAt(
+  context: IAutoMovieMotionHumanActionContext,
+  seconds: number,
+): IAutoMovieRigidTransform {
+  const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
+    context.beneath ?? [];
+  const track: IAutoMovieMotionHumanPreparedRoot | undefined = lastRoot(
+    parts,
+    seconds,
+  );
+  if (track === undefined)
+    return {
+      position: context.entry.posture.root,
+      rotation: humanPostureHeading(context.entry.posture),
+    };
+  const local: IAutoMovieRigidTransform = {
+    position: readPreparedVector(track.position, seconds),
+    rotation: readPreparedRotation(track.rotation, seconds),
+  };
+  const input: IAutoMovieMotionHumanPreparedInput | undefined =
+    track.input === undefined
+      ? undefined
+      : parts
+          .flatMap(
+            (
+              part: IAutoMovieMotionHumanPreparedPart,
+            ): readonly IAutoMovieMotionHumanPreparedInput[] => part.inputs,
+          )
+          .find(
+            (input: IAutoMovieMotionHumanPreparedInput): boolean =>
+              input.name === track.input,
+          );
+  return input === undefined
+    ? local
+    : AutoMovieEngineRigidTransform.compose(
+        AutoMovieMotionHumanFrame.at(context, {
+          target: input.target,
+          seconds: seconds - (input.delay ?? 0),
+        }),
+        local,
+      );
+}
+
+/*
+ * The limbs a contact window beneath pins as a window opens: a foot or hand
+ * of the limb, or its lower segments, bearing or planted then.
+ */
+function pins(
+  parts: readonly IAutoMovieMotionHumanPreparedPart[],
+  from: number,
+  duration: number,
+): AutoMovieHumanLimb[] {
+  const share: number = from / duration;
+  return parts
+      .flatMap(
+        (
+          part: IAutoMovieMotionHumanPreparedPart,
+        ): readonly IAutoMovieMotionHumanPreparedContact[] => part.contacts,
+      )
+      .filter(
+        (window: IAutoMovieMotionHumanPreparedContact): boolean =>
+          window.kind !== "grip" &&
+          window.kind !== "strike" &&
+          window.from <= share &&
+          share <= window.to,
+      )
+      .flatMap((window: IAutoMovieMotionHumanPreparedContact): AutoMovieHumanLimb[] => {
+        const limb: AutoMovieHumanLimb | undefined = LIMBS[window.part];
+        return limb === undefined ? [] : [limb];
+      });
+}
+
+/*
+ * The limb each pinned body part belongs to.
+ */
+const LIMBS: Readonly<
+  Partial<Record<IAutoMovieMotionHumanPreparedContact["part"], AutoMovieHumanLimb>>
+> = {
+  leftFoot: "leftLeg",
+  rightFoot: "rightLeg",
+  leftLowerLeg: "leftLeg",
+  rightLowerLeg: "rightLeg",
+  leftHand: "leftArm",
+  rightHand: "rightArm",
+  leftLowerArm: "leftArm",
+  rightLowerArm: "rightArm",
+};
+
+/*
+ * A limb's goal as the body is entered, in the world: its end joint's place
+ * and turn, and its middle joint's place as the bend.
+ */
+function goalAtEntry(
+  context: IAutoMovieMotionHumanActionContext,
+  limb: AutoMovieHumanLimb,
+  side: AutoMovieHumanSide,
+): IHumanLimbBeneathGoal & { bend: IAutoMovieVector3 } {
+  const arm: boolean = limb.endsWith("Arm");
+  const end: AutoMovieHumanoidBone = arm ? `${side}Hand` : `${side}Foot`;
+  const middle: AutoMovieHumanoidBone = arm
+    ? `${side}LowerArm`
+    : `${side}LowerLeg`;
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    poseBones(context.body, context.entry.pose);
+  return {
+    point: bones.get(end)!.worldPosition,
+    rotation: bones.get(end)!.worldRotation,
+    world: bones.get(end)!.worldPosition,
+    bend: bones.get(middle)!.worldPosition,
+  };
+}
 
 /*
  * A landing instant after its opening one, refused otherwise.
@@ -577,7 +745,7 @@ function admitted(
       : [mask.translation.x, mask.translation.y, mask.translation.z]),
     ...(mask.rotation === undefined ? [] : [mask.rotation]),
   ];
-  if (weights.some((w: number) => !(w >= 0 && w <= 1)))
+  if (weights.some((w: number): boolean => !(w >= 0 && w <= 1)))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "mask",
@@ -594,197 +762,6 @@ function admitted(
       fix: "give a rotation rate of 1 or more",
     });
   return mask;
-}
-
-/*
- * A warp's influence: full from its opening to the action's end; its own
- * share brings the displacement in, so the weight's step at the opening moves
- * nothing.
- */
-function holding(from: number, duration: number): IAutoMovieMotionInfluence {
-  return { from, to: duration, rise: 0, fall: 0, peak: 1 };
-}
-
-/*
- * A frame copied out of a reader's borrowed result.
- */
-function copied(frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
-  return { position: { ...frame.position }, rotation: { ...frame.rotation } };
-}
-
-/*
- * A posture's root frame in the world: its root turned by its yaw, pitch and
- * roll, carried round its whole-body turn when it has one.
- */
-function rooted(
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieRigidTransform {
-  const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-  return {
-    position: world(posture),
-    rotation:
-      posture.rotation === undefined
-        ? heading
-        : AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(posture.rotation.turn, heading),
-          ),
-  };
-}
-
-/*
- * A posture's root position in the world.
- */
-function world(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-  if (posture.rotation === undefined) return { ...posture.root };
-  const { about: point, turn } = posture.rotation;
-  return AutoMovieEngineVector3.add(
-    point,
-    AutoMovieEngineQuaternion.rotateVector(
-      turn,
-      AutoMovieEngineVector3.subtract(posture.root, point),
-    ),
-  );
-}
-
-/*
- * A world vector taken back through a posture's whole-body turn, so a world
- * goal moved by the result moves by the vector once turned.
- */
-function unturned(
-  posture: IAutoMovieMotionHumanPosture,
-  vector: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return posture.rotation === undefined
-    ? vector
-    : AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(posture.rotation.turn),
-        vector,
-      );
-}
-
-/*
- * The points of a posture's planted world goals.
- */
-function planted(
-  posture: IAutoMovieMotionHumanPosture,
-): Partial<Record<AutoMovieHumanLimb, IAutoMovieVector3>> {
-  const plants: Partial<Record<AutoMovieHumanLimb, IAutoMovieVector3>> = {};
-  for (const [limb, goal] of Object.entries(posture.limbs) as [
-    AutoMovieHumanLimb,
-    IAutoMovieHumanLimbGoal | undefined,
-  ][])
-    if (goal?.planted === true && goal.on === undefined)
-      plants[limb] = { ...goal.point };
-  return plants;
-}
-
-/*
- * A posture carried rigidly in the world: turned by `yaw` degrees about world
- * +Y through its root and moved by `delta`, its world goals with it except the
- * plants that stay.
- *
- * Unturned, the root moves and the yaw adds; each moving goal goes round the
- * root and moves. Turned whole by R about a, the turn becomes Y·R about the
- * same point and the root and the moving goals move by the one offset e with
- * a + Y·R·(p + e − a) = pivot + Y·(a + R·(p − a) − pivot) + delta for every
- * point p, that is e = (Y·R)⁻¹·(Y·(a − pivot) − (a − pivot) + delta).
- */
-function carried(
-  posture: IAutoMovieMotionHumanPosture,
-  yaw: number,
-  delta: IAutoMovieVector3,
-  plants: Partial<Record<AutoMovieHumanLimb, IAutoMovieVector3>>,
-): IAutoMovieMotionHumanPosture {
-  const pivot: IAutoMovieVector3 = world(posture);
-  const y: IAutoMovieQuaternion = about(yaw);
-  const whole: IAutoMovieMotionHumanPosture["rotation"] = posture.rotation;
-  const arm: IAutoMovieVector3 | undefined =
-    whole === undefined
-      ? undefined
-      : AutoMovieEngineVector3.subtract(whole.about, pivot);
-  const offset: IAutoMovieVector3 | undefined =
-    whole === undefined || arm === undefined
-      ? undefined
-      : AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(y, whole.turn),
-          ),
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineQuaternion.rotateVector(y, arm),
-              arm,
-            ),
-            delta,
-          ),
-        );
-  function move(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return offset !== undefined
-      ? AutoMovieEngineVector3.add(p, offset)
-      : AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            pivot,
-            AutoMovieEngineQuaternion.rotateVector(
-              y,
-              AutoMovieEngineVector3.subtract(p, pivot),
-            ),
-          ),
-          delta,
-        );
-  }
-  function goal(g: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal {
-    const { family, ...rest } = g;
-    return {
-      ...rest,
-      point: move(g.point),
-      bend: move(g.bend),
-      ...(offset !== undefined || g.rotation === undefined
-        ? {}
-        : {
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(y, g.rotation),
-            ),
-          }),
-      ...(family === undefined
-        ? {}
-        : {
-            family: {
-              ...family,
-              at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-                goal(family.at(values)),
-            },
-          }),
-    };
-  }
-  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = {};
-  for (const [limb, g] of Object.entries(posture.limbs) as [
-    AutoMovieHumanLimb,
-    IAutoMovieHumanLimbGoal | undefined,
-  ][]) {
-    if (g === undefined) continue;
-    const plant: IAutoMovieVector3 | undefined = plants[limb];
-    limbs[limb] =
-      g.on !== undefined ||
-      (g.planted === true &&
-        plant !== undefined &&
-        AutoMovieEngineVector3.distance(plant, g.point) <= SAME_PLANT)
-        ? g
-        : goal(g);
-  }
-  return {
-    ...posture,
-    root: move(posture.root),
-    limbs,
-    ...(whole === undefined
-      ? { yaw: posture.yaw + yaw }
-      : {
-          rotation: {
-            ...whole,
-            turn: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(y, whole.turn),
-            ),
-          },
-        }),
-  };
 }
 
 /*
@@ -845,21 +822,4 @@ function moved(props: IMoved): IAutoMovieVector3 {
       AutoMovieEngineMotionWarp.share(props.from, props.at, props.seconds),
     ),
   );
-}
-
-/*
- * The part of one modifier.
- */
-function part(
-  modifier: IAutoMovieMotionHumanModifier,
-): IAutoMovieMotionHumanAuthoring.IPart {
-  return {
-    primitives: [],
-    modifiers: [modifier],
-    events: [],
-    claims: [],
-    defaults: [],
-    leans: [],
-    attachments: [],
-  };
 }

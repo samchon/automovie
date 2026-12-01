@@ -212,7 +212,7 @@ export namespace AutoMovieMotionHumanTrace {
     // The path is at rest at both ends and at every pen transition, so those
     // are stop keys; the knots placed between them where the key curve would
     // stray from the path (AutoKnots) are passed through.
-    const rests: ReadonlySet<number> = new Set([
+    const rests: readonly number[] = [
       from,
       to,
       ...spans.flatMap(
@@ -230,7 +230,7 @@ export namespace AutoMovieMotionHumanTrace {
         kind: "absolute",
         absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
       },
-      requiredTimes: [...rests],
+      requiredTimes: rests,
     }).times;
     // The surface's point from the wrist, in the frame, as the hand is held.
     const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -248,7 +248,7 @@ export namespace AutoMovieMotionHumanTrace {
           input,
           keys: times.map(
             (seconds: number): prepareHumanLimbTrack.IKey => ({
-              type: rests.has(seconds) ? "stop" : "pass",
+              type: rests.includes(seconds) ? "stop" : "pass",
               time: seconds,
               goal: {
                 point: AutoMovieEngineVector3.subtract(
