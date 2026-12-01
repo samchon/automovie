@@ -1,29 +1,38 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanMeetingKindHand,
+  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTargetGrid,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { motionHumanMeetingCue } from "../compose/internal/motionHumanMeetingCue";
-import { motionHumanMeetingShare } from "../compose/internal/motionHumanMeetingShare";
-import { motionHumanMeetingWait } from "../compose/internal/motionHumanMeetingWait";
+import { motionHumanMeetingKind } from "../compose/internal/motionHumanMeetingKind";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
@@ -339,7 +348,102 @@ export namespace AutoMovieMotionHumanMeeting {
         `AutoMovieMotionHumanMeeting.share (${props.kind})`,
         [context, props],
       );
-    return motionHumanMeetingShare(context, props, KINDS[props.kind]);
+    const own: number = props.roles.findIndex(
+      (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
+        role.subject === context.subject,
+    );
+    if (own === -1)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "roles",
+        value: props.roles,
+        reason: `no role of the meeting is played by ${context.subject}`,
+        fix: "give the acting performer one of the meeting's roles",
+      });
+    const partners: IAutoMovieMotionHumanActionContext.IPartner[] = props.roles
+      .filter(
+        (_: IAutoMovieMotionHumanMeeting.IShareRole, i: number): boolean =>
+          i !== own,
+      )
+      .map(
+        (
+          role: IAutoMovieMotionHumanMeeting.IShareRole,
+        ): IAutoMovieMotionHumanActionContext.IPartner => ({
+          role: role.name,
+          subject: role.subject,
+        }),
+      );
+    const kind: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
+      context,
+      KINDS[props.kind],
+      props,
+    );
+    let meeting: IAutoMovieMotionMeeting;
+    try {
+      // A given second only starts the meeting (the window's `from`); the
+      // kind's timing parts the roles after its dwell, the given hold or the
+      // entry's. A window `to` would overwrite that dwell with the second the
+      // contact is left.
+      meeting = context.meeting(
+        kind,
+        props.roles[own]!.name,
+        partners,
+        props.at === undefined ? undefined : { from: props.at },
+      );
+    } catch (error: unknown) {
+      if (error instanceof AutoMovieMotionHumanRefusal) throw error;
+      // The context throws a plain error for a performer it cannot find; the
+      // role that names it is the input at fault.
+      const index: number = props.roles.findIndex(
+        (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
+          String(error).includes(role.subject),
+      );
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: index === -1 ? "roles" : `roles[${index}].subject`,
+        value: props.roles,
+        reason: error instanceof Error ? error.message : String(error),
+        fix: "name a performer of this performance in each of the meeting's roles",
+      });
+    }
+    // A role reads the meeting its partner planned at the partner's own
+    // start; a contact that falls before this action starts cannot be met by
+    // it.
+    if (meeting.instants.stroke < context.start)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "roles",
+        value: meeting.instants.stroke,
+        feasible: {
+          kind: "range",
+          minimum: context.start,
+          maximum: null,
+          unit: "s",
+        },
+        reason: `the ${props.kind}'s contact falls at ${meeting.instants.stroke.toFixed(3)} s, as its partner planned it, ${(context.start - meeting.instants.stroke).toFixed(3)} s before ${context.subject}'s action starts at ${context.start.toFixed(3)} s`,
+        fix: "start this action earlier, or have the partner's action wait for it (sync it on this performer's preceding action)",
+      });
+    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      meeting.frame.yaw,
+    );
+    // The meeting keeps its contacts and normals in its own frame; each
+    // role's frame is in the world.
+    const frames: Record<string, IAutoMovieRigidTransform> = {};
+    for (const [name, local] of Object.entries(meeting.contacts)) {
+      const normal: IAutoMovieVector3 | undefined = meeting.normals?.[name];
+      frames[name] = {
+        position: HumanFrame.point(meeting.frame, local),
+        rotation:
+          normal === undefined
+            ? heading
+            : AutoMovieEngineQuaternion.multiply(
+                arc(AutoMovieEngineQuaternion.rotateVector(heading, normal)),
+                heading,
+              ),
+      };
+    }
+    return { meeting, frames, at: meeting.instants.stroke - context.start };
   }
 
   /**
@@ -469,7 +573,54 @@ export namespace AutoMovieMotionHumanMeeting {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IWait,
   ): number {
-    return motionHumanMeetingWait(context, props);
+    // Keyed by the partner's event, so waits on two events draw apart.
+    const delay: number =
+      props.delay ??
+      AutoMovieMotionHumanVariation.reaction(context, {
+        stimulus: `${props.partner}.${props.event}`,
+      }).seconds;
+    let partner: IAutoMovieMotionHumanPlacedAction | undefined;
+    try {
+      partner = context.action(props.partner);
+    } catch (error: unknown) {
+      // Not an action's anchor: an entity's plan may name the event instead.
+      if (context.entity === undefined) throw error;
+    }
+    if (partner === undefined) {
+      const at: number | undefined = context.entity!(props.partner).instant(
+        props.event,
+      );
+      if (at === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          axis: "partner",
+          value: props.event,
+          reason: `the entity ${props.partner}'s plan names no instant "${props.event}"`,
+          fix: "wait on one of the entity plan's instants",
+        });
+      return at + delay - context.start;
+    }
+    const event: IAutoMovieMotionEvent | undefined = partner.plan.events.find(
+      (candidate: IAutoMovieMotionEvent): boolean =>
+        candidate.name === props.event,
+    );
+    if (event === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "partner",
+        value: props.event,
+        feasible: {
+          kind: "alternatives",
+          values: partner.plan.events.map(
+            (candidate: IAutoMovieMotionEvent): string => candidate.name,
+          ),
+        },
+        reason: `the partner's ${partner.name} has no event "${props.event}"`,
+        fix: "wait on one of the partner action's events",
+      });
+    return (
+      partner.start + event.share * partner.plan.duration + delay - context.start
+    );
   }
 
   /**
@@ -485,10 +636,11 @@ export namespace AutoMovieMotionHumanMeeting {
    * the cue in that entity's vocabulary (`legAid`, `whip`, `halt`); `at`, the
    * instant it is given.
    *
-   * Result: a part that writes no channel and reports no event or default; it
-   * carries one cue (`IAutoMovieMotionHumanAuthoring.IPart.cues`). The
-   * performance publishes it on the entity's cue track before the entity's law
-   * plans, and that law admits it or refuses a change no cue asked for.
+   * Result: a part that writes no track and reports no event or default; it
+   * carries one cue (`IAutoMovieMotionHumanPreparedPart.cues`) at the
+   * instant's second. The performance publishes it on the entity's cue track
+   * before the entity's law plans, and that law admits it or refuses a change
+   * no cue asked for.
    *
    * Refusals: none here; the entity's law refuses an unaided change.
    *
@@ -500,14 +652,20 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param _context The occurrence's context, which a cue does not read.
    * @param props The phases, the entity, the cue's name and its instant.
    * @returns The part with the cue.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function cue(
     _context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.ICue,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    return motionHumanMeetingCue(props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPart({
+      cues: [
+        {
+          entity: props.entity,
+          name: props.name,
+          seconds: props.phases.at(props.at),
+        },
+      ],
+    });
   }
 
   /**
@@ -731,4 +889,25 @@ function placed(
     shift: HumanFrame.point(turned, local.shift),
     limbs,
   };
+}
+
+/*
+ * The shortest rotation carrying +Y onto a unit normal; a normal pointing
+ * straight down turns about +X.
+ */
+function arc(normal: IAutoMovieVector3): IAutoMovieQuaternion {
+  const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    { x: 0, y: 1, z: 0 },
+    n,
+  );
+  const sine: number = AutoMovieEngineVector3.length(axis);
+  if (sine === 0)
+    return n.y > 0
+      ? { x: 0, y: 0, z: 0, w: 1 }
+      : AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180);
+  return AutoMovieEngineQuaternion.fromAxisAngle(
+    axis,
+    (Math.atan2(sine, n.y) * 180) / Math.PI,
+  );
 }
