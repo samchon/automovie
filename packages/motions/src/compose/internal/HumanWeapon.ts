@@ -36,12 +36,6 @@ import type { IHumanWeaponTableRead } from "./HumanWeaponTable";
  * is a tapered capsule between the two girths, so a capsule never carries the
  * widest girth of its segment to the joint where the shown limb has narrowed.
  */
-/*
- * How long past the planned contact a striking limb stays a weapon and its
- * stop is looked for, seconds, every strike's limb alike (provisional: the
- * through-travel's settling).
- */
-export const HUMAN_WEAPON_TAIL: number = 0.1;
 
 /*
  * A striking arm at a film second, fitted on its action's free trajectory: the
@@ -272,19 +266,6 @@ export function readHumanWeapon(
   seconds: number,
 ): IHumanWeaponAxis {
   return readHumanWeaponSample(weapon, seconds);
-}
-
-/*
- * Read requested weapons together at one exact second and context state.
- * Parameter weapons: Original plan weapons in the consumer's existing order.
- * Parameter seconds: The exact film second of this synchronous sample.
- * Returns: One axis per requested weapon, keyed by its original identity.
- */
-export function humanWeaponSample(
-  weapons: readonly IAutoMovieMotionWeaponPath[],
-  seconds: number,
-): ReadonlyMap<IAutoMovieMotionWeaponPath, IHumanWeaponAxis> {
-  return humanWeaponSampleSample(weapons, seconds);
 }
 
 /*

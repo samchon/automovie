@@ -130,33 +130,6 @@ export function humanChannelCovers(
 }
 
 /*
- * A posture with some channels taken from another: every field the channels
- * own is copied from `written`, everything else stays as `base` has it. A
- * joint or a limb goal `written` no longer sets is cleared. A digit claim
- * takes that digit's joints and its digit goal only; a hand's channel takes
- * all five.
- * Parameter base: The posture the other channels keep.
- * Parameter written: The posture the channels were written on.
- * Parameter channels: The channels and digits to take.
- * Returns: The merged posture.
- */
-export function humanChannelMerge(
-  base: IAutoMovieMotionHumanPosture,
-  written: IAutoMovieMotionHumanPosture,
-  channels: readonly AutoMovieMotionHumanChannelClaim[],
-): IAutoMovieMotionHumanPosture {
-  return merged(
-    base,
-    written,
-    (channel: AutoMovieMotionHumanChannelContract): boolean =>
-      channels.includes(channel),
-    (bone: AutoMovieHumanoidBone): boolean => humanChannelCovers(channels, bone),
-    (digit: AutoMovieHumanDigit): boolean =>
-      humanChannelClaims(channels, digit),
-  );
-}
-
-/*
  * Prepare the immutable claim decisions of repeated posture merges. Actual
  * joint triples, goals, roots and optional fields remain inputs of every
  * call, and the returned records keep merge's original ownership.

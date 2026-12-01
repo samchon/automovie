@@ -21,12 +21,6 @@ import type {
  * reads them and in what order; a second off the knots or before the first is
  * fitted itself.
  */
-/*
- * The knots' spacing, seconds: the contact scan's own step
- * (`HumanPerformanceContacts.STEP`), so the scan's samples from the weapon's
- * first second are the knots themselves.
- */
-export const HUMAN_WEAPON_TABLE_STEP: number = 1 / 120;
 
 /*
  * A trajectory's capsule ends at a second, its limb fits continued where `near`

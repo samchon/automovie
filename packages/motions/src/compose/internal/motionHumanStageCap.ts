@@ -23,22 +23,6 @@ import { motionPreparedBranch } from "./motionPrepared";
  * read runs in its own provisional scope (`motionPreparedBranch`), so its
  * partial postures never stand in for full ones.
  */
-/*
- * Runs a modifier's write or preparation with its stage marked as the
- * stage that reads.
- */
-export function humanStageCapWriting<T>(
-  stage: IAutoMovieMotionModifier.Stage,
-  write: () => T,
-): T {
-  const was: number | undefined = reading;
-  reading = rank(stage);
-  try {
-    return write();
-  } finally {
-    reading = was;
-  }
-}
 
 /*
  * Runs a read of another performer beneath the stage that reads, if a
@@ -56,20 +40,6 @@ export function humanStageCapBeneath<T>(read: () => T): T {
     cap = outer;
     reading = by;
   }
-}
-
-/*
- * Whether a modifier of a stage runs under the cap in force.
- */
-export function humanStageCapAdmits(stage: IAutoMovieMotionModifier.Stage): boolean {
-  return rank(stage) < cap;
-}
-
-/*
- * Whether a cap is in force.
- */
-export function humanStageCapCapped(): boolean {
-  return cap !== Number.POSITIVE_INFINITY;
 }
 
 /*

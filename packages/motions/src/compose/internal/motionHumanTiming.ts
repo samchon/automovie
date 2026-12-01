@@ -2,7 +2,6 @@ import type {
   AutoMovieMotionHumanTimingPause,
   IAutoMovieMotionHumanTiming,
   IAutoMovieMotionHumanTimingSpanSource,
-  IAutoMovieMotionPhraseDurations,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -99,16 +98,6 @@ export function humanTimingAimed(distance: number, width: number): number {
 }
 
 /*
- * The pauses of AutoMovieMotionHumanTimingPause, as data.
- */
-export const HUMAN_TIMING_PAUSE_NAMES = [
-  "none",
-  "brief",
-  "beat",
-  "long",
-] as const satisfies readonly NonNullable<AutoMovieMotionHumanTimingPause>[];
-
-/*
  * The seconds of each pause (provisional): `none` is no time, `brief` 0.15
  * (an interrupt's smooth blend), `beat` 0.4 (one swing of the `wave` gesture
  * and the flinch's return), `long` 0.8 (the hold of a posture gesture such as
@@ -148,25 +137,6 @@ export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): num
       AutoMovieMotionHumanRefusal.Bound.least("seconds", span.seconds, 0, "s");
       return span.seconds;
   }
-}
-
-/*
- * The action clock's phrase of a set of roles.
- * Parameter roles: The phases by role.
- * Returns: The phrase, in seconds; a hold or a decay left out stays out.
- * When a span is refused by `seconds`.
- */
-export function humanTimingPhrase(
-  roles: IAutoMovieMotionHumanTiming.IRoles,
-): IAutoMovieMotionPhraseDurations {
-  return {
-    prepare: humanTimingSeconds(roles.prepare),
-    ...(roles.wait !== undefined ? { wait: humanTimingSeconds(roles.wait) } : {}),
-    attack: humanTimingSeconds(roles.attack),
-    ...(roles.follow !== undefined ? { follow: humanTimingSeconds(roles.follow) } : {}),
-    ...(roles.hold !== undefined ? { hold: humanTimingSeconds(roles.hold) } : {}),
-    retract: humanTimingSeconds(roles.retract),
-  };
 }
 
 /*

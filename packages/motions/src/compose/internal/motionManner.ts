@@ -237,27 +237,6 @@ export const MOTION_MANNER_PRESETS: Readonly<
 };
 
 /*
- * The names of PRESETS, as data; a name `Preset` lacks fails the type
- * check, and a test checks none is missing.
- */
-export const MOTION_MANNER_PRESET_NAMES = [
-  "punch",
-  "dab",
-  "press",
-  "glide",
-  "slash",
-  "flick",
-  "wring",
-  "float",
-  "weary",
-  "brisk",
-  "sad",
-  "proud",
-  "enclosing",
-  "spreading",
-] as const satisfies readonly IAutoMovieMotionManner.Preset[];
-
-/*
  * The timing and path skills used when a manner leaves consistency to the
  * performer.
  */

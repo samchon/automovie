@@ -1,25 +1,13 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { placeHumanLeg, prepareHumanLegArc } from "./AutoMovieMotionHumanLeg";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanStanceProps } from "./IHumanStanceProps";
-import type { IHumanStanceResult } from "./IHumanStanceResult";
 
 /*
  * The fighting stance (`AutoMovieMotionHumanGuard.take`), measured on the
@@ -66,109 +54,6 @@ export const HUMAN_STANCE_RATE: number = 2;
  * How near its place a foot may stand and stay planted, metres.
  */
 export const HUMAN_STANCE_STAY: number = 0.01;
-
-/*
- * Takes and holds the stance.
- * Parameter context: The occurrence's context, whose entry stands the feet.
- * Parameter props: The stance and its window.
- * Returns: The writers.
- */
-export function humanStanceTake(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IHumanStanceProps,
-): IHumanStanceResult {
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const to: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> = humanStanceFeet(
-    body,
-    props.lead,
-    props.line,
-    props.centre,
-  );
-  const heading: number = props.line + (props.lead === "left" ? -HUMAN_STANCE_TURN : HUMAN_STANCE_TURN);
-  const rootY: number = humanStanceSink(body, props.centre, heading, {
-    left: to.left.ankle,
-    right: to.right.ankle,
-  });
-  const rear: AutoMovieHumanSide = props.lead === "left" ? "right" : "left";
-  const airborne: AutoMovieHumanSide | undefined = (["left", "right"] as const).find(
-    (side: AutoMovieHumanSide): boolean => !context.entry.feet[side].planted,
-  );
-  const first: AutoMovieHumanSide = airborne ?? rear;
-  const middle: number = (props.from + props.to) / 2;
-  const windows: Record<AutoMovieHumanSide, readonly [number, number]> =
-    first === "left"
-      ? { left: [props.from, middle], right: [middle, props.to] }
-      : { left: [middle, props.to], right: [props.from, middle] };
-  const moving: Record<AutoMovieHumanSide, boolean> = {
-    left: !context.entry.feet.left.planted ||
-      AutoMovieEngineVector3.distance(context.entry.feet.left.ankle, to.left.ankle) > HUMAN_STANCE_STAY,
-    right: !context.entry.feet.right.planted ||
-      AutoMovieEngineVector3.distance(context.entry.feet.right.ankle, to.right.ankle) > HUMAN_STANCE_STAY,
-  };
-  const primitives: IAutoMovieMotionHumanPrimitive[] = (["left", "right"] as const)
-    .filter((side: AutoMovieHumanSide): boolean => moving[side])
-    .map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
-      const window: readonly [number, number] = windows[side];
-      const arc: (progress: number) => IAutoMovieMotionHumanFoot.IPlacement =
-        prepareHumanLegArc(context.entry.feet[side], to[side], props.clearance);
-      const primitive: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
-        body,
-        side,
-        from: props.from,
-        to: props.until,
-        placement: (_: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanFoot.IPlacement =>
-          arc(progress(window, seconds)),
-        planted: (seconds: number): boolean => seconds <= window[0] || seconds >= window[1],
-      });
-      return { ...primitive, reads: ["root", `${side}Leg`] };
-    });
-  const ground = { kind: "ground" } as const;
-  const duration: number = props.until;
-  const contacts: IAutoMovieMotionHumanContactWindow[] = (["left", "right"] as const)
-    .filter((side: AutoMovieHumanSide): boolean => moving[side])
-    .flatMap((side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => [
-      ...(side === airborne || windows[side][0] <= 0
-        ? []
-        : [{ part: `${side}Foot` as const, kind: "plant" as const, from: 0, to: windows[side][0] / duration, support: ground }]),
-      { part: `${side}Foot`, kind: "plant", from: windows[side][1] / duration, to: 1, support: ground },
-    ]);
-  // The root over the stance's middle, sunk and turned as the stance forms,
-  // then bouncing; the neck tucked and the head turned back to the line.
-  const turn: number = AutoMovieEngineMath.wrapDegrees(heading - entry.yaw);
-  const facing: number = Math.max(-60, Math.min(60, 0.5 * AutoMovieEngineMath.wrapDegrees(heading - props.line)));
-  const sunk: number = Math.abs(Math.min(0, rootY - entry.root.y));
-  const root: IAutoMovieMotionHumanModifier = {
-    name: "stance.root",
-    stage: "warp",
-    channels: ["root", "head"],
-    influence: { from: props.from, to: props.until, rise: 0, fall: 0, peak: 1 },
-    write: (write: IAutoMovieMotionHumanModifier.IWrite): IAutoMovieMotionHumanPosture => {
-      const s: number = progress([props.from, props.to], write.seconds);
-      const bounce: number =
-        props.bounce && write.seconds > props.to
-          ? HUMAN_STANCE_BOUNCE * sunk * 0.5 * (1 - Math.cos(2 * Math.PI * HUMAN_STANCE_RATE * (write.seconds - props.to)))
-          : 0;
-      const neck: readonly [number, number, number] = write.posture.joints.neck ?? [0, 0, 0];
-      const head: readonly [number, number, number] = write.posture.joints.head ?? [0, 0, 0];
-      return {
-        ...write.posture,
-        root: {
-          x: write.posture.root.x + (props.centre.x - entry.root.x) * s,
-          y: write.posture.root.y + (rootY - entry.root.y) * s - bounce,
-          z: write.posture.root.z + (props.centre.z - entry.root.z) * s,
-        },
-        yaw: write.posture.yaw + turn * s,
-        joints: {
-          ...write.posture.joints,
-          neck: [neck[0] + (HUMAN_STANCE_TUCK - neck[0]) * s, neck[1], neck[2] + facing * s],
-          head: [head[0], head[1], head[2] + facing * s],
-        },
-      };
-    },
-  };
-  return { primitives, modifiers: [root], contacts };
-}
 
 /*
  * The stance's feet about its middle on the floor: each on its hip's track,

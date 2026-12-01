@@ -68,11 +68,6 @@ export function motionPreparedOnDemand(
   demands.set(plan, needs);
 }
 
-/* Untagged plans keep their ordinary readiness at entry. */
-export function motionPreparedNeeded(plan: object, seconds: number): boolean {
-  return demands.get(plan)?.(seconds) ?? true;
-}
-
 /* Evaluate a stable view. A nested view can change what its caller sees. */
 export function motionPreparedEvaluate<T>(read: () => T, stable: boolean): T {
   const outer: boolean = values !== undefined;
@@ -115,16 +110,6 @@ export function motionPreparedProvisional<T>(build: () => T): T {
   scoped!.add(build);
   if (observed === values) observed.set(build, built);
   return built;
-}
-
-/* The counts since the last reset. */
-export function motionPreparedCounters(): IMotionPreparedCounters {
-  return { ...counted };
-}
-
-/* Start counting from zero. */
-export function motionPreparedResetCounters(): void {
-  counted = zero();
 }
 
 /* The completed geometry of the active synchronous evaluation. */
