@@ -280,74 +280,7 @@ function physicalShapeGjk(
   }
 }
 
-/*
- * A placed shape's support mapping read in its own frame: the direction is
- * turned into the shape's frame, one support point is taken there (a box by
- * the signs of the direction, a capsule from its nearer axis end, a sphere at
- * its centre, a hull by one scan of its vertices), widened by the radius along
- * the direction, and placed back in the world. No vertex is placed until it is
- * the answer. JoltPhysics 7f019b7, `Jolt/Geometry/ConvexSupport.h`, lines
- * 14-30, `TransformedConvexObject`. `physicalShapeGjkWitness` reads it.
- */
-export function physicalShapeGjkSupportPhysics(
-  pose: IAutoMovieRigidTransform,
-  shape: IAutoMoviePhysicalShape,
-): AutoMovieEnginePhysicsGjkTypes.Support {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    pose.rotation,
-    shape.transform.rotation,
-  );
-  const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(rotation);
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    pose.position,
-    AutoMovieEngineQuaternion.rotateVector(
-      pose.rotation,
-      shape.transform.position,
-    ),
-  );
-  const radius: number =
-    shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
-  return (direction: IAutoMovieVector3): IAutoMovieVector3 => {
-    const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      direction,
-    );
-    let local: IAutoMovieVector3;
-    if (shape.kind === "sphere") local = { x: 0, y: 0, z: 0 };
-    else if (shape.kind === "capsule")
-      local = { x: 0, y: d.y >= 0 ? shape.halfLength : -shape.halfLength, z: 0 };
-    else if (shape.kind === "box") {
-      const h: IAutoMovieVector3 = shape.halfExtents;
-      local = {
-        x: d.x >= 0 ? h.x : -h.x,
-        y: d.y >= 0 ? h.y : -h.y,
-        z: d.z >= 0 ? h.z : -h.z,
-      };
-    } else {
-      let best: IAutoMovieVector3 = shape.points[0]!;
-      let most: number = -Infinity;
-      for (const p of shape.points) {
-        const dot: number = p.x * d.x + p.y * d.y + p.z * d.z;
-        if (dot > most) {
-          most = dot;
-          best = p;
-        }
-      }
-      local = best;
-    }
-    const length: number = Math.hypot(d.x, d.y, d.z);
-    const widened: IAutoMovieVector3 =
-      radius > 0 && length > 0
-        ? {
-            x: local.x + (d.x / length) * radius,
-            y: local.y + (d.y / length) * radius,
-            z: local.z + (d.z / length) * radius,
-          }
-        : local;
-    return readRotatedVector(rotation, widened, placedRecord, centre);
-  };
-}
+
 
 /*
  * A rotated offset added to its centre.

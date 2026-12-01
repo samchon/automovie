@@ -15,13 +15,13 @@ import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+
 import type { IAutoMoviePhysicalFrame } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import {
-  configurePhysicalJointMotorPhysics,
-} from "./internal/configurePhysicalJointMotorPhysics";
+
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
@@ -315,7 +315,7 @@ export namespace AutoMovieEnginePhysicalTracking {
     }
     if (bound.released[at] === true) return;
     for (const [index, joint] of body.profile.joints.entries())
-      configurePhysicalJointMotorPhysics({
+      AutoMovieEnginePhysics.configurePhysicalJointMotor({
         world,
         native: bound.joints[at]![index]!,
         joint,

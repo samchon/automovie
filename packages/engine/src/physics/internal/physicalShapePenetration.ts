@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { physicalShapeSupportPhysics } from "./physicalShapeSupportPhysics";
+import { type IPlacedShapeSupport, placeShapeSupport } from "./placeShapeSupport";
+import { readShapeSupport } from "./readShapeSupport";
 
 /*
  * How deep two overlapping convex colliders interpenetrate: the shortest
@@ -36,13 +37,15 @@ export function physicalShapePenetration(
   poseB: IAutoMovieRigidTransform,
   shapeB: IAutoMoviePhysicalShape,
 ): physicalShapePenetration.IResult | null {
-  const readA: ReturnType<typeof physicalShapeSupportPhysics.prepare> =
-    physicalShapeSupportPhysics.prepare(poseA, shapeA);
-  const readB: ReturnType<typeof physicalShapeSupportPhysics.prepare> =
-    physicalShapeSupportPhysics.prepare(poseB, shapeB);
+  const placedA: IPlacedShapeSupport = placeShapeSupport(poseA, shapeA);
+  const placedB: IPlacedShapeSupport = placeShapeSupport(poseB, shapeB);
   function support(d: IAutoMovieVector3): IVertex {
-    const a: IAutoMovieVector3 = readA(d);
-    const b: IAutoMovieVector3 = readB(AutoMovieEngineVector3.scale(d, -1));
+    const a: IAutoMovieVector3 = readShapeSupport(placedA, shapeA, d);
+    const b: IAutoMovieVector3 = readShapeSupport(
+      placedB,
+      shapeB,
+      AutoMovieEngineVector3.scale(d, -1),
+    );
     return { p: AutoMovieEngineVector3.subtract(a, b), a, b };
   }
   const simplex: IVertex[] | null = enclose(support);

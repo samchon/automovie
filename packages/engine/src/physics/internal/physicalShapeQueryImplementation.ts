@@ -11,9 +11,6 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import {
-  physicalHullFacesSegmentPhysics,
-} from "./physicalHullFacesSegmentPhysics";
 import { readPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
 import { physicalShapeFrame } from "./physicalShapeFrame";
 
@@ -276,7 +273,7 @@ function query(
   }
   let parameter: number = 0;
   if (!point && hull !== undefined && taper === undefined) {
-    parameter = physicalHullFacesSegmentPhysics(hull, la, lb);
+    parameter = AutoMovieEnginePhysics.physicalHullFacesSegment(hull, la, lb);
   } else if (!point) {
     // Only the scalar is observed before the next probe overwrites this
     // point; full final contacts use a separate interpolation result.

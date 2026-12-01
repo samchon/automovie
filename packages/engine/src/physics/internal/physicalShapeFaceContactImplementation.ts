@@ -10,10 +10,6 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
 import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
-import {
-  physicalShapeGjkWitnessPhysics,
-} from "./physicalShapeGjkWitnessPhysics";
-import { physicalShapeSupportPhysics } from "./physicalShapeSupportPhysics";
 import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -92,7 +88,7 @@ function physicalShapeFaceContactPrepare(
       direction: IAutoMovieVector3,
     ): IAutoMovieVector3 =>
       "id" in shape
-        ? physicalShapeSupportPhysics(parent, shape, direction)
+        ? AutoMovieEnginePhysics.physicalShapeSupport(parent, shape, direction)
         : roundSupport(shape, at, q, direction);
     const bottom: IAutoMovieVector3 = support({ x: 0, y: -1, z: 0 });
     const minimum: IAutoMovieVector3 = project(bottom);
@@ -468,7 +464,7 @@ function roundPrism(
   function intersects(
     height: number,
   ): ReturnType<typeof physicalShapeGjkWitnessPhysics> {
-    return physicalShapeGjkWitnessPhysics(
+    return AutoMovieEnginePhysics.physicalShapeGjkWitness(
       support,
       (direction: IAutoMovieVector3): IAutoMovieVector3 => {
         let point: IAutoMovieVector3 = sides[0]!.a;

@@ -22,6 +22,7 @@ import {
   type IAutoMoviePhysicalContactSupportRows,
   type IAutoMoviePhysicalFrame,
   type IAutoMoviePhysicalGravityTorques,
+  type IAutoMoviePhysicalHandoff,
   type IAutoMoviePhysicalHullFaces,
   type IAutoMoviePhysicalHullMass,
   type IAutoMoviePhysicalJoint,
@@ -72,6 +73,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { readRotatedVector } from "../math/internal/readRotatedVector";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalJointChart } from "./AutoMovieEnginePhysicalJointChart";
 import type { AutoMovieEnginePhysicsContactTypes } from "./AutoMovieEnginePhysicsContactTypes";
@@ -85,40 +87,28 @@ import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import {
-  accumulatePhysicalMotorTorquesPhysics,
-} from "./internal/accumulatePhysicalMotorTorquesPhysics";
-import {
-  advancePhysicalOwnershipPhysics,
-} from "./internal/advancePhysicalOwnershipPhysics";
-import {
-  configurePhysicalJointMotorPhysics,
-} from "./internal/configurePhysicalJointMotorPhysics";
-import {
-  physicalHullFacesSegmentPhysics,
-} from "./internal/physicalHullFacesSegmentPhysics";
-import {
-  physicalPointProjectionPhysics,
-} from "./internal/physicalPointProjectionPhysics";
+import type { IPhysicalContactTargetSeed } from "./internal/IPhysicalContactTargetSeed";
+import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
-import {
-  physicalShapeGjkImplementation,
-  physicalShapeGjkSupportPhysics,
-} from "./internal/physicalShapeGjkImplementation";
-import {
-  physicalShapeGjkWitnessPhysics,
-} from "./internal/physicalShapeGjkWitnessPhysics";
+import { physicalShapeGjkImplementation } from "./internal/physicalShapeGjkImplementation";
 import { physicalShapeNormalImplementation } from "./internal/physicalShapeNormalImplementation";
 import { physicalShapePairDistanceImplementation } from "./internal/physicalShapePairDistanceImplementation";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
+import { placeShapeSupport } from "./internal/placeShapeSupport";
+import { preparePhysicalContactTargetSeed } from "./internal/preparePhysicalContactTargetSeed";
+import { readPhysicalScene } from "./internal/readPhysicalScene";
+import { readShapeSupport } from "./internal/readShapeSupport";
 import {
-  physicalShapeSupportPhysics,
-} from "./internal/physicalShapeSupportPhysics";
+  hullSegmentWorkspace,
+  solveHullSegment,
+} from "./internal/solveHullSegment";
+import { stabilizePhysicalJointReturn } from "./internal/stabilizePhysicalJointReturn";
+import {
+  tagPhysicalPointReference,
+  type TaggedPhysicalPointReference,
+} from "./internal/tagPhysicalPointReference";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
-import {
-  trackPhysicalContactTargetsPhysics,
-} from "./internal/trackPhysicalContactTargetsPhysics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
@@ -148,17 +138,12 @@ import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
 
 import type { IAutoMovieJointAxes } from "@automovie/interface";
 
-import {
-  normalizeJointAxesKinematics,
-} from "../kinematics/internal/normalizeJointAxesKinematics";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import {
-  getConstraintKinematics,
-} from "../rom/internal/getConstraintKinematics";
 import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
 
 import type { IAutoMovieSwingTwistRange } from "@automovie/interface";
@@ -198,11 +183,6 @@ import { contactReceiptFault } from "./internal/contactReceiptFault";
 import { AutoMovieEngineStepPlanner } from "./AutoMovieEngineStepPlanner";
 
 import type { IAutoMovieJointPose } from "@automovie/interface";
-
-import {
-  clampJointRomKinematics,
-} from "../rom/internal/clampJointRomKinematics";
-
 import type { IAutoMovieTrackPhysicalBalanceTargets } from "@automovie/interface";
 import type { IAutoMoviePhysicalBalanceReference } from "@automovie/interface";
 
@@ -216,6 +196,7 @@ import type { IAutoMoviePhysicalTargetInterval } from "@automovie/interface";
 import { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
 import { AutoMovieEnginePhysicalTracking } from "./AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysicalRootBounds } from "./AutoMovieEnginePhysicalRootBounds";
+import { trackPhysicalCoupledTargets } from "./internal/trackPhysicalCoupledTargets";
 
 /** Neutral contact, mass and support geometry operations. */
 export namespace AutoMovieEnginePhysics {
@@ -419,7 +400,7 @@ export namespace AutoMovieEnginePhysics {
       return (
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(
-            physicalShapeSupportPhysics(pose, shape, normal),
+            physicalShapeSupport(pose, shape, normal),
             point,
           ),
           normal,
@@ -847,7 +828,11 @@ export namespace AutoMovieEnginePhysics {
     b: AutoMovieEnginePhysicsGjkTypes.Support,
     tolerance: number,
   ): IPhysicalShapeGjkWitnessResult {
-    return physicalShapeGjkWitnessPhysics(a, b, tolerance);
+    return physicalShapeGjkImplementation.physicalShapeGjkWitness(
+      a,
+      b,
+      tolerance,
+    );
   }
 
   /**
@@ -892,7 +877,64 @@ export namespace AutoMovieEnginePhysics {
     pose: IAutoMovieRigidTransform,
     shape: IAutoMoviePhysicalShape,
   ): AutoMovieEnginePhysicsGjkTypes.Support {
-    return physicalShapeGjkSupportPhysics(pose, shape);
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      pose.rotation,
+      shape.transform.rotation,
+    );
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(rotation);
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        shape.transform.position,
+      ),
+    );
+    const radius: number =
+      shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
+    return (direction: IAutoMovieVector3): IAutoMovieVector3 => {
+      const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        direction,
+      );
+      let local: IAutoMovieVector3;
+      if (shape.kind === "sphere") local = { x: 0, y: 0, z: 0 };
+      else if (shape.kind === "capsule")
+        local = {
+          x: 0,
+          y: d.y >= 0 ? shape.halfLength : -shape.halfLength,
+          z: 0,
+        };
+      else if (shape.kind === "box") {
+        const h: IAutoMovieVector3 = shape.halfExtents;
+        local = {
+          x: d.x >= 0 ? h.x : -h.x,
+          y: d.y >= 0 ? h.y : -h.y,
+          z: d.z >= 0 ? h.z : -h.z,
+        };
+      } else {
+        let best: IAutoMovieVector3 = shape.points[0]!;
+        let most: number = -Infinity;
+        for (const p of shape.points) {
+          const dot: number = p.x * d.x + p.y * d.y + p.z * d.z;
+          if (dot > most) {
+            most = dot;
+            best = p;
+          }
+        }
+        local = best;
+      }
+      const length: number = Math.hypot(d.x, d.y, d.z);
+      const widened: IAutoMovieVector3 =
+        radius > 0 && length > 0
+          ? {
+              x: local.x + (d.x / length) * radius,
+              y: local.y + (d.y / length) * radius,
+              z: local.z + (d.z / length) * radius,
+            }
+          : local;
+      return readRotatedVector(rotation, widened, placedRecord, centre);
+    };
   }
 
   /**
@@ -2840,7 +2882,7 @@ export namespace AutoMovieEnginePhysics {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): number {
-    return physicalHullFacesSegmentPhysics(hull, a, b);
+    return solveHullSegment(hull, a, b, hullSegmentWorkspace());
   }
 
   /**
@@ -2867,7 +2909,11 @@ export namespace AutoMovieEnginePhysics {
      * Returns: The parameter in [0, 1].
      * When the points span no volume.
      */
-    return physicalHullFacesSegmentPhysics(AutoMovieEnginePhysicalHullFaces.build(points), a, b);
+    return physicalHullFacesSegment(
+      AutoMovieEnginePhysicalHullFaces.build(points),
+      a,
+      b,
+    );
   }
 
   /**
@@ -3093,7 +3139,11 @@ export namespace AutoMovieEnginePhysics {
     shape: IAutoMoviePhysicalShape,
     direction: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return physicalShapeSupportPhysics(pose, shape, direction);
+    return readShapeSupport(
+      placeShapeSupport(pose, shape),
+      shape,
+      direction,
+    );
   }
 
   /**
@@ -3598,7 +3648,7 @@ export namespace AutoMovieEnginePhysics {
           (segment: (typeof segments)[number]): boolean =>
             segment.bone === bone.bone,
         )!;
-        const source: IAutoMovieJointAxes = normalizeJointAxesKinematics(
+        const source: IAutoMovieJointAxes = AutoMovieEngineKinematics.normalizeJointAxes(
           bone.axes ??
             AutoMovieEngineHumanoidJointAxes[bone.bone] ??
             AutoMovieEngineDefaultJointAxes,
@@ -3625,7 +3675,7 @@ export namespace AutoMovieEnginePhysics {
         const basis: IAutoMovieRigidTransform["rotation"] =
           AutoMovieEngineMath.quaternionFromBasis(x, y, z);
         const constraint: IAutoMovieJointConstraint | null =
-          getConstraintKinematics(bone.bone, bone.constraint);
+          AutoMovieEngineKinematics.getConstraint(bone.bone, bone.constraint);
         const inertia: number = Math.max(
           child.inertia.x,
           child.inertia.y,
@@ -8057,8 +8107,8 @@ export namespace AutoMovieEnginePhysics {
     const gap: number =
       AutoMovieEngineVector3.dot(
         opposite,
-        physicalShapeSupportPhysics(b.pose, b.shape, receipt.normal),
-      ) - AutoMovieEngineVector3.dot(opposite, physicalShapeSupportPhysics(a.pose, a.shape, opposite));
+        physicalShapeSupport(b.pose, b.shape, receipt.normal),
+      ) - AutoMovieEngineVector3.dot(opposite, physicalShapeSupport(a.pose, a.shape, opposite));
     if (Math.abs(gap - receipt.separation) <= band) {
       const other: AutoMovieEnginePhysics.IPhysicalSeparationSide = side(
         a,
@@ -8406,8 +8456,9 @@ export namespace AutoMovieEnginePhysics {
       ? profiles[body]
       : undefined;
     for (const bound of bounds) {
-      const point: physicalPointProjectionPhysics.IReference =
-        physicalPointProjectionPhysics.reference(bound.reference);
+      const point: TaggedPhysicalPointReference = tagPhysicalPointReference(
+        bound.reference,
+      );
       const reference: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
         profiles,
         point.body,
@@ -8496,7 +8547,7 @@ export namespace AutoMovieEnginePhysics {
         const constraint: IAutoMovieJointConstraint | null =
           configured === undefined
             ? null
-            : getConstraintKinematics(bone, configured.constraint);
+            : AutoMovieEngineKinematics.getConstraint(bone, configured.constraint);
         const k: number = Math.pow(falloff, i);
         const recoil: IAutoMovieJointPose = {
           bone,
@@ -8504,7 +8555,7 @@ export namespace AutoMovieEnginePhysics {
           abduction: scaledPushAxis(abduction, k),
           twist: scaledPushAxis(twist, k),
         };
-        return constraint === null ? recoil : clampJointRomKinematics(recoil, constraint);
+        return constraint === null ? recoil : AutoMovieEngineKinematics.clampJointRom(recoil, constraint);
       },
     );
     return { skeleton: skeleton.id, root: null, joints };
@@ -8662,7 +8713,426 @@ export namespace AutoMovieEnginePhysics {
   export function advancePhysicalOwnership(
     input: IAdvancePhysicalOwnershipInput,
   ): string[] {
-    return advancePhysicalOwnershipPhysics(input);
+    const seconds: number = input.tick / input.nativeRate;
+    const previousSeconds: number = (input.tick - 1) / input.nativeRate;
+    const dt: number = 1 / input.nativeRate;
+    const kinematic: boolean = input.body.mode.kind === "kinematic";
+    const selected: string[] = (
+      kinematic
+        ? []
+        : (input.target.dynamicSegments ??
+          input.body.profile.segments.map(
+            (segment: IAutoMoviePhysicalSegment): string => segment.bone,
+          ))
+    ).filter((bone, index, list) => list.indexOf(bone) === index);
+    const owned: string[] = [];
+    const at: number = input.bound.ids.indexOf(input.body.id);
+    const segments: readonly AutoMovieEngineXpbdBody[] =
+      input.bound.segments[at]!;
+    const transitions: Record<string, IAutoMoviePhysicalHandoff> =
+      input.bound.handoffs[at] ?? {};
+    input.bound.handoffs[at] = transitions;
+    const previous: string[] = input.bound.dynamic[at]!;
+    const ordered: readonly number[] = input.bound.order[at]!;
+    const bones: readonly string[] = input.bound.bones[at]!;
+    const links: readonly IAutoMovieEnginePhysicalBinding.ILink[] =
+      input.bound.links[at]!;
+    const carriers: readonly number[] = input.bound.carriers[at]!;
+    input.bound.dynamic[at] = selected;
+    if (
+      (selected === previous ||
+        (selected.length === previous.length &&
+          selected.every((bone: string): boolean =>
+            previous.includes(bone),
+          ))) &&
+      !hasPhysicalHandoff(transitions)
+    ) {
+      for (const segment of ordered)
+        if (!selected.includes(bones[segment]!)) author(segment);
+      return selected;
+    }
+    const actual: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
+      Object.fromEntries(
+        segments.map(
+          (
+            rigid: AutoMovieEngineXpbdBody,
+            segment: number,
+          ): [string, IAutoMovieSamplePhysicalTarget.IResult] => [
+            bones[segment]!,
+            {
+              pose: {
+                position: rigid.translation(),
+                rotation: rigid.rotation(),
+              },
+              velocity: rigid.velocityAtPoint(rigid.translation()),
+              angularVelocity: rigid.angvel(),
+            },
+          ],
+        ),
+      );
+    const authored: Record<string, IAutoMovieSamplePhysicalTarget.IResult> = {
+      ...input.goals,
+    };
+    const entering: string[] = [];
+    for (const segment of ordered)
+      if (
+        !selected.includes(bones[segment]!) &&
+        segments[segment]!.isDynamic()
+      ) {
+        if (!entering.includes(bones[segment]!)) entering.push(bones[segment]!);
+        const link: IAutoMovieEnginePhysicalBinding.ILink | undefined =
+          links[carriers[segment]!];
+        if (link && !entering.includes(bones[link.parent]!))
+          entering.push(bones[link.parent]!);
+      }
+    const before: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
+      Object.fromEntries(
+        entering.map(
+          (bone: string): [string, IAutoMovieSamplePhysicalTarget.IResult] => {
+            const goal: IAutoMovieSamplePhysicalTarget.IResult =
+              authored[bone]!;
+            return [
+              bone,
+              {
+                ...goal,
+                pose: {
+                  position: AutoMovieEngineVector3.subtract(
+                    goal.pose.position,
+                    AutoMovieEngineVector3.scale(goal.velocity, dt),
+                  ),
+                  rotation: AutoMovieEngineQuaternion.multiply(
+                    AutoMovieEnginePhysicalRotationVector.exp(
+                      AutoMovieEngineVector3.scale(goal.angularVelocity, -dt),
+                    ),
+                    goal.pose.rotation,
+                  ),
+                },
+              },
+            ];
+          },
+        ),
+      );
+    for (const segment of ordered) {
+      const bone: string = bones[segment]!;
+      const rigid: AutoMovieEngineXpbdBody = segments[segment]!;
+      if (selected.includes(bone)) {
+        delete transitions[bone];
+        if (!rigid.isDynamic()) {
+          const velocity: IAutoMovieVector3 = rigid.linvel();
+          const angular: IAutoMovieVector3 = rigid.angvel();
+          rigid.setDynamic(true);
+          rigid.setLinvel(velocity);
+          rigid.setAngvel(angular);
+          input.bound.ownership.push({
+            body: input.body.id,
+            bone,
+            seconds: previousSeconds,
+            kind: "dynamic",
+          });
+        }
+        continue;
+      }
+      const joint: IAutoMoviePhysicalJoint | undefined =
+        input.body.profile.joints[carriers[segment]!];
+      const parent: string | undefined = joint?.parent;
+      writable(bone);
+      if (rigid.isDynamic()) {
+        const drifted: IAutoMovieSamplePhysicalTarget.IResult = relative(
+          actual[bone]!,
+          parent ? actual[parent]! : undefined,
+        );
+
+        // The return starts from the solved state post-stabilized onto the
+        // joint's limits, and the projection's angle is recorded on its event.
+        const stabilized: stabilizePhysicalJointReturn.IResult =
+          stabilizePhysicalJointReturn(drifted, joint);
+        const solved: IAutoMovieSamplePhysicalTarget.IResult =
+          stabilized.result;
+        const intended: IAutoMovieSamplePhysicalTarget.IResult = relative(
+          before[bone]!,
+          parent ? before[parent]! : undefined,
+        );
+        const difference: IAutoMovieRigidTransform["rotation"] =
+          AutoMovieEngineQuaternion.multiply(
+            solved.pose.rotation,
+            AutoMovieEngineQuaternion.inverse(intended.pose.rotation),
+          );
+        const rotation: IAutoMovieVector3 =
+          AutoMovieEnginePhysicalRotationVector.log(difference);
+        const position: IAutoMovieVector3 = joint
+          ? AutoMovieEngineVector3.subtract(
+              solved.pose.position,
+              AutoMovieEngineVector3.subtract(
+                joint.parentFrame.position,
+                AutoMovieEngineQuaternion.rotateVector(
+                  solved.pose.rotation,
+                  joint.childFrame.position,
+                ),
+              ),
+            )
+          : AutoMovieEngineVector3.subtract(
+              solved.pose.position,
+              intended.pose.position,
+            );
+        const velocity: IAutoMovieVector3 = joint
+          ? AutoMovieEngineVector3.add(
+              solved.velocity,
+              AutoMovieEngineVector3.cross(
+                solved.angularVelocity,
+                AutoMovieEngineQuaternion.rotateVector(
+                  solved.pose.rotation,
+                  joint.childFrame.position,
+                ),
+              ),
+            )
+          : AutoMovieEngineVector3.subtract(solved.velocity, intended.velocity);
+        transitions[bone] = {
+          tick: input.tick - 1,
+          duration: input.body.handoffSeconds ?? 0.2,
+          position,
+          velocity,
+          rotation,
+          angularVelocity: AutoMovieEnginePhysicalRotationVector.derivative(
+            rotation,
+            AutoMovieEngineVector3.subtract(
+              solved.angularVelocity,
+              AutoMovieEngineQuaternion.rotateVector(
+                difference,
+                intended.angularVelocity,
+              ),
+            ),
+          ),
+        };
+        rigid.setDynamic(false);
+        input.bound.ownership.push({
+          body: input.body.id,
+          bone,
+          seconds: previousSeconds,
+          kind: "return",
+          ...(joint === undefined ? {} : { stabilization: stabilized.angle }),
+        });
+      }
+      if (transitions[bone]?.completed) delete transitions[bone];
+      const transition: IAutoMoviePhysicalHandoff | undefined =
+        transitions[bone];
+      if (transition) {
+        const fraction: number = Math.min(
+          1,
+          Math.max(
+            0,
+            (input.tick - transition.tick) /
+              (transition.duration * input.nativeRate),
+          ),
+        );
+        const position: number = 2 * fraction ** 3 - 3 * fraction ** 2 + 1;
+        const velocity: number =
+          (fraction ** 3 - 2 * fraction ** 2 + fraction) * transition.duration;
+        const goal: IAutoMovieSamplePhysicalTarget.IResult = relative(
+          authored[bone]!,
+          parent ? authored[parent]! : undefined,
+        );
+        const parentPose: IAutoMovieRigidTransform | undefined = parent
+          ? input.goals[parent]!.pose
+          : undefined;
+        const vector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(transition.rotation, position),
+          AutoMovieEngineVector3.scale(transition.angularVelocity, velocity),
+        );
+        const offset: IAutoMovieRigidTransform["rotation"] =
+          AutoMovieEnginePhysicalRotationVector.exp(vector);
+        // The Hermite blend runs in rotation-vector space and carries the
+        // entry's angular velocity, so between two in-box ends it may leave
+        // the joint's limit box; the return is projected back onto the box,
+        // the same projection that post-stabilizes its entry (Cline and Pai
+        // 2003), since the joint's limits bind the body the whole time.
+        const blended: IAutoMovieRigidTransform["rotation"] =
+          AutoMovieEngineQuaternion.multiply(offset, goal.pose.rotation);
+        const rotation: IAutoMovieRigidTransform["rotation"] =
+          joint === undefined
+            ? blended
+            : AutoMovieEngineQuaternion.multiply(
+                AutoMovieEngineQuaternion.multiply(
+                  joint.parentFrame.rotation,
+                  AutoMovieEnginePhysics.projectPhysicalJointRotation(
+                    joint,
+                    AutoMovieEngineQuaternion.multiply(
+                      AutoMovieEngineQuaternion.multiply(
+                        AutoMovieEngineQuaternion.inverse(
+                          joint.parentFrame.rotation,
+                        ),
+                        blended,
+                      ),
+                      joint.childFrame.rotation,
+                    ),
+                  ),
+                ),
+                AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
+              );
+        const first: number =
+          (6 * fraction ** 2 - 6 * fraction) / transition.duration;
+        const second: number = 3 * fraction ** 2 - 4 * fraction + 1;
+        const localAngular: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          AutoMovieEnginePhysicalRotationVector.velocity(
+            vector,
+            AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.scale(transition.rotation, first),
+              AutoMovieEngineVector3.scale(transition.angularVelocity, second),
+            ),
+          ),
+          AutoMovieEngineQuaternion.rotateVector(offset, goal.angularVelocity),
+        );
+        const local: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          joint
+            ? AutoMovieEngineVector3.subtract(
+                joint.parentFrame.position,
+                AutoMovieEngineQuaternion.rotateVector(
+                  rotation,
+                  joint.childFrame.position,
+                ),
+              )
+            : goal.pose.position,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(transition.position, position),
+            AutoMovieEngineVector3.scale(transition.velocity, velocity),
+          ),
+        );
+        const localVelocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          joint
+            ? AutoMovieEngineVector3.scale(
+                AutoMovieEngineVector3.cross(
+                  localAngular,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    rotation,
+                    joint.childFrame.position,
+                  ),
+                ),
+                -1,
+              )
+            : goal.velocity,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(transition.position, first),
+            AutoMovieEngineVector3.scale(transition.velocity, second),
+          ),
+        );
+        input.goals[bone]!.pose = parentPose
+          ? {
+              position: AutoMovieEngineVector3.add(
+                parentPose.position,
+                AutoMovieEngineQuaternion.rotateVector(
+                  parentPose.rotation,
+                  local,
+                ),
+              ),
+              rotation: AutoMovieEngineQuaternion.multiply(
+                parentPose.rotation,
+                rotation,
+              ),
+            }
+          : { position: local, rotation };
+        input.goals[bone]!.velocity = parent
+          ? AutoMovieEngineVector3.add(
+              input.goals[parent]!.velocity,
+              AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.cross(
+                  input.goals[parent]!.angularVelocity,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    parentPose!.rotation,
+                    local,
+                  ),
+                ),
+                AutoMovieEngineQuaternion.rotateVector(
+                  parentPose!.rotation,
+                  localVelocity,
+                ),
+              ),
+            )
+          : localVelocity;
+        input.goals[bone]!.angularVelocity = parent
+          ? AutoMovieEngineVector3.add(
+              input.goals[parent]!.angularVelocity,
+              AutoMovieEngineQuaternion.rotateVector(
+                parentPose!.rotation,
+                localAngular,
+              ),
+            )
+          : localAngular;
+        if (fraction === 1) {
+          transition.completed = true;
+          input.bound.ownership.push({
+            body: input.body.id,
+            bone,
+            seconds,
+            kind: "authored",
+          });
+        }
+      } else {
+        author(segment);
+        continue;
+      }
+      write(segment);
+    }
+    return selected;
+
+    /*
+     * Bone origins follow the same fixed pivots as colliders, including angular
+     * transport velocity.
+     */
+    function author(segment: number): void {
+      const bone: string = bones[segment]!;
+      const goal: IAutoMovieSamplePhysicalTarget.IResult = writable(bone);
+      const joint: IAutoMoviePhysicalJoint | undefined =
+        input.body.profile.joints[carriers[segment]!];
+      if (joint) {
+        const parent: IAutoMovieSamplePhysicalTarget.IResult =
+          input.goals[joint.parent]!;
+        const proximal: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            parent.pose.rotation,
+            joint.parentFrame.position,
+          );
+        const distal: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            goal.pose.rotation,
+            joint.childFrame.position,
+          );
+        goal.pose.position = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(parent.pose.position, proximal),
+          distal,
+        );
+        goal.velocity = AutoMovieEngineVector3.subtract(
+          AutoMovieEngineVector3.add(
+            parent.velocity,
+            AutoMovieEngineVector3.cross(parent.angularVelocity, proximal),
+          ),
+          AutoMovieEngineVector3.cross(goal.angularVelocity, distal),
+        );
+      }
+      write(segment);
+    }
+
+    /*
+     * Detach only coordinates this ownership pass actually changes.
+     */
+    function writable(bone: string): IAutoMovieSamplePhysicalTarget.IResult {
+      if (!owned.includes(bone)) {
+        input.goals[bone] = AutoMovieEnginePhysics.copyPhysicalTarget(
+          input.goals[bone]!,
+        );
+        owned.push(bone);
+      }
+      return input.goals[bone]!;
+    }
+
+    /*
+     * Hand the same actual collider/display trajectory to the solver.
+     */
+    function write(segment: number): void {
+      const goal: IAutoMovieSamplePhysicalTarget.IResult =
+        input.goals[bones[segment]!]!;
+      const rigid: AutoMovieEngineXpbdBody = segments[segment]!;
+      rigid.setNextKinematicTranslation(goal.pose.position);
+      rigid.setNextKinematicRotation(goal.pose.rotation);
+    }
   }
 
   /**
@@ -8677,7 +9147,52 @@ export namespace AutoMovieEnginePhysics {
   export function accumulatePhysicalMotorTorques(
     input: IAccumulatePhysicalMotorTorquesInput,
   ): void {
-    accumulatePhysicalMotorTorquesPhysics(input);
+    const ancestors: string[] = [];
+    let carrier: string | undefined = input.carrier;
+    while (carrier) {
+      ancestors.push(carrier);
+      carrier = input.profile.joints.find(
+        (joint: IAutoMoviePhysicalJoint): boolean => joint.child === carrier,
+      )?.parent;
+    }
+    for (const bone of input.chain) {
+      if (!ancestors.includes(bone)) continue;
+      const index: number = input.profile.joints.findIndex(
+        (candidate: IAutoMoviePhysicalJoint): boolean =>
+          candidate.child === bone,
+      );
+      if (index < 0) continue;
+      const joint: IAutoMoviePhysicalJoint = input.profile.joints[index]!;
+      const parent: AutoMovieEngineXpbdBody =
+        input.segments[physicalSegmentIndex(input.profile, joint.parent)]!;
+      const frame: IAutoMovieRigidTransform["rotation"] =
+        AutoMovieEngineQuaternion.multiply(
+          parent.rotation(),
+          joint.parentFrame.rotation,
+        );
+      const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        parent.translation(),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation(),
+          joint.parentFrame.position,
+        ),
+      );
+      const moment: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.cross(
+          AutoMovieEngineVector3.subtract(input.point, pivot),
+          input.force,
+        ),
+        input.torque,
+      );
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame),
+        AutoMovieEngineVector3.scale(moment, input.reverse ? -1 : 1),
+      );
+      input.torques[index] = AutoMovieEngineVector3.add(
+        input.torques[index] ?? { x: 0, y: 0, z: 0 },
+        local,
+      );
+    }
   }
 
   /**
@@ -8690,7 +9205,42 @@ export namespace AutoMovieEnginePhysics {
   export function configurePhysicalJointMotor(
     input: IConfigurePhysicalJointMotorInput,
   ): IAutoMovieConfigurePhysicalJointMotor.IResult {
-    return configurePhysicalJointMotorPhysics(input);
+    const command: IAutoMoviePhysicalJointMotorCommand.IOutput =
+      AutoMovieEnginePhysics.physicalJointMotorCommand({
+        ...input,
+        timestep: input.world.timestep,
+      });
+    // The posture alone: the same PD without its feed-forward torque, which a
+    // support cascade's posture rows track as motion (`solveXpbdSupportCascade`).
+    const posture: IAutoMoviePhysicalJointMotorCommand.IOutput | undefined =
+      input.feedForward === undefined
+        ? undefined
+        : AutoMovieEnginePhysics.physicalJointMotorCommand({
+            ...input,
+            feedForward: undefined,
+            timestep: input.world.timestep,
+          });
+    for (const [index, axis] of command.axes.entries()) {
+      const declared: IAutoMoviePhysicalJoint["axes"][number] =
+        input.joint.axes[index]!;
+      // A driven motor keeps both directions' bounds, so a solve that turns
+      // its impulse against the PD's own demand, as the support cascade may,
+      // still meets that direction's own strength; an undriven one has none.
+      const active: boolean = axis.maximumTorque > 0;
+      const forward: number = active ? declared.maximumTorque : 0;
+      const reverse: number = active
+        ? (declared.reverseTorque ?? declared.maximumTorque)
+        : 0;
+      const target: number = posture ? posture.axes[index]!.speed : axis.speed;
+      input.native.motors[index] = {
+        speed: axis.speed,
+        damping: axis.damping,
+        maximumTorque: forward,
+        ...(reverse !== forward ? { reverseTorque: reverse } : {}),
+        ...(target !== axis.speed ? { target } : {}),
+      };
+    }
+    return { error: command.error, saturated: command.saturated };
   }
   /**
    * Fit the body's coherent balance posture for the current native interval.
@@ -9016,19 +9566,89 @@ export namespace AutoMovieEnginePhysics {
     state?: IAutoMoviePhysicalRecoveryState,
     peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
   ): AutoMovieEnginePhysicsTrackingTypes.IContactTargetsResult {
-    return trackPhysicalContactTargetsPhysics(
-      input,
-      body,
-      target,
-      bound,
-      step,
+    if (
+      (!target.bindings?.length &&
+        !target.pointBounds?.length &&
+        !body.selfAvoidance) ||
+      (target.strength === 0 && body.mode.kind !== "kinematic")
+    )
+      return scene;
+    const at: number = bound.ids.indexOf(body.id);
+    let planned: IAutoMoviePhysicalTargetInterval.IPlan | undefined =
+      bound.contactTargets[at];
+    if (planned?.step !== step || planned.revision !== revision) {
+      if (scene === undefined) scene = readPhysicalScene(bound);
+
+      // A coupled member's plan is written with every other member's plan.
+      if (target.coupledGroup !== undefined) {
+        if (peers === undefined)
+          throw new Error(
+            "Coupled tracking requires every member's receipts and balance state.",
+          );
+        trackPhysicalCoupledTargets({
+          input,
+          body,
+          target,
+          bound,
+          step,
+          seconds,
+          revision,
+          scene,
+          contacts: peers.contacts,
+          recovery: peers.recovery,
+        });
+      } else {
+        const seed: IPhysicalContactTargetSeed =
+          preparePhysicalContactTargetSeed(
+            body,
+            target,
+            bound,
+            step,
+            revision,
+            scene,
+          );
+        bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.plan({
+          step,
+          revision,
+          seconds,
+          rate: input.rate,
+          nativeRate: input.rate * input.substeps!,
+          previous: planned,
+          initial: seed.initial,
+          targets: AutoMovieEnginePhysics.planPhysicalContactTargets({
+            body: body.id,
+            profiles: bound.profiles,
+            targets: seed.targets,
+            actual: { ...scene, [body.id]: seed.actual },
+            bindings: target.bindings ?? [],
+            pointBounds: target.pointBounds,
+            selfAvoidance: body.selfAvoidance,
+            supports: AutoMovieEnginePhysics.physicalContactSupportGoals(
+              body,
+              target,
+              input.floor,
+              input.contactTolerance!,
+              step / input.rate,
+              input.rate,
+              step,
+              state,
+            ),
+            geometry: bound.geometry!,
+            floor: input.floor - input.contactTolerance!,
+          }).targets,
+        });
+      }
+      planned = bound.contactTargets[at]!;
+    }
+    Object.assign(
       goals,
-      seconds,
-      revision,
-      scene,
-      state,
-      peers,
+      AutoMovieEnginePhysicalTargetInterval.sample(
+        planned,
+        seconds,
+        input.rate,
+      ),
     );
+    return scene;
   }
 
   /**
@@ -9288,18 +9908,44 @@ export namespace AutoMovieEnginePhysics {
 
   /** The `input` argument of `accumulatePhysicalMotorTorques`. */
   export interface IAccumulatePhysicalMotorTorquesInput {
-    /** Admitted articulated geometry. */ profile: IAutoMoviePhysicalProfile;
-    /** Current actual native segments. */ segments: readonly AutoMovieEngineXpbdBody[];
-    /** Actuator path from proximal to distal. */ chain: readonly string[];
-    /** Segment carrying the application point. */ carrier: string;
-    /** World point controlled by the force. */ point: IAutoMovieVector3;
-    /** Bounded Cartesian demand, newtons. */ force: IAutoMovieVector3;
-    /** Bounded world moment at that point, N m. */ torque: IAutoMovieVector3;
-    /** Control the proximal root relative to a distal support when true. */ reverse: boolean;
-    /** Existing joint-frame feed-forward demands, in profile joint order. */ torques: (
-      | IAutoMovieVector3
-      | undefined
-    )[];
+    /**
+     * Admitted articulated geometry.
+     */
+    profile: IAutoMoviePhysicalProfile;
+    /**
+     * Current actual native segments.
+     */
+    segments: readonly AutoMovieEngineXpbdBody[];
+    /**
+     * Actuator path from proximal to distal.
+     */
+    chain: readonly string[];
+    /**
+     * Actual segment carrying the application point, independent of the support
+     * endpoint owner.
+     */
+    carrier: string;
+    /**
+     * World point controlled by the force.
+     */
+    point: IAutoMovieVector3;
+    /**
+     * Bounded Cartesian demand, newtons.
+     */
+    force: IAutoMovieVector3;
+    /**
+     * Bounded world moment at that point, N m.
+     */
+    torque: IAutoMovieVector3;
+    /**
+     * Control the proximal root relative to a distal support when true.
+     */
+    reverse: boolean;
+    /**
+     * Existing joint-frame feed-forward demands to accumulate, in the profile's
+     * joint order.
+     */
+    torques: (IAutoMovieVector3 | undefined)[];
   }
 
   /** The `input` argument of `configurePhysicalJointMotor`. */
@@ -10226,4 +10872,44 @@ interface IShapeList {
    * The list's colliders.
    */
   shapes: readonly IAutoMoviePhysicalShape[];
+}
+
+/*
+ * Parent-relative spatial derivatives include transport by the parent's actual
+ * angular velocity.
+ */
+function relative(
+  child: IAutoMovieSamplePhysicalTarget.IResult,
+  parent?: IAutoMovieSamplePhysicalTarget.IResult,
+): IAutoMovieSamplePhysicalTarget.IResult {
+  if (!parent) return child;
+  const inverse: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.inverse(parent.pose.rotation);
+  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    child.pose.position,
+    parent.pose.position,
+  );
+  return {
+    pose: {
+      position: AutoMovieEngineQuaternion.rotateVector(inverse, displacement),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        inverse,
+        child.pose.rotation,
+      ),
+    },
+    velocity: AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.subtract(child.velocity, parent.velocity),
+        AutoMovieEngineVector3.cross(parent.angularVelocity, displacement),
+      ),
+    ),
+    angularVelocity: AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(
+        child.angularVelocity,
+        parent.angularVelocity,
+      ),
+    ),
+  };
 }
