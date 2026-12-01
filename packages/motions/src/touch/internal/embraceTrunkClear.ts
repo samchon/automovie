@@ -50,21 +50,17 @@ export function embraceTrunkClear(
   const mine: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const theirs: IAutoMovieMotionHumanAuditTangleModel.IModel =
     partner.body.tangle;
-  const own: readonly (number | undefined)[] = new Map(
-    mine.parts.map(
-      (
-        part: IAutoMovieMotionHumanAuditTangleModel.IPart,
-        i: number,
-      ): [AutoMovieHumanoidBone, number] => [part.bone, i],
-    ),
+  const own: (number | undefined)[] = [];
+  mine.parts.forEach(
+    (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
+      own[AutoMovieEngineBoneIndex[part.bone]] = i;
+    },
   );
-  const other: readonly (number | undefined)[] = new Map(
-    theirs.parts.map(
-      (
-        part: IAutoMovieMotionHumanAuditTangleModel.IPart,
-        i: number,
-      ): [AutoMovieHumanoidBone, number] => [part.bone, i],
-    ),
+  const other: (number | undefined)[] = [];
+  theirs.parts.forEach(
+    (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
+      other[AutoMovieEngineBoneIndex[part.bone]] = i;
+    },
   );
   const count: number = theirs.parts.length;
   const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
@@ -88,7 +84,9 @@ export function embraceTrunkClear(
       b: AutoMovieHumanoidBone,
       depth: number,
     ): void {
-      const k: number = own[AutoMovieEngineBoneIndex[a]]! * count + other[AutoMovieEngineBoneIndex[b]]!;
+      const k: number =
+        own[AutoMovieEngineBoneIndex[a]]! * count +
+        other[AutoMovieEngineBoneIndex[b]]!;
       deepest[k] = Math.max(deepest[k]!, depth);
     }
 
@@ -97,22 +95,40 @@ export function embraceTrunkClear(
     // its row order for the solver, with zero in pairs outside this mask.
     const enabled: boolean[] = segments.map(
       ({ bone }): boolean =>
-        !ARMS.test(AutoMovieMotionHumanAuditTangleModel.group(bone)) && (head || !HEAD.test(bone)),
+        !ARMS.test(AutoMovieMotionHumanAuditTangleModel.group(bone)) &&
+        (head || !HEAD.test(bone)),
     );
     function heard(): void {}
-    const incoming: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]> = {
-      due: (index: number): boolean => enabled[index % segments.length] === true,
+    const incoming: NonNullable<
+      Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]
+    > = {
+      due: (index: number): boolean =>
+        enabled[index % segments.length] === true,
       heard,
     };
     for (const frame of placed) {
-      const outgoing: NonNullable<Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]> = {
+      const outgoing: NonNullable<
+        Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]
+      > = {
         due: (index: number): boolean =>
           enabled[Math.floor(index / frame.length)] === true,
         heard,
       };
-      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(mine, segments, theirs, frame, outgoing))
+      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(
+        mine,
+        segments,
+        theirs,
+        frame,
+        outgoing,
+      ))
         record(pair.a, pair.b, pair.depth);
-      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(theirs, frame, mine, segments, incoming))
+      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(
+        theirs,
+        frame,
+        mine,
+        segments,
+        incoming,
+      ))
         record(pair.b, pair.a, pair.depth);
     }
     return deepest;

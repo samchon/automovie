@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
@@ -91,12 +92,9 @@ export namespace touchHold {
         );
         return StrikingBody.region(
           other.body,
-          other.bones(
-            seconds - HumanPerception.HELD,
-            [
-              other.body.surfaces.regions[target.region].bone,
-            ],
-          ),
+          other.bones(seconds - HumanPerception.HELD, [
+            other.body.surfaces.regions[target.region].bone,
+          ]),
           target.region,
         );
       },
@@ -145,7 +143,10 @@ export namespace touchHold {
     context: Pick<IAutoMovieMotionHumanActionContext, OthersContext>,
     target: IPerceivedTarget,
     clock: IAutoMovieMotionClock,
-  ): (posture: IAutoMovieMotionHumanPosture, seconds: number) => IPerceivedResult2 {
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ) => IPerceivedResult2 {
     const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
@@ -343,7 +344,6 @@ type IPerceivedResult = {
   ) => IPerceivedResult2;
 };
 
-
 /*
  * The record of `IPerceivedTarget`'s site.
  */
@@ -353,9 +353,6 @@ type IPerceivedTarget = { subject: string; region: AutoMovieHumanoidRegion };
  * The alternatives of `PerceivedContext`'s site.
  */
 type PerceivedContext = "performer" | "start" | "body";
-
-
-
 
 /*
  * The alternatives of `OthersContext`'s site.
@@ -428,31 +425,27 @@ function rubbed(
     );
     let deepest: number = 0;
     for (const share of SWEEP) {
-      const goal: IAutoMovieHumanLimbGoal =
-        humanTouchEffectorGoal(
-          body,
-          side,
-          effector,
-          AutoMovieEngineVector3.add(
-            place.point,
-            AutoMovieEngineVector3.scale(way, share * travel),
-          ),
-          normal,
-          along,
-          hang,
-        );
+      const goal: IAutoMovieHumanLimbGoal = humanTouchEffectorGoal(
+        body,
+        side,
+        effector,
+        AutoMovieEngineVector3.add(
+          place.point,
+          AutoMovieEngineVector3.scale(way, share * travel),
+        ),
+        normal,
+        along,
+        hang,
+      );
       const posed: IAutoMovieMotionHumanColliders.IPlaced[] =
         HumanColliderPlacement(
           body,
-          new Map([
-            [
-              hand.bone,
-              {
-                bone: hand.bone,
-                worldPosition: goal.point,
-                worldRotation: goal.rotation!,
-              } as IAutoMovieResolvedBone,
-            ],
+          listResolvedBones([
+            {
+              bone: hand.bone,
+              worldPosition: goal.point,
+              worldRotation: goal.rotation!,
+            } as IAutoMovieResolvedBone,
           ]),
         );
       for (const at of posed)

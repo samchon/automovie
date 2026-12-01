@@ -36,41 +36,56 @@ export function kissHandClearance(
         part.bone.startsWith(side) &&
         /Hand|Thumb|Index|Middle|Ring|Little/.test(part.bone),
     );
-  const demand: AutoMovieHumanoidBone[] = hand.map((part) => part.bone).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+  const demand: AutoMovieHumanoidBone[] = hand
+    .map((part) => part.bone)
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(
       other.body,
       demand,
     )(other.bones(context.start, demand));
-  const handProbes: (readonly IAutoMovieVector3[] | undefined)[] =
-    new Map(hand.map((part) => [part.bone, part.probes]));
-  const neck: AutoMovieHumanoidBone[] = [
-    "head",
-    "neck",
-  ];
-  const head: (readonly IAutoMovieVector3[] | undefined)[] =
-    new Map(
-      context.body.tangle.parts
-        .filter((p) => neck.includes(p.bone))
-        .map((p) => [p.bone, p.probes]),
-    );
+  const handProbes: (readonly IAutoMovieVector3[] | undefined)[] = [];
+  for (const part of hand)
+    handProbes[AutoMovieEngineBoneIndex[part.bone]] = part.probes;
+  const neck: AutoMovieHumanoidBone[] = ["head", "neck"];
+  const head: (readonly IAutoMovieVector3[] | undefined)[] = [];
+  for (const part of context.body.tangle.parts)
+    if (neck.includes(part.bone))
+      head[AutoMovieEngineBoneIndex[part.bone]] = part.probes;
   const colliders: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(context.body, neck);
   const intoHand: ReturnType<typeof prepareMotionHumanAuditDepths>[] =
     placed.map((shape) => prepareMotionHumanAuditDepths(shape));
   return (posture: IAutoMovieMotionHumanPosture): number[] => {
     const depths: number[] = [];
-    for (const skull of colliders(resolveHumanTrunk(context.body, posture, undefined, neck))) {
+    for (const skull of colliders(
+      resolveHumanTrunk(context.body, posture, undefined, neck),
+    )) {
       const inside: ReturnType<typeof prepareMotionHumanAuditDepths> =
         prepareMotionHumanAuditDepths(skull);
       for (let i: number = 0; i < placed.length; ++i) {
         const finger: IAutoMovieMotionHumanColliders.IPlaced = placed[i]!;
         depths.push(
-          Math.max(0, ...inside(handProbes[AutoMovieEngineBoneIndex[finger.bone]]!, finger)),
+          Math.max(
+            0,
+            ...inside(
+              handProbes[AutoMovieEngineBoneIndex[finger.bone]]!,
+              finger,
+            ),
+          ),
         );
-        depths.push(Math.max(0, ...intoHand[i]!(head[AutoMovieEngineBoneIndex[skull.bone]]!, skull)));
+        depths.push(
+          Math.max(
+            0,
+            ...intoHand[i]!(head[AutoMovieEngineBoneIndex[skull.bone]]!, skull),
+          ),
+        );
       }
     }
     return depths;

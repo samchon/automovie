@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -48,7 +51,10 @@ export namespace touchLimb {
     if (segment === undefined || capsule === undefined) return undefined;
     return AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(segment.pose.rotation, capsule.transform.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          segment.pose.rotation,
+          capsule.transform.rotation,
+        ),
         { x: 0, y: 1, z: 0 },
       ),
     );
@@ -86,11 +92,13 @@ export namespace touchLimb {
     );
     return HumanColliderPlacement(
       context.body,
-      new Map(
-        [...bones].filter(
-          ([bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): boolean =>
-            bone !== own && !arm.test(bone),
-        ),
+      bones.map(
+        (
+          bone: IAutoMovieResolvedBone | undefined,
+        ): IAutoMovieResolvedBone | undefined =>
+          bone !== undefined && bone.bone !== own && !arm.test(bone.bone)
+            ? bone
+            : undefined,
       ),
     );
   }
