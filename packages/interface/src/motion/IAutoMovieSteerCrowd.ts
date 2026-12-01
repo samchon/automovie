@@ -11,7 +11,7 @@ export namespace IAutoMovieSteerCrowd {
   /** What a pass is planned from. */
   export interface IProps {
     /**
-     * Borrowed agents in reporting order; empty input returns empty courses and
+     * Borrowed agents in reporting order; empty input returns empty trajectories and
      * contacts without running interval admission. Do not mutate agents during
      * planning.
      */
@@ -56,8 +56,8 @@ export namespace IAutoMovieSteerCrowd {
 
   /** A planned pass. */
   export interface IResult {
-    /** Each agent's course, in the order given. */
-    courses: readonly IAutoMovieCrowdAgent.ICourse[];
+    /** Each agent's trajectory, in the order given. */
+    trajectories: readonly IAutoMovieCrowdAgent.ITrajectory[];
 
     /**
      * Overlaps observed at two consecutive trajectory knots, in detection

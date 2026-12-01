@@ -31,7 +31,7 @@ import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanTracePath } from "./HumanTracePath";
-import { motionHumanReachCourse } from "./motionHumanReachCourse";
+import { motionHumanReachTrajectory } from "./motionHumanReachTrajectory";
 import { motionHumanTrace } from "./motionHumanTrace";
 
 /*
@@ -78,8 +78,8 @@ export namespace motionHumanStroke {
 
   /*
    * What an arm stroke needs: the stroke, its point, the window, the events
-   * prefix and envelope, the read the course holds before it, and the read
-   * of a still effector goal (the course's per-goal reader).
+   * prefix and envelope, the read the trajectory holds before it, and the read
+   * of a still effector goal (the trajectory's per-goal reader).
    */
   export interface IArm {
     stroke: IAutoMovieMotionHumanRepeat.IStroke;
@@ -89,20 +89,20 @@ export namespace motionHumanStroke {
     until: number;
     events?: string;
     envelope?: "flat" | "sine2";
-    base?: motionHumanReachCourse.Read;
+    base?: motionHumanReachTrajectory.Read;
     reader: (
       goal: IAutoMovieMotionHumanEffectorGoal,
-    ) => motionHumanReachCourse.Read;
+    ) => motionHumanReachTrajectory.Read;
     /* Where the defaults the stroke reads are reported (a trace's limits). */
     uses?: IAutoMovieMotionHumanDefault.IUse[];
   }
 
   /*
-   * An arm stroke: the course hold over its window, its events in seconds
+   * An arm stroke: the trajectory hold over its window, its events in seconds
    * since the action's start, and the draws read.
    */
   export interface IStroked {
-    hold: motionHumanReachCourse.IHold;
+    hold: motionHumanReachTrajectory.IHold;
     events: readonly { name: string; seconds: number }[];
     variations: IAutoMovieMotionHumanVariation.IUse[];
   }
@@ -350,7 +350,7 @@ export namespace motionHumanStroke {
   }
 
   /*
-   * An arm's stroke as one course hold. Refuses with `parameter` (axis
+   * An arm's stroke as one trajectory hold. Refuses with `parameter` (axis
    * `effector`) for a pivot, slide, twist or aim with no point to stroke, and
    * as the clock refuses.
    */
@@ -365,7 +365,7 @@ export namespace motionHumanStroke {
         !props.stroke.vary)
         ? shared(props)
         : clock(context, props);
-    const read: motionHumanReachCourse.Read = strokeRead(
+    const read: motionHumanReachTrajectory.Read = strokeRead(
       context,
       props,
       timing,
@@ -430,16 +430,16 @@ function strokeRead(
   context: IAutoMovieMotionHumanActionContext,
   props: motionHumanStroke.IArm,
   clock: motionHumanStroke.IClock,
-): motionHumanReachCourse.Read {
+): motionHumanReachTrajectory.Read {
   const stroke: IAutoMovieMotionHumanRepeat.IStroke = props.stroke;
   const share = (seconds: number): number =>
     motionHumanStroke.at(clock, seconds).swing;
   switch (stroke.type) {
     case "between": {
-      const from: motionHumanReachCourse.Read = props.reader(stroke.from);
-      const to: motionHumanReachCourse.Read = props.reader(stroke.to);
+      const from: motionHumanReachTrajectory.Read = props.reader(stroke.from);
+      const to: motionHumanReachTrajectory.Read = props.reader(stroke.to);
       return (posture, seconds) =>
-        motionHumanReachCourse.blend(
+        motionHumanReachTrajectory.blend(
           from(posture, seconds),
           to(posture, seconds),
           share(seconds),
@@ -451,11 +451,11 @@ function strokeRead(
         stroke.along === "line"
           ? line(context, effector, stroke.goal, props.at)
           : AutoMovieEngineVector3.normalize(stroke.along);
-      const from: motionHumanReachCourse.Read = props.reader({
+      const from: motionHumanReachTrajectory.Read = props.reader({
         effector,
         target: stroke.goal,
       });
-      const to: motionHumanReachCourse.Read = props.reader({
+      const to: motionHumanReachTrajectory.Read = props.reader({
         effector,
         target: {
           type: "offset",
@@ -467,7 +467,7 @@ function strokeRead(
         },
       });
       return (posture, seconds) =>
-        motionHumanReachCourse.blend(
+        motionHumanReachTrajectory.blend(
           from(posture, seconds),
           to(posture, seconds),
           share(seconds),
@@ -479,7 +479,7 @@ function strokeRead(
         stroke,
       );
       const side: AutoMovieHumanSide = sideOf(context, effector);
-      const landing: motionHumanReachCourse.Read = props.reader({
+      const landing: motionHumanReachTrajectory.Read = props.reader({
         effector,
         target: stroke.goal,
       });
@@ -516,7 +516,7 @@ function strokeRead(
         needed(props, stroke),
         stroke,
       );
-      const base: motionHumanReachCourse.Read =
+      const base: motionHumanReachTrajectory.Read =
         props.base ?? entry(context, sideOf(context, effector));
       const site: ILocal = local(context, effector, props.at);
       return (posture, seconds) => {
@@ -541,7 +541,7 @@ function strokeRead(
         needed(props, stroke),
         stroke,
       );
-      const base: motionHumanReachCourse.Read =
+      const base: motionHumanReachTrajectory.Read =
         props.base ?? entry(context, sideOf(context, effector));
       const point: ILocal = local(context, effector, props.at);
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -609,7 +609,7 @@ function strokeRead(
             axis,
             AutoMovieMotionHumanFrame.at(context, { target, seconds }).position,
           );
-        return motionHumanReachCourse.blend(
+        return motionHumanReachTrajectory.blend(
           aimed(stroke.between[0]),
           aimed(stroke.between[1]),
           share(seconds),
@@ -643,7 +643,7 @@ function strokeRead(
           reason: `each cycle traces the path in ${nominal.toFixed(3)} s, and the hand's rate limits need ${timed.duration.toFixed(3)} s`,
           fix: "lengthen the window, make fewer cycles, or shorten the path",
         });
-      const start: motionHumanReachCourse.Read = props.reader({
+      const start: motionHumanReachTrajectory.Read = props.reader({
         effector: handed(stroke.effector, stroke),
         target: {
           type: "offset",
@@ -690,7 +690,7 @@ function strokeRead(
         needed(props, stroke),
         stroke,
       );
-      const contact: motionHumanReachCourse.Read = props.reader({
+      const contact: motionHumanReachTrajectory.Read = props.reader({
         effector,
         target: {
           type: "world",
@@ -955,7 +955,7 @@ function line(
 function entry(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-): motionHumanReachCourse.Read {
+): motionHumanReachTrajectory.Read {
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
     context.body,
     context.entry.pose,

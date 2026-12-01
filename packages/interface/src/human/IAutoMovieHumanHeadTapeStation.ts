@@ -59,7 +59,7 @@ export namespace IAutoMovieHumanHeadTapeStation {
     local: IAutoMovieLoftSectionPhase;
   }
 
-  /** One measured course retains only its two successful endpoint preparations. */
+  /** One measured path retains only its two successful endpoint preparations. */
   export interface IOutput {
     /** Actual Point0 and the source that produced this bracket trial. */
     point(station: number, phase: number): IValue;

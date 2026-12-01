@@ -65,7 +65,7 @@ export function HumanMountFlight(
           yaw: props.yaw + (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT),
         }
       : props.starts[side];
-    const course: HumanMount.IFoot = HumanMount.between(
+    const trajectory: HumanMount.IFoot = HumanMount.between(
       from,
       places[side].foot,
       share,
@@ -73,7 +73,7 @@ export function HumanMountFlight(
       props.astride && side === push ? props.over : undefined,
     );
     // The swinging ankle keeps within the leg's reach of its hip, a
-    // little short of straight: a course past it leaves the limb fit to
+    // little short of straight: a trajectory past it leaves the limb fit to
     // snap between the poses on its reach. A leg that left the floor
     // straighter than that, as an extended push leaves it, bends to it
     // over the swing rather than at once. A foot coming onto its rest
@@ -81,7 +81,7 @@ export function HumanMountFlight(
     // within the sitting band (`HumanMountPlace`): the cap never moves the
     // ball off the rest it bears on.
     const fromHip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      course.ankle,
+      trajectory.ankle,
       hip,
     );
     const span: number = AutoMovieEngineVector3.length(fromHip);
@@ -95,9 +95,9 @@ export function HumanMountFlight(
     const reach: number = short + Math.max(0, away - short) * (1 - share);
     const foot: HumanMount.IFoot =
       span <= reach
-        ? course
+        ? trajectory
         : {
-            ...course,
+            ...trajectory,
             ankle: AutoMovieEngineVector3.add(
               hip,
               AutoMovieEngineVector3.scale(fromHip, reach / span),
@@ -142,7 +142,7 @@ export function HumanMountFlight(
 }
 
 /*
- * A swinging leg's course in getting onto a high seat (`HumanMountOn`): the
+ * A swinging leg's trajectory in getting onto a high seat (`HumanMountOn`): the
  * ankle travels from where it leaves to its place (`HumanMount.between`), kept
  * a little short of the leg's straight reach, the knee bending toward a pole
  * that turns from where an unturned hip points it to the rest's own

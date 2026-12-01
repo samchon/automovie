@@ -6,11 +6,11 @@ import {
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineGravity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieVector3,
@@ -50,7 +50,7 @@ export function test_archetypes_vehicles_sheets(): void {
     AutoMovieArchetypeCar.vehicle(car);
   const L: number = car.dimensions.wheelbase!;
   const R: number = 12;
-  const arc: IAutoMovieMotionCourse.IPlan = planned({
+  const arc: IAutoMovieMotionTrajectory.IPlan = planned({
     start: { x: 0, z: 0, heading: 0 },
     cruise: 2,
     startSpeed: 2,
@@ -95,7 +95,7 @@ export function test_archetypes_vehicles_sheets(): void {
   // 2. The bicycle along a straight.
   const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
     AutoMovieArchetypeBicycle.create();
-  const straight: IAutoMovieMotionCourse.IPlan = planned({
+  const straight: IAutoMovieMotionTrajectory.IPlan = planned({
     start: { x: 0, z: 0, heading: 0 },
     cruise: 3,
     acceleration: 1,
@@ -126,7 +126,7 @@ export function test_archetypes_vehicles_sheets(): void {
   const machine: ReturnType<typeof AutoMovieArchetypeMotorcycle.create> =
     AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle" });
   const v: number = 3;
-  const bend: IAutoMovieMotionCourse.IPlan = planned({
+  const bend: IAutoMovieMotionTrajectory.IPlan = planned({
     start: { x: 0, z: 0, heading: 0 },
     cruise: v,
     startSpeed: v,
@@ -161,12 +161,12 @@ export function test_archetypes_vehicles_sheets(): void {
   );
 }
 
-/* A course planned, or the test's failure. */
+/* A trajectory planned, or the test's failure. */
 function planned(
-  course: IAutoMovieMotionCourse.ICourse,
-): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan(course);
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
   if (!result.success) throw new Error(result.reason);
   return result.plan;
 }
@@ -175,12 +175,12 @@ function planned(
 function drive(
   model: Parameters<typeof AutoMovieEngineEntity.fromModel>[0],
   vehicle: IAutoMovieVehicle,
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
 ): IAutoMovieMotionEntityPlan<string> {
   const result = AutoMovieMotionVehicle.drive({
     entity: AutoMovieEngineEntity.fromModel(model),
     vehicle,
-    course,
+    trajectory,
   });
   if (!result.success) throw new Error(result.reason);
   return result.plan;

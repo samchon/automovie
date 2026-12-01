@@ -33,7 +33,7 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { PrecisionStrokeKeys } from "./PrecisionStrokeKeys";
 import { addressPrecisionStroke } from "./addressPrecisionStroke";
-import { coursePrecisionStroke } from "./coursePrecisionStroke";
+import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 
 /*
@@ -195,7 +195,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       // (`StrikingBlade`) and the bridge hand its entry: the support goal
       // sits on the implement throughout, so read at the stroke's ends it
       // reached the free hand across the upright trunk to the holding hand's
-      // side, the forearm through the spine where the arm course must land.
+      // side, the forearm through the spine where the arm trajectory must land.
       const freedBones: ReturnType<typeof poseBones> | undefined =
         bridge === undefined &&
         held !== undefined &&
@@ -432,10 +432,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
       };
       // The cue's bridge hand bears on a fixed point of the bed, so the cue
       // stroke keeps its fitted arms; every other stroke lays its arms as one
-      // course on the stroke's goals, both hands on a two-handed grip.
+      // trajectory on the stroke's goals, both hands on a two-handed grip.
       return cue
         ? goals
-        : coursePrecisionStroke(
+        : trajectoryPrecisionStroke(
             goals,
             body,
             side,

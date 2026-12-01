@@ -98,7 +98,7 @@ export namespace AutoMovieHumanF1NativeLaw {
   /**
    * Generate all active native sources and coupled root controls from one resolved anatomy invocation.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation Directional tissue ratios generate complete native controls; independent skin datums determine proximal courses while bone-placed definitions own distal courses. Normalized F1 parent-chart footprints, source rails and root calipers share these fields.
+   * @evidence contracts/development/implementation.md#principled-implementation Directional tissue ratios generate complete native controls; independent skin datums determine proximal paths while bone-placed definitions own distal paths. Normalized F1 parent-chart footprints, source rails and root calipers share these fields.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One invocation resolves wall/limb profiles, material addresses, original native factories, roots and dependent points; constructionFrom subsequently consumes it unchanged.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No child loft or mesh generates a parent footprint, no source map is replaced after construction, and bands/margins/nets are not tuned. Given calipers drive the wall; girths remain measured checks.
    * @evidence contracts/development/common.md#meaningful-documentation IFields declares qualifications, independent skeleton/tissue inputs, fixed bilateral frame and fixed accepted lengths/rotations.

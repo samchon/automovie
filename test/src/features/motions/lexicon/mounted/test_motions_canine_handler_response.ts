@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeCourse as Course,
+  AutoMovieArchetypeTrajectory as Trajectory,
   AutoMovieArchetypeDog as Dog,
   AutoMovieArchetypeFrame as Frame,
   AutoMovieArchetypeQuadruped as Quadruped,
@@ -74,7 +74,7 @@ export function test_motions_canine_handler_response(): void {
 function verifySettling(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
   const ride = Quadruped.ride(
     dog,
-    Course.timed("dog", [
+    Trajectory.timed("dog", [
       { seconds: 0, x: 0, z: -1.8 },
       { seconds: 3, x: 0, z: 0 },
       { seconds: 8, x: 0, z: 0 },
@@ -142,7 +142,7 @@ function verifySettling(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
     );
     TestValidator.predicate(
       "the original gait and rest meet at the same paws and trunk",
-      outside.course.speed === 0 &&
+      outside.trajectory.speed === 0 &&
         pawPoints(inside, halt.placement).every(
           (paw, i) =>
             Vector.distance(
@@ -245,7 +245,7 @@ function verifyLead(dog: DogModel, body: IAutoMovieMotionHumanBody): void {
   const departure = 0.7;
   const ride = Quadruped.ride(
     dog,
-    Course.timed("dog", [
+    Trajectory.timed("dog", [
       { seconds: 0, x: 0, z: 0 },
       { seconds: departure, x: 0, z: 0 },
       { seconds: 2.85, x: 0, z: 1.15 },

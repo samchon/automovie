@@ -32,7 +32,7 @@ import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
 
 /*
- * Fit one grip per hand for a complete staged floor-aid course.
+ * Fit one grip per hand for a complete staged floor-aid trajectory.
  */
 export namespace humanAidWalkGrip {
   /*

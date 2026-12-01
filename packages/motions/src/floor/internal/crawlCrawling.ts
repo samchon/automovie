@@ -6,7 +6,7 @@ import type {
 
 /*
  * The crawl's posture once down: the hips travelling at a constant speed
- * through the cycles, each limb at its course's place, the trunk at the crawl's
+ * through the cycles, each limb at its trajectory's place, the trunk at the crawl's
  * full lean.
  *
  * Part of `crawl.plan`, which prepares it once per plan.

@@ -404,7 +404,7 @@ export function planLadderAccess(
       target: target(exit.prop, exit.point + ":" + side + ":entry", toes[side]),
     };
   }
-  const course: IAutoMovieMotionHumanSupport.IStance[] = down
+  const trajectory: IAutoMovieMotionHumanSupport.IStance[] = down
     ? [
         {
           contacts: [entryFoot("left"), entryFoot("right")],
@@ -443,7 +443,7 @@ export function planLadderAccess(
   const plan: IAutoMovieMotionHumanActionPlan = support.plan(
     {
       ...context,
-      params: { stances: course },
+      params: { stances: trajectory },
       aim: (reference: IAutoMovieMotionTarget, seconds: number) => {
         const point: IAutoMovieVector3 | undefined =
           reference.kind === "prop"

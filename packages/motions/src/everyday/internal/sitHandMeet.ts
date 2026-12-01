@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel as Model } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -30,8 +30,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * that rests against its thigh as the body stands is not met by it. A seated
  * person's hands land on the thighs as the thighs come up under them, so a sit
  * opens a hand's rest there rather than hanging it inside the thigh. Read at
- * the plan's frame grid (`AutoMovieMotionHumanArmCourse.STEP`), the resolution
- * every course of the plan is read at, from the plan's start, and at the last
+ * the plan's frame grid (`AutoMovieMotionHumanArmTrajectory.STEP`), the resolution
+ * every trajectory of the plan is read at, from the plan's start, and at the last
  * second asked.
  * Parameter props: The body, the lowering, the entry, the side and the last second.
  * Returns: The first such second at which the hand meets the thigh; none where
@@ -40,7 +40,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 export function sitHandMeet(props: sitHandMeet.IProps): number | undefined;
 
 /*
- * Read the unbraced hands' first meetings during a sit's lower-body course.
+ * Read the unbraced hands' first meetings during a sit's lower-body trajectory.
  * The world foot goals place the thighs below the hips. Each entry arm is a
  * separate branch below the chest, so both hands observe the same thighs and
  * each sees its own entry angles when resolved in one pose. Neither an arm
@@ -200,7 +200,7 @@ function firstMeets(
   }
 
   // Every grid instant before the last second, then the last second itself.
-  const step: number = AutoMovieMotionHumanArmCourse.STEP;
+  const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
   for (let k: number = 0; remaining > 0 && k * step < until; ++k)
     read(k * step);
   if (remaining > 0) read(until);
@@ -215,7 +215,7 @@ function angles(joint: IAutoMovieJointPose): readonly [number, number, number] {
 }
 
 /*
- * The lower-body course admits a set of independent unbraced hands.
+ * The lower-body trajectory admits a set of independent unbraced hands.
  */
 interface ILowering extends Omit<sitHandMeet.IProps, "side"> {
   /*

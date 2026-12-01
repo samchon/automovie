@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
@@ -159,7 +159,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
           // The holds as the plan's posture writes a hand on the partner (the
           // hand reached to its point on the boarding, the partner's trunk
           // and thighs the rests the arm keeps clear of up to the wrist),
-          // admitted by the course's own still problem there.
+          // admitted by the trajectory's own still problem there.
           HumanBoardHandoverStill(context, hand!, boarding),
         );
   const lets: number =
@@ -241,7 +241,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       if (point === undefined || hand === undefined) return world;
       // A hand handed over lets go: past it its goal lowers from the hold it
       // left to where a free hand hangs (`HumanUnseatPose.hang`) by the end,
-      // which its course returns to, never the hold, now ahead through the
+      // which its trajectory returns to, never the hold, now ahead through the
       // partner's back.
       const released: boolean =
         handover !== undefined && takes !== undefined && t > lets;
@@ -294,7 +294,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         };
       // The other hand holds the partner's waist on its side from the
       // hand-over to the landing: its goal is that hold, as it stands at the
-      // hand-over before it, the course reaching it from the rest by then.
+      // hand-over before it, the trajectory reaching it from the rest by then.
       if (handover === undefined || takes === undefined) return reached;
       const landing: number = HumanBoardData.LET_GO * flight;
       reached = HumanUnseatPose.reach(
@@ -318,7 +318,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     },
   };
   if (hand === undefined) return goals;
-  // The holding arm is laid as a planned course on its hold: the reach at the take-off, the hold to the landing, the return in the settle.
+  // The holding arm is laid as a planned trajectory on its hold: the reach at the take-off, the hold to the landing, the return in the settle.
   // The hold is taken before the take-off, from the ground, as a swing-up takes the rider's waist and a running mount the horn: a hold beyond the arm's reach of the shoulder at the take-off is refused.
   const grasped: number | undefined = HumanUnseatPose.reachable(
     context.body,
@@ -343,12 +343,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     relax: Math.max(lets, grasped),
     end: duration,
   };
-  return HumanMountedFrame.coursed(
+  return HumanMountedFrame.traced(
     goals,
     carrier,
     context.start,
     (local: IAutoMovieMotionHumanActionPlan) =>
-      courseArmGoal({
+      trajectoryArmGoal({
         context,
         // The grip holds from the instant the hand reaches its hold.
         plan: {
@@ -364,7 +364,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         },
         side: hand.side,
         span,
-        // The other hand's course, solved with the first as one problem
+        // The other hand's trajectory, solved with the first as one problem
         // over its own instants: from its rest to the hand-over, its hold to
         // the landing, and back in the settle.
         ...(handover === undefined || takes === undefined

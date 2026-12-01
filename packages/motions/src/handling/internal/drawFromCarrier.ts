@@ -26,7 +26,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -499,7 +499,7 @@ function plan(
     prop,
     from.aperture,
   );
-  // Each moving hand is planned as one admitted course over the draw, not
+  // Each moving hand is planned as one admitted trajectory over the draw, not
   // fitted afresh at every second, where two nearly tied arm solutions let
   // one instant take the other branch; the judgement above reads the goals.
   // The arm entered on its grip, so the hold spans the whole draw.
@@ -509,7 +509,7 @@ function plan(
     relax: duration,
     end: duration,
   };
-  const drawing: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+  const drawing: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan,
     side,
@@ -517,7 +517,7 @@ function plan(
   });
   return pulled === null
     ? drawing
-    : courseArmGoal({
+    : trajectoryArmGoal({
         context,
         plan: drawing,
         side: pulled.side,

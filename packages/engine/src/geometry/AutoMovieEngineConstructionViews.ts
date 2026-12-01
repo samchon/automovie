@@ -231,7 +231,7 @@ export namespace AutoMovieEngineConstructionViews {
   }
 
   /*
-   * A scalar course of lengths in millimetres.
+   * A scalar path of lengths in millimetres.
    */
   function knots(
     outline: IAutoMovieConstructionOutline,

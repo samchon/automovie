@@ -14,14 +14,14 @@ import { HumanArmTrajectoryPace as Pace } from "./HumanArmTrajectoryPace";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 
 /*
- * One stretch of an arm course solved by trajectory optimisation alone:
+ * One stretch of an arm trajectory solved by trajectory optimisation alone:
  * TrajOpt's penalty sequential convex optimisation on a few knots (Schulman et
  * al. 2014, Algorithm 1, `HumanArmOptimiser`), which reads the knots and the
  * intervals between them; the path played between the knots, read on the frame
- * grid, admits or refuses the solve, knots added only where the course between
+ * grid, admits or refuses the solve, knots added only where the trajectory between
  * them fails, with no other start tried. It is
- * the solve `planHumanArmTrajectory` runs on a stretch its laid course fails or
- * on a whole span, and the solve a caller runs on a stretch of its own course
+ * the solve `planHumanArmTrajectory` runs on a stretch its laid trajectory fails or
+ * on a whole span, and the solve a caller runs on a stretch of its own trajectory
  * where the arm's closed-form fit loses its admissible swivel (`plan`).
  */
 export namespace HumanArmTrajectoryStretch {
@@ -183,7 +183,7 @@ export namespace HumanArmTrajectoryStretch {
 
   /*
    * The knots' trajectory solved from a seed, and solved again only where the
-   * knots are too few for the course between them.
+   * knots are too few for the trajectory between them.
    *
    * The knots stay few, TrajOpt's few timesteps, and the solver reads them
    * alone: each convexification evaluates and linearises the model at the
@@ -192,14 +192,14 @@ export namespace HumanArmTrajectoryStretch {
    * `KinematicTrajectoryOptimization` likewise places its path constraints at
    * chosen path parameters, `AddPathPositionConstraint(lb, ub, s)` in
    * `planning/trajectory_optimization/kinematic_trajectory_optimization.cc`
-   * at commit a09e1934c7ef). The course played between the knots is their
+   * at commit a09e1934c7ef). The trajectory played between the knots is their
    * quintic interpolant on the rates the playback takes
    * (`HumanArmTrajectoryKnots.bounded`), read once on the frame grid after
    * each solve, and that reading admits or refuses the path played at every
-   * instant. Where it fails on the course between knots (a swept reading, or
+   * instant. Where it fails on the trajectory between knots (a swept reading, or
    * any term at a frame strictly between two knots), the knots lack the
-   * freedom to route the course there: each such interval is split at its
-   * middle frame, and the path is solved on, warm, from its own played course
+   * freedom to route the trajectory there: each such interval is split at its
+   * middle frame, and the path is solved on, warm, from its own played trajectory
    * carried onto the knots at the penalty it reached, every other interval as
    * it was (trajopt subdivides only the interval its longest valid segment
    * exceeds; Schulman et al. 2013, section V). A failure at the knots
@@ -249,8 +249,8 @@ export namespace HumanArmTrajectoryStretch {
     dense: boolean,
   ): ISolved {
     let at: IKnots = from;
-    // Read alone, the knots' rates are the playback's own, so the course
-    // read on the frame grid is the course played.
+    // Read alone, the knots' rates are the playback's own, so the trajectory
+    // read on the frame grid is the trajectory played.
     function knotRates(
       on: IKnots,
       answer: ReturnType<typeof HumanArmOptimiser.optimise>,
@@ -276,11 +276,11 @@ export namespace HumanArmTrajectoryStretch {
       const x: number[][][] = knotted
         ? Knots.read(at.context.times, grid.fine.times, solved.x, solved.rates)
         : solved.x;
-      // Read alone, the knots leave the course between them to the frame
-      // grid's reading. Read densely, the solve read the course's terms on
+      // Read alone, the knots leave the trajectory between them to the frame
+      // grid's reading. Read densely, the solve read the trajectory's terms on
       // the grid already and only its pairs at the knots: the grid's
       // reading certifies its point and reverse-corner contacts before it
-      // admits the course or attributes a refusal only to its pace.
+      // admits the trajectory or attributes a refusal only to its pace.
       const evaluation: M.IEvaluation =
         knotted && (!dense || solved.evaluation.placement.value <= M.TOLERANCE)
           ? M.evaluate(grid.fine, x)
@@ -288,7 +288,7 @@ export namespace HumanArmTrajectoryStretch {
       played = { x, evaluation };
       if (!knotted || evaluation.worst.value <= M.TOLERANCE) break;
       const knots: number[] = at.knots;
-      // Each interval whose course fails between its knots past the
+      // Each interval whose trajectory fails between its knots past the
       // tolerance: one of whose sweeps fails (the reading keeps an
       // interval's sweeps by its first knot), or one with a failing frame
       // strictly inside it. One of a single frame cannot be split.
@@ -304,9 +304,9 @@ export namespace HumanArmTrajectoryStretch {
       });
       if (affected.size === 0) break;
       const next: IKnots = on(grid, HumanArmRefine.split(knots, [...affected]));
-      // The played course carried onto the new knots: each new knot's
+      // The played trajectory carried onto the new knots: each new knot's
       // position, velocity and acceleration read on the old knots' quintics,
-      // so the solve continues from the course it ended on.
+      // so the solve continues from the trajectory it ended on.
       const before: readonly number[] = at.context.times;
       const rates: Knots.IRates | undefined = solved.rates;
       const values: number[][][][] = solved.x.map(
@@ -462,7 +462,7 @@ export namespace HumanArmTrajectoryStretch {
   }
 
   /*
-   * A stretch of a caller's own arm course solved by trajectory optimisation
+   * A stretch of a caller's own arm trajectory solved by trajectory optimisation
    * alone: from each arm's given state at the stretch's first instant
    * (`IArm.rest`) to its given state at the last (`IArm.back`), or to its site
    * there where none is given, through the problem's sites and clear of what

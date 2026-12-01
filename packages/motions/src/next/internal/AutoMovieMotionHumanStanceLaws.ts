@@ -240,9 +240,9 @@ export namespace AutoMovieMotionHumanStanceLaws {
    *   `chinRest`, the thinking pose.
    *
    * The arms are carried together in joint angles from where the entry left
-   * them to their places on one minimum-jerk course
+   * them to their places on one minimum-jerk trajectory
    * (`AutoMovieMotionHumanArm.carry`), the fingers taking the places' shapes on
-   * the same course, over the free-space time of the farther hand's distance
+   * the same trajectory, over the free-space time of the farther hand's distance
    * (`motionHumanTiming.transport`), and hold there: two hands sent at
    * once to targets of unequal distance arrive together (Kelso, Southard and
    * Goodman 1979, Science 203:1029). The places are solved once, on the body as

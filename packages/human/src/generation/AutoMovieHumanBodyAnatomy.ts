@@ -14,7 +14,7 @@ import type {
 import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 import { AutoMovieHumanBodyBox } from "./AutoMovieHumanBodyBox";
 import { AutoMovieHumanBodyBreadths } from "./AutoMovieHumanBodyBreadths";
-import { AutoMovieHumanBodyCourses } from "./AutoMovieHumanBodyCourses";
+import { AutoMovieHumanBodyPaths } from "./AutoMovieHumanBodyPaths";
 import { AutoMovieHumanBodyFat } from "./AutoMovieHumanBodyFat";
 import { AutoMovieHumanFootConstruction } from "./AutoMovieHumanFootConstruction";
 
@@ -187,12 +187,12 @@ export namespace AutoMovieHumanBodyAnatomy {
         ? line(HAND_BREADTH_ON_HAND_CIRCUMFERENCE, t.handCircumference)
         : (hands.left.handBreadth + hands.right.handBreadth) / 2;
 
-    // The foot's girths and instep and the crotch's course default by their
-    // surveyed lines and share (`AutoMovieHumanBodyCourses`). A crotch length
+    // The foot's girths and instep and the crotch's path default by their
+    // surveyed lines and share (`AutoMovieHumanBodyPaths`). A crotch length
     // supplied alone keeps the surveyed posterior share of it, and a posterior
     // part supplied alone sets the whole by the same share, so a default never
     // stands shorter than its own part.
-    const C: typeof AutoMovieHumanBodyCourses = AutoMovieHumanBodyCourses;
+    const C: typeof AutoMovieHumanBodyPaths = AutoMovieHumanBodyPaths;
     const crotchLength: number =
       given.crotchLength ??
       (given.posteriorCrotchLength === undefined
@@ -554,7 +554,7 @@ export namespace AutoMovieHumanBodyAnatomy {
   /**
    * Ratio of the ISO 8559-1 5.4.3 across back shoulder width to the straight
    * breadth between the same shoulder points, read on the reference skins f1
-   * and f2 by `test_human_anatomy_course` (395.6 over 355.4 and 401.7 over
+   * and f2 by `test_human_anatomy_path` (395.6 over 355.4 and 401.7 over
    * 363.2): the default of an unknown across back width on the person's
    * biacromial breadth, since no survey takes the ISO path.
    */

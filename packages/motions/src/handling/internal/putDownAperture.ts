@@ -213,7 +213,7 @@ function plan(
               },
           rested,
         );
-  // The placing arm is laid as one admitted course by the planner it shares
+  // The placing arm is laid as one admitted trajectory by the planner it shares
   // (`putDownPlan`): the passage held on its route, the transports to it and
   // back from it planned; over a carrier the carried hand keeps its riding
   // goal.

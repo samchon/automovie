@@ -30,7 +30,7 @@ import { vehicleFront } from "./vehicleFront";
 
 /*
  * Plan a pedestrian struck by a moving car. The pedestrian stands until the
- * car's leading face reaches the legs on its own course
+ * car's leading face reaches the legs on its own trajectory
  * (`vehicleFront.contact`); the trajectory class follows Ravani, Brougham and
  * Mason (SAE 811024): a centre of mass no higher than the leading edge gives a
  * forward projection, the body launched at the car's speed `PROJECTION` above
@@ -44,9 +44,9 @@ import { vehicleFront } from "./vehicleFront";
  * of it, a roof vault rising to clear the roof. It flies a projectile under
  * gravity to the road, turning onto its back with its head against its travel,
  * slides to rest under `SLIDE` (Searle's throw model) and lies.
- * Parameter context: The action's context, standing in the car's course.
+ * Parameter context: The action's context, standing in the car's trajectory.
  * Returns: The plan.
- * When the car has no colliders or course, its course
+ * When the car has no colliders or trajectory, its trajectory
  * never meets the legs within the horizon, or a wrapped body is never braked
  * off the bonnet.
  */
@@ -81,7 +81,7 @@ export function planVehicleHit(
   if (contact === undefined)
     throw vehicleFront.refusal(
       p.vehicle,
-      `${p.vehicle}'s course does not reach the pedestrian within the horizon`,
+      `${p.vehicle}'s trajectory does not reach the pedestrian within the horizon`,
     );
   // Bound after narrowing: the hoisted `wrapped` below reads it.
   const tc: number = contact;

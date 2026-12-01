@@ -29,7 +29,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -61,7 +61,7 @@ import { handshake } from "./handshake";
  * offer's own turn at the handover point (`HumanHandover.upright`); and the
  * rest of the body holds the posture it was entered in, a seated giver whose
  * arm alone falls short of the offer leaning its trunk forward over the seat
- * with the arm's course (`HumanSeatedReach`, the place read from the partners'
+ * with the arm's trajectory (`HumanSeatedReach`, the place read from the partners'
  * one meeting, `HumanHandoverMeeting`). The prop rides the giver's hand until
  * the receiver's grip closes, then the receiver's (the latest grip carries a
  * prop), so it never jumps.
@@ -185,7 +185,7 @@ export namespace handOver {
 
     // Seated, the trunk leans forward over the seat as far as the offer
     // needs, the hand's target first (`HumanSeatedReach.need`), with the
-    // arm's own course in and out; standing, it leans none.
+    // arm's own trajectory in and out; standing, it leans none.
     const entered: ReturnType<typeof poseBones> = poseBones(
       body,
       context.entry.pose,
@@ -462,7 +462,7 @@ export namespace handOver {
     // Keep the fitted offer and the shared custody window. Once the fingers
     // open, lay the empty return on a continuous arm branch clear of the body.
     return opens
-      ? courseArmAtPace({ body, entry: context.entry }, plan, side, {
+      ? trajectoryArmAtPace({ body, entry: context.entry }, plan, side, {
           start: pullback + OPEN,
           ready: duration,
           relax: duration,

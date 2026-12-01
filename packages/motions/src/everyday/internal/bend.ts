@@ -137,7 +137,7 @@ export namespace bend {
       return planBendStrategy(context, requested, target);
     // A surface on the moving body can be occluded by the lowered thigh
     // even when the shoulder lies within reach. Admit the complete arm
-    // course before committing to one of the law's lowering strategies.
+    // trajectory before committing to one of the law's lowering strategies.
     const nominal: AutoMovieBendStrategy = choose(
       context.body,
       target,
@@ -156,7 +156,7 @@ export namespace bend {
     const upper: number = context.body.measure.upperArm;
     const lower: number = context.body.measure.forearm;
     // Voluntary trunk recruitment begins before anatomical extension runs
-    // out. If that preferred course is obstructed, a relaxed elbow still
+    // out. If that preferred trajectory is obstructed, a relaxed elbow still
     // reaches the law-of-cosines span without locking the hinge.
     const available: number = Math.sqrt(
       upper * upper + lower * lower + 2 * upper * lower * Math.cos(elbow),
@@ -165,7 +165,7 @@ export namespace bend {
 
     // The law's candidates in its order of preference, the trunk unaligned
     // first, each strategy at the comfortable reach and then at the relaxed
-    // elbow's span; the first whose whole arm course admits is the stance
+    // elbow's span; the first whose whole arm trajectory admits is the stance
     // (`AutoMovieMotionHumanTouchStance.choose`).
     const lowerings: bend.ICandidate[] = [false, true].flatMap(
       (alignTrunk: boolean): bend.ICandidate[] =>

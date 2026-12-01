@@ -22,7 +22,7 @@ import { spacecraftGlide as spacecraftGlideLaw } from "../spacecraft/internal/sp
 
 /**
  * Riding a vehicle or travelling by one: a car, its exit and a leaf, a bicycle,
- * a wheelchair and a spacecraft's handrails. The moving prop owns the course
+ * a wheelchair and a spacecraft's handrails. The moving prop owns the trajectory
  * and the contacts, and every method here reads them at the film second it
  * acts.
  *
@@ -183,7 +183,7 @@ export namespace AutoMovieMotionHumanRide {
    * Register the law and give the chair a circumferential contact reader, such
    * as a rim riding its wheel's spin. The hands approach, follow the rotating
    * rim points until release, and recover outward to the carried seated pose.
-   * Wheel travel is supplied by the authored course.
+   * Wheel travel is supplied by the authored trajectory.
    *
    * The contact and recovery phases follow the arcing path documented in Slowik
    * et al. (2015), Figure 1 and Table 1,
@@ -219,7 +219,7 @@ export namespace AutoMovieMotionHumanRide {
 
   /**
    * Wheel a bicycle by hand beside it, as a triathlete does through the
-   * transition lane. The scene's course rolls the bicycle, with any stop it
+   * transition lane. The scene's trajectory rolls the bicycle, with any stop it
    * makes; the athlete keeps the entered place beside it, so the root follows
    * the bicycle's frame, and the near hand holds that side's handlebar grip on
    * the posed bicycle. The path is stepped run by run between the bicycle's
@@ -243,7 +243,7 @@ export namespace AutoMovieMotionHumanRide {
    * high-seat transfer and its displayed floor contacts. World Triathlon
    * Competition Rules §7.1(h,j) require a complete ground foot contact past the
    * mount line and short of the dismount line. This law checks the sole
-   * geometry against a plane in the course frame and emits that event. See
+   * geometry against a plane in the trajectory frame and emits that event. See
    * https://www.triathlonmanitoba.ca/wp-content/uploads/World-Triathlon_Competition-Rules_20260429.pdf
    * .
    *

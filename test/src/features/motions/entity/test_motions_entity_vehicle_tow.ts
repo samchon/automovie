@@ -1,12 +1,12 @@
 import { AutoMovieArchetypeCart } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineMotionVehicle,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -25,7 +25,7 @@ import { vclose } from "../../internal/vclose";
 /**
  * A towed vehicle trails its leader's site as the drawbar's tractrix.
  *
- * Scenarios, behind a point leader running a course at a steady 2 m/s: 8 m
+ * Scenarios, behind a point leader running a trajectory at a steady 2 m/s: 8 m
  * straight, then a 40 degree left arc of radius 8 m.
  *
  * 1. A two-wheeled cart: its coupling stays on the site; along the straight its
@@ -42,9 +42,9 @@ import { vclose } from "../../internal/vclose";
  *    order; a window that ends before it begins is refused at `to`.
  */
 export function test_motions_entity_vehicle_tow(): void {
-  const course: IAutoMovieMotionCourse.IPlan = planned(8);
-  const leader: IAutoMovieMotionEntityReader = point(course);
-  const end: number = course.knots.at(-1)!;
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = planned(8);
+  const leader: IAutoMovieMotionEntityReader = point(trajectory);
+  const end: number = trajectory.knots.at(-1)!;
 
   // 1. The two-wheeled cart.
   const cart: ReturnType<typeof AutoMovieArchetypeCart.create> =
@@ -63,7 +63,7 @@ export function test_motions_entity_vehicle_tow(): void {
   );
   // The site stands on the ground, so the lever reaches down to it.
   const reach: number = Math.sqrt(lever * lever - sheet.axle.y * sheet.axle.y);
-  const turn: number = course.at(4).distance;
+  const turn: number = trajectory.at(4).distance;
   const cartReader: IAutoMovieMotionEntityReader =
     AutoMovieEngineEntity.reader(towed);
   for (const seconds of [0.5, 2, 3.9, 5.5, 6.7]) {
@@ -82,7 +82,7 @@ export function test_motions_entity_vehicle_tow(): void {
       `the drawbar stays on the straight at ${seconds} s`,
       nclose(yaw(pose.root), 0, 1e-9),
     );
-    const rolled: number = (course.at(seconds).distance * 180) / Math.PI;
+    const rolled: number = (trajectory.at(seconds).distance * 180) / Math.PI;
     for (const wheel of sheet.wheels)
       TestValidator.predicate(
         `${wheel.spin} rolls the distance at ${seconds} s: ${pose.travels[wheel.spin]} against ${wrap(rolled / wheel.radius)}`,
@@ -94,7 +94,7 @@ export function test_motions_entity_vehicle_tow(): void {
       );
   }
   for (const seconds of [5, 6, 6.7]) {
-    const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+    const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
     const gamma: number = AutoMovieEngineMotionVehicle.tow({
       drawbar: reach,
       angle: 0,
@@ -141,7 +141,7 @@ export function test_motions_entity_vehicle_tow(): void {
     "the outer front wheel out-rolls the inner through the arc",
     rollOf(drawn, right, end) > rollOf(drawn, left, end),
   );
-  const tight: IAutoMovieMotionCourse.IPlan = planned(1.2, 180);
+  const tight: IAutoMovieMotionTrajectory.IPlan = planned(1.2, 180);
   const refused: IAutoMovieMotionVehicleDrive.IResult<string> =
     AutoMovieMotionVehicle.tow<string>({
       entity: AutoMovieEngineEntity.fromModel(carriage),
@@ -187,13 +187,13 @@ export function test_motions_entity_vehicle_tow(): void {
   );
 }
 
-/* A steady 2 m/s course: 8 m straight, then a left arc. */
+/* A steady 2 m/s trajectory: 8 m straight, then a left arc. */
 function planned(
   radius: number,
   angle: number = 40,
-): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [
         { kind: "straight", length: 8 },
@@ -207,12 +207,12 @@ function planned(
   return result.plan;
 }
 
-/* A point leader on a course: its root, links and every site at the course point. */
+/* A point leader on a trajectory: its root, links and every site at the trajectory point. */
 function point(
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
 ): IAutoMovieMotionEntityReader {
   function frame(seconds: number): IAutoMovieRigidTransform {
-    return placement(course.at(seconds));
+    return placement(trajectory.at(seconds));
   }
   return {
     entity: "leader",
@@ -227,12 +227,12 @@ function point(
       ___: "front" | "back" | "left" | "right" | undefined,
       seconds: number,
     ): IAutoMovieRigidTransform => frame(seconds),
-    // The course's own derivatives, as a planned vehicle's reader gives them.
+    // The trajectory's own derivatives, as a planned vehicle's reader gives them.
     rate: (
       _: IAutoMovieMotionEntityReader.ITarget,
       seconds: number,
     ): IAutoMovieMotionFrameSample => {
-      const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         state.placement.rotation,
         { x: 0, y: 0, z: 1 },
@@ -261,9 +261,9 @@ function point(
   };
 }
 
-/* A course state's placement as a rigid frame. */
+/* A trajectory state's placement as a rigid frame. */
 function placement(
-  state: IAutoMovieMotionCourse.IState,
+  state: IAutoMovieMotionTrajectory.IState,
 ): IAutoMovieRigidTransform {
   return {
     position: state.placement.translation,
@@ -271,7 +271,7 @@ function placement(
   };
 }
 
-/* A sheet's tow behind a leader over the course, or the case's failure. */
+/* A sheet's tow behind a leader over the trajectory, or the case's failure. */
 function tow(
   model: ReturnType<typeof AutoMovieArchetypeCart.create>,
   vehicle: IAutoMovieVehicle.ITowed<AutoMovieArchetypeCart.Affordance>,

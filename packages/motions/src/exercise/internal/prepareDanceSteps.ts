@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDanceFootCourse } from "./prepareDanceFootCourse";
+import { prepareDanceFootTrajectory } from "./prepareDanceFootTrajectory";
 
 /*
- * Prepare the ordered footfalls and rigid foot courses of a step-touch or box
+ * Prepare the ordered footfalls and rigid foot trajectories of a step-touch or box
  * step. Apply an optional waltz turn at each destination beat.
  * Parameter steps: The figure, beat times, entry foot anchors and step sizes.
- * Returns: Each foot's ordered falls and prepared course for posture and
+ * Returns: Each foot's ordered falls and prepared trajectory for posture and
  * contact planning.
  */
 export function prepareDanceSteps({
@@ -93,18 +93,18 @@ export function prepareDanceSteps({
         rotate?.(placement, at.seconds ?? 0) ?? placement,
       );
     }
-  const courses: Record<
+  const trajectories: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof prepareDanceFootCourse>
+    ReturnType<typeof prepareDanceFootTrajectory>
   > = {
-    left: prepareDanceFootCourse(
+    left: prepareDanceFootTrajectory(
       paths.left,
       placements.left,
       origin,
       period,
       clearance,
     ),
-    right: prepareDanceFootCourse(
+    right: prepareDanceFootTrajectory(
       paths.right,
       placements.right,
       origin,
@@ -112,7 +112,7 @@ export function prepareDanceSteps({
       clearance,
     ),
   };
-  return { paths, courses };
+  return { paths, trajectories };
 }
 
 /*
@@ -136,7 +136,7 @@ interface IOffset {
   seconds?: number;
 }
 /*
- * A landed foot, its half-beat course endpoint and its time.
+ * A landed foot, its half-beat trajectory endpoint and its time.
  */
 interface IFall {
   /*
@@ -239,9 +239,9 @@ type IPrepareDanceStepsResult = {
   paths: Readonly<Record<AutoMovieHumanSide, readonly IFall[]>>;
 
   /*
-   * The two prepared course readers.
+   * The two prepared trajectory readers.
    */
-  courses: Readonly<
-    Record<AutoMovieHumanSide, ReturnType<typeof prepareDanceFootCourse>>
+  trajectories: Readonly<
+    Record<AutoMovieHumanSide, ReturnType<typeof prepareDanceFootTrajectory>>
   >;
 };

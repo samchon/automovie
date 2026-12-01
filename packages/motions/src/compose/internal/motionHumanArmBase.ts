@@ -17,7 +17,7 @@ import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
  * and only its own goal's rests, so a segment one hand rests on is no
  * obstacle or rest of the other arm unless a goal clears it (a steadying
  * palm's presented hand, which the ring hand slides onto); the other arm
- * itself is the crossing pair, read on its own course.
+ * itself is the crossing pair, read on its own trajectory.
  * Parameter pose: The pose at the instant.
  * Parameter goals: Each arm's goal at the instant.
  * Parameter holding: Whether each arm is on its hold at the instant.

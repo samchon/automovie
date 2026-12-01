@@ -178,7 +178,7 @@ export namespace AutoMovieEngineSweep {
    * use the actual tangent-constrained curve rig as patch boundaries, including
    * its resolved geometric endpoint cells. Those curves are not raw zero-cell
    * sweep observations. Feature observations read the compiled field's own
-   * smooth domain course. No observation enters the cage registry, changes a
+   * smooth domain path. No observation enters the cage registry, changes a
    * sampling cell or adds a vertex.
    *
    * @param props Network, shared rig lookups and optional segment counts
@@ -382,7 +382,7 @@ export namespace AutoMovieEngineSweep {
    *
    * Features next: each feature curve is the smooth curve through its points
    * that `compileSweepFeature` builds, and at a query point the radius moves by
-   * the feature's residual at the course point found by its dense-seeded local
+   * the feature's residual at the path point found by its dense-seeded local
    * search in the cylindrical metric approximation, the declared radius less
    * the guided radius there or the declared offset, times `(1 - (d /
    * width)^2)^3` within `width`. The surface therefore follows each feature
@@ -436,7 +436,7 @@ export namespace AutoMovieEngineSweep {
    * metric of a noncircular section. The search seeds sixteen times the number
    * of segments uniformly over the knot span and refines the nearest seed by
    * four Newton steps. It keeps the seed if refinement moves further away; this
-   * local search does not guarantee the global nearest point. Its smooth course
+   * local search does not guarantee the global nearest point. Its smooth path
    * removes polyline corners, though a nearest-branch change inside a bend
    * tighter than the band can still crease the field. The radius moves by the
    * residual there, the declared radius less the surface's radius at the curve
@@ -446,7 +446,7 @@ export namespace AutoMovieEngineSweep {
    * @param feature The feature, validated, only read.
    * @param scale The spine's length and the sweep's mean radius, metres, which
    *   set the knot spacing.
-   * @returns The shared course in domain coordinates and the displacement at
+   * @returns The shared path in domain coordinates and the displacement at
    *   `u` and `angle`, given the local radius, spine length and pre-feature
    *   radius.
    */

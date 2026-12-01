@@ -180,7 +180,7 @@ export type * from "./IAutoMovieSampleContourRing64";
 export type * from "./IAutoMovieSplitContourLeaf64";
 export type * from "./IAutoMovieTessellateContourPath64";
 export type * from "./IAutoMovieTessellateParametricAtlas64";
-export type * from "./IAutoMovieMeshCourse";
+export type * from "./IAutoMovieMeshPath";
 export type * from "./IAutoMovieMeshExtract";
 export type * from "./IAutoMovieMeshSectionChain";
 export type * from "./IAutoMovieMeshSectionCut";

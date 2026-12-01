@@ -375,7 +375,7 @@ export namespace AutoMovieArchetypeSea {
         sample.placement,
         seconds,
       );
-      return { ...sample, placement, course: { ...sample.course, placement } };
+      return { ...sample, placement, trajectory: { ...sample.trajectory, placement } };
     }
     return {
       plan: ride.plan,

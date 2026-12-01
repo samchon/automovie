@@ -14,7 +14,7 @@ import type {
  * the actual tangent-constrained curve rig as patch boundaries, including its
  * resolved geometric endpoint cells. Those curves are not raw zero-cell sweep
  * observations. Feature observations read the compiled field's own smooth
- * domain course. No observation enters the cage registry, changes a sampling
+ * domain path. No observation enters the cage registry, changes a sampling
  * cell or adds a vertex.
  * Parameter props: Network, shared rig lookups and optional segment counts
  * Returns: A one-use reader producing caller-owned rest polylines; subsequent

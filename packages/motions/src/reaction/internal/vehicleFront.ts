@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * A moving car's front as a struck or diving pedestrian meets it, read in the
  * car's own frame (its front toward `+Z`, `+Y` up): the leading face, the top
  * of its leading edge, the bumper's lower face, the half width and the bonnet's
- * length and the roof's height, and the car's course read off the prop's frame
+ * length and the roof's height, and the car's trajectory read off the prop's frame
  * at a film second.
  *
  * The front is the collider that reaches furthest forward together with every
@@ -35,7 +35,7 @@ export namespace vehicleFront {
   export const BAND: number = 0.15;
 
   /*
-   * The step the course is searched at for the contact, seconds: a 120 Hz scan,
+   * The step the trajectory is searched at for the contact, seconds: a 120 Hz scan,
    * refined by bisection.
    */
   export const STEP: number = 1 / 120;
@@ -106,7 +106,7 @@ export namespace vehicleFront {
    * Parameter vehicle: The car's subject id.
    * Parameter edge: The affordance at the top of its leading edge, when named.
    * Returns: The front.
-   * When the car has no colliders, no course, or no
+   * When the car has no colliders, no trajectory, or no
    * affordance of that name.
    */
   export function read(
@@ -116,7 +116,7 @@ export namespace vehicleFront {
   ): IFront {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(vehicle);
     if (reader.prop.motion === undefined)
-      throw refusal(vehicle, `${vehicle} has no course; it never moves`);
+      throw refusal(vehicle, `${vehicle} has no trajectory; it never moves`);
     const shapes: readonly IAutoMoviePhysicalShape[] | undefined =
       reader.prop.shapes;
     if (shapes === undefined || shapes.length === 0)
@@ -239,13 +239,13 @@ export namespace vehicleFront {
 
   /*
    * The first film second the car's leading face reaches the legs, within its
-   * width, on its course.
+   * width, on its trajectory.
    * Parameter reader: The car.
    * Parameter front: The car's front.
    * Parameter legs: Where the legs stand.
    * Parameter from: The first film second searched.
    * Parameter to: The last film second searched.
-   * Returns: The contact's film second, or undefined when the course never
+   * Returns: The contact's film second, or undefined when the trajectory never
    * meets the legs.
    */
   export function contact(
@@ -297,7 +297,7 @@ export namespace vehicleFront {
       axis: "vehicle",
       value: vehicle,
       reason,
-      fix: "drive the car's course through the pedestrian within the horizon, and brake it after the hit",
+      fix: "drive the car's trajectory through the pedestrian within the horizon, and brake it after the hit",
     });
   }
 }

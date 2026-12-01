@@ -29,7 +29,7 @@ import { supportKeyHeels } from "./supportKeyHeels";
 
 /*
  * A support planner's key postures (`support`): one solved on a stance's
- * contacts by the whole-body fit, and the course between two of them.
+ * contacts by the whole-body fit, and the trajectory between two of them.
  */
 export namespace supportKey {
   /*

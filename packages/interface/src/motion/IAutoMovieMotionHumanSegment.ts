@@ -95,21 +95,21 @@ export namespace IAutoMovieMotionHumanSegment {
   export interface IPrepared {
     /**
      * The legs' continuation seeds at a plan second: the plan's leg chain on
-     * the arm-course frame grid (`readHumanSegmentLegs.chain`).
+     * the arm-trajectory frame grid (`readHumanSegmentLegs.chain`).
      */
     legs: ISwivels;
 
     /**
-     * The arms' swivel course at a plan second: knots on the frame grid and at
+     * The arms' swivel trajectory at a plan second: knots on the frame grid and at
      * the plan's events, each continuing the one before
-     * (`courseLimbSwivels.swivels`).
+     * (`trajectoryLimbSwivels.swivels`).
      */
     swivels: ISwivels;
 
     /**
      * The arms' fits of the displayed leaf at each anchor second, by anchor
      * index from the action's start (`readHumanSegmentAnchors.prepare`); empty
-     * for an action whose arms its swivel course places at every second.
+     * for an action whose arms its swivel trajectory places at every second.
      */
     anchors: readonly IAnchorFits[];
 

@@ -3,7 +3,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieQuaternion,
@@ -18,7 +18,7 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
 
 /**
  * A sprung car body pitches under braking and acceleration and rolls out of a
- * turn about its course placement, by the engine's damped oscillator under the
+ * turn about its trajectory placement, by the engine's damped oscillator under the
  * chassis's acceleration (G14).
  *
  * Scenarios:
@@ -33,7 +33,7 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    no closed-form rate.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the sprung body's pitch under braking and squat, its roll in a turn, the still cruise and the unsettled end.
- * @evidence contracts/development/testing.md#behavioral-verification Drives real courses through `AutoMovieMotionVehicle.drive` and reads only the planned root, its rate and the plan's end.
+ * @evidence contracts/development/testing.md#behavioral-verification Drives real trajectories through `AutoMovieMotionVehicle.drive` and reads only the planned root, its rate and the plan's end.
  * @evidence contracts/development/testing.md#independent-expectations The settled pitch `gradient · b / g` and roll `gradient · v² / (g R)` come from the suspension's gradients; a body pitching the wrong way or rolling into the turn fails them.
  */
 export function test_motions_entity_vehicle_suspension(): void {
@@ -46,7 +46,7 @@ export function test_motions_entity_vehicle_suspension(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
 
   // 1 to 3. A straight: speed up at 2, cruise at 10, brake at 4.
-  const straight: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const straight: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 120 }],
     cruise: 10,
@@ -56,7 +56,7 @@ export function test_motions_entity_vehicle_suspension(): void {
   const ride: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: straight,
+    trajectory: straight,
   });
   const stop: number = straight.duration;
   const braking: number = stop - 0.05;
@@ -77,7 +77,7 @@ export function test_motions_entity_vehicle_suspension(): void {
 
   // 4. A left arc at 6 m/s.
   const R: number = 30;
-  const arc: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const arc: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "turn", radius: R, angle: 180 }],
     cruise: 6,
@@ -87,7 +87,7 @@ export function test_motions_entity_vehicle_suspension(): void {
   const turning: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: arc,
+    trajectory: arc,
   });
   const settled: number = arc.when(arc.length / 2);
   const steady: number = (4 * 36) / (g * R);
@@ -116,14 +116,14 @@ function drive(
   return result.plan;
 }
 
-/* The body's turn from its course placement at a second. */
+/* The body's turn from its trajectory placement at a second. */
 function offset(
   ride: IAutoMovieMotionEntityPlan,
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
   seconds: number,
 ): IAutoMovieQuaternion {
   return AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(course.at(seconds).placement.rotation),
+    AutoMovieEngineQuaternion.inverse(trajectory.at(seconds).placement.rotation),
     ride.pose(seconds).root.rotation,
   );
 }
@@ -131,11 +131,11 @@ function offset(
 /* The body's pitch at a second, degrees, positive nose down. */
 function pitch(
   ride: IAutoMovieMotionEntityPlan,
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
   seconds: number,
 ): number {
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    offset(ride, course, seconds),
+    offset(ride, trajectory, seconds),
     { x: 0, y: 0, z: 1 },
   );
   return (Math.atan2(-forward.y, forward.z) * 180) / Math.PI;
@@ -144,11 +144,11 @@ function pitch(
 /* The body's roll at a second, degrees, positive to the right. */
 function roll(
   ride: IAutoMovieMotionEntityPlan,
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
   seconds: number,
 ): number {
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    offset(ride, course, seconds),
+    offset(ride, trajectory, seconds),
     { x: 0, y: 1, z: 0 },
   );
   return (Math.atan2(-up.x, up.y) * 180) / Math.PI;

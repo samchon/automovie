@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 /**
- * A conic family re-expressed about another origin line in its own section planes: the same skin, read from a course point moved within
+ * A conic family re-expressed about another origin line in its own section planes: the same skin, read from a path point moved within
  * each plane.
  *
  * What the origin is to a section (`AutoMovieHumanConicSection.resolve`, `AutoMovieEngineViewChain.of` and `read`):
- * - an extreme anchor's two numbers are its chart coordinates about the course point, so they shift with it; a median share, an
+ * - an extreme anchor's two numbers are its chart coordinates about the path point, so they shift with it; a median share, an
  *   inflection's share and turn, a feature's chord numbers and every shoulder are read on the anchors' own triangle or chord and do not
  *   change;
  * - an extreme's tangent takes its sense from the sign of its own coordinate, so the origin must stay between the two `u` extremes and
@@ -27,16 +27,16 @@ import type {
  * - a `mid` anchor stands on the chart's line `v = 0`, and a mirror layout reflects in it, so such a family's origin moves along `u` only;
  * - each guide's touch offset is held within 0.92 of the way to its neighbours' coordinates, measured from the origin, so a section whose
  *   guide stands at that bound before or after the move is not the same point set and is refused;
- * - the chart's phase is the polar angle about the course point, so every address given in the chart (a relief's window, a port loop, a
+ * - the chart's phase is the polar angle about the path point, so every address given in the chart (a relief's window, a port loop, a
  *   seed, a rail's phases) moves by `phase`, and the section must stay star-shaped about the new point.
  *
  * Between knots a field is the natural cubic through its knot values, and the natural cubic is linear in its values, so the re-expressed
  * family is the same surface at every station exactly when the origin line is itself the natural cubic through its own knot shifts on the
- * family's knots: `axis` builds that line on the base course, with the section planes and their chart directions unchanged.
+ * family's knots: `axis` builds that line on the base path, with the section planes and their chart directions unchanged.
  *
  * Not exact, and so not done here: a relief's height net is a tensor spline over station and phase, and the phase map depends on the
  * station and the radius, so a mapped window is no longer a rectangle and its net must be fitted again; a closed tip shrinks its section
- * about the course point, so a re-centred tip is another cap.
+ * about the path point, so a re-centred tip is another cap.
  */
 export namespace AutoMovieHumanConicRecentre {
 
@@ -94,9 +94,9 @@ export namespace AutoMovieHumanConicRecentre {
   }
 
   /**
-   * The base course with its origin moved along the origin line, every section plane and chart direction kept: at a station the origin
+   * The base path with its origin moved along the origin line, every section plane and chart direction kept: at a station the origin
    * is `o + cu u + cv v`, `cu` and `cv` the natural cubics through the line's knot shifts. Where the base gives its jet, the moved
-   * course gives its own by the product rule.
+   * path gives its own by the product rule.
    *
    * @evidence contracts/development/implementation.md#principled-implementation `o' = o + cu u + cv v`, so `o'_1 = o_1 + cu_1 u + cu u_1 + cv_1 v + cv v_1` and `o'_2 = o_2 + cu_2 u + 2 cu_1 u_1 + cu u_2 + cv_2 v + 2 cv_1 v_1 + cv v_2`; `u`, `v` and their derivatives are the base's.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One wrapper over the base's `at` and `jet`.
@@ -140,7 +140,7 @@ export namespace AutoMovieHumanConicRecentre {
   }
 
   /**
-   * The phase about the new origin of the skin point that stands at `phase` about the base course point, at one station: the chart map
+   * The phase about the new origin of the skin point that stands at `phase` about the base path point, at one station: the chart map
    * every address given in the family's chart goes through.
    *
    * @evidence contracts/development/implementation.md#principled-implementation The point `r(t) (cos t, sin t)` of the base section, less the origin's move, read as a polar angle.

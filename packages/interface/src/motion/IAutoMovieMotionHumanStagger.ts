@@ -50,16 +50,16 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * Once caught, the other foot closes at the entry's stance width, as far ahead
  * or behind as stands the middle of the two ankles under the caught point as
  * the entry stood over its own. The extrapolated centre of mass then tracks a
- * minimum-jerk course to where the body stood over its feet, its centre of
+ * minimum-jerk trajectory to where the body stood over its feet, its centre of
  * pressure placed by the divergent component's tracking law inside the base
  * (Englsberger, Ott and Albu-Schaffer 2015), and the centre of mass follows it,
  * `x' = omega0 (xi - x)`, until both rest within a millimetre.
  *
- * The body over its feet is read at each second from prepared courses: the
+ * The body over its feet is read at each second from prepared trajectories: the
  * trunk bends about the hips against the fall, the hip strategy (Horak and
  * Nashner 1986, J Neurophysiol 55:1369), by the inclination of the extrapolated
  * centre of mass's lead over the pendulum's length, bounded by the hip's
- * extension (`staggerLean`); the pelvis carries the centre of mass's course
+ * extension (`staggerLean`); the pelvis carries the centre of mass's trajectory
  * less the shift that tilt makes of it, and is lowered to the height its
  * planted legs allow, as the walk settles its pelvis (`walkReach.ground`), each
  * heel rising about its ball where the ankle runs out of room. A stance whose

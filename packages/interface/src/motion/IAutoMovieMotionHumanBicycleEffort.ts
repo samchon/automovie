@@ -1,6 +1,6 @@
 /**
  * A seated cyclist rises against the pedals and returns to the saddle while the
- * same bicycle continues along its authored course.
+ * same bicycle continues along its authored trajectory.
  */
 export interface IAutoMovieMotionHumanBicycleEffort {
   /** Subject id of the moving bicycle. */

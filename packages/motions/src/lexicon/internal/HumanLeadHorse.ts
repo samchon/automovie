@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -203,9 +203,9 @@ function planHumanLeadHorse(
     },
   };
 
-  // The arm reaches, holds and lets go on one planned course, following
+  // The arm reaches, holds and lets go on one planned trajectory, following
   // the lead as the horse moves it without changing branch.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: goals,
     side,

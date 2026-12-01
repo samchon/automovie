@@ -28,7 +28,7 @@ import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBeari
 import { CrawlData } from "../../floor/internal/CrawlData";
 import { crawlContacts } from "../../floor/internal/crawlContacts";
 import { crawlCorrected } from "../../floor/internal/crawlCorrected";
-import { crawlCourse } from "../../floor/internal/crawlCourse";
+import { crawlTrajectory } from "../../floor/internal/crawlTrajectory";
 import { crawlCrawling } from "../../floor/internal/crawlCrawling";
 import { crawlDown } from "../../floor/internal/crawlDown";
 import { crawlFeet } from "../../floor/internal/crawlFeet";
@@ -54,7 +54,7 @@ import { floorEntry } from "./floorEntry";
 
 /*
  * Prepare a prone crawl from standing or an existing floor base. Knees and
- * bear share the diagonal contact and travel course. Inchworm uses successive
+ * bear share the diagonal contact and travel trajectory. Inchworm uses successive
  * fitted support stances to fold, walk the hands out and feet in, and stand.
  */
 export function motionHumanCrawl(
@@ -279,7 +279,7 @@ export function motionHumanCrawl(
   const place: (
     limb: IAutoMovieMotionHumanCrawl.Limb,
     seconds: number,
-  ) => IAutoMovieVector3 = crawlCourse({
+  ) => IAutoMovieVector3 = crawlTrajectory({
     limbs,
     cycles,
     print,

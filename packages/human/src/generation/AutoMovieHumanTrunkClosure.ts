@@ -10,7 +10,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkCourses } from "./AutoMovieHumanTrunkCourses";
+import { AutoMovieHumanTrunkPaths } from "./AutoMovieHumanTrunkPaths";
 import { AutoMovieHumanTrunkFeatures } from "./AutoMovieHumanTrunkFeatures";
 import { AutoMovieHumanTrunkGroinWidth } from "./AutoMovieHumanTrunkGroinWidth";
 import { AutoMovieHumanTrunkKeys } from "./AutoMovieHumanTrunkKeys";
@@ -18,9 +18,9 @@ import { AutoMovieHumanTrunkSolve } from "./AutoMovieHumanTrunkSolve";
 import { AutoMovieHumanTrunkTapes } from "./AutoMovieHumanTrunkTapes";
 
 /**
- * The closure of the trunk's tapes and courses on its own surface: each tape
+ * The closure of the trunk's tapes and paths on its own surface: each tape
  * at its site on the hull of its own section, reliefs included, bisected until
- * the girth is the tape (generalization.md, Tapes), and each course input
+ * the girth is the tape (generalization.md, Tapes), and each path input
  * moving the landmark it owns until the taut length over the surface reads it
  * (`neckToWaist` the waist, `shoulderToApex` the bust point). The shoulder points
  * stand on the measured biacromial breadth and acromial height, so
@@ -146,12 +146,12 @@ export namespace AutoMovieHumanTrunkClosure {
   }
 
   /**
-   * Move each landmark a course owns until the course reads its input.
+   * Move each landmark a path owns until the path reads its input.
    *
    * @param ctx The context.
    * @param st The state, whose landmarks are moved.
    */
-  export function courses(
+  export function paths(
     ctx: IAutoMovieHumanTrunkContext,
     st: IAutoMovieHumanTrunkState,
   ): void {
@@ -179,7 +179,7 @@ export namespace AutoMovieHumanTrunkClosure {
         const waist: number = AutoMovieHumanTrunkKeys.heights(ctx, st).waist;
 
         return (
-          AutoMovieHumanTrunkCourses.backNeckToWaist(
+          AutoMovieHumanTrunkPaths.backNeckToWaist(
             column(),
             waist,
             ctx.cervicale,
@@ -202,10 +202,10 @@ export namespace AutoMovieHumanTrunkClosure {
         );
         const lateral: number = Math.min(0.8 * s.width, inputs.bustSpan / 2);
         const point: [number, number, number] =
-          AutoMovieHumanTrunkCourses.point(s, reliefs, lateral, "front");
+          AutoMovieHumanTrunkPaths.point(s, reliefs, lateral, "front");
 
         return (
-          AutoMovieHumanTrunkCourses.sideNeckToBust(
+          AutoMovieHumanTrunkPaths.sideNeckToBust(
             col,
             reliefs,
             ctx.seat.side,
@@ -218,7 +218,7 @@ export namespace AutoMovieHumanTrunkClosure {
 
     // The shoulder points stand on the biacromial breadth, the acromia
     // projected to the skin (ISO 8559-1 3.1.1), set at the start; the across
-    // back course over them is a reading of the skin, not a solve. The
+    // back path over them is a reading of the skin, not a solve. The
     // anterior folds keep the start's population share: no input fixes the
     // armpit's front fold points, which ISO 8559-1 3.1.13 sets by a rule
     // pressed under the arm.
@@ -253,7 +253,7 @@ export namespace AutoMovieHumanTrunkClosure {
   }
 
   /*
-   * An optional feature's windows while the tapes and courses close, or none
+   * An optional feature's windows while the tapes and paths close, or none
    * when it breaks its contract: the closure then reads the base there, as
    * the figure will, and the final feature list records the break once.
    * Parameter producer: The feature's name.

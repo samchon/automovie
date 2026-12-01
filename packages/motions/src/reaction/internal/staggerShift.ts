@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * The level shift of a stagger's root that puts the displayed centre of mass on
- * the pendulum's course, from two readings of its residual: the residual with
+ * the pendulum's trajectory, from two readings of its residual: the residual with
  * no shift, and the residual left once that first residual is the shift.
  *
  * The planted legs do not follow the root, so a shift `s` moves the centre of

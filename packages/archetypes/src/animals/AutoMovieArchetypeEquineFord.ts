@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeEquineFord {
    * Build the wading, swimming and climbing take on one film clock.
    *
    * @param animal The equid, in its neutral pose.
-   * @param params The water, footing, three courses and authored swim.
+   * @param params The water, footing, three trajectories and authored swim.
    * @returns The crossing, sampled by film second.
    * @throws {AutoMovieArchetypeRefusal} For invalid water or swim conditions,
    *   unreachable banks, collision with the bed or water, and refusals from the
@@ -63,9 +63,9 @@ const { part, top, shape } = EquineFordBarReads;
  * The water is a horizontal plane at `water`, and every bed and bank is an
  * authored world plane of `footing` (`AutoMovieArchetypeQuadrupedFooting`). The
  * wading and climbing are the grounded ride (`AutoMovieArchetypeQuadruped.ride`) on that footing,
- * the wading course ending, and the climbing course starting, at the swim's
+ * the wading trajectory ending, and the climbing trajectory starting, at the swim's
  * speed. Between them the animal floats with its back `immersion` below the
- * water, its trunk level on the wading course's final heading, travelling
+ * water, its trunk level on the wading trajectory's final heading, travelling
  * straight at the swim speed, its neck raised by `neck` degrees, and each limb
  * paddling its end's measured stroke, the diagonal pairs half a cycle apart.
  * Each cut, from the last grounded second into the swim and from the swim into
@@ -73,9 +73,9 @@ const { part, top, shape } = EquineFordBarReads;
  * every displayed bar and its velocity are continuous there; within each cut
  * the whole body rises by the depth of any solid that would enter a bed, the
  * contact correction applied after an
- * inertialized blend. Each grounded ride runs with its course datum at the
+ * inertialized blend. Each grounded ride runs with its trajectory datum at the
  * authored ground under its start, an exact vertical translation, so a graded
- * bed is followed by its course legs' rise.
+ * bed is followed by its trajectory legs' rise.
  *
  * Named contact changes: `float` when the hooves leave the ford's bed, `swim`
  * when the stroke is established, `<limb>Stroke` at each stroke's start, `land`
@@ -97,14 +97,14 @@ const { part, top, shape } = EquineFordBarReads;
  * water for the head; over the entry cut the head rises out of the grounded
  * ride's carriage.
  * Parameter animal: The equid, in its neutral pose.
- * Parameter params: The water, the footing, the three courses and the authored
+ * Parameter params: The water, the footing, the three trajectories and the authored
  * swim.
  * Returns: The crossing, sampled by film second.
  * For malformed swim or water values, water
  * too shallow to float at the end of the wading, a far bank beyond reach or
  * inside the stroke, a head below the water, a swim shorter than its
  * transition or a bed met while swimming; and as the grounded ride refuses
- * its courses and footing.
+ * its trajectories and footing.
  */
 function equineFord<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension>,
@@ -457,7 +457,7 @@ function equineFord<Id extends string, D extends string>(
    */
   function grounded(
     leg: AutoMovieArchetypeEquineFordPlan.IGrounded,
-    start: AutoMovieArchetypeCourse.ICourse["start"],
+    start: AutoMovieArchetypeTrajectory.ITrajectory["start"],
     startSpeed: number,
     endSpeed: number,
   ): AutoMovieArchetypeRide.IRide<Id, Dimension> {

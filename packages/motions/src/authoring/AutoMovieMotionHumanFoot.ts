@@ -107,7 +107,7 @@ export namespace AutoMovieMotionHumanFoot {
 
   /**
    * Slide a loaded foot along its support: its contact part stays on the
-   * surface, travels by `along` on a minimum-jerk course, and stops at `to`, as
+   * surface, travels by `along` on a minimum-jerk trajectory, and stops at `to`, as
    * a bowler's slide step does.
    *
    * The contact window declares its tangential motion, so the motion audit

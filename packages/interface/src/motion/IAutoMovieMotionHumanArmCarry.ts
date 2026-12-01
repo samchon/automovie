@@ -58,7 +58,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The seed of the law's own fit of the hold's first goal (the grasp a law
      * chose by its search): the swivel, branch, forearm twist and admitted arc
      * the planned hold's first instant continues instead of fitting afresh, so
-     * the law's search and its course take one solution. The hold's first
+     * the law's search and its trajectory take one solution. The hold's first
      * instant continues est where no reach comes before it, and is fitted on
      * its own otherwise, when absent.
      */
@@ -133,7 +133,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The law's own speed bound on the planned arm, for a stroke whose hold is
      * its delivery (a punch, a throw, a swing): the fastest the arm's probes
      * may move at each second, metres per second, which the planner admits the
-     * course against in place of the pace it reads off a daily reach. Absent,
+     * trajectory against in place of the pace it reads off a daily reach. Absent,
      * that reach pace.
      *
      * @param seconds Seconds since the action's start.

@@ -45,7 +45,7 @@ import { GalleryArchetype } from "../../src/gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../src/gallery/package/GalleryCatalogue";
 import { PlaygroundAddress } from "../../src/playground/PlaygroundAddress";
 import { PlaygroundObjects } from "../../src/playground/package/PlaygroundObjects";
-import { playgroundVehicleCourse } from "../../src/playground/package/playgroundVehicleCourse";
+import { playgroundVehicleTrajectory } from "../../src/playground/package/playgroundVehicleTrajectory";
 import type { IPlaygroundComposition } from "../../src/playground/structures/IPlaygroundComposition";
 import { SCENES_BLADES } from "../../src/scenes/data/SCENES_BLADES";
 import { SCENES_PARTNER } from "../../src/scenes/data/SCENES_PARTNER";
@@ -53,7 +53,7 @@ import { formatSceneChain } from "../../src/scenes/formatSceneChain";
 import { SceneArchetype } from "../../src/scenes/package/SceneArchetype";
 import { SceneChainNames } from "../../src/scenes/package/SceneChainNames";
 import { SceneStatus } from "../../src/scenes/package/SceneStatus";
-import { sceneCourseBuilder } from "../../src/scenes/sceneCourseBuilder";
+import { sceneTrajectoryBuilder } from "../../src/scenes/sceneTrajectoryBuilder";
 
 /** A version-two composition encoded by the original lz-string writer. */
 const SAVED_LINK: string =
@@ -63,14 +63,14 @@ const SAVED_LINK: string =
 export function checkArchetypeAliases(): void {
   assert.equal(ArchetypeRegistry.get("createCar.toString"), undefined);
   assert.equal(ArchetypeRegistry.get("constructor"), undefined);
-  assert.equal(sceneCourseBuilder("createCar"), "AutoMovieMotionVehicle.drive");
+  assert.equal(sceneTrajectoryBuilder("createCar"), "AutoMovieMotionVehicle.drive");
   assert.equal(
     ArchetypeRegistry.get("createBoat.rowboat")?.expression,
     'archetypes.AutoMovieArchetypeBoat.PRODUCERS["rowboat"]',
   );
   assert.throws(
-    () => sceneCourseBuilder("constructor"),
-    /"constructor" does not supply a vehicle course\./,
+    () => sceneTrajectoryBuilder("constructor"),
+    /"constructor" does not supply a vehicle trajectory\./,
   );
   const bench: IPlaygroundComposition.IObject = {
     subject: "bench",
@@ -79,12 +79,12 @@ export function checkArchetypeAliases(): void {
     x: 0,
     z: 0,
     yaw: 0,
-    course: { legs: [{ kind: "straight", length: 1 }], cruise: 1 },
+    trajectory: { legs: [{ kind: "straight", length: 1 }], cruise: 1 },
   };
   const seat: SceneArchetype.Model = SceneArchetype.model(bench);
   assert.throws(
-    () => playgroundVehicleCourse(bench, seat),
-    /"createSeat" does not supply a vehicle course\./,
+    () => playgroundVehicleTrajectory(bench, seat),
+    /"createSeat" does not supply a vehicle trajectory\./,
   );
 
   const catalogue = GalleryCatalogue.catalogue();
@@ -958,7 +958,7 @@ export function checkArchetypeAliases(): void {
       `${kind} rest contacts`,
     );
     assert(legacy.body !== null && named.body !== null);
-    const course: AutoMovieArchetypeQuadruped.IRideCourse = {
+    const trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory = {
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 9 }],
       cruise: speed,
@@ -968,13 +968,13 @@ export function checkArchetypeAliases(): void {
     const oldRide: ReturnType<typeof AutoMovieArchetypeQuadruped.ride> =
       AutoMovieArchetypeQuadruped.ride(
         legacy as AutoMovieArchetype,
-        course,
+        trajectory,
         gait,
       );
     const newRide: ReturnType<typeof AutoMovieArchetypeQuadruped.ride> =
       AutoMovieArchetypeQuadruped.ride(
         named as AutoMovieArchetype,
-        course,
+        trajectory,
         gait,
       );
     assert.deepEqual(newRide.instants, oldRide.instants, `${kind} gait events`);

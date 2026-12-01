@@ -21,7 +21,7 @@ import { poseBones } from "./poseBones";
 import { prepareHumanArmRoom } from "./prepareHumanArmRoom";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
-import { prepareHumanSampledCourse } from "./prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "./resolveHumanPosture";
 
 /*
@@ -90,7 +90,7 @@ export namespace HumanArmSwing {
    * sampled curve as a bracket hint and verifies the current shape's actual
    * clearance before relying on it.
    */
-  export function course(
+  export function trajectory(
     body: IAutoMovieMotionHumanBody,
     from: number,
     to: number,
@@ -111,7 +111,7 @@ export namespace HumanArmSwing {
         (raw.joints[`${side}UpperArm`]?.[1] ?? 0)
       );
     }
-    const read: (seconds: number) => number[] = prepareHumanSampledCourse({
+    const read: (seconds: number) => number[] = prepareHumanSampledTrajectory({
       from,
       to,
       sample: (seconds: number): number[] => {

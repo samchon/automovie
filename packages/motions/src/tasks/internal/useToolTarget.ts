@@ -13,7 +13,7 @@ import { useToolCycle } from "./useToolCycle";
 /*
  * The hand's complete grip goal at a second: the work's cycle at its stroke
  * period between the ready and recovery instants and its half-phase edge
- * outside them, with the arm's bend on a via-point course.
+ * outside them, with the arm's bend on a via-point trajectory.
  *
  * The bend is solved only at the cycle's knots, when the plan is made
  * (`AutoMovieMotionHumanBend.solve` on the entry's trunk). Between knots it
@@ -84,7 +84,7 @@ export function useToolTarget(
       shape: "relaxed",
       point: at.grip,
       rotation: at.rotation,
-      bend: working ? useToolTarget.course(x, path, h, phase) : { ...held },
+      bend: working ? useToolTarget.trajectory(x, path, h, phase) : { ...held },
     };
   };
 }
@@ -151,7 +151,7 @@ export namespace useToolTarget {
   export const KNOTS: number = 4;
 
   /*
-   * The bend's course at a phase: the minimum-jerk segment between the two
+   * The bend's trajectory at a phase: the minimum-jerk segment between the two
    * knots around it (`HumanMinimumJerkSpline.quintic`), the wrap segment from
    * the last knot to the first.
    * Parameter x: The knots' places, world metres.
@@ -160,7 +160,7 @@ export namespace useToolTarget {
    * Parameter phase: The phase, in [0, 1).
    * Returns: The elbow's place, world metres.
    */
-  export function course(
+  export function trajectory(
     x: readonly (readonly number[])[],
     path: HumanMinimumJerkSpline.IDerivatives,
     h: number,

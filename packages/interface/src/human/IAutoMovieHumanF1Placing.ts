@@ -14,7 +14,7 @@ export namespace IAutoMovieHumanF1Placing {
     /** The point, mm, or the direction in that frame. */
     local: [number, number, number];
 
-    /** How a relief's window lies on its course, when it crosses a joint. */
+    /** How a relief's window lies on its path, when it crosses a joint. */
     note?: string;
   }
 }

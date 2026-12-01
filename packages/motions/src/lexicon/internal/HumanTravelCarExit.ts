@@ -289,7 +289,7 @@ export namespace HumanTravelCarExit {
             },
           };
         }
-        // Keep the seat socket on its sliding course while the pelvis rocks
+        // Keep the seat socket on its sliding trajectory while the pelvis rocks
         // back into the seated lean to open the hips for the raised ankles.
         const firstSill: number = (1 - stagger) / 2;
         const lastSill: number = (1 + stagger) / 2;

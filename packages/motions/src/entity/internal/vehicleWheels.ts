@@ -6,7 +6,7 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -16,14 +16,14 @@ import type {
 import { vehicleRoll } from "./vehicleRoll";
 
 /*
- * The road wheels of a vehicle on a course: each wheel's signed roll along its
+ * The road wheels of a vehicle on a trajectory: each wheel's signed roll along its
  * own path, its spin joint's value and its published spin cycle.
  *
  * Every point of the body turns about one centre on the rear (or driven)
- * axle's line, so a wheel's path length per metre of the course point's is the
+ * axle's line, so a wheel's path length per metre of the trajectory point's is the
  * engine's `AutoMovieEngineMotionVehicle.rate` at the chassis's curvature, the
- * course's curvature flipped on a reversed stretch because the chassis then
- * faces against its travel. On a grade the wheel climbs with the course point,
+ * trajectory's curvature flipped on a reversed stretch because the chassis then
+ * faces against its travel. On a grade the wheel climbs with the trajectory point,
  * so only the horizontal part scales: `hypot(rate cos θ, sin θ)` with `θ` the
  * grade's angle. Spin is the roll over the radius (`θ = s / r`), in degrees.
  */
@@ -52,13 +52,13 @@ export namespace vehicleWheels {
    * @param entity The vehicle's entity.
    * @param wheels The wheels.
    * @param rear The root's distance ahead of the rear axle, metres.
-   * @param course The planned course.
+   * @param trajectory The planned trajectory.
    */
   export function prepare<Link extends string>(
     entity: IAutoMovieEntity<Link>,
     wheels: readonly IAutoMovieVehicle.IWheel<Link>[],
     rear: number,
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IPrepared<Link> {
     const frames: ReadonlyMap<Link, IAutoMovieTransform> = rest(entity);
     const rolls: Map<Link, vehicleRoll.IPrepared> = new Map();
@@ -72,7 +72,7 @@ export namespace vehicleWheels {
     );
     let grid: vehicleRoll.IPreparedGrid | undefined;
     for (const wheel of wheels) {
-      grid ??= vehicleRoll.prepareGrid(course);
+      grid ??= vehicleRoll.prepareGrid(trajectory);
       const centre: IAutoMovieVector3 = frames.get(wheel.spin)!.translation;
       const along: (state: vehicleRoll.ISample) => number = (
         state: vehicleRoll.ISample,
@@ -96,7 +96,7 @@ export namespace vehicleWheels {
       rate: (link: Link, seconds: number): number =>
         rolls.get(link)!.rate(seconds),
       // A cycle's turns never decrease, so it counts the path covered: on a
-      // course that never reverses its phase is the spin's own.
+      // trajectory that never reverses its phase is the spin's own.
       cycles: wheels.map(
         (wheel: IAutoMovieVehicle.IWheel<Link>): IAutoMovieMotionCycle => {
           const roll: vehicleRoll.IPrepared = covered.get(wheel.spin)!;
@@ -141,7 +141,7 @@ export namespace vehicleWheels {
   }
 
   /*
-   * A body point's path length per metre of the course point's.
+   * A body point's path length per metre of the trajectory point's.
    */
   export function factor(
     state: vehicleRoll.ISample,

@@ -9,7 +9,7 @@ import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
 
 /**
  * A closed section as a chain of rational quadratic arcs through the section's
- * own control points about the course point: the view section's four quarters
+ * own control points about the path point: the view section's four quarters
  * generalized so each quarter's ends stand at the section's actual extreme
  * points (off the chart axes where the section's extremes are) and a quarter
  * may be split into two conic pieces at a further point of the section, each
@@ -24,9 +24,9 @@ import { AutoMovieEngineConicFieldJet } from "./AutoMovieEngineConicFieldJet";
  * Hansford, "The Essentials of CAGD" ch. 13: a conic arc is fixed by its two
  * end points, their tangent lines and one more point; positive weights keep it
  * in its control triangle). An arc may bend either way, so a concave stretch is
- * an arc whose control point lies on the course point's side of its chord.
+ * an arc whose control point lies on the path point's side of its chord.
  *
- * The chain is read in polar form about the course point, so every arc must
+ * The chain is read in polar form about the path point, so every arc must
  * advance in phase from its start to its end. For the numerator `N(t) = (1-t)^2
  * P0 + 2 w t (1-t) A + t^2 P2` the phase advances where `N x N' > 0`, and `N x
  * N' = 2 [w (1-t)^2 (P0 x A) + t (1-t) (P0 x P2) + w t^2 (A x P2)]` (expanded
@@ -84,7 +84,7 @@ export namespace AutoMovieEngineViewChain {
       );
     for (let j: number = 0; j < K; ++j) {
       if (Math.hypot(...input.points[j]!) <= 0)
-        return fail(`point ${j} stands on the course point`);
+        return fail(`point ${j} stands on the path point`);
       if (Math.hypot(...input.tangents[j]!) <= 0)
         return fail(`point ${j}: its tangent is zero`);
       if (input.shoulders[j]! <= 0 || input.shoulders[j]! >= 1)
@@ -141,7 +141,7 @@ export namespace AutoMovieEngineViewChain {
       );
       if (least <= 0)
         return fail(
-          `arc ${j}: its phase does not advance over the whole arc (N x N' reaches ${least.toExponential(3)}); the section is not star-shaped about the course point there`,
+          `arc ${j}: its phase does not advance over the whole arc (N x N' reaches ${least.toExponential(3)}); the section is not star-shaped about the path point there`,
         );
 
       // Signed end curvatures of the rational quadratic with weights 1, w, 1.

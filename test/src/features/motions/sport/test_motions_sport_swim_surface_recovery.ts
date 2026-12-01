@@ -26,13 +26,13 @@ const WATER = 0.8;
 const STEP = 1 / 240;
 
 /**
- * A surface swimmer alternates pulls on straight and turning courses, can
+ * A surface swimmer alternates pulls on straight and turning trajectories, can
  * falter and breathe before floating, treading or exiting at a named ledge. It
  * can also be staged in separately authored terminal distress.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The cases name the authored courses and recovery choices, and identify the terminal outcome kept as a separate control.
- * @evidence contracts/development/testing.md#behavioral-verification Composes both stored bodies through the public chain and performance and reads actual hips, chest, palms, feet and mouth from the prepared film at samples and played cue instants. A fixed pool edge presents both palm and sole contacts. Invalid course and edge parameters report their refusal axes.
- * @evidence contracts/development/testing.md#independent-expectations A 1.20 m two-cycle course at zero yaw ends on +Z. A 90-degree arc of the same length ends approximately 0.764 m down each horizontal axis. The film waterline and anatomy markers distinguish alternating underwater limbs, breathing and terminal submersion. A deck top 0.20 m above the water and 0.12 m behind the lip locates both placed palms; 0.60 m of freeboard exceeds the unaided exit range.
+ * @evidence contracts/development/common.md#meaningful-documentation The cases name the authored trajectories and recovery choices, and identify the terminal outcome kept as a separate control.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes both stored bodies through the public chain and performance and reads actual hips, chest, palms, feet and mouth from the prepared film at samples and played cue instants. A fixed pool edge presents both palm and sole contacts. Invalid trajectory and edge parameters report their refusal axes.
+ * @evidence contracts/development/testing.md#independent-expectations A 1.20 m two-cycle trajectory at zero yaw ends on +Z. A 90-degree arc of the same length ends approximately 0.764 m down each horizontal axis. The film waterline and anatomy markers distinguish alternating underwater limbs, breathing and terminal submersion. A deck top 0.20 m above the water and 0.12 m behind the lip locates both placed palms; 0.60 m of freeboard exceeds the unaided exit range.
  */
 export function test_motions_sport_swim_surface_recovery(): void {
   for (const profile of ["m-average", "f-average"] as const) {
@@ -48,8 +48,8 @@ export function test_motions_sport_swim_surface_recovery(): void {
         "paddle",
       ),
     );
-    course(straight, body, 0, 1.2);
-    course(curved, body, 0.764, 0.764);
+    trajectory(straight, body, 0, 1.2);
+    trajectory(curved, body, 0.764, 0.764);
 
     const reachRight = read(
       straight,
@@ -288,7 +288,7 @@ function read(
   };
 }
 
-function course(
+function trajectory(
   film: AutoMovieMotionHumanPerformance,
   body: IAutoMovieMotionHumanBody,
   x: number,

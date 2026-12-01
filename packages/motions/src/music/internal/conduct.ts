@@ -23,7 +23,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareDanceBeats } from "../../exercise/internal/prepareDanceBeats";
@@ -47,7 +47,7 @@ import { conductTip } from "./conductTip";
  * beat clock (`prepareDanceBeats`): at `bpm`, or on a cue track's beats when
  * locked. The hand comes in over the lead before the first beat and returns
  * over one beat after the last. A beat is a delivered stroke, so the arm is
- * coursed at its goal's own peak speed (`courseArmAtPace`), not a reach's pace.
+ * traced at its goal's own peak speed (`trajectoryArmAtPace`), not a reach's pace.
  * Events: `strokeStart` at the first ictus and `strokeEnd` at the last.
  */
 export const conduct: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanConduct.IParams> =
@@ -155,8 +155,8 @@ function plan(
     contact: "strokeStart",
   });
   // The baton hand's goal at each second: the wrist that puts the tip on
-  // the figure. A beat is a delivered stroke, so the arm is coursed at the
-  // goal's own peak speed (`courseArmAtPace`), not a reach's pace.
+  // the figure. A beat is a delivered stroke, so the arm is traced at the
+  // goal's own peak speed (`trajectoryArmAtPace`), not a reach's pace.
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const goals: IAutoMovieMotionHumanActionPlan = {
     ...composed,
@@ -177,7 +177,7 @@ function plan(
       return { ...at, limbs: { ...at.limbs, [limb]: goal } };
     },
   };
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmAtPace(
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmAtPace(
     context,
     goals,
     side,
@@ -189,10 +189,10 @@ function plan(
     },
   );
   return {
-    ...coursed,
+    ...traced,
     hands: [side],
-    contacts: [...coursed.contacts, motionHumanHeld.grip(held)],
-    holds: [...(coursed.holds ?? []), { ...kept, from: 1 }],
+    contacts: [...traced.contacts, motionHumanHeld.grip(held)],
+    holds: [...(traced.holds ?? []), { ...kept, from: 1 }],
   };
 }
 

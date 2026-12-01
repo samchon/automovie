@@ -19,7 +19,7 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
  * are read from that composition (`placed`) and the composition is built again
  * with them. The order is explicit: an object waiting on an action's instant
  * resolves after that action is placed, and an action that itself waits, by its
- * `sync` or its `until`, on such an object's cue tracks (`<subject>:course`,
+ * `sync` or its `until`, on such an object's cue tracks (`<subject>:trajectory`,
  * `<subject>:gaits`) is left out of the first composition (`held`); one the
  * object waits on, or one placed before it in its performer's chain, is a cycle
  * and is refused (`check`).
@@ -221,14 +221,14 @@ export namespace playgroundObjectInstants {
             ? object
             : {
                 ...object,
-                ...(object.course === undefined
+                ...(object.trajectory === undefined
                   ? {}
                   : {
-                      course: {
-                        ...object.course,
-                        ...(object.course.at === undefined
+                      trajectory: {
+                        ...object.trajectory,
+                        ...(object.trajectory.at === undefined
                           ? {}
-                          : { at: second(object.course.at) }),
+                          : { at: second(object.trajectory.at) }),
                       },
                     }),
                 ...(object.joints === undefined
@@ -259,12 +259,12 @@ export namespace playgroundObjectInstants {
   }
 
   /*
-   * Every action instant an object's course or joint keys wait on.
+   * Every action instant an object's trajectory or joint keys wait on.
    */
   function instants(
     object: IPlaygroundComposition.IObject,
   ): IPlaygroundComposition.IInstant[] {
-    const at: IPlaygroundComposition.Seconds | undefined = object.course?.at;
+    const at: IPlaygroundComposition.Seconds | undefined = object.trajectory?.at;
     return [
       ...(at === undefined || typeof at === "number" ? [] : at),
       ...Object.values(object.joints ?? {}).flatMap(

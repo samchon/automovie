@@ -26,7 +26,7 @@ import type {
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -54,7 +54,7 @@ import { placeOverHeadStance } from "./placeOverHeadStance";
  * the head. If both grips cannot reach the nape together, the assisting hand
  * releases at `assistRelease` once the loop clears the head. At `strokeEnd` the
  * loop is worn on the partner's upper chest (the sternum region's bone) and the
- * carrying grip ends. Both arms are laid in one course (`courseArmGoal` with
+ * carrying grip ends. Both arms are laid in one trajectory (`trajectoryArmGoal` with
  * `with`). Before any of it, the loop's inner half-breadth is checked against
  * the partner's head radius, and the hands' highest places, above the crown,
  * against the arm's reach from each shoulder, from the dresser's stance: chosen
@@ -86,7 +86,7 @@ export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuman
  * the head. If both grips cannot reach the nape together, the assisting hand
  * releases at `assistRelease` once the loop clears the head. At `strokeEnd` the
  * loop is worn on the partner's upper chest (the sternum region's bone) and the
- * carrying grip ends. Both arms are laid in one course (`courseArmGoal` with
+ * carrying grip ends. Both arms are laid in one trajectory (`trajectoryArmGoal` with
  * `with`). Before any of it, the loop's inner half-breadth is checked against
  * the partner's head radius, and the hands' highest places, above the crown,
  * against the arm's reach from each shoulder, from the dresser's stance: chosen
@@ -363,7 +363,7 @@ function planPlaceOverHead(
   );
   const assisted: IAutoMovieMotionHumanArmPlanned.ISpan =
     release === undefined ? span : { ...span, relax: release };
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan: cleared,
     side,
@@ -379,9 +379,9 @@ function planPlaceOverHead(
   });
   const worn: number = clock.at("strokeEnd") / clock.duration;
   return {
-    ...coursed,
+    ...traced,
     contacts: [
-      ...coursed.contacts,
+      ...traced.contacts,
       {
         part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
@@ -398,7 +398,7 @@ function planPlaceOverHead(
       },
     ],
     wears: [
-      ...(coursed.wears ?? []),
+      ...(traced.wears ?? []),
       {
         prop: p.prop,
         bone: partner.body.surfaces.regions.sternum.bone,

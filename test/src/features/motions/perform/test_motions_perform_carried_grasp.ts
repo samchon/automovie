@@ -184,7 +184,7 @@ export async function test_motions_perform_carried_grasp(): Promise<void> {
     ball.frame.position,
     wrist.worldPosition,
   );
-  // The fitted hand course holds its exact keys. Between keys, allow its
+  // The fitted hand trajectory holds its exact keys. Between keys, allow its
   // millimetre origin error and the 0.02 rad turn over the ball's grip offset.
   const { point: socketPoint } =
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(

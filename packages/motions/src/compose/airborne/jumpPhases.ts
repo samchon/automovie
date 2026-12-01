@@ -17,12 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { motionManner } from "../internal/motionManner";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { fitJumpAbsorption } from "./fitJumpAbsorption";
 import type { jumpAirborne } from "./jumpAirborne";
 import type { jumpEndpoints } from "./jumpEndpoints";
@@ -170,13 +170,13 @@ export function jumpPhases(
   };
   // The reaching foot's heel rise over the push, the one search of a push
   // read, solved at knots AutoKnots places to the rise's tolerance
-  // (`jumpPushRocker.TOLERANCE`) and read between them from a knot course.
+  // (`jumpPushRocker.TOLERANCE`) and read between them from a knot trajectory.
   const reachingPitch: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    return prepareHumanSampledCourse({
+    return prepareHumanSampledTrajectory({
       from: 0,
       to: pushProps.push,
       sample: (t: number): number[] => [
@@ -188,7 +188,7 @@ export function jumpPhases(
         ),
       ],
       tolerance: { kind: "absolute", absolute: jumpPushRocker.TOLERANCE },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      step: AutoMovieMotionHumanArmTrajectory.STEP,
     });
   })();
   const shape: jumpAirborne.IShape = {
@@ -268,8 +268,8 @@ export function jumpPhases(
   ): IAutoMovieMotionHumanPosture {
     return landingAtRoot(rootAt(seconds), seconds, read);
   }
-  let pushArms: ReturnType<typeof jumpGroundPosture.course> | undefined;
-  let landingArms: ReturnType<typeof jumpGroundPosture.course> | undefined;
+  let pushArms: ReturnType<typeof jumpGroundPosture.trajectory> | undefined;
+  let landingArms: ReturnType<typeof jumpGroundPosture.trajectory> | undefined;
   const ground: prepareJumpPosture.IGround = {
     before: (seconds, _channels, resolution) => {
       const read: ReturnType<typeof prepareHumanPoseResolution> =
@@ -358,7 +358,7 @@ export function jumpPhases(
     prepare: (): void => {
       const read: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution();
-      pushArms ??= jumpGroundPosture.course(
+      pushArms ??= jumpGroundPosture.trajectory(
         body,
         0,
         P,
@@ -367,7 +367,7 @@ export function jumpPhases(
           jumpPushPosture(pushProps, push, seconds, read, writers),
         (seconds: number): number => reachingPitch(seconds)[0]!,
       );
-      landingArms ??= jumpGroundPosture.course(
+      landingArms ??= jumpGroundPosture.trajectory(
         body,
         touchdown,
         duration,

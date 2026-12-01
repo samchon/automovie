@@ -17,7 +17,7 @@ import type {
   IAutoMovieGaitTable,
   IAutoMovieLinkBody,
   IAutoMovieMotionChain,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
   IAutoMovieMotionGroundFit,
@@ -33,6 +33,7 @@ import type {
 
 import { leggedArticulation } from "./leggedArticulation";
 import { leggedGround } from "./leggedGround";
+import { leggedRange } from "./leggedRange";
 import { leggedSwingFold } from "./leggedSwingFold";
 import { leggedTable } from "./leggedTable";
 
@@ -50,7 +51,7 @@ import { leggedTable } from "./leggedTable";
  * reached at every sample.
  *
  * The trunk sinks `going * bob * withers / 2 * (1 - cos(2 pi beats phase))`
- * below its course height, as many times a stride as the gait has beats (one
+ * below its trajectory height, as many times a stride as the gait has beats (one
  * for a leaded gait, two otherwise), lowest at the reference foot's touchdown
  * and halfway through the stride. The head pitches within half the gait's nod
  * range: nose-up at the reference foot's lift-off (`support`), at its
@@ -69,7 +70,7 @@ export namespace leggedPose {
   > {
     reading: leggedTable.IReading<Gait, Effector>;
     footfalls: IAutoMovieMotionLegged.IPlan<Gait, Effector>;
-    course: IAutoMovieMotionCourse.IPlan;
+    trajectory: IAutoMovieMotionTrajectory.IPlan;
     entity: IAutoMovieEntity<Link>;
     neck: Link | undefined;
     ground: IAutoMovieMotionGround | undefined;
@@ -113,7 +114,7 @@ export namespace leggedPose {
   >(
     props: IProps<Gait, Effector, Link>,
   ): IAutoMovieMotionEntityPlan<Link> | IAutoMovieMotionLegged.IFailure {
-    const { reading, footfalls, course, entity, neck, ground } = props;
+    const { reading, footfalls, trajectory, entity, neck, ground } = props;
     let prepared: IAutoMovieEntity.IPrepared<Link, string>;
     try {
       prepared = AutoMovieEngineEntity.prepare(entity);
@@ -144,11 +145,11 @@ export namespace leggedPose {
       links: {},
       travels: {},
     });
-    const from: number = course.knots[0]!;
-    const ending: number = course.knots[course.knots.length - 1]!;
-    const moving: boolean = course.at(ending).speed > 0;
-    // The plan runs until the last foot in the air lands after a course that
-    // stops; a course that ends moving ends the plan with it, its feet in the
+    const from: number = trajectory.knots[0]!;
+    const ending: number = trajectory.knots[trajectory.knots.length - 1]!;
+    const moving: boolean = trajectory.at(ending).speed > 0;
+    // The plan runs until the last foot in the air lands after a trajectory that
+    // stops; a trajectory that ends moving ends the plan with it, its feet in the
     // air swinging toward the landings past it (`leggedStances`).
     let last: number = ending;
     const stancesByEffector: Map<
@@ -165,14 +166,14 @@ export namespace leggedPose {
       else stances.push(stance);
     }
 
-    // The feet's carrier: the course, run on past the end of a course that
+    // The feet's carrier: the trajectory, run on past the end of a trajectory that
     // ends moving at its end velocity along its end heading, where a foot in
     // the air at the end is planted (Cheetah-Software c71c5a1,
     // ConvexMPCLocomotion.cpp, MIT, places a foothold by the body's velocity
     // over the remaining swing).
-    const closing: IAutoMovieMotionCourse.IState = course.at(ending);
+    const closing: IAutoMovieMotionTrajectory.IState = trajectory.at(ending);
     function carrier(seconds: number): IAutoMovieTransform {
-      if (!(moving && seconds > ending)) return course.at(seconds).placement;
+      if (!(moving && seconds > ending)) return trajectory.at(seconds).placement;
       const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         closing.placement.rotation,
         {
@@ -235,6 +236,24 @@ export namespace leggedPose {
       const sole: IAutoMovieVector3 = rest.effectors[effector.id]!.position;
       const own: IAutoMovieMotionLegged.IStance<Effector>[] =
         stancesByEffector.get(limb.effector) ?? [];
+      const n: number = effector.chain.length;
+      // The leg's straight reach from its first joint to its tip's joint:
+      // the offsets of every link after the first.
+      const length: number = chain
+        .slice(1)
+        .reduce(
+          (sum: number, link: IAutoMovieMotionChain.ILink): number =>
+            sum + AutoMovieEngineVector3.length(link.rest.position),
+          0,
+        );
+      const range: IAutoMovieMotionStride.IRange | undefined = leggedRange.read(
+        {
+          joint: rest.links[effector.chain[0]!].position,
+          tip: rest.links[effector.chain[n - 1]!].position,
+          sole,
+          reach: SOFTEN * length,
+        },
+      );
       const placed:
         | IAutoMovieMotionStride.ISuccess
         | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
@@ -250,15 +269,16 @@ export namespace leggedPose {
         ),
         lift: 0,
         ...(ground === undefined ? {} : { ground }),
+        ...(range === undefined ? {} : { range }),
         from,
         to: last,
       });
       if (!placed.success)
         return refuse(
-          "course",
+          "trajectory",
           limb.effector,
           placed.reason,
-          "plan a course the feet can be planted along",
+          "plan a trajectory the feet can be planted along",
         );
       let orientation: ILimb<Link>["orientation"];
       try {
@@ -276,16 +296,6 @@ export namespace leggedPose {
           "give finite upward normals at the hoof's plants",
         );
       }
-      const n: number = effector.chain.length;
-      // The leg's straight reach from its first joint to its tip's joint:
-      // the offsets of every link after the first.
-      const length: number = chain
-        .slice(1)
-        .reduce(
-          (sum: number, link: IAutoMovieMotionChain.ILink): number =>
-            sum + AutoMovieEngineVector3.length(link.rest.position),
-          0,
-        );
       let fold: leggedSwingFold.IBound | null = null;
       if (effector.swingFold !== undefined) {
         fold = leggedSwingFold.bind(chain, effector.swingFold);
@@ -536,7 +546,7 @@ export namespace leggedPose {
     // The body at a second without its limbs and tail posed: its root, its
     // neck's nod and the feet's goals, the height capped by the legs.
     function carried(seconds: number): ICarried<Link> {
-      const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
       const stride: IAutoMovieMotionLegged.IStride<Gait, Effector> =
         during(seconds);
       const gait: IGait = gaits.get(stride.gait)!;
@@ -972,9 +982,9 @@ export namespace leggedPose {
       rate: (): null => null,
       cycles: [footfalls.cycle],
       instants: [
-        ...course.instants.map(
+        ...trajectory.instants.map(
           (
-            instant: IAutoMovieMotionCourse.IPlanInstant,
+            instant: IAutoMovieMotionTrajectory.IPlanInstant,
           ): IAutoMovieMotionEntityPlan.IInstant => ({
             name: instant.label,
             seconds: instant.seconds,

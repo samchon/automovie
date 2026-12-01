@@ -1,7 +1,7 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
+import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
 
@@ -306,6 +306,6 @@ export namespace IAutoMovieMotionFixture {
     plan: IAutoMovieMotionEntityPlan<Link>;
   }
 
-  /** Why a fixture cannot run as authored; the course's failure's fields. */
-  export type IFailure = IAutoMovieMotionCourse.IFailure;
+  /** Why a fixture cannot run as authored; the trajectory's failure's fields. */
+  export type IFailure = IAutoMovieMotionTrajectory.IFailure;
 }

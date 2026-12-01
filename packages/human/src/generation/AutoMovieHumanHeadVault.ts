@@ -210,7 +210,7 @@ export namespace AutoMovieHumanHeadVault {
   /**
    * Bounded exponent of the horizontal super-ellipse proxy for a tape.
    * Bisection stays in [1.6,6]; an unattainable target approaches an end.
-   * This does not close the actual conic or the anatomical oblique course.
+   * This does not close the actual conic or the anatomical oblique path.
    */
   export function vaultPower(
     length: number,

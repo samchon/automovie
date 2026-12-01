@@ -16,7 +16,7 @@ import type {
   IAutoMovieMillimeterMesh,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { FamilyConicLoop } from "./FamilyConicLoop";
 import { FamilyConicSource as R } from "./FamilyConicSource";
@@ -26,7 +26,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  * rail on the arm, how each column of the band leaves the trunk and arrives at the arm.
  *
  * A column runs from a loop point on the trunk to the arm's rail point at the same angle about the rail's centroid. It folds when the trunk's
- * chart direction into the loop, or the arm's direction along its course, points back against the column's chord. The table gives both cosines
+ * chart direction into the loop, or the arm's direction along its path, points back against the column's chord. The table gives both cosines
  * per clock, and the count of columns that point back, for each side.
  *
  * Usage: `FamilyConicArmscye.ts [railMm] [--table]`; the rail is the one the body declares unless given, and several may be given as `a,b,c`
@@ -379,7 +379,7 @@ namespace FamilyConicArmscye {
       .filter((argument: string): boolean => !argument.startsWith("--"));
     const into: number = Number(plain[0] ?? 10);
     const count: number = Number(plain[1] ?? 48);
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(source);
     const foot: number = AutoMovieHumanF1Joints.axisFloor[1];
     // `--lift=<mm>`: the outline is the loop's parallel that far along its plane's normal (`FamilyConicLoop.ILoop.parallel`), the port's
@@ -415,7 +415,7 @@ namespace FamilyConicArmscye {
       wall === undefined
         ? AutoMovieHumanF1.BODY.arm
         : (JSON.parse(
-            await fs.readFile(path.join(wall, "arm.family.json"), "utf8"),
+            await fs.readFile(nodePath.join(wall, "arm.family.json"), "utf8"),
           ) as IAutoMovieHumanConicLoft.IFamily);
     const first: number = family.knots[0]!;
     const loft = AutoMovieHumanConicLoft.create(
@@ -467,7 +467,7 @@ namespace FamilyConicArmscye {
   export async function folds(): Promise<void> {
     const from: number = Number(process.argv[3] ?? 1230);
     const to: number = Number(process.argv[4] ?? 1330);
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const declared = AutoMovieHumanF1.construction();
     const real = AutoMovieEngineConstruction.realize(
       { name: "f1.body", root: declared.root, fills: declared.fills },
@@ -604,7 +604,7 @@ namespace FamilyConicArmscye {
    */
   export async function owner(): Promise<void> {
     const count: number = Number(process.argv[3] ?? 48);
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(source);
     const foot: number = AutoMovieHumanF1Joints.axisFloor[1];
     const heights: number[] = loop.points.map(

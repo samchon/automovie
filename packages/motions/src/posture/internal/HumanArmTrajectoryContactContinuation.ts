@@ -20,31 +20,31 @@ import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in
- * both time directions. Uses the original course's physical limits, including
- * its time-dependent pace, for the final whole-course admission. Every frame
+ * both time directions. Uses the original trajectory's physical limits, including
+ * its time-dependent pace, for the final whole-trajectory admission. Every frame
  * it replaces keeps the hand's frame its site asks, a preferred rotation no
- * worse than the course it repairs (`keeps`); where none can, the course is
+ * worse than the trajectory it repairs (`keeps`); where none can, the trajectory is
  * left to the solve, which weighs the preference.
  * Parameter held: The waypoint indices of the original hold.
- * Parameter course: The original course and its prepared canonical problem.
+ * Parameter trajectory: The original trajectory and its prepared canonical problem.
  * Parameter tempo: The explicit replan's duration multiplier.
- * Returns: The new admitted course when continuation finds one.
+ * Returns: The new admitted trajectory when continuation finds one.
  */
 export function HumanArmTrajectoryContactContinuation(
   held: readonly number[],
-  course: HumanArmTrajectoryLaid.IAdmitted,
+  trajectory: HumanArmTrajectoryLaid.IAdmitted,
   tempo?: number,
 ): HumanArmTrajectoryLaid.IAdmitted {
-  const evaluated: M.IEvaluation | undefined = course.read.evaluation;
-  if (course.admitted || evaluated === undefined) return course;
+  const evaluated: M.IEvaluation | undefined = trajectory.read.evaluation;
+  if (trajectory.admitted || evaluated === undefined) return trajectory;
   // Bound after narrowing: the hoisted helpers below read it.
   const previous: M.IEvaluation = evaluated;
   // Interior-only failures already have two fixed boundaries for the
   // trajectory owner's local splice. Reconstruct an endpoint branch only
   // when one of the held endpoints actually belongs to a failed interval.
   if (!previous.failing[held[0]!] && !previous.failing[held[held.length - 1]!])
-    return course;
-  const c: M.IContext = course.read.context;
+    return trajectory;
+  const c: M.IContext = trajectory.read.context;
   let first: number = 0;
   let length: number = 0;
   let run: number = 0;
@@ -55,8 +55,8 @@ export function HumanArmTrajectoryContactContinuation(
       length = run;
     }
   }
-  if (length === 0 || length === held.length) return course;
-  const x: number[][][] = course.read.x.map((arm: number[][]): number[][] => [
+  if (length === 0 || length === held.length) return trajectory;
+  const x: number[][][] = trajectory.read.x.map((arm: number[][]): number[][] => [
     ...arm,
   ]);
 
@@ -65,13 +65,13 @@ export function HumanArmTrajectoryContactContinuation(
   // (`HumanArmTrajectoryContactCircle.pinned`). A rotation asked without one
   // is the objective's preference (`HumanArmTrajectoryTerms.ROTATION`), which
   // the readmission does not weigh, so a replaced frame turns the hand no
-  // farther off it than the course it repairs did there: a path change is
+  // farther off it than the trajectory it repairs did there: a path change is
   // kept only where it is valid and no costlier than what it replaces (OMPL
   // `PathSimplifier::perturbPath` and `shortcutPath`, github.com/ompl/ompl
   // src/ompl/geometric/src/PathSimplifier.cpp lines 573-603 and 402-425 at
   // commit 8aac764d8497befd46c85908a9708999807b2926, BSD-3-Clause), read
   // frame by frame as the objective reads the turn.
-  const repaired: readonly (readonly number[][])[] = course.read.x;
+  const repaired: readonly (readonly number[][])[] = trajectory.read.x;
   function keeps(a: number, k: number, q: readonly number[]): boolean {
     const site: M.ISite | undefined = c.sites[a]![k];
     if (
@@ -91,13 +91,13 @@ export function HumanArmTrajectoryContactContinuation(
         HumanArmTrajectoryTerms.TURN
     );
   }
-  const canonical: HumanArmTrajectory.IProblem = course.read.problem;
+  const canonical: HumanArmTrajectory.IProblem = trajectory.read.problem;
 
   // Retain the original geometry and allowances at each physical instant.
   function subcontext(frames: readonly number[], still: boolean): M.IContext {
     return (
       HumanArmTrajectoryContext.window(c, frames, still) ??
-      course.read.of(
+      trajectory.read.of(
         {
           ...canonical,
           still,
@@ -348,10 +348,10 @@ export function HumanArmTrajectoryContactContinuation(
     joined === undefined ||
     follow(last, held[held.length - 1]!, joined) === undefined
   )
-    return course;
+    return trajectory;
   const candidate: HumanArmTrajectoryLaid.IAdmitted =
     HumanArmTrajectoryLaid.readmit(
-      course,
+      trajectory,
       x.map((arm: number[][], a: number) =>
         arm.map(
           (
@@ -365,7 +365,7 @@ export function HumanArmTrajectoryContactContinuation(
       ),
       tempo,
     );
-  return candidate.admitted ? candidate : course;
+  return candidate.admitted ? candidate : trajectory;
 }
 
 /*

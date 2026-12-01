@@ -188,7 +188,7 @@ export namespace AutoMovieArchetypeEquineFall {
       if (seconds < cue.from) return ride.at(seconds);
       if (away !== undefined && seconds >= risen)
         return away.at(seconds - risen);
-      const course: AutoMovieArchetypeRide.ISample<Id, Dimension>["course"] =
+      const trajectory: AutoMovieArchetypeRide.ISample<Id, Dimension>["trajectory"] =
         ride.plan.at(Math.min(seconds, ride.duration));
       if (seconds >= cue.from + stop) {
         const shown: AutoMovieArchetypeQuadrupedLateralRestPlan.ISample<
@@ -203,7 +203,7 @@ export namespace AutoMovieArchetypeEquineFall {
             slid(ground, seconds),
             shown.placement,
           ),
-          course,
+          trajectory,
         };
       }
       const flat: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
@@ -214,7 +214,7 @@ export namespace AutoMovieArchetypeEquineFall {
         Math.min(1, (seconds - cue.from) / cue.drop),
       );
       if (share >= 1)
-        return { archetype: lying.animal, placement: flat, course };
+        return { archetype: lying.animal, placement: flat, trajectory };
       return {
         archetype: EquineBlend(
           start.archetype,
@@ -224,7 +224,7 @@ export namespace AutoMovieArchetypeEquineFall {
           share,
         ),
         placement: flat,
-        course,
+        trajectory,
       };
     }
     const instants: Instant[] = [

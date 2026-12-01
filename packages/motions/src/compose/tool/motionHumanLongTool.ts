@@ -21,7 +21,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -31,7 +31,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
 import { toolWorkPhase } from "./toolWorkPhase";
 
-/* Prepare both arms as one held tool course over planted feet. */
+/* Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
@@ -238,7 +238,7 @@ export function motionHumanLongTool(
     contacts,
     posture,
   };
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan,
     side: trail,

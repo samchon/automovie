@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -33,7 +33,7 @@ import { clinch } from "./clinch";
 
 /*
  * The initiator's hands of a staged grapple laid on the partner as one arm
- * course (`courseArmGoal`): the reach from the entry's arm angles to the grip,
+ * trajectory (`trajectoryArmGoal`): the reach from the entry's arm angles to the grip,
  * the grip held on the partner's named moving surface, and the return, planned
  * as one trajectory clear of the partner's other segments, both hands together.
  * Both performers play one authored scene on one clock
@@ -49,13 +49,13 @@ import { clinch } from "./clinch";
  * close; the plan reads the scene's partner (`perceived`), so no follower
  * corrects it. The hand lies on the segments of the gripped region's bone and
  * its neighbours (`touchHold.others`). The fingers take the grip's shape on the
- * same envelope. A course per sample was what let an arm flip its branch from
+ * same envelope. A trajectory per sample was what let an arm flip its branch from
  * one instant to the next (the staged takes' 180-degree upper arm turns).
  * Parameter props: The scene's context, its floor plan, the gripped regions and the
  * grip's clock.
  * Returns: The floor plan with the hands laid on the partner.
  * When a gripping wrist would stand beyond the arm's
- * reach on the hold, or no course meets the trajectory's constraints.
+ * reach on the hold, or no trajectory meets the trajectory's constraints.
  */
 export function grappleArms(
   props: grappleArms.IProps,
@@ -208,7 +208,7 @@ export function grappleArms(
     return { ...laid, ...others[side]!(posture, seconds) };
   }
 
-  // The floor with the fingers shaped: the course is laid on it.
+  // The floor with the fingers shaped: the trajectory is laid on it.
   const base: IAutoMovieMotionHumanActionPlan = {
     ...floor,
     posture: (
@@ -226,8 +226,8 @@ export function grappleArms(
     ): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(...args);
       const seconds: number = args[0];
-      // The course's seams read the plan's own arm at the reach's start and
-      // the return's end (`courseArmGoal`): there the floor's arm, not the
+      // The trajectory's seams read the plan's own arm at the reach's start and
+      // the return's end (`trajectoryArmGoal`): there the floor's arm, not the
       // hand already laid on the partner.
       if (seconds <= reach || seconds >= rest) return posture;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
@@ -264,8 +264,8 @@ export function grappleArms(
     return begun;
   }
   function lay(end: number): IAutoMovieMotionHumanActionPlan {
-    // Composition prepares the constrained course before returning it.
-    return courseArmGoal({
+    // Composition prepares the constrained trajectory before returning it.
+    return trajectoryArmGoal({
       context,
       plan: goals,
       base,
@@ -286,7 +286,7 @@ export function grappleArms(
           }),
     });
   }
-  // The return takes the time the course's own path back around the two
+  // The return takes the time the trajectory's own path back around the two
   // bodies needs: where the planner finds the authored return too fast, it
   // states the least seconds the action needs at its pace, and the return,
   // the one phase no partner's beat fixes, is stretched by that ratio within
@@ -305,9 +305,9 @@ export function grappleArms(
       return lay(end);
     }
   }
-  // The course is laid when the plan is prepared; a read before lays it
+  // The trajectory is laid when the plan is prepared; a read before lays it
   // afresh and keeps nothing.
-  const coursed: motionPrepared.IValue<IAutoMovieMotionHumanActionPlan> =
+  const traced: motionPrepared.IValue<IAutoMovieMotionHumanActionPlan> =
     motionPrepared(laid);
   const plan: IAutoMovieMotionHumanActionPlan = {
     ...floor,
@@ -316,10 +316,10 @@ export function grappleArms(
     ): IAutoMovieMotionHumanPosture =>
       sides.length === 0
         ? base.posture(...args)
-        : coursed.read().posture(...args),
+        : traced.read().posture(...args),
     prepare: (): void => {
       floor.prepare?.();
-      if (sides.length !== 0) coursed.prepare().prepare?.();
+      if (sides.length !== 0) traced.prepare().prepare?.();
     },
     goals,
   };
@@ -331,11 +331,11 @@ export function grappleArms(
  */
 export namespace grappleArms {
   /*
-   * The return's end the planner's own answer asks for: when a course refuses
+   * The return's end the planner's own answer asks for: when a trajectory refuses
    * its duration with the least seconds the action needs at its pace, the
    * return (from `release` to `rest`) stretched by that ratio, kept within the
    * action; none for any other refusal, or one the stretch cannot meet.
-   * Parameter error: What the course threw.
+   * Parameter error: What the trajectory threw.
    * Parameter duration: The action's seconds.
    * Parameter release: The release, seconds since the start.
    * Parameter rest: The authored rest, seconds since the start.

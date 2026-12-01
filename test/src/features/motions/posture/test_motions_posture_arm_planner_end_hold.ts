@@ -12,13 +12,13 @@ import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/sr
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
 
 /**
- * A course that ends as its hold begins, where the law fixes the arm there, is
+ * A trajectory that ends as its hold begins, where the law fixes the arm there, is
  * fixed at that arm: its last waypoint is a boundary condition, never solved.
  *
  * The stored problem is the right arm of a standing m-average picking a mug up
  * and carrying it, its hold lasting to the span's end (the carry place), so its
  * last waypoint is solved on its site alone. The end given is the arm the
- * stored course's own fit lays there.
+ * stored trajectory's own fit lays there.
  *
  * Scenarios:
  *
@@ -32,10 +32,10 @@ import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
 export async function test_motions_posture_arm_planner_end_hold(): Promise<void> {
   const loaded: armPlannerFixture.ILoaded =
     await armPlannerFixture.load("mugPickUp");
-  const course: armPlannerFixture.IStoredCourse = loaded.stored.course!;
+  const trajectory: armPlannerFixture.IStoredTrajectory = loaded.stored.trajectory!;
   const grid: readonly number[] = loaded.stored.grid;
   const last: number = grid.length - 1;
-  const end: IAutoMovieMotionHumanArmClearance.IArm = course.held[0]![last]!;
+  const end: IAutoMovieMotionHumanArmClearance.IArm = trajectory.held[0]![last]!;
   const ended: HumanArmTrajectory.IProblem = {
     ...loaded.whole,
     arms: loaded.whole.arms.map(

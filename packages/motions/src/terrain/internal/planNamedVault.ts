@@ -24,7 +24,7 @@ import type {
 
 import { stand } from "../../compose/locomotion/stand";
 import { support } from "../../compose/locomotion/support";
-import { supportCourse } from "../../compose/locomotion/supportCourse";
+import { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -136,7 +136,7 @@ export function planNamedVault(
           ? step
           : undefined;
   }
-  const course: supportCourse.ICourse = {
+  const trajectory: supportTrajectory.ITrajectory = {
     // A stepping foot rises over the near edge and comes down beyond the
     // far edge, its toe joint above the top by SWING_RISE.
     via: (
@@ -185,7 +185,7 @@ export function planNamedVault(
             }
           : context.aim(target, seconds),
     },
-    course,
+    trajectory,
   );
   // The palm already touches the top as it settles before its support
   // window and still touches it while it peels off after, so its published

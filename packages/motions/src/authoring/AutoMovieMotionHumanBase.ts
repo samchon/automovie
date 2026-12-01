@@ -532,7 +532,7 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Step the feet onto declared footfalls, in place or along a short course.
+   * Step the feet onto declared footfalls, in place or along a short trajectory.
    *
    * Each foot bears on its last target until it leaves, swings clear of the
    * floor and the other shank (or slides, with `slide`), and lands exactly on
@@ -682,7 +682,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Result: the whole posture at every second. The feet keep the plants the
    * entry left (a foot not yet planted lands beside the other, turned out 7°).
-   * Over the first 0.5 s the pelvis moves on a minimum-jerk course to the
+   * Over the first 0.5 s the pelvis moves on a minimum-jerk trajectory to the
    * middle of the feet, 5 mm below full extension so the knees are not locked,
    * and the column comes upright, inclined slightly forward at the ankles. The
    * arms hang with 12° of elbow flexion, clear of the thighs. Both feet are
@@ -1023,7 +1023,7 @@ export namespace AutoMovieMotionHumanBase {
    * - `frame`: the frame the posture is expressed in, read live at every second,
    *   so a site on a moving entity carries the body with it;
    * - `via`: points the root passes through on the way, in order (absent: a
-   *   direct course);
+   *   direct trajectory);
    * - `before`: the body before the settle, read live at every second up to `to`
    *   (a body riding its bearer until it is set down); the entry posture held
    *   still when absent;
@@ -1216,7 +1216,7 @@ export namespace AutoMovieMotionHumanBase {
    * posture. Each stance is the static multi-contact posture nearest the one
    * before that puts every hold on its target within the joint ranges; a limb
    * that changes its hold lifts clear of both places, and the body moves
-   * between stances on a minimum-jerk course in joint space. Its contact
+   * between stances on a minimum-jerk trajectory in joint space. Its contact
    * windows are the holds, each over the stances that keep it (a hand's `grip`,
    * a foot's or knee's plant). Its events are the stances' instants, which the
    * act reports from the phases.

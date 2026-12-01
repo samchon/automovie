@@ -4,7 +4,7 @@ import type { IAutoMovieCubicBezierCurve64 } from "./IAutoMovieCubicBezierCurve6
 /** Data and callback contracts shared by the CurveGrid64 operations. */
 export namespace IAutoMovieCurveGrid64 {
   /**
-   * Corresponding open cubic courses with a common normalized parameter and
+   * Corresponding open cubic paths with a common normalized parameter and
    * increasing station coordinates. The caller supplies correspondence;
    * interpolation cannot establish it.
    */
@@ -25,10 +25,10 @@ export namespace IAutoMovieCurveGrid64 {
     stations: readonly number[];
 
     /**
-     * Open cubic courses in mm, phaseUnit normalized, each covering exactly
+     * Open cubic paths in mm, phaseUnit normalized, each covering exactly
      * [0,1].
      */
-    courses: readonly IAutoMovieCubicBezierCurve64[];
+    paths: readonly IAutoMovieCubicBezierCurve64[];
 
     /** Complete station period; omission leaves the station dimension open. */
     period?: number;
@@ -40,7 +40,7 @@ export namespace IAutoMovieCurveGrid64 {
     resolutionMm: number;
 
     /**
-     * Finite normalized course parameters included in sampling and published as
+     * Finite normalized path parameters included in sampling and published as
      * actual isocurves.
      */
     guides: readonly number[];
@@ -72,19 +72,19 @@ export namespace IAutoMovieCurveGrid64 {
      */
     mesh: IAutoMovieMesh;
 
-    /** Actual surface courses and isocurves, in metres. */
+    /** Actual surface paths and isocurves, in metres. */
     construction: IConstruction;
 
-    /** Ordered actual mesh course and station sample parameters. */
+    /** Ordered actual mesh path and station sample parameters. */
     parameters: IParameterSamples;
 
     /**
-     * Boundary positions in metres and analytic partials per normalized course
+     * Boundary positions in metres and analytic partials per normalized path
      * or declared station unit. Periodic stationLast repeats the exact
      * stationFirst owner.
      */
     boundaries: Record<
-      "courseStart" | "courseEnd" | "stationFirst" | "stationLast",
+      "pathStart" | "pathEnd" | "stationFirst" | "stationLast",
       IBoundarySamples
     >;
 
@@ -92,7 +92,7 @@ export namespace IAutoMovieCurveGrid64 {
     counts: ICounts;
   }
 
-  /** Publish the source courses and evaluated guide lines in metres. */
+  /** Publish the source paths and evaluated guide lines in metres. */
   export interface IConstruction {
     /**
      * All published construction positions are metres after the kernel's single
@@ -100,17 +100,17 @@ export namespace IAutoMovieCurveGrid64 {
      */
     units: "m";
     /**
-     * Actual saved courses followed by requested evaluated guide isocurves;
+     * Actual saved paths followed by requested evaluated guide isocurves;
      * these lines use the same generating field as the mesh.
      */
     lines: IConstructionLine[];
   }
 
-  /** An ordered course or guide from the same field as the mesh. */
+  /** An ordered path or guide from the same field as the mesh. */
   export interface IConstructionLine {
     /**
-     * Saved course name or producer-generated guide identity derived from the
-     * construction name and normalized course parameter.
+     * Saved path name or producer-generated guide identity derived from the
+     * construction name and normalized path parameter.
      */
     id: string;
     /**
@@ -125,13 +125,13 @@ export namespace IAutoMovieCurveGrid64 {
     points: [number, number, number][];
   }
 
-  /** The course and station coordinates used by the grid evaluator. */
+  /** The path and station coordinates used by the grid evaluator. */
   export interface IParameterSamples {
     /**
-     * Increasing normalized course sample coordinates, including original span
+     * Increasing normalized path sample coordinates, including original span
      * boundaries and explicitly requested guides.
      */
-    course: number[];
+    path: number[];
     /**
      * Actual station sample coordinates in the same physical or angular unit as
      * input.stations.
@@ -143,14 +143,14 @@ export namespace IAutoMovieCurveGrid64 {
   export interface IBoundarySamples {
     /**
      * Copied boundary positions in metres, aligned with the corresponding
-     * boundary's sampled course or station sequence.
+     * boundary's sampled path or station sequence.
      */
     positions: [number, number, number][];
     /**
-     * Analytic Cartesian partial derivatives in metres per normalized course
+     * Analytic Cartesian partial derivatives in metres per normalized path
      * unit; aligned with positions and not normalized tangent directions.
      */
-    coursePartials: [number, number, number][];
+    pathPartials: [number, number, number][];
     /**
      * Analytic Cartesian partial derivatives in metres per declared station
      * unit; aligned with positions.
@@ -160,17 +160,17 @@ export namespace IAutoMovieCurveGrid64 {
 
   /** Work counts and numerical qualifications of the generated grid. */
   export interface ICounts {
-    /** Number of supplied generating cubic courses. */
-    courses: number;
-    /** Sum of original cubic span counts across all input courses. */
+    /** Number of supplied generating cubic paths. */
+    paths: number;
+    /** Sum of original cubic span counts across all input paths. */
     inputSpans: number;
     /**
-     * Number of intervals in the union of all normalized course span
+     * Number of intervals in the union of all normalized path span
      * boundaries.
      */
     commonSpans: number;
     /**
-     * Number of common course spans whose tensor station family was actually
+     * Number of common path spans whose tensor station family was actually
      * constructed during ordered sampling.
      */
     evaluatedSpans: number;

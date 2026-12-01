@@ -1,5 +1,5 @@
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 
@@ -67,7 +67,7 @@ export namespace FamilyConicExcursion {
   /**
    * How far behind the skin's end a guided closure's side extreme stands, mm (`IPart.guided`). Fitted with its side guide on the skin's
    * corner itself, f1's nose missed by 1.3 to 2.9 mm round that corner all the way up; 4 mm is about a quarter of the corner's distance
-   * from the course (17 to 20 mm), enough for the conic from the skin's last feature to the guide to stand clear of the skin.
+   * from the path (17 to 20 mm), enough for the conic from the skin's last feature to the guide to stand clear of the skin.
    */
   const GUIDE_BEHIND: number = 4;
 
@@ -127,9 +127,9 @@ export namespace FamilyConicExcursion {
   }
 
   /**
-   * The same reader on any course: the section at station `s` is cut in the plane `frameAt(s)`, in that frame's chart, the roots read at the
-   * stations from `from` to `to`, `step` apart. A course that leans or turns, so its planes are no longer level, still cuts the same
-   * excursion; its course point must lie inside every section a family fitted to the skin reads.
+   * The same reader on any path: the section at station `s` is cut in the plane `frameAt(s)`, in that frame's chart, the roots read at the
+   * stations from `from` to `to`, `step` apart. A path that leans or turns, so its planes are no longer level, still cuts the same
+   * excursion; its path point must lie inside every section a family fitted to the skin reads.
    */
   export function along(source: R.ISource, part: IPart, frameAt: (s: number) => { origin: R.V; u: R.V; v: R.V }, from: number, to: number, step: number): (s: number) => ISection | null {
     function loopsAt(y: number): C.P[][] {
@@ -277,7 +277,7 @@ export namespace FamilyConicExcursion {
   }
 
   /**
-   * The point inside a closed section farthest from its boundary (on a 0.25 mm grid, then refined), and that distance: where a course
+   * The point inside a closed section farthest from its boundary (on a 0.25 mm grid, then refined), and that distance: where a path
    * through the section sees most of it, the centre of its largest inscribed circle.
    */
   export function kernel(loop: readonly C.P[]): { point: C.P; clearance: number } {
@@ -574,7 +574,7 @@ export namespace FamilyConicExcursion {
     const name: string = process.argv[2] ?? "";
     const part: IPart | undefined = PARTS.find((p: IPart): boolean => p.name === name);
     if (part === undefined) throw new Error("No part " + name + "; the parts are " + PARTS.map((p: IPart): string => p.name).join(", "));
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const rows = sections(source, part).map(({ y, section }) => {
       if (section === null) return { y, kind: null };
@@ -587,9 +587,9 @@ export namespace FamilyConicExcursion {
       process.stdout.write(JSON.stringify({ event: "excursion-section", part: part.name, y, kind: section.kind, points: section.points.length, roots: section.roots, inflections: bends.length, kernel: world.map(round), clearance: round(core.clearance), folds: star(shifted, 720, "inner")?.folds ?? -1 }) + "\n");
       return { y, kind: section.kind, roots: section.roots, landmarks: marks, inflections: bends, points: section.points };
     });
-    const out: string = path.join(root, "test/.shots/family-conic-excursion", new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-excursion", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, part.name + ".sections.json"), JSON.stringify({ part, stations: rows }));
+    await fs.writeFile(nodePath.join(out, part.name + ".sections.json"), JSON.stringify({ part, stations: rows }));
     process.stdout.write(JSON.stringify({ event: "excursion-complete", part: part.name, out, stations: rows.filter((r): boolean => r.kind !== null).length }) + "\n");
   }
 }

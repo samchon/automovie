@@ -35,9 +35,9 @@ const X: number[][][] = [
  *
  * Scenarios:
  *
- * 1. The course passes through every knot's position, velocity and acceleration
+ * 1. The trajectory passes through every knot's position, velocity and acceleration
  *    exactly, so it is C2 at each interior knot.
- * 2. The weights reproduce the course exactly: every grid instant is the sum of
+ * 2. The weights reproduce the trajectory exactly: every grid instant is the sum of
  *    its segment's six knot values times their weights, each velocity variable
  *    `span v` and acceleration `span² a`.
  * 3. A grid instant reads only its segment's two knots, so the subproblem on the
@@ -90,7 +90,7 @@ export function test_motions_posture_arm_knot_quintic(): void {
         : s * s * rates.accelerations[0]![w.knot]![d]!;
   }
   TestValidator.predicate(
-    "the weights reproduce the course",
+    "the weights reproduce the trajectory",
     GRID.every((_: number, g: number): boolean =>
       [0, 1].every((d: number): boolean =>
         nclose(

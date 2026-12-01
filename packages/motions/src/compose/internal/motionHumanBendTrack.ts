@@ -100,6 +100,6 @@ export function motionHumanBendTrack(
 
 /*
  * The knots' spacing, seconds: the frame grid the planner's holds are sampled
- * on (`AutoMovieMotionHumanArmCourse.STEP`).
+ * on (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;

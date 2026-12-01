@@ -12,14 +12,14 @@ import { AutoMovieHumanHeadTapeSource } from "./AutoMovieHumanHeadTapeSource";
  * circumference target. The lower boundary belongs to the actual upper-head
  * source; an optimum on that construction boundary remains unresolved.
  *
- * Each candidate is one complete course measurement on the native source
+ * Each candidate is one complete path measurement on the native source
  * (`AutoMovieHumanHeadTapeSource.measure`), the expensive unit of this search,
  * so the search is organised to request as few of them as its resolution
  * allows.
  */
 export namespace AutoMovieHumanHeadTapeBrow {
   /**
-   * Maximize the observed posterior course at a fixed original brow seat.
+   * Maximize the observed posterior path at a fixed original brow seat.
    *
    * A local maximum bracketed by two scan sites is refined by Brent's method
    * for a one-dimensional extremum without derivatives (R. P. Brent, Algorithms
@@ -29,9 +29,9 @@ export namespace AutoMovieHumanHeadTapeBrow {
    * bracket is at most 1e-7 of the ownership span. Golden section shrinks the
    * bracket by 0.618 per measurement, about 33 measurements from a two-site
    * bracket; Brent's parabolic steps converge superlinearly near the smooth
-   * maximum of the course length, and its golden safeguard keeps the worst case
+   * maximum of the path length, and its golden safeguard keeps the worst case
    * near the golden-section count. Both locate the same local maximum to that
-   * bracket; at the maximum the length is stationary, so the course length
+   * bracket; at the maximum the length is stationary, so the path length
    * differs between them by about half its second derivative times the squared
    * bracket, far below the closure's 1e-8 mm residual. Inadmissible planes
    * (below an ear attachment) read as minus infinity and force golden steps,
@@ -44,7 +44,7 @@ export namespace AutoMovieHumanHeadTapeBrow {
     attachments: readonly IAutoMovieHumanHeadTapeBrow.P2[],
     seed?: IAutoMovieHumanHeadTapeBrow.MaximumSeed,
     mode: IAutoMovieHumanHeadTapeBrow.Mode = "complete",
-  ): IAutoMovieHumanHeadTape.ICourse {
+  ): IAutoMovieHumanHeadTape.IPath {
     if (
       reader.source.domain[0] > first || first >= brow || brow >= reader.source.domain[1]
     )
@@ -52,10 +52,10 @@ export namespace AutoMovieHumanHeadTapeBrow {
         "Head brow tape has no ordered regular upper-source interval",
       );
     const span: number = brow - first;
-    const cache: Map<number, IAutoMovieHumanHeadTape.ICourse | null> =
+    const cache: Map<number, IAutoMovieHumanHeadTape.IPath | null> =
       new Map();
     let evaluations: number = 0;
-    function evaluate(back: number): IAutoMovieHumanHeadTape.ICourse | null {
+    function evaluate(back: number): IAutoMovieHumanHeadTape.IPath | null {
       if (back < first || back > brow)
         throw new Error(
           "Head brow tape candidate lies outside its upper-source ownership interval",
@@ -82,7 +82,7 @@ export namespace AutoMovieHumanHeadTapeBrow {
       // the coarser rule moves the located maximum only by that error's
       // slope over the length's curvature there, and the published length
       // is the unchanged rule at the selected plane.
-      const course: IAutoMovieHumanHeadTape.ICourse = {
+      const path: IAutoMovieHumanHeadTape.IPath = {
         plane,
         ...AutoMovieHumanHeadTapeSource.measure(reader, plane, 1),
         coordinates: [0, (back - first) / span],
@@ -90,11 +90,11 @@ export namespace AutoMovieHumanHeadTapeBrow {
         evaluations,
         unavailable: 0,
       };
-      cache.set(back, course);
-      return course;
+      cache.set(back, path);
+      return path;
     }
-    let best: IAutoMovieHumanHeadTape.ICourse | null = null;
-    function retain(candidate: IAutoMovieHumanHeadTape.ICourse | null): number {
+    let best: IAutoMovieHumanHeadTape.IPath | null = null;
+    function retain(candidate: IAutoMovieHumanHeadTape.IPath | null): number {
       if (
         candidate !== null &&
         (best === null || candidate.lengthMm > best.lengthMm)
@@ -148,11 +148,11 @@ export namespace AutoMovieHumanHeadTapeBrow {
         ...(seed === undefined ? [] : [first + seed[1] * span]),
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const coarse: (IAutoMovieHumanHeadTape.ICourse | null)[] =
+    const coarse: (IAutoMovieHumanHeadTape.IPath | null)[] =
       sites.map(evaluate);
     coarse.forEach(retain);
     for (let index: number = 0; index < sites.length; index++) {
-      const candidate: IAutoMovieHumanHeadTape.ICourse | null = coarse[index]!;
+      const candidate: IAutoMovieHumanHeadTape.IPath | null = coarse[index]!;
       if (
         candidate === null ||
         candidate.lengthMm < (coarse[index - 1]?.lengthMm ?? -Infinity) ||
@@ -251,14 +251,14 @@ export namespace AutoMovieHumanHeadTapeBrow {
     }
 
     /*
-     * Publish the best measured course with the existing boundary refusals.
+     * Publish the best measured path with the existing boundary refusals.
      */
-    function finish(): IAutoMovieHumanHeadTape.ICourse {
-      const selected: IAutoMovieHumanHeadTape.ICourse | null =
-        best as IAutoMovieHumanHeadTape.ICourse | null;
+    function finish(): IAutoMovieHumanHeadTape.IPath {
+      const selected: IAutoMovieHumanHeadTape.IPath | null =
+        best as IAutoMovieHumanHeadTape.IPath | null;
       if (selected === null)
         throw new Error(
-          "No original upper-head brow course passes the actual ear attachments",
+          "No original upper-head brow path passes the actual ear attachments",
         );
       if (selected.coordinates[1] <= 2e-7)
         throw new Error(

@@ -384,10 +384,10 @@ export namespace typeText {
         to: 1,
         support: HumanSupportFrame.contact(context, "seat"),
       });
-    // Each fingertip's goal at a second is fitted along the typing's course,
-    // each second continuing the swivel the course chose before it, so an
+    // Each fingertip's goal at a second is fitted along the typing's trajectory,
+    // each second continuing the swivel the trajectory chose before it, so an
     // elbow does not change its side between two key presses. Every press
-    // instant is an instant of that course, so its full key travel is
+    // instant is an instant of that trajectory, so its full key travel is
     // reached rather than blended away between two frames.
     const typing: (seconds: number) => IAutoMovieMotionHumanPosture =
       AutoMovieMotionHumanArmChain.continued(
@@ -423,9 +423,9 @@ export namespace typeText {
         times,
       );
     // A hand entered off the keyboard (farther than the audit's skin from
-    // where the typing's course lays it at the start) settles onto its home
+    // where the typing's trajectory lays it at the start) settles onto its home
     // key over the lead before the first press: its arm and digits eased from
-    // the entered ones onto the course by an IK weight rising from nothing
+    // the entered ones onto the trajectory by an IK weight rising from nothing
     // (`easeHumanArms`), instead of snapping there in the entry's cut.
     const lead: number = times[0] ?? 0;
     const settling: easeHumanArms.ISettling =

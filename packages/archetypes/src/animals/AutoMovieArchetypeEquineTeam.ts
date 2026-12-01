@@ -17,7 +17,7 @@ import { AutoMovieArchetypeHorseRide } from "./AutoMovieArchetypeHorseRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { EquineHarness } from "./equine/EquineHarness";
-import { EquineTeamCourse } from "./equine/EquineTeamCourse";
+import { EquineTeamTrajectory } from "./equine/EquineTeamTrajectory";
 
 /** Operations for harnessing a team of equines to one pole vehicle. */
 export namespace AutoMovieArchetypeEquineTeam {
@@ -30,12 +30,12 @@ export namespace AutoMovieArchetypeEquineTeam {
    * wheelers abreast `spacing` apart either side of the pole, each with its
    * chest's front at the pole head, and each further rank `length` ahead; a
    * quadriga's outer pair runs abreast of the poled pair as trace horses. Each
-   * horse's course is the team's path offset to its place, so in a turn the
+   * horse's trajectory is the team's path offset to its place, so in a turn the
    * outside horse travels farther in proportion to its radius, and each horse
    * keeps its own gait phase on its own ride
    * (`AutoMovieArchetypeHorseRide.ride`). The vehicle is the existing towed
    * contract (`AutoMovieArchetypeCart.towing`, `AutoMovieArchetypeRide.towed`)
-   * drawn by a pole head that follows the team's own course at the wheelers'
+   * drawn by a pole head that follows the team's own trajectory at the wheelers'
    * hitch height.
    *
    * The spans are laid between posed parts and vehicle-rigid points: a pole
@@ -48,13 +48,13 @@ export namespace AutoMovieArchetypeEquineTeam {
    * their side, the near reins to the left hand; the team's `vehicle` ride is
    * the moving support that driver, or a postilion's horse ride from `rides`,
    * is carried on. While drawing every trace is taut. While braking to the
-   * course's end the wheelers hold the vehicle on the pole straps and
+   * trajectory's end the wheelers hold the vehicle on the pole straps and
    * breeching, so their traces slacken, and the leaders, which cannot brake it,
    * slacken theirs; these are authored states, not simulated forces.
    *
    * Refused: a horse count that does not match the hitch, an unharnessed horse,
    * spacing that lets two barrels touch, a rank length shorter than a horse, a
-   * course whose first or last leg is not a straight longer than every rank's
+   * trajectory whose first or last leg is not a straight longer than every rank's
    * offset, and a turn whose inside or outside horse would leave the gait's
    * declared speeds, with the least admissible radius; the towing refuses a
    * front axle turned past its lock.
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeEquineTeam {
    * @param horses The harnessed horses, in place order: wheelers first, left
    *   before right, then each rank forward.
    * @param vehicle A pole vehicle from `AutoMovieArchetypeCart.create`.
-   * @param params The hitch, spacings, course and authored states.
+   * @param params The hitch, spacings, trajectory and authored states.
    * @returns The team, sampled by film second.
    * @throws {AutoMovieArchetypeRefusal} As stated above.
    */
@@ -215,7 +215,7 @@ export namespace AutoMovieArchetypeEquineTeam {
       > =>
         AutoMovieArchetypeHorseRide.ride(
           horse,
-          EquineTeamCourse(params, placed[k]!),
+          EquineTeamTrajectory(params, placed[k]!),
           params.gait,
         ),
     );
@@ -250,7 +250,7 @@ export namespace AutoMovieArchetypeEquineTeam {
             extent: null,
           })
           .build(1),
-        EquineTeamCourse(params, { role: "wheeler", lateral: 0, ahead: 0 }),
+        EquineTeamTrajectory(params, { role: "wheeler", lateral: 0, ahead: 0 }),
       );
     const towed: AutoMovieArchetypeRide.ITowedRide<
       AutoMovieArchetypeCart.Affordance,

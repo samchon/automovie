@@ -53,9 +53,9 @@ export namespace staggerRecover {
   }
 
   /*
-   * A recovery from a push: its steps and the centre of mass's course.
+   * A recovery from a push: its steps and the centre of mass's trajectory.
    */
-  export interface IRecovery extends ICourses {
+  export interface IRecovery extends ITrajectories {
     /*
      * The steps, in order, the closing step last.
      */
@@ -74,7 +74,7 @@ export namespace staggerRecover {
     settled: number;
 
     /*
-     * The entry's centre of mass, world metres, the origin of `course`'s
+     * The entry's centre of mass, world metres, the origin of `trajectory`'s
      * travel.
      */
     centre: IAutoMovieVector3;
@@ -106,7 +106,7 @@ export namespace staggerRecover {
 
     /*
      * Where a weight shift's centre of pressure runs to on its minimum-jerk
-     * course from `p` (`staggerTransfer`); held at `p` when absent.
+     * trajectory from `p` (`staggerTransfer`); held at `p` when absent.
      */
     to?: IAutoMovieVector3;
 
@@ -152,13 +152,13 @@ export namespace staggerRecover {
   }
 
   /*
-   * The courses of the spans, read at seconds since the push.
+   * The trajectories of the spans, read at seconds since the push.
    */
-  export interface ICourses {
+  export interface ITrajectories {
     /*
      * The centre of mass's travel from the entry's.
      */
-    course: (seconds: number) => IAutoMovieVector3;
+    trajectory: (seconds: number) => IAutoMovieVector3;
 
     /*
      * The centre of pressure on the floor, world metres.
@@ -173,7 +173,7 @@ export namespace staggerRecover {
 
   /*
    * The recovery from a push: the steps the capture-point rule places, the
-   * closing step and the centre of mass's course over them.
+   * closing step and the centre of mass's trajectory over them.
    *
    * Admitted, each landing is the aimed one where the legs hold it, else the
    * other side of a crossing, else shortened toward the stance foot to the
@@ -282,7 +282,7 @@ export namespace staggerRecover {
       done: boolean | null;
       state: IState;
     };
-    // Admitted, each candidate step is read on the pendulum's course so far.
+    // Admitted, each candidate step is read on the pendulum's trajectory so far.
     const admit: Parameters<typeof staggerStep.take>[4] = admitted
       ? (
           step: IStep,
@@ -293,7 +293,7 @@ export namespace staggerRecover {
             body,
             entry,
             {
-              ...pendulum.courses(),
+              ...pendulum.trajectories(),
               centre: fixed.centre,
               steps: [...pendulum.steps, step],
             },

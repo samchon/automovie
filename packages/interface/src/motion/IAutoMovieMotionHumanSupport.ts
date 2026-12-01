@@ -26,14 +26,14 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * its parent. Between two stances the planner solves a third key on the union
  * of both stances' contacts, so the new contacts bear before the old ones
  * release (Escande et al.'s transition configurations, in both stances at
- * once), and the body moves between keys on a minimum-jerk course in joint
+ * once), and the body moves between keys on a minimum-jerk trajectory in joint
  * space (Flash and Hogan 1985), each joint on its own range
  * (`blendHumanJoint`). A part that bears in two stances in a row on different
  * targets steps: the planner first solves a key without its old contact, the
  * part over the middle of its step lifted a stepping limb's rise (`crawl.LIFT`)
  * clear of the higher end and bearing on nothing, then the transition key with
  * it set down, so a contact is broken before it is made again. The joint-space
- * course currently pins one common contact; it does not yet enforce all of the
+ * trajectory currently pins one common contact; it does not yet enforce all of the
  * other held contacts between keys. A contact no key posture reaches is refused
  * with the contact, its stance and the miss.
  *
@@ -90,7 +90,7 @@ export namespace IAutoMovieMotionHumanSupport {
 
     /**
      * A paired support whose two matching hand contacts move through one shared
-     * course.
+     * trajectory.
      */
     assist?: IAssist;
   }

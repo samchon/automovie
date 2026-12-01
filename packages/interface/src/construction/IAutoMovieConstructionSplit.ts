@@ -319,7 +319,7 @@ export namespace IAutoMovieConstructionSplit {
    * In it the seam is the clamped cubic spline, on chord-length parameters
    * between its knots, through the chord's first end (host phase `a`), the
    * authored knots and its second end (phase `b`). It is parameterized by its
-   * own course, not by the chord, so its knots need not advance along the
+   * own path, not by the chord, so its knots need not advance along the
    * chord: a seam whose web stands well out of the end beside a fork, as
    * between the toes on top of the foot, runs out along the host first and then
    * turns across. At each end its tangent is the line where the host's tangent
@@ -415,8 +415,8 @@ export namespace IAutoMovieConstructionSplit {
      * A world direction the seam plane holds in place of the host end's outward
      * normal, unit or not, not along the chord; `depth` is then measured along
      * its part square to the chord, oriented out of the host. A seam between
-     * two digits that leave a limb's end aslant to its course lies in the plane
-     * between the digits, which holds their direction and not the course's.
+     * two digits that leave a limb's end aslant to its path lies in the plane
+     * between the digits, which holds their direction and not the path's.
      * Absent, the end normal.
      */
     heading?: [number, number, number];

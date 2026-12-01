@@ -570,7 +570,7 @@ export namespace HumanLimbFit {
   ): IAutoMovieSeededChainFit {
     // A re-aim pass of a prescribed fit keeps the prescription at the swivel
     // the instant's first pass settled on: re-aiming moves the target, never
-    // the swivel the course chose.
+    // the swivel the trajectory chose.
     const pass: IAutoMovieSwivelNear | undefined =
       continued !== undefined && near?.prescribed === true
         ? { ...continued, prescribed: true }

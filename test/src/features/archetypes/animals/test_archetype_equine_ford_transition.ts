@@ -22,7 +22,7 @@ import { vclose } from "../../internal/vclose";
  * 1. The wade and climb each travel eight metres at the swim's 1.2 m/s on a broad
  *    bed. The 4.8-metre swim lasts four seconds and each handoff owns its
  *    start, finishing after 0.6 seconds.
- * 2. At both handoffs the placement follows the course's authored heading and
+ * 2. At both handoffs the placement follows the trajectory's authored heading and
  *    speed. The displayed part frames at repeated and reverse-order samples
  *    agree, including the four phase boundaries.
  * 3. When the swim lasts only as long as the first handoff, the swim and land
@@ -30,7 +30,7 @@ import { vclose } from "../../internal/vclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the known distances, clocks, heading, and half-open handoffs.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the published events, placements, and displayed part frames from the public Ford sampler at its exact cuts and out of order.
- * @evidence contracts/development/testing.md#independent-expectations Distances divided by the authored common speed determine the boundaries. The world heading independently determines placement at each sample's course distance.
+ * @evidence contracts/development/testing.md#independent-expectations Distances divided by the authored common speed determine the boundaries. The world heading independently determines placement at each sample's trajectory distance.
  */
 export function test_archetype_equine_ford_transition(): void {
   const gaitDistance: number = 8;
@@ -133,7 +133,7 @@ export function test_archetype_equine_ford_transition(): void {
     const at: IAutoMovieTransform = clip.sample(seconds).placement;
     const distance: number = seconds * speed;
     TestValidator.predicate(
-      "the two cuts keep the authored course",
+      "the two cuts keep the authored trajectory",
       nclose(at.translation.x, distance * Math.sin(yaw), 1e-11) &&
         nclose(at.translation.z, distance * Math.cos(yaw), 1e-11),
     );

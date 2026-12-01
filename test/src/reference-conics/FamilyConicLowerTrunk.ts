@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { FamilyConicFit as F } from "./FamilyConicFit";
 import { FamilyConicLoft as K } from "./FamilyConicLoft";
@@ -77,7 +77,7 @@ namespace FamilyConicLowerTrunk {
   /** Spacing of the relieved rings a section is cut from, mm: a cubic through four rings 1 mm apart reads a C2 surface to well under 0.01 mm. */
   const GRID_MM: number = 1;
 
-  /** How far along the course a relieved point is sought from its own station's plane, mm: a net's height leaves the plane only by its axis's tilt. */
+  /** How far along the path a relieved point is sought from its own station's plane, mm: a net's height leaves the plane only by its axis's tilt. */
   const REACH_MM: number = 12;
 
   /** Phases a lofted wall's ring is read at to take its radius along a ray: 0.5 mm apart round a girth of 1 m, a chord sagitta under 0.001 mm. */
@@ -465,7 +465,7 @@ namespace FamilyConicLowerTrunk {
     };
   }
 
-  /** How many vertices of a polygon do not advance in polar angle about the origin: zero for a section star-shaped about its course. */
+  /** How many vertices of a polygon do not advance in polar angle about the origin: zero for a section star-shaped about its path. */
   function folds(points: readonly P2[]): number {
     let count: number = 0;
     for (let k: number = 0; k < points.length; ++k) {
@@ -485,10 +485,10 @@ namespace FamilyConicLowerTrunk {
     /** The stored chain, wall and nets. */
     chain: Chain;
 
-    /** The trunk's course. */
+    /** The trunk's path. */
     axis: IAutoMovieViewAxis.IAxis;
 
-    /** The course's unit direction: the trunk's course is one straight segment, so every section plane is normal to it. */
+    /** The path's unit direction: the trunk's path is one straight segment, so every section plane is normal to it. */
     along: V3;
 
     /** The section at a station: `PHASES` points in its chart in the stored chain's phase order, the phases whose crossing was not found, and folds. */
@@ -530,7 +530,7 @@ namespace FamilyConicLowerTrunk {
       Math.abs(dot(axis.at(FROM).u, along)) > 1e-6
     )
       throw new Error(
-        "the trunk's course is not one straight segment normal to its sections",
+        "the trunk's path is not one straight segment normal to its sections",
       );
     const rings: number[][][] = grid.map((s: number): number[][] => {
       const read: (t: number) => [number, number, number] =
@@ -826,7 +826,7 @@ namespace FamilyConicLowerTrunk {
       ?.slice(name.length + 3);
   }
 
-  /** The world height of a station's course point, mm. */
+  /** The world height of a station's path point, mm. */
   function heightOf(axis: IAutoMovieViewAxis.IAxis, s: number): number {
     return (axis.at(s).origin as number[])[1]!;
   }
@@ -944,7 +944,7 @@ namespace FamilyConicLowerTrunk {
       ms: Math.round(performance.now() - started),
     };
     await fs.writeFile(
-      path.join(out, "target.json"),
+      nodePath.join(out, "target.json"),
       JSON.stringify(receipt, null, 2),
     );
     process.stdout.write(JSON.stringify(receipt) + "\n");
@@ -1240,7 +1240,7 @@ namespace FamilyConicLowerTrunk {
           .map((d): string => d.detail)
           .find((d: string): boolean => d.length > 0) ?? "no chain";
       await fs.writeFile(
-        path.join(out, name + ".json"),
+        nodePath.join(out, name + ".json"),
         JSON.stringify(
           {
             name,
@@ -1648,7 +1648,7 @@ namespace FamilyConicLowerTrunk {
       },
     };
     await fs.writeFile(
-      path.join(out, name + ".json"),
+      nodePath.join(out, name + ".json"),
       JSON.stringify(row, null, 2),
     );
     log("done", {
@@ -1667,7 +1667,7 @@ namespace FamilyConicLowerTrunk {
       "| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |",
     ];
     for (const spec of SPECS) {
-      const file: string = path.join(out, spec.name + ".json");
+      const file: string = nodePath.join(out, spec.name + ".json");
       const row: IRow | null = await fs
         .readFile(file, "utf8")
         .then((text: string): IRow => JSON.parse(text) as IRow)
@@ -1691,7 +1691,7 @@ namespace FamilyConicLowerTrunk {
     // What the stored trunk spends on the same stretch, from any row that recorded it.
     for (const spec of SPECS) {
       const text: string | null = await fs
-        .readFile(path.join(out, spec.name + ".json"), "utf8")
+        .readFile(nodePath.join(out, spec.name + ".json"), "utf8")
         .catch((): null => null);
       const spend: IRow["spend"] =
         text === null ? undefined : (JSON.parse(text) as IRow).spend;
@@ -1712,7 +1712,7 @@ namespace FamilyConicLowerTrunk {
     const rows: IRow[] = [];
     for (const spec of SPECS) {
       const text: string | null = await fs
-        .readFile(path.join(out, spec.name + ".json"), "utf8")
+        .readFile(nodePath.join(out, spec.name + ".json"), "utf8")
         .catch((): null => null);
       if (text !== null && (JSON.parse(text) as IRow).bands !== undefined)
         rows.push(JSON.parse(text) as IRow);
@@ -1745,7 +1745,7 @@ namespace FamilyConicLowerTrunk {
         );
       });
     }
-    await fs.writeFile(path.join(out, "table.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "table.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\n");
   }
 
@@ -1790,7 +1790,7 @@ namespace FamilyConicLowerTrunk {
     ];
     for (const name of names) {
       const row: IRow = JSON.parse(
-        await fs.readFile(path.join(out, name + ".json"), "utf8"),
+        await fs.readFile(nodePath.join(out, name + ".json"), "utf8"),
       ) as IRow;
       const family: Family = {
         name: "trunk.lower." + name,
@@ -1845,7 +1845,7 @@ namespace FamilyConicLowerTrunk {
             "depth",
             `f1 trunk ${FROM}-${TO} | ${stage === "stored" ? "stored wall + nets" : stage + " wall alone"} | ${zone} ${view}`,
           ).png;
-          await fs.writeFile(path.join(out, file), png);
+          await fs.writeFile(nodePath.join(out, file), png);
           frames.push({
             file,
             sha256: createHash("sha256").update(png).digest("hex"),
@@ -1853,7 +1853,7 @@ namespace FamilyConicLowerTrunk {
         }
       }
     await fs.writeFile(
-      path.join(out, "frames.json"),
+      nodePath.join(out, "frames.json"),
       JSON.stringify({ zones: zones.map(([z]) => z), frames }, null, 2),
     );
     process.stdout.write(JSON.stringify({ out, frames: frames.length }) + "\n");
@@ -1883,7 +1883,7 @@ namespace FamilyConicLowerTrunk {
     const table: Record<string, unknown> = {};
     for (const spec of SPECS) {
       const text: string | null = await fs
-        .readFile(path.join(out, spec.name + ".json"), "utf8")
+        .readFile(nodePath.join(out, spec.name + ".json"), "utf8")
         .catch((): null => null);
       if (text === null) continue;
       const row: IRow = JSON.parse(text) as IRow;
@@ -1974,14 +1974,14 @@ namespace FamilyConicLowerTrunk {
       );
     }
     await fs.writeFile(
-      path.join(out, "bands.json"),
+      nodePath.join(out, "bands.json"),
       JSON.stringify(table, null, 2),
     );
     process.stdout.write(lines.join("\n") + "\n");
   }
 
   /**
-   * `bottom --stations=<s,...>`: what the nets carry at the trunk's bottom. At each station: the target section's folds about the course
+   * `bottom --stations=<s,...>`: what the nets carry at the trunk's bottom. At each station: the target section's folds about the path
    * (zero: one loop, star-shaped), its radial gap inside the stored wall's section (the stored fields read by the section model) by 10
    * degree bins, and `FamilyConicFit.decompose` of the L0 fit against those sections: each section fitted alone under the same margin (the
    * layout's capacity), those fits carried by the knots (the knots' capacity), and the constraints within 0.02 of their bound at the L0
@@ -1996,7 +1996,7 @@ namespace FamilyConicLowerTrunk {
       (s: number): F.IRow => ({ s, points: t.at(s).points, heldout: false }),
     );
     const l0: IRow = JSON.parse(
-      await fs.readFile(path.join(out, "L0.json"), "utf8"),
+      await fs.readFile(nodePath.join(out, "L0.json"), "utf8"),
     ) as IRow;
     const decomposition: F.IDecomposition = F.decompose(
       rows,
@@ -2144,7 +2144,7 @@ namespace FamilyConicLowerTrunk {
       },
     };
     await fs.writeFile(
-      path.join(out, "bottom.json"),
+      nodePath.join(out, "bottom.json"),
       JSON.stringify(report, null, 2),
     );
     process.stdout.write(JSON.stringify(report) + "\n");

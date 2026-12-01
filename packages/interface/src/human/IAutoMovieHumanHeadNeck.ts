@@ -43,7 +43,7 @@ export interface IAutoMovieHumanHeadNeck {
   registration?: IAutoMovieHumanHeadNeck.IRegistration;
 
   /**
-   * Actual lower-head radius/origin and named-height course, authored before
+   * Actual lower-head radius/origin and named-height path, authored before
    * the final mass.
    */
   curves?: IAutoMovieHumanHeadNeckCurves.IOutput;

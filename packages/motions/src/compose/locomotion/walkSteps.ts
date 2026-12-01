@@ -104,7 +104,7 @@ export namespace walkSteps {
    * Plan the footsteps of a walk.
    * Parameter input: The body, its entry state, the destination, the speed, the
    * longest step and the period law.
-   * Parameter opening: The fixed opening of a timed course when refitting its
+   * Parameter opening: The fixed opening of a timed trajectory when refitting its
    * arrival.
    * Returns: The plan.
    */

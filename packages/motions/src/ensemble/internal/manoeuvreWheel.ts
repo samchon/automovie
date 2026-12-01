@@ -19,7 +19,7 @@ import { HumanFormation } from "./HumanFormation";
  * which the wheel is made" (Rules and Regulations for the Formations and
  * Movements of the Militia of Lower-Canada, c. 1814, after Dundas 1792).
  *
- * The wheeling frame is a course standing on the pivot, the `from` formation's
+ * The wheeling frame is a trajectory standing on the pivot, the `from` formation's
  * blocks moved so each slot stands where it stood at the word, its heading
  * turning and sampled every `HumanFormation.SAMPLE` seconds: a frame that only
  * turns carries every slot round the pivot exactly between samples. Its angular
@@ -146,7 +146,7 @@ export function manoeuvreWheel(
         },
       }),
     ),
-    frame: { kind: "course", samples },
+    frame: { kind: "trajectory", samples },
   };
   return {
     ways,

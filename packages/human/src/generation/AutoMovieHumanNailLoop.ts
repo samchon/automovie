@@ -48,7 +48,7 @@ export namespace AutoMovieHumanNailLoop {
     // upper face stands under or over it (past the plate's ends or its sides).
     function over(p: readonly number[]): ICreateOverResult | null {
       // The station whose section plane holds the point: from its place along the first stretch, by the fixed point of its distance
-      // along the course's own direction there, since the course turns past the free edge.
+      // along the path's own direction there, since the path turns past the free edge.
       let station: number = Math.max(from + 1e-6, Math.min(to - 1e-6, [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - start.origin[k]!) * along[k]!, 0)));
       for (let i: number = 0; i < 16; ++i) {
         const here: IAutoMovieLoftSectionFrame = axis.at(station);

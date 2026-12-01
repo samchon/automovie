@@ -13,7 +13,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { courseLimbSwivels } from "../../compose/internal/courseLimbSwivels";
+import { trajectoryLimbSwivels } from "../../compose/internal/trajectoryLimbSwivels";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanPreparedPlayback } from "./HumanPreparedPlayback";
 import { HumanSegmentCarry } from "./HumanSegmentCarry";
@@ -32,8 +32,8 @@ import { unplantedHumanObservation } from "./unplantedHumanObservation";
 /*
  * Read the action before its entering offset, including current holds and
  * overlays. A read with no fits of its own places the arms at the plan's swivel
- * course (`readHumanSegmentLeaf.swivels`) and every other arm fit at the
- * action's anchor course (`readHumanSegmentAnchors`).
+ * trajectory (`readHumanSegmentLeaf.swivels`) and every other arm fit at the
+ * action's anchor trajectory (`readHumanSegmentAnchors`).
  */
 export function readHumanSegmentLeaf(
   person: IAutoMovieMotionHumanSegment.IPerson,
@@ -124,24 +124,24 @@ export function readHumanSegmentLeaf(
     written = { ...written, joints };
   }
   // A read with no fits of its own places each limb at its plan's swivel
-  // course (`readHumanSegmentLeaf.swivels`), prepared with the performance:
-  // the displayed goals stay, the branch and swivel come from the course, so
+  // trajectory (`readHumanSegmentLeaf.swivels`), prepared with the performance:
+  // the displayed goals stay, the branch and swivel come from the trajectory, so
   // no limb is swept afresh. An observation that shows no arm reads no arm
-  // course, and a read before the performance is prepared fits cold.
+  // trajectory, and a read before the performance is prepared fits cold.
   const armed: boolean =
     channels === undefined ||
     channels.includes("leftArm") ||
     channels.includes("rightArm");
-  const course:
+  const trajectory:
     | ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>
     | undefined =
     fits === undefined && armed
       ? segment.prepared?.swivels(localSeconds)
       : undefined;
 
-  // The arm fits the course does not place (an overlay leaf's, a carry's, a
-  // contact's re-aim, an arm the course holds no seed for) are placed at the
-  // anchor course (`anchors`): the swivel interpolated between the anchor
+  // The arm fits the trajectory does not place (an overlay leaf's, a carry's, a
+  // contact's re-aim, an arm the trajectory holds no seed for) are placed at the
+  // anchor trajectory (`anchors`): the swivel interpolated between the anchor
   // seconds around this one, so no read sweeps or refines and every read of
   // a second shows the same pose, whatever was read before it.
   const anchoring: boolean =
@@ -152,7 +152,7 @@ export function readHumanSegmentLeaf(
         HumanSegmentOverlay.running(person, t).length !== 0) ||
       ReadHumanSegmentLeafData.ARMS.some(
         (limb: AutoMovieHumanLimb): boolean =>
-          written.limbs[limb] !== undefined && course?.get(limb) === undefined,
+          written.limbs[limb] !== undefined && trajectory?.get(limb) === undefined,
       ));
   const anchors: HumanSegmentPoseSeeds.IFits | undefined = anchoring
     ? readHumanSegmentAnchors(segment, t)
@@ -169,7 +169,7 @@ export function readHumanSegmentLeaf(
       ? readHumanSegmentLegs(person, segment, t, localSeconds, written.limbs)
       : new Map();
   const placing: HumanSegmentPoseSeeds.INear | undefined =
-    (course === undefined || course.size === 0) &&
+    (trajectory === undefined || trajectory.size === 0) &&
     anchors === undefined &&
     legs.size === 0
       ? fits
@@ -177,7 +177,7 @@ export function readHumanSegmentLeaf(
           seeds: new Map<string, IAutoMovieSwivelSeed | null>([
             ...legs,
             ...(anchors ?? []),
-            ...[...(course ?? [])]
+            ...[...(trajectory ?? [])]
               // Legs kept over a legs-still window keep their own fit there.
               .filter(
                 ([limb]: [AutoMovieHumanLimb, IAutoMovieSwivelSeed]): boolean =>
@@ -222,34 +222,34 @@ export function readHumanSegmentLeaf(
  */
 export namespace readHumanSegmentLeaf {
   /*
-   * A plan's swivel course of every arm goal it writes
-   * (`courseLimbSwivels.swivels`): knots on the frame grid and at the plan's
+   * A plan's swivel trajectory of every arm goal it writes
+   * (`trajectoryLimbSwivels.swivels`): knots on the frame grid and at the plan's
    * events, each continuing the one before, solved once when the performance is
    * prepared (`IAutoMovieMotionHumanSegment.IPrepared.swivels`). A displayed
-   * second places each arm at the course's swivel and branch against the goal
+   * second places each arm at the trajectory's swivel and branch against the goal
    * it shows, so a near-tie no longer hops between frames and no read sweeps.
-   * The course's first knot is placed at each arm as the entry displays it
+   * The trajectory's first knot is placed at each arm as the entry displays it
    * (`HumanLimbFit.seed` on the entry's pose), so an arm whose goal carries on
    * across a cut keeps the branch and swivel it was shown with rather than a
    * cold fit's, which may take the other elbow side for the same goal.
-   * The course is fitted on the posture the display reads: a native playback
+   * The trajectory is fitted on the posture the display reads: a native playback
    * phase's sample where it stands (`HumanPreparedPlayback.read`), as the leaf
    * reads it, and the plan's own posture elsewhere; fitted on the plan's own
-   * where a phase shows another, the course seeded none of the displayed
+   * where a phase shows another, the trajectory seeded none of the displayed
    * goals, and a door's arm fitted afresh each frame swung between branches.
    * Parameter plan: The segment's plan.
    * Parameter body: The performer's body.
    * Parameter entry: The displayed pose the segment is entered with.
    * Parameter bare: Whether the person's leaf is bare of layers, overlays,
    * holds and stops, as its reads are.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
   export function swivels(
     plan: IAutoMovieMotionHumanActionPlan,
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMoviePose,
     bare: boolean,
-  ): courseLimbSwivels.Swivels {
+  ): trajectoryLimbSwivels.Swivels {
     const entered: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
     for (const limb of ReadHumanSegmentLeafData.ARMS) {
       const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
@@ -259,7 +259,7 @@ export namespace readHumanSegmentLeaf {
       );
       if (seed !== null) entered.set(limb, seed);
     }
-    return courseLimbSwivels.swivels({
+    return trajectoryLimbSwivels.swivels({
       entry: entered,
       body,
       // Without an arm that follows a partner (`unfollowedHumanChannels`).
@@ -279,7 +279,7 @@ export namespace readHumanSegmentLeaf {
         );
       },
       // The legs keep their own fits: a planted foot is held by its plant
-      // and transition corrections, which a course of the leaf alone would
+      // and transition corrections, which a trajectory of the leaf alone would
       // not see.
       limbs: ReadHumanSegmentLeafData.ARMS,
       span: { start: 0, end: plan.duration },

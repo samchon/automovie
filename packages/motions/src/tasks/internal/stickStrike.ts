@@ -25,7 +25,7 @@ import { struckSurface } from "./struckSurface";
  * surface, thrown down onto it, and rebounds to the same height, where it was
  * thrown from; the arm then returns to rest. The face is the held effector of
  * one arm (`AutoMovieMotionHumanReach.arm`), whose trajectory runs through the
- * raised point, the surface and the raised point again as one course, so the
+ * raised point, the surface and the raised point again as one trajectory, so the
  * face reverses at the surface without stopping before it; the stick stays in
  * the hand (`AutoMovieMotionHumanCustody.carry`) and is the act's tool, its
  * face the working point (`AutoMovieMotionHumanCustody.tool`). The raise, the

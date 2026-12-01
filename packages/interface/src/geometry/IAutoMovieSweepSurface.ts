@@ -47,7 +47,7 @@ export interface IAutoMovieSweepSurface {
   loops: number;
 
   /**
-   * The defining course of a feature in the sweep's domain.
+   * The defining path of a feature in the sweep's domain.
    *
    * @param index Feature index in the sweep's declaration
    * @param t Clamped share of the complete centripetal knot span, 0 to 1
@@ -157,7 +157,7 @@ export interface IAutoMovieSweepSurface {
 
 /** Named values returned by the compiled sweep surface. */
 export namespace IAutoMovieSweepSurface {
-  /** Domain coordinate evaluated on a fitted feature course. */
+  /** Domain coordinate evaluated on a fitted feature path. */
   export interface IFeaturePoint {
     /** Spine coordinate, which may overshoot the authored U knots. */
     u: number;

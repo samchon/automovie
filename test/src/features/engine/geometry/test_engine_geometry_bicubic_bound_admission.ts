@@ -22,7 +22,7 @@ import { throwsError } from "../../internal/throwsError";
  *    index refuse at admission.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the affine witness, the distinct derivative arithmetic failure and the invalid work policies.
- * @evidence contracts/development/testing.md#behavioral-verification Drains the public atlas generator to observe its summary and invokes the real Hermite plan from admitted courses. Queries malformed work policies through both entry points.
+ * @evidence contracts/development/testing.md#behavioral-verification Drains the public atlas generator to observe its summary and invokes the real Hermite plan from admitted paths. Queries malformed work policies through both entry points.
  * @evidence contracts/development/testing.md#independent-expectations An affine grid needs no split because its second derivatives vanish. Doubling the finite translation two to the power 1023 overflows in the derivative stencil. Its refusal differs from an exhausted budget. Each limit lies just outside its documented domain.
  */
 export function test_engine_geometry_bicubic_bound_admission(): void {
@@ -49,10 +49,10 @@ export function test_engine_geometry_bicubic_bound_admission(): void {
     };
   }
   function hermite(x: number): IAutoMovieLocalHermiteStream64.IInput {
-    function course(y: number): IAutoMovieCubicBezierCurve64 {
+    function path(y: number): IAutoMovieCubicBezierCurve64 {
       return {
         type: "cubicBezier",
-        name: `course-${y}`,
+        name: `path-${y}`,
         closed: false,
         unit: "mm",
         phaseUnit: "normalized",
@@ -71,7 +71,7 @@ export function test_engine_geometry_bicubic_bound_admission(): void {
       name: "finite-bound-hermite",
       topologyDomain: "finite-bound-hermite",
       stations: [0, 3],
-      courses: [course(0), course(3)],
+      paths: [path(0), path(3)],
       toleranceMm: 0.01,
       maxCellsPerInterval: 1,
       maxVerticesPerChunk: 4,

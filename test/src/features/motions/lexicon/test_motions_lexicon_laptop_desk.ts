@@ -298,7 +298,7 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
       error.message.includes("lid");
   }
   TestValidator.predicate(
-    "the same key course refuses beneath the closed stock lid",
+    "the same key trajectory refuses beneath the closed stock lid",
     obstructed,
   );
 

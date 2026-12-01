@@ -3,9 +3,9 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 /*
  * The values an arms' plan reads its goals' families at
  * (`IAutoMovieHumanLimbGoal.IFamily`), chosen by the plan's own admission of
- * its course and by nothing else: every family at its axes' preferred ends
+ * its trajectory and by nothing else: every family at its axes' preferred ends
  * where that is admitted; otherwise, family by family and axis by axis in
- * their order, a value near the axis's preferred end at which the course is
+ * their order, a value near the axis's preferred end at which the trajectory is
  * admitted, the axes before it kept and those after it at their preferred
  * ends. Where no axis admits, every family keeps its preferred ends, and the
  * plan refuses as it would the goals alone.
@@ -26,7 +26,7 @@ import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
  * (`IAutoMovieHumanLimbGoal.IFamily`). The cost is the lays read, at most the
  * band over its resolution and usually a few; `lays` counts them.
  * Parameter families: The families, by key, in the order they are chosen.
- * Parameter admits: Whether the plan admits its course with the families read
+ * Parameter admits: Whether the plan admits its trajectory with the families read
  * at the values given.
  * Returns: The values, by key, and the lays read.
  */
@@ -77,7 +77,7 @@ export namespace motionHumanArmPlannedChoice {
     values: Map<string, number[]>;
 
     /*
-     * How many courses the choice read.
+     * How many traces the choice read.
      */
     lays: number;
   }

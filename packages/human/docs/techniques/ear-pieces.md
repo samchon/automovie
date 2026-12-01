@@ -7,10 +7,10 @@ Each side is an auricle carrier with four ridge sources and a conchal cutter. `A
 | Part on each side | Parent | Operation | Defining source |
 | --- | --- | --- | --- |
 | `auricle.<side>` | `head.mass` | merge | tilted measurement chord carried by horizontal world-Y sections |
-| `ear.helix.<side>` | `auricle.<side>` | merge | six-point curved rim course with retained breadth-scaled ridge sections |
-| `ear.antihelix.<side>` | `auricle.<side>` | merge | three-point internal course ending at the regular fork |
-| `ear.crus.superior.<side>` | `auricle.<side>` | merge | upper three-point course starting at that fork |
-| `ear.crus.inferior.<side>` | `auricle.<side>` | merge | anterior three-point course starting at that fork |
+| `ear.helix.<side>` | `auricle.<side>` | merge | six-point curved rim path with retained breadth-scaled ridge sections |
+| `ear.antihelix.<side>` | `auricle.<side>` | merge | three-point internal path ending at the regular fork |
+| `ear.crus.superior.<side>` | `auricle.<side>` | merge | upper three-point path starting at that fork |
+| `ear.crus.inferior.<side>` | `auricle.<side>` | merge | anterior three-point path starting at that fork |
 | `ear.concha.<side>` | `auricle.<side>` | diff | closed inward Dome operand with an oval rim and sunk stem |
 
 The composer preserves the authoritative metre declaration and its evaluated part. Named sites are read from those emitted source stations. Recomputing a station independently after unit conversion can read an interior cap point instead of the named endpoint.
@@ -27,9 +27,9 @@ The plate's signed section halves include its retained rim thickness and inward 
 
 ## Ridges and concha
 
-The helix course follows the plate's attachment, top and posterior sites. Its centreline is offset inward by the existing circular section radius. A solve through the engine's natural source and its critical heights bounds the upper centreline at the selected top minus that radius. It introduces no mesh fit or extra clearance. This bound and the original guide observations do not certify the whole joined outer-ear envelope.
+The helix path follows the plate's attachment, top and posterior sites. Its centreline is offset inward by the existing circular section radius. A solve through the engine's natural source and its critical heights bounds the upper centreline at the selected top minus that radius. It introduces no mesh fit or extra clearance. This bound and the original guide observations do not certify the whole joined outer-ear envelope.
 
-The antihelix and crura use retained breadth/31 offsets and their own curved axes. All three courses share a regular fork site with positive transverse supports. Each declared port extends by the existing largest half extent before its hidden closing pole. The extension is an overlap convention, with no additional anatomical radius or guarantee that a merge succeeds.
+The antihelix and crura use retained breadth/31 offsets and their own curved axes. All three paths share a regular fork site with positive transverse supports. Each declared port extends by the existing largest half extent before its hidden closing pole. The extension is an overlap convention, with no additional anatomical radius or guarantee that a merge succeeds.
 
 Concha length and breadth use Cho's distinct g-h and b-k reference means; depth uses Zhu's rim-plane-to-floor means. The female left/right values remain population means, rather than f1 individual observations or a sex-specific law for all adults. The long direction is projected into the plate's own rim plane. Oval interpolation, rim seat and breadth-scaled placement are explicit modelling conventions. The Dome extends inward from a stem outside the nominal rim. Displaying this positive closed operand does not show a subtracted cavity, an ear canal or lining.
 

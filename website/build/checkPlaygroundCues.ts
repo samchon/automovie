@@ -14,7 +14,7 @@ const DEPART: number = 1;
  *
  * Scenarios:
  * 1. An authored track's instant resolves at its authored second.
- * 2. A ridden horse's walk-to-trot change, from its course's walking and
+ * 2. A ridden horse's walk-to-trot change, from its trajectory's walking and
  *    trotting speeds, resolves on its own gaits track after the horse sets
  *    off. The ride's gait instants themselves are pinned by the archetype
  *    ride specs.
@@ -43,7 +43,7 @@ export function checkPlaygroundCues(): void {
         x: 0,
         z: 0,
         yaw: 0,
-        course: {
+        trajectory: {
           at: DEPART,
           legs: [
             { kind: "straight", length: 8 },

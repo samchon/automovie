@@ -29,7 +29,7 @@ import { AquaticSailBounds } from "./AquaticSailBounds";
  * side the pelvis travels, and bearing
  * on its ball through its swing (the forefoot rocker, Perry and Burnfield), the
  * pelvis carried across the deck, and each hand on its handle where the drives
- * put it, read from the courses the plan laid.
+ * put it, read from the trajectories the plan laid.
  *
  * Part of `AquaticSail.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
@@ -246,7 +246,7 @@ export function AquaticSailPosture(
         }
         posture = lowerHumanPosture(body, posture);
       }
-      // Only an arm asked for reads its handle: once the arm is coursed, the
+      // Only an arm asked for reads its handle: once the arm is traced, the
       // displayed posture asks for every channel but it.
       const asked = grips.filter(
         (control): boolean =>
@@ -270,7 +270,7 @@ export function AquaticSailPosture(
               ),
         );
         // Each hand's goal is the handle where the drives put it; the arm's
-        // course to it and along it is planned once (`courseArmGoal`).
+        // trajectory to it and along it is planned once (`trajectoryArmGoal`).
         for (const control of asked) {
           const placed: AquaticProp.IContact = rig.require(
             control.handle,

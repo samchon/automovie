@@ -11,7 +11,7 @@ import { nclose } from "../../internal/nclose";
  * Scenarios:
  *
  * 1. Ackermann angles at a 5 m radius on a 2.7 m wheelbase and a 1.6 m track, with
- *    the course point on the rear axle and then half a wheelbase ahead of it,
+ *    the trajectory point on the rear axle and then half a wheelbase ahead of it,
  *    match `atan(L / (R ∓ w/2))` worked from the rear axle's radius `sqrt(ρ² −
  *    rear²)`, and the outer and inner wheels keep the Ackermann identity `cot
  *    δ_out − cot δ_in = w / L` over a curvature grid.
@@ -20,10 +20,10 @@ import { nclose } from "../../internal/nclose";
  *    curve swaps and negates the wheels; reversing negates them; scaling every
  *    length by `c` and the curvature by `1 / c` keeps every angle; repeated
  *    calls agree bitwise.
- * 3. A course radius shorter than the course point's distance to the rear axle is
+ * 3. A trajectory radius shorter than the trajectory point's distance to the rear axle is
  *    refused.
- * 4. Wheel path rates are the wheels' distances to the turn centre over the course
- *    point's, 1 for the course point itself and on a straight, and mirror with
+ * 4. Wheel path rates are the wheels' distances to the turn centre over the trajectory
+ *    point's, 1 for the trajectory point itself and on a straight, and mirror with
  *    the wheel and the curve.
  * 5. Lean at 10 m/s on a 20 m radius is `atan(v² / gR)` = 27.0°, negated on a
  *    mirrored turn, unchanged at the same `v² κ` (Froude scaling), and
@@ -40,7 +40,7 @@ export function test_engine_motion_vehicle_steering(): void {
   const wheelbase: number = 2.7;
   const track: number = 1.6;
 
-  // 1. Hand-worked angles at a 5 m course radius.
+  // 1. Hand-worked angles at a 5 m trajectory radius.
   for (const rear of [0, wheelbase / 2]) {
     const radius: number = Math.sqrt(25 - rear * rear);
     const steer: IAutoMovieMotionVehicle.ISteer = steered({
@@ -50,7 +50,7 @@ export function test_engine_motion_vehicle_steering(): void {
       curvature: 0.2,
     });
     TestValidator.predicate(
-      `left (inner) wheel with the course point ${rear} m ahead`,
+      `left (inner) wheel with the trajectory point ${rear} m ahead`,
       nclose(
         steer.left,
         Math.atan(wheelbase / (radius - track / 2)) * DEG,
@@ -58,7 +58,7 @@ export function test_engine_motion_vehicle_steering(): void {
       ),
     );
     TestValidator.predicate(
-      `right (outer) wheel with the course point ${rear} m ahead`,
+      `right (outer) wheel with the trajectory point ${rear} m ahead`,
       nclose(
         steer.right,
         Math.atan(wheelbase / (radius + track / 2)) * DEG,
@@ -66,11 +66,11 @@ export function test_engine_motion_vehicle_steering(): void {
       ),
     );
     TestValidator.predicate(
-      `bicycle-model wheel with the course point ${rear} m ahead`,
+      `bicycle-model wheel with the trajectory point ${rear} m ahead`,
       nclose(steer.mean, Math.atan(wheelbase / radius) * DEG, 1e-12),
     );
     TestValidator.predicate(
-      `rear axle radius with the course point ${rear} m ahead`,
+      `rear axle radius with the trajectory point ${rear} m ahead`,
       nclose(steer.radius, radius, 1e-12),
     );
   }
@@ -173,7 +173,7 @@ export function test_engine_motion_vehicle_steering(): void {
 
   // 3. A radius shorter than the rear offset.
   TestValidator.predicate(
-    "a course radius below the rear offset is refused",
+    "a trajectory radius below the rear offset is refused",
     AutoMovieEngineMotionVehicle.ackermann({
       wheelbase,
       track,
@@ -190,7 +190,7 @@ export function test_engine_motion_vehicle_steering(): void {
     ["outer rear", -0.8, -rear, radius + 0.8],
     ["inner front", 0.8, rear, Math.hypot(radius - 0.8, wheelbase)],
     ["outer front", -0.8, rear, Math.hypot(radius + 0.8, wheelbase)],
-    ["course point", 0, 0, 5],
+    ["trajectory point", 0, 0, 5],
   ] as const) {
     const ratio: number = AutoMovieEngineMotionVehicle.rate({
       rear,

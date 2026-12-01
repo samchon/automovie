@@ -55,7 +55,7 @@ export namespace IAutoMovieHumanHeadNeckLayout {
 
     /**
      * Actual normal/native/base subintervals and query counts, or null
-     * without a supplied base course.
+     * without a supplied base path.
      */
     neckWork: Readonly<IAutoMovieHumanHeadNeckCurves.IWork> | null;
   }

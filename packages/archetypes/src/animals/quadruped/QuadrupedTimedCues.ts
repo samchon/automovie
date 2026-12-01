@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
@@ -6,7 +6,7 @@ import type { QuadrupedTimedRoute } from "./QuadrupedTimedRoute";
 
 /*
  * A rider's or a cue's named-gait requests on a timed path: over each
- * film-second interval the ride takes the named gait and lead, as a course leg
+ * film-second interval the ride takes the named gait and lead, as a trajectory leg
  * naming them does; elsewhere the declared change rule chooses by speed.
  */
 export namespace QuadrupedTimedCues {
@@ -27,8 +27,8 @@ export namespace QuadrupedTimedCues {
     /** Discriminant of a cued route among a ride's routes. */
     kind: "cued";
 
-    /** The planned course, such as `AutoMovieArchetypeCourse.timed`'s. */
-    plan: AutoMovieArchetypeCourse.IPlan;
+    /** The planned trajectory, such as `AutoMovieArchetypeTrajectory.timed`'s. */
+    plan: AutoMovieArchetypeTrajectory.IPlan;
     /** The requests, in order and not overlapping. */
     cues: readonly ICue[];
   }
@@ -49,7 +49,7 @@ export namespace QuadrupedTimedCues {
     cues: readonly ICue[],
     archetype: string,
   ): QuadrupedTimedRoute.IRoute {
-    const plan: AutoMovieArchetypeCourse.IPlan = route.plan;
+    const plan: AutoMovieArchetypeTrajectory.IPlan = route.plan;
     const cuts: ICut[] = [];
     let last: number = -Infinity;
     for (const cue of cues) {
@@ -57,7 +57,7 @@ export namespace QuadrupedTimedCues {
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
           archetype,
-          axis: "course",
+          axis: "trajectory",
           value: cue.from,
           feasible: null,
           reason: `the ${cue.gait} cue from ${cue.from} s to ${cue.to} s is empty, runs backward or overlaps the cue before it`,
@@ -71,7 +71,7 @@ export namespace QuadrupedTimedCues {
       });
     }
     const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [];
-    const spans: AutoMovieArchetypeCourse.IPlan["legSpans"][number][] = [];
+    const spans: AutoMovieArchetypeTrajectory.IPlan["legSpans"][number][] = [];
     let at: number = 0;
     function add(to: number, cue?: ICue): void {
       if (to <= at) return;
@@ -92,7 +92,7 @@ export namespace QuadrupedTimedCues {
     return {
       ...route,
       plan: { ...plan, legSpans: spans },
-      course: { ...route.course, legs },
+      trajectory: { ...route.trajectory, legs },
     };
   }
 
@@ -118,7 +118,7 @@ export namespace QuadrupedTimedCues {
    * The plan's distance at a film second, within its length.
    */
   function distance(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     seconds: number,
   ): number {
     return Math.max(0, Math.min(plan.length, plan.at(seconds).distance));
@@ -128,7 +128,7 @@ export namespace QuadrupedTimedCues {
    * The fastest speed over a stretch of the plan, scanned every 10 ms.
    */
   function fastest(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     from: number,
     to: number,
   ): number {

@@ -40,7 +40,7 @@ const STILL: IAutoMovieMotionHumanPosture = {
 };
 
 /**
- * `prepareHumanPostureCorrection` courses the change a correction makes, not
+ * `prepareHumanPostureCorrection` traces the change a correction makes, not
  * the corrected posture: a read adds the change at its second to the posture it
  * is given, so a posture other than the one corrected keeps its own values and
  * takes the change on top, a joint the uncorrected posture leaves out changing

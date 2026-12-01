@@ -30,7 +30,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingAdvance } from "./StrikingAdvance";
-import { StrikingBladeCoursed } from "./StrikingBladeCoursed";
+import { StrikingBladeTraced } from "./StrikingBladeTraced";
 import { StrikingBladeOnPath } from "./StrikingBladeOnPath";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingSupport } from "./StrikingSupport";
@@ -42,12 +42,12 @@ import { StrikingSupport } from "./StrikingSupport";
  * leading foot steps or lunges under it.
  *
  * The action states only tool poses (hand frames built by
- * StrikingHeld.hand); this owns the time course and the body. The clock
+ * StrikingHeld.hand); this owns the time trajectory and the body. The clock
  * is a phrase with the standard instants: the tool leaves the entry hold for
  * the ready pose by `ready`, runs its path from `strokeStart`, is at its
  * decisive pose at `stroke`, follows through to `strokeEnd`, stays until
  * `relax` and is back in the entry hold at `end`, or, recovered to its guard
- * (`coursed`), back at the path's start along the path it came, or stays where
+ * (`traced`), back at the path's start along the path it came, or stays where
  * the stroke left it for an action that ends in its pose (a guard, a levelled
  * aim).
  *
@@ -493,22 +493,22 @@ export namespace StrikingBlade {
   }
 
   /*
-   * Plan a one-handed stroke with the arm laid as one admitted course
-   * (`StrikingBladeCoursed`).
+   * Plan a one-handed stroke with the arm laid as one admitted trajectory
+   * (`StrikingBladeTraced`).
    * Parameter context: The action's context.
    * Parameter stroke: The stroke.
    * Parameter travel: The arm's own travel from the entry hold to the guard,
    * metres.
-   * Returns: The plan, whose decisive instant is `stroke`, its arm coursed.
-   * When no arm course meets the trajectory's
+   * Returns: The plan, whose decisive instant is `stroke`, its arm traced.
+   * When no arm trajectory meets the trajectory's
    * constraints, as the plan is composed.
    */
-  export function coursed(
+  export function traced(
     context: IAutoMovieMotionHumanActionContext,
     stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
     travel: number,
   ): IAutoMovieMotionHumanActionPlan {
-    return StrikingBladeCoursed(plan, context, stroke, travel);
+    return StrikingBladeTraced(plan, context, stroke, travel);
   }
 }
 

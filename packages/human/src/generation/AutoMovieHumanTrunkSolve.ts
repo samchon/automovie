@@ -3,10 +3,10 @@ import type { IAutoMovieHumanTrunkSolve } from "@automovie/interface";
 
 /**
  * The small numerical rules the trunk's solves share: the bisection of a
- * monotone course and the smoothstep of a fade.
+ * monotone path and the smoothstep of a fade.
  */
 export namespace AutoMovieHumanTrunkSolve {
-  /** Bisections of a course's landmark: a landmark within a thousandth of its interval, well under the ISO 20685-1 error of any course. Conventional. */
+  /** Bisections of a path's landmark: a landmark within a thousandth of its interval, well under the ISO 20685-1 error of any path. Conventional. */
   export const STEPS: number = 18;
 
   /**
@@ -18,7 +18,7 @@ export namespace AutoMovieHumanTrunkSolve {
    *
    * @param lo Lower end of the interval.
    * @param hi Upper end of the interval.
-   * @param f Function whose root is wanted, in the unit of its argument's course.
+   * @param f Function whose root is wanted, in the unit of its argument's path.
    * @param sign 1 when the function rises over the interval, -1 when it falls.
    * @returns The argument at which the function crosses zero, or an end of the interval when it does not.
    */

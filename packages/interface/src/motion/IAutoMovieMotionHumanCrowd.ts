@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
  * A crowd that keeps no formation, steered: each member (or each walking group,
  * as one agent) heads for its goals at its own drawn speed and avoids the
  * others and the obstacles, by one plan-time pass of the engine's
- * `steerCrowd`. The pass gives each member a course; the member's own
+ * `steerCrowd`. The pass gives each member a trajectory; the member's own
  * walk or run then keeps station on it (`walkStation`), so its feet are still
  * whole steps.
  *
@@ -20,7 +20,7 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
  * Molnar 1995), by fatigue, and in flight by morale
  * (`HUMAN_ATTRIBUTE_EFFECTS`). Its start is the cue plus its latency, and in
  * flight its herding share is morale's. Every draw is keyed by the member;
- * adding a member changes the others' courses (they avoid it) but never their
+ * adding a member changes the others' trajectories (they avoid it) but never their
  * draws.
  */
 export namespace IAutoMovieMotionHumanCrowd {
@@ -80,10 +80,10 @@ export namespace IAutoMovieMotionHumanCrowd {
   /** Steer the crowd. A steered crowd. */
   export interface IResult {
     /**
-     * Each member's course frame, by member index; a grouped member's is its
+     * Each member's trajectory frame, by member index; a grouped member's is its
      * group's.
      */
-    frames: readonly IAutoMovieMotionHumanFormation.ICourse[];
+    frames: readonly IAutoMovieMotionHumanFormation.ITrajectory[];
 
     /** Each member's arrival second, or null when it does not arrive by `until`. */
     arrivals: readonly (number | null)[];

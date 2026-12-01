@@ -28,17 +28,17 @@ import { vclose } from "../internal/vclose";
  *    and Guy 2014 calibrate the force's scale on trajectories this test does
  *    not have).
  * 4. Listing the agents of scenario 2 in reverse order gives bit-identical
- *    courses.
+ *    trajectories.
  * 5. A 2 by 1 m box crossing a walker's way at 2 m/s: the walker's disc never
  *    enters the box at any 1/24 s sample, and the walker arrives.
  * 6. Moving and turning the whole of scenario 1 by 3 m and 37 degrees moves every
- *    course rigidly, within 1e-6 m.
- * 7. Course reads at the same off-grid time and after a seek own their position
+ *    trajectory rigidly, within 1e-6 m.
+ * 7. Trajectory reads at the same off-grid time and after a seek own their position
  *    and velocity, even after the caller mutates an earlier read.
  * 8. Repeated corners at the start, turn and destination preserve the L-shaped
  *    route, and a route of only repeated corners stays at rest.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Runs the pass and reads its courses at every step: overlap, a wrong side, an agent that never arrives, an order-dependent sum, a moving obstacle entered, or a frame-dependent law is caught.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the pass and reads its trajectories at every step: overlap, a wrong side, an agent that never arrives, an order-dependent sum, a moving obstacle entered, or a frame-dependent law is caught.
  * @evidence contracts/development/testing.md#independent-expectations Non-penetration and arrival are the requirement; the head-on side change and the order and frame invariances follow from the law's symmetry; the close-call comparison is the paper's qualitative finding against a non-interacting control, since the force scale is uncalibrated.
  * @evidence contracts/development/common.md#meaningful-documentation Head-on, crossing and random crowds exercise minimum separation. Reverse order, transformed inputs, a moving box and repeated off-grid samples exercise invariance and ownership.
  */
@@ -63,8 +63,8 @@ export function test_engine_steer_crowd(): void {
     let least: number = Infinity;
     for (let i: number = 0; i < n; ++i)
       for (let j: number = i + 1; j < n; ++j) {
-        const a: IAutoMovieVector3 = result.courses[i]!.at(t).position;
-        const b: IAutoMovieVector3 = result.courses[j]!.at(t).position;
+        const a: IAutoMovieVector3 = result.trajectories[i]!.at(t).position;
+        const b: IAutoMovieVector3 = result.trajectories[j]!.at(t).position;
         least = Math.min(least, Math.hypot(a.x - b.x, a.z - b.z));
       }
     return least;
@@ -93,26 +93,26 @@ export function test_engine_steer_crowd(): void {
   // They pass when their order along the line flips while each keeps to its own side of the other.
   function along(t: number): number {
     return (
-      headOn.courses[0]!.at(t).position.z - headOn.courses[1]!.at(t).position.z
+      headOn.trajectories[0]!.at(t).position.z - headOn.trajectories[1]!.at(t).position.z
     );
   }
   if (!(along(0) < 0 && along(14) > 0))
     findings.push("head-on: the agents did not pass each other");
-  for (const [i, c] of headOn.courses.entries())
+  for (const [i, c] of headOn.trajectories.entries())
     if (c.arrival === null) findings.push(`head-on: agent ${i} did not arrive`);
 
   const seek: number = 3.153;
-  const first = headOn.courses[0]!.at(seek);
+  const first = headOn.trajectories[0]!.at(seek);
   const position: IAutoMovieVector3 = { ...first.position };
   const velocity: IAutoMovieVector3 = { ...first.velocity };
   first.position.x += 100;
   first.velocity.z += 100;
-  headOn.courses[1]!.at(seek);
-  const shared = headOn.courses[0]!.at(seek);
-  headOn.courses[1]!.at(8);
-  const returned = headOn.courses[0]!.at(seek);
+  headOn.trajectories[1]!.at(seek);
+  const shared = headOn.trajectories[0]!.at(seek);
+  headOn.trajectories[1]!.at(8);
+  const returned = headOn.trajectories[0]!.at(seek);
   TestValidator.predicate(
-    "same-time projection and seek return caller-owned course samples",
+    "same-time projection and seek return caller-owned trajectory samples",
     vclose(shared.position, position, 1e-12) &&
       vclose(shared.velocity, velocity, 1e-12) &&
       vclose(returned.position, position, 1e-12) &&
@@ -154,8 +154,8 @@ export function test_engine_steer_crowd(): void {
     findings.push(
       `crossing flows: ${crossing.contacts.length} contacts reported`,
     );
-  crossing.courses.forEach(
-    (c: IAutoMovieCrowdAgent.ICourse, i: number): void => {
+  crossing.trajectories.forEach(
+    (c: IAutoMovieCrowdAgent.ITrajectory, i: number): void => {
       if (c.arrival === null)
         findings.push(`crossing flows: agent ${i} did not arrive`);
     },
@@ -189,7 +189,7 @@ export function test_engine_steer_crowd(): void {
               const s: {
                 position: IAutoMovieVector3;
                 velocity: IAutoMovieVector3;
-              } = result.courses[k]!.at(t);
+              } = result.trajectories[k]!.at(t);
               return { p: s.position, u: s.velocity };
             }
             const c: IAutoMovieCrowdAgent = crowd[k]!;
@@ -242,9 +242,9 @@ export function test_engine_steer_crowd(): void {
     });
   for (let t: number = 0; t <= 30; t += 0.5)
     flows.forEach((_: IAutoMovieCrowdAgent, i: number): void => {
-      const a: IAutoMovieVector3 = crossing.courses[i]!.at(t).position;
+      const a: IAutoMovieVector3 = crossing.trajectories[i]!.at(t).position;
       const b: IAutoMovieVector3 =
-        reversed.courses[flows.length - 1 - i]!.at(t).position;
+        reversed.trajectories[flows.length - 1 - i]!.at(t).position;
       if (a.x !== b.x || a.z !== b.z)
         findings.push(`order: agent ${i} differs at ${t} s`);
     });
@@ -264,7 +264,7 @@ export function test_engine_steer_crowd(): void {
     to: 20,
   });
   for (let t: number = 0; t <= 20; t += 1 / 24) {
-    const p: IAutoMovieVector3 = dodge.courses[0]!.at(t).position;
+    const p: IAutoMovieVector3 = dodge.trajectories[0]!.at(t).position;
     const c: IAutoMovieVector3 = box.motion!(t).position;
     // The box's own x (1 m wide) runs along -Z at yaw 90, its z (2 m long) along +X.
     const dx: number = Math.max(0, Math.abs(p.x - c.x) - 1);
@@ -276,7 +276,7 @@ export function test_engine_steer_crowd(): void {
       break;
     }
   }
-  if (dodge.courses[0]!.arrival === null)
+  if (dodge.trajectories[0]!.arrival === null)
     findings.push("moving box: the walker did not arrive");
 
   // 6. A moved and turned frame.
@@ -300,11 +300,11 @@ export function test_engine_steer_crowd(): void {
   });
   for (let t: number = 0; t <= 14; t += 0.5)
     for (let i: number = 0; i < 2; ++i) {
-      const a: IAutoMovieVector3 = move(headOn.courses[i]!.at(t).position);
-      const b: IAutoMovieVector3 = moved.courses[i]!.at(t).position;
+      const a: IAutoMovieVector3 = move(headOn.trajectories[i]!.at(t).position);
+      const b: IAutoMovieVector3 = moved.trajectories[i]!.at(t).position;
       if (Math.hypot(a.x - b.x, a.z - b.z) > 1e-6) {
         findings.push(
-          `frame: agent ${i} at ${t} s is ${Math.hypot(a.x - b.x, a.z - b.z)} m off its moved course`,
+          `frame: agent ${i} at ${t} s is ${Math.hypot(a.x - b.x, a.z - b.z)} m off its moved trajectory`,
         );
         break;
       }
@@ -314,22 +314,22 @@ export function test_engine_steer_crowd(): void {
     [...waypoints],
     point(12, 0),
   );
-  const baseline: IAutoMovieCrowdAgent.ICourse = course(waypoints);
-  const samePath: IAutoMovieCrowdAgent.ICourse = course(decorated);
-  const repeated: IAutoMovieCrowdAgent.ICourse = course([
+  const baseline: IAutoMovieCrowdAgent.ITrajectory = trajectory(waypoints);
+  const samePath: IAutoMovieCrowdAgent.ITrajectory = trajectory(decorated);
+  const repeated: IAutoMovieCrowdAgent.ITrajectory = trajectory([
     point(0, 0),
     waypoints[0]!,
     waypoints[0]!,
     waypoints[1]!,
     waypoints[1]!,
   ]);
-  const still: IAutoMovieCrowdAgent.ICourse = course([
+  const still: IAutoMovieCrowdAgent.ITrajectory = trajectory([
     point(0, 0),
     point(0, 0),
   ]);
   const destination: IAutoMovieVector3 = point(0, 2);
-  const direct: IAutoMovieCrowdAgent.ICourse = course(destination);
-  const single: IAutoMovieCrowdAgent.ICourse = course([destination]);
+  const direct: IAutoMovieCrowdAgent.ITrajectory = trajectory(destination);
+  const single: IAutoMovieCrowdAgent.ITrajectory = trajectory([destination]);
   for (const seconds of [0, 0.7, 1.8, 3, 5]) {
     TestValidator.predicate(
       "an array with point fields follows every waypoint",
@@ -368,18 +368,18 @@ export function test_engine_steer_crowd(): void {
     baseline.arrival,
   );
   TestValidator.error("an empty array has no goal even with point fields", () =>
-    course(Object.assign([], destination)),
+    trajectory(Object.assign([], destination)),
   );
   TestValidator.equals("the crowd steering pass", findings, []);
 
-  function course(
+  function trajectory(
     goal: IAutoMovieCrowdAgent["goal"],
-  ): IAutoMovieCrowdAgent.ICourse {
+  ): IAutoMovieCrowdAgent.ITrajectory {
     return AutoMovieEngineMotionCrowd.steer({
       agents: [{ ...agent(point(0, 0), point(0, 0)), goal }],
       from: 0,
       to: 5,
-    }).courses[0]!;
+    }).trajectories[0]!;
   }
 }
 

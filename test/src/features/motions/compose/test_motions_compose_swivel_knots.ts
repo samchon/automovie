@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { courseLimbSwivelKnots } from "../../../../../packages/motions/src/compose/internal/courseLimbSwivelKnots";
+import { trajectoryLimbSwivelKnots } from "../../../../../packages/motions/src/compose/internal/trajectoryLimbSwivelKnots";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a quintic's evaluation, degrees. */
@@ -15,7 +15,7 @@ function knot(
   seconds: number,
   seed?: IAutoMovieSwivelSeed,
   held?: readonly AutoMovieHumanLimb[],
-): courseLimbSwivelKnots.ISwivelKnot {
+): trajectoryLimbSwivelKnots.ISwivelKnot {
   return {
     seconds,
     seeds: new Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed>(
@@ -26,7 +26,7 @@ function knot(
 }
 
 /**
- * `courseLimbSwivelKnots` courses a limb's elbow swivel between the knots its
+ * `trajectoryLimbSwivelKnots` trajectories a limb's elbow swivel between the knots its
  * fits were solved at: `rates` lays the minimum-jerk path (Flash and Hogan
  * 1985) through each run of consecutive knots on one branch, at rest at the
  * run's ends, the swivel unwrapped step by step the short way and the forearm
@@ -49,17 +49,17 @@ function knot(
  *    winding. Excluding the midpoint from either arc drops the arc.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names short-angle unwrap, optional twist, branch breaks, rest endpoints, limb appearance and the shared feasible arc.
- * @evidence contracts/development/testing.md#behavioral-verification Calls courseLimbSwivelKnots rates and between on typed knot records and synthetic branches, and examines angles, velocities, seeds and feasible arcs.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls trajectoryLimbSwivelKnots rates and between on typed knot records and synthetic branches, and examines angles, velocities, seeds and feasible arcs.
  * @evidence contracts/development/testing.md#independent-expectations Unwrapping 170, -170 and -150 on one branch yields 170, 190 and 210. The symmetric rest-to-rest interval reaches 40 at midpoint, and 180 retains the earlier arc only if both authored intervals contain it.
  */
 export function test_motions_compose_swivel_knots(): void {
   // 1. Unwrapped and at rest.
-  const knots: courseLimbSwivelKnots.ISwivelKnot[] = [
+  const knots: trajectoryLimbSwivelKnots.ISwivelKnot[] = [
     knot(0, { swivel: 170, branch: 0, twist: 10 }),
     knot(1, { swivel: -170, branch: 0, twist: 20 }),
     knot(2, { swivel: -150, branch: 0, twist: 40 }),
   ];
-  const rates: courseLimbSwivelKnots.Rates[] = courseLimbSwivelKnots.rates(
+  const rates: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(
     knots,
     ["leftArm"],
   );
@@ -67,7 +67,7 @@ export function test_motions_compose_swivel_knots(): void {
     "unwrapped the short way, at rest at the run's ends",
     rates
       .map(
-        (r: courseLimbSwivelKnots.Rates): number =>
+        (r: trajectoryLimbSwivelKnots.Rates): number =>
           r.get("leftArm")!.values[0]!,
       )
       .join() === "170,190,210" &&
@@ -81,7 +81,7 @@ export function test_motions_compose_swivel_knots(): void {
   );
 
   // 2. The twist coordinate.
-  const untwisted: courseLimbSwivelKnots.Rates[] = courseLimbSwivelKnots.rates(
+  const untwisted: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(
     [knots[0]!, knot(1, { swivel: -170, branch: 0 }), knots[2]!],
     ["leftArm"],
   );
@@ -92,12 +92,12 @@ export function test_motions_compose_swivel_knots(): void {
   );
 
   // 3. A branch change.
-  const split: courseLimbSwivelKnots.ISwivelKnot[] = [
+  const split: trajectoryLimbSwivelKnots.ISwivelKnot[] = [
     knots[0]!,
     knots[1]!,
     knot(2, { swivel: -150, branch: 1 }),
   ];
-  const parted: courseLimbSwivelKnots.Rates[] = courseLimbSwivelKnots.rates(
+  const parted: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(
     split,
     ["leftArm"],
   );
@@ -110,17 +110,17 @@ export function test_motions_compose_swivel_knots(): void {
   );
 
   // 4. Between two knots at rest.
-  const two: courseLimbSwivelKnots.ISwivelKnot[] = [
+  const two: trajectoryLimbSwivelKnots.ISwivelKnot[] = [
     knot(0, { swivel: 20, branch: 0 }),
     knot(2, { swivel: 60, branch: 0 }),
   ];
-  const pair: courseLimbSwivelKnots.Rates[] = courseLimbSwivelKnots.rates(two, [
+  const pair: trajectoryLimbSwivelKnots.Rates[] = trajectoryLimbSwivelKnots.rates(two, [
     "leftArm",
   ]);
   TestValidator.predicate(
     "the middle of a rest-to-rest piece is the average",
     nclose(
-      courseLimbSwivelKnots
+      trajectoryLimbSwivelKnots
         .between(1, two[0]!, two[1]!, pair[0]!, pair[1]!)
         .get("leftArm")!.swivel,
       40,
@@ -130,7 +130,7 @@ export function test_motions_compose_swivel_knots(): void {
 
   // 5. A branch change, the fitted end, and a goal beginning inside.
   const across: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    courseLimbSwivelKnots.between(
+    trajectoryLimbSwivelKnots.between(
       1.5,
       split[1]!,
       split[2]!,
@@ -138,7 +138,7 @@ export function test_motions_compose_swivel_knots(): void {
       parted[2]!,
     );
   const begins: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    courseLimbSwivelKnots.between(
+    trajectoryLimbSwivelKnots.between(
       0.5,
       knot(0, undefined, []),
       knot(1, { swivel: 33, branch: 0 }),
@@ -146,7 +146,7 @@ export function test_motions_compose_swivel_knots(): void {
       new Map(),
     );
   const terminal: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    courseLimbSwivelKnots.between(
+    trajectoryLimbSwivelKnots.between(
       2,
       split[1]!,
       split[2]!,
@@ -154,7 +154,7 @@ export function test_motions_compose_swivel_knots(): void {
       parted[2]!,
     );
   const released: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
-    courseLimbSwivelKnots.between(
+    trajectoryLimbSwivelKnots.between(
       2,
       split[1]!,
       knot(2, undefined, []),
@@ -177,18 +177,18 @@ export function test_motions_compose_swivel_knots(): void {
     earlier: NonNullable<IAutoMovieSwivelSeed["feasible"]>,
     later: NonNullable<IAutoMovieSwivelSeed["feasible"]>,
   ): IAutoMovieSwivelSeed | undefined {
-    const a: courseLimbSwivelKnots.ISwivelKnot = knot(0, {
+    const a: trajectoryLimbSwivelKnots.ISwivelKnot = knot(0, {
       swivel: 170,
       branch: 0,
       feasible: earlier,
     });
-    const b: courseLimbSwivelKnots.ISwivelKnot = knot(2, {
+    const b: trajectoryLimbSwivelKnots.ISwivelKnot = knot(2, {
       swivel: -170,
       branch: 0,
       feasible: later,
     });
-    const [p, q] = courseLimbSwivelKnots.rates([a, b], ["leftArm"]);
-    return courseLimbSwivelKnots.between(1, a, b, p!, q!).get("leftArm");
+    const [p, q] = trajectoryLimbSwivelKnots.rates([a, b], ["leftArm"]);
+    return trajectoryLimbSwivelKnots.between(1, a, b, p!, q!).get("leftArm");
   }
   const shared: IAutoMovieSwivelSeed | undefined = mid(
     { from: -210, to: -160 },

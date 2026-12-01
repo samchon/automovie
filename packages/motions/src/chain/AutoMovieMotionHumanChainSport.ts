@@ -214,12 +214,12 @@ export class AutoMovieMotionHumanChainSport extends AutoMovieMotionHumanChainMut
 
   /**
    * Append a stroke, stationary tread, float, or scripted falter on a
-   * horizontal water plane. A dog-paddle course can turn as it advances.
+   * horizontal water plane. A dog-paddle trajectory can turn as it advances.
    *
    * @param params The swim's {@link IAutoMovieMotionHumanSwim.IParams}. `kind`
    *   is required. `water` is the water's height in world metres; the entry
    *   root's height plus the chest's when absent. `count` is the cycles, 3 when
-   *   absent; a falter has exactly 1. `turn` is a dog-paddle course's heading
+   *   absent; a falter has exactly 1. `turn` is a dog-paddle trajectory's heading
    *   change in degrees, from -90 to 90, and must be 0 for any other kind. A
    *   `count` below 1, a falter `count` other than 1, or a `turn` outside its
    *   range is a `parameter` refusal.

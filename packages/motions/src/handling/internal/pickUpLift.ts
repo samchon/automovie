@@ -79,7 +79,7 @@ export namespace pickUpLift {
    * straightens the least share that raises the shoulder by the lift, so the
    * arm keeps about the angles it gripped with. An arm lifting on its own
    * inside a lowered stance passes the thigh it folded beside, which the arm's
-   * planned course refuses. Otherwise, and where the legs do not rise far
+   * planned trajectory refuses. Otherwise, and where the legs do not rise far
    * enough, the arm alone, the trunk's inclination and the stance's least
    * straightening that reaches are tried in that order.
    * Parameter context: The pick up's context.

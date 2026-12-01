@@ -33,7 +33,7 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  * Scenarios:
  *
  * 1. The plan's posture reads 99 at 1 s, the fist's capsule reads its free
- *    course, 20, and the plan's weapons are that capsule.
+ *    trajectory, 20, and the plan's weapons are that capsule.
  * 2. A stop with contacts of `fist` and `kick` gives the fist only its own,
  *    and prepares the ride a second time.
  * 3. The plan's record is the fist's.
@@ -41,9 +41,9 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  *    `parts[1].weapons[0].rides`; two weapons each carrying a record are
  *    refused as `affordance` on `weapons`.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the free course, the capsules, the stop routing, the re-preparation, the record and the refusals.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the free trajectory, the capsules, the stop routing, the re-preparation, the record and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts with a probe weapon and modifier and reads the plan's posture, weapons, stop and record.
- * @evidence contracts/development/testing.md#independent-expectations The free course is the primitive's own 20 degrees and the ridden posture the modifier's 99; the routing and the call counts are the probes' own records.
+ * @evidence contracts/development/testing.md#independent-expectations The free trajectory is the primitive's own 20 degrees and the ridden posture the modifier's 99; the routing and the call counts are the probes' own records.
  */
 export async function test_motions_authoring_act_weapon(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -86,7 +86,7 @@ export async function test_motions_authoring_act_weapon(): Promise<void> {
   ): IAutoMovieMotionHumanAuthoring.IWeapon => ({
     rides,
     capsules: (
-      course: IAutoMovieMotionHumanPrimitive.Reader,
+      trajectory: IAutoMovieMotionHumanPrimitive.Reader,
     ): readonly IAutoMovieMotionWeaponPath[] => [
       {
         id: "fist",
@@ -95,7 +95,7 @@ export async function test_motions_authoring_act_weapon(): Promise<void> {
         from: 0,
         to: 2,
         path: (seconds: number): IAutoMovieVector3 => ({
-          x: course(seconds).joints.neck?.[0] ?? 0,
+          x: trajectory(seconds).joints.neck?.[0] ?? 0,
           y: 0,
           z: 0,
         }),
@@ -122,7 +122,7 @@ export async function test_motions_authoring_act_weapon(): Promise<void> {
 
   const plan: IAutoMovieMotionHumanActionPlan = act(fist());
   TestValidator.predicate(
-    "the posture is ridden, the capsule reads the free course",
+    "the posture is ridden, the capsule reads the free trajectory",
     plan.posture(1).joints.neck?.[0] === 99 &&
       plan.weapons?.length === 1 &&
       plan.weapons[0]!.id === "fist" &&

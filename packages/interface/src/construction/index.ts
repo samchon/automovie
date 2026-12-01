@@ -173,7 +173,7 @@ export type * from "./IAutoMovieViewChain";
 export type * from "./IAutoMovieViewConic";
 export type * from "./IAutoMovieViewCurves";
 export type * from "./IAutoMovieViewHermite";
-export type * from "./IAutoMovieViewJointedCourse";
+export type * from "./IAutoMovieViewJointedPath";
 export type * from "./IAutoMovieViewLoft";
 export type * from "./IAutoMovieViewLoftInputsInputs";
 export type * from "./IAutoMovieViewOutline";

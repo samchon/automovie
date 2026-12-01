@@ -32,7 +32,7 @@ export namespace IAutoMovieHumanHeadTapeSource {
   /**
    * Same actual mass and admitted complete original scalar family.
    *
-   * Every course borrows this admitted source. The caller owns the part and
+   * Every path borrows this admitted source. The caller owns the part and
    * prepared scalar dependencies.
    */
   export interface IReader {
@@ -48,7 +48,7 @@ export namespace IAutoMovieHumanHeadTapeSource {
     station: number;
     /** Original world point, mm. */
     point: AutoMovieVector3Tuple;
-    /** Total world derivative along the plane course, mm per radian. */
+    /** Total world derivative along the plane path, mm per radian. */
     derivative: AutoMovieVector3Tuple;
   }
 

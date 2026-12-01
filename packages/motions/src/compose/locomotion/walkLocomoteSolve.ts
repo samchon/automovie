@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareWalkReachSwing } from "./prepareWalkReachSwing";
 import { walkFoot } from "./walkFoot";
 import { walkLocomoteGround } from "./walkLocomoteGround";
@@ -174,13 +174,13 @@ export namespace walkLocomoteSolve {
     // al. 2024, arXiv:2412.13423) to the lowering's millimetre
     // (`walkLocomoteLowering.TOLERANCE`), knots forced at the edges of the reach
     // ranges' fades (`walkReach.FADE`), where the ranges' rule changes, and
-    // read between them from a knot course (`prepareHumanSampledCourse`); a
+    // read between them from a knot trajectory (`prepareHumanSampledTrajectory`); a
     // read then raises the foot only by what still sinks (closed form).
     const lifts: Map<string, (u: number) => number[]> = new Map();
     for (const swing of swings)
       lifts.set(
         `${swing.side}:${swing.off}`,
-        prepareHumanSampledCourse({
+        prepareHumanSampledTrajectory({
           from: 0,
           to: 1,
           marks: [walkReach.FADE, 1 - walkReach.FADE],
@@ -204,7 +204,7 @@ export namespace walkLocomoteSolve {
             kind: "absolute",
             absolute: walkLocomoteLowering.TOLERANCE,
           },
-          step: AutoMovieMotionHumanArmCourse.STEP / (swing.on - swing.off),
+          step: AutoMovieMotionHumanArmTrajectory.STEP / (swing.on - swing.off),
         }),
       );
     return (

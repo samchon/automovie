@@ -102,7 +102,7 @@ export namespace AutoMovieHumanF1NativeRootContact {
           original: [found.part, old.phase], actual: [found.part, old.phase],
           target: original, point: found.point, residual: Vector.sub(found.point, original), sourceClock: null,
         }],
-        qualification: "derived radial seed: the cutter's declared seed line (phase, material window shares) entering the host source's star-shaped sections about its straight course; first control residual = part point minus host chart point, second = current minus original cutter point at the same material coordinate; convergence/contact remains independently observed",
+        qualification: "derived radial seed: the cutter's declared seed line (phase, material window shares) entering the host source's star-shaped sections about its straight path; first control residual = part point minus host chart point, second = current minus original cutter point at the same material coordinate; convergence/contact remains independently observed",
       },
     };
   }

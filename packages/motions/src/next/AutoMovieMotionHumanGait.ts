@@ -55,7 +55,7 @@ import { AutoMovieMotionHumanGaitRows } from "./internal/AutoMovieMotionHumanGai
  *   shank, foot or toes in a segment of the other beyond the probe's own
  *   reference depth there (`AutoMovieMotionHumanAuditTangleModel.excess`).
  * - `walkStation`: A stepping plan walked to keep station on a moving point: a
- *   formation's slot, a steered course, or a person followed.
+ *   formation's slot, a steered trajectory, or a person followed.
  * - `walkSteps`: The footstep plan of a walk: footprints, their heel-strike and
  *   toe-off times, each foot's scheduled stance, and the pelvis path, all as
  *   closed functions of seconds.
@@ -317,7 +317,7 @@ export namespace AutoMovieMotionHumanGait {
 
   /**
    * A stepping plan that keeps station on a moving point: a formation slot, a
-   * steered course or a person followed.
+   * steered trajectory or a person followed.
    *
    * While the point moves, the walker's acceleration is proportional to the
    * difference between the two speeds (Rio, Rhea and Warren 2014); once the

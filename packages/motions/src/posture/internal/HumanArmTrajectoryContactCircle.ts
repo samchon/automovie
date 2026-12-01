@@ -37,7 +37,7 @@ import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
  * contact is on its site within the region's disc and the model's tolerance,
  * the trajectory admission's own test.
  * Parameter c: Original action geometry and physical bounds.
- * Parameter a: Arm index in course order.
+ * Parameter a: Arm index in trajectory order.
  * Parameter k: The contact frame on the original action clock.
  * Parameter reference: Source coordinates in the native arm chart.
  * Parameter from: The adjacent frame on a continuation, omitted for terminal
@@ -419,7 +419,7 @@ export function HumanArmTrajectoryContactCircle(
 }
 
 /*
- * The held contact's frame rule, shared with the frames a contact's course
+ * The held contact's frame rule, shared with the frames a contact's trajectory
  * builds otherwise (`HumanArmTrajectoryContactContinuation`).
  */
 export namespace HumanArmTrajectoryContactCircle {
@@ -429,7 +429,7 @@ export namespace HumanArmTrajectoryContactCircle {
    * freedom asks nothing of it; otherwise the hand's world rotation is the
    * site's, turned with the hand by the site's free turns
    * (`HumanContactFreedom.held`), to `HumanArmTrajectoryTerms.TURN`.
-   * Parameter c: The course's context.
+   * Parameter c: The trajectory's context.
    * Parameter a: The arm.
    * Parameter k: The frame.
    * Parameter q: The arm's coordinates there.

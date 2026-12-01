@@ -19,7 +19,7 @@ import { TestValidator } from "@nestia/e2e";
  * (`IAutoMovieLoftRelief.bearing`) stands that height off its wall where one
  * axis, or one axis turned with the phase, cannot.
  *
- * Fixture: a cone lofted round a horizontal course, radius 20 + 0.1 s mm from
+ * Fixture: a cone lofted round a horizontal path, radius 20 + 0.1 s mm from
  * station 0 to 100, so its outward normal leans back from the radial by
  * `atan(0.1)` at every phase. One relief over stations 20..80 and phases
  * -0.8..0.8, 13 by 13 controls, its inner 7 by 7 at 1 mm, so the height is
@@ -102,8 +102,8 @@ export function test_engine_geometry_relief_direction_field(): void {
           ),
         ) < 1e-9,
       );
-  const course: AutoMovieVector3Tuple = unit(sub(centre(51), centre(50)));
-  const side: number = Math.sign(dot(cross(a, b), course));
+  const path: AutoMovieVector3Tuple = unit(sub(centre(51), centre(50)));
+  const side: number = Math.sign(dot(cross(a, b), path));
   const lean: number = -side * Math.atan(0.1);
   const heights: number[] = Array.from({ length: n * n }, (_: unknown, k: number): number => {
     const [i, j] = [Math.floor(k / n), k % n];
@@ -130,8 +130,8 @@ export function test_engine_geometry_relief_direction_field(): void {
   // The distance of a point from the cone, in its meridian plane.
   const off = (q: AutoMovieVector3Tuple, s: number): number => {
     const d: AutoMovieVector3Tuple = sub(q, centre(s));
-    const along: number = dot(d, course);
-    const rho: number = norm(sub(d, scale(course, along)));
+    const along: number = dot(d, path);
+    const rho: number = norm(sub(d, scale(path, along)));
     return (rho - (20 + 0.1 * (s + along))) / Math.sqrt(1.01);
   };
 

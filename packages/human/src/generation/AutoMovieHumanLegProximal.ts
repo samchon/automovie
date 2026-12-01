@@ -18,7 +18,7 @@ import { AutoMovieHumanFootSource } from "./AutoMovieHumanFootSource";
 /**
  * An unmeasured proximal leg outline constrained by its actual parent field.
  *
- * @evidence contracts/common.md#principled-implementation The canonical parent section intersects the actual femur's lateral ray plane; implicit native total2 differentiates that same parent exit along the unchanged child course.
+ * @evidence contracts/common.md#principled-implementation The canonical parent section intersects the actual femur's lateral ray plane; implicit native total2 differentiates that same parent exit along the unchanged child path.
  * @evidence contracts/common.md#clear-and-simple-design Returns one original outline and its complete parent/contact record; the caller retains all other source functions and performs its existing loft once.
  * @evidence contracts/common.md#prohibited-implementation-shortcuts No public-width clamp, independent ellipse, moved bone, changed tape or mesh readback supplies the contact. Missing physical jets remain failures.
  * @evidence contracts/common.md#meaningful-documentation Distinguishes a declared lateral source transfer from equality of the entire child ring or final world C2, and requires the actual trial/final parent identity at the caller.

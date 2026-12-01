@@ -250,7 +250,7 @@ export namespace AutoMovieArchetypeEquineStance {
       return {
         archetype: body.solve(goal, halt.placement),
         placement: AutoMovieArchetypeFrame.copy(halt.placement),
-        course: ride.plan.at(seconds),
+        trajectory: ride.plan.at(seconds),
       };
     }
     const instants: Instant[] = [

@@ -74,7 +74,7 @@ export function HumanMountedFrame(
  * own contacts, read where the carrier has it at each film second, with its
  * axes turned back to the carrier model's own (`+Z` the carrier's front, `+Y`
  * its up, `+X` its left). A contact on a horse's trunk rides the trunk's pitch
- * and bob as well as the horse's course, so a posture carried by this frame
+ * and bob as well as the horse's trajectory, so a posture carried by this frame
  * stays on the saddle or the pad the contact belongs to.
  */
 export namespace HumanMountedFrame {
@@ -156,7 +156,7 @@ export namespace HumanMountedFrame {
 
   /*
    * The carrier's forward acceleration at a second, metres per second squared:
-   * its course's surge, as when a horse bolts or pulls up, without its strides'
+   * its trajectory's surge, as when a horse bolts or pulls up, without its strides'
    * own fore-and-aft pulses.
    * Parameter carrier: The frame reader.
    * Parameter film: Film seconds.
@@ -228,8 +228,8 @@ export namespace HumanMountedFrame {
   /*
    * Lay a carried plan's arms in the carrier's own frame: the plan's world
    * postures are brought into the carrier contact's frame, where a held hold
-   * barely moves, the arms are laid there by `lay` (a planned arm course), and
-   * the laid postures are carried back into the world at each second. A course
+   * barely moves, the arms are laid there by `lay` (a planned arm trajectory), and
+   * the laid postures are carried back into the world at each second. A trajectory
    * laid in the world would chase a hold the carrier sweeps away between its
    * instants.
    * Parameter plan: The plan, its postures in the world.
@@ -239,7 +239,7 @@ export namespace HumanMountedFrame {
    * frame.
    * Returns: The plan with its arms laid in the carrier's frame.
    */
-  export function coursed(
+  export function traced(
     plan: IAutoMovieMotionHumanActionPlan,
     carrier: Reader,
     start: number,

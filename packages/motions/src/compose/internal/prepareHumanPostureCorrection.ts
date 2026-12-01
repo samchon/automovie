@@ -4,27 +4,27 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 
 /*
- * Prepare a balance correction over a window as a course of the changes it
+ * Prepare a balance correction over a window as a trajectory of the changes it
  * makes, solved in preparation on the posture it corrects.
  *
  * What the correction changes, the root, the heading's three angles and each
- * joint it sets, is the value of a sampled course
- * (`prepareHumanSampledCourse`): AutoKnots (Vitenti et al. 2024,
+ * joint it sets, is the value of a sampled trajectory
+ * (`prepareHumanSampledTrajectory`): AutoKnots (Vitenti et al. 2024,
  * arXiv:2412.13423) places its knots to the caller's requirement, and the
  * shared minimum-jerk path (Flash and Hogan 1985, J. Neurosci. 5(7):1688) joins
  * them. The correction (a constrained fit, a search or a resolve of the posture
  * it reads) runs only at those knots, on the uncorrected posture there. Each
  * second the support or the weight changes at (`marks`) is a forced knot the
- * course passes without stopping. The root's change is read in units of its
+ * trajectory passes without stopping. The root's change is read in units of its
  * requirement and each angle's in units of the angle requirement, so one
  * absolute tolerance of one is each coordinate's own requirement.
  *
- * A read adds the course's change at its second to the posture it is given,
+ * A read adds the trajectory's change at its second to the posture it is given,
  * with no fit, search or resolve; outside the window the posture is left as it
- * is, the correction's weight being none there. The joints coursed are those
+ * is, the correction's weight being none there. The joints traced are those
  * the correction writes at the window's ends and its forced knots; a joint no
  * knot changes is not written.
  * Parameter upstream: The uncorrected posture at a second.
@@ -53,8 +53,8 @@ export function prepareHumanPostureCorrection(
     return { before, after: correct(before, seconds) };
   }
 
-  // The forced knots solved first, the joints they write fixing the course's
-  // coordinates; the course samples them again from these solutions.
+  // The forced knots solved first, the joints they write fixing the trajectory's
+  // coordinates; the trajectory samples them again from these solutions.
   const forced: Map<number, IPair> = new Map(
     [window.from, ...marks, window.to].map((t: number): [number, IPair] => [
       t,
@@ -68,7 +68,7 @@ export function prepareHumanPostureCorrection(
 
   // The joints some knot changes, gathered as the knots are solved.
   const changed: Set<AutoMovieHumanoidBone> = new Set();
-  const course: (seconds: number) => number[] = prepareHumanSampledCourse({
+  const trajectory: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: window.from,
     to: window.to,
     marks,
@@ -113,7 +113,7 @@ export function prepareHumanPostureCorrection(
     seconds: number,
   ): IAutoMovieMotionHumanPosture => {
     if (seconds < window.from || seconds > window.to) return posture;
-    const d: number[] = course(seconds);
+    const d: number[] = trajectory(seconds);
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
@@ -141,11 +141,11 @@ export function prepareHumanPostureCorrection(
 }
 
 /*
- * The forced knots and the requirement of a correction course.
+ * The forced knots and the requirement of a correction trajectory.
  */
 export namespace prepareHumanPostureCorrection {
   /*
-   * The resolution a correction is coursed to: the caller's own.
+   * The resolution a correction is traced to: the caller's own.
    */
   export interface IRequirement {
     /*

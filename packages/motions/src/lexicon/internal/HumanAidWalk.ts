@@ -60,7 +60,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     params: IAutoMovieMotionHumanAidWalk,
     startsAt: number = 0,
   ): ((filmSecond: number) => IAutoMovieRigidTransform) => {
-    const { moves }: ICourse = course(start, params);
+    const { moves }: ITrajectory = trajectory(start, params);
     return (filmSecond: number): IAutoMovieRigidTransform =>
       frameAt(moves, start, filmSecond - startsAt);
   },
@@ -98,7 +98,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const sides: readonly AutoMovieHumanSide[] = walker
       ? ["left", "right"]
       : [side];
-    const { ready, moves }: ICourse = course(start, params);
+    const { ready, moves }: ITrajectory = trajectory(start, params);
     const initial: readonly IAutoMovieVector3[] = supportContact.onFloors(
       body,
       entry,
@@ -386,10 +386,10 @@ function foot(
 /*
  * Resolve the same lift, touchdown and stationary windows for prop and body.
  */
-function course(
+function trajectory(
   start: IAutoMovieRigidTransform,
   props: IAutoMovieMotionHumanAidWalk,
-): ICourse {
+): ITrajectory {
   const first: IAutoMovieMotionHumanAidWalk.IStation | undefined =
     props.stations[0];
   if (first === undefined)
@@ -517,9 +517,9 @@ interface IAdvance {
 }
 
 /*
- * The aid's course: when the body is ready and each advance after it.
+ * The aid's trajectory: when the body is ready and each advance after it.
  */
-interface ICourse {
+interface ITrajectory {
   /*
    * Seconds from the action's start of the opening stance that settles the
    * grip, a quarter of the first station's time; the first advance begins

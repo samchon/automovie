@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -150,7 +150,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     tool.tip,
   );
 
-  // The swing's clock: the stride's mean period, or a second a turn. The wrist first rises from where the entry holds it to the circle's front, at the swing's own speed under a minimum-jerk profile, slowed by the action's time scale where its course needs more (`HumanPerformanceTempo`), and the swing begins on the first stride instant after it arrives.
+  // The swing's clock: the stride's mean period, or a second a turn. The wrist first rises from where the entry holds it to the circle's front, at the swing's own speed under a minimum-jerk profile, slowed by the action's time scale where its trajectory needs more (`HumanPerformanceTempo`), and the swing begins on the first stride instant after it arrives.
   const shown0: IAutoMovieVector3 = poseBones(
     context.body,
     context.entry.pose,
@@ -392,7 +392,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       return HumanMountedFrame.move(swung, HumanMountedFrame.LOCAL, placed);
     },
   };
-  // The swinging arm is laid as a planned course on the wrist's circle, paced at the swing's own peak speed: the wrist's, or a hand point's a hand's length out as the hand turns once a turn of the circle; the reach into the swing, the swing held to the release; after it the plan's own goal carries the arm on from the throw to the horn and round it.
+  // The swinging arm is laid as a planned trajectory on the wrist's circle, paced at the swing's own peak speed: the wrist's, or a hand point's a hand's length out as the hand turns once a turn of the circle; the reach into the swing, the swing held to the release; after it the plan's own goal carries the arm on from the throw to the horn and round it.
   let peak: number =
     (2 * Math.PI * (HumanLassoData.SWING.radius + context.body.measure.hand)) /
     period;
@@ -404,12 +404,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       AutoMovieEngineVector3.distance(wrist(b), wrist(a)) / (b - a),
     );
   }
-  return HumanMountedFrame.coursed(
+  return HumanMountedFrame.traced(
     goals,
     carrier,
     context.start,
     (laid: IAutoMovieMotionHumanActionPlan) =>
-      courseArmGoal({
+      trajectoryArmGoal({
         context,
         plan: laid,
         side: "right",

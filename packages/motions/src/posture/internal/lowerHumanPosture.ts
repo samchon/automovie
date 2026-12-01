@@ -30,7 +30,7 @@ import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
  * planted-leg read.
  * Parameter step: The hip's largest vertical step a frame of the audit's rate in
  * the motion this posture is read from, metres (its law's planned hip
- * course); given, the reach is eased over the soft band that step asks
+ * trajectory); given, the reach is eased over the soft band that step asks
  * (soft), so the knee straightens continuously; absent, the reach is hard.
  * Returns: The posture, its root lowered when needed.
  */

@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
@@ -243,7 +243,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       return shown;
     },
   };
-  // A pickup's arms, the horn hand and the reaching hand, are laid as planned courses over its figure: the reach in its transfer and the hold; after the hold the arms keep the angles their course ended with, carried into the next figure.
+  // A pickup's arms, the horn hand and the reaching hand, are laid as planned trajectories over its figure: the reach in its transfer and the hold; after the hold the arms keep the angles their trajectory ended with, carried into the next figure.
   const pickups: number[] = figures.flatMap((figure, i: number): number[] =>
     figure.kind === "pickup" ? [i] : [],
   );
@@ -268,12 +268,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   };
   const side: AutoMovieHumanSide = figures[p]!.side ?? "left";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  return HumanMountedFrame.coursed(
+  return HumanMountedFrame.traced(
     goals,
     carrier,
     context.start,
     (local: IAutoMovieMotionHumanActionPlan) =>
-      courseArmGoal({
+      trajectoryArmGoal({
         context,
         plan: local,
         side,
@@ -289,7 +289,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
 }
 
 /*
- * A posture with its leg goals only: the arms are laid by the act's course,
+ * A posture with its leg goals only: the arms are laid by the act's trajectory,
  * never by goals carried from the entry.
  */
 function legsOnly(

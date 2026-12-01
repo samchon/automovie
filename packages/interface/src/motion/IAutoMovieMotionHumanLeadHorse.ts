@@ -7,7 +7,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  *
  * The walk underneath owns the steps, the root and the other arm. The horse
  * prop owns where the rope is at every film second, so the scene stages the
- * horse's course and the handler's walk together; the action refuses a sample
+ * horse's trajectory and the handler's walk together; the action refuses a sample
  * whose displayed hand cannot reach the rope.
  */
 export interface IAutoMovieMotionHumanLeadHorse {

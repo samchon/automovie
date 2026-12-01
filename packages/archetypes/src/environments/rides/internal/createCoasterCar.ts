@@ -12,7 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
  * The origin is at track height. The car faces +Z, its threshold is on +X and
  * its seat faces +Z. The body is a visual proxy with no physics or restraint
  * metadata. A production can substitute another admitted rigid carriage while
- * leaving the course unchanged.
+ * leaving the path unchanged.
  * Parameter id: Model identity, defaulting to coaster-car.
  * Returns: A generated model with seat and boarding affordances.
  */

@@ -2,7 +2,7 @@ import type { IAutoMovieLocalHermiteField64 } from "./IAutoMovieLocalHermiteFiel
 
 /**
  * Retained adaptive restriction of one physical Hermite interval. Inherited
- * u0/u1 refer to normalized course phase; the inherited grid contains
+ * u0/u1 refer to normalized path phase; the inherited grid contains
  * restricted millimetre Bernstein coefficients, with rows along station and
  * columns along u.
  */

@@ -29,7 +29,7 @@ const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
 /** Seconds the troopers take to mount before the squadron moves off. */
 const CHARGE_MOUNT: number = 5;
 
-/** Seconds each trooper rides: the course's walk, trot, canter and gallop. */
+/** Seconds each trooper rides: the trajectory's walk, trot, canter and gallop. */
 const CHARGE_RIDE: number = 30;
 
 /**
@@ -562,7 +562,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       id: "cavalry-charge",
       title: "Cavalry squadron, walk to charge",
       summary:
-        "A squadron of two ranks advances knee to knee from the walk through the trot and canter to the gallop, each horse taking its gait on the course's marks.",
+        "A squadron of two ranks advances knee to knee from the walk through the trot and canter to the gallop, each horse taking its gait on the trajectory's marks.",
       setting: "ride",
       roles: Object.fromEntries(
         SQUADRON.map((_: ITrooper, k: number): [string, string] => [
@@ -618,7 +618,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ),
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
         ...object(`h${k}`, "createHorse", undefined, trooper.x, trooper.z, 0),
-        course: {
+        trajectory: {
           at: CHARGE_MOUNT,
           legs: [
             { kind: "straight" as const, length: 12, gait: "walk" },

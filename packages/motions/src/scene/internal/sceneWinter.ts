@@ -24,7 +24,7 @@ import { HumanSurface } from "../../lexicon/internal/HumanSurface";
  * on the board, SCITEPRESS 79522), apart from bilateral ski support. A runner
  * sled carries a seated rider on its deck, with the rider's hands optionally on
  * its side rails (Paricon's seated steel-runner sled). The production authors
- * each prop's course; these laws admit the contacts and carry the rider.
+ * each prop's trajectory; these laws admit the contacts and carry the rider.
  */
 export namespace sceneWinter {
   /*
@@ -77,7 +77,7 @@ export namespace sceneWinter {
     };
 
   /*
-   * A seated ride on a runner sled: the sit follows the sled's authored course
+   * A seated ride on a runner sled: the sit follows the sled's authored trajectory
    * as its carrier. The deck must hold the seated hips, and each gripping hand
    * must be free and rests on the sled's `leftRail` or `rightRail`.
    */
@@ -299,6 +299,6 @@ function admitEdge(
             ).toFixed(
               3,
             )} m from the snow and ${biting.position.y < free.position.y ? "below" : "not below"} its ${other}`,
-      fix: "roll the board's authored course onto that edge on the snow plane at that second, or choose the other edge",
+      fix: "roll the board's authored trajectory onto that edge on the snow plane at that second, or choose the other edge",
     });
 }

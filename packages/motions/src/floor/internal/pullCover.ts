@@ -172,7 +172,7 @@ function act(
         { name: "strokeEnd", length: { type: "range", range: BEAT }, still: true },
       ],
     });
-  // Each arm's course: the palm laid on the way's start, then the way traced.
+  // Each arm's trajectory: the palm laid on the way's start, then the way traced.
   function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanReach.IArm<string> {
     return {
       phases,

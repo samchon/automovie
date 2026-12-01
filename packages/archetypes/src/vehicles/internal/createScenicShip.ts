@@ -67,10 +67,10 @@ export function createScenicShip(
     [d.length / 2, halfBeam * 0.035],
   ];
 
-  // All courses meet the same waterline section. The upper hull's flat top carries the performers.
+  // All trajectories meet the same waterline section. The upper hull's flat top carries the performers.
   for (const [index, aft] of sections.slice(0, -1).entries()) {
     const fore: (typeof sections)[number] = sections[index + 1]!;
-    for (const [course, lowerY, lowerWidth, upperY, upperWidth, color] of [
+    for (const [trajectory, lowerY, lowerWidth, upperY, upperWidth, color] of [
       ["bottom", -d.draft, 0.44, 0, 0.87, "#8b4e35"],
       [
         "topsides",
@@ -88,7 +88,7 @@ export function createScenicShip(
             v(side * width * lowerWidth, lowerY, z),
             v(side * width * upperWidth, upperY, z),
           );
-      builder.convex(`hull-${course}-${index}`, points, undefined, { color });
+      builder.convex(`hull-${trajectory}-${index}`, points, undefined, { color });
     }
 
     // A rail on the entry side stops at the two edges of the gap.

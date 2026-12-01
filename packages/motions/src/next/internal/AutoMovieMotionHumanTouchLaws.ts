@@ -212,7 +212,7 @@ export namespace AutoMovieMotionHumanTouchLaws {
    * partner's own surface on its side of the midline (a ray onto the
    * colliders), the fingers toward the midline, the palm's middle as far from
    * it as the fingertips reach and a skin contact more, so the fingertips meet
-   * there without crossing. Both arms are laid as one course (`courseArmGoal`)
+   * there without crossing. Both arms are laid as one trajectory (`trajectoryArmGoal`)
    * around the partner's trunk, thighs and arms, the palms lying on the
    * abdomen's. Everything is read where the partner stands at the start. Loaded
    * windows: the chest on the upper back (`LEAN`), the chin on the shoulder,

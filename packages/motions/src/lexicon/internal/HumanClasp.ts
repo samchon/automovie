@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanClaspData } from "./HumanClaspData";
@@ -133,7 +133,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       return shown;
     },
   };
-  // The arms are laid as planned courses on these holds: the reach over `REACH`, then the hold, so no instant refits them afresh.
+  // The arms are laid as planned trajectories on these holds: the reach over `REACH`, then the hold, so no instant refits them afresh.
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: Math.min(HumanClaspData.REACH, duration),
@@ -146,7 +146,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   function lay(
     plan: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan,
       side: sides[0]!,
@@ -160,7 +160,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   // On a carrier the arms are laid in its frame, where the hold barely moves.
   return carrier === undefined
     ? lay(goals)
-    : HumanMountedFrame.coursed(goals, carrier, context.start, lay);
+    : HumanMountedFrame.traced(goals, carrier, context.start, lay);
 }
 
 /*

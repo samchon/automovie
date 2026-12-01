@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeEquineHobble {
       return {
         archetype: hobble.reposed(parts),
         placement: AutoMovieArchetypeFrame.copy(WORLD),
-        course: horse.course,
+        trajectory: horse.trajectory,
       };
     }
     return {

@@ -10,7 +10,7 @@ import type { HumanWeapon } from "./HumanWeapon";
  * other end. The capsules a chain builds (`HumanWeapon.capsules`) declare
  * their chain (`IAutoMovieMotionWeaponPath.chain`), so the two ends of one
  * capsule, and the shared ends of neighbouring capsules read together, come
- * from one posing of the course within one sample.
+ * from one posing of the trajectory within one sample.
  */
 export namespace HumanWeaponSample {
   /*

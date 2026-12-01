@@ -93,7 +93,7 @@ export namespace IAutoMovieMotionCycle {
 
   /**
    * A cycle that turns once per stride along a path, its stride length a
-   * function of speed, such as a gait over a course or a crank over a ride:
+   * function of speed, such as a gait over a trajectory or a crank over a ride:
    * `AutoMovieEngineMotionCycle.fromDistance` reads it. Its turns are the
    * integral of `ds / L(v)` along the speed profile.
    */

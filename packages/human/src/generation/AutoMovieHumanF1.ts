@@ -92,7 +92,7 @@ import { AutoMovieHumanHipSupportPlacement } from "./internal/AutoMovieHumanHipS
  * are height fields over the trunk's wall. A hollow with a wall of its own is a
  * loft cut out: each nostril and each ear's bowl from the head.
  *
- * Every family is placed through f1's segment frames (`assemble`): its course,
+ * Every family is placed through f1's segment frames (`assemble`): its path,
  * its chart's `up` and its reliefs' directions are stored in the frames of the
  * segments they belong to (`AutoMovieHumanF1Placing`) and mapped to the
  * figure's frame at a pose, the reference pose unless another is given.
@@ -309,10 +309,10 @@ export namespace AutoMovieHumanF1 {
   ];
 
   /**
-   * Place every family of the figure at a pose: each family's course, `up` and
+   * Place every family of the figure at a pose: each family's path, `up` and
    * relief directions are read from the re-based table through the chain of
    * segment frames (`AutoMovieHumanF1Placement.place`), and its section table
-   * is carried untouched. Where the pose changes a course's joint angles its
+   * is carried untouched. Where the pose changes a path's joint angles its
    * turns keep their set-backs, its stations are mapped and its chart takes its
    * joints' twist (`AutoMovieHumanConicPose`). With neither pose nor chain
    * supplied, every family is its stored module number for number. A twin is
@@ -320,7 +320,7 @@ export namespace AutoMovieHumanF1 {
    * before.
    *
    * Custom inputs preserve the fixed bilateral figure plane z=0 through the
-   * central pelvis/thorax/head frames, their courses/datums and the pose. The
+   * central pelvis/thorax/head frames, their paths/datums and the pose. The
    * existing world reflection, fan and fill definitions do not support an
    * arbitrary global rigid transform. This is a producer premise, not a claim
    * established by checking only the root or the logical topology.
@@ -389,7 +389,7 @@ export namespace AutoMovieHumanF1 {
    * resolve roots separately.
    *
    * `locals` gives a person's coordinates of the stored datums in their
-   * segments' frames (`AutoMovieHumanF1Centres.local`): with it every course
+   * segments' frames (`AutoMovieHumanF1Centres.local`): with it every path
    * centre and datum is read at the person, and each family keeps its stations
    * as the reference's material coordinate (`AutoMovieHumanConicPose.repose`,
    * `"material"`). A posed person is refused: the pose map and the material map
@@ -713,7 +713,7 @@ export namespace AutoMovieHumanF1 {
    * The limbs split at their ends, Birn's hand: the palm lofted on past the
    * knuckles, its end cut into one opening per finger along the webs, and each
    * opening bridged to its finger by a band. The hand's end at 595 mm on the
-   * arm's course, which turns at the middle finger's first joint toward the
+   * arm's path, which turns at the middle finger's first joint toward the
    * four fingers' mean direction, faces the fingers, so each band runs on to
    * its finger. The web lines are `FamilyConicScan.ts webs` every 2 mm along
    * each seam's chord, depths of 0 left out so the seam leaves its fork along
@@ -805,7 +805,7 @@ export namespace AutoMovieHumanF1 {
       columns: 192,
       rows: 24,
     },
-    // The foot's end at 975 mm on the leg's course, turned at the ball of the foot toward the five toes. Every seam's plane passes through
+    // The foot's end at 975 mm on the leg's path, turned at the ball of the foot toward the five toes. Every seam's plane passes through
     // the gap between its toes' facing skins (`fanSeams`); held midway between the index and the big toe's axes it ran through the big
     // toe, whose rays from 8 to 18 mm along the chord ran on inside it (31 to 47 mm) and were left out. Beside each fork the web stands up to 10 mm out of the end, on the sole as on top, so each seam first runs out along the foot and
     // then turns across: the knots before the first web knot and after the last are `FamilyConicScan.ts webs`' run-out readings, rays
@@ -930,7 +930,7 @@ export namespace AutoMovieHumanF1 {
   const PHASE_TURN: { arm?: number; leg?: number } = { arm: 0.1, leg: 0.2 };
 
   /**
-   * Where the arm's face ends, mm along its course, and the hand's family
+   * Where the arm's face ends, mm along its path, and the hand's family
    * (`AutoMovieHumanF1Hand`, from 448) takes over across `WRIST`. The arm
    * family's one knuckle turn (half 10) drew the hand's back as two
    * flat-bottomed valleys and creased the palm; the hand's own turn (half 22)
@@ -1051,7 +1051,7 @@ export namespace AutoMovieHumanF1 {
   /**
    * Where each limb's band lands on it, mm from the limb's first station: the
    * limb keeps its stations beyond. The arm's first station is 2 mm past the
-   * armscye's plane and its course is nearly square to that plane for its first
+   * armscye's plane and its path is nearly square to that plane for its first
    * 25 mm, so its ring 10 mm on lies beside the plane. The nose's band lands on
    * a curve (`NOSE_RAILS_MM`).
    */
@@ -1356,7 +1356,7 @@ export namespace AutoMovieHumanF1 {
    * Spacing of a nostril cutter's layers over its whole length, mm. The
    * cutter's wall turns from its flared mouth into the canal within about 2.5
    * mm of station above the cut (its station line at 0.4 rad round turns 72
-   * degrees between 10.4 and 13 mm along its course, where its knots at 9 and
+   * degrees between 10.4 and 13 mm along its path, where its knots at 9 and
    * 11 mm change its section by 7 mm), and on layers 1.6 mm apart there the
    * mesh folded 64 to 72 degrees along one ring inside each nostril, a faint
    * streak down its walls (mouth.front px 555..600 x 190..260). On layers 1 mm
@@ -1365,7 +1365,7 @@ export namespace AutoMovieHumanF1 {
   const NOSTRIL_LAYER_MM: number = 0.5;
 
   /**
-   * The nostril cutter's mouth, mm along its course: its first fitted knot
+   * The nostril cutter's mouth, mm along its path: its first fitted knot
    * (`AutoMovieHumanF1Nostril`, sections read from 9 mm), whose section the
    * lead carries out of the nose; the cut meets the floor 8 to 10 mm along it.
    * And how far its later knots and its closed end are moved on (`spreadOut`),
@@ -1397,8 +1397,8 @@ export namespace AutoMovieHumanF1 {
    * producers preserve the existing non-native posed constructor.
    */
   /**
-   * A point in the trunk's chart: its station along the trunk's course from the
-   * course's foot, mm, and its coordinates across it, mm.
+   * A point in the trunk's chart: its station along the trunk's path from the
+   * path's foot, mm, and its coordinates across it, mm.
    */
   interface IChart {
     station: number;
@@ -1408,12 +1408,12 @@ export namespace AutoMovieHumanF1 {
 
   /**
    * The trunk's chart of a point of the figure's frame at a pose: its station
-   * along the trunk's course and its coordinates across it, `u` along the
-   * chart's `up` and `v = u x t` as the engine charts a course, whose angle
+   * along the trunk's path and its coordinates across it, `u` along the
+   * chart's `up` and `v = u x t` as the engine charts a path, whose angle
    * `atan2(v, u)` is the chart's phase. The point is mapped into the pelvis's
-   * frame, the trunk's own, and read there about the trunk's course, so a port
+   * frame, the trunk's own, and read there about the trunk's path, so a port
    * loop read through it follows a posed child and does not change when the
-   * whole figure moves. The trunk's course is straight and its chart has no
+   * whole figure moves. The trunk's path is straight and its chart has no
    * roll.
    */
   function trunkChart(
@@ -1476,12 +1476,12 @@ export namespace AutoMovieHumanF1 {
    */
   const ARMPIT_SINK_MM: number = 23;
   /**
-   * How far from the breast's course the trunk's own skin starts round the
-   * port, mm, at the clocks `2 pi j / 8` about the course: 0 up, a quarter turn
+   * How far from the breast's path the trunk's own skin starts round the
+   * port, mm, at the clocks `2 pi j / 8` about the path: 0 up, a quarter turn
    * to the side, a half turn down, three quarters toward the median line. The
    * port's loop stands there. Under the breast it is the fold's lower edge,
    * where the chest begins (`FamilyConicBody.ts BREAST_CHEST_MM`, read off the
-   * skin's profile in half-planes about the course: straight down the chest
+   * skin's profile in half-planes about the path: straight down the chest
    * stands level 24 to 26 mm behind the top from 52 mm out), so the band spans
    * the fold and the fold is its short side; elsewhere the skin runs on from
    * the breast with no crease, and the loop stands 5 to 6 mm outside the ring:
@@ -1585,7 +1585,7 @@ export namespace AutoMovieHumanF1 {
         ];
       },
     );
-    // The margin's phase is taken at the armpit's side distance from the trunk's course.
+    // The margin's phase is taken at the armpit's side distance from the trunk's path.
     return around(outline, SHOULDER_COLUMNS, ARMSCYE_MARGIN_MM, armpit.v, side);
   }
 
@@ -1608,7 +1608,7 @@ export namespace AutoMovieHumanF1 {
       throw new Error("the breast's first stations do not loft");
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
 
-    // The course's point and directions at the rail: along it, up squared to it, and to +Z square to both.
+    // The path's point and directions at the rail: along it, up squared to it, and to +Z square to both.
     const frame: IAutoMovieLoftSectionFrame =
       AutoMovieHumanConicLoft.axis(family).at(rail);
     const w: number[] = [0, 1, 2].map(
@@ -1802,7 +1802,7 @@ export namespace AutoMovieHumanF1 {
    *
    * The armscye is the armpit's sagittal plane: the trunk owns the skin medial
    * of it and the arm the skin lateral of it, the shoulder's cap included. The
-   * arm's course leaves the trunk square to that plane, so the ring the band
+   * arm's path leaves the trunk square to that plane, so the ring the band
    * lands on lies beside the plane. The port is that ring's own outline as the
    * trunk's chart sees it, each point's height above the axis's foot and its
    * phase about the axis, pushed out from the outline's centre by the margin so
@@ -1814,7 +1814,7 @@ export namespace AutoMovieHumanF1 {
    *
    * The ring, the armpit's crease and the axis's foot are read in the trunk's
    * chart at the pose (`trunkChart`), heights as stations along the trunk's
-   * course, so the loop follows a posed arm.
+   * path, so the loop follows a posed arm.
    *
    * @param side +1 for the +Z side, -1 for its twin.
    * @param placed The figure's families at a pose; absent, the reference pose.
@@ -1908,7 +1908,7 @@ export namespace AutoMovieHumanF1 {
 
   /**
    * A family whose knots past `mouth`, and its closed end, are moved on along
-   * its course by a distance: the section at `mouth` and every section before
+   * its path by a distance: the section at `mouth` and every section before
    * it stay, and the change from it to the next knot's section is drawn over
    * that much more station. A cutter whose wall turns from its flared mouth
    * into its canal within a few millimetres is spread so it turns more gently.
@@ -1968,12 +1968,12 @@ export namespace AutoMovieHumanF1 {
 
   /**
    * The breast's port on the trunk's chart: each point of the breast's ring at
-   * its rail carried out from the breast's course, square to it, to the
+   * its rail carried out from the breast's path, square to it, to the
    * distance `BREAST_CHEST_MM` gives at its clock, as the trunk's chart sees
    * it; written as the armscye's loop is. Its phase is read as millimetres at
    * the ring's mean distance from the trunk's axis.
    *
-   * The clocks' zero, up, is the thorax's Y made square to the course, and the
+   * The clocks' zero, up, is the thorax's Y made square to the path, and the
    * ring is read in the trunk's chart at the pose (`trunkChart`).
    *
    * @param side +1 for the +Z side, -1 for its twin.
@@ -2061,22 +2061,22 @@ export namespace AutoMovieHumanF1 {
   /**
    * A child's root section: its own family's skin, carried back along its
    * fields' end tangents where the plane lies before its first knot, cut by the
-   * plane its parent declares for its end, the parent's course frame at its
+   * plane its parent declares for its end, the parent's path frame at its
    * last knot. A branch node's parent end is the composition of its children's
    * root sections in one declared plane, each published through the frame map
    * from the child's own frame to the parent's
    * (`packages/human/docs/techniques/joint-logic.md`, Metacarpophalangeal row
    * and finger webs, steps 1 and 2), so the section is a function of the two
-   * families' courses and fields and follows a pose that moves either. Nothing
+   * families' paths and fields and follows a pose that moves either. Nothing
    * reads a mesh.
    *
    * Each point is the root of the child's station line at one phase against the
-   * plane, bracketed about the station where the child's course pierces it. A
-   * child whose course does not pierce the plane within its own length either
+   * plane, bracketed about the station where the child's path pierces it. A
+   * child whose path does not pierce the plane within its own length either
    * side of its first centre, or runs along it, publishes none.
    *
    * @param parent The parent family, ending open at its last knot.
-   * @param child The child family, whose course leaves the parent's end.
+   * @param child The child family, whose path leaves the parent's end.
    * @param phases Points round the loop.
    */
   export function rootSection(
@@ -2092,7 +2092,7 @@ export namespace AutoMovieHumanF1 {
     ];
     const u: [number, number, number] = [end.u[0], end.u[1], end.u[2]];
     const v: [number, number, number] = [end.v[0], end.v[1], end.v[2]];
-    // The course's direction: `u` and `v` chart the plane square to it, counter-clockwise seen against it.
+    // The path's direction: `u` and `v` chart the plane square to it, counter-clockwise seen against it.
     const normal: [number, number, number] = [
       v[1] * u[2] - v[2] * u[1],
       v[2] * u[0] - v[0] * u[2],
@@ -2127,20 +2127,20 @@ export namespace AutoMovieHumanF1 {
       return (a + b) / 2;
     }
 
-    const course: IAutoMovieViewAxis.IAxis =
+    const path: IAutoMovieViewAxis.IAxis =
       AutoMovieHumanConicLoft.axis(child);
     const first: number = child.knots[0]!;
     const last: number = child.knots.at(-1)!;
     const back: number = -last;
-    if (off(course.at(back).origin) * off(course.at(last).origin) >= 0)
+    if (off(path.at(back).origin) * off(path.at(last).origin) >= 0)
       throw new Error(
-        "rootSection: the course of " +
+        "rootSection: the path of " +
           child.name +
           " does not pierce the end plane of " +
           parent.name,
       );
     const pierced: number = root(
-      (s: number): number => off(course.at(s).origin),
+      (s: number): number => off(path.at(s).origin),
       back,
       last,
     );
@@ -2199,7 +2199,7 @@ export namespace AutoMovieHumanF1 {
     );
     return {
       plane: { origin, u, v, normal },
-      centre: charted(course.at(pierced).origin),
+      centre: charted(path.at(pierced).origin),
       loop,
     };
   }
@@ -2460,7 +2460,7 @@ export namespace AutoMovieHumanF1 {
    * unchanged; this ownership prerequisite does not establish a new anatomical
    * boundary law. A neutral-shoulder capture can request the same three sources
    * and operators without constructing unrelated distal joints. The supplied
-   * central pelvis/thorax/head frames, courses/datums and pose preserve the
+   * central pelvis/thorax/head frames, paths/datums and pose preserve the
    * fixed bilateral figure plane z=0 consumed by twins, fans and fills. This
    * function does not validate arbitrary supplied frame callbacks, and a valid
    * logical topology alone does not establish that premise.
@@ -2608,10 +2608,10 @@ export namespace AutoMovieHumanF1 {
       });
     }
 
-    // The same stations with each interval cut until no ring point moves farther than a layer by the course frame's own sweep. Round a
-    // turn a point off the course moves by `1 + kappa d` times the station, `d` its distance toward the turn's outside: round the shoulder
+    // The same stations with each interval cut until no ring point moves farther than a layer by the path frame's own sweep. Round a
+    // turn a point off the path moves by `1 + kappa d` times the station, `d` its distance toward the turn's outside: round the shoulder
     // the deltoid's cap moved 7 to 10 mm between layers 4 mm apart, round the heel 8 to 10, and every ring showed as a stripe. Measured by
-    // the frame alone, not by the rings' whole change, so a section that changes shape on a straight course keeps its layers.
+    // the frame alone, not by the rings' whole change, so a section that changes shape on a straight path keeps its layers.
     function swept(
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
@@ -2624,12 +2624,12 @@ export namespace AutoMovieHumanF1 {
       if (loft.chain === null) return stations;
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
         loft.chain;
-      const course: IAutoMovieViewAxis.IAxis =
+      const path: IAutoMovieViewAxis.IAxis =
         AutoMovieHumanConicLoft.axis(family);
       function reach(s: number, t: number): number {
         const [from, to]: IAutoMovieLoftSectionFrame[] = [
-          course.at(s),
-          course.at(t),
+          path.at(s),
+          path.at(t),
         ];
         const at: (phase: number) => number[] =
           AutoMovieEngineLoftChain.sampler(chain, s);

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { QuadrupedRideClock } from "../quadruped/QuadrupedRideClock";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
@@ -14,7 +14,7 @@ import type { EquineObstacle } from "./EquineObstacle";
  * Parameter strides: The trial's stride plan.
  * Parameter clock: The trial's clock.
  * Parameter posed: The trial's pose function.
- * Parameter plan: The course plan the trial rides.
+ * Parameter plan: The trajectory plan the trial rides.
  * Parameter centre: The animal's rest centre of mass, model metres.
  * Returns: The trial.
  */
@@ -25,10 +25,10 @@ export function trialEquineFlight<
   strides: QuadrupedStridePlan.IPlan,
   clock: QuadrupedRideClock.IClock,
   posed: (
-    state: AutoMovieArchetypeCourse.IState,
+    state: AutoMovieArchetypeTrajectory.IState,
     seconds: number,
   ) => AutoMovieArchetypeRide.IPose<Affordance, Dimension>,
-  plan: AutoMovieArchetypeCourse.IPlan,
+  plan: AutoMovieArchetypeTrajectory.IPlan,
   centre: IAutoMovieVector3,
 ): EquineJump.ITrial {
   return {

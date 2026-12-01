@@ -20,21 +20,21 @@ export namespace IAutoMovieHumanHeadTape {
     part: IAutoMovieViewPart;
     /** Retained diagonal-transfer control chosen by the scalar solve. */
     power: number;
-    /** Actual numerically maximizing source course. */
-    course: ICourse;
+    /** Actual numerically maximizing source path. */
+    path: IPath;
     /** Public target, mm. */
     targetMm: number;
   }
 
   /**
-   * Actual course witness and bounded numerical search diagnostics.
+   * Actual path witness and bounded numerical search diagnostics.
    *
    * Retains fixed-size witness data and bounded failure descriptions.
    */
-  export interface ICourse {
+  export interface IPath {
     /** Actual original-source plane. */
     plane: IAutoMovieHumanHeadTapeSource.IPlane;
-    /** Numerically integrated actual world course, mm. */
+    /** Numerically integrated actual world path, mm. */
     lengthMm: number;
     /** Shared quadrature K/2K difference, mm, not a bound. */
     differenceMm: number;
@@ -55,7 +55,7 @@ export namespace IAutoMovieHumanHeadTape {
   export interface IMember {
     /**
      * Resolved head dimensions and landmark layout that place this measurement
-     * course.
+     * path.
      */
     plan: IAutoMovieHumanHeadLayout;
     /**
@@ -76,7 +76,7 @@ export namespace IAutoMovieHumanHeadTape {
    * attachment points must come from that unchanged material region. Existing G
    * supplies the fixed anterior-seat convention independently of the tape
    * target; Me bounds upper-source ownership, not a tape measure. Cost: every
-   * residual is a member whose course maximum needs many complete course
+   * residual is a member whose path maximum needs many complete path
    * measurements. The closure therefore tracks the maximum by continuation
    * between members and certifies only the final member with the complete
    * search (see `solve`), instead of scanning every member completely; the
@@ -89,7 +89,7 @@ export namespace IAutoMovieHumanHeadTape {
    * Ordered physical cranial stations [first, brow, crown], millimetres. The
    * source domain must contain first, first < brow < crown, and crown must
    * equal its upper endpoint; maximum throws otherwise. Numerically maximize
-   * regular front-higher/no-side-tilt cranial courses.
+   * regular front-higher/no-side-tilt cranial paths.
    */
   export type MaximumRegion = readonly [
     firstMillimetres: number,
@@ -102,7 +102,7 @@ export namespace IAutoMovieHumanHeadTape {
    * front station is brow + u*(crown-brow), then the posterior station is first
    * + v*(front-first); an inadmissible candidate is skipped while the full
    * search continues. Numerically maximize regular front-higher/no-side-tilt
-   * cranial courses.
+   * cranial paths.
    */
   export type MaximumSeed = readonly [
     frontShare: number,

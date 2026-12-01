@@ -32,7 +32,7 @@ export namespace IAutoMovieHumanHandPalm {
      */
     station: number;
 
-    /** Distance along the source course in millimetres, used to index the axis. */
+    /** Distance along the source path in millimetres, used to index the axis. */
     stationMm: number;
 
     /**

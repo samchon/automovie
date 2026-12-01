@@ -199,7 +199,7 @@ export function aquaticCloseoutCases(
           verdict(
             "the bicycle waits parked through the mount",
             parked < 1e-9,
-            `${(parked * 1000).toFixed(3)} mm between its courses`,
+            `${(parked * 1000).toFixed(3)} mm between its trajectories`,
           ),
           verdict(
             "the rider sits the same bicycle",

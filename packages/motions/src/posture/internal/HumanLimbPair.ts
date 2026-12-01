@@ -46,11 +46,11 @@ import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
  * that meet are solved together, the still configuration of both arms
  * (`HumanArmTrajectoryModel`, the two arms' probes kept clear of each other)
  * drawn to the two independent fits, each hand held on its goal, by the
- * trajectory's own optimiser. Arms both placed at a prescribed swivel course (a
- * display read of a course or an anchor whose swivels the coupled solve left)
+ * trajectory's own optimiser. Arms both placed at a prescribed swivel trajectory (a
+ * display read of a trajectory or an anchor whose swivels the coupled solve left)
  * are decoupled: each hand's goal is the plan's own contact frame at that
  * second and each arm its own closed-form fit, so the coupled solve runs only
- * where the course is made.
+ * where the trajectory is made.
  *
  * The coupled solve is computed on a canonical representative of the pair and
  * its mirror image: of the posture and its mirror, the one whose inputs
@@ -261,7 +261,7 @@ function solved(
     fits.right,
   );
 
-  // Both arms placed at a prescribed course (a display read): the course's
+  // Both arms placed at a prescribed trajectory (a display read): the trajectory's
   // swivels come from coupled solves at its knots and anchors, and each
   // hand's goal is the plan's own contact frame at this second, so the arms
   // are decoupled, each its own closed-form fit clear of its obstruction,

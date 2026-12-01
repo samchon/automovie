@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquineBank } from "./AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
@@ -22,11 +22,11 @@ import type { QuadrupedRidePose } from "./quadruped/QuadrupedRidePose";
  * the face together while the hinds push, then both hinds landing under the
  * body while the fores push, over the top edge onto the run-out.
  *
- * Each bound covers `bound` metres of the leg's course distance. The fores
+ * Each bound covers `bound` metres of the leg's trajectory distance. The fores
  * swing through the first half of a bound's time and stand through the second;
  * the hinds stand through the first half and swing through the second, so each
  * pair lands as the other leaves. Every foothold is the hoof's neutral point
- * under the course's placement at its landing, laid on the authored footing,
+ * under the trajectory's placement at its landing, laid on the authored footing,
  * and is held fixed in the world while it stands; a swing travels between its
  * two footholds, raised by `REACH` (fores) or `PUSH` (hinds) of the limb's
  * length clear of the face. A face whose hooves would hold walks; one steeper
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeEquineScramble {
    */
   export const FOLD: number = 40;
 
-  /** A scramble up the steep face a course leg climbs. */
+  /** A scramble up the steep face a trajectory leg climbs. */
   export interface IScramble {
     /** Selects this technique: a scramble up a bank. */
     kind: "bank-scramble";
@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     friction: number;
     /** Where the friction comes from: a citation, or "authored". */
     source: string;
-    /** Course metres one bound covers, positive. */
+    /** Trajectory metres one bound covers, positive. */
     bound: number;
     /** Seconds the gait blends into the first bound, positive. */
     entry: number;
@@ -92,20 +92,20 @@ export namespace AutoMovieArchetypeEquineScramble {
     exit: number;
     /** The film seconds bounding each bound, `from` first and `to` last. */
     bounds: readonly number[];
-    /** The course's body placement at a film second. */
+    /** The trajectory's body placement at a film second. */
     place: (seconds: number) => IAutoMovieTransform;
   }
 
   /**
-   * Admit a scramble on one course leg.
+   * Admit a scramble on one trajectory leg.
    *
    * @param archetype The source archetype's identity.
    * @param index The leg's index.
    * @param leg The leg.
    * @param technique The scramble.
-   * @param legs The course's leg count.
-   * @param plan The course plan.
-   * @param footing The course's authored footing.
+   * @param legs The trajectory's leg count.
+   * @param plan The trajectory plan.
+   * @param footing The trajectory's authored footing.
    * @param reach The fore limb's length, metres.
    * @returns The window.
    * @throws {AutoMovieArchetypeRefusal} For a leg that is not a straight climb
@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     leg: AutoMovieArchetypeQuadruped.IRideLeg,
     technique: IScramble,
     legs: number,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     reach: number,
   ): IWindow {
@@ -160,7 +160,7 @@ export namespace AutoMovieArchetypeEquineScramble {
       return refuse(
         `A bound climbs ${grade * bound} m, beyond the fores' reach of ${CLIMB * reach} m`,
       );
-    const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
     const from: number = plan.when(span.from);
     const to: number = plan.when(span.from + span.span);
     if (entry <= 0 || exit <= 0 || entry + exit > to - from)
@@ -196,7 +196,7 @@ export namespace AutoMovieArchetypeEquineScramble {
    *   the hoof is the limb's length.
    * @param goal The gait's goal for the hoof.
    * @param placement The body's world placement.
-   * @param footing The course's prepared footing.
+   * @param footing The trajectory's prepared footing.
    * @returns The goal, the gait's outside a scramble.
    */
   export function goal(

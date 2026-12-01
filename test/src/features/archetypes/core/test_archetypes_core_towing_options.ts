@@ -58,7 +58,7 @@ export function test_archetypes_core_towing_options(): void {
   const hitch: { x: number; y: number; z: number } =
     gig.affordance("coupling").frame.translation;
   TestValidator.predicate(
-    "authored ground is independent of the course datum",
+    "authored ground is independent of the trajectory datum",
     nclose(terrain.ground(hitch, 0, 2), 0, 1e-12) &&
       nclose(neutral.ground(hitch, 0, 2), 2, 0),
   );
@@ -73,7 +73,7 @@ export function test_archetypes_core_towing_options(): void {
     const options: Options = { type: "terrain", support: fixed, ground };
     return ArchetypeTowing.prepare(carriage, "coupling", options);
   });
-  // The terrain variant reads the ground instead of the course datum, so its type requires the reader.
+  // The terrain variant reads the ground instead of the trajectory datum, so its type requires the reader.
   const groundless: { type: "terrain"; support: typeof single } extends Options
     ? true
     : false = false;

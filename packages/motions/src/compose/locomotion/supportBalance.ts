@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPostureCorrection } from "../internal/prepareHumanPostureCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
@@ -52,7 +52,7 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
         )
       : prepareSupportCorrection(context.body, window, plan);
   // The correction is solved at its knots on the plan's own posture and read
-  // from their course (`prepareHumanPostureCorrection`): the support changes
+  // from their trajectory (`prepareHumanPostureCorrection`): the support changes
   // where a contact window opens or closes.
   const corrected: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(
@@ -71,7 +71,7 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
       {
         root: HumanBalance.TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
-        step: AutoMovieMotionHumanArmCourse.STEP,
+        step: AutoMovieMotionHumanArmTrajectory.STEP,
       },
     );
   return {

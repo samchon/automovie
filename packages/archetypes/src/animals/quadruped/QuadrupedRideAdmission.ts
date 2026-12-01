@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -33,7 +33,7 @@ export namespace QuadrupedRideAdmission {
   /*
    * Refuse a requested gait or speed that no declared table row covers.
    * Parameter species: The ride's species and selected table.
-   * Parameter course: The authored course.
+   * Parameter trajectory: The authored trajectory.
    * Parameter plan: Its admitted plan.
    * Parameter gait: The ride's fixed gait, if any.
    * Parameter tempo: The animal's timing-spread coordinate.
@@ -46,8 +46,8 @@ export namespace QuadrupedRideAdmission {
    */
   export function admit(
     species: AutoMovieArchetypeQuadruped.ISpecies,
-    course: AutoMovieArchetypeQuadruped.IRideCourse,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
     tempo: number,
     withers: number,
@@ -60,7 +60,7 @@ export namespace QuadrupedRideAdmission {
     if (backward !== undefined)
       for (const [axis, which] of [
         ["gait", gait],
-        ...course.legs.map(
+        ...trajectory.legs.map(
           (
             leg: AutoMovieArchetypeQuadruped.IRideLeg,
             k: number,
@@ -90,19 +90,19 @@ export namespace QuadrupedRideAdmission {
       AutoMovieArchetypeQuadrupedGait.timing(
         species,
         gait,
-        course.cruise,
+        trajectory.cruise,
         tempo,
         withers,
       );
     if (
       gait === undefined &&
-      course.legs.some(
+      trajectory.legs.some(
         (leg: AutoMovieArchetypeQuadruped.IRideLeg): boolean =>
           leg.gait === undefined,
       )
     )
-      speed(undefined, course.cruise);
-    course.legs.forEach(
+      speed(undefined, trajectory.cruise);
+    trajectory.legs.forEach(
       (leg: AutoMovieArchetypeQuadruped.IRideLeg, k: number): void => {
         const fastest: number = plan.legSpans[k]!.fastest;
         const which: AutoMovieArchetypeQuadrupedGait.Gait =
@@ -122,15 +122,15 @@ export namespace QuadrupedRideAdmission {
           speed(leg.gait ?? gait, fastest);
       },
     );
-    course.speeds?.forEach((value: number, index: number): void => {
-      if (value > 0) speed(course.legs[index]!.gait ?? gait, value);
+    trajectory.speeds?.forEach((value: number, index: number): void => {
+      if (value > 0) speed(trajectory.legs[index]!.gait ?? gait, value);
     });
     for (const [value, distance] of [
-      [course.startSpeed ?? 0, 0],
-      [course.endSpeed ?? 0, plan.length],
+      [trajectory.startSpeed ?? 0, 0],
+      [trajectory.endSpeed ?? 0, plan.length],
     ] as const)
       if (value > 0)
-        speed(course.legs[legIndex(plan, distance)]!.gait ?? gait, value);
+        speed(trajectory.legs[legIndex(plan, distance)]!.gait ?? gait, value);
 
     // A hoof sunk deeper than its carpus or hock stands above it cannot be lifted clear of the footing.
     const clear: number = Math.min(
@@ -139,7 +139,7 @@ export namespace QuadrupedRideAdmission {
           rig.limbs[limb][2]!.y - rig.limbs[limb][4]!.y,
       ),
     );
-    for (const plane of course.footing?.planes ?? [])
+    for (const plane of trajectory.footing?.planes ?? [])
       if ((plane.yield?.depth ?? 0) >= clear)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
@@ -196,13 +196,13 @@ export namespace QuadrupedRideAdmission {
   }
 
   /*
-   * The planned leg that owns a distance along the course.
+   * The planned leg that owns a distance along the trajectory.
    * Parameter plan: The admitted plan.
    * Parameter distance: Metres along the path.
    * Returns: The zero-based leg index; the last leg past the end.
    */
   export function legIndex(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     distance: number,
   ): number {
     let k: number = 0;

@@ -24,7 +24,7 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
+import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
@@ -452,8 +452,8 @@ export namespace armWrestle {
         : resisted;
     // The carry, solved at knots from the plan's own posture once the
     // performance is prepared.
-    const carrier: motionHumanArmJointCourse.ICarrier =
-      motionHumanArmJointCourse.carrier(body);
+    const carrier: motionHumanArmJointTrajectory.ICarrier =
+      motionHumanArmJointTrajectory.carrier(body);
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [

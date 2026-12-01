@@ -33,7 +33,7 @@ import type {
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
@@ -60,7 +60,7 @@ import { putDown } from "./putDown";
  * to-palm translation, then translation with stabilization, the ulnar digits
  * keeping the stored item while the thumb and index work the other). Each
  * pinch is a reach to grasp and the placement a loaded transport, each laid
- * as the arm planner's own course with the table an obstacle of every goal;
+ * as the arm planner's own trajectory with the table an obstacle of every goal;
  * the pinches and the landing are taken only where their key poses clear the
  * table and the arm holds them. Each item keeps its own offset in the wrist,
  * carried by its own grip window, the retained item's moving in the hand
@@ -239,7 +239,7 @@ export function planSelectiveSetDown(
 
   // The table is an obstacle every goal of the hand keeps clear of
   // (`clearExternal`), its solids as it stands, so the arm's fit at each
-  // instant and its planned course both keep the hand and arm off it, the
+  // instant and its planned trajectory both keep the hand and arm off it, the
   // fingers alone touching it to the pads' yield.
   const tableExternals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
     tableShapes.map(
@@ -385,14 +385,14 @@ export function planSelectiveSetDown(
     );
 
   // The continuous turns the planner chooses within, each read by its one
-  // admission of the course: a pinch's spin about its own axis through the
+  // admission of the trajectory: a pinch's spin about its own axis through the
   // item's centre, which keeps both pads on their faces, and the landing's
   // heading about the table's normal, which keeps the item flush on its mark
   // and every height, the retained item's too, as it is. Each is a whole turn
   // either way, its ends one turn, told apart to the turn that moves the
   // item's farthest point from the wrist by the skin give (`SKIN`): a finer
   // turn moves nothing the camera sees, and each value the planner reads is a
-  // whole course.
+  // whole trajectory.
   function spun(
     shape: prepareSelectiveSetDownGrip.IBox,
     degrees: number,
@@ -438,18 +438,18 @@ export function planSelectiveSetDown(
   );
 
   // A pinch takes an item resting on the table, so a turn and spin whose
-  // digits pass into the table is no grip of it, whatever course leads there:
+  // digits pass into the table is no grip of it, whatever trajectory leads there:
   // each turn is screened once at its key pose, the pinch's digits as the
   // grip poses them against the table's solids at every spin the planner
   // resolves, clear of them by the contact tolerance, as a grasp planner
   // rejects the grasps that collide with the object's support (Miller and
   // Allen 2004, IEEE Robot. Autom. Mag. 11(4):110), and with what else the
-  // hand holds clear too (`admits`); the palm is the arm's fit's and course's
+  // hand holds clear too (`admits`); the palm is the arm's fit's and trajectory's
   // to keep clear, as their goals keep the table (`clearExternal`). Of a
   // turn's clear spins, nearest its own first, the first the arm holds at its
   // key pose (`missOn`) is kept and the turn re-based on it, so the planner's
   // search starts from a grip that can be held; a pinch held at no turn is
-  // refused here, before any course is laid, naming the nearest miss.
+  // refused here, before any trajectory is laid, naming the nearest miss.
   // The fingers touch the table to the pads' yield (`touching`): in the screen
   // they count it beyond the contact tolerance (`bearing`); in the display
   // checks, beyond touching (`pressing`).
@@ -471,7 +471,7 @@ export function planSelectiveSetDown(
   // A turn the screen reads fits at clear spins at least this far apart, the
   // coarsest levels the planner's own choice reads a range at first, the far
   // end and the points halving and quartering the half-turn
-  // (`motionHumanArmPlannedChoice`); its course's search refines from the one
+  // (`motionHumanArmPlannedChoice`); its trajectory's search refines from the one
   // kept.
   const FIT_SPACING: number = 180 / 8;
   function screened(
@@ -579,7 +579,7 @@ export function planSelectiveSetDown(
   // `SKIN`) and the planner's own tolerance past them (a millimetre): one fit
   // of the arm per turn to the hand's own goal at that key instant (its pinch
   // contact, its hard limits and the table it keeps clear of), the still
-  // problem the planner admits a knot by, not a course. The miss is the
+  // problem the planner admits a knot by, not a trajectory. The miss is the
   // farthest any limit point of the fitted hand lies past its bound. A pinch
   // the arm holds at no turn is refused here, naming the nearest.
   const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE;
@@ -822,7 +822,7 @@ export function planSelectiveSetDown(
   // turns toward the first grip as it reaches for it, and inclines on that
   // turn toward each preferred key the arm misses, the two pinches and the
   // landing. A key no inclination brings in is refused here, before any
-  // course is laid for it.
+  // trajectory is laid for it.
   const retainedRaise: pickUpLift.IRaise | null = turnedTo.raise;
   if (retainedRaise === null)
     throw refusal(
@@ -1186,11 +1186,11 @@ export function planSelectiveSetDown(
         ? "stored"
         : "both";
   }
-  // The hand's goal at a second for a choice of the turns. On each course the
-  // goal carries the family of goals the planner chooses that course's turns
+  // The hand's goal at a second for a choice of the turns. On each trajectory the
+  // goal carries the family of goals the planner chooses that trajectory's turns
   // within (`IAutoMovieHumanLimbGoal.family`): the retained pinch's turn and
   // spin, the selected pinch's, and the landing's heading; the turns chosen
-  // before it as chosen. Each family names its own course, until the
+  // before it as chosen. Each family names its own trajectory, until the
   // plan-level choice reads the three as one.
   // The leg a second falls in; the last leg holds past its end.
   function legAt(t: number): ILeg {
@@ -1398,7 +1398,7 @@ export function planSelectiveSetDown(
         );
       // The displayed hand and items are read at the act's key instants, each
       // grip's closure, each item's lift, the store, the landing and the
-      // release; between them the planner's admitted course holds the hand.
+      // release; between them the planner's admitted trajectory holds the hand.
       // The fingers touch the items and the table to the pads' yield
       // (`pressing`), as two rigid solids show touching.
       for (const t of [
@@ -1474,15 +1474,15 @@ export function planSelectiveSetDown(
       }
     },
   };
-  // Each transport is the arm planner's own admitted course, as a pick up's
-  // reach is (`courseArmGoal`): the reach from the arm as entered onto the
+  // Each transport is the arm planner's own admitted trajectory, as a pick up's
+  // reach is (`trajectoryArmGoal`): the reach from the arm as entered onto the
   // retained pinch, the loaded transport from over it onto the selected
   // pinch, and the one from over that pinch onto the landing, each leaving
   // from the arm the one before left, so the hand's turn between two keys is
   // planned within the arm's range; each grip's load and lift, the
   // translation into the palm, and the release and the lift off the landing,
   // follow the goal on the branch and swivel the instant before chose.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan,
     side: hand,

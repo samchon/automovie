@@ -23,7 +23,7 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * chord in the moving obstacle frame selects a possible encounter second. The
  * reconstructed clinical curve and the body's actual posed digit at that second
  * must also violate the material allowance before the pair gets a row.
- * Parameter c: The original course's setup, samples and authored body reader.
+ * Parameter c: The original trajectory's setup, samples and authored body reader.
  * Parameter a: The moving arm in the canonical problem.
  * Parameter k: The first waypoint of the free interval.
  * Parameter n: Its last waypoint, the next one read.

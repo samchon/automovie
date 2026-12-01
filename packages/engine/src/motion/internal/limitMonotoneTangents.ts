@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
- * Limit a timed course's knot tangents so no moving cubic runs back along its
+ * Limit a timed trajectory's knot tangents so no moving cubic runs back along its
  * chord.
  *
  * For each moving interval with chord velocity c, a knot tangent that points

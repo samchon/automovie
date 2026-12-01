@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
@@ -12,7 +12,7 @@ import { admitQuadrupedPhase } from "./admitQuadrupedPhase";
  */
 export namespace QuadrupedStridePlan {
   /*
-   * Phase cells over the course; each admits one stride decision, so capacity
+   * Phase cells over the trajectory; each admits one stride decision, so capacity
    * depends on duration rather than an asserted biological period floor.
    */
   export const STEPS: number = 2000;
@@ -31,7 +31,7 @@ export namespace QuadrupedStridePlan {
    * before it.
    */
   export type Decide = (
-    state: AutoMovieArchetypeCourse.IState,
+    state: AutoMovieArchetypeTrajectory.IState,
     from: IStride,
   ) => IStride;
 
@@ -56,7 +56,7 @@ export namespace QuadrupedStridePlan {
 
   /** A built plan and its readers. */
   export interface IPlan {
-    /** The phase reached at the course end. */
+    /** The phase reached at the trajectory end. */
     total: number;
 
     /** The stride of an index, held at the ends for virtual neighbours. */
@@ -86,7 +86,7 @@ export namespace QuadrupedStridePlan {
    * Parameter species: The ride's species and table.
    * Parameter clock: The prepared clock, including any holds.
    * Parameter decide: The stride decision.
-   * Parameter initial: The stride assumed before the course.
+   * Parameter initial: The stride assumed before the trajectory.
    * Parameter moved: Landings moved by technique planners.
    * Returns: The plan.
    * Through `admitQuadrupedPhase` for an

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "@automovie/archetypes";
+import type { AutoMovieArchetypeTrajectory } from "@automovie/archetypes";
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanImpulse,
@@ -45,10 +45,10 @@ export interface IPlaygroundComposition {
   /**
    * Named cue tracks an action syncs to or reads, such as a trumpet's `charge`;
    * none when absent. Each ridden animal also publishes its own gait changes as
-   * the track `<subject>:gaits`, and each object travelling a course its ride's
-   * other instants (the course's `depart`, `stop` and the rest it names,
-   * `AutoMovieArchetypeCourse.IPlan.instants`, and any its support adds) as the
-   * track `<subject>:course`.
+   * the track `<subject>:gaits`, and each object travelling a trajectory its ride's
+   * other instants (the trajectory's `depart`, `stop` and the rest it names,
+   * `AutoMovieArchetypeTrajectory.IPlan.instants`, and any its support adds) as the
+   * track `<subject>:trajectory`.
    */
   cues?: Readonly<Record<string, readonly IPlaygroundComposition.ICue[]>>;
 }
@@ -129,12 +129,12 @@ export namespace IPlaygroundComposition {
     fixed?: boolean;
 
     /**
-     * A native vehicle course starting at this placement. It begins at a film
+     * A native vehicle trajectory starting at this placement. It begins at a film
      * second, or at the latest of action instants (`IInstant`): a car departs
      * once its last occupant is in. Until it begins the vehicle holds at its
      * start.
      */
-    course?: Omit<AutoMovieArchetypeCourse.ICourse, "start" | "at"> & {
+    trajectory?: Omit<AutoMovieArchetypeTrajectory.ITrajectory, "start" | "at"> & {
       /** When it begins; film second 0 when absent. */
       at?: IPlaygroundComposition.Seconds;
     };
@@ -175,7 +175,7 @@ export namespace IPlaygroundComposition {
   }
 
   /**
-   * When an object's course begins or a joint key falls: a film second, or the
+   * When an object's trajectory begins or a joint key falls: a film second, or the
    * latest of the action instants named, each `offset` seconds after its
    * action's event. An object that waits on an action's instant holds at its
    * start, and its keys at such instants are not yet met, until that action is

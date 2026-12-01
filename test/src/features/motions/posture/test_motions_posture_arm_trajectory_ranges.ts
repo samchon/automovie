@@ -15,7 +15,7 @@ const ROUNDING: number = 2 * 5_000 * Number.EPSILON;
 /**
  * The arm planner's range primitives: what passes a joint's range, read at
  * every frame (`HumanArmTrajectoryRangeExcess`), and the knots' rates held on a
- * bound (`HumanArmTrajectoryRateProjection`), so the course between knots keeps
+ * bound (`HumanArmTrajectoryRateProjection`), so the trajectory between knots keeps
  * the ranges the knots are held to.
  *
  * One arm, three coordinates: the shoulder chart's two, unbounded but held to

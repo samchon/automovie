@@ -136,7 +136,7 @@ export namespace pickUpPosture {
     // one a forward inclination only carries the shoulder away from, so the
     // trunk is directed toward it sideways, as the bend law aligns it with a
     // unilateral contact (`bendLower.lateralTilt`); a grip ahead keeps the
-    // sagittal course.
+    // sagittal trajectory.
     const lateral: number =
       HumanFrame.local({ origin: entry.root, yaw: entry.yaw }, grip).z <=
       context.body.rest.get(`${side}UpperArm`)!.z

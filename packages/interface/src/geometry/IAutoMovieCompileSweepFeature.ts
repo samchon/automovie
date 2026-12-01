@@ -1,11 +1,11 @@
-/** Model-metre knot spacing inputs for a sweep feature course. */
+/** Model-metre knot spacing inputs for a sweep feature path. */
 export namespace IAutoMovieCompileSweepFeature {
   /**
-   * Metre length and radius scales for compiling a feature course in the
+   * Metre length and radius scales for compiling a feature path in the
    * sweep's cylindrical coordinates.
    *
    * The displacement query uses a local cylindrical metric, while these metre
-   * scales establish the course fit. Use positive finite values whose scaled
+   * scales establish the path fit. Use positive finite values whose scaled
    * chord differences remain representable.
    */
   export interface IScale {
@@ -17,7 +17,7 @@ export namespace IAutoMovieCompileSweepFeature {
 
     /**
      * Mean unscaled metre radius of the authored station samples, multiplying
-     * angle differences in radians during course compilation.
+     * angle differences in radians during path compilation.
      */
     radius: number;
   }

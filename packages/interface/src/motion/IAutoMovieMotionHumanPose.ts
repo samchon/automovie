@@ -333,8 +333,8 @@ export namespace IAutoMovieMotionHumanPose {
     /** The angles and the centre distance drawn, for the part's report. */
     uses: readonly IAutoMovieMotionHumanVariation.IUse[];
   }
-  /** `course`'s inputs. */
-  export interface ICourse {
+  /** `trajectory`'s inputs. */
+  export interface ITrajectory {
     /** The window's first second. */
     from: number;
 
@@ -356,10 +356,10 @@ export namespace IAutoMovieMotionHumanPose {
     /** The finest knot spacing, seconds; 1/120 s when absent. */
     step?: number;
 
-    /** Seconds the course passes without stopping; none when absent. */
+    /** Seconds the trajectory passes without stopping; none when absent. */
     marks?: readonly number[];
 
-    /** Seconds the course splits at, at rest on both sides; none when absent. */
+    /** Seconds the trajectory splits at, at rest on both sides; none when absent. */
     breaks?: readonly number[];
   }
 

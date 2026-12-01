@@ -7,7 +7,7 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -70,14 +70,14 @@ function verify<Affordance extends string, Dimension extends string>(
     links: {},
     travels: {},
   });
-  const course = AutoMovieEngineMotionCourse.plan({
+  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 10 }],
     cruise: speed,
     startSpeed: speed,
     endSpeed: speed,
   });
-  if (!course.success) throw new Error(course.reason);
+  if (!trajectory.success) throw new Error(trajectory.reason);
   const moved = AutoMovieMotionLegged.move({
     table: AutoMovieArchetypeQuadruped.species(model).table,
     body: {
@@ -86,7 +86,7 @@ function verify<Affordance extends string, Dimension extends string>(
       mass: model.properties.mass,
     },
     entity,
-    course: course.plan,
+    trajectory: trajectory.plan,
   });
   if (!moved.success) throw new Error(moved.reason);
   const { plan, footfalls } = moved;

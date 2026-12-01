@@ -89,7 +89,7 @@ export namespace IAutoMovieMotionHumanColliders {
      * planner measures the segment's solids against the arm's own by their
      * exact convex distance at every waypoint, rigid or not (GJK with its
      * penetration depth, Gilbert, Johnson and Keerthi 1988), and refuses a
-     * course that cuts deeper, naming this segment by its {@link subject} and
+     * trajectory that cuts deeper, naming this segment by its {@link subject} and
      * {@link part}.
      *
      * Set it for an object the eye reads as hard, where any visible sinking

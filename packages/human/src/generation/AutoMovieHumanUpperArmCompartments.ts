@@ -12,7 +12,7 @@ import { AutoMovieHumanDeltoidSpan } from "./AutoMovieHumanDeltoidSpan";
  *
  * The four guides run on the compartments' boundaries: forward on the biceps
  * crest, lateral on the lateral intermuscular septum, back on the triceps and
- * medial on the medial septum with the neurovascular course; the sectors
+ * medial on the medial septum with the neurovascular path; the sectors
  * between them are the anterior compartment (biceps and brachialis) split in
  * two, and the posterior compartment (triceps) split in two. The span only
  * falls in girth from the insertion to the supracondylar ridge: in a relaxed arm

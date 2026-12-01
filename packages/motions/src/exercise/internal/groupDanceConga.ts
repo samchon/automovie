@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGroupDance,
@@ -55,19 +55,19 @@ export namespace groupDanceConga {
   export const ON: number = 0.06;
 
   /*
-   * The conga's course.
+   * The conga's trajectory.
    * Parameter context: The member's context.
    * Parameter beats: The member's beat clock, its offset already in.
    * Parameter bars: How many four-count bars.
-   * Returns: The course.
+   * Returns: The trajectory.
    * When the shoulders ahead lie beyond the arms at the
    * start.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroupDance.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
     bars: number,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanGroupDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -249,14 +249,14 @@ export namespace groupDanceConga {
       ...(ahead === undefined
         ? {}
         : {
-            hands: (t: number): IAutoMovieMotionHumanDanceCourse.IHands => ({
+            hands: (t: number): IAutoMovieMotionHumanDanceTrajectory.IHands => ({
               left: target(t, "left"),
               right: target(t, "right"),
             }),
             holds: (["left", "right"] as const).map(
               (
                 side: AutoMovieHumanSide,
-              ): IAutoMovieMotionHumanDanceCourse.IHold => ({
+              ): IAutoMovieMotionHumanDanceTrajectory.IHold => ({
                 side,
                 subject: ahead,
                 bone: side === "left" ? "leftUpperArm" : "rightUpperArm",

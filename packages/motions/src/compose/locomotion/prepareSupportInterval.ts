@@ -19,11 +19,11 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
-import { prepareSupportLiftCourse } from "./prepareSupportLiftCourse";
+import { prepareSupportLiftTrajectory } from "./prepareSupportLiftTrajectory";
 import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 import { supportContact } from "./supportContact";
 import { supportKey } from "./supportKey";
@@ -33,7 +33,7 @@ import { supportKey } from "./supportKey";
  * translation that keeps its common knee or trunk contact, or the first common
  * hand or foot contact, on its achieved point, the floor bound, and an analytic
  * two-bone fit of every hand and foot both keys hold, so no held contact slides
- * while the body moves, each on the course of swivel the two keys hold it at
+ * while the body moves, each on the trajectory of swivel the two keys hold it at
  * (`prepareSupportHeldFrames`), so it meets each key as the key holds it.
  *
  * Every held hand or foot is posed after the joint blend, as an animation
@@ -47,7 +47,7 @@ import { supportKey } from "./supportKey";
  * lifted by what they still sink: with a foot planted, a hip the blend carries
  * lower folds the knee toward the floor. That lift is planned on the interval's
  * share at knots AutoKnots places, no finer than the frame grid, and read
- * between them (`prepareSupportLiftCourse`). A held knee or trunk contact has
+ * between them (`prepareSupportLiftTrajectory`). A held knee or trunk contact has
  * no two-bone chain ending at it and stays held only through the root pin and
  * the floor bound.
  * Parameter body: The unchanged body.
@@ -93,12 +93,12 @@ export function prepareSupportInterval(
         !contact.part.endsWith("Foot") && !contact.part.endsWith("Hand"),
     ) ?? common[0];
   const limbs: prepareSupportHeldFrames.IHeld[] = heldLimbs(common);
-  // The finest spacing of the lift course's knots: the frame grid's share
+  // The finest spacing of the lift trajectory's knots: the frame grid's share
   // of the interval's seconds.
   const span: number = b.seconds - a.seconds;
   const least: number =
-    AutoMovieMotionHumanArmCourse.STEP /
-    Math.max(span, AutoMovieMotionHumanArmCourse.STEP);
+    AutoMovieMotionHumanArmTrajectory.STEP /
+    Math.max(span, AutoMovieMotionHumanArmTrajectory.STEP);
   const posed: IPosed = { body, blend, floor };
   // Observe again at settlement so scheduling records reads on a cache hit.
   // A material binder can change the path between keys with equal targets.
@@ -190,7 +190,7 @@ export function prepareSupportInterval(
       prepareSupportHeldLegs(body, frames);
     if (chains === null) return { pinned };
     // The keys' own held legs may rest within the fit's tolerance under the
-    // floor; the bound is theirs carried between them, so the course meets
+    // floor; the bound is theirs carried between them, so the trajectory meets
     // each key as it is instead of lifting it at its instant.
     const reach: readonly [number, number] = [
       Math.min(0, chains.lowest(a.posture, read, project)),
@@ -217,7 +217,7 @@ export function prepareSupportInterval(
     // The exact lift at a share: the held legs fitted at the bounded root,
     // continuing the ends' swivels carried by the share, and the root raised
     // by what they still sink, at most LIFTS times.
-    const exact: prepareSupportLiftCourse.Exact = (share: number): number => {
+    const exact: prepareSupportLiftTrajectory.Exact = (share: number): number => {
       // Material travels on the action clock, not on the eased pose share.
       const s: number =
         sites.length === 0
@@ -246,9 +246,9 @@ export function prepareSupportInterval(
       return lifted.root.y - start.root.y;
     };
     // The lift is planned once on the share and read by every sample
-    // (`prepareSupportLiftCourse`): the held legs are fitted at its knots
+    // (`prepareSupportLiftTrajectory`): the held legs are fitted at its knots
     // alone, not at every displayed second.
-    return { pinned, lifts: prepareSupportLiftCourse(least, exact) };
+    return { pinned, lifts: prepareSupportLiftTrajectory(least, exact) };
   }
   function write(
     prepared: IPrepared,
@@ -389,7 +389,7 @@ export namespace prepareSupportInterval {
 
 /*
  * The bounded posture at a share: the blend, the pin carried from where the key
- * before achieved it to where the key after does (so the course meets each
+ * before achieved it to where the key after does (so the trajectory meets each
  * key's own posture at its ends), each held hand or foot where the keys hold
  * it, fitted by the limb's own chain, and the floor bound.
  * Parameter posed: The interval's body, blend, pin and floor bound.
@@ -557,7 +557,7 @@ function heldGoal(
         upper: mix(frame.reference[0].upper, frame.reference[1].upper, share),
         lower: mix(frame.reference[0].lower, frame.reference[1].lower, share),
       },
-      // One course of swivel from the key before to the key after; the held
+      // One trajectory of swivel from the key before to the key after; the held
       // datum is the goal's contact, so wherever the turn gives way to the
       // range at that swivel the end joint is re-aimed and the plant stays
       // where it holds (`IAutoMovieHumanLimbGoal.contact`).
@@ -714,9 +714,9 @@ interface IPrepared {
   pinned?: IPinned;
 
   /*
-   * The held legs' lift course; none without a held leg.
+   * The held legs' lift trajectory; none without a held leg.
    */
-  lifts?: prepareSupportLiftCourse.ICourse;
+  lifts?: prepareSupportLiftTrajectory.ITrajectory;
 }
 
 /*

@@ -27,7 +27,7 @@ import { HumanWeaponTable } from "./HumanWeaponTable";
 /*
  * A striking limb as the capsule weapons the performance's joint contact
  * resolution sweeps: the limb's joints read from the striking action's own free
- * course, its posture fitted at the asked second, which is what the figure
+ * trajectory, its posture fitted at the asked second, which is what the figure
  * shows until the performance commits a stop, so the resolution meets the limb
  * as it moves, wherever along it a body is first met. The performer's displayed
  * bones cannot serve: a performer reading their own body is read as they
@@ -45,19 +45,19 @@ export namespace HumanWeapon {
   export const TAIL: number = 0.1;
 
   /*
-   * The striking action's free course: its posture at a film second before any
+   * The striking action's free trajectory: its posture at a film second before any
    * committed stop moves it.
    * Parameter seconds: Film seconds.
    * Parameter channels: Optional demands whose observed values equal the complete
-   * course; unsupported producers return the complete posture.
+   * trajectory; unsupported producers return the complete posture.
    * Parameter resolution: Optional exact FK supplier borrowed only for this
-   * synchronous sample, never retained by the course.
+   * synchronous sample, never retained by the trajectory.
    * Parameter projection: Optional lazy genuine same-body ROM metadata supplier for
-   * this unchanged-table sample; never retained, and legacy courses may
+   * this unchanged-table sample; never retained, and legacy trajectories may
    * ignore it.
    * Returns: The posture.
    */
-  export type Course = (
+  export type Trajectory = (
     seconds: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
@@ -65,19 +65,19 @@ export namespace HumanWeapon {
   ) => IAutoMovieMotionHumanPosture;
 
   /*
-   * A striking arm at a film second, fitted on its action's free course: the
+   * A striking arm at a film second, fitted on its action's free trajectory: the
    * shoulder, the elbow, the wrist, and the fist's axis end one forearm radius
    * behind the knuckles, so a capsule of that radius from the wrist ends on the
    * knuckles.
    * Parameter body: The performer's body.
-   * Parameter course: The action's free course.
+   * Parameter trajectory: The action's free trajectory.
    * Parameter side: The arm's side.
    * Parameter seconds: Film seconds.
    * Returns: The four axis ends, world metres.
    */
   export function arm(
     body: IAutoMovieMotionHumanBody,
-    course: Course,
+    trajectory: Trajectory,
     side: AutoMovieHumanSide,
     seconds: number,
     near?: Parameters<typeof HumanWeaponBones>[5],
@@ -88,7 +88,7 @@ export namespace HumanWeapon {
       body,
       HumanWeaponBones(
         body,
-        course,
+        trajectory,
         seconds,
         ENDS[`${side}Arm`],
         undefined,
@@ -155,17 +155,17 @@ export namespace HumanWeapon {
   }
 
   /*
-   * A striking leg at a film second, fitted on its action's free course: the
+   * A striking leg at a film second, fitted on its action's free trajectory: the
    * hip, the knee, the ankle and the ball of the foot.
    * Parameter body: The performer's body.
-   * Parameter course: The action's free course.
+   * Parameter trajectory: The action's free trajectory.
    * Parameter side: The leg's side.
    * Parameter seconds: Film seconds.
    * Returns: The four axis ends, world metres.
    */
   export function leg(
     body: IAutoMovieMotionHumanBody,
-    course: Course,
+    trajectory: Trajectory,
     side: AutoMovieHumanSide,
     seconds: number,
     near?: Parameters<typeof HumanWeaponBones>[5],
@@ -175,7 +175,7 @@ export namespace HumanWeapon {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       HumanWeaponBones(
         body,
-        course,
+        trajectory,
         seconds,
         ENDS[`${side}Leg`],
         LEG_CHANNELS[side],
@@ -243,7 +243,7 @@ export namespace HumanWeapon {
     /*
      * The same ends with the limb's fits continued from a neighbouring second's
      * and their seeds returned (`HumanWeaponTable.reader`); the capsules
-     * read the course through it when it is given.
+     * read the trajectory through it when it is given.
      */
     read?: HumanWeaponTable.IRead;
   }
@@ -258,7 +258,7 @@ export namespace HumanWeapon {
     if (chain.radii.length !== chain.ids.length)
       throw new Error("A weapon chain has one radius per capsule");
 
-    // The chain's ends are its action's course posed at a second: a pure
+    // The chain's ends are its action's trajectory posed at a second: a pure
     // function of the second on the law's solved geometry. A reader of
     // several capsules of the chain reads them together (`IChain` of
     // `IAutoMovieMotionWeaponPath`, `HumanWeaponSample.sample`), so the

@@ -9,8 +9,8 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * It is the cutter of the ear's bowl, cut from the figure after the ear is attached.
  *
  * Its sections are not plane cuts of the skin: the bowl's sides open toward the cheek, only 3 to 5 mm above its floor, so no plane
- * holds a loop of it. Each is read from the skin's depth along the course: at station `s` the region round the course where the
- * first skin met along the course lies past `s` (`FamilyConicBody.ts concha --concha-depth=20 --concha-course=16.5,1563,90/16.5,1563,60
+ * holds a loop of it. Each is read from the skin's depth along the path: at station `s` the region round the path where the
+ * first skin met along the path lies past `s` (`FamilyConicBody.ts concha --concha-depth=20 --concha-path=16.5,1563,90/16.5,1563,60
  * --concha-up=0,1,0 --concha-domain=21,24 --concha-tip=25 --concha-lead=18`), fitted 65.5 to 69 mm out, where those regions close.
  * It reaches the bowl's floor, past the ear's leaf, which starts 78 mm out: its cut crosses the ear's band from rim to rim and back,
  * which the engine clips as one pair of runs (`AutoMovieEngineSolidClip`). Its outer end is closed 9 mm past its lead's start, so the curve
@@ -25,7 +25,7 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * front (-v) extreme reaches 8.5 mm forward at the mouth and 7.33 mm at the floor's level (x 25 to 23.83) in place of the fit's 4.9: the leaf's
  * hull spans the concha's mouth in front, 79 to 80 mm out at x 20 to 25 where the reference's tragus and cheek stand 72 to 74 mm out
  * (`FamilyConicEar.ts --map`), and the narrow cutter left that span as a flat wall seen from the front. Its floor (-u extreme) rises
- * toward the mouth, 7.13 mm under the course at the floor's knot, 5.5 at the middle and 3.5 at the mouth (y 1,556 to 1,559.5), so the
+ * toward the mouth, 7.13 mm under the path at the floor's knot, 5.5 at the middle and 3.5 at the mouth (y 1,556 to 1,559.5), so the
  * bowl's lower wall slopes up to the antitragus (79 to 84 mm out at y 1,556 to 1,560 on the reference's map) instead of standing level
  * the bowl's whole depth as a lit ledge.
  *
@@ -42,15 +42,15 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * 0.4705), is 1.67, 1.46 and 1.07 mm at knots 3, 9 and 15, at least four times the cut's 0.25 mm blend, the rounding the armpit cutters'
  * invented corners take (`FamilyConicBody.ts`, `CONSTRUCT_CORNER_MM`).
  *
- * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The course runs
+ * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
  * through `centres` with a turn of half length `halves` at each joint; stations are arclength from the first centre and each
- * section lies in the plane normal to the course, charted by `u` (carried from `up` by the course's rotations) and `v`.
+ * section lies in the plane normal to the path, charted by `u` (carried from `up` by the path's rotations) and `v`.
  *
  * Every row of `values` is one section field of `AutoMovieHumanConicSection` at the shared `knots`, a natural cubic between
  * them: the section is a chain of conics through its four extremes, fitted to the convex hull of the reference skin
  * (the path of a taut tape).
  *
- * Source: the f1 reference head's depth over stations 21 to 24 mm of the fitting course, 13 sections 0.25 mm apart, every second
+ * Source: the f1 reference head's depth over stations 21 to 24 mm of the fitting path, 13 sections 0.25 mm apart, every second
  * one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over all
  * sections). Regenerated through the engine's view loft from these numbers alone, the vertices of each section lie 0.24 mm from it
  * on average and at most 1.05 mm. 39 independent numbers.

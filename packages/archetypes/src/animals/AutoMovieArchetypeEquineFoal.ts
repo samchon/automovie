@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeEquineExpression } from "./AutoMovieArchetypeEquineExpression";
@@ -26,8 +26,8 @@ import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.
  *
- * A following foal's course is the mare's own path read every `STEP` seconds
- * and offset to her flank in her heading's frame, ridden as a timed course on
+ * A following foal's trajectory is the mare's own path read every `STEP` seconds
+ * and offset to her flank in her heading's frame, ridden as a timed trajectory on
  * the foal's own gait table, so its gait follows its speed as hers does.
  * Suckling is a touching muzzle reach of the foal onto the mare's udder, read
  * from her trunk bar: `HANG` below its underside at `UDDER` of the bar from the
@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     const sign: number = keep.side === "left" ? 1 : -1;
-    const samples: AutoMovieArchetypeCourse.ISample[] = [];
+    const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
     for (let k: number = 0; k * STEP <= mare.duration + 1e-9; k++) {
       const seconds: number = Math.min(mare.duration, k * STEP);
       const at: IAutoMovieTransform = mare.at(seconds).placement;
@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     }
     return AutoMovieArchetypeQuadruped.ride(
       foal,
-      AutoMovieArchetypeCourse.timed(foal.archetype, samples),
+      AutoMovieArchetypeTrajectory.timed(foal.archetype, samples),
     );
   }
 
@@ -252,7 +252,7 @@ export namespace AutoMovieArchetypeEquineFoal {
         archetype: shown.animal,
         // A sternal rest poses its parts in place.
         placement: AutoMovieArchetypeFrame.copy(place),
-        course: ride.plan.at(Math.min(seconds, ride.duration)),
+        trajectory: ride.plan.at(Math.min(seconds, ride.duration)),
       };
     }
     const born: AutoMovieArchetypeRide.IRide<Id, Dimension> = {
@@ -417,7 +417,7 @@ export namespace AutoMovieArchetypeEquineFoal {
         );
       },
     };
-    // It walks up with its head lowered, then reaches from that carriage up to the udder, its course planned around the mare.
+    // It walks up with its head lowered, then reaches from that carriage up to the udder, its trajectory planned around the mare.
     const arrive: number = walked.duration + NURSE.settle;
     return AutoMovieArchetypeEquineExpression.layer(foal, walked, [
       {
@@ -437,7 +437,7 @@ export namespace AutoMovieArchetypeEquineFoal {
 }
 
 /*
- * How often the mare's path is read for a following foal's course, seconds:
+ * How often the mare's path is read for a following foal's trajectory, seconds:
  * authored.
  */
 const STEP: number = 0.25;

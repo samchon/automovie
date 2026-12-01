@@ -1,9 +1,9 @@
-import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
@@ -339,19 +339,19 @@ export namespace vehicleEntities {
   }
 
   /**
-   * Plan a course, failing the case on a refusal.
+   * Plan a trajectory, failing the case on a refusal.
    *
-   * @param course The course.
+   * @param trajectory The trajectory.
    * @returns Its plan.
    */
   export function plan(
-    course: IAutoMovieMotionCourse.ICourse,
-  ): IAutoMovieMotionCourse.IPlan {
-    const result: IAutoMovieMotionCourse.IResult =
-      AutoMovieEngineMotionCourse.plan(course);
+    trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+  ): IAutoMovieMotionTrajectory.IPlan {
+    const result: IAutoMovieMotionTrajectory.IResult =
+      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
     if (!result.success)
       throw new Error(
-        `the course is refused: ${result.axis}: ${result.reason}`,
+        `the trajectory is refused: ${result.axis}: ${result.reason}`,
       );
     return result.plan;
   }

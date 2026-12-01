@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * A frame at a film second with its derivatives: what every frame read returns.
  *
- * Derivatives are analytic where the producer has them (a course's closed
+ * Derivatives are analytic where the producer has them (a trajectory's closed
  * form). Otherwise they are central differences of the pure pose function at
  * the engine's plan step. No read depends on an earlier read.
  */

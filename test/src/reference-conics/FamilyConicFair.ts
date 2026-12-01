@@ -14,7 +14,7 @@ import type { FamilyConicSection as C } from "./FamilyConicSection";
  * means removing the ripples smaller than the features the form keeps ... The
  * arcs that remain after fairing set the family's layout").
  *
- * The section is read as its radius about the course point by phase, and that
+ * The section is read as its radius about the path point by phase, and that
  * radius is faired as the periodic smoothing spline of curvature penalty:
  * harmonic n shrunk by 1 / (1 + (n / cut)^4), cut = girth / fairMm, so the
  * harmonic whose wavelength is `fairMm` mm of girth keeps half its amplitude
@@ -78,7 +78,7 @@ export namespace FamilyConicFair {
 
   /** One converted arc on the faired section. */
   export interface IArc {
-    /** Its phase interval about the course point, radians, increasing. */
+    /** Its phase interval about the path point, radians, increasing. */
     domain: readonly [number, number];
 
     /**
@@ -91,7 +91,7 @@ export namespace FamilyConicFair {
     weight: number;
 
     /**
-     * +1 where it bends as the section does round its course (outward), -1
+     * +1 where it bends as the section does round its path (outward), -1
      * inward, 0 a line.
      */
     bend: number;
@@ -157,7 +157,7 @@ export namespace FamilyConicFair {
     fairMeanMm: number;
 
     /**
-     * Rays from the course that meet the source more than once, of 720: zero
+     * Rays from the path that meet the source more than once, of 720: zero
      * for a star-shaped section.
      */
     folds: number;
@@ -523,7 +523,7 @@ export namespace FamilyConicFair {
   }
 
   /**
-   * Fair a section about its course point (the chart's origin), convert it, and
+   * Fair a section about its path point (the chart's origin), convert it, and
    * read its arcs as grooves.
    */ export function convert(
     points: readonly C.P[],
@@ -628,7 +628,7 @@ export namespace FamilyConicFair {
       const a: Readonly<AutoMovieVector2Tuple> = run[0]!.controls[0],
         b: Readonly<AutoMovieVector2Tuple> = run.at(-1)!.controls[2];
       const chord: number = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      // The floor: the farthest of the run's arc ends and middles from the chord, on the course's side.
+      // The floor: the farthest of the run's arc ends and middles from the chord, on the path's side.
       let depth: number = 0,
         floor: number = (run[0]!.domain[0] + run.at(-1)!.domain[1]) / 2;
       for (const arc of run)

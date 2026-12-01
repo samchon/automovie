@@ -24,7 +24,7 @@ import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 /*
  * Carry a low sit in the frame of its moving seat. A high mount has already
  * placed its feet in their material supports before preparing its limb
- * courses.
+ * trajectories.
  * Parameter context: The sit's start and props.
  * Parameter seat: The seat, read where its carrier stands at the sit's start.
  * Parameter plan: The sit's prepared plan.

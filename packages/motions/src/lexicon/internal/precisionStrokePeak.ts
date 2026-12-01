@@ -4,13 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import type { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 
 /*
  * The delivery peak of a stroke's arm: the greatest speed its hand goal travels
  * at over the stroke, read along the whole path the stroke writes for it (the
- * swing, the body's turn and the address together), so the arm's course is
- * admitted against the stroke's own speed (`courseArmGoal`'s `pace`).
+ * swing, the body's turn and the address together), so the arm's trajectory is
+ * admitted against the stroke's own speed (`trajectoryArmGoal`'s `pace`).
  * Parameter posture: The stroke's posture, which writes the arm's goal.
  * Parameter limb: The striking arm.
  * Parameter duration: The stroke's seconds.
@@ -18,7 +18,7 @@ import type { courseArmGoal } from "../../compose/internal/courseArmGoal";
  */
 export function precisionStrokePeak(
   posture: IAutoMovieMotionHumanActionPlan["posture"],
-  limb: courseArmGoal.Limb,
+  limb: trajectoryArmGoal.Limb,
   duration: number,
 ): number {
   return sample(duration, (seconds): readonly Point[] => [

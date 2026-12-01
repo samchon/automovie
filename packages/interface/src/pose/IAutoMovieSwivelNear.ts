@@ -25,7 +25,7 @@ export interface IAutoMovieSwivelNear extends IAutoMovieSwivelSeed {
   /**
    * How many sweep steps (`AutoMovieEngineHingedArmSwivel.STEP`) either way of
    * the seed the continuation may move the swivel, a whole number, at least
-   * one. A course continuing a fit across several of its frames passes one a
+   * one. A trajectory continuing a fit across several of its frames passes one a
    * frame, so the swivel's speed stays bounded by one step a frame however many
    * frames one fit spans. Absent, one: a fit continued from the frame just
    * before.
@@ -35,9 +35,9 @@ export interface IAutoMovieSwivelNear extends IAutoMovieSwivelSeed {
   /**
    * Whether the seed is prescribed rather than continued: the chain is placed
    * at the seed's swivel and branch exactly, in closed form
-   * (`fitHingedChainAt`), with no refinement or search. For a course that
+   * (`fitHingedChainAt`), with no refinement or search. For a trajectory that
    * already chose the limb's swivel at this instant (a displayed limb read
-   * between the knots its course fitted), so the branch cannot change and no
+   * between the knots its trajectory fitted), so the branch cannot change and no
    * read sweeps. Absent, the seed is refined to `tolerance`.
    */
   prescribed?: boolean;

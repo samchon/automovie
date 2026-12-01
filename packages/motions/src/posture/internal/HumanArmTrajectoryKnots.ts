@@ -13,7 +13,7 @@ import { HumanQuinticSegment } from "./HumanQuinticSegment";
  *
  * Each knot carries its own position, velocity and acceleration, and two
  * neighbouring knots are joined by the minimum-jerk quintic that meets both
- * knots' three (Flash and Hogan 1985; `basis`), so the course is C2 at every
+ * knots' three (Flash and Hogan 1985; `basis`), so the trajectory is C2 at every
  * knot by construction and linear in the knots' values: each grid instant's
  * coordinates are a weighted sum of its segment's two knots' six values (`x_g =
  * sum W[g][j, b] x_(j, b)`), and the subproblem on the knots stays banded. So
@@ -119,7 +119,7 @@ export namespace HumanArmTrajectoryKnots {
    */
   export interface IPosition {
     /*
-     * The preceding knot, or the endpoint outside the course.
+     * The preceding knot, or the endpoint outside the trajectory.
      */
     knot: number;
     /*
@@ -136,7 +136,7 @@ export namespace HumanArmTrajectoryKnots {
    * Parameter x: The coordinates at each knot.
    * Parameter velocities: The velocities at each knot.
    * Parameter accelerations: The accelerations at each knot.
-   * Returns: The position and knot at a second on the course.
+   * Returns: The position and knot at a second on the trajectory.
    */
   export function positions(
     knots: readonly number[],
@@ -184,7 +184,7 @@ export namespace HumanArmTrajectoryKnots {
   }
 
   /*
-   * The rates a course of positions starts from: the minimum-jerk spline's
+   * The rates a trajectory of positions starts from: the minimum-jerk spline's
    * through them (`HumanMinimumJerkSpline.derivatives`), at rest at its ends,
    * the seed of the knots' own velocities and accelerations, which the
    * optimiser then moves.
@@ -215,7 +215,7 @@ export namespace HumanArmTrajectoryKnots {
   }
 
   /*
-   * Prepare the laid course's rates within the arm's native continuous ROM.
+   * Prepare the laid trajectory's rates within the arm's native continuous ROM.
    * Parameter context: The knot clock and the native coordinate ranges.
    * Parameter x: Each arm's coordinates at each knot.
    * Returns: The shared rates for admission and playback.
@@ -309,7 +309,7 @@ export namespace HumanArmTrajectoryKnots {
    * The caller admits the resulting grid after joining it to the outside rows.
    * Parameter times: The solved interval's ordered knot seconds.
    * Parameter x: Each arm's solved coordinates at those knots.
-   * Parameter grid: The whole laid course's frame seconds.
+   * Parameter grid: The whole laid trajectory's frame seconds.
    * Parameter laid: The original coordinates used to measure each join's tangent.
    * Parameter from: The first frame of the repair.
    * Parameter to: The last frame of the repair.

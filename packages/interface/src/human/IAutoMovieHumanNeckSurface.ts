@@ -5,9 +5,9 @@ import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
  * remains in Human.
  */
 export namespace IAutoMovieHumanNeckSurface {
-  /** One actual source course, sampled at the common display phases. */
+  /** One actual source path, sampled at the common display phases. */
   export interface ISection {
-    /** Source chain owning this course. */
+    /** Source chain owning this path. */
     chain: string;
 
     /** Continuous material address in calibration millimetres, not world Y. */
@@ -23,7 +23,7 @@ export namespace IAutoMovieHumanNeckSurface {
     frame: ISectionFrame;
 
     /**
-     * Actual source world points in metres, in this course's material-phase
+     * Actual source world points in metres, in this path's material-phase
      * order.
      */
     points: AutoMovieVector3Tuple[];
@@ -79,11 +79,11 @@ export namespace IAutoMovieHumanNeckSurface {
 
     /**
      * Actual lower boundary, half-height, three-quarter-height and upper
-     * courses.
+     * paths.
      */
     sections: ISection[];
 
-    /** Actual head courses at the existing one-third/two-thirds display heights. */
+    /** Actual head paths at the existing one-third/two-thirds display heights. */
     headSections: [ISection, ISection];
 
     /**
@@ -105,12 +105,12 @@ export namespace IAutoMovieHumanNeckSurface {
     /** Middle of the visible world-height band, metres. */
     requestedMidHeight: number;
 
-    /** Evaluated centre height of the middle source course, metres. */
+    /** Evaluated centre height of the middle source path, metres. */
     actualMidHeight: number;
 
     /**
      * Public neck circumference input in metres, never used to resize points.
-     * Its measurement site has not been identified with these display courses;
+     * Its measurement site has not been identified with these display paths;
      * differences from their circumferences do not establish a target error.
      */
     publicTargetCircumference?: number;

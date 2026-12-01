@@ -6,7 +6,7 @@ import {
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -100,14 +100,14 @@ export function test_motions_legged_paw_contact(): void {
     };
   }
   for (const speed of [0.75, 2.69]) {
-    const course = AutoMovieEngineMotionCourse.plan({
+    const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 6 }],
       cruise: speed,
       startSpeed: speed,
       endSpeed: speed,
     });
-    if (!course.success) throw new Error(course.reason);
+    if (!trajectory.success) throw new Error(trajectory.reason);
     const moved = AutoMovieMotionLegged.move({
       table: AutoMovieArchetypeQuadruped.species(dog).table,
       body: {
@@ -116,7 +116,7 @@ export function test_motions_legged_paw_contact(): void {
         mass: dog.properties.mass,
       },
       entity,
-      course: course.plan,
+      trajectory: trajectory.plan,
     });
     if (!moved.success) throw new Error(moved.reason);
     const { plan, footfalls } = moved;

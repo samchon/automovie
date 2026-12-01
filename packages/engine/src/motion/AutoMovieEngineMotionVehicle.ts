@@ -13,14 +13,14 @@ import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
  */
 export namespace AutoMovieEngineMotionVehicle {
   /**
-   * Steer a four-wheeled vehicle's front wheels so its course point follows a
+   * Steer a four-wheeled vehicle's front wheels so its trajectory point follows a
    * path of the given curvature at low speed, with no tyre slip.
    *
    * Every wheel's axis passes through the turn centre, which lies on the rear
    * axle's line (the Ackermann condition; Rajamani, Vehicle Dynamics and
-   * Control, 2006, §2.2). The course point is `rear` metres ahead of the rear
+   * Control, 2006, §2.2). The trajectory point is `rear` metres ahead of the rear
    * axle, so the rear axle's centre turns on `R = sqrt(ρ² − rear²)` for the
-   * course radius `ρ`, the bicycle model's wheel turns `atan(L / R)` and the
+   * trajectory radius `ρ`, the bicycle model's wheel turns `atan(L / R)` and the
    * inner and outer wheels turn `atan(L / (R ∓ w / 2))`. The angles are
    * formed from `κ` rather than `1 / κ`, so a straight gives exact zeros and a
    * gentle curve keeps its digits. Reversing along the same bend turns the
@@ -28,9 +28,9 @@ export namespace AutoMovieEngineMotionVehicle {
    * behind its kingpin turns it past 90°; a law refuses that against its
    * lock.
    *
-   * @param props The wheelbase, track, course point and curvature.
+   * @param props The wheelbase, track, trajectory point and curvature.
    * @returns The wheel angles and the rear axle's turning radius, or a refusal
-   *   when the course point turns on a radius shorter than its distance to the
+   *   when the trajectory point turns on a radius shorter than its distance to the
    *   rear axle, which no turn centre on that axle can give.
    */
   export function ackermann(
@@ -43,7 +43,7 @@ export namespace AutoMovieEngineMotionVehicle {
     if (offset > 1)
       return {
         success: false,
-        reason: `the course radius ${1 / bend} m is shorter than the ${props.rear} m from the course point to the rear axle`,
+        reason: `the trajectory radius ${1 / bend} m is shorter than the ${props.rear} m from the trajectory point to the rear axle`,
       };
     // The rear axle's radius times |κ|, formed as a product of factors so it
     // keeps its digits near a straight.
@@ -65,7 +65,7 @@ export namespace AutoMovieEngineMotionVehicle {
   }
 
   /**
-   * The ratio of a wheel's path length to the course point's, on a curve: the
+   * The ratio of a wheel's path length to the trajectory point's, on a curve: the
    * factor its spin and its tyre's distance take.
    *
    * Every point of the body turns about the same centre on the rear axle's
@@ -74,8 +74,8 @@ export namespace AutoMovieEngineMotionVehicle {
    * `hypot(x κ − c, (z + rear) κ)` with `c = sqrt(1 − (rear κ)²)` and
    * reduces to 1 on a straight. The curve must be one `ackermann` admits.
    *
-   * @param props The course point, its curvature and the wheel's contact.
-   * @returns The wheel's path length per metre of the course point's.
+   * @param props The trajectory point, its curvature and the wheel's contact.
+   * @returns The wheel's path length per metre of the trajectory point's.
    */
   export function rate(props: IAutoMovieMotionVehicle.IWheel): number {
     const offset: number = props.rear * props.curvature;
@@ -108,7 +108,9 @@ export namespace AutoMovieEngineMotionVehicle {
     const extra: number =
       tyre === undefined
         ? 0
-        : Math.asin((tyre.crown * Math.sin(ideal)) / (tyre.height - tyre.crown));
+        : Math.asin(
+            (tyre.crown * Math.sin(ideal)) / (tyre.height - tyre.crown),
+          );
     return (ideal + extra) / DEGREE;
   }
 
@@ -215,7 +217,12 @@ const DEGREE: number = Math.PI / 180;
  * angle between its ends. Each end is scaled by a positive factor, 1/|q₀| and
  * then 1/e^(−λs) when that exceeds 1, so neither overflows on a long reverse.
  */
-function settling(p: number, drawbar: number, s: number, start: number): number {
+function settling(
+  p: number,
+  drawbar: number,
+  s: number,
+  start: number,
+): number {
   const root: number = Math.sqrt((1 - p) * (1 + p));
   const steady: number = Math.asin(p);
   const r: number = p / (1 + root);

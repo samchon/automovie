@@ -37,7 +37,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { operateInsert } from "./operateInsert";
 import type { operateInsertRoute } from "./operateInsertRoute";
-import { operateLongInsertCourse } from "./operateLongInsertCourse";
+import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
 
@@ -46,7 +46,7 @@ import { operateLongInsertStep } from "./operateLongInsertStep";
  * long-insert mode: a sponge or a rammer down a gun's bore, as a gun crew's No.
  * 1 slides his hands along the staff and steps in toward the muzzle.
  *
- * The course is `operateLongInsertCourse`'s: the carrying hand presents the
+ * The trajectory is `operateLongInsertTrajectory`'s: the carrying hand presents the
  * working point at the mouth, then cycles drive the staff in with both hands,
  * slide the steadying hand and then the carrying hand back along the staff, and
  * step the body along the bore's line where the stance runs out; withdrawn, the
@@ -65,7 +65,7 @@ import { operateLongInsertStep } from "./operateLongInsertStep";
  * A stroke runs at `pace`, a slide in the aimed movement time over its length
  * (McIntosh et al. 2018), a step for its walk. Refused: a staff with no
  * grippable run along its line, a long insertion left in the bore (it would
- * leave the carrying hand off its grip), and whatever the course refuses.
+ * leave the carrying hand off its grip), and whatever the trajectory refuses.
  * Parameter context: The operation's context, its mechanism's depth resolved.
  * Parameter props: The hand, the held staff, the socket and the timing.
  * Returns: The plan.
@@ -152,7 +152,7 @@ export function operateLongInsert(
       HumanHand.offset(body, side, "grip", "relaxed").point,
     );
   }
-  const course: operateLongInsertCourse.IResult = operateLongInsertCourse({
+  const trajectory: operateLongInsertTrajectory.IResult = operateLongInsertTrajectory({
     mouth: props.socket.point,
     normal: n,
     shoulders: {
@@ -191,18 +191,18 @@ export function operateLongInsert(
   // step for its walk; the first stance, when it is not the entry's, is
   // stepped to before the hands present the staff.
   const opening: IAutoMovieMotionHumanActionPlan | undefined =
-    Math.abs(course.presented.x) > 1e-6
-      ? stepped(0, course.presented.x)
+    Math.abs(trajectory.presented.x) > 1e-6
+      ? stepped(0, trajectory.presented.x)
       : undefined;
   const walks: (IAutoMovieMotionHumanActionPlan | undefined)[] =
-    course.segments.map(
+    trajectory.segments.map(
       (
-        s: operateLongInsertCourse.ISegment,
+        s: operateLongInsertTrajectory.ISegment,
       ): IAutoMovieMotionHumanActionPlan | undefined =>
         s.kind === "step" ? stepped(s.from.x, s.to.x) : undefined,
     );
-  const lengths: number[] = course.segments.map(
-    (s: operateLongInsertCourse.ISegment, k: number): number => {
+  const lengths: number[] = trajectory.segments.map(
+    (s: operateLongInsertTrajectory.ISegment, k: number): number => {
       if (s.kind === "step") return walks[k]!.duration;
       if (s.kind === "push" || s.kind === "pull")
         return Math.abs(s.to.uA - s.from.uA) / props.pace;
@@ -241,10 +241,10 @@ export function operateLongInsert(
   }, begin);
 
   // The state at a second: the segment it lies in, eased between its ends.
-  function state(seconds: number): operateLongInsertCourse.IState {
-    let s: operateLongInsertCourse.IState = course.presented;
-    for (let k: number = 0; k < course.segments.length; ++k) {
-      const seg: operateLongInsertCourse.ISegment = course.segments[k]!;
+  function state(seconds: number): operateLongInsertTrajectory.IState {
+    let s: operateLongInsertTrajectory.IState = trajectory.presented;
+    for (let k: number = 0; k < trajectory.segments.length; ++k) {
+      const seg: operateLongInsertTrajectory.ISegment = trajectory.segments[k]!;
       if (seconds < starts[k]!) return s;
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.min(1, (seconds - starts[k]!) / Math.max(lengths[k]!, 1e-9)),
@@ -265,10 +265,10 @@ export function operateLongInsert(
   const windows: operateLongInsert.IWindow[] = [
     ...(opening === undefined
       ? []
-      : [{ from: 0, plan: opening, to: course.presented.x }]),
-    ...course.segments.flatMap(
+      : [{ from: 0, plan: opening, to: trajectory.presented.x }]),
+    ...trajectory.segments.flatMap(
       (
-        s: operateLongInsertCourse.ISegment,
+        s: operateLongInsertTrajectory.ISegment,
         k: number,
       ): operateLongInsert.IWindow[] =>
         s.kind === "step"
@@ -372,7 +372,7 @@ export function operateLongInsert(
         presentation.point,
         AutoMovieEngineVector3.scale(
           n,
-          state(seconds).uA - course.presented.uA,
+          state(seconds).uA - trajectory.presented.uA,
         ),
       ),
     }),
@@ -412,8 +412,8 @@ export function operateLongInsert(
   const along: IAutoMovieVector3 = tool.axis;
   const bears: IAutoMovieMotionHumanContactWindow[] = [];
   let since: number = ready;
-  course.segments.forEach(
-    (s: operateLongInsertCourse.ISegment, k: number): void => {
+  trajectory.segments.forEach(
+    (s: operateLongInsertTrajectory.ISegment, k: number): void => {
       if (s.kind !== "slideB") return;
       if (starts[k]! > since)
         bears.push(steadied(since / duration, starts[k]! / duration));

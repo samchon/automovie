@@ -22,7 +22,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -397,7 +397,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     posture: (time: number): IAutoMovieMotionHumanPosture => {
       const t: number = Math.max(0, Math.min(duration, time));
       const now: IAutoMovieRigidTransform = carrier(context.start + t);
-      // Before the lean begins the arm is the entry's; from it on the plan writes the swing's goal to the end, so the course reads it everywhere it lays the arm.
+      // Before the lean begins the arm is the entry's; from it on the plan writes the swing's goal to the end, so the trajectory reads it everywhere it lays the arm.
       if (t < takeAway - HumanPoloForm.PHASES.lean)
         return HumanMountedFrame.move(local, HumanMountedFrame.LOCAL, now);
       const shown: IAutoMovieMotionHumanPosture = mixHumanPosture(
@@ -432,7 +432,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       );
     },
   };
-  // The swinging arm is laid as a planned course: the reach into the carry over the lean, the swing held from the take-away to the finish at the wrist's own peak speed, the return in the settle.
+  // The swinging arm is laid as a planned trajectory: the reach into the carry over the lean, the swing held from the take-away to the finish at the wrist's own peak speed, the return in the settle.
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: Math.max(0, takeAway - HumanPoloForm.PHASES.lean),
     ready: takeAway,
@@ -449,12 +449,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         (b - a),
     );
   }
-  return HumanMountedFrame.coursed(
+  return HumanMountedFrame.traced(
     goals,
     carrier,
     context.start,
     (laid: IAutoMovieMotionHumanActionPlan) =>
-      courseArmGoal({
+      trajectoryArmGoal({
         context,
         plan: laid,
         side: "right",

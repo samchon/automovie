@@ -29,8 +29,8 @@ import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
@@ -647,7 +647,7 @@ export namespace HumanMountOff {
       }
       return at;
     }
-    const legs: courseHumanLegs.Seeded = courseHumanLegs({
+    const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
       body,
       posture: flying,
       span: { start: 0, end: lastLanding },
@@ -668,7 +668,7 @@ export namespace HumanMountOff {
           const t: number = Math.min(duration, Math.max(0, seconds));
           const at: IAutoMovieMotionHumanPosture = lower(t, plants);
           if (t >= lastLanding) return at;
-          const coursed: IAutoMovieMotionHumanPosture = legs(at, t);
+          const traced: IAutoMovieMotionHumanPosture = legs(at, t);
           for (const side of ["left", "right"] as const) {
             const limb: PlanLowerLimb = `${side}Leg`;
             const [off, on]: readonly [number, number] = flight[side];
@@ -676,9 +676,9 @@ export namespace HumanMountOff {
               (t >= on || (carriedFeet[side] !== undefined && t <= off)) &&
               at.limbs[limb] !== undefined
             )
-              coursed.limbs[limb] = at.limbs[limb];
+              traced.limbs[limb] = at.limbs[limb];
           }
-          return coursed;
+          return traced;
         },
       },
       (side: AutoMovieHumanSide): HumanSwungLeg.Swing | null =>
@@ -754,8 +754,8 @@ export namespace HumanMountOff {
       },
     };
     // Both hands leave the arms the entry shows (the grips a ride ends on)
-    // for the hanging carriage as one planned course over the release
-    // (`courseArmGoal`), clear of the body, with branch and swivel continuity.
+    // for the hanging carriage as one planned trajectory over the release
+    // (`trajectoryArmGoal`), clear of the body, with branch and swivel continuity.
     // Fitted instant by instant on those goals, the world slerp of the hand's
     // turn from the thigh to hanging passed beyond the wrist and the forearm
     // at every swivel midway (a-bicycle-ride on m1, 0.5 s into a 0.94 s
@@ -767,7 +767,7 @@ export namespace HumanMountOff {
       relax: 0,
       end: handRelease,
     };
-    const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+    const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
       plan: released,
       side: "left",
@@ -812,8 +812,8 @@ export namespace HumanMountOff {
       );
     }
     return returns.length === 0
-      ? coursed
-      : { ...coursed, drives: [...(coursed.drives ?? []), ...returns] };
+      ? traced
+      : { ...traced, drives: [...(traced.drives ?? []), ...returns] };
   }
 }
 

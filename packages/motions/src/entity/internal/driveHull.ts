@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieVehicle,
@@ -9,29 +9,29 @@ import { vehicleOars } from "./vehicleOars";
 import { vehicleRide } from "./vehicleRide";
 
 /*
- * A boat on a course: floated on its surface by its bottom points, its oars
+ * A boat on a trajectory: floated on its surface by its bottom points, its oars
  * swept through the stroke.
  */
 export function driveHull<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
   vehicle: IAutoMovieVehicle.IHull<Link>,
 ): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
-  const course: IAutoMovieMotionCourse.IPlan = props.course;
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
   const fit:
     | vehicleRide.IFitted
     | IAutoMovieMotionVehicleDrive.IFailure
     | null =
     props.surface === undefined
       ? null
-      : vehicleRide.fitted(props.surface, course, vehicle.samples);
+      : vehicleRide.fitted(props.surface, trajectory, vehicle.samples);
   if (fit !== null && "success" in fit) return fit;
   const oars: vehicleOars.IPrepared<Link> | null =
     vehicle.oars === undefined
       ? null
-      : vehicleOars.prepare(vehicle.oars, course);
+      : vehicleOars.prepare(vehicle.oars, trajectory);
   return {
     pose: (
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ): IAutoMovieMotionPose<Link> => ({
       root: vehicleRide.rigid(

@@ -40,7 +40,7 @@ export namespace HumanSegmentPoseSeeds {
 
   /*
    * Whether an evaluation continues the fits of a nearby second: a near that is
-   * not a prescribed course. A prescribed course (`INear.prescribed`) is no
+   * not a prescribed trajectory. A prescribed trajectory (`INear.prescribed`) is no
    * observation of another second, so a reader keeps its no-near paths (kept
    * legs, direct assembly, prepared samples) under it.
    * Parameter near: The fits given, if any.
@@ -100,7 +100,7 @@ export namespace HumanSegmentPoseSeeds {
     /*
      * Whether the seeds are prescribed (`IAutoMovieSwivelNear.prescribed`):
      * each limb is placed at its seed's swivel and branch in closed form, as a
-     * display reading its plan's swivel course does.
+     * display reading its plan's swivel trajectory does.
      */
     prescribed?: boolean;
 

@@ -231,7 +231,7 @@ export namespace AutoMovieMotionHumanGaitLaws {
    * with the tips, and in a swing-through gait `THROUGH` past them
    * (Physiopedia, Crutches, https://www.physio-pedia.com/Crutches). The crutch
    * props share the walk's clock (`track`), so a scene's crutches and the body
-   * read one course. Each station carries both crutches and the feet rigidly
+   * read one trajectory. Each station carries both crutches and the feet rigidly
    * with the walker: displaced by the station and turned about the walk's
    * `origin` (each crutch about its own tip and the feet about the tips'
    * midpoint when none is given). The hands hold their grips where the crutch
@@ -261,7 +261,7 @@ export namespace AutoMovieMotionHumanGaitLaws {
    * second the tip's reach ahead is solved so the cane's grip-to-tip length
    * spans from the hand to the tip, and the cane's shaft points from the tip to
    * the hand; the hand that holds it is placed for that frame
-   * (`HumanWornItem.holding`) and laid as one course (`courseArmGoal`), under a
+   * (`HumanWornItem.holding`) and laid as one trajectory (`trajectoryArmGoal`), under a
    * grip window on the cane that keeps it in the hand and a hold that leaves it
    * there. Events: `touch<n>`. A cane too short to reach the floor ahead, or a
    * walk with no landing in the span, is refused.
@@ -307,7 +307,7 @@ export namespace AutoMovieMotionHumanGaitLaws {
 
   /*
    * A stepping plan walked to keep station on a moving point: a formation's
-   * slot, a steered course, or a person followed. While the point moves, the
+   * slot, a steered trajectory, or a person followed. While the point moves, the
    * walker's speed along its own way follows the point's, and once the point
    * has stopped it walks the rest of its way at its own pace.
    *

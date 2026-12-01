@@ -19,7 +19,7 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
 import { nclose } from "../../internal/nclose";
 
 /**
- * A refusal raised while preparing a wrist course locates the action that asks
+ * A refusal raised while preparing a wrist trajectory locates the action that asks
  * for it, inside another action's location. A disconnected wrist turn between
  * two wrist goals that each hold the arm clear of the body is no such refusal:
  * the planner reads the colliders swept between its waypoints, finds a clear
@@ -34,7 +34,7 @@ import { nclose } from "../../internal/nclose";
  * 2. Ask for a disconnected wrist turn at that event, to a wrist goal whose arm
  *    is clear of the body too, while another action's location wraps the build.
  * 3. The turn leaves the held arm's elbow path, so its change of path is planned
- *    over the stretch about the event (`courseHumanElbowPath.laid`): the take
+ *    over the stretch about the event (`trajectoryHumanElbowPath.laid`): the take
  *    is prepared without a refusal, the displayed wrist is on the held goal at
  *    0.4 s and on the turned goal at 0.55 s (to 1 mm), and the generic audit,
  *    sampled every 4 ms, reads no tangle through the swing.
@@ -44,8 +44,8 @@ import { nclose } from "../../internal/nclose";
  *    millimetre), and the refusal names its own placed action (`actor`,
  *    `continueWrist`, its first instance), not the outer `reader.observe#3`.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a held wrist course from a disconnected turn whose refusal passes through an outer location.
- * @evidence contracts/development/testing.md#behavioral-verification Builds a performance over a stored body, reads its held hand on both sides of the event, audits both arms as clear of the body, and checks the physical refusal and its action identity for the disconnected course.
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a held wrist trajectory from a disconnected turn whose refusal passes through an outer location.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a performance over a stored body, reads its held hand on both sides of the event, audits both arms as clear of the body, and checks the physical refusal and its action identity for the disconnected trajectory.
  * @evidence contracts/development/testing.md#independent-expectations The hold asks for one world point after acquisition. Both arms are clear (the generic audit reads no tangle on either held alone), so the refusal belongs to the turn, not to either goal. The failing action is the first continueWrist placed for actor, so the refusal belongs to that occurrence even inside reader.observe#3. The axis follows from the planner's documented readings: a sweep inside a body refuses on region, by its depth past the planner's tolerance.
  */
 export async function test_motions_perform_prepare_refusal_location(): Promise<void> {

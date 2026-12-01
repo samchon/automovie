@@ -551,24 +551,24 @@ export namespace ArchetypeRegistry {
   }
 
   /**
-   * Resolve a course's displayed expression and matching live constructor.
+   * Resolve a trajectory's displayed expression and matching live constructor.
    *
-   * @throws {Error} When the producer has no native vehicle course.
+   * @throws {Error} When the producer has no native vehicle trajectory.
    */
-  export function course(id: string): ICourse {
-    if (!Object.hasOwn(COURSES, id))
-      throw new Error(`"${id}" does not supply a vehicle course.`);
-    return COURSES[id]!;
+  export function trajectory(id: string): ITrajectory {
+    if (!Object.hasOwn(TRAJECTORIES, id))
+      throw new Error(`"${id}" does not supply a vehicle trajectory.`);
+    return TRAJECTORIES[id]!;
   }
 
-  /** Paired native course dispatch. */
-  export interface ICourse {
+  /** Paired native trajectory dispatch. */
+  export interface ITrajectory {
     /** Expression a scene page shows. */
     expression: string;
     /** The same constructor used by live playback. */
     build: (
       model: object,
-      course: archetypes.AutoMovieArchetypeCourse.ICourse,
+      trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
     ) => IRide;
   }
 
@@ -580,7 +580,7 @@ export namespace ArchetypeRegistry {
     /** The ride at a film second. */
     at: (seconds: number) => ISample;
 
-    /** The ride's named instants: the course's and any its support adds. */
+    /** The ride's named instants: the trajectory's and any its support adds. */
     instants: readonly IInstant[];
   }
 
@@ -610,71 +610,71 @@ export namespace ArchetypeRegistry {
   }
 
   /** Each expression sits beside the live implementation it describes. */
-  const COURSES: Readonly<Record<string, ICourse>> = {
+  const TRAJECTORIES: Readonly<Record<string, ITrajectory>> = {
     createCar: {
       expression: "AutoMovieMotionVehicle.drive",
-      build: (model, course) => {
+      build: (model, trajectory) => {
         const car = model as Parameters<
           typeof archetypes.AutoMovieArchetypeCar.vehicle
         >[0];
         return playgroundVehicleDrive(
           car,
           archetypes.AutoMovieArchetypeCar.vehicle(car),
-          course,
+          trajectory,
         );
       },
     },
     createBicycle: {
       expression: "AutoMovieMotionVehicle.drive",
-      build: (model, course) => {
+      build: (model, trajectory) => {
         const bicycle = model as Parameters<
           typeof archetypes.AutoMovieArchetypeBicycle.vehicle
         >[0];
         return playgroundVehicleDrive(
           bicycle,
           archetypes.AutoMovieArchetypeBicycle.vehicle(bicycle),
-          course,
+          trajectory,
         );
       },
     },
     createMotorcycle: {
       expression: "AutoMovieMotionVehicle.drive",
-      build: (model, course) => {
+      build: (model, trajectory) => {
         const machine = model as Parameters<
           typeof archetypes.AutoMovieArchetypeMotorcycle.vehicle
         >[0];
         return playgroundVehicleDrive(
           machine,
           archetypes.AutoMovieArchetypeMotorcycle.vehicle(machine),
-          course,
+          trajectory,
         );
       },
     },
     createHorse: {
       expression: "AutoMovieMotionLegged.move",
-      build: (model, course) =>
+      build: (model, trajectory) =>
         playgroundLeggedMove(
           model as archetypes.AutoMovieArchetype<string, string>,
-          course,
+          trajectory,
         ),
     },
     createPony: {
       expression: "AutoMovieMotionLegged.move",
-      build: (model, course) =>
+      build: (model, trajectory) =>
         playgroundLeggedMove(
           model as archetypes.AutoMovieArchetype<string, string>,
-          course,
+          trajectory,
         ),
     },
     createCart: {
       expression: "AutoMovieArchetypeRide.along",
-      build: (model, course) =>
+      build: (model, trajectory) =>
         archetypeRide(
           archetypes.AutoMovieArchetypeRide.along(
             model as Parameters<
               typeof archetypes.AutoMovieArchetypeRide.along
             >[0],
-            course,
+            trajectory,
           ),
         ),
     },

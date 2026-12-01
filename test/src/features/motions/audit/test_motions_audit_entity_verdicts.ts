@@ -7,7 +7,7 @@ import {
   AutoMovieEngineEntity,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -55,14 +55,14 @@ export function test_motions_audit_entity_verdicts(): void {
     links: {},
     travels: {},
   });
-  const course = AutoMovieEngineMotionCourse.plan({
+  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 3 }],
     cruise: 0.75,
     startSpeed: 0.75,
     endSpeed: 0.75,
   });
-  if (!course.success) throw new Error(course.reason);
+  if (!trajectory.success) throw new Error(trajectory.reason);
   const moved = AutoMovieMotionLegged.move({
     table: AutoMovieArchetypeQuadruped.species(dog).table,
     body: {
@@ -71,7 +71,7 @@ export function test_motions_audit_entity_verdicts(): void {
       mass: dog.properties.mass,
     },
     entity,
-    course: course.plan,
+    trajectory: trajectory.plan,
   });
   if (!moved.success) throw new Error(moved.reason);
   const { plan, footfalls } = moved;

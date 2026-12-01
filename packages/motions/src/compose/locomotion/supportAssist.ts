@@ -73,7 +73,7 @@ export function supportAssist(
 }
 
 /*
- * The common hand course of two supports during an assisted rise. First the
+ * The common hand trajectory of two supports during an assisted rise. First the
  * helper takes the supported person's displayed palm where it lies. Then both
  * bring the clasp up through sitting as the helped person takes weight on the
  * feet. The ordinary support planner owns the transitions.

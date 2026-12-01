@@ -18,17 +18,17 @@ export namespace IAutoMovieMotionVehicle {
     track: number;
 
     /**
-     * Distance from the point that follows the course back to the rear axle,
+     * Distance from the point that follows the trajectory back to the rear axle,
      * metres; nonnegative. Half the wheelbase for a body centred between its
      * axles.
      */
     rear: number;
 
-    /** The course point's path curvature, inverse metres, positive turning left. */
+    /** The trajectory point's path curvature, inverse metres, positive turning left. */
     curvature: number;
 
     /**
-     * Whether the vehicle travels backward along the course; the same bend
+     * Whether the vehicle travels backward along the trajectory; the same bend
      * then needs the wheels turned the other way. Forward when absent.
      */
     reverse?: boolean;
@@ -54,14 +54,14 @@ export namespace IAutoMovieMotionVehicle {
 
   /** A wheel's path rate. */
   export interface IWheel {
-    /** Distance from the course point back to the rear axle, metres; nonnegative. */
+    /** Distance from the trajectory point back to the rear axle, metres; nonnegative. */
     rear: number;
 
-    /** The course point's path curvature, inverse metres, positive turning left. */
+    /** The trajectory point's path curvature, inverse metres, positive turning left. */
     curvature: number;
 
     /**
-     * The wheel's ground contact in the vehicle's frame relative to the course
+     * The wheel's ground contact in the vehicle's frame relative to the trajectory
      * point, metres; its height is ignored.
      */
     position: IAutoMovieVector3;

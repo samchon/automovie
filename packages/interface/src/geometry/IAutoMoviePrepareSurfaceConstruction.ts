@@ -17,7 +17,7 @@ export namespace IAutoMoviePrepareSurfaceConstruction {
    * use the actual tangent-constrained curve rig as patch boundaries, including
    * its resolved geometric endpoint cells. Those curves are not raw zero-cell
    * sweep observations. Feature observations read the compiled field's own
-   * smooth domain course. No observation enters the cage registry, changes a
+   * smooth domain path. No observation enters the cage registry, changes a
    * sampling cell or adds a vertex.
    */
   export interface IProps {

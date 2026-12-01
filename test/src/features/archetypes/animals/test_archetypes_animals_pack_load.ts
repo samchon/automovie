@@ -57,7 +57,7 @@ export function test_archetypes_animals_pack_load(): void {
   > = {
     archetype: horse,
     placement,
-    course: {
+    trajectory: {
       distance: 0,
       progress: 0,
       speed: 0,

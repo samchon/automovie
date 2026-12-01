@@ -34,13 +34,13 @@ export interface IAutoMovieRecoveryLocalRunReport {
   /** Newly emitted render triangles. */
   triangles: number;
 
-  /** Courses without the declared material orientation witness. */
+  /** Paths without the declared material orientation witness. */
   unqualifiedSourceOrientations: number;
 
-  /** Saved course fits that missed their original positional request. */
+  /** Saved path fits that missed their original positional request. */
   fitTargetMisses: number;
 
-  /** Courses whose saved fit flag or finite nonnegative estimate is unavailable. */
+  /** Paths whose saved fit flag or finite nonnegative estimate is unavailable. */
   unqualifiedFitMetadata: number;
 
   /**

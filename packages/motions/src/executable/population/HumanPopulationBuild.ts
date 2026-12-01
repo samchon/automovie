@@ -53,7 +53,7 @@ export namespace HumanPopulationBuild {
    * Parameter anatomy: The record to write.
    * Parameter sex: The surveyed sex.
    * Parameter x: The end's surveyed measures.
-   * Parameter anchor: Value of an anchored course.
+   * Parameter anchor: Value of an anchored trajectory.
    */
   function body(
     anatomy: IAutoMovieHumanBodyAnatomy,
@@ -80,7 +80,7 @@ export namespace HumanPopulationBuild {
    * Parameter base: The person to write.
    * Parameter sex: The surveyed sex.
    * Parameter x: The end's surveyed measures.
-   * Parameter anchor: Value of an anchored course.
+   * Parameter anchor: Value of an anchored trajectory.
    */
   function head(
     base: IAutoMovieHumanParameters,
@@ -154,7 +154,7 @@ export namespace HumanPopulationBuild {
    * Parameter base: The person to write.
    * Parameter sex: The surveyed sex.
    * Parameter x: The end's surveyed measures.
-   * Parameter anchor: Value of an anchored course.
+   * Parameter anchor: Value of an anchored trajectory.
    */
   function extremities(
     base: IAutoMovieHumanParameters,

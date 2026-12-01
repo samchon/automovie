@@ -24,7 +24,7 @@ export namespace AutoMovieHumanF1FaceCentres {
     /** The unit normal. */
     normal: AutoMovieVector3Tuple;
 
-    /** The plane's station along the course it is square to, from the course's reference point, mm. */
+    /** The plane's station along the path it is square to, from the path's reference point, mm. */
     station: number;
   }
 
@@ -57,9 +57,9 @@ export namespace AutoMovieHumanF1FaceCentres {
     return { frame, half: dot(sub(cheilion, stomion), frame.axes[2]) };
   }
   /**
-   * The ring between the neck and the head: the plane square to the course from the neck's base centre through the head's origin, through
+   * The ring between the neck and the head: the plane square to the path from the neck's base centre through the head's origin, through
    * the cervical point, the corner between the floor under the jaw and the neck's front. Its station is counted from the head's origin
-   * along the course, negative below it.
+   * along the path, negative below it.
    */
   export function ring(neckBase: AutoMovieVector3Tuple, headOrigin: AutoMovieVector3Tuple, cervical: AutoMovieVector3Tuple): IPlane {
     const normal: AutoMovieVector3Tuple = unit(sub(headOrigin, neckBase));

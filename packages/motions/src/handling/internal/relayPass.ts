@@ -25,16 +25,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
+import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { handGoals } from "../../everyday/internal/handGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
@@ -198,7 +198,7 @@ export namespace relayPass {
     // The run's own arm over each blend, solved at knots AutoKnots places
     // over the blend (Vitenti et al. 2024, arXiv:2412.13423) to the film's
     // angular refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`) and
-    // read from their course (`prepareHumanSampledCourse`), so a read
+    // read from their trajectory (`prepareHumanSampledTrajectory`), so a read
     // resolves no posture.
     function runArm(t: number): number[] {
       const angles: IAutoMovieMotionHumanArmAngles.IAngles =
@@ -209,7 +209,7 @@ export namespace relayPass {
       return [...angles.upper, ...angles.lower, ...angles.hand];
     }
     function blend(from: number, to: number): (t: number) => number[] {
-      return prepareHumanSampledCourse({
+      return prepareHumanSampledTrajectory({
         from,
         to,
         sample: runArm,
@@ -217,7 +217,7 @@ export namespace relayPass {
           kind: "absolute",
           absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
         },
-        step: AutoMovieMotionHumanArmCourse.STEP,
+        step: AutoMovieMotionHumanArmTrajectory.STEP,
       });
     }
     const into: (t: number) => number[] = blend(Math.max(0, at - REACH), at);
@@ -346,8 +346,8 @@ export namespace relayPass {
 
     // The pass's joint-space carry, solved at its branch points once the
     // performance is prepared.
-    const carrier: motionHumanArmJointCourse.ICarrier =
-      motionHumanArmJointCourse.carrier(body);
+    const carrier: motionHumanArmJointTrajectory.ICarrier =
+      motionHumanArmJointTrajectory.carrier(body);
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [

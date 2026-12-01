@@ -114,7 +114,7 @@ export function crutchSitKit(
  * What the crutch sit's two orders share: the sides, the crutches and their
  * staged frames, the hand goal that holds a crutch on a frame, the writing of
  * the arms and the injured leg over the body's posture, and the order's result
- * the law courses.
+ * the law trajectories.
  */
 export namespace crutchSitKit {
   /*
@@ -188,7 +188,7 @@ export namespace crutchSitKit {
   }
 
   /*
-   * One order's plan before the arms are coursed.
+   * One order's plan before the arms are traced.
    */
   export interface IOrder {
     /*

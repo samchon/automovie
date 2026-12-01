@@ -1,4 +1,4 @@
-import { AutoMovieEngineMeshCourse, AutoMovieEngineCurve } from "@automovie/engine";
+import { AutoMovieEngineMeshPath, AutoMovieEngineCurve } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmF1Lines,
@@ -67,7 +67,7 @@ export namespace AutoMovieHumanArmF1Lines {
     function orientation(ring: IAutoMovieHumanArmF1Lines.IFixedRing): number {
       return Math.sign(
         AutoMovieHumanArmCurveSpec.dot(
-          AutoMovieEngineMeshCourse.newell(ring.points),
+          AutoMovieEngineMeshPath.newell(ring.points),
           ring.normal,
         ),
       );

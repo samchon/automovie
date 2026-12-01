@@ -24,7 +24,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
@@ -42,7 +42,7 @@ import { AquaticProp } from "./AquaticProp";
 /*
  * A rower at a named racing-shell station. The rower's cycle drives its actual
  * oar swivels, dips and seat carriage. Crew phase is an authored film offset.
- * The hull's rigid course stays with the placed scene prop.
+ * The hull's rigid trajectory stays with the placed scene prop.
  */
 export namespace AquaticScull {
   /*
@@ -50,11 +50,11 @@ export namespace AquaticScull {
    * anatomically bound handles and footplates. The sequence landmarks use
    * Cuijpers et al. at 26 strokes a minute (doi:10.1111/sms.12800, corrected by
    * doi:10.1111/sms.13507). Oar angles are authored for the shot. These are
-   * the stroke's goals, its arms not yet coursed (`plan` courses them), read
+   * the stroke's goals, its arms not yet traced (`plan` traces them), read
    * alone by a check of the stroke's pose at an instant.
    * Parameter context: The action's context.
    * Parameter station: The rower's station.
-   * Returns: The goal plan and the pace its course is admitted against.
+   * Returns: The goal plan and the pace its trajectory is admitted against.
    */
   export function goals(
     context: AquaticPosture.Context,
@@ -269,7 +269,7 @@ export namespace AquaticScull {
       };
       posture.root = seated.root(body, seatPoint(seat), posture);
       // The elbow searches are prepared on this trunk only when an arm goal
-      // is read. Once its arms are coursed, the plan's display asks for every
+      // is read. Once its arms are traced, the plan's display asks for every
       // channel but the arms, so a displayed frame searches no elbow.
       const trunkOnly: IAutoMovieMotionHumanPosture = {
         ...posture,
@@ -402,7 +402,7 @@ export namespace AquaticScull {
     };
 
     // The strokes' own pace, the handles' fastest speed
-    // (precisionStrokePeak), which the arms' one admitted course over the
+    // (precisionStrokePeak), which the arms' one admitted trajectory over the
     // handles (`plan`) is held to.
     const fastest: number = precisionStrokePeak.paired(duration, (seconds) => {
       const live: AquaticProp.IContacts = contactsAt(seconds, phaseAt(seconds));
@@ -415,18 +415,18 @@ export namespace AquaticScull {
   }
 
   /*
-   * Lay the stroke's arms on its goals (`goals`) as one admitted course over
+   * Lay the stroke's arms on its goals (`goals`) as one admitted trajectory over
    * one stroke period, which every stroke replays at its phase.
    * Parameter context: The action's context.
    * Parameter station: The rower's station.
-   * Returns: The coursed plan.
+   * Returns: The traced plan.
    */
   export function plan(
     context: AquaticPosture.Context,
     station: IAutoMovieMotionHumanAquatic.Station,
   ): IAutoMovieMotionHumanActionPlan {
     // Both hands follow their handles from the first instant through the
-    // period as one admitted course of the two arms (courseArmGoal), not a
+    // period as one admitted trajectory of the two arms (trajectoryArmGoal), not a
     // fit of each arm afresh at every second, where the forearm went into the
     // trunk at the finish and the fit turned the forearm half a turn as the
     // handles swept: the hold fitted instant by instant on the branch and
@@ -435,7 +435,7 @@ export namespace AquaticScull {
     const { plan: laid, pace: fastest }: IGoals = goals(context, station);
     // The strokes repeat. The stroke's phase wraps every `PERIOD` (`stroke`),
     // and the seat, handles and stretchers all ride the shell, so the arms'
-    // joints repeat with it wherever the shell goes. One period is coursed,
+    // joints repeat with it wherever the shell goes. One period is traced,
     // and every second plays it at the period's own phase, as a linearly
     // looped clip is prepared once and sampled at its wrapped time (Godot
     // 7c97c29, scene/animation/animation_blend_tree.cpp,
@@ -476,14 +476,14 @@ export namespace AquaticScull {
       return fastest;
     }
     // The hands hold their handles from the first instant, so each arm's
-    // course starts on its own hold there, as the seated stroke shows it, not
+    // trajectory starts on its own hold there, as the seated stroke shows it, not
     // on the entered arm: a standing entry's hanging arm swept to the handle
     // at that instant passes through the seated thighs.
     const first: IAutoMoviePose = resolveHumanPosture(
       context.body,
       prepared.posture(0),
     );
-    const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+    const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
       plan: prepared,
       side: "left",
@@ -499,7 +499,7 @@ export namespace AquaticScull {
     });
     reads = undefined;
     // The body is the law's own at the second; the arms, which the law then
-    // leaves unread, are the coursed period's at the wrapped second.
+    // leaves unread, are the traced period's at the wrapped second.
     const body: readonly AutoMovieMotionHumanChannel[] =
       motionHumanChannel.ORDER.filter(
         (channel: AutoMovieMotionHumanChannel): boolean =>
@@ -507,12 +507,12 @@ export namespace AquaticScull {
       );
     return {
       ...laid,
-      ...(coursed.follows === undefined ? {} : { follows: coursed.follows }),
+      ...(traced.follows === undefined ? {} : { follows: traced.follows }),
       goals: laid,
       prepare(): void {
         reads = new Map();
         try {
-          coursed.prepare?.();
+          traced.prepare?.();
         } finally {
           reads = undefined;
         }
@@ -537,7 +537,7 @@ export namespace AquaticScull {
           !channels.includes("rightArm")
         )
           return shown;
-        const played: IAutoMovieMotionHumanPosture = coursed.posture(
+        const played: IAutoMovieMotionHumanPosture = traced.posture(
           t - PERIOD * Math.floor(t / PERIOD),
           undefined,
           resolution,
@@ -560,7 +560,7 @@ export namespace AquaticScull {
   }
 
   /*
-   * The stroke before its arms are coursed (`goals`).
+   * The stroke before its arms are traced (`goals`).
    */
   export interface IGoals {
     /*
@@ -570,7 +570,7 @@ export namespace AquaticScull {
 
     /*
      * The handles' fastest speed over the plan, metres a second: the pace the
-     * arms' course is admitted against (`precisionStrokePeak`).
+     * arms' trajectory is admitted against (`precisionStrokePeak`).
      */
     pace: number;
   }
@@ -584,7 +584,7 @@ const PERIOD: number = 60 / 26;
 const ARC: number = 64;
 
 /*
- * The joints a coursed arm writes: its chain and its hand's digits
+ * The joints a traced arm writes: its chain and its hand's digits
  * (`AutoMovieMotionHumanArmPlayed.written`).
  */
 const ARM_BONE: RegExp =

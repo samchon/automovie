@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { describeRecoveryOpenRun as describeOpenRunImplementation } from "./internal/describeRecoveryOpenRun";
-import { normalizeRecoveryCourse as normalizeRecoveryCourseImplementation } from "./internal/normalizeRecoveryCourse";
+import { normalizeRecoveryPath as normalizeRecoveryPathImplementation } from "./internal/normalizeRecoveryPath";
 import { prepareRecoveryLocalContinuation as prepareLocalContinuationImplementation } from "./internal/prepareRecoveryLocalContinuation";
 import { prepareRecoveryOpenRuns as prepareOpenRunsImplementation } from "./internal/prepareRecoveryOpenRuns";
 import { reconstructRecoveryOpen as reconstructOpenImplementation } from "./internal/reconstructRecoveryOpen";
@@ -55,7 +55,7 @@ export namespace AutoMovieRecoveryOpenRun {
    *
    * Supply complete adjacent incidence, finite positive sampling spacing in
    * millimetres and a safe-integer vertex budget of at least four per run. Each
-   * run uses a shared normalized course phase and axial station chart.
+   * run uses a shared normalized path phase and axial station chart.
    * Generation errors for a valid run remain in its report. Malformed
    * continuation admission throws before reconstruction starts.
    */
@@ -88,10 +88,10 @@ export namespace AutoMovieRecoveryOpenRun {
    * returned phase widths cover the unit interval while coefficient coordinates
    * stay in millimetres. Closed or unrepresentable phases throw.
    */
-  export function normalizeCourse(
+  export function normalizePath(
     curve: IAutoMovieCubicBezierCurve64,
     reverse: boolean,
   ): IAutoMovieCubicBezierCurve64 {
-    return normalizeRecoveryCourseImplementation(curve, reverse);
+    return normalizeRecoveryPathImplementation(curve, reverse);
   }
 }

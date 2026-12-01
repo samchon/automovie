@@ -13,20 +13,20 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import type { HumanWeapon } from "./HumanWeapon";
 
 /*
- * Fit one actual striking course and read its fixed limb endpoint bones. The
+ * Fit one actual striking trajectory and read its fixed limb endpoint bones. The
  * fixed requested-name reader is the caller's, prepared once with its plan's
  * chain (`HumanWeapon.frames`), or prepared for this call alone; each pose,
- * course evaluation, genuine unchanged-table ROM loan and exact FK workspace
+ * trajectory evaluation, genuine unchanged-table ROM loan and exact FK workspace
  * belongs to this call.
  * Parameter body: The unchanged canonical body, reusable across actors only as rig
  * metadata.
- * Parameter course: The actual current action's free course.
+ * Parameter trajectory: The actual current action's free trajectory.
  * Parameter seconds: Its exact film second under the consumer's current context.
  * Parameter requested: One of HumanWeapon's four private immutable limb output
  * sets.
- * Parameter channels: Optional proven observational course demand, omitted for
+ * Parameter channels: Optional proven observational trajectory demand, omitted for
  * arms.
- * Parameter near: Each limb's fit of a neighbouring second of the same course to
+ * Parameter near: Each limb's fit of a neighbouring second of the same trajectory to
  * continue (`HumanWeaponTable`); absent, every limb is solved cold. A
  * continued resolve fits every limb, as the resolver's own rule for a
  * continuation asks.
@@ -38,7 +38,7 @@ import type { HumanWeapon } from "./HumanWeapon";
  */
 export function HumanWeaponBones(
   body: IAutoMovieMotionHumanBody,
-  course: HumanWeapon.Course,
+  trajectory: HumanWeapon.Trajectory,
   seconds: number,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
   channels?: readonly AutoMovieMotionHumanChannel[],
@@ -60,7 +60,7 @@ export function HumanWeaponBones(
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     resolveHumanPosture.seeded(
       body,
-      course(seconds, channels, resolution, projection),
+      trajectory(seconds, channels, resolution, projection),
       undefined,
       near ?? {},
       resolution,

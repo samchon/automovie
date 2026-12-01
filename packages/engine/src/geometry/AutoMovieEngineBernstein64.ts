@@ -113,7 +113,7 @@ export namespace AutoMovieEngineBernstein64 {
   export const thirdsS: typeof S.thirdsS = S.thirdsS;
 
   /**
-   * Four longitudinal Bernstein rows from endpoint courses and complete
+   * Four longitudinal Bernstein rows from endpoint paths and complete
    * physical-chart derivatives.
    */
   export const hermite: typeof G.hermite = G.hermite;

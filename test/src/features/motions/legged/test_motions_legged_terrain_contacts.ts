@@ -6,13 +6,13 @@ import {
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
   AutoMovieEngineWorld,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionGround,
   IAutoMovieMotionLegged,
   IAutoMovieRigidTransform,
@@ -36,7 +36,7 @@ import { vclose } from "../../internal/vclose";
  *    field's analytic normal. Paired and split callbacks give the same poses in
  *    shuffled order and read support normals only during preparation.
  * 2. Beyond the field's footprint a missed plant uses the fallback height and the
- *    hoof's rest attitude turned to the course heading.
+ *    hoof's rest attitude turned to the trajectory heading.
  * 3. A downward normal is refused at the first affected hoof in either callback
  *    form.
  * 4. Over the field the hock still folds mid-swing, and the folded leg's sole
@@ -50,8 +50,8 @@ export function test_motions_legged_terrain_contacts(): void {
   const horse = AutoMovieArchetypeHorse.create({}, 1);
   const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
   const reader = AutoMovieEngineEntity.prepare(entity);
-  const motion: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+  const motion: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 20 },
       legs: [{ kind: "straight", length: 9 }],
       cruise: 1.5,
@@ -63,7 +63,7 @@ export function test_motions_legged_terrain_contacts(): void {
     table: AutoMovieArchetypeEquineGait.TABLE,
     body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },
     entity,
-    course: motion.plan,
+    trajectory: motion.plan,
   };
   const height = (x: number, z: number): number =>
     0.06 * x + 0.08 * z + 0.005 * x * z;

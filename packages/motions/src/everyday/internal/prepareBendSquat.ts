@@ -31,7 +31,7 @@ import { braceOnThigh } from "./braceOnThigh";
 import { seatedPairDepth } from "./seatedPairDepth";
 
 /*
- * Recover a supported, unilateral squat when the nominal sagittal course folds
+ * Recover a supported, unilateral squat when the nominal sagittal trajectory folds
  * the lumbar skin into a thigh. Two links locate the hips above the actual
  * ankle centres while both hindfoot goals keep their material pivots. The event
  * solve varies the loaded ankle, knee, pelvis and trunk on their clinical
@@ -44,7 +44,7 @@ export function prepareBendSquat(
   strategy: Strategy,
   side: AutoMovieHumanSide,
   wrist: Wrist,
-): Course | undefined {
+): Trajectory | undefined {
   const body: IAutoMovieMotionHumanBody = context.body;
   function native(
     p: IAutoMovieMotionHumanPosture,
@@ -413,7 +413,7 @@ type Wrist = (
   posture: IAutoMovieMotionHumanPosture,
   bones?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
 ) => IAutoMovieVector3;
-type Course = (
+type Trajectory = (
   posture: IAutoMovieMotionHumanPosture,
   share: number,
   standing: IAutoMovieMotionHumanPosture,

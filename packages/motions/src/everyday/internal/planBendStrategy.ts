@@ -49,7 +49,7 @@ import { prepareBendGoal } from "./prepareBendGoal";
 import { prepareBendSquat } from "./prepareBendSquat";
 
 /*
- * Fit one complete lowering of a bend: both arm courses and the held surface,
+ * Fit one complete lowering of a bend: both arm trajectories and the held surface,
  * for the requested strategy.
  *
  * Moved unchanged from `bend` to keep that file under the repository's 500-line
@@ -71,7 +71,7 @@ export function planBendStrategy(
     side,
   );
   const upright: IAutoMovieMotionHumanPosture = probe.posture(0);
-  // When the sagittal course is obstructed, direct the upper trunk's
+  // When the sagittal trajectory is obstructed, direct the upper trunk's
   // inclination toward the unilateral contact. The angle is the lateral
   // displacement of the contact over the pelvis-to-shoulder lever.
   const lateralTilt: number = alignTrunk
@@ -422,32 +422,32 @@ export function planBendStrategy(
     { name: "deepest", seconds: down },
     { name: "upright", seconds: moving },
   ]);
-  const armCourse: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const armTrajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base,
     clock: travel,
     contact: "contact",
     primitives: [sink, reach, brace, fingers(side), fingers(free)],
   });
-  const course: IAutoMovieMotionHumanActionPlan = floorContact
+  const trajectory: IAutoMovieMotionHumanActionPlan = floorContact
     ? composeMotionHumanAction({
-        base: armCourse,
+        base: armTrajectory,
         clock: travel,
         contact: "contact",
         primitives: [
           bendReleasedFingers(body, side, moving, share, target.y, D),
         ],
       })
-    : armCourse;
+    : armTrajectory;
   // A bracing palm must bear on the front of its thigh (`admitBendBrace`).
   const braced: IAutoMovieMotionHumanPosture | undefined =
-    region === undefined ? undefined : admitBendBrace(body, course, down, free);
+    region === undefined ? undefined : admitBendBrace(body, trajectory, down, free);
   if (hold === 0 || window !== null)
-    return { ...course, ...HumanPhysics.declared(context.params, window) };
+    return { ...trajectory, ...HumanPhysics.declared(context.params, window) };
 
   // Nothing changes while holding a bend. Measure one actual lowest
-  // body with both hands placed. The reaching and returning courses
+  // body with both hands placed. The reaching and returning trajectories
   // meet on this single key regardless of how long it is held.
-  const held: IAutoMovieMotionHumanPosture = braced ?? course.posture(down);
+  const held: IAutoMovieMotionHumanPosture = braced ?? trajectory.posture(down);
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
@@ -455,7 +455,7 @@ export function planBendStrategy(
     projection,
   ) =>
     seconds < down || seconds > down + hold
-      ? course.posture(
+      ? trajectory.posture(
           seconds < down ? seconds : seconds - hold,
           channels,
           resolution,
@@ -463,7 +463,7 @@ export function planBendStrategy(
         )
       : held;
   return {
-    ...course,
+    ...trajectory,
     ...HumanPhysics.declared(context.params, window),
     duration,
     events: clock.events(),

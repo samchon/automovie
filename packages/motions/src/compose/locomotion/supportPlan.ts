@@ -23,7 +23,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
 import { supportBalance } from "./supportBalance";
-import { supportCourse } from "./supportCourse";
+import { supportTrajectory } from "./supportTrajectory";
 import { supportHeldSocket } from "./supportHeldSocket";
 import { supportLimbSeed } from "./supportLimbSeed";
 import { supportWindows } from "./supportWindows";
@@ -34,11 +34,11 @@ import { supportWindows } from "./supportWindows";
  * Parameter keys: The solved keys in time order, the first the entry's.
  * Parameter duration: The sequence's seconds.
  * Parameter entry: The posture the body enters with.
- * Parameter course: The staged route's requirements, if any.
+ * Parameter trajectory: The staged route's requirements, if any.
  * Parameter routes: The waypoint stretches of stepping feet, by the interval they
  * span; each is carried by the root between that interval's keys, the foot
  * turning from its rotation at the key before to its rotation at the key after
- * and the knee keeping one course of swivel between them (`supportLimbSeed`).
+ * and the knee keeping one trajectory of swivel between them (`supportLimbSeed`).
  * Returns: The plan, balanced on request.
  */
 export function supportPlan(
@@ -46,8 +46,8 @@ export function supportPlan(
   keys: readonly supportPlan.IKey[],
   duration: number,
   entry: IAutoMovieMotionHumanPosture,
-  course: supportCourse.ICourse | undefined,
-  routes: ReadonlyMap<number, supportCourse.ILeg[]>,
+  trajectory: supportTrajectory.ITrajectory | undefined,
+  routes: ReadonlyMap<number, supportTrajectory.ILeg[]>,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   // Each floor foot holds one sole socket through its window, which the
@@ -60,7 +60,7 @@ export function supportPlan(
     context,
     keys,
     duration,
-    course?.observe,
+    trajectory?.observe,
     socket,
   );
   // Contact windows own the arm that reaches and the hand that holds; an
@@ -97,24 +97,24 @@ export function supportPlan(
           keys[Math.min(i + 1, keys.length - 1)]!,
           key.place,
           socket,
-          course?.material,
+          trajectory?.material,
           floor,
         ),
     );
 
-  // A course's level feet stay flat on their fixture at the keys and
+  // A trajectory's level feet stay flat on their fixture at the keys and
   // through every interval that holds them at both ends.
   // Each stepping foot's stretch, carried by the root between its keys.
-  const swung: Map<number, supportCourse.Write[]> = new Map(
+  const swung: Map<number, supportTrajectory.Write[]> = new Map(
     [...routes].map(
-      ([index, legs]: [number, supportCourse.ILeg[]]): [
+      ([index, legs]: [number, supportTrajectory.ILeg[]]): [
         number,
-        supportCourse.Write[],
+        supportTrajectory.Write[],
       ] => [
         index,
-        legs.map((leg: supportCourse.ILeg): supportCourse.Write => {
+        legs.map((leg: supportTrajectory.ILeg): supportTrajectory.Write => {
           // The foot turns from the rotation its key before solved to the
-          // one its key after solves, so the course meets both keys and
+          // one its key after solves, so the trajectory meets both keys and
           // keeps the swinging ankle where they keep it.
           const after: supportPlan.IKey =
             keys[Math.min(index + 1, keys.length - 1)]!;
@@ -127,7 +127,7 @@ export function supportPlan(
             after.posture,
           );
           const foot: SwungFoot = `${leg.side}Foot`;
-          const write: supportCourse.Write = supportCourse.carried(
+          const write: supportTrajectory.Write = supportTrajectory.carried(
             body,
             leg,
             keys[index]!.posture.root,
@@ -139,7 +139,7 @@ export function supportPlan(
                 .worldRotation,
             ],
           );
-          // The swinging leg keeps one course of knee between its keys
+          // The swinging leg keeps one trajectory of knee between its keys
           // (`supportLimbSeed`), so no instant's own fit turns the knee
           // onto another bend.
           const limb: SwungLimb = `${leg.side}Leg`;
@@ -172,9 +172,9 @@ export function supportPlan(
     ),
   );
 
-  const flat: supportCourse.IBearings | undefined = supportCourse.bearings(
+  const flat: supportTrajectory.IBearings | undefined = supportTrajectory.bearings(
     body,
-    course,
+    trajectory,
     keys,
   );
 
@@ -196,7 +196,7 @@ export function supportPlan(
         ),
       ),
   );
-  const armCourse: Array<IArmCourse | undefined> = [];
+  const armTrajectory: Array<IArmTrajectory | undefined> = [];
 
   /*
    * Carry a support interval, its hanging arms let out of the legs and trunk
@@ -231,7 +231,7 @@ export function supportPlan(
           projection,
           undefined,
           undefined,
-          armCourse[index]?.read(seconds),
+          armTrajectory[index]?.read(seconds),
         );
   }
 
@@ -255,14 +255,14 @@ export function supportPlan(
           )
         : 1;
     // A moving material still advances when the eased share rounds to an end.
-    const material: boolean = course?.material !== undefined;
+    const material: boolean = trajectory?.material !== undefined;
     if (w === 0 && (!material || seconds === a.seconds))
       return index === 0
         ? entry
-        : supportCourse.apply(flat?.keys[index], a.posture, 0);
+        : supportTrajectory.apply(flat?.keys[index], a.posture, 0);
     // A key between two intervals is the key itself on both sides; the
     // last key, which no interval leaves, is where the last interval
-    // arrives, so the course ends on the posture it arrived with and the
+    // arrives, so the trajectory ends on the posture it arrived with and the
     // display does not trade it for the key's own joints at its instant
     // (a near-straight arm's twist split one way by the interval's fit,
     // the other by the key's).
@@ -271,7 +271,7 @@ export function supportPlan(
       index + 1 < intervals.length &&
       (!material || seconds === b.seconds)
     )
-      return supportCourse.apply(
+      return supportTrajectory.apply(
         flat?.keys[Math.min(index + 1, keys.length - 1)],
         b.posture,
         0,
@@ -283,9 +283,9 @@ export function supportPlan(
       resolution,
       projection,
     );
-    const supported: IAutoMovieMotionHumanPosture = supportCourse.apply(
+    const supported: IAutoMovieMotionHumanPosture = supportTrajectory.apply(
       flat?.intervals[index],
-      supportCourse.apply(swung.get(index), posed, w),
+      supportTrajectory.apply(swung.get(index), posed, w),
       0,
     );
     return follow?.(supported, seconds, channels) ?? supported;
@@ -302,7 +302,7 @@ export function supportPlan(
     yields,
     prepare: (): void => {
       for (const interval of intervals) interval.prepare();
-      if (follow === undefined && course?.material === undefined)
+      if (follow === undefined && trajectory?.material === undefined)
         free.forEach((sides: AutoMovieHumanSide[], index: number): void => {
           const from: number = keys[index]!.seconds;
           const to: number = keys[index + 1]?.seconds ?? duration;
@@ -312,11 +312,11 @@ export function supportPlan(
           if (
             sides.length !== 0 &&
             from < to &&
-            armCourse[index]?.revision !== revision
+            armTrajectory[index]?.revision !== revision
           )
-            armCourse[index] = {
+            armTrajectory[index] = {
               revision,
-              read: HumanArmSwing.course(
+              read: HumanArmSwing.trajectory(
                 body,
                 from,
                 to,
@@ -384,7 +384,7 @@ export function supportPlan(
 /*
  * The support sequence's plan from its solved keys: the contact windows, the
  * overlay channels, the carried interval between every two keys, a staged
- * course's foot writers, the balance request and the prepared playback.
+ * trajectory's foot writers, the balance request and the prepared playback.
  * `support.plan` solves the keys; this module owns everything after them.
  */
 export namespace supportPlan {
@@ -415,7 +415,7 @@ export namespace supportPlan {
     /*
      * The contact positions used to form this key's goals.
      */
-    place: supportCourse.Place;
+    place: supportTrajectory.Place;
   }
 }
 
@@ -425,9 +425,9 @@ export namespace supportPlan {
 type IOfUnbalancedResult = { name: string; share: number };
 
 /* A free arm curve on one prepared state of its support interval. */
-interface IArmCourse {
+interface IArmTrajectory {
   revision: number;
-  read: ReturnType<typeof HumanArmSwing.course>;
+  read: ReturnType<typeof HumanArmSwing.trajectory>;
 }
 
 /*

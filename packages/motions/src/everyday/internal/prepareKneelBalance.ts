@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCourse } from "../../compose/internal/AutoMovieMotionHumanCourse";
+import { AutoMovieMotionHumanTrajectory } from "../../compose/internal/AutoMovieMotionHumanTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanBalance } from "./HumanBalance";
 import type { kneelKeys } from "./kneelKeys";
@@ -19,7 +19,7 @@ import type { kneelKeys } from "./kneelKeys";
  */
 export function prepareKneelBalance(props: IInputs): Solver {
   const { body, standing, forward, feet, yaw, at, write }: IInputs = props;
-  // How far along the step the course stands at a second: going down it
+  // How far along the step the trajectory stands at a second: going down it
   // goes from where the body stands to the step's end as the foot travels;
   // coming up it is back over the standing foot while the knee leaves the
   // floor, before the foot behind lifts.
@@ -64,13 +64,13 @@ export function prepareKneelBalance(props: IInputs): Solver {
         );
       })
       .reduce((x: number, y: number): number => x + y, 0) / 2;
-  const course: Solver = (
+  const trajectory: Solver = (
     from: number,
     to: number,
     start: number,
     through: number,
-  ): Course =>
-    AutoMovieMotionHumanCourse.solve(
+  ): Trajectory =>
+    AutoMovieMotionHumanTrajectory.solve(
       {
         body,
         yaw,
@@ -90,19 +90,19 @@ export function prepareKneelBalance(props: IInputs): Solver {
       },
       through,
     );
-  return course;
+  return trajectory;
 }
 /*
  * A root offset in metres along the kneeling step.
  */
-type Course = (seconds: number) => number;
+type Trajectory = (seconds: number) => number;
 
 type Solver = (
   from: number,
   to: number,
   start: number,
   through: number,
-) => Course;
+) => Trajectory;
 /*
  * The two neighbouring key numbers and the progress between them.
  */

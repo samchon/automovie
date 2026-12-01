@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
@@ -45,10 +45,10 @@ export namespace QuadrupedPoleSwing {
   ) => number;
 
   /*
-   * The hoof track's goal at a course state and a swing share.
+   * The hoof track's goal at a trajectory state and a swing share.
    */
   export type Aim = (
-    moment: AutoMovieArchetypeCourse.IState,
+    moment: AutoMovieArchetypeTrajectory.IState,
     amount: number,
   ) => EquineFlightClock.IAim;
 
@@ -70,7 +70,7 @@ export namespace QuadrupedPoleSwing {
    * Prepare a ride's swing apexes over its footing's poles.
    * Parameter ground: The admitted footing.
    * Parameter parts: The animal's parts, for each terminal's radius.
-   * Parameter shown: The course state at a second with the body's displayed
+   * Parameter shown: The trajectory state at a second with the body's displayed
    * placement.
    * Returns: The reader, cached per swing; none when the footing has no poles,
    * so no other ride pays for it.
@@ -78,7 +78,7 @@ export namespace QuadrupedPoleSwing {
   export function crossings(
     ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
     parts: readonly IAutoMovieModelPart[],
-    shown: (seconds: number) => AutoMovieArchetypeCourse.IState,
+    shown: (seconds: number) => AutoMovieArchetypeTrajectory.IState,
   ): Crossings | undefined {
     if (ground === undefined || ground.poles.length === 0) return undefined;
     const poles: readonly AutoMovieArchetypeQuadrupedFooting.IPole[] =
@@ -103,7 +103,7 @@ export namespace QuadrupedPoleSwing {
         poles,
         round(limb, parts),
         (share: number): IBar => {
-          const moment: AutoMovieArchetypeCourse.IState = shown(
+          const moment: AutoMovieArchetypeTrajectory.IState = shown(
             off + share * (on - off),
           );
           const goal: EquineFlightClock.IAim = aim(

@@ -7,10 +7,10 @@ import type { IAutoMovieMotionVehicle } from "../motion/IAutoMovieMotionVehicle"
  * spring, pedal and row, and the dimensions the closed forms read.
  *
  * The sheet names links and figures; it carries no motion. A vehicle law
- * (`AutoMovieMotionVehicle`) reads it with the entity and a course and plans
+ * (`AutoMovieMotionVehicle`) reads it with the entity and a trajectory and plans
  * the entity's pose, and the engine's vehicle kernels
  * (`AutoMovieEngineMotionVehicle`, `AutoMovieEngineMotionSuspension`) take the
- * numbers. The course point is the entity's root origin, and every position is
+ * numbers. The trajectory point is the entity's root origin, and every position is
  * in the root's rest frame, `+Z` forward, `+Y` up, `+X` to the left. Lengths
  * are metres, angles degrees, frequencies hertz.
  *
@@ -62,7 +62,7 @@ export namespace IAutoMovieVehicle {
     ratio: number;
 
     /**
-     * The column's lock, degrees to either side of straight; positive. A course
+     * The column's lock, degrees to either side of straight; positive. A trajectory
      * that needs more is refused.
      */
     lock: number;
@@ -125,7 +125,7 @@ export namespace IAutoMovieVehicle {
     fork?: Link;
 
     /**
-     * The greatest lean, degrees from upright; positive. A course whose steady
+     * The greatest lean, degrees from upright; positive. A trajectory whose steady
      * lean needs more at its speed is refused.
      */
     lean: number;
@@ -168,7 +168,7 @@ export namespace IAutoMovieVehicle {
 
   /**
    * A towed vehicle: a cart, a wagon, a trailer or a gun's limber, drawn by its
-   * coupling instead of driven along a course. `AutoMovieMotionVehicle.tow`
+   * coupling instead of driven along a trajectory. `AutoMovieMotionVehicle.tow`
    * keeps the coupling on a leader's site and rolls the wheels without sideways
    * slip, so the vehicle trails the leader's path.
    *

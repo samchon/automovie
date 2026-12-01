@@ -45,7 +45,7 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
  * is.
  *
  * A freedom is a plain declaration: skill and seed do not change it, and the
- * planner chooses within it deterministically from the course.
+ * planner chooses within it deterministically from the trajectory.
  *
  * Absent on a goal, the goal's rotation is a strong preference rather than a
  * hold: the planner weighs the hand's turn off it against the arm's comfort.

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 import { gzipSync } from "node:zlib";
 
 import { ConicPaperRender as R } from "./ConicPaperRender";
@@ -47,14 +47,14 @@ interface Bundle {
  */
 export async function ReferenceRuledBaseline(): Promise<void> {
   const started: number = performance.now();
-  const root: string = path.resolve(__dirname, "../../..");
-  const person: string = path.join(root, "test/.shots/f1");
+  const root: string = nodePath.resolve(__dirname, "../../..");
+  const person: string = nodePath.join(root, "test/.shots/f1");
   const epoch: string =
     "432cb0b72031588f3c0f45770413e3a276947e1e372d0f843955a54ee63c1fb2";
   const recipeId: string =
     "de308faf2422cd0e07d06fbc5cd8cb6eddadf00d81285388dc084ded5729dbc9";
-  const observation: string = path.join(person, "recovery-diagnostics", epoch);
-  const out: string = path.join(
+  const observation: string = nodePath.join(person, "recovery-diagnostics", epoch);
+  const out: string = nodePath.join(
     root,
     "test/.shots/conic-paper-study",
     new Date().toISOString().replaceAll(":", "-").replaceAll(".", "-") +
@@ -69,7 +69,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       memory: process.memoryUsage(),
       ...details,
     };
-    await fs.writeFile(path.join(out, "phase.json"), JSON.stringify(record));
+    await fs.writeFile(nodePath.join(out, "phase.json"), JSON.stringify(record));
     process.stdout.write(
       JSON.stringify({ event: "reference-ruled-phase", out, ...record }) + "\n",
     );
@@ -84,10 +84,10 @@ export async function ReferenceRuledBaseline(): Promise<void> {
     members: Member[];
     modelSha256: string;
   } = JSON.parse(
-    await fs.readFile(path.join(person, "reference-supply.json"), "utf8"),
+    await fs.readFile(nodePath.join(person, "reference-supply.json"), "utf8"),
   ) as { ruledCapture: Member; members: Member[]; modelSha256: string };
-  const originalRecipePath: string = path.join(
-    path.dirname(supply.ruledCapture.path),
+  const originalRecipePath: string = nodePath.join(
+    nodePath.dirname(supply.ruledCapture.path),
     "recipe.json",
   );
   const recipeMember: Member | undefined = supply.members.find(
@@ -108,7 +108,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
   const recipe: Recipe = JSON.parse(
     (
       await read(
-        path.join(observation, "direct-render", recipeId, "recipe.json"),
+        nodePath.join(observation, "direct-render", recipeId, "recipe.json"),
         recipeMember,
       )
     ).toString("utf8"),
@@ -123,7 +123,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       "The saved recipe does not admit this exact ruled observation.",
     );
   let curveBytes: Buffer = await read(
-    path.join(observation, "hermite-curves.json"),
+    nodePath.join(observation, "hermite-curves.json"),
     recipe.curves,
   );
   const graph: IAutoMovieRecoveryOpenContinuation & {
@@ -137,7 +137,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
   } = JSON.parse(
     (
       await read(
-        path.join(observation, "continuation.json"),
+        nodePath.join(observation, "continuation.json"),
         recipe.continuation,
       )
     ).toString("utf8"),
@@ -150,7 +150,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       policy: object;
     };
   };
-  await read(path.join(person, "reference-model.json"), recipe.originalModel);
+  await read(nodePath.join(person, "reference-model.json"), recipe.originalModel);
   if (
     graph.provenance.sourceEpoch !== epoch ||
     graph.provenance.curveBundleSha256 !== recipe.curves.sha256 ||
@@ -256,7 +256,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
       "Closed construction can retain finite failed endpoints. Its count is not a per-primitive surface consumption ledger.",
   };
   await fs.writeFile(
-    path.join(out, "generation-summary.json"),
+    nodePath.join(out, "generation-summary.json"),
     JSON.stringify(
       {
         identities,
@@ -289,7 +289,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
     }),
   );
   await fs.writeFile(
-    path.join(out, "original-ruled.generated-loft.json.gz"),
+    nodePath.join(out, "original-ruled.generated-loft.json.gz"),
     gzipSync(JSON.stringify({ mesh, curves })),
   );
   await phase("render");
@@ -297,7 +297,7 @@ export async function ReferenceRuledBaseline(): Promise<void> {
     { name: "original-ruled", loft: { mesh, curves } },
   ]);
   await fs.writeFile(
-    path.join(out, "receipt.json"),
+    nodePath.join(out, "receipt.json"),
     JSON.stringify(
       {
         schema: "reference-original-ruled-baseline-v1",
@@ -327,7 +327,7 @@ function spans(curves: Map<string, Curve>, names: Iterable<string>): number {
     const curve: Curve | undefined = curves.get(name);
     if (curve === undefined)
       throw new Error(
-        "A generated course does not name its saved coefficient authority: " +
+        "A generated path does not name its saved coefficient authority: " +
           name,
       );
     total += curve.spans.length;

@@ -23,7 +23,7 @@ import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
 import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
 import { EquineHeadClearance } from "./equine/EquineHeadClearance";
-import { EquineHeadCourse } from "./equine/EquineHeadCourse";
+import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
 import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
@@ -41,7 +41,7 @@ import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
  * a sample is the base ride's own. On the head channel a cue that starts where
  * the one before it ends blends from that cue's turns rather than from rest,
  * and the one before holds until it hands over; a reach given another body to
- * go around plans its neck and head course around that body's bars, refusing
+ * go around plans its neck and head trajectory around that body's bars, refusing
  * when none clears. A muzzle reach solves the neck and head in closed form, a
  * suckling foal's with its poll bent down so it reaches up under the belly, its
  * head first dipped low and then raised to the udder, against the target read
@@ -155,7 +155,7 @@ export namespace AutoMovieArchetypeEquineExpression {
         ? part.geometry.shape.radius
         : 0;
     }
-    const radii: EquineHeadCourse.IRadii = {
+    const radii: EquineHeadTrajectory.IRadii = {
       neck: radius("neck"),
       head: radius("head"),
     };
@@ -246,7 +246,7 @@ export namespace AutoMovieArchetypeEquineExpression {
       ).read();
       if (turning !== undefined)
         channels.head = {
-          turn: course(base, current, index, seconds),
+          turn: trajectory(base, current, index, seconds),
           share: 1,
         };
       const posed: AutoMovieArchetypeRide.IPose<Id, D> =
@@ -260,17 +260,17 @@ export namespace AutoMovieArchetypeEquineExpression {
             EquineExpressionAdmission.target(turning, seconds),
           ),
         );
-      return { ...posed, course: base.course };
+      return { ...posed, trajectory: base.trajectory };
     }
 
     /*
      * The head channel's turns at a second: the active cue's full turns, eased
-     * in along a course from rest, or from an adjacent cue's turns that it
+     * in along a trajectory from rest, or from an adjacent cue's turns that it
      * takes over, and eased out to rest unless an adjacent cue takes over; a
-     * reach around another body plans its course around it
-     * (`EquineHeadCourse`).
+     * reach around another body plans its trajectory around it
+     * (`EquineHeadTrajectory`).
      */
-    function course(
+    function trajectory(
       base: AutoMovieArchetypeRide.ISample<Id, D>,
       current: ReadonlyMap<
         AutoMovieArchetypeQuadrupedBody.Bone,
@@ -292,13 +292,13 @@ export namespace AutoMovieArchetypeEquineExpression {
       const start: EquineHeadReach.ITurn =
         rising < falling && before !== undefined && before.to === cue.from
           ? turn(base, current, before, seconds)
-          : EquineHeadCourse.rest();
+          : EquineHeadTrajectory.rest();
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
         Math.max(0, Math.min(1, rising, falling)),
       );
-      const path: EquineHeadCourse.IPath =
+      const path: EquineHeadTrajectory.IPath =
         cue.kind === "reach" && cue.around !== undefined
-          ? EquineHeadCourse.plan(
+          ? EquineHeadTrajectory.plan(
               barsOf(current),
               radii,
               start,
@@ -306,7 +306,7 @@ export namespace AutoMovieArchetypeEquineExpression {
               obstacles(base, cue.around.at(seconds)),
             )
           : { direct: true, via: start };
-      return EquineHeadCourse.shown(path, start, goal, share);
+      return EquineHeadTrajectory.shown(path, start, goal, share);
     }
 
     /*
@@ -339,9 +339,9 @@ export namespace AutoMovieArchetypeEquineExpression {
     function obstacles(
       base: AutoMovieArchetypeRide.ISample<Id, D>,
       other: AutoMovieArchetypeRide.IPose<string, string>,
-    ): EquineHeadCourse.IObstacle[] {
+    ): EquineHeadTrajectory.IObstacle[] {
       return other.archetype.parts.flatMap(
-        (part: IAutoMovieModelPart): EquineHeadCourse.IObstacle[] => {
+        (part: IAutoMovieModelPart): EquineHeadTrajectory.IObstacle[] => {
           const barrel: QuadrupedBarrel.IBar | undefined =
             other.archetype.record?.kind === "quadruped"
               ? QuadrupedBarrel.find(other.archetype, part.id)

@@ -25,12 +25,12 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { pourLipCourse } from "./pourLipCourse";
+import { pourLipTrajectory } from "./pourLipTrajectory";
 
 /*
  * A stationary-base pour: the held source is brought with its lip above a
  * fixed recipient's mouth, tipped about the lip, held while it flows, righted
- * and carried back. The arm follows the prepared lip course and custody keeps
+ * and carried back. The arm follows the prepared lip trajectory and custody keeps
  * its grip throughout (`AutoMovieMotionHumanCustody.carry`).
  * EPIC-KITCHENS-100 provides observational action context (Damen et al.,
  * 2021, https://arxiv.org/abs/2006.13256). The stage lengths, the tilt and the
@@ -144,7 +144,7 @@ function act(
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "flowStart",
     parts: [
-      pourLipCourse(context, { phases, side, lip, outward, receiving }),
+      pourLipTrajectory(context, { phases, side, lip, outward, receiving }),
       AutoMovieMotionHumanCustody.carry(context, {
         phases,
         prop: p.source,

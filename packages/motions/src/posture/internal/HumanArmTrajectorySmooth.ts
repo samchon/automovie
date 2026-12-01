@@ -24,7 +24,7 @@ export function HumanArmTrajectorySmooth(
     // Accelerations; a still configuration's among its own waypoints.
     for (let k: number = c.still ? 2 : 0; k < (c.still ? n - 2 : n); ++k)
       free.forEach((d: number, f: number): void => {
-        // An end's neighbour beyond it is the course beyond a stretch
+        // An end's neighbour beyond it is the trajectory beyond a stretch
         // (`M.IContext.beyond`), a constant, or the end itself.
         const before: readonly number[] | undefined =
           k === 0 ? c.beyond?.before?.[a] : undefined;

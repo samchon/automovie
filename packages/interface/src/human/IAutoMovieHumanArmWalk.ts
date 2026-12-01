@@ -35,7 +35,7 @@ export namespace IAutoMovieHumanArmWalk {
     share: number;
 
     /**
-     * Signed edges [+u,+v,-u,-v] from the course axis, calibration mm. Base RMF
+     * Signed edges [+u,+v,-u,-v] from the path axis, calibration mm. Base RMF
      * carries forward +u through WJC; an explicitly supplied hand target adds
      * the WJC-to-MCP3 material roll, making palm +u radial and +v its
      * palmar/dorsal short direction.

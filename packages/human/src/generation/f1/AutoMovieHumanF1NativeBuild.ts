@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1NativeRoot,
-  IAutoMovieHumanNativeProjectionCourse,
+  IAutoMovieHumanNativeProjectionPath,
   IAutoMovieLoftRelief,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft as H } from "../AutoMovieHumanConicLoft";
-import { AutoMovieHumanCourseRuns as Runs } from "../AutoMovieHumanCourseRuns";
+import { AutoMovieHumanPathRuns as Runs } from "../AutoMovieHumanPathRuns";
 import { AutoMovieHumanF1BreastProjection as BreastProjection } from "../AutoMovieHumanF1BreastProjection";
 import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
-import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
+import { AutoMovieHumanF1NativePath as LengthPath } from "../AutoMovieHumanF1NativePath";
 import { AutoMovieHumanF1Placement as Placement } from "../AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1TrunkLength as Trunk } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanNativeFamily as Native } from "../AutoMovieHumanNativeFamily";
@@ -52,7 +52,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
     zero: IFields,
     rootCalibrations: Map<string, IAutoMovieHumanF1NativeRoot.ICalibration>,
-    projectionOwner: IAutoMovieHumanNativeProjectionCourse.IProjectionOwner,
+    projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner,
   ): Result {
     const fields: Request["fields"] = request.fields;
     const groups: Record<string, Record<string, ISize>> = request.scope ===
@@ -73,8 +73,8 @@ export namespace AutoMovieHumanF1NativeBuild {
           );
     if (fields.breastProjection <= 0)
       throw new Error("breastProjection must be positive");
-    // Lengths enter through each family's course in material stations (NativeCourse).
-    const course: typeof LengthCourse.create = LengthCourse.create;
+    // Lengths enter through each family's path in material stations (NativePath).
+    const path: typeof LengthPath.create = LengthPath.create;
     const wall: (station: number) => AutoMovieVector2Tuple = profile(
       WALL.map(
         ([name, station]: readonly [keyof IFields["wall"], number]): readonly [
@@ -84,7 +84,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       ),
     );
     const trunkAxis: IAutoMovieViewAxis.IAxis = H.axis(original.body.trunk);
-    // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
+    // The person's trunk path in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
     // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
     const rootMove: AutoMovieVector3Tuple = F.sub(
       Placement.frame("pelvis", bone.frames).origin,
@@ -92,7 +92,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     );
     const unmoved: boolean = rootMove.every((x: number): boolean => x === 0);
     const trunkMap: Runs.IMap = Trunk.map(bone.frames, bone.point("axisCrown"));
-    const trunkCourse: IAutoMovieViewAxis.IAxis = LengthCourse.trunk(
+    const trunkPath: IAutoMovieViewAxis.IAxis = LengthPath.trunk(
       bone.body.trunk,
       bone.frames,
     );
@@ -122,21 +122,21 @@ export namespace AutoMovieHumanF1NativeBuild {
     }
     /*
      * The same wall-only prior for a datum placed at the person: its material station is the trunk map's preimage of its station on the
-     * person's course, and the wall's ratio there scales it in the person's section.
+     * person's path, and the wall's ratio there scales it in the person's section.
      */
     function personSkinPoint(
       point: AutoMovieVector3Tuple,
     ): AutoMovieVector3Tuple {
       if (trunkMap === Runs.identity && unmoved) return skinPoint(point);
-      const origin: AutoMovieVector3Tuple = trunkCourse.at(0).origin;
+      const origin: AutoMovieVector3Tuple = trunkPath.at(0).origin;
       const along: AutoMovieVector3Tuple = F.unit(
-        F.sub(trunkCourse.at(1).origin, origin),
+        F.sub(trunkPath.at(1).origin, origin),
       );
       const station: number = Trunk.preimage(
         trunkMap,
         F.dot(F.sub(point, origin), along),
       );
-      const frame: IAutoMovieLoftSectionFrame = trunkCourse.at(station);
+      const frame: IAutoMovieLoftSectionFrame = trunkPath.at(station);
       const [a, b]: AutoMovieVector2Tuple = wall(station);
       const local: AutoMovieVector3Tuple = F.sub(point, frame.origin);
       return F.add(
@@ -333,7 +333,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         trunkFeature,
         identity,
       );
-    // The neck's oblique top: two reliefs along the course carry the map's level ramp to the head's underside.
+    // The neck's oblique top: two reliefs along the path carry the map's level ramp to the head's underside.
     trunkFeatures.push(...Trunk.reliefs(bone.frames));
     // The breast's projection: the trunk round the breast's loop takes the mound's axial scale about the chest wall.
     trunkFeatures.push(
@@ -349,7 +349,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     const trunkProtection: Native.ISpec["protection"] = [
       ...measured(
         original.body.trunk,
-        trunkCourse,
+        trunkPath,
         trunkFeatures,
         WALL.map(
           ([name, s]: readonly [keyof IFields["wall"], number]): readonly [
@@ -376,7 +376,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         original.body.trunk,
         bone.body.trunk,
         wall,
-        trunkCourse,
+        trunkPath,
         trunkProtection,
         identity,
         trunkFeature,
@@ -429,7 +429,7 @@ export namespace AutoMovieHumanF1NativeBuild {
           handProfile((net.stations.start + net.stations.end) / 2),
         identity,
       );
-    const handCourse: IAutoMovieViewAxis.IAxis = course(
+    const handPath: IAutoMovieViewAxis.IAxis = path(
       original.body.hand,
       bone.body.hand,
     );
@@ -439,8 +439,8 @@ export namespace AutoMovieHumanF1NativeBuild {
         original.body.hand,
         bone.body.hand,
         handProfile,
-        handCourse,
-        measured(original.body.hand, handCourse, handFeatures, [
+        handPath,
+        measured(original.body.hand, handPath, handFeatures, [
           [ARM.at(-1)![1], ratio(fullFields.arm.wrist, zero.arm.wrist)],
           [EXTREMITIES.hand, handScale],
         ]),
@@ -508,7 +508,7 @@ export namespace AutoMovieHumanF1NativeBuild {
             original.digits[k]!.family,
             digit.family,
             (): AutoMovieVector2Tuple => scale,
-            course(original.digits[k]!.family, digit.family),
+            path(original.digits[k]!.family, digit.family),
           ),
         };
       },

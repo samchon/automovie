@@ -10,7 +10,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  *
  * For S cells, retained phase rows are at most S+1 and current/lookahead stride
  * records at most S+2. Four limbs publish at most 4(S+1) landings and at most S
- * gait/lead changes: 5S+4 animal events, plus the course's own C input events.
+ * gait/lead changes: 5S+4 animal events, plus the trajectory's own C input events.
  * Neither the analysis nor the fluid solver's unrelated budgets apply here.
  * Parameter archetype: The producer named by a structured refusal.
  * Parameter phase: Previously admitted cumulative cycles, initially zero.
@@ -57,7 +57,7 @@ export function admitQuadrupedPhase(
         unit: "s",
       },
       reason: `the ${cells}-cell phase plan permits one stride decision per cell; advance ${advance} and next phase ${next} must be representable and within that capacity`,
-      fix: "Shorten the course or supply a declared stride no shorter than its phase-cell width.",
+      fix: "Shorten the trajectory or supply a declared stride no shorter than its phase-cell width.",
     });
   return next;
 }

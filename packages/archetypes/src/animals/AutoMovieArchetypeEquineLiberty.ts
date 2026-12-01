@@ -92,7 +92,7 @@ export namespace AutoMovieArchetypeEquineLiberty {
           shown.kind === "lateral"
             ? AutoMovieArchetypeFrame.compose(halt.placement, shown.placement)
             : AutoMovieArchetypeFrame.copy(halt.placement),
-        course: ride.plan.at(Math.min(seconds, ride.duration)),
+        trajectory: ride.plan.at(Math.min(seconds, ride.duration)),
       };
     }
     const instants: Instant[] = [

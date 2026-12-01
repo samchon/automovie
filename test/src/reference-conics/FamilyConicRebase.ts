@@ -15,7 +15,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * The re-base of f1 (step 2 of the Human skill's three steps): every quantity that places a part, written in the frame of the segment it
@@ -24,8 +24,8 @@ import path from "node:path";
  * Usage, from `test/` after `pnpm conic:build`, each writing under `test/.shots/family-conic-rebase/`:
  * - `node .shots/esbuild/FamilyConicRebase.cjs --tables` writes `packages/human/src/generation/AutoMovieHumanF1Placing.ts`: the chain
  *   (`AutoMovieHumanSegmentFrame.chain` of `AutoMovieHumanF1Frames.segments()`), every datum of `AutoMovieHumanF1Joints` and
- *   `AutoMovieHumanF1Landmarks` and every course centre as `{ frame, local point }`, every family's `up` and every relief's `axis` and
- *   `turn` as `{ frame, local direction }`, and each family's course as datum names; and the receipt `assignment.txt`.
+ *   `AutoMovieHumanF1Landmarks` and every path centre as `{ frame, local point }`, every family's `up` and every relief's `axis` and
+ *   `turn` as `{ frame, local direction }`, and each family's path as datum names; and the receipt `assignment.txt`.
  * - `--modules` rewrites the placing fields of the datum tables and of every family module to read that table, and nothing else of
  *   their text: a section table (`knots`, `values`, `tips`, `layout`, a relief's window, net and heights) is never touched.
  * - `--snapshot=<name>` writes `<name>.json` (every datum, family, cutter, port loop and fan seam as the bundle holds them) and
@@ -55,7 +55,7 @@ namespace FamilyConicRebase {
     chain: IAutoMovieHumanSegmentJoint[];
     points: Record<string, IPlaced>;
     directions: Record<string, IPlaced>;
-    courses: Record<string, string[]>;
+    paths: Record<string, string[]>;
   }
 
   /**
@@ -98,14 +98,14 @@ namespace FamilyConicRebase {
    * point belongs to the segment it stands in; a landmark to the segment whose frame it sets.
    *
    * The choices that are not forced:
-   * - `armRoot`, `armTurn`, `armpit`, the axilla's and the vault's courses and the breast's fan point: the thorax, the trunk's side they
-   *   were read on, although the arm's course starts through the first two.
-   * - `axisFloor` in the pelvis and `axisCrown` in the head: the trunk is one family on one straight course whose ends stand in the
+   * - `armRoot`, `armTurn`, `armpit`, the axilla's and the vault's paths and the breast's fan point: the thorax, the trunk's side they
+   *   were read on, although the arm's path starts through the first two.
+   * - `axisFloor` in the pelvis and `axisCrown` in the head: the trunk is one family on one straight path whose ends stand in the
    *   tree's first and last trunk frames.
-   * - `handEnd` and `footEnd`, where a limb's course runs on past its knuckles toward its digits: the hand and the foot, since the palm's
-   *   and the forefoot's sections are read about that course, not a digit's.
-   * - a digit's pad and its course's end past the pad: its distal phalanx.
-   * - the concha's course: the ear, as the auricle's bowl, although its cutter ends inside the head.
+   * - `handEnd` and `footEnd`, where a limb's path runs on past its knuckles toward its digits: the hand and the foot, since the palm's
+   *   and the forefoot's sections are read about that path, not a digit's.
+   * - a digit's pad and its path's end past the pad: its distal phalanx.
+   * - the concha's path: the ear, as the auricle's bowl, although its cutter ends inside the head.
    * - nasion and pronasale: the nose, whose frame they set with subnasale; tragion: the ear, whose origin it is.
    */
   function frameOf(name: string): string {
@@ -185,10 +185,10 @@ namespace FamilyConicRebase {
   }
 
   /**
-   * Every family's course as datum names. A course's end past its last joint is a datum of its own (`handEnd`, `footEnd`, a digit's
+   * Every family's path as datum names. A path's end past its last joint is a datum of its own (`handEnd`, `footEnd`, a digit's
    * `<digit>End`): the point `AutoMovieHumanF1Joints.toward` or `beyond` built, stored in the segment it stands in.
    */
-  const COURSES: Record<string, string[]> = {
+  const PATHS: Record<string, string[]> = {
     trunk: ["axisFloor", "axisCrown"],
     arm: ["armRoot", "armTurn", "lowerarm", "hand", "middle1", "handEnd"],
     hand: ["armRoot", "armTurn", "lowerarm", "hand", "middle1", "handEnd"],
@@ -217,7 +217,7 @@ namespace FamilyConicRebase {
   };
 
   /**
-   * The segment each leg of a jointed course lies on, by family: a relief's directions are stored in the segment its window's middle
+   * The segment each leg of a jointed path lies on, by family: a relief's directions are stored in the segment its window's middle
    * lies on. The arm's and the hand's first leg, from `armRoot` to `armTurn`, runs through the shoulder inside the thorax.
    */
   const LEGS: Record<string, string[]> = {
@@ -228,7 +228,7 @@ namespace FamilyConicRebase {
   };
 
   /**
-   * The trunk's reliefs by anatomy, since its one straight course crosses the pelvis, the thorax and the head: the crotch, the navel and
+   * The trunk's reliefs by anatomy, since its one straight path crosses the pelvis, the thorax and the head: the crotch, the navel and
    * the low wall (the perineum to the chest's foot, most of it below the waist) in the pelvis; the chest, the fold under the breast and
    * the shoulder in the thorax; the head, the crown, the face, the eyes, the mouth, the chin and the collar in the head. The collar's
    * window, stations 680 to 734 mm, is the chin's (690 to 734) carried round the neck under the jaw, so it goes with the head.
@@ -251,7 +251,7 @@ namespace FamilyConicRebase {
 
   /**
    * Quantities no exported object holds, entered once from the source named beside each and carried by the table afterwards: the vault's
-   * course and `up` (`AutoMovieHumanF1Vault`, a constructed cutter outside the body, as its module wrote them), the breast's fan point
+   * path and `up` (`AutoMovieHumanF1Vault`, a constructed cutter outside the body, as its module wrote them), the breast's fan point
    * (`AutoMovieHumanF1.BREAST_FAN_MM`) and the sole's normal the leg's fan seams hold (`fanSeams`, the floor's normal reversed).
    */
   const SEEDS: {
@@ -270,8 +270,8 @@ namespace FamilyConicRebase {
   };
 
   /**
-   * The course ends by the rules that built them (`AutoMovieHumanF1Joints.toward` and `beyond`, with the lengths the fit tool laid them
-   * by: `KNUCKLE.reach` and `TOE_TURN.reach`, 40 mm, and `PAD.past`, 4 mm): a limb's course runs on past its knuckles along the mean
+   * The path ends by the rules that built them (`AutoMovieHumanF1Joints.toward` and `beyond`, with the lengths the fit tool laid them
+   * by: `KNUCKLE.reach` and `TOE_TURN.reach`, 40 mm, and `PAD.past`, 4 mm): a limb's path runs on past its knuckles along the mean
    * direction of its digits' first segments, and a digit's past its pad's far point on the line from its last joint.
    */
   function built(joints: typeof AutoMovieHumanF1Joints): Record<string, V3> {
@@ -319,7 +319,7 @@ namespace FamilyConicRebase {
   /** The stored tables parsed from the package module's text; null when it is not written yet. */
   async function stored(root: string): Promise<ITables | null> {
     const written: string | null = await fs
-      .readFile(path.join(root, GENERATION, "AutoMovieHumanF1Placing.ts"), "utf8")
+      .readFile(nodePath.join(root, GENERATION, "AutoMovieHumanF1Placing.ts"), "utf8")
       .catch((): null => null);
     if (written === null) return null;
     // The hoisted table reader below sees the module text the return established.
@@ -336,7 +336,7 @@ namespace FamilyConicRebase {
       chain: read("CHAIN", "[", "]"),
       points: read("POINTS", "{", "}"),
       directions: read("DIRECTIONS", "{", "}"),
-      courses: read("COURSES", "{", "}"),
+      paths: read("PATHS", "{", "}"),
     };
   }
 
@@ -409,7 +409,7 @@ namespace FamilyConicRebase {
     return best[0];
   }
 
-  /** The segment a relief's directions are stored in, with the note of how its window lies on the course. */
+  /** The segment a relief's directions are stored in, with the note of how its window lies on the path. */
   function reliefFrame(
     family: IFamily,
     relief: { name: string; stations: { start: number; end: number } },
@@ -428,9 +428,9 @@ namespace FamilyConicRebase {
     const legs: string[] | undefined = LEGS[family.name];
     if (legs === undefined)
       throw new Error("no legs are declared for the reliefs of " + family.name);
-    const course = AutoMovieHumanConicLoft.axis(family);
+    const path = AutoMovieHumanConicLoft.axis(family);
     const at = (s: number): string =>
-      legs[nearestLeg(family.centres, course.at(s).origin)]!;
+      legs[nearestLeg(family.centres, path.at(s).origin)]!;
     const middle: number = (relief.stations.start + relief.stations.end) / 2;
     const [from, on, to]: string[] = [
       at(relief.stations.start),
@@ -468,16 +468,16 @@ namespace FamilyConicRebase {
     } = await overrides();
     const all: Map<string, IFamily> = families();
 
-    // The present world points: the datum tables, then each course's centres under their datum names, the seeds, and the overrides.
+    // The present world points: the datum tables, then each path's centres under their datum names, the seeds, and the overrides.
     const world: Record<string, V3> = {
       ...datums(AutoMovieHumanF1Joints),
       ...datums(AutoMovieHumanF1Landmarks),
     };
     for (const [name, family] of all) {
-      const names: string[] | undefined = COURSES[name];
+      const names: string[] | undefined = PATHS[name];
       if (names === undefined || names.length !== family.centres.length)
         throw new Error(
-          "the course of " + name + " is not declared centre for centre",
+          "the path of " + name + " is not declared centre for centre",
         );
       names.forEach((datum: string, k: number): void => {
         if (world[datum] === undefined) world[datum] = family.centres[k]!;
@@ -509,13 +509,13 @@ namespace FamilyConicRebase {
       return out as X;
     }
 
-    // The course ends by their rules: rebuilt from the given points when any is given, and held to the rules within rounding otherwise.
+    // The path ends by their rules: rebuilt from the given points when any is given, and held to the rules within rounding otherwise.
     for (const [name, p] of Object.entries(
       built(laid(AutoMovieHumanF1Joints)),
     )) {
       if (Object.keys(given.points).length > 0) world[name] = p;
       else if (far(world[name]!, p) > KEEP_MM)
-        throw new Error("the course end " + name + " is not its rule's point");
+        throw new Error("the path end " + name + " is not its rule's point");
     }
 
     // The chain: the rules applied to the present landmarks; the stored one is kept while the rules still return it within rounding.
@@ -648,7 +648,7 @@ namespace FamilyConicRebase {
         );
     }
 
-    // The directions: each family's `up` in its course's first segment, each relief's `axis` and `turn` in its window's segment.
+    // The directions: each family's `up` in its path's first segment, each relief's `axis` and `turn` in its window's segment.
     const directions: Record<string, IPlaced> = {};
     function direct(
       name: string,
@@ -673,7 +673,7 @@ namespace FamilyConicRebase {
         );
     }
     for (const [name, family] of all) {
-      direct(name + ".up", frameOf(COURSES[name]![0]!), family.up);
+      direct(name + ".up", frameOf(PATHS[name]![0]!), family.up);
       for (const relief of family.reliefs ?? []) {
         const where: { frame: string; note?: string } = reliefFrame(
           family,
@@ -717,7 +717,7 @@ namespace FamilyConicRebase {
       " * `node .shots/esbuild/FamilyConicRebase.cjs --tables`) wrote it from the world tables of step 1 (`2ad771f825`): the chain is",
       " * `AutoMovieHumanSegmentFrame.chain` of the frames `AutoMovieHumanF1Frames.segments` builds by its written rules, a point is",
       " * `A^T (p - o)` and a direction `A^T d` in its segment's reference frame. Which segment each belongs to is declared, with its basis,",
-      " * in that tool (`frameOf`, `LEGS`, `TRUNK`); a `note` says how a relief's window lies on its course when it crosses a joint.",
+      " * in that tool (`frameOf`, `LEGS`, `TRUNK`); a `note` says how a relief's window lies on its path when it crosses a joint.",
       " *",
       " * Every number is written at full double precision, JavaScript's shortest form that reads back the same double, because the round",
       " * trip to the reference pose must be exact within rounding and a shortened number would add its own error: the tool enters a value",
@@ -749,7 +749,7 @@ namespace FamilyConicRebase {
       "    /** The point, mm, or the direction in that frame. */",
       "    local: [number, number, number];",
       "",
-      "    /** How a relief's window lies on its course, when it crosses a joint. */",
+      "    /** How a relief's window lies on its path, when it crosses a joint. */",
       "    note?: string;",
       "  }",
       "",
@@ -761,25 +761,25 @@ namespace FamilyConicRebase {
       ),
       "  ];",
       "",
-      "  /** Every datum and course centre: a joint centre reads `[0, 0, 0]` in the segment whose origin it is; a polyline's centres are `<name>.<index>`. */",
+      "  /** Every datum and path centre: a joint centre reads `[0, 0, 0]` in the segment whose origin it is; a polyline's centres are `<name>.<index>`. */",
       "  export const POINTS: Record<string, IPlaced> = {",
       ...block(Object.entries(points)),
       "  };",
       "",
-      "  /** Every placing direction: a family's `<family>.up` in its course's first segment, a relief's `<relief>.axis` and `<relief>.turn` in its window's segment. */",
+      "  /** Every placing direction: a family's `<family>.up` in its path's first segment, a relief's `<relief>.axis` and `<relief>.turn` in its window's segment. */",
       "  export const DIRECTIONS: Record<string, IPlaced> = {",
       ...block(Object.entries(directions)),
       "  };",
       "",
-      "  /** Every family's course as the names of its centres in `POINTS`. */",
-      "  export const COURSES: Record<string, string[]> = {",
-      ...block(Object.entries(COURSES)),
+      "  /** Every family's path as the names of its centres in `POINTS`. */",
+      "  export const PATHS: Record<string, string[]> = {",
+      ...block(Object.entries(PATHS)),
       "  };",
       "}",
       "",
     ];
     await fs.writeFile(
-      path.join(root, GENERATION, "AutoMovieHumanF1Placing.ts"),
+      nodePath.join(root, GENERATION, "AutoMovieHumanF1Placing.ts"),
       text.join("\n"),
     );
     receipt.splice(
@@ -801,13 +801,13 @@ namespace FamilyConicRebase {
         " written as 0 in this run (chain, points and directions)",
     );
     await fs.writeFile(
-      path.join(out, "assignment.txt"),
+      nodePath.join(out, "assignment.txt"),
       receipt.join("\n") + "\n",
     );
     process.stdout.write(
       receipt.slice(0, 2).join("\n") +
         "\nout " +
-        path.join(out, "assignment.txt") +
+        nodePath.join(out, "assignment.txt") +
         "\n",
     );
   }
@@ -847,7 +847,7 @@ namespace FamilyConicRebase {
       "AutoMovieHumanF1Landmarks.ts",
     ]) {
       const lines: string[] = (
-        await fs.readFile(path.join(root, GENERATION, file), "utf8")
+        await fs.readFile(nodePath.join(root, GENERATION, file), "utf8")
       ).split("\n");
       let count: number = 0;
       lines.forEach((text: string, i: number): void => {
@@ -877,15 +877,15 @@ namespace FamilyConicRebase {
         ++count;
       });
       if (count > 0) imported(lines, use);
-      await fs.writeFile(path.join(root, GENERATION, file), lines.join("\n"));
+      await fs.writeFile(nodePath.join(root, GENERATION, file), lines.join("\n"));
       report.push(file + ": " + count + " datums rewritten");
     }
 
-    // The families: `centres` names the course's datums, `up` and each relief's `axis` and `turn` read their directions.
-    for (const [name, names] of Object.entries(table.courses)) {
+    // The families: `centres` names the path's datums, `up` and each relief's `axis` and `turn` read their directions.
+    for (const [name, names] of Object.entries(table.paths)) {
       const file: string = moduleOf(name);
       const lines: string[] = (
-        await fs.readFile(path.join(root, F1, file), "utf8")
+        await fs.readFile(nodePath.join(root, F1, file), "utf8")
       ).split("\n");
       const changed: string[] = [];
       const whole: RegExpMatchArray | null = names[0]!.match(/^(\w+)\.0$/);
@@ -951,12 +951,12 @@ namespace FamilyConicRebase {
           lines,
           'import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";',
         );
-      await fs.writeFile(path.join(root, F1, file), lines.join("\n"));
+      await fs.writeFile(nodePath.join(root, F1, file), lines.join("\n"));
       report.push(
         file + ": " + (changed.length === 0 ? "unchanged" : changed.join(", ")),
       );
     }
-    await fs.writeFile(path.join(out, "modules.txt"), report.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "modules.txt"), report.join("\n") + "\n");
     process.stdout.write(report.join("\n") + "\n");
   }
 
@@ -988,12 +988,12 @@ namespace FamilyConicRebase {
         "fanSeams.leg": AutoMovieHumanF1.fanSeams("leg"),
       },
     };
-    await fs.writeFile(path.join(out, name + ".json"), JSON.stringify(data));
-    process.stdout.write("snapshot " + path.join(out, name + ".json") + "\n");
+    await fs.writeFile(nodePath.join(out, name + ".json"), JSON.stringify(data));
+    process.stdout.write("snapshot " + nodePath.join(out, name + ".json") + "\n");
     const declared: IAutoMovieHumanF1.IConstruction =
       AutoMovieHumanF1.construction();
     await fs.writeFile(
-      path.join(out, name + ".construction.json"),
+      nodePath.join(out, name + ".construction.json"),
       JSON.stringify({
         root: declared.root,
         fills: declared.fills,
@@ -1001,7 +1001,7 @@ namespace FamilyConicRebase {
       }),
     );
     process.stdout.write(
-      "snapshot " + path.join(out, name + ".construction.json") + "\n",
+      "snapshot " + nodePath.join(out, name + ".construction.json") + "\n",
     );
   }
 
@@ -1111,7 +1111,7 @@ namespace FamilyConicRebase {
     async function load(
       name: string,
     ): Promise<Record<string, Record<string, unknown>>> {
-      return JSON.parse(await fs.readFile(path.join(out, name), "utf8")) as Record<
+      return JSON.parse(await fs.readFile(nodePath.join(out, name), "utf8")) as Record<
         string,
         Record<string, unknown>
       >;
@@ -1220,7 +1220,7 @@ namespace FamilyConicRebase {
         "; faults " +
         faults,
     );
-    const file: string = path.join(
+    const file: string = nodePath.join(
       out,
       "comparison." + before + "." + after + ".txt",
     );
@@ -1230,8 +1230,8 @@ namespace FamilyConicRebase {
 
   /** Run the mode the arguments name. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(root, "test/.shots/family-conic-rebase");
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(root, "test/.shots/family-conic-rebase");
     await fs.mkdir(out, { recursive: true });
     function value(flag: string): string | undefined {
       return process.argv

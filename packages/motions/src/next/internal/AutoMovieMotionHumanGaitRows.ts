@@ -160,7 +160,7 @@ export namespace AutoMovieMotionHumanGaitRows {
    * crutch back (`taken`), and both are planted in the tripod (`planted`). The
    * injured leg is held off the floor throughout.
    *
-   * Both arms are laid as one course (`courseArmGoal`) from the second the
+   * Both arms are laid as one trajectory (`trajectoryArmGoal`) from the second the
    * hands hold the crutches. The crutches are held, never leaned on: the hands
    * carry them by grip windows, a wear and holds.
    */
@@ -184,7 +184,7 @@ export namespace AutoMovieMotionHumanGaitRows {
    * of the hip height, a tread shorter than 0.6 of the foot, refused), since
    * the climb is the sound leg's single step-up or step-down. The crutch props
    * share the climb's clock (`track`), so the scene's crutches and the body
-   * read one course: the hands hold their grips where each crutch stands at
+   * read one trajectory: the hands hold their grips where each crutch stands at
    * every support key and ride its move between them (`carryCrutchHands`), and
    * the injured leg is raised by the instant the first step's foot lifts.
    *

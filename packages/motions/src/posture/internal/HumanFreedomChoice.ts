@@ -121,7 +121,7 @@ export namespace HumanFreedomChoice {
     }
 
     // The pattern search from one start, its steps judged against the
-    // start's own course, the budget shared by every start.
+    // start's own trajectory, the budget shared by every start.
     let fits: number = 0;
     function search(
       start: number[],

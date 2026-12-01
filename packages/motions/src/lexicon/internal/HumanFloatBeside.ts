@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -457,9 +457,9 @@ function planHumanFloatBeside(
     },
   };
 
-  // The near arm keeps the mane on one planned course from the seat into
+  // The near arm keeps the mane on one planned trajectory from the seat into
   // the float, so it never changes branch as the horse swims on.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: goals,
     side: near,

@@ -32,7 +32,7 @@ const TAIL: number = 0.1;
 /**
  * The weapon owner offers a limb to the performance as a chain of capsules at
  * the body's girths, live over the window it names plus the settling tail, read
- * on the act's free course and ridden by a modifier only after a stop; and it
+ * on the act's free trajectory and ridden by a modifier only after a stop; and it
  * re-times a feint's delivery.
  *
  * On a still standing base, a strike's phases are `launch` (0.3 s) and `impact`

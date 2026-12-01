@@ -34,7 +34,7 @@ import { repositoryRoot } from "../repositoryRoot";
  * the frame grid with each instant's trunk pose and the other bodies' colliders
  * within the arms' reach envelope (each planned shoulder's arm length plus the
  * convex model's contact distance, `HumanArmTrajectoryTerms.CHECK`), each arm's
- * rest, return, goal arm and sites, and the laid course's hold. A collider's
+ * rest, return, goal arm and sites, and the laid trajectory's hold. A collider's
  * shapes and a pose are stored once and named by index at every instant that
  * reads them.
  */
@@ -49,7 +49,7 @@ export namespace armPlannerFixture {
     problem: (times: readonly number[]) => HumanArmTrajectory.IProblem;
     /** The problem on the whole grid. */
     whole: HumanArmTrajectory.IProblem;
-    /** The laid course the law's arm course hands the solve; none without one. */
+    /** The laid trajectory the law's arm trajectory hands the solve; none without one. */
     laid: () => HumanArmTrajectoryLaid.IAdmitted | undefined;
   }
 
@@ -158,13 +158,13 @@ export namespace armPlannerFixture {
       };
     }
     const whole: HumanArmTrajectory.IProblem = problem(stored.grid);
-    const course: IStoredCourse | null = stored.course;
+    const trajectory: IStoredTrajectory | null = stored.trajectory;
     function laid(): HumanArmTrajectoryLaid.IAdmitted | undefined {
-      if (course === null) return undefined;
+      if (trajectory === null) return undefined;
       const held: number[] = stored.grid
         .map((_: number, k: number): number => k)
         .filter((k: number): boolean =>
-          course.held.some(
+          trajectory.held.some(
             (arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[]): boolean =>
               arm[k] !== null,
           ),
@@ -173,7 +173,7 @@ export namespace armPlannerFixture {
         held,
         HumanArmTrajectory.admitted(
           whole,
-          course.held.map(
+          trajectory.held.map(
             (
               arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[],
             ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
@@ -184,10 +184,10 @@ export namespace armPlannerFixture {
                   h ?? undefined,
               ),
           ),
-          course.tempo ?? undefined,
-          course.pace ?? undefined,
+          trajectory.tempo ?? undefined,
+          trajectory.pace ?? undefined,
         ),
-        course.tempo ?? undefined,
+        trajectory.tempo ?? undefined,
       );
     }
     return { body, stored, problem, whole, laid };
@@ -421,8 +421,8 @@ export namespace armPlannerFixture {
     stretches: boolean;
     /** The reach's share at each grid instant. */
     share: number[];
-    /** The laid course; none where the law lays none. */
-    course: IStoredCourse | null;
+    /** The laid trajectory; none where the law lays none. */
+    trajectory: IStoredTrajectory | null;
     /** The distinct trunk poses. */
     poses: IAutoMoviePose[];
     /** The distinct collider shape lists. */
@@ -436,8 +436,8 @@ export namespace armPlannerFixture {
     };
   }
 
-  /** The laid course's hold, as the law's arm course admits it. */
-  export interface IStoredCourse {
+  /** The laid trajectory's hold, as the law's arm trajectory admits it. */
+  export interface IStoredTrajectory {
     /** The model term that refused it. */
     refused: string;
     /** Each arm's hold at each grid instant, null off it. */

@@ -7,20 +7,20 @@ import type {
   IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
-  IAutoMovieViewJointedCourse,
+  IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
 import { AutoMovieEngineAxisDirection } from "./AutoMovieEngineAxisDirection";
 import { AutoMovieEngineNaturalSpline } from "./AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineViewAxisJet } from "./AutoMovieEngineViewAxisJet";
-import { AutoMovieEngineViewJointedCourse } from "./AutoMovieEngineViewJointedCourse";
+import { AutoMovieEngineViewJointedPath } from "./AutoMovieEngineViewJointedPath";
 
 /**
  * Source section planes of the view-to-section operator
  * (`AutoMovieEngineViewLoft`). Straight/horizontal axes have fixed chart
  * directions; level planes remain horizontal while their origins drift. Jointed
- * planes follow their course's quintic-angle turns. Each analytic owner
+ * planes follow their path's quintic-angle turns. Each analytic owner
  * provides derivatives of that same frame in station or an explicitly selected
  * pole coordinate.
  *
@@ -85,8 +85,8 @@ export namespace AutoMovieEngineViewAxis {
   }
 
   /**
-   * The level plane at each world height, its origin on a horizontal course:
-   * `(x(s), s, z(s))` with `u = +X` and `v = +Z`, the course's two offsets
+   * The level plane at each world height, its origin on a horizontal path:
+   * `(x(s), s, z(s))` with `u = +X` and `v = +Z`, the path's two offsets
    * natural cubic splines of the height, so the origin drifts C2 while every
    * plane stays level.
    *
@@ -154,7 +154,7 @@ export namespace AutoMovieEngineViewAxis {
    * - 15 x^4 + 6 x^5`of the share`x`of the turn's arclength`2 h`, so the tangent
    *   and the frames are C2.
    *
-   * The station is the arclength of the course from the first centre. The turn
+   * The station is the arclength of the path from the first centre. The turn
    * is symmetric about its corner's bisector, so it leaves the two segments'
    * lines at the set-back `d` from the centre: its displacement `D = integral
    * of t` over the turn is `d (t_in + t_out)`. The chart axis `u` starts as
@@ -177,11 +177,10 @@ export namespace AutoMovieEngineViewAxis {
     halves: readonly number[],
     up: AutoMovieVector3Tuple,
   ): IAutoMovieResult<IAutoMovieViewAxis.IAxis> {
-    const course: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
-      AutoMovieEngineViewJointedCourse.prepare(centres, halves);
-    if (!course.success) return course;
-    const { directions, turns }: IAutoMovieViewJointedCourse.ICourse =
-      course.value;
+    const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+      AutoMovieEngineViewJointedPath.prepare(centres, halves);
+    if (!path.success) return path;
+    const { directions, turns }: IAutoMovieViewJointedPath.IPath = path.value;
     const upNorm: number = Math.hypot(...up);
     if (upNorm <= 0)
       return { success: false, reason: "up is not a nonzero direction" };
@@ -199,7 +198,7 @@ export namespace AutoMovieEngineViewAxis {
 
     return {
       success: true,
-      value: AutoMovieEngineViewJointedCourse.create(
+      value: AutoMovieEngineViewJointedPath.create(
         centres[0]!,
         directions[0]!,
         first,
@@ -222,11 +221,10 @@ export namespace AutoMovieEngineViewAxis {
     centres: readonly AutoMovieVector3Tuple[],
     halves: readonly number[],
   ): IAutoMovieResult<IAutoMovieViewAxis.IRun[]> {
-    const course: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
-      AutoMovieEngineViewJointedCourse.prepare(centres, halves);
-    if (!course.success) return course;
-    const { lengths, turns }: IAutoMovieViewJointedCourse.ICourse =
-      course.value;
+    const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+      AutoMovieEngineViewJointedPath.prepare(centres, halves);
+    if (!path.success) return path;
+    const { lengths, turns }: IAutoMovieViewJointedPath.IPath = path.value;
     const value: IAutoMovieViewAxis.IRun[] = lengths.map(
       (length: number, i: number): IAutoMovieViewAxis.IRun => {
         const before: number = i >= 1 ? turns[i - 1]!.setback : 0;

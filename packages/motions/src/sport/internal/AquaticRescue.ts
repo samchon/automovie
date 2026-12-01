@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -440,12 +440,12 @@ export namespace AquaticRescue {
       });
     }
     // The near arm reaches from its last crawl stroke to the victim's
-    // sternum as one admitted course and holds it through the tow
-    // (`courseArmGoal`); the victim never reads the rescuer.
+    // sternum as one admitted trajectory and holds it through the tow
+    // (`trajectoryArmGoal`); the victim never reads the rescuer.
     const opening: IAutoMovieMotionHumanPosture = swimming.posture(arrive);
     const rest = AquaticPosture.rest(body, opening, "left");
-    function course(): IAutoMovieMotionHumanActionPlan {
-      return courseArmGoal({
+    function trajectory(): IAutoMovieMotionHumanActionPlan {
+      return trajectoryArmGoal({
         context,
         plan: swimming,
         side: "left",
@@ -453,10 +453,10 @@ export namespace AquaticRescue {
         span: { start: arrive, ready: hold, relax: duration, end: duration },
       });
     }
-    // Resolve the cue on a provisional course so the victim can align its
+    // Resolve the cue on a provisional trajectory so the victim can align its
     // takeover to it. Rebuild the arm trajectory after both actions have
     // been placed, when the victim's moving sternum can be read.
-    const preliminary: IAutoMovieMotionHumanActionPlan = course();
+    const preliminary: IAutoMovieMotionHumanActionPlan = trajectory();
     let read: IAutoMovieMotionHumanActionPlan["posture"] = preliminary.posture;
     return {
       ...preliminary,
@@ -470,7 +470,7 @@ export namespace AquaticRescue {
           return posture;
         // Form the fingers in their own channel. The long fingers extend over
         // the victim's curved chest while the thumb and solved wrist hold
-        // their course.
+        // their trajectory.
         const extension: number =
           AutoMovieEngineMotionSampling.minimumJerkShare(
             Math.min(1, (seconds - arrive) / (hold - arrive)),
@@ -495,7 +495,7 @@ export namespace AquaticRescue {
             body.measure.forearm -
             body.measure.forearmRadius,
         );
-        const coupled = course();
+        const coupled = trajectory();
         coupled.prepare?.();
         read = coupled.posture;
       },

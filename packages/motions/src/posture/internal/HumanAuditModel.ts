@@ -15,7 +15,7 @@ import { HumanLinkCertificate } from "./HumanLinkCertificate";
 /*
  * What the tangle and partner audits read a body by, as one provider every
  * consumer that keeps a limb clear reads too: the arm planner, the per-read
- * limb and digit fits, the course of a limb's swivel and the audit itself. The
+ * limb and digit fits, the trajectory of a limb's swivel and the audit itself. The
  * probes, their reference depths and the related pairs stay the tangle model's
  * (`AutoMovieMotionHumanAuditTangleModel`); this owner places them with the
  * shapes they are read against and states the one depth a probe may lie past

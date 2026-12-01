@@ -275,7 +275,7 @@ export namespace walkFootStance {
    * rocker's end, where the foot turns about its ball instead of its heel; the
    * forefoot rocker's start; and where an opening raised stance has risen onto
    * its ball. At each the scheduled pitch comes to rest or sets off, so a
-   * course through the stance's two ends alone would carry the pitch across a
+   * trajectory through the stance's two ends alone would carry the pitch across a
    * pivot it no longer turns about. A raised stance whose push is shallower
    * than its held heel keeps its pitch from the forefoot rocker's start; that
    * knot then only breaks a constant stretch, so the instants do not depend on

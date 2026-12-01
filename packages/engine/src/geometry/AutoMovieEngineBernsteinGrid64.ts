@@ -8,11 +8,11 @@ import { AutoMovieEngineBernsteinAlgebra64 as B } from "./AutoMovieEngineBernste
 
 /**
  * Longitudinal Bernstein grids: four-row Hermite construction from endpoint
- * courses and complete derivative courses, outer-parameter evaluation and
+ * paths and complete derivative paths, outer-parameter evaluation and
  * outer-parameter differentiation.
  *
- * The inner (cross-course) coefficients of every row survive each operation, so
- * a grid value or derivative is a complete polynomial course rather than sparse
+ * The inner (cross-path) coefficients of every row survive each operation, so
+ * a grid value or derivative is a complete polynomial path rather than sparse
  * samples.
  */
 export namespace AutoMovieEngineBernsteinGrid64 {
@@ -39,7 +39,7 @@ export namespace AutoMovieEngineBernsteinGrid64 {
     ];
   }
   /**
-   * Evaluate the outer grid parameter while retaining the complete cross-course
+   * Evaluate the outer grid parameter while retaining the complete cross-path
    * coefficients.
    */
   export function gridValue(

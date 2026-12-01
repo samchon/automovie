@@ -42,8 +42,8 @@ import { prepareKneelPhases } from "./prepareKneelPhases";
  * steps back onto its tucked toes while the hips travel along the heading from
  * where they stand to where the step key puts them as the foot travels, so they
  * trail the foot and arrive after it lands; with the balance option
- * (`IAutoMovieMotionHumanBalance`) they run instead a course that keeps the
- * extrapolated centre of mass between the feet (the extrapolated-centre course;
+ * (`IAutoMovieMotionHumanBalance`) they run instead a trajectory that keeps the
+ * extrapolated centre of mass between the feet (the extrapolated-centre trajectory;
  * Hof, Gazendam and Sinke 2005), going to the middle between the two feet.
  * Through the step the hips ride as high as the less extended leg reaches its
  * foot, the reach going from the standing leg's to `REACH` of its length, a
@@ -282,12 +282,12 @@ export namespace kneel {
     );
 
     // The body at a second. While it stands on its feet (the step and the
-    // lowering, and their way back) the hips run a course along the heading
+    // lowering, and their way back) the hips run a trajectory along the heading
     // and ride as high as the less extended leg reaches its foot, down to the
     // kneeling height as the knee comes to the floor. `along` asks the hips'
-    // place for the course's solve.
-    type Course = (seconds: number) => number;
-    const courses: Course[] = [];
+    // place for the trajectory's solve.
+    type Trajectory = (seconds: number) => number;
+    const trajectories: Trajectory[] = [];
     let landedKey: number | undefined;
     let landedBalance: number | undefined;
     function weightAt(second: number): number {
@@ -307,19 +307,19 @@ export namespace kneel {
       length,
       geometry,
       at,
-      courses,
+      trajectories,
       weightAt,
       landedKey: (): number | undefined => landedKey,
       landedBalance: (): number | undefined => landedBalance,
       REACH,
       EASE,
     });
-    // The courses. Without the balance option the hips travel the step's own
+    // The trajectories. Without the balance option the hips travel the step's own
     // key line, from where they stand to where the step key puts them, on
     // that share (`IAutoMovieMotionHumanBalance`: no centre of mass is read).
     // With it, the extrapolated centre of mass goes from where it stands to
-    // the middle between the feet (`AutoMovieMotionHumanCourse`); the
-    // landing height is read from the step's own course first.
+    // the middle between the feet (`AutoMovieMotionHumanTrajectory`); the
+    // landing height is read from the step's own trajectory first.
     const landing: number = clock.at(phases[1]!.name);
     const off: kneelPhaseTable.IPhase | undefined = phases.find(
       (p: kneelPhaseTable.IPhase): boolean => p.from === 2 && p.to === 1,
@@ -336,13 +336,13 @@ export namespace kneel {
         return stepped * (phase.from === 0 && phase.to === 1 ? u : 1);
       }
       landedKey = write(standing, landing, keyed(landing)).root.y;
-      courses[0] = keyed;
-      if (off !== undefined) courses[1] = keyed;
+      trajectories[0] = keyed;
+      if (off !== undefined) trajectories[1] = keyed;
     }
     const downEnd: number = display.at(phases[2]!.name);
     const upStart: number = off === undefined ? Infinity : display.at(off.name);
     if (window !== null && (window.from < downEnd || window.to > upStart)) {
-      const course: ReturnType<typeof prepareKneelBalance> =
+      const trajectory: ReturnType<typeof prepareKneelBalance> =
         prepareKneelBalance({
           body,
           standing,
@@ -356,24 +356,24 @@ export namespace kneel {
         landedBalance = write(
           standing,
           landing,
-          course(0, landing, 0, landing)(landing),
+          trajectory(0, landing, 0, landing)(landing),
         ).root.y;
       const blend =
-        (keyed: Course, balanced: Course): Course =>
+        (keyed: Trajectory, balanced: Trajectory): Trajectory =>
         (second: number): number => {
           const key: number = keyed(second);
           const weight: number = weightAt(second);
           return weight === 0 ? key : key + weight * (balanced(second) - key);
         };
       if (window.from < downEnd)
-        courses[0] = blend(
-          courses[0]!,
-          course(0, clock.at(phases[2]!.name), 0, movingSecond(window.to)),
+        trajectories[0] = blend(
+          trajectories[0]!,
+          trajectory(0, clock.at(phases[2]!.name), 0, movingSecond(window.to)),
         );
       if (off !== undefined && window.to > upStart)
-        courses[1] = blend(
-          courses[1]!,
-          course(
+        trajectories[1] = blend(
+          trajectories[1]!,
+          trajectory(
             clock.at(off.name),
             duration,
             kneeling,
@@ -414,7 +414,7 @@ export namespace kneel {
     // A kneel that rises leaves the body standing; one that stays down
     // leaves it kneeling (a base transition declares the base it
     // ends in).
-    const course: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    const trajectory: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: { ...base, contacts },
       clock,
       contact: marks[0]!,
@@ -433,7 +433,7 @@ export namespace kneel {
       ],
     });
     // The settled kneel is prepared once and holds through the rest.
-    const held: IAutoMovieMotionHumanPosture = course.posture(settled);
+    const held: IAutoMovieMotionHumanPosture = trajectory.posture(settled);
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
       seconds,
       channels,
@@ -442,14 +442,14 @@ export namespace kneel {
     ) =>
       settled <= seconds && seconds <= release
         ? held
-        : course.posture(
+        : trajectory.posture(
             movingSecond(seconds),
             channels,
             resolution,
             projection,
           );
     return prepareDryKneeSupport(context, {
-      ...course,
+      ...trajectory,
       ...HumanPhysics.declared(context.params, window),
       duration: display.duration,
       events: display.events(),

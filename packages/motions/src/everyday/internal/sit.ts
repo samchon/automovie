@@ -42,7 +42,7 @@ import { prepareSitBalance } from "./prepareSitBalance";
 import { prepareSitLowering } from "./prepareSitLowering";
 import { prepareSitWorkingFeet } from "./prepareSitWorkingFeet";
 import { seated } from "./seated";
-import { seatedCourse } from "./seatedCourse";
+import { seatedTrajectory } from "./seatedTrajectory";
 import { sitCarried } from "./sitCarried";
 import { sitHandSpans } from "./sitHandSpans";
 import { sitHands } from "./sitHands";
@@ -201,9 +201,9 @@ export namespace sit {
 
     const r: number = seated.ratio(body, seat, under);
     const descent: number =
-      seatedCourse.descent(r) *
+      seatedTrajectory.descent(r) *
       motionManner(context, context.params.manner).tempo;
-    const peak: number = seatedCourse.flexion(r);
+    const peak: number = seatedTrajectory.flexion(r);
     const contact: number = CONTACT * descent;
     const across: number = ACROSS * descent;
     const hold: number = context.params.hold ?? 1;
@@ -291,11 +291,11 @@ export namespace sit {
       function fit(pose: typeof final): ReturnType<typeof prepareSitLowering> {
         const nominal: IAutoMovieVector3 = seated.point(body, seat);
         function trial(y: number): IPlanTrialResult {
-          const course: ReturnType<typeof prepareSitLowering> = lower(
+          const trajectory: ReturnType<typeof prepareSitLowering> = lower(
             { ...nominal, y },
             pose,
           );
-          return { course, bearing: bearingSeat.bearing(course(descent, 1)) };
+          return { trajectory, bearing: bearingSeat.bearing(trajectory(descent, 1)) };
         }
         const original: ReturnType<typeof trial> = trial(nominal.y);
         if (original.bearing === undefined)
@@ -305,7 +305,7 @@ export namespace sit {
         if (Math.abs(gap) <= tolerance) {
           goal = nominal;
           material = original.bearing;
-          return original.course;
+          return original.trajectory;
         }
         const radius: number = body.measure.thighRadius;
         const lo: number = gap > 0 ? nominal.y - radius : nominal.y;
@@ -337,7 +337,7 @@ export namespace sit {
           throw prepareSeatedMaterial.refusal("seat", seat.point);
         goal = { ...nominal, y };
         material = fitted.bearing;
-        return fitted.course;
+        return fitted.trajectory;
       }
       lowered = fit(final);
       if (back === "lean") {
@@ -473,7 +473,7 @@ export namespace sit {
           >[2],
         ): IAutoMovieMotionHumanPosture => {
           const t: number = Math.min(duration, Math.max(0, seconds));
-          // The legs at the sit's own course (`sitHandSpans`).
+          // The legs at the sit's own trajectory (`sitHandSpans`).
           return spans.legs(
             sitHands(
               body,
@@ -631,7 +631,7 @@ export namespace sit {
       )
         throw error;
       // Thigh contact was a choice of this law. Plan the unbraced arms at
-      // their cleared hanging wrists and certify that course with the same
+      // their cleared hanging wrists and certify that trajectory with the same
       // arm planner. Explicit armrest goals still participate in the solve.
       composed = compose(true);
     }
@@ -696,7 +696,7 @@ export namespace sit {
   };
 
   interface IPlanTrialResult {
-    course: ReturnType<typeof prepareSitLowering>;
+    trajectory: ReturnType<typeof prepareSitLowering>;
     bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   }
 }

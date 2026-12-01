@@ -24,7 +24,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
 
     /**
      * Physical-station origin X, continuing the same adopted affine axis
-     * through the lower course.
+     * through the lower path.
      */
     centre: IAutoMovieViewPart.IOutline;
 
@@ -69,7 +69,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
     slope: number;
 
     /**
-     * Course parameter's finite domain length; a clock, not an extra anatomical
+     * Path parameter's finite domain length; a clock, not an extra anatomical
      * distance.
      */
     baseClock: number;
@@ -137,7 +137,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
     /** Public base target/heights and common C7 datum, already scaled once. */
     base: NonNullable<IAutoMovieHumanHeadNeck["base"]>;
 
-    /** Existing internal overlap mean, distinct from the base course. */
+    /** Existing internal overlap mean, distinct from the base path. */
     bottom: number;
 
     /**

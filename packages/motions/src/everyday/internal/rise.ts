@@ -23,7 +23,7 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { stand } from "../../compose/locomotion/stand";
@@ -41,7 +41,7 @@ import { prepareSeatedRoot } from "./prepareSeatedRoot";
 import { riseBody } from "./riseBody";
 import { riseSeatOff } from "./riseSeatOff";
 import { seated } from "./seated";
-import { seatedCourse } from "./seatedCourse";
+import { seatedTrajectory } from "./seatedTrajectory";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -182,7 +182,7 @@ export namespace rise {
       return HumanMountOff.plan(context, start, r);
     }
     const rising: number =
-      seatedCourse.descent(r) *
+      seatedTrajectory.descent(r) *
       motionManner(context, context.params.manner).tempo;
     const yaw: number = context.entry.posture.yaw;
     const legged: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
@@ -309,7 +309,7 @@ export namespace rise {
       );
     }
     const drawn: ReturnType<typeof drawAt> = drawAt(SHANK[0]!);
-    const peak: number = seatedCourse.flexion(r);
+    const peak: number = seatedTrajectory.flexion(r);
     const off: number = riseSeatOff(rising);
 
     const swings: Partial<Record<AutoMovieHumanSide, [number, number]>> = {};
@@ -350,8 +350,8 @@ export namespace rise {
     }
 
     // The hands' goals at each second, on the thighs or the armrests and
-    // leaving them, are fitted along the rise's course, each second
-    // continuing the swivel the course chose before it.
+    // leaving them, are fitted along the rise's trajectory, each second
+    // continuing the swivel the trajectory chose before it.
     const releasing: number = 0.3 * rising;
     const released: number = prepared + away + releasing;
     const { posture: rose, settles }: riseBody.IBody = riseBody({
@@ -464,7 +464,7 @@ export namespace rise {
         ? prepareBearingTrunkBalance(body, window, duration, contacts)
         : prepareGroundedBalance(body, window);
     // The correction is solved at its knots on the rise's own posture and
-    // read from their course (`prepareHumanPostureCorrection`).
+    // read from their trajectory (`prepareHumanPostureCorrection`).
     const corrected: (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
@@ -489,7 +489,7 @@ export namespace rise {
             {
               root: HumanBalance.TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
-              step: AutoMovieMotionHumanArmCourse.STEP,
+              step: AutoMovieMotionHumanArmTrajectory.STEP,
             },
           );
     return {

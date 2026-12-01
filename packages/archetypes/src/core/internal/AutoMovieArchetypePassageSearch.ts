@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypePassage } from "../AutoMovieArchetypePassage";
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
 import { offsetPlanarMiter } from "./offsetPlanarMiter";
@@ -192,11 +192,11 @@ export namespace AutoMovieArchetypePassageSearch {
    * A hull carried by a plan's placement at a second, projected onto the floor.
    */
   export function place(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     points: readonly IAutoMovieVector3[],
     seconds: number,
   ): IAutoMovieVector3[] {
-    const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
+    const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
     const origin: IAutoMovieVector3 = state.placement.translation;
     return points.map((point: IAutoMovieVector3): IAutoMovieVector3 => {
       const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

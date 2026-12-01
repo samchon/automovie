@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { operateLongInsertCourse } from "./operateLongInsertCourse";
+import type { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 
 /*
  * A long insertion's staff: its grippable run, metres behind its working point,
@@ -67,7 +67,7 @@ export namespace operateLongInsertStaff {
   /*
    * The staff's grippable run behind its working point, with its width across.
    */
-  export interface IRun extends operateLongInsertCourse.IRange {
+  export interface IRun extends operateLongInsertTrajectory.IRange {
     /*
      * The grip's width across, metres.
      */

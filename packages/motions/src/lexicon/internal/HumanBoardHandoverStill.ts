@@ -23,7 +23,7 @@ import { HumanUnseatPose } from "./HumanUnseatPose";
  * Whether a boarding holds a set of hands on a partner at a second: the holds
  * as the plan's posture writes a hand on the partner (the hand reached to its
  * point on the boarding, the partner's body as the audit's one model segments
- * it the rests the arm keeps clear of), admitted by the arm course's own still
+ * it the rests the arm keeps clear of), admitted by the arm trajectory's own still
  * problem there (`AutoMovieMotionHumanArmPlanned.stands`) once the boarding's
  * own arm fit lays every hand on its point.
  * Parameter context: The boarding's context.
@@ -38,7 +38,7 @@ export function HumanBoardHandoverStill(
 ): (t: number, holds: readonly HumanBoardHandover.IHold[]) => boolean {
   return (t: number, holds: readonly HumanBoardHandover.IHold[]): boolean => {
     // A hand the boarding's own arm fit cannot lay on its point is
-    // not held there by any course, so the still problem, which
+    // not held there by any trajectory, so the still problem, which
     // fails slowly through all its starts, is not asked (a necessary
     // condition tested first, as the planner tests its hold before
     // its trajectory).

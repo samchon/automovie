@@ -33,7 +33,7 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
  * planner lays the partner's segments on every goal it plans and keeps the
  * arm the kept clearance out of them, past them by no more than the skin its
- * course admits (`AutoMovieMotionHumanAuditSkin.BUILT`).
+ * trajectory admits (`AutoMovieMotionHumanAuditSkin.BUILT`).
  *
  * A right hand reaches a point half a metre ahead of the shoulder and a hand
  * span below it, while a second standing performer stands 0.3 m to the right

@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLungeChange } from "./HumanLungeChange";
 import { HumanLungeHands } from "./HumanLungeHands";
@@ -46,7 +46,7 @@ import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
  * hands change over (`HumanLungeChange`): the whip hand comes to the line and
  * closes beside the line hand, the line hand takes the whip from it, and each
  * goes out to its new side as the horse's ride carries the line over. Both arms
- * are laid on one planned course (`courseArmGoal`). A pivot step takes two of
+ * are laid on one planned trajectory (`trajectoryArmGoal`). A pivot step takes two of
  * `step.period`'s swings, one per foot.
  */
 export const HumanLunge: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLunge> =
@@ -286,8 +286,8 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     },
   };
 
-  // Both arms reach, hold and let go on one planned course.
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+  // Both arms reach, hold and let go on one planned trajectory.
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan: goals,
     side: line,
@@ -309,9 +309,9 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
         }),
   });
 
-  // The displayed hand, as the course lays it, must lie on the line wherever a hand fully holds it.
+  // The displayed hand, as the trajectory lays it, must lie on the line wherever a hand fully holds it.
   const shown: IAutoMovieMotionHumanActionPlan = {
-    ...coursed,
+    ...traced,
     goals,
     posture(
       at,
@@ -319,7 +319,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
       resolution,
       projection,
     ): IAutoMovieMotionHumanPosture {
-      const posture: IAutoMovieMotionHumanPosture = coursed.posture(
+      const posture: IAutoMovieMotionHumanPosture = traced.posture(
         at,
         channels,
         resolution,

@@ -15,7 +15,7 @@ import { TestValidator } from "@nestia/e2e";
  * realized face's grid columns; a list that does not increase, or whose length
  * is not `samples`, is refused by the loft.
  *
- * Fixture: a tube of radius 20 mm along a horizontal course from station 0 to
+ * Fixture: a tube of radius 20 mm along a horizontal path from station 0 to
  * 100, 16 phases round it, realized as a source leaf with its skin at a 1e-3
  * chord.
  *

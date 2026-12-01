@@ -3,7 +3,7 @@ import type { IAutoMovieHumanTrunkSolver } from "./IAutoMovieHumanTrunkSolver";
 
 /**
  * What stays fixed through a solve of the trunk: the fixed inputs and the
- * landmark heights that no course moves, in calibration millimetres.
+ * landmark heights that no path moves, in calibration millimetres.
  */
 export interface IAutoMovieHumanTrunkContext {
   /** The fixed inputs. */

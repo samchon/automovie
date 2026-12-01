@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -359,16 +359,16 @@ function planHumanLanceCouch(
     },
   };
 
-  // Both arms are laid as planned courses on these goals, so no instant refits them afresh: the lance arm clear of the horse's body, then the bridle arm on its own, whose hand holds the reins over the horse's tack.
+  // Both arms are laid as planned trajectories on these goals, so no instant refits them afresh: the lance arm clear of the horse's body, then the bridle arm on its own, whose hand holds the reins over the horse's tack.
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: Math.min(HumanLanceCouchData.REACH, duration),
     relax: duration,
     end: duration,
   };
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
-    plan: courseArmGoal({
+    plan: trajectoryArmGoal({
       context,
       plan: goals,
       side: "right",

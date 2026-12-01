@@ -42,12 +42,12 @@ import { railShuttle } from "./railShuttle";
  *    with a wet region unavailable to the walking performer.
  * 3. Two occupants starting at the same XZ retain their distinct floor assignments
  *    while one crosses the bridge and a third rides the lift.
- * 4. One coaster carries an enacted rider through a banked lap. The same course
+ * 4. One coaster carries an enacted rider through a banked lap. The same trajectory
  *    and boarding producer moves a rail carriage between two platforms.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Compiles an authored café, trail, multilevel building and ride, checking terrain and floor support, stage prop motion, performer endpoints and rail station positions. Exercises the transition from open terrain through a walkway, threshold and interior.
  * @evidence contracts/development/testing.md#behavioral-verification Compiles the same authored configuration served by the native capture module. Observes the returned scene support, prop channels, frame targets and closing performer placement.
- * @evidence contracts/development/testing.md#independent-expectations The expected grade, quarter-turn, occupied floor levels, course endpoints and rail station positions follow from dimensions and schedules in the authored examples.
+ * @evidence contracts/development/testing.md#independent-expectations The expected grade, quarter-turn, occupied floor levels, trajectory endpoints and rail station positions follow from dimensions and schedules in the authored examples.
  */
 export function test_environment_production(): void {
   const input: compileEnvironmentExample.IInput = hillsideStop();
@@ -357,7 +357,7 @@ export function test_environment_production(): void {
     )!.translation;
   }
   TestValidator.predicate(
-    "the same course producer carries the boarded commuter to a distinct platform",
+    "the same trajectory producer carries the boarded commuter to a distinct platform",
     vclose(coach(0.5), { x: 0, y: -1.016, z: 12 }, 0.01) &&
       vclose(coach(8), { x: 0, y: -1.016, z: 23.7 }, 0.01) &&
       vclose(coach(17.75), { x: 0, y: -1.016, z: 38 }, 0.01) &&

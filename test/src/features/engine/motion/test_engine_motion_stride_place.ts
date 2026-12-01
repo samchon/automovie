@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionStride,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -33,6 +34,10 @@ import { nclose } from "../../internal/nclose";
  *    it starts are refused.
  * 6. At a shared touchdown, the lasting stance owns the exact second after a
  *    zero-width stance at the same time.
+ * 7. With a range of 0.5 m about 0.3 m ahead, a stance sweeping 0.45 m each way
+ *    about the 0.5 m mount reaches 0.95 m at its touchdown, so it plants 0.15 m
+ *    behind the neutral point, just inside the range's 0.8 m end. A range of 0.4
+ *    m is shorter than the sweep and leaves the neutral point.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the neutral-point plants over given windows, the stand before the first window, the swing's midpoint, the agreement with `plan` and every refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `place` and `plan` on a literal carrier and a constant-frequency cycle and reads the returned stances and samples.
@@ -72,6 +77,31 @@ export function test_engine_motion_stride_place(): void {
         plan.stances[k]!.position.y === 0,
     ),
   );
+  for (const [deviation, shift] of [
+    [0.5, -0.15],
+    [0.4, 0],
+  ] as const) {
+    const bounded:
+      | IAutoMovieMotionStride.ISuccess
+      | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
+      carrier,
+      mount: { x: 0.2, y: 0, z: 0.5 },
+      stances: [{ start: 1, end: 1.6 }],
+      lift: 0.1,
+      range: {
+        nominal: { x: 0.2, y: 0, z: 0.3 },
+        deviation: { x: 0.1, y: 0, z: deviation },
+      },
+      from: 0,
+      to: 5,
+    });
+    if (!bounded.success) throw new Error(bounded.reason);
+    const at: IAutoMovieVector3 = bounded.value.stances[0]!.position;
+    TestValidator.predicate(
+      `a ${deviation} m range plants ${shift} m off the neutral point (${at.z} m)`,
+      nclose(at.x, 0.2, 1e-12) && nclose(at.z, 1.95 + 0.5 + shift, 1e-12),
+    );
+  }
   const before: IAutoMovieMotionStride.IFoot = plan.sample(0.5);
   TestValidator.predicate(
     "before the first stance the foot stands on its first plant",

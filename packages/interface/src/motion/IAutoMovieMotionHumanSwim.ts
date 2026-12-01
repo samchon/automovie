@@ -26,14 +26,14 @@ export namespace IAutoMovieMotionHumanSwim {
 
     /**
      * Performance timing. A pace of 1.5 plays each cycle in two thirds of its
-     * neutral time and preserves the course distance.
+     * neutral time and preserves the trajectory distance.
      */
     manner?: IAutoMovieMotionManner;
 
     /**
-     * Heading change over the full dog-paddle course, in degrees relative to
+     * Heading change over the full dog-paddle trajectory, in degrees relative to
      * the entry heading, from -90 to 90. Positive values turn toward the left.
-     * Omit for a straight course. The other actions accept only zero.
+     * Omit for a straight trajectory. The other actions accept only zero.
      */
     turn?: number;
   }

@@ -67,7 +67,7 @@ export namespace IAutoMovieViewAxis {
 
   /**
    * Straight portion of one jointed centreline segment. All distances are in
-   * millimetres. Convert segment offset x within [from, to] to course station
+   * millimetres. Convert segment offset x within [from, to] to path station
    * as start + x − from. Neighbouring turns use the remaining segment
    * distance.
    */
@@ -84,10 +84,10 @@ export namespace IAutoMovieViewAxis {
      */
     to: number;
 
-    /** Course station in millimetres at segment offset from. */
+    /** Path station in millimetres at segment offset from. */
     start: number;
 
-    /** Course station in millimetres at segment offset to. */
+    /** Path station in millimetres at segment offset to. */
     end: number;
   }
 }

@@ -29,7 +29,7 @@ import { AutoMovieHumanHeadTape } from "./AutoMovieHumanHeadTape";
  * @evidence contracts/common.md#principled-implementation Uses the existing actual posterior caliper solve, unchanged ear attachment originals and native-source tape closure before publishing the selected mass.
  * @evidence contracts/common.md#clear-and-simple-design One invocation owns the original family, selected part, witness and separate mechanism timings.
  * @evidence contracts/common.md#prohibited-implementation-shortcuts No cached personal coefficient, proxy tape, substitute lower head, failed-source fallback or post-fit deformation closes the input.
- * @evidence contracts/common.md#meaningful-documentation The existing G brow seat is an adopted placement convention, not an independently measured individual brow datum or a global-course certificate.
+ * @evidence contracts/common.md#meaningful-documentation The existing G brow seat is an adopted placement convention, not an independently measured individual brow datum or a global-path certificate.
  * @evidence contracts/performance.md#efficient-algorithms One caliper solve and one bounded actual tape solve precede regional authoring; neither constructs a loft.
  * @evidence contracts/performance.md#reuse-equivalent-work The returned actual selected part is consumed directly by Composer, its raw supplier and source leaves, without reconstruction.
  * @evidence contracts/performance.md#bound-retention-and-release-resources Trial sources are synchronous and call-owned; only the selected original and fixed-size witness/timings escape.

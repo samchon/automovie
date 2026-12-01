@@ -5,11 +5,11 @@ import { SceneBuild } from "./SceneBuild";
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
 /**
- * The place-and-stop course for a two-wheeler after its rider takes the seat.
+ * The place-and-stop trajectory for a two-wheeler after its rider takes the seat.
  * Each join into and out of the bend is eased over half a metre, so the
  * steering and the lean read from the curvature turn without a jump.
  */
-const TWO_WHEELS: NonNullable<IPlaygroundComposition.IObject["course"]> = {
+const TWO_WHEELS: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
   at: 4.6,
   cruise: 0.5,
   acceleration: 0.6,
@@ -136,7 +136,7 @@ function carRide(): IScene {
         DOOR_OPEN,
       ),
     },
-    course: {
+    trajectory: {
       ...TWO_WHEELS,
       at: inside(DOOR_CLOSE),
       cruise: 0.6,
@@ -242,7 +242,7 @@ function carRide(): IScene {
             { anchor: `${subject}:getIn` },
           ),
           act("ride", ride(RIDE_BOUND), {
-            until: { type: "anchor-event", of: "car:course", event: "stop" },
+            until: { type: "anchor-event", of: "car:trajectory", event: "stop" },
           }),
           act("ride", ride(SETTLE)),
         ]);
@@ -285,7 +285,7 @@ function twoWheelRide(
       0,
       0,
     ),
-    course: bicycle ? { ...TWO_WHEELS, at: 5.6 } : TWO_WHEELS,
+    trajectory: bicycle ? { ...TWO_WHEELS, at: 5.6 } : TWO_WHEELS,
     // A saddle that lets both casts maintain sole contact at bottom dead center,
     // and a bar wide enough that a forearm on its grip clears the thigh as the
     // knee comes up: seeded narrower, m1's right thigh, raised 1 mm on the pedal

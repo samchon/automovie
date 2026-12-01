@@ -20,7 +20,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * beyond range. A thigh can bear the body only on the palm and between the ends
  * of the femur, a half hand from each end clear of the built tangle allowance.
  * Parameter body: The bending body.
- * Parameter course: The composed lowering.
+ * Parameter trajectory: The composed lowering.
  * Parameter down: The descent's duration, seconds: the deepest second.
  * Parameter free: The bracing hand's side.
  * Returns: The posture at the deepest second, which the hold keeps.
@@ -29,11 +29,11 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  */
 export function admitBendBrace(
   body: IAutoMovieMotionHumanBody,
-  course: IAutoMovieMotionHumanActionPlan,
+  trajectory: IAutoMovieMotionHumanActionPlan,
   down: number,
   free: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanPosture {
-  const held: IAutoMovieMotionHumanPosture = course.posture(down);
+  const held: IAutoMovieMotionHumanPosture = trajectory.posture(down);
   const shown: ReturnType<typeof poseBones> = poseBones(
     body,
     resolveHumanPosture(body, held),

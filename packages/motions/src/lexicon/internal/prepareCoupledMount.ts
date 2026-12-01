@@ -181,7 +181,7 @@ export function prepareCoupledMount(
     };
   });
   const subjectBones = new Set([...legs, seatSocket.bone]);
-  // The arm course uses the resolved legs when it is prepared afterwards.
+  // The arm trajectory uses the resolved legs when it is prepared afterwards.
   const problem: IAutoMovieMotionHumanBodyFitTypes.IProps = {
     body,
     posture: start,

@@ -91,7 +91,7 @@ export function test_motions_handling_shared_carton(): void {
     prop: carton,
     start: support,
     end: support,
-    course: { duration: 0.8, rise: 0.034, to: rest },
+    trajectory: { duration: 0.8, rise: 0.034, to: rest },
     carriers: [
       {
         performer: first,
@@ -358,7 +358,7 @@ export function test_motions_handling_shared_carton(): void {
     ...input,
     id: "turning",
     end: { prop: far, point: "top" },
-    course: {
+    trajectory: {
       duration: 0.5,
       rise: 0.05,
       to: turnedRest,
@@ -409,8 +409,8 @@ export function test_motions_handling_shared_carton(): void {
   refuses(() =>
     AutoMovieMotionHumanSharedCarry.stage({
       ...input,
-      course: {
-        ...input.course,
+      trajectory: {
+        ...input.trajectory,
         to: { ...rest, position: { ...rest.position, z: 1.0 } },
       },
     }),

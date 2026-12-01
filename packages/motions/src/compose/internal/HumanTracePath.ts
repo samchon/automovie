@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanKnotTiming } from "../../posture/internal/HumanKnotTiming";
-import { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotCourse";
+import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 
 /*
  * The private solver behind `AutoMovieMotionHumanTrace`: a path's via points
@@ -266,7 +266,7 @@ function timeOnce(
       cuts[i]!,
       cuts[i + 1]! + 1,
     );
-    const course: prepareHumanKnotCourse.ICourse = prepareHumanKnotCourse(
+    const trajectory: prepareHumanKnotTrajectory.ITrajectory = prepareHumanKnotTrajectory(
       knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
       {
         kind: "optimal",
@@ -275,8 +275,8 @@ function timeOnce(
         overshoot: HumanTracePath.OVERSHOOT,
       },
     );
-    const duration: number = course.end - course.start;
-    pieces.push({ from: clock, to: clock + duration, course, surface: knots.every(on) });
+    const duration: number = trajectory.end - trajectory.start;
+    pieces.push({ from: clock, to: clock + duration, trajectory, surface: knots.every(on) });
     clock += duration;
   }
   return {
@@ -287,8 +287,8 @@ function timeOnce(
     at: (seconds: number): IAutoMovieVector3 => {
       let piece: IPiece = pieces[0]!;
       for (const next of pieces) if (next.from <= seconds) piece = next;
-      const p: number[] = piece.course.position(
-        piece.course.start + seconds - piece.from,
+      const p: number[] = piece.trajectory.position(
+        piece.trajectory.start + seconds - piece.from,
       );
       return { x: p[0]!, y: p[1]!, z: p[2]! };
     },
@@ -347,6 +347,6 @@ function nearest(
 interface IPiece {
   from: number;
   to: number;
-  course: prepareHumanKnotCourse.ICourse;
+  trajectory: prepareHumanKnotTrajectory.ITrajectory;
   surface: boolean;
 }

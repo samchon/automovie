@@ -41,7 +41,7 @@ export namespace AutoMovieMotionHumanArmObservation {
    * its wrist's arc timed as a reach-to-grasp to a point by the two-factor
    * movement-time model (McIntosh, Mon-Williams and Tresilian 2018,
    * `motionHumanTiming.aimed`). The arm planner paces the reach by the
-   * peak that timing gives its straight course (Flash and Hogan 1985's
+   * peak that timing gives its straight trajectory (Flash and Hogan 1985's
    * minimum-jerk peak, `HumanArmTrajectoryModel.UNIT`), so a detour takes
    * proportionally longer.
    * Parameter body: The body.

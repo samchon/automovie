@@ -76,7 +76,7 @@ export function planSwimSurfacePaddle(
   const period: number =
     planSwimSurfacePaddle.CYCLE[props.falter ? "falter" : "paddle"] * tempo;
   const duration: number = period * props.cycles;
-  const course: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
+  const trajectory: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
   const mouth: ReturnType<typeof HumanTrunk.preparePoint> =
     HumanTrunk.preparePoint(body, "mouth");
   function posture(
@@ -105,7 +105,7 @@ export function planSwimSurfacePaddle(
     const half: number = (headed * Math.PI) / 360;
     const along: number = (entry.yaw * Math.PI) / 180 + half;
     const distance: number =
-      course * progress * (half === 0 ? 1 : Math.sin(half) / half);
+      trajectory * progress * (half === 0 ? 1 : Math.sin(half) / half);
     const hip: IAutoMovieVector3 = {
       x: entry.root.x + Math.sin(along) * distance,
       y: water,

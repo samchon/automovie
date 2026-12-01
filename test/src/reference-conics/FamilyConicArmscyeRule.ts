@@ -26,7 +26,7 @@ import type {
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 
 /**
@@ -53,7 +53,7 @@ const HANGING: IAutoMovieHumanF1Placement.IPose = (name: string) =>
  * crossing only, so it stays round the arm's root. Checks: rays that meet no skin; jumps between neighbouring rays (an occlusion, where the
  * section is not star-shaped from that point); straight distances to the accepted acromion and fold points (a lower bound along the skin);
  * the ring's reach past the trunk's clip at |v| = 151 mm; its clearance from the breast's port; and, at the reference and the neutral pose,
- * the arm's own ring against it: the distance between their centres and the angle between the plane's normal and the arm's course there,
+ * the arm's own ring against it: the distance between their centres and the angle between the plane's normal and the arm's path there,
  * which is how far the port's band must turn. The ring does not move with the arm's pose or its depth: it is fixed in the thorax, the
  * limb law holds the shoulder, and the segment lengths do not move GH.
  *
@@ -127,7 +127,7 @@ namespace FamilyConicArmscyeRule {
   ];
   const KS: number[] = [0, 0.5, 1];
 
-  /** The trunk's chart at the reference pose (`AutoMovieHumanF1` `trunkChart`): `v` across the course toward the stored side. */
+  /** The trunk's chart at the reference pose (`AutoMovieHumanF1` `trunkChart`): `v` across the path toward the stored side. */
   function trunkChart(): (p: V) => { station: number; u: number; v: number } {
     const trunk: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.trunk;
     const pelvis: IAutoMovieHumanSegmentFrame = P.frame("pelvis");
@@ -218,7 +218,7 @@ namespace FamilyConicArmscyeRule {
     });
   }
 
-  /** The arm's own ring at its rail at a pose, as world points, with its centre and the arm's course direction there. */
+  /** The arm's own ring at its rail at a pose, as world points, with its centre and the arm's path direction there. */
   function armRing(frames: IAutoMovieHumanF1Placement.IFrames): { centre: V; along: V; points: V[] } {
     const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.assemble(frames === P.frames() ? undefined : HANGING).body.arm;
     const s0: number = arm.knots[0]!;
@@ -235,15 +235,15 @@ namespace FamilyConicArmscyeRule {
     return Math.min(...loop.map((q: V): number => norm(sub(p, q))));
   }
 
-  /** Spacing of the cap's sections along the course from GH, mm (the supervisor's brief for R2). */
+  /** Spacing of the cap's sections along the path from GH, mm (the supervisor's brief for R2). */
   const CAP_STEP_MM: number = 2;
 
-  /** How near today's arm course must come to the GH course for the two to agree, mm (the supervisor's brief for R2). */
+  /** How near today's arm path must come to the GH path for the two to agree, mm (the supervisor's brief for R2). */
   const AGREE_MM: number = 2;
 
   /**
-   * One cap section: the skin's section square to the GH course at a station, kept on the arm's side of the girdle's plane (lateral of
-   * it), closed along the plane's line where it crosses; and whether it is star-shaped about the course point.
+   * One cap section: the skin's section square to the GH path at a station, kept on the arm's side of the girdle's plane (lateral of
+   * it), closed along the plane's line where it crosses; and whether it is star-shaped about the path point.
    */
   function capSection(mesh: IAutoMovieMillimeterMesh, gh: V, distal: V, girdle: V, s: number): { loop: V[]; inside: boolean; folds: number; deepest: number; phases: [number, number] | null } | null {
     const origin: V = add(gh, scale(distal, s));
@@ -298,13 +298,13 @@ namespace FamilyConicArmscyeRule {
   }
 
   /**
-   * R2: the cap lateral of the girdle's ring, sectioned about the GH course (GH along the humerus's long axis to the elbow centre) every
-   * `CAP_STEP_MM`, on the reference and on f1 as generated; today's arm course against the GH course; the gap and turn a band spans from
-   * the ring to the arm's ring on the GH course at the reference, the neutral pose and the upper arm's depth ends; the ring's and the cap's
+   * R2: the cap lateral of the girdle's ring, sectioned about the GH path (GH along the humerus's long axis to the elbow centre) every
+   * `CAP_STEP_MM`, on the reference and on f1 as generated; today's arm path against the GH path; the gap and turn a band spans from
+   * the ring to the arm's ring on the GH path at the reference, the neutral pose and the upper arm's depth ends; the ring's and the cap's
    * distance from the breast's port and the chest fold's window.
    */
   async function cap(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const pieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.create();
     const generatedIndices: number[] = [];
@@ -321,14 +321,14 @@ namespace FamilyConicArmscyeRule {
     const distal: V = unit(sub(elbow, gh));
     const length: number = norm(sub(elbow, gh));
     const girdle = plane(0, 0);
-    const lines: string[] = [`R2: the arm's cap against the girdle's ring (the plane through GH ${fixed(gh)} with the thorax's lateral axis ${fixed(girdle.normal, 3)} as its normal); the GH course runs ${length.toFixed(1)} mm to the elbow centre`, ""];
+    const lines: string[] = [`R2: the arm's cap against the girdle's ring (the plane through GH ${fixed(gh)} with the thorax's lateral axis ${fixed(girdle.normal, 3)} as its normal); the GH path runs ${length.toFixed(1)} mm to the elbow centre`, ""];
 
-    // 1. The ring on both skins, and its stations on the GH course.
+    // 1. The ring on both skins, and its stations on the GH path.
     const rings: Record<string, V[]> = {};
     for (const [skin, mesh] of [["reference", source.all], ["generated", generated]] as [string, IAutoMovieMillimeterMesh][]) {
       rings[skin] = ring(mesh, girdle.frame).filter((h: V | null): h is V => h !== null);
       const stations: number[] = rings[skin]!.map((p: V): number => dot(sub(p, gh), distal));
-      lines.push(`ring on the ${skin}: ${rings[skin]!.length} points, GH-course stations ${Math.min(...stations).toFixed(1)} .. ${Math.max(...stations).toFixed(1)} mm`);
+      lines.push(`ring on the ${skin}: ${rings[skin]!.length} points, GH-path stations ${Math.min(...stations).toFixed(1)} .. ${Math.max(...stations).toFixed(1)} mm`);
     }
     const ringEnd: number = Math.max(...rings["reference"]!.map((p: V): number => dot(sub(p, gh), distal)));
     lines.push("");
@@ -336,7 +336,7 @@ namespace FamilyConicArmscyeRule {
     // The cap's sections.
     const drawn: N.Curve[] = [];
     for (const [skin, mesh] of [["reference", source.all], ["generated", generated]] as [string, IAutoMovieMillimeterMesh][]) {
-      lines.push(`CAP SECTIONS on the ${skin}, square to the GH course every ${CAP_STEP_MM} mm, lateral of the girdle's plane:`);
+      lines.push(`CAP SECTIONS on the ${skin}, square to the GH path every ${CAP_STEP_MM} mm, lateral of the girdle's plane:`);
       let firstStar: number | null = null;
       const bad: string[] = [];
       // Every fifth section, 10 mm apart, is drawn; the stations start where the ring does, so they are counted, not read off the station.
@@ -349,14 +349,14 @@ namespace FamilyConicArmscyeRule {
           continue;
         }
         if (section.folds === 0 && section.inside) firstStar ??= s;
-        if (section.folds > 0 || !section.inside) bad.push(`${s}: ${section.inside ? "" : "course point OUTSIDE; "}${section.folds} of ${RAYS} rays cross more than once, ${section.deepest.toFixed(1)} mm apart${section.phases === null ? "" : `, at ${section.phases[0]} to ${section.phases[1]} deg (0 forward, 90 toward humerus x forward)`}`);
+        if (section.folds > 0 || !section.inside) bad.push(`${s}: ${section.inside ? "" : "path point OUTSIDE; "}${section.folds} of ${RAYS} rays cross more than once, ${section.deepest.toFixed(1)} mm apart${section.phases === null ? "" : `, at ${section.phases[0]} to ${section.phases[1]} deg (0 forward, 90 toward humerus x forward)`}`);
         if (skin === "reference" && index % 5 === 0) drawn.push({ id: "cap." + s, points: section.loop, closed: true, xray: true, colour: section.folds > 0 || !section.inside ? "c0392b" : "1f9d3a" });
       }
-      lines.push(`  first star-shaped section about the course at ${firstStar ?? "none"} mm; not star-shaped or off the course at ${bad.length} stations:`, ...bad.slice(0, 40).map((x: string): string => "    " + x), ...(bad.length > 40 ? [`    ... ${bad.length - 40} more`] : []));
+      lines.push(`  first star-shaped section about the path at ${firstStar ?? "none"} mm; not star-shaped or off the path at ${bad.length} stations:`, ...bad.slice(0, 40).map((x: string): string => "    " + x), ...(bad.length > 40 ? [`    ... ${bad.length - 40} more`] : []));
     }
     lines.push("");
 
-    // 2. Today's arm course against the GH course.
+    // 2. Today's arm path against the GH path.
     const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
     const armAxis = H.axis(arm);
     function lineDistance(p: V): number {
@@ -371,12 +371,12 @@ namespace FamilyConicArmscyeRule {
       const station: number = dot(sub(o, gh), distal);
       if (agree === null && off < AGREE_MM && station > 0) agree = station;
       if (station > length + 5) break;
-      if (s % 20 === 0) rows.push(`  arm station ${s}: GH-course station ${station.toFixed(1)}, ${off.toFixed(1)} mm off the GH course, sections ${degrees(Math.acos(Math.min(1, Math.abs(dot(tangent, distal))))).toFixed(1)} deg from square to it`);
+      if (s % 20 === 0) rows.push(`  arm station ${s}: GH-path station ${station.toFixed(1)}, ${off.toFixed(1)} mm off the GH path, sections ${degrees(Math.acos(Math.min(1, Math.abs(dot(tangent, distal))))).toFixed(1)} deg from square to it`);
     }
     const armRoot: number = dot(sub(armAxis.at(arm.knots[0]!).origin as V, gh), distal);
-    lines.push(`TODAY'S ARM: course armRoot -> armTurn -> elbow; its first knot (${arm.knots[0]}) at GH-course station ${armRoot.toFixed(1)}; GH ${lineDistance(armAxis.at(0).origin as V).toFixed(1)} mm from its start; it agrees with the GH course within ${AGREE_MM} mm from GH-course station ${agree === null ? "nowhere" : agree.toFixed(1)}; the girdle's ring reaches ${ringEnd.toFixed(1)}, so the cap from the ring to that agreement is ${agree === null ? "-" : (agree - ringEnd).toFixed(1)} mm long`, ...rows, "");
+    lines.push(`TODAY'S ARM: path armRoot -> armTurn -> elbow; its first knot (${arm.knots[0]}) at GH-path station ${armRoot.toFixed(1)}; GH ${lineDistance(armAxis.at(0).origin as V).toFixed(1)} mm from its start; it agrees with the GH path within ${AGREE_MM} mm from GH-path station ${agree === null ? "nowhere" : agree.toFixed(1)}; the girdle's ring reaches ${ringEnd.toFixed(1)}, so the cap from the ring to that agreement is ${agree === null ? "-" : (agree - ringEnd).toFixed(1)} mm long`, ...rows, "");
 
-    // 3. Bands: the gap and the turn from the ring to the arm's ring on the GH course at the ring's end plus the arm's rail.
+    // 3. Bands: the gap and the turn from the ring to the arm's ring on the GH path at the ring's end plus the arm's rail.
     function capRing(s: number): V[] {
       return capSection(source.all, gh, distal, girdle.normal, s)?.loop ?? [];
     }
@@ -420,10 +420,10 @@ namespace FamilyConicArmscyeRule {
         return add(centre, add(scale(distal, along), scale(sub(q, scale(distal, along)), k)));
       });
     }
-    lines.push(`BANDS from the girdle's ring to the arm's ring on the GH course ${armAt.toFixed(1)} mm from GH (the ring's far end plus the arm's rail, ${ARM_RAIL_MM} mm):`);
+    lines.push(`BANDS from the girdle's ring to the arm's ring on the GH path ${armAt.toFixed(1)} mm from GH (the ring's far end plus the arm's rail, ${ARM_RAIL_MM} mm):`);
     lines.push(band("reference", target, distal));
     lines.push(band("neutral (the humerus turned to the identity, the arm ring carried with it)", target.map(carry), unit(sub(carry(add(gh, distal)), gh))));
-    lines.push(band("upper arm depth -20 % (the arm ring scaled about its course by 0.8)", scaled(target, 0.8), distal));
+    lines.push(band("upper arm depth -20 % (the arm ring scaled about its path by 0.8)", scaled(target, 0.8), distal));
     lines.push(band("upper arm depth +20 %", scaled(target, 1.2), distal));
     const todayArm = armRing(P.frames());
     const todayPort: V[] = [];
@@ -443,7 +443,7 @@ namespace FamilyConicArmscyeRule {
       });
     }
     const todayGaps: number[] = todayPort.map((p: V): number => distanceTo(p, todayArm.points));
-    lines.push(`  today's band (port loop to the arm's ring at its rail, rails ${ARM_RAIL_MM} mm with the ARM_RAILS_MM profile): nearest-point gap ${Math.min(...todayGaps).toFixed(1)} .. ${Math.max(...todayGaps).toFixed(1)} mm; turn ${degrees(Math.acos(Math.min(1, Math.abs(dot(todayArm.along, [0, 0, 1]))))).toFixed(1)} deg between its sagittal plane and the arm's course`, "");
+    lines.push(`  today's band (port loop to the arm's ring at its rail, rails ${ARM_RAIL_MM} mm with the ARM_RAILS_MM profile): nearest-point gap ${Math.min(...todayGaps).toFixed(1)} .. ${Math.max(...todayGaps).toFixed(1)} mm; turn ${degrees(Math.acos(Math.min(1, Math.abs(dot(todayArm.along, [0, 0, 1]))))).toFixed(1)} deg between its sagittal plane and the arm's path`, "");
 
     // 4. The breast's port and the chest fold's window against the ring and the cap.
     const fold = AutoMovieHumanF1.BODY.trunk.reliefs?.find((r): boolean => r.name === "trunk.fold");
@@ -460,7 +460,7 @@ namespace FamilyConicArmscyeRule {
     lines.push(`BREAST AND FOLD: the ring stands ${Math.min(...rings["reference"]!.map((p: V): number => distanceTo(p, breast))).toFixed(1)} mm from the breast's port and ${foldEdge.length === 0 ? "-" : Math.min(...rings["reference"]!.map((p: V): number => distanceTo(p, foldEdge))).toFixed(1)} mm from the chest fold's window (trunk.fold); the cap's sections (every 10 mm) ${Math.min(...capPoints.map((p: V): number => distanceTo(p, breast))).toFixed(1)} mm and ${foldEdge.length === 0 ? "-" : Math.min(...capPoints.map((p: V): number => distanceTo(p, foldEdge))).toFixed(1)} mm; the fold's window reaches ${foldEdge.length === 0 ? "-" : Math.max(...foldEdge.map((p: V): number => dot(sub(p, gh), girdle.normal))).toFixed(1)} mm past the girdle's plane (positive: on the arm's side)`);
 
     // Frames.
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", "cap-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", "cap-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     NodeCanvasRaster.initialize();
     const positions: number[] = [];
@@ -485,16 +485,16 @@ namespace FamilyConicArmscyeRule {
     const mesh: N.Mesh = { id: "reference", positions, indices, colour: [0.64, 0.65, 0.67] };
     const bounds: N.Point[] = [];
     for (let i: number = 0; i < positions.length; i += 3) bounds.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-    const courses: N.Curve[] = [
-      { id: "gh-course", points: [gh, elbow], closed: false, xray: true, colour: "202020" },
-      { id: "arm-course", points: Array.from({ length: 60 }, (_: unknown, k: number): V => armAxis.at((k * arm.knots[arm.knots.length - 1]!) / 59).origin as V).filter((p: V): boolean => dot(sub(p, gh), distal) <= length + 10), closed: false, xray: true, colour: "2f6fd0" },
+    const paths: N.Curve[] = [
+      { id: "gh-path", points: [gh, elbow], closed: false, xray: true, colour: "202020" },
+      { id: "arm-path", points: Array.from({ length: 60 }, (_: unknown, k: number): V => armAxis.at((k * arm.knots[arm.knots.length - 1]!) / 59).origin as V).filter((p: V): boolean => dot(sub(p, gh), distal) <= length + 10), closed: false, xray: true, colour: "2f6fd0" },
       { id: "ring", points: rings["reference"]!, closed: true, xray: true, colour: "9a3fb5" },
     ];
     for (const view of ["front", "back", "left", "low-oblique"]) {
       const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 900);
-      await fs.writeFile(path.join(out, `cap.${view}.reference.png`), NodeCanvasRaster.render(camera, [mesh], [...drawn, ...courses], "depth", `f1 armscye cap | sections every 10 mm on the GH course: green star-shaped, red not; purple: girdle ring; black: GH course; blue: today's arm course | ${view}`).png);
+      await fs.writeFile(nodePath.join(out, `cap.${view}.reference.png`), NodeCanvasRaster.render(camera, [mesh], [...drawn, ...paths], "depth", `f1 armscye cap | sections every 10 mm on the GH path: green star-shaped, red not; purple: girdle ring; black: GH path; blue: today's arm path | ${view}`).png);
     }
-    await fs.writeFile(path.join(out, "cap.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "cap.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -502,7 +502,7 @@ namespace FamilyConicArmscyeRule {
   const TURN_KS: number[] = [0.5, 1, 1.5];
 
   /**
-   * A section of the skin on a course frame, kept lateral of the girdle's plane and closed along it, with its star check about the course
+   * A section of the skin on a path frame, kept lateral of the girdle's plane and closed along it, with its star check about the path
    * point (the clipped form of `capSection`, on any frame).
    */
   function clippedSection(mesh: IAutoMovieMillimeterMesh, frame: IAutoMovieLoftSectionFrame, gh: V, girdle: V): { loop: V[]; inside: boolean; folds: number; deepest: number; phases: [number, number] | null } | null {
@@ -555,14 +555,14 @@ namespace FamilyConicArmscyeRule {
   }
 
   /**
-   * R3a: the arm's course by rule. It leaves the girdle's ring square to it and turns into the humerus: its first centre the ring's centre,
+   * R3a: the arm's path by rule. It leaves the girdle's ring square to it and turns into the humerus: its first centre the ring's centre,
    * its corner the midpoint of the common perpendicular of the ring's normal line through that centre and the humerus's long-axis line
    * (GH to the elbow centre), its next centres today's (elbow, wrist, the middle finger's first joint, the hand's end); the turn's half
    * `k r` at the corner, today's halves after it. At the neutral pose the corner is read from the posed humerus line and the halves keep
    * their set-backs (`AutoMovieHumanConicPose.halves`).
    */
-  async function armCourse(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+  async function armPath(): Promise<void> {
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const pieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.create();
     const generatedIndices: number[] = [];
@@ -578,7 +578,7 @@ namespace FamilyConicArmscyeRule {
     const ringPoints: V[] = ring(source.all, girdle.frame).filter((h: V | null): h is V => h !== null);
     const centre: V = scale(ringPoints.reduce((s: V, p: V): V => add(s, p), [0, 0, 0]), 1 / ringPoints.length);
     const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
-    const lines: string[] = [`R3a: the arm's course by rule; the girdle's ring centre ${fixed(centre)}, its normal ${fixed(n, 3)}; r = ${r.toFixed(2)} mm`, ""];
+    const lines: string[] = [`R3a: the arm's path by rule; the girdle's ring centre ${fixed(centre)}, its normal ${fixed(n, 3)}; r = ${r.toFixed(2)} mm`, ""];
 
     // The axilla's slit: its cutter's skin, lofted, against the girdle's plane.
     const slit: V[] = slitSkin();
@@ -593,7 +593,7 @@ namespace FamilyConicArmscyeRule {
       const gh: V = frames.get("humerus")!.origin as V;
       const elbow: V = frames.get("forearm")!.origin as V;
       lines.push(`${pose.toUpperCase()}:`);
-      const later: V[] = (T_COURSE_AFTER as readonly string[]).map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V);
+      const later: V[] = (T_PATH_AFTER as readonly string[]).map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V);
       for (const k of TURN_KS) {
         // The corner stands on the ring's normal at the set-back of its own turn (the supervisor's ruling): at the reference pose `s` is
         // the fixed point of `s = h share(angle(s))`, the angle the engine's between the normal and the line from the corner to the elbow
@@ -614,7 +614,7 @@ namespace FamilyConicArmscyeRule {
         const referenceCentres: V[] = [centre, corner, ...later];
         if (atReference === undefined) stored.set(k, { s, centres: referenceCentres });
         const halves: number[] = atReference === undefined ? given : AutoMovieHumanConicPose.halves(atReference.centres, given, referenceCentres);
-        // How far the second run, from the corner to the elbow centre, misses GH: the course placement `c` of the field model.
+        // How far the second run, from the corner to the elbow centre, misses GH: the path placement `c` of the field model.
         const run: V = unit(sub(elbow, corner));
         const along: number = dot(sub(gh, corner), run);
         const miss: number = norm(sub(sub(gh, corner), scale(run, along)));
@@ -625,10 +625,10 @@ namespace FamilyConicArmscyeRule {
         try {
           axis = H.axis(family);
         } catch (error: unknown) {
-          lines.push(`  k ${k}: the course is refused: ${(error as Error).message.slice(0, 200)}`);
+          lines.push(`  k ${k}: the path is refused: ${(error as Error).message.slice(0, 200)}`);
           continue;
         }
-        // The elbow's station: the course's nearest approach to the elbow centre.
+        // The elbow's station: the path's nearest approach to the elbow centre.
         let elbowStation: number = 0;
         for (let s: number = 0; s < 800; s += 0.5) if (norm(sub(axis.at(s).origin as V, elbow)) < norm(sub(axis.at(elbowStation).origin as V, elbow))) elbowStation = s;
         const curves: N.Curve[] = [];
@@ -642,31 +642,31 @@ namespace FamilyConicArmscyeRule {
               bad.push(`${s}: no section`);
               continue;
             }
-            if (section.folds > 0 || !section.inside) bad.push(`${s}: ${section.inside ? "" : "course point OUTSIDE; "}${section.folds} rays, ${section.deepest.toFixed(1)} mm${section.phases === null ? "" : ` at ${section.phases[0]}..${section.phases[1]} deg`}`);
+            if (section.folds > 0 || !section.inside) bad.push(`${s}: ${section.inside ? "" : "path point OUTSIDE; "}${section.folds} rays, ${section.deepest.toFixed(1)} mm${section.phases === null ? "" : ` at ${section.phases[0]}..${section.phases[1]} deg`}`);
             if (pose === "reference" && skin === "reference" && index % 5 === 0) curves.push({ id: "s" + s, points: section.loop, closed: true, xray: true, colour: section.folds > 0 || !section.inside ? "c0392b" : "1f9d3a" });
           }
-          lines.push(`  k ${k} (half ${(k * r).toFixed(1)} mm), ${skin}: elbow at station ${elbowStation.toFixed(1)}; ${bad.length} of ${index + 1} sections not star-shaped about the course or off it${bad.length === 0 ? "" : ": " + bad.slice(0, 16).join("; ") + (bad.length > 16 ? `; ... ${bad.length - 16} more` : "")}`);
+          lines.push(`  k ${k} (half ${(k * r).toFixed(1)} mm), ${skin}: elbow at station ${elbowStation.toFixed(1)}; ${bad.length} of ${index + 1} sections not star-shaped about the path or off it${bad.length === 0 ? "" : ": " + bad.slice(0, 16).join("; ") + (bad.length > 16 ? `; ... ${bad.length - 16} more` : "")}`);
         }
-        // The band: the girdle's ring to the arm's first ring at its rail on this course.
+        // The band: the girdle's ring to the arm's first ring at its rail on this path.
         const first = clippedSection(source.all, axis.at(ARM_RAIL_MM), gh0, n);
         if (first !== null && pose === "reference") {
           const gaps: number[] = first.loop.map((p: V): number => distanceTo(p, ringPoints));
           const tangent: V = unit(sub(axis.at(ARM_RAIL_MM + 0.5).origin as V, axis.at(ARM_RAIL_MM - 0.5).origin as V));
           lines.push(`  k ${k}: band from the ring to the arm's ring ${ARM_RAIL_MM} mm in: nearest-point gap ${Math.min(...gaps).toFixed(1)} .. ${Math.max(...gaps).toFixed(1)} mm; turn ${degrees(Math.acos(Math.min(1, Math.abs(dot(tangent, n))))).toFixed(1)} deg`);
-          // Where the slit stands against the arm's first sections: its points' nearest course station.
+          // Where the slit stands against the arm's first sections: its points' nearest path station.
           const stations: number[] = slit.map((p: V): number => {
             let best: number = 0;
             for (let s: number = 0; s <= 120; s += 1) if (norm(sub(axis.at(s).origin as V, p)) < norm(sub(axis.at(best).origin as V, p))) best = s;
             return best;
           });
-          lines.push(`  k ${k}: the slit's points stand nearest to course stations ${Math.min(...stations)} .. ${Math.max(...stations)} mm`);
+          lines.push(`  k ${k}: the slit's points stand nearest to path stations ${Math.min(...stations)} .. ${Math.max(...stations)} mm`);
         }
-        if (pose === "reference") drawn.push({ k, curves: [...curves, { id: "course", points: Array.from({ length: 80 }, (_: unknown, i: number): V => axis.at((elbowStation * i) / 79).origin as V), closed: false, xray: true, colour: "202020" }, { id: "ring", points: ringPoints, closed: true, xray: true, colour: "9a3fb5" }, { id: "slit", points: slit, closed: false, xray: true, colour: "d08a1f" }] });
+        if (pose === "reference") drawn.push({ k, curves: [...curves, { id: "path", points: Array.from({ length: 80 }, (_: unknown, i: number): V => axis.at((elbowStation * i) / 79).origin as V), closed: false, xray: true, colour: "202020" }, { id: "ring", points: ringPoints, closed: true, xray: true, colour: "9a3fb5" }, { id: "slit", points: slit, closed: false, xray: true, colour: "d08a1f" }] });
       }
       lines.push("");
     }
 
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", "course-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", "path-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     NodeCanvasRaster.initialize();
     const positions: number[] = [];
@@ -695,20 +695,20 @@ namespace FamilyConicArmscyeRule {
     for (const { k, curves } of drawn)
       for (const view of ["front", "back", "left", "low-oblique"]) {
         const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 900);
-        await fs.writeFile(path.join(out, `course.k${k}.${view}.reference.png`), NodeCanvasRaster.render(camera, [mesh], curves, "depth", `f1 arm course by rule, half ${k} r | sections every 10 mm: green star-shaped, red not; black course; purple ring; orange slit | ${view}`).png);
+        await fs.writeFile(nodePath.join(out, `path.k${k}.${view}.reference.png`), NodeCanvasRaster.render(camera, [mesh], curves, "depth", `f1 arm path by rule, half ${k} r | sections every 10 mm: green star-shaped, red not; black path; purple ring; orange slit | ${view}`).png);
       }
-    await fs.writeFile(path.join(out, "course.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "path.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
   /** Today's arm centres after `armTurn`, by their placing names: the elbow, the wrist, the middle finger's first joint and the hand's end. */
-  const T_COURSE_AFTER: readonly string[] = ["lowerarm", "hand", "middle1", "handEnd"];
+  const T_PATH_AFTER: readonly string[] = ["lowerarm", "hand", "middle1", "handEnd"];
 
-  /** The placing table's points, for the centres the course reads through a pose's frames. */
-  const PLACED: Record<string, { frame: string; local: [number, number, number] }> = Object.fromEntries(T_COURSE_AFTER.map((name: string): [string, { frame: string; local: [number, number, number] }] => [name, AutoMovieHumanF1Placing.POINTS[name]!]));
+  /** The placing table's points, for the centres the path reads through a pose's frames. */
+  const PLACED: Record<string, { frame: string; local: [number, number, number] }> = Object.fromEntries(T_PATH_AFTER.map((name: string): [string, { frame: string; local: [number, number, number] }] => [name, AutoMovieHumanF1Placing.POINTS[name]!]));
 
   /**
-   * The turn's half at the arm course's corner, as a share of the arm's radius: 1.5, the least of the multiples tried at which the band
+   * The turn's half at the arm path's corner, as a share of the arm's radius: 1.5, the least of the multiples tried at which the band
    * leaves the girdle's ring square (0.3 degrees), where 1 left 0.8 degrees with 20 sections folding behind the armpit and 0.5 left 5 degrees
    * with 13 (the supervisor's ruling on #3151, R3a, run 2026-11-14T19-39-49).
    */
@@ -718,13 +718,13 @@ namespace FamilyConicArmscyeRule {
   const ADVANCE_STEP_MM: number = 1;
 
   /**
-   * R3b's pre-checks: (a) over the k = 1.5 course's turn, every phase point advances along the course from ring to ring 1 mm apart, so
+   * R3b's pre-checks: (a) over the k = 1.5 path's turn, every phase point advances along the path from ring to ring 1 mm apart, so
    * neighbouring sections do not cross inside the skin, on the reference and on f1 as generated; (c) the girdle's ring as a port loop on
    * the trunk's chart: star-shaped about its centre with the phase read as millimetres at the armpit's side distance (as `around` reads
    * it), clear of the breast's port, inside the trunk's clip.
    */
   async function precheck(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const pieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.create();
     const generatedIndices: number[] = [];
@@ -749,13 +749,13 @@ namespace FamilyConicArmscyeRule {
     }
     const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
     const frames: IAutoMovieHumanF1Placement.IFrames = P.frames();
-    const centres: V[] = [centre, add(centre, scale(n, s + 1e-6)), ...T_COURSE_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
+    const centres: V[] = [centre, add(centre, scale(n, s + 1e-6)), ...T_PATH_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
     const axis = H.axis({ centres, halves: [TURN_K * r, ...arm.halves.slice(1)], up: P.direction("arm.up", frames) as V });
     const turnEnd: number = 2 * TURN_K * r + 20;
-    const lines: string[] = [`R3b pre-checks; the k ${TURN_K} course: s ${s.toFixed(2)} mm, the turn's half ${(TURN_K * r).toFixed(1)} mm; rings every ${ADVANCE_STEP_MM} mm from the ring to ${turnEnd.toFixed(0)} mm`, ""];
+    const lines: string[] = [`R3b pre-checks; the k ${TURN_K} path: s ${s.toFixed(2)} mm, the turn's half ${(TURN_K * r).toFixed(1)} mm; rings every ${ADVANCE_STEP_MM} mm from the ring to ${turnEnd.toFixed(0)} mm`, ""];
 
-    // (a) The crossing check: at each station the skin's section lateral of the girdle's plane, read along 720 rays from the course point
-    // at the outermost crossing; each ray's point must move forward along the course's tangent from one ring to the next.
+    // (a) The crossing check: at each station the skin's section lateral of the girdle's plane, read along 720 rays from the path point
+    // at the outermost crossing; each ray's point must move forward along the path's tangent from one ring to the next.
     for (const [skin, mesh] of [["reference", source.all], ["generated", generated]] as [string, IAutoMovieMillimeterMesh][]) {
       const read = (station: number): ({ p: V; skin: boolean } | null)[] => {
         const frame: IAutoMovieLoftSectionFrame = axis.at(station);
@@ -842,16 +842,16 @@ namespace FamilyConicArmscyeRule {
     const v: number[] = onTrunk.map((p: V): number => Math.abs(chart(p).v));
     const stations: number[] = q.map((x): number => x[0]);
     lines.push(`(c) the ring on f1's trunk wall: ${onTrunk.length} of ${RAYS} rays; in the trunk's chart (phase as mm at the armpit's side distance ${armpit.v.toFixed(1)}) ${reversals === 0 ? "star-shaped about its centre" : `NOT STAR-SHAPED: ${reversals} reversals of the angle about its centre`}; trunk stations ${Math.min(...stations).toFixed(1)} .. ${Math.max(...stations).toFixed(1)}; |v| ${Math.min(...v).toFixed(1)} .. ${Math.max(...v).toFixed(1)} mm against the clip ${CLIP_MM}; the breast's port ${Math.min(...onTrunk.map((p: V): number => distanceTo(p, breast))).toFixed(1)} mm away`);
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", "precheck-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", "precheck-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, "precheck.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "precheck.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
-  /** A course's axis: its frame at each station. */
+  /** A path's axis: its frame at each station. */
   type IAxis = ReturnType<typeof H.axis>;
 
-  /** A cut piece in a station's chart, mm about the course point; a closed piece's last point joins its first. */
+  /** A cut piece in a station's chart, mm about the path point; a closed piece's last point joins its first. */
   interface IPiece {
     points: C.P[];
     closed: boolean;
@@ -934,15 +934,15 @@ namespace FamilyConicArmscyeRule {
     const hash = createHash("sha1");
     hash.update(pose === "reference" ? "whole; chord 0.001" : "whole; chord 0.001; neutral");
     for (const directory of ["packages/human/src", "packages/engine/src"]) {
-      const names: string[] = (await fs.readdir(path.join(root, directory), { recursive: true })).sort((a: string, b: string): number => a.localeCompare(b));
+      const names: string[] = (await fs.readdir(nodePath.join(root, directory), { recursive: true })).sort((a: string, b: string): number => a.localeCompare(b));
       for (const name of names) {
-        const file: string = path.join(root, directory, name);
+        const file: string = nodePath.join(root, directory, name);
         if (!(await fs.stat(file)).isFile()) continue;
         hash.update(name);
         hash.update(await fs.readFile(file));
       }
     }
-    const cache: string = path.join(root, "test/.shots/family-conic-armscye-rule", `realized-whole-${hash.digest("hex").slice(0, 16)}.bin`);
+    const cache: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", `realized-whole-${hash.digest("hex").slice(0, 16)}.bin`);
     const cached: Buffer | null = await fs.readFile(cache).catch((): null => null);
     if (cached !== null) {
       // Layout: the header's length (uint32), the header (JSON, padded to 4 bytes), positions (float32), indices (uint32), owners (uint8).
@@ -973,13 +973,13 @@ namespace FamilyConicArmscyeRule {
     const header: Buffer = Buffer.from(JSON.stringify({ owners: names, vertices: positions.length / 3, triangles: indices.length / 3 }), "utf8");
     const size: Buffer = Buffer.alloc(4);
     size.writeUInt32LE(header.length);
-    await fs.mkdir(path.dirname(cache), { recursive: true });
+    await fs.mkdir(nodePath.dirname(cache), { recursive: true });
     await fs.writeFile(cache, Buffer.concat([size, header, Buffer.alloc((4 - (header.length % 4)) % 4), Buffer.from(Float32Array.from(positions).buffer), Buffer.from(Uint32Array.from(indices).buffer), Buffer.from(Uint8Array.from(owners, (o: string): number => index.get(o)!))]));
     progress(`kept the realized ${pose} skin in ${cache}`);
     return { positions, indices, owners };
   }
 
-  /** The skins a course is read on at one pose, with what the readings need. */
+  /** The skins a path is read on at one pose, with what the readings need. */
   interface ISkins {
     /** The pose. */
     pose: "reference" | "neutral";
@@ -999,7 +999,7 @@ namespace FamilyConicArmscyeRule {
     /** A point's owning face: the triangle whose centroid lies nearest, found through a grid of 10 mm cells. */
     ownerOf: (p: V) => string;
 
-    /** The axillary fold as a line: the slit cutter's course centres at the pose. */
+    /** The axillary fold as a line: the slit cutter's path centres at the pose. */
     fold: V[];
 
     /** A point's nearest place on the fold: its z there and its distance from it. */
@@ -1070,26 +1070,26 @@ namespace FamilyConicArmscyeRule {
 
   /**
    * One station read on one skin: each ray's kept point (null where none), whether it lies on the arm's own skin, the read loop's largest
-   * extent from the course point and from GH, and a note where the station has no such loop.
+   * extent from the path point and from GH, and a note where the station has no such loop.
    */
   interface IRead {
     rays: (V | null)[];
     arm: boolean[];
-    course: number;
+    path: number;
     shoulder: number;
     note: string | null;
   }
 
   /** A station not read, with why. */
   function unread(note: string): IRead {
-    return { rays: Array.from({ length: RAYS }, (): null => null), arm: Array.from({ length: RAYS }, (): boolean => false), course: 0, shoulder: 0, note };
+    return { rays: Array.from({ length: RAYS }, (): null => null), arm: Array.from({ length: RAYS }, (): boolean => false), path: 0, shoulder: 0, note };
   }
 
   /**
-   * A station of a course read four ways: the reference's and the generated skin's family section, the one closed loop of the cut that
-   * encloses the course point (the loft's premise is a section star-shaped about its course; the smallest by area where several enclose
-   * it); the reference's arm arc, that loop cut where the axillary fold (the slit cutter's course) crosses the station's plane, at the loop's
-   * points nearest the two crossings, and the arc on the course point's side of the chord between them kept (taken whole where the plane
+   * A station of a path read four ways: the reference's and the generated skin's family section, the one closed loop of the cut that
+   * encloses the path point (the loft's premise is a section star-shaped about its path; the smallest by area where several enclose
+   * it); the reference's arm arc, that loop cut where the axillary fold (the slit cutter's path) crosses the station's plane, at the loop's
+   * points nearest the two crossings, and the arc on the path point's side of the chord between them kept (taken whole where the plane
    * meets the fold nowhere, unread where it meets it other than twice); and the generated arm's face alone, the triangles the arm owns,
    * which the slit bounds, read on every piece. The girdle plane's clip applies to every ray. With `all` false the generated skin's loop is
    * not read (the turn's radius needs only the arm's own skin).
@@ -1111,9 +1111,9 @@ namespace FamilyConicArmscyeRule {
     function cut(surface: IAutoMovieMillimeterMesh): IPiece[] {
       return M.outline(surface, { origin, axes: [normal, [...frame.u] as V, [...frame.v] as V] }, [0], 0, 0.5, 0)[0]!.loops.map((loop: IAutoMovieMeshSectionChain): IPiece => ({ points: [...loop.points], closed: loop.closed }));
     }
-    function extents(pieces: readonly IPiece[]): { course: number; shoulder: number } {
+    function extents(pieces: readonly IPiece[]): { path: number; shoulder: number } {
       return ({
-      course: Math.max(0, ...pieces.flatMap((piece: IPiece): number[] => piece.points.map((p: C.P): number => Math.hypot(p[0], p[1])))),
+      path: Math.max(0, ...pieces.flatMap((piece: IPiece): number[] => piece.points.map((p: C.P): number => Math.hypot(p[0], p[1])))),
       shoulder: Math.max(0, ...pieces.flatMap((piece: IPiece): number[] => piece.points.map((p: C.P): number => norm(sub(world(p), skins.gh))))),
     });
     }
@@ -1126,7 +1126,7 @@ namespace FamilyConicArmscyeRule {
     // Where the loop opened: the open pieces' ends, the one nearest the fold, by its distance from the fold, from the girdle plane and from GH.
     function opened(pieces: readonly IPiece[]): string {
       const ends: V[] = pieces.filter((piece: IPiece): boolean => !piece.closed).flatMap((piece: IPiece): V[] => [world(piece.points[0]!), world(piece.points.at(-1)!)]);
-      if (ends.length === 0) return `open: no closed loop round the course point and no open piece (${pieces.length} closed loops elsewhere)`;
+      if (ends.length === 0) return `open: no closed loop round the path point and no open piece (${pieces.length} closed loops elsewhere)`;
       const nearest: V = ends.reduce((a: V, b: V): V => (skins.foldAt(b).distance < skins.foldAt(a).distance ? b : a));
       return `open: ${ends.length / 2} open pieces; the end nearest the fold ${skins.foldAt(nearest).distance.toFixed(1)} mm from it, ${dot(sub(nearest, skins.girdle.point), skins.girdle.normal).toFixed(1)} mm lateral of the girdle plane, ${norm(sub(nearest, skins.gh)).toFixed(1)} mm from GH`;
     }
@@ -1189,14 +1189,14 @@ namespace FamilyConicArmscyeRule {
     return out;
   }
 
-  /** The course's local radius of curvature at a station: the circle through its points 1 mm either side. */
-  function courseRadius(axis: IAxis, station: number): number {
+  /** The path's local radius of curvature at a station: the circle through its points 1 mm either side. */
+  function pathRadius(axis: IAxis, station: number): number {
     const [a, b, c]: V[] = [axis.at(station - 1).origin as V, axis.at(station).origin as V, axis.at(station + 1).origin as V];
     const twice: number = norm(cross(sub(b!, a!), sub(c!, a!)));
     return twice < 2e-12 ? Infinity : (norm(sub(b!, a!)) * norm(sub(c!, b!)) * norm(sub(c!, a!))) / (2 * twice);
   }
 
-  /** A ray step that goes back: its station, phase, point and distance from the course, the course's radius there, and where it lies. */
+  /** A ray step that goes back: its station, phase, point and distance from the path, the path's radius there, and where it lies. */
   interface IStep {
     s: number;
     phase: number;
@@ -1209,16 +1209,16 @@ namespace FamilyConicArmscyeRule {
   }
 
   /**
-   * The crossing check over a course's turn: at each station `ADVANCE_STEP_MM` apart from 0 to `turnEnd`, the four readings of
-   * `readStation`; each ray's point must move forward along the course's tangent from one station to the next. Reported per reading: the
-   * read loop's extent, the least advance and its place, the steps that go back with their distance from the course against the course's
+   * The crossing check over a path's turn: at each station `ADVANCE_STEP_MM` apart from 0 to `turnEnd`, the four readings of
+   * `readStation`; each ray's point must move forward along the path's tangent from one station to the next. Reported per reading: the
+   * read loop's extent, the least advance and its place, the steps that go back with their distance from the path against the path's
    * radius, their owner (generated) or side of the slit (reference), and whether they lie on the arm's own skin.
    */
   function crossingCheck(axis: IAxis, turnEnd: number, skins: ISkins, progress: (what: string) => void): { lines: string[]; failing: IStep[][] } {
-    const labels: string[] = ["reference, the loop round the course point", "reference, the arm's arc cut at the fold", "generated, the loop round the course point", "generated, the arm's face alone"].map((label: string): string => `${label} (${skins.pose} pose)`);
+    const labels: string[] = ["reference, the loop round the path point", "reference, the arm's arc cut at the fold", "generated, the loop round the path point", "generated, the arm's face alone"].map((label: string): string => `${label} (${skins.pose} pose)`);
     const failing: IStep[][] = labels.map((): IStep[] => []);
     const notes: { s: number; note: string }[][] = labels.map((): { s: number; note: string }[] => []);
-    const reach: { course: number; shoulder: number }[] = labels.map((): { course: number; shoulder: number } => ({ course: 0, shoulder: 0 }));
+    const reach: { path: number; shoulder: number }[] = labels.map((): { path: number; shoulder: number } => ({ path: 0, shoulder: 0 }));
     const least: { value: number; at: string }[] = labels.map((): { value: number; at: string } => ({ value: Infinity, at: "-" }));
     function lateral(p: V): boolean {
       return p[2] > skins.foldAt(p).z;
@@ -1227,9 +1227,9 @@ namespace FamilyConicArmscyeRule {
     for (let station: number = ADVANCE_STEP_MM; station <= turnEnd; station += ADVANCE_STEP_MM) {
       const current: IRead[] = readStation(axis, station, skins, true);
       const tangent: V = unit(sub(axis.at(station - 0.25).origin as V, axis.at(station - 0.75).origin as V));
-      const R: number = courseRadius(axis, station - ADVANCE_STEP_MM / 2);
+      const R: number = pathRadius(axis, station - ADVANCE_STEP_MM / 2);
       current.forEach((read: IRead, k: number): void => {
-        reach[k]!.course = Math.max(reach[k]!.course, read.course);
+        reach[k]!.path = Math.max(reach[k]!.path, read.path);
         reach[k]!.shoulder = Math.max(reach[k]!.shoulder, read.shoulder);
         if (read.note !== null) notes[k]!.push({ s: station, note: read.note });
         read.rays.forEach((p: V | null, j: number): void => {
@@ -1254,7 +1254,7 @@ namespace FamilyConicArmscyeRule {
         return [...counts.entries()].map(([name, c]): string => `${name} ${c}`).join(", ");
       }
       progress(`${label}: ${list.length} ray steps go back`);
-      lines.push(`${label}: uncropped (the whole figure cut), so no section can touch a crop; the read loop reaches ${reach[k]!.course.toFixed(1)} mm from the course point and ${reach[k]!.shoulder.toFixed(1)} mm from GH`);
+      lines.push(`${label}: uncropped (the whole figure cut), so no section can touch a crop; the read loop reaches ${reach[k]!.path.toFixed(1)} mm from the path point and ${reach[k]!.shoulder.toFixed(1)} mm from GH`);
       lines.push(`${label}: least advance ${least[k]!.value.toFixed(3)} mm per mm at ${least[k]!.at}`);
       lines.push(`${label}: ${list.length} ray steps go back${list.length === 0 ? "" : `; on the arm's own skin ${list.filter((f: IStep): boolean => f.arm).length}; by ${k >= 2 ? `owner: ${tally((f: IStep): string => f.owner)}` : `side of the slit by z: ${tally((f: IStep): string => f.side)}`}`}`);
       function general(note: string): string {
@@ -1268,7 +1268,7 @@ namespace FamilyConicArmscyeRule {
       for (const f of list) byStation.set(f.s, [...(byStation.get(f.s) ?? []), f]);
       for (const [station, steps] of [...byStation.entries()].sort((a, b): number => a[0] - b[0])) {
         const worst: IStep = steps.reduce((a: IStep, b: IStep): IStep => (b.d / b.R > a.d / a.R ? b : a));
-        lines.push(`  ${(station - ADVANCE_STEP_MM).toFixed(0)}..${station.toFixed(0)} mm: ${steps.length} rays at ${Math.min(...steps.map((f: IStep): number => f.phase)).toFixed(1)}..${Math.max(...steps.map((f: IStep): number => f.phase)).toFixed(1)} deg, ${steps.filter((f: IStep): boolean => f.arm).length} on the arm's own skin; d ${Math.min(...steps.map((f: IStep): number => f.d)).toFixed(1)}..${Math.max(...steps.map((f: IStep): number => f.d)).toFixed(1)} mm against the course's radius ${worst.R.toFixed(1)} mm (d / R up to ${(worst.d / worst.R).toFixed(2)})${k >= 2 ? `; owners ${[...new Set(steps.map((f: IStep): string => f.owner))].join(", ")}` : ""}`);
+        lines.push(`  ${(station - ADVANCE_STEP_MM).toFixed(0)}..${station.toFixed(0)} mm: ${steps.length} rays at ${Math.min(...steps.map((f: IStep): number => f.phase)).toFixed(1)}..${Math.max(...steps.map((f: IStep): number => f.phase)).toFixed(1)} deg, ${steps.filter((f: IStep): boolean => f.arm).length} on the arm's own skin; d ${Math.min(...steps.map((f: IStep): number => f.d)).toFixed(1)}..${Math.max(...steps.map((f: IStep): number => f.d)).toFixed(1)} mm against the path's radius ${worst.R.toFixed(1)} mm (d / R up to ${(worst.d / worst.R).toFixed(2)})${k >= 2 ? `; owners ${[...new Set(steps.map((f: IStep): string => f.owner))].join(", ")}` : ""}`);
       }
       lines.push("");
     });
@@ -1277,7 +1277,7 @@ namespace FamilyConicArmscyeRule {
 
   /**
    * The pre-check's measured cause (the supervisor's four items on #3151, R3b): for every skin step that goes back over the k = 1.5 turn,
-   * its distance from the course against the course's local radius there; the surface it lies on (the generated figure's owning face, the
+   * its distance from the path against the path's local radius there; the surface it lies on (the generated figure's owning face, the
    * reference's side of the axillary slit); the same check with the section kept to the arm's own skin; and the girdle ring's reversal
    * against the slit.
    */
@@ -1286,12 +1286,12 @@ namespace FamilyConicArmscyeRule {
     function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
     }
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const skins: ISkins = skinsOf(await realizedSkin(root, "reference", progress), source.all, "reference");
     progress(`${skins.generated.indices.length / 3} realized triangles over ${skins.generated.positions.length / 3} vertices`);
 
-    // The k = 1.5 course, as in the pre-check.
+    // The k = 1.5 path, as in the pre-check.
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
     const girdle = plane(0, 0);
     const n: V = girdle.normal;
@@ -1305,10 +1305,10 @@ namespace FamilyConicArmscyeRule {
       s = next;
     }
     const frames: IAutoMovieHumanF1Placement.IFrames = P.frames();
-    const centres: V[] = [centre, add(centre, scale(n, s + 1e-6)), ...T_COURSE_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
+    const centres: V[] = [centre, add(centre, scale(n, s + 1e-6)), ...T_PATH_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
     const axis: IAxis = H.axis({ centres, halves: [TURN_K * r, ...AutoMovieHumanF1.BODY.arm.halves.slice(1)], up: P.direction("arm.up", frames) as V });
     const turnEnd: number = 2 * TURN_K * r + 20;
-    const lines: string[] = [`R3b pre-check, the measured cause; the k ${TURN_K} course (s ${s.toFixed(2)} mm, half ${(TURN_K * r).toFixed(1)} mm); the generated figure's owners: ${skins.owners.join(", ")}`, ""];
+    const lines: string[] = [`R3b pre-check, the measured cause; the k ${TURN_K} path (s ${s.toFixed(2)} mm, half ${(TURN_K * r).toFixed(1)} mm); the generated figure's owners: ${skins.owners.join(", ")}`, ""];
     lines.push(...crossingCheck(axis, turnEnd, skins, progress).lines);
 
     // (c) The ring's reversal against the slit.
@@ -1334,9 +1334,9 @@ namespace FamilyConicArmscyeRule {
       const c = chart(p);
       lines.push(`(c) reversal at ring step ${i}: ${degrees(-loopSense * x).toFixed(3)} deg about the ring's centre in the chart, ${Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2)} mm between the two points; trunk station ${c.station.toFixed(1)}, phase ${degrees(Math.atan2(c.v, c.u)).toFixed(1)} deg; ${skins.foldAt(p).distance.toFixed(1)} mm from the slit's line`);
     });
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", "cause-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", "cause-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, "cause.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "cause.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1355,11 +1355,11 @@ namespace FamilyConicArmscyeRule {
   }
 
   /**
-   * R3a's measurements on a course at a pose: its sections from the ring to the elbow `CAP_STEP_MM` apart, star-shaped about the course
+   * R3a's measurements on a path at a pose: its sections from the ring to the elbow `CAP_STEP_MM` apart, star-shaped about the path
    * point or not, on each skin given; the band's turn at the ring and its gap on the first skin; the slit's skin against the first sections;
-   * how the second run and the course pass GH; and each segment's length against the set-backs of the turns at its ends.
+   * how the second run and the path pass GH; and each segment's length against the set-backs of the turns at its ends.
    */
-  function courseFacts(axis: IAxis, centres: V[], halves: number[], frames: IAutoMovieHumanF1Placement.IFrames, meshes: [string, IAutoMovieMillimeterMesh][], ringPoints: V[], slit: V[], n: V): { lines: string[]; sections: N.Curve[]; elbowStation: number } {
+  function pathFacts(axis: IAxis, centres: V[], halves: number[], frames: IAutoMovieHumanF1Placement.IFrames, meshes: [string, IAutoMovieMillimeterMesh][], ringPoints: V[], slit: V[], n: V): { lines: string[]; sections: N.Curve[]; elbowStation: number } {
     const onPlane: V = P.frame("humerus").origin as V;
     const gh: V = frames.get("humerus")!.origin as V;
     const elbow: V = frames.get("forearm")!.origin as V;
@@ -1377,10 +1377,10 @@ namespace FamilyConicArmscyeRule {
           bad.push(`${s}: no section`);
           continue;
         }
-        if (section.folds > 0 || !section.inside) bad.push(`${s}: ${section.inside ? "" : "course point OUTSIDE; "}${section.folds} rays, ${section.deepest.toFixed(1)} mm${section.phases === null ? "" : ` at ${section.phases[0]}..${section.phases[1]} deg`}`);
+        if (section.folds > 0 || !section.inside) bad.push(`${s}: ${section.inside ? "" : "path point OUTSIDE; "}${section.folds} rays, ${section.deepest.toFixed(1)} mm${section.phases === null ? "" : ` at ${section.phases[0]}..${section.phases[1]} deg`}`);
         if (m === 0 && index % 5 === 0) sections.push({ id: "s" + s, points: section.loop, closed: true, xray: true, colour: section.folds > 0 || !section.inside ? "c0392b" : "1f9d3a" });
       }
-      lines.push(`  ${skin}: elbow at station ${elbowStation.toFixed(1)}; ${bad.length} of ${index + 1} sections not star-shaped about the course or off it${bad.length === 0 ? "" : ": " + bad.slice(0, 16).join("; ") + (bad.length > 16 ? `; ... ${bad.length - 16} more` : "")}`);
+      lines.push(`  ${skin}: elbow at station ${elbowStation.toFixed(1)}; ${bad.length} of ${index + 1} sections not star-shaped about the path or off it${bad.length === 0 ? "" : ": " + bad.slice(0, 16).join("; ") + (bad.length > 16 ? `; ... ${bad.length - 16} more` : "")}`);
     });
     const first = clippedSection(meshes[0]![1], axis.at(ARM_RAIL_MM), onPlane, n);
     const tangent: V = unit(sub(axis.at(ARM_RAIL_MM + 0.5).origin as V, axis.at(ARM_RAIL_MM - 0.5).origin as V));
@@ -1391,13 +1391,13 @@ namespace FamilyConicArmscyeRule {
       for (let s: number = 0; s <= 120; s += 1) if (norm(sub(axis.at(s).origin as V, p)) < norm(sub(axis.at(best).origin as V, p))) best = s;
       return best;
     });
-    lines.push(`  the slit's skin points stand nearest to course stations ${Math.min(...stations)} .. ${Math.max(...stations)} mm`);
+    lines.push(`  the slit's skin points stand nearest to path stations ${Math.min(...stations)} .. ${Math.max(...stations)} mm`);
     const run: V = unit(sub(elbow, centres[1]!));
     const along: number = dot(sub(gh, centres[1]!), run);
     const miss: number = norm(sub(sub(gh, centres[1]!), scale(run, along)));
     let closest: { d: number; s: number } = { d: Infinity, s: 0 };
     for (let s: number = 0; s <= elbowStation; s += 0.5) if (norm(sub(axis.at(s).origin as V, gh)) < closest.d) closest = { d: norm(sub(axis.at(s).origin as V, gh)), s };
-    lines.push(`  GH: the second run (the corner to the elbow) misses it by ${miss.toFixed(1)} mm, GH ${along.toFixed(1)} mm along it from the corner; the course passes ${closest.d.toFixed(1)} mm from GH at station ${closest.s.toFixed(1)}`);
+    lines.push(`  GH: the second run (the corner to the elbow) misses it by ${miss.toFixed(1)} mm, GH ${along.toFixed(1)} mm along it from the corner; the path passes ${closest.d.toFixed(1)} mm from GH at station ${closest.s.toFixed(1)}`);
     const angles: number[] = AutoMovieHumanConicPose.angles(centres);
     const backs: number[] = halves.map((h: number, k: number): number => h * AutoMovieHumanConicPose.share(angles[k]!));
     const names: string[] = ["the ring's centre", "the corner", "the elbow", "the wrist", "the middle finger's first joint", "the hand's end"];
@@ -1549,23 +1549,23 @@ namespace FamilyConicArmscyeRule {
 
   /**
    * R3b, the shoulder turn by the digits' rule (the supervisor's ruling on #3151, after k = 1.5 was rejected). `AutoMovieHumanDigitWalk`
-   * sets each joint's least bend radius to its section box's farthest corner, the farthest any section point stands from the course, and
+   * sets each joint's least bend radius to its section box's farthest corner, the farthest any section point stands from the path, and
    * converts it to the turn's half by `AutoMovieHumanBendArc.half` (h = 15 R theta / 16, the quintic angle law's peak curvature 1 / R). The
-   * shoulder takes the same rule: R is the farthest read point of the arm's own skin (the generated arm's face) from its course point over
+   * shoulder takes the same rule: R is the farthest read point of the arm's own skin (the generated arm's face) from its path point over
    * the turn, stations 0 to 2h; the reference's arm arc is read beside it as the check. The cause run measured why: every step that went
-   * back on the arm's own skin stood farther from the course than the course's radius there (d / R 1.01 to 1.53, d up to 99.2 mm against a
-   * least radius of 59.6 mm), the sweep's own fold where a section reaches past its course's centre of curvature; a multiple of the arm's
-   * radius is no measure of that reach. The loops depend on the course, so R is a fixed point (R, the course, the loops, R), seeded at the
+   * back on the arm's own skin stood farther from the path than the path's radius there (d / R 1.01 to 1.53, d up to 99.2 mm against a
+   * least radius of 59.6 mm), the sweep's own fold where a section reaches past its path's centre of curvature; a multiple of the arm's
+   * radius is no measure of that reach. The loops depend on the path, so R is a fixed point (R, the path, the loops, R), seeded at the
    * arm's own radius, the least a section's farthest point can be; the corner stands at the set-back fixed point of its turn as before.
-   * Then, on the converged course at the reference pose and at neutral (the set-backs kept, `AutoMovieHumanConicPose.halves`): the
-   * crossing check of `crossingCheck`, R3a's course measurements, the girdle ring as the plane's real cut of the trunk wall, and frames.
+   * Then, on the converged path at the reference pose and at neutral (the set-backs kept, `AutoMovieHumanConicPose.halves`): the
+   * crossing check of `crossingCheck`, R3a's path measurements, the girdle ring as the plane's real cut of the trunk wall, and frames.
    */
   async function bend(): Promise<void> {
     const started: number = Date.now();
     function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
     }
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
     const girdle = plane(0, 0);
@@ -1576,13 +1576,13 @@ namespace FamilyConicArmscyeRule {
     const reference: ISkins = skinsOf(await realizedSkin(root, "reference", progress), source.all, "reference");
     const frames: IAutoMovieHumanF1Placement.IFrames = P.frames();
     const elbow: V = frames.get("forearm")!.origin as V;
-    const later: V[] = T_COURSE_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V);
+    const later: V[] = T_PATH_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V);
     const lines: string[] = [`R3b, the shoulder turn by the digits' rule; the girdle's ring centre ${fixed(centre)}, its normal ${fixed(n, 3)}; the arm's radius r ${r.toFixed(2)} mm seeds R`, ""];
 
-    // The course at the reference pose for a least bend radius R: the corner on the ring's normal at the set-back of its own turn, the
+    // The path at the reference pose for a least bend radius R: the corner on the ring's normal at the set-back of its own turn, the
     // fixed point of s = h share(angle(s)) with h = AutoMovieHumanBendArc.half(the ring's centre, the corner, the elbow, R); today's halves
     // after it. The engine refuses a set-back that reaches its segment's end exactly, so the corner stands 1e-6 mm past it.
-    interface ICourse {
+    interface IPath {
       R: number;
       s: number;
       h: number;
@@ -1592,7 +1592,7 @@ namespace FamilyConicArmscyeRule {
       axis: IAxis | null;
       refusal: string;
     }
-    function courseFor(radius: number): ICourse {
+    function pathFor(radius: number): IPath {
       let s: number = radius;
       const trace: string[] = [];
       for (let i: number = 0; i < 200; ++i) {
@@ -1603,7 +1603,7 @@ namespace FamilyConicArmscyeRule {
         try {
           next = AutoMovieHumanBendArc.half(centre, corner, elbow, radius) * AutoMovieHumanConicPose.share(angle);
         } catch (error: unknown) {
-          return { R: radius, s, h: NaN, angle: degrees(angle), centres: [], halves: [], axis: null, refusal: `the set-back's fixed point has no course: ${(error as Error).message.slice(0, 200)}; its iterates ${trace.slice(-8).join(", ")}` };
+          return { R: radius, s, h: NaN, angle: degrees(angle), centres: [], halves: [], axis: null, refusal: `the set-back's fixed point has no path: ${(error as Error).message.slice(0, 200)}; its iterates ${trace.slice(-8).join(", ")}` };
         }
         const settled: boolean = Math.abs(next - s) < 1e-9;
         s = next;
@@ -1619,7 +1619,7 @@ namespace FamilyConicArmscyeRule {
         return { R: radius, s, h, angle, centres, halves, axis: null, refusal: (error as Error).message.slice(0, 300) };
       }
     }
-    // The farthest read point of the arm's own skin from the course point over the turn, stations 0 to 2h `ADVANCE_STEP_MM` apart: on the
+    // The farthest read point of the arm's own skin from the path point over the turn, stations 0 to 2h `ADVANCE_STEP_MM` apart: on the
     // generated arm's face (the rule's R) and on the reference's arm arc (the check).
     function farthest(axis: IAxis, h: number): { face: number; faceAt: string; arc: number; arcAt: string } {
       const most = { face: 0, faceAt: "-", arc: 0, arcAt: "-" };
@@ -1636,36 +1636,36 @@ namespace FamilyConicArmscyeRule {
       return most;
     }
 
-    lines.push("THE FIXED POINT of R, the farthest read point of the arm's own skin from its course point over the turn:");
+    lines.push("THE FIXED POINT of R, the farthest read point of the arm's own skin from its path point over the turn:");
     let bendRadius: number = r;
-    let converged: ICourse | null = null;
+    let converged: IPath | null = null;
     for (let i: number = 1; i <= ITERATES; ++i) {
-      const course: ICourse = courseFor(bendRadius);
-      if (course.axis === null) {
-        lines.push(`  iterate ${i}: R ${bendRadius.toFixed(2)} mm: NO COURSE (the engine refuses it): ${course.refusal}`);
-        progress(`iterate ${i}: R ${bendRadius.toFixed(2)} mm: no course: ${course.refusal}`);
+      const path: IPath = pathFor(bendRadius);
+      if (path.axis === null) {
+        lines.push(`  iterate ${i}: R ${bendRadius.toFixed(2)} mm: NO PATH (the engine refuses it): ${path.refusal}`);
+        progress(`iterate ${i}: R ${bendRadius.toFixed(2)} mm: no path: ${path.refusal}`);
         break;
       }
-      const far = farthest(course.axis, course.h);
-      const line: string = `  iterate ${i}: R ${bendRadius.toFixed(2)} mm -> turn ${course.angle.toFixed(2)} deg, half h ${course.h.toFixed(2)} mm, set-back s ${course.s.toFixed(2)} mm; over the turn (0..${(2 * course.h).toFixed(0)} mm) the arm face's farthest read point ${far.face.toFixed(2)} mm (${far.faceAt}), the reference arm arc's ${far.arc.toFixed(2)} mm (${far.arcAt})`;
+      const far = farthest(path.axis, path.h);
+      const line: string = `  iterate ${i}: R ${bendRadius.toFixed(2)} mm -> turn ${path.angle.toFixed(2)} deg, half h ${path.h.toFixed(2)} mm, set-back s ${path.s.toFixed(2)} mm; over the turn (0..${(2 * path.h).toFixed(0)} mm) the arm face's farthest read point ${far.face.toFixed(2)} mm (${far.faceAt}), the reference arm arc's ${far.arc.toFixed(2)} mm (${far.arcAt})`;
       lines.push(line);
       progress(line);
       if (Math.abs(far.face - bendRadius) < CONVERGED_MM) {
-        converged = courseFor(far.face);
+        converged = pathFor(far.face);
         break;
       }
       bendRadius = far.face;
     }
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", "bend-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", "bend-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const slit: V[] = slitSkin();
     const files: string[] = [];
 
-    // 3. The girdle ring as the plane's real cut of the trunk wall, and its frame: neither depends on the course.
+    // 3. The girdle ring as the plane's real cut of the trunk wall, and its frame: neither depends on the path.
     const real = realCut(trunkMesh(), girdle, reference.foldAt);
     NodeCanvasRaster.initialize();
     const wall: N.Mesh = cropMesh("trunk", real.trunk, scale(real.rayRing.reduce((t: V, p: V): V => add(t, p), [0, 0, 0]), 1 / real.rayRing.length), 160);
-    const ringFile: string = path.join(out, "bend.ring.armpit.png");
+    const ringFile: string = nodePath.join(out, "bend.ring.armpit.png");
     await fs.writeFile(
       ringFile,
       NodeCanvasRaster.render(
@@ -1679,35 +1679,35 @@ namespace FamilyConicArmscyeRule {
     files.push(ringFile);
     const ringLines: string[] = ["3. THE GIRDLE RING AS THE PLANE'S REAL CUT OF THE TRUNK WALL:", ...real.lines, ""];
     if (converged === null || converged.axis === null) {
-      lines.push(converged === null ? `NOT CONVERGED: the fixed point ended without R settling within ${CONVERGED_MM} mm (see the iterates above); 1, 2 and the course's frames are not measured` : `THE CONVERGED R ${converged.R.toFixed(2)} mm HAS NO COURSE: ${converged.refusal}`, "");
+      lines.push(converged === null ? `NOT CONVERGED: the fixed point ended without R settling within ${CONVERGED_MM} mm (see the iterates above); 1, 2 and the path's frames are not measured` : `THE CONVERGED R ${converged.R.toFixed(2)} mm HAS NO PATH: ${converged.refusal}`, "");
       lines.push(...ringLines, "4. FRAMES:", ...files.map((file: string): string => `  ${file}`));
-      await fs.writeFile(path.join(out, "bend.txt"), lines.join("\n") + "\n");
+      await fs.writeFile(nodePath.join(out, "bend.txt"), lines.join("\n") + "\n");
       process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
       return;
     }
     const axis: IAxis = converged.axis;
-    lines.push(`THE CONVERGED COURSE: R ${converged.R.toFixed(2)} mm; the turn ${converged.angle.toFixed(2)} deg, its half ${converged.h.toFixed(2)} mm, the set-back ${converged.s.toFixed(2)} mm; the corner ${fixed(converged.centres[1]!)}; R against the girdle ring's depth: the ring spans ${(Math.max(...ringPoints.map((p: V): number => p[2])) - Math.min(...ringPoints.map((p: V): number => p[2]))).toFixed(1)} mm in z and ${(Math.max(...ringPoints.map((p: V): number => p[1])) - Math.min(...ringPoints.map((p: V): number => p[1]))).toFixed(1)} mm in y`, "");
+    lines.push(`THE CONVERGED PATH: R ${converged.R.toFixed(2)} mm; the turn ${converged.angle.toFixed(2)} deg, its half ${converged.h.toFixed(2)} mm, the set-back ${converged.s.toFixed(2)} mm; the corner ${fixed(converged.centres[1]!)}; R against the girdle ring's depth: the ring spans ${(Math.max(...ringPoints.map((p: V): number => p[2])) - Math.min(...ringPoints.map((p: V): number => p[2]))).toFixed(1)} mm in z and ${(Math.max(...ringPoints.map((p: V): number => p[1])) - Math.min(...ringPoints.map((p: V): number => p[1]))).toFixed(1)} mm in y`, "");
 
     // 1 and 2 at the reference pose.
     const checkReference = crossingCheck(axis, 2 * converged.h + 20, reference, progress);
     lines.push("1. THE CROSSING CHECK AT THE REFERENCE POSE, stations 0 to 2h + 20 mm:", ...checkReference.lines);
-    const factsReference = courseFacts(axis, converged.centres, converged.halves, frames, [["reference", source.all], ["generated", reference.generated]], ringPoints, slit, n);
-    lines.push("2. THE COURSE AT THE REFERENCE POSE:", ...factsReference.lines, "");
+    const factsReference = pathFacts(axis, converged.centres, converged.halves, frames, [["reference", source.all], ["generated", reference.generated]], ringPoints, slit, n);
+    lines.push("2. THE PATH AT THE REFERENCE POSE:", ...factsReference.lines, "");
 
     // 1 and 2 at neutral: the corner stays (fixed in the thorax), the turns keep their set-backs.
     const neutralFrames: IAutoMovieHumanF1Placement.IFrames = P.frames(HANGING);
-    const neutralCentres: V[] = [centre, converged.centres[1]!, ...T_COURSE_AFTER.map((name: string): V => SF.toWorld(neutralFrames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
+    const neutralCentres: V[] = [centre, converged.centres[1]!, ...T_PATH_AFTER.map((name: string): V => SF.toWorld(neutralFrames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
     const neutralHalves: number[] = AutoMovieHumanConicPose.halves(converged.centres, converged.halves, neutralCentres);
     let neutralAxis: IAxis | null = null;
     try {
       neutralAxis = H.axis({ centres: neutralCentres, halves: neutralHalves, up: P.direction("arm.up", neutralFrames) as V });
     } catch (error: unknown) {
-      lines.push(`1-2 AT NEUTRAL: THE ENGINE REFUSES THE COURSE: ${(error as Error).message.slice(0, 300)}`, "");
+      lines.push(`1-2 AT NEUTRAL: THE ENGINE REFUSES THE PATH: ${(error as Error).message.slice(0, 300)}`, "");
     }
     if (neutralAxis !== null) {
       const neutral: ISkins = skinsOf(await realizedSkin(root, "neutral", progress), null, "neutral");
       lines.push(`1. THE CROSSING CHECK AT NEUTRAL (the turn's half ${neutralHalves[0]!.toFixed(2)} mm by the set-back law), stations 0 to 2h + 20 mm, on the generated figure at neutral:`, ...crossingCheck(neutralAxis, 2 * neutralHalves[0]! + 20, neutral, progress).lines);
-      lines.push("2. THE COURSE AT NEUTRAL:", ...courseFacts(neutralAxis, neutralCentres, neutralHalves, neutralFrames, [["generated", neutral.generated]], ringPoints, slit, n).lines, "");
+      lines.push("2. THE PATH AT NEUTRAL:", ...pathFacts(neutralAxis, neutralCentres, neutralHalves, neutralFrames, [["generated", neutral.generated]], ringPoints, slit, n).lines, "");
     }
 
     lines.push(...ringLines);
@@ -1721,18 +1721,18 @@ namespace FamilyConicArmscyeRule {
     const failingPoints: V[] = [...checkReference.failing[0]!, ...checkReference.failing[1]!].map((f: IStep): V => f.p);
     const curves: N.Curve[] = [
       ...factsReference.sections,
-      { id: "course", points: Array.from({ length: 80 }, (_: unknown, i: number): V => axis.at((factsReference.elbowStation * i) / 79).origin as V), closed: false, xray: true, colour: "202020" },
+      { id: "path", points: Array.from({ length: 80 }, (_: unknown, i: number): V => axis.at((factsReference.elbowStation * i) / 79).origin as V), closed: false, xray: true, colour: "202020" },
       { id: "ring", points: ringPoints, closed: true, xray: true, colour: "9a3fb5" },
       { id: "slit", points: slit, closed: false, xray: true, colour: "d08a1f" },
       ...marks(failingPoints, "e01b1b", "back"),
     ];
     for (const view of ["front", "back", "left", "low-oblique"]) {
-      const file: string = path.join(out, `bend.course.${view}.reference.png`);
-      await fs.writeFile(file, NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points(shoulder), 900, 900), [shoulder], curves, "depth", `f1 arm course, the shoulder turn by the digits' rule: R ${converged.R.toFixed(1)} mm, half ${converged.h.toFixed(1)} mm | sections every 10 mm: green star-shaped, red not; black course; purple ring; orange slit; red marks: steps back on the reference (${failingPoints.length}) | ${view}`).png);
+      const file: string = nodePath.join(out, `bend.path.${view}.reference.png`);
+      await fs.writeFile(file, NodeCanvasRaster.render(NodeCanvasCamera.fit(view, points(shoulder), 900, 900), [shoulder], curves, "depth", `f1 arm path, the shoulder turn by the digits' rule: R ${converged.R.toFixed(1)} mm, half ${converged.h.toFixed(1)} mm | sections every 10 mm: green star-shaped, red not; black path; purple ring; orange slit; red marks: steps back on the reference (${failingPoints.length}) | ${view}`).png);
       files.push(file);
     }
     lines.push("4. FRAMES:", ...files.map((file: string): string => `  ${file}`));
-    await fs.writeFile(path.join(out, "bend.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "bend.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -1754,7 +1754,7 @@ namespace FamilyConicArmscyeRule {
     return Array.from({ length: mesh.positions.length / 3 }, (_: unknown, i: number): V => [mesh.positions[3 * i]!, mesh.positions[3 * i + 1]!, mesh.positions[3 * i + 2]!]);
   }
 
-  /** Each ray's outermost kept point of a mesh's cut at a course station, every piece read, open or closed; null where a ray meets none. */
+  /** Each ray's outermost kept point of a mesh's cut at a path station, every piece read, open or closed; null where a ray meets none. */
   function castSection(axis: IAxis, station: number, mesh: IAutoMovieMillimeterMesh, keep: (p: V) => boolean): (V | null)[] {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const origin: V = [...frame.origin] as V;
@@ -1766,8 +1766,8 @@ namespace FamilyConicArmscyeRule {
   }
 
   /**
-   * The folds of a course's sweep: each ray's point at every station `ADVANCE_STEP_MM` apart from `from` to `to`, the steps that go back
-   * along the course's tangent, and per phase the no-fold boundary, the last station a step of that phase goes back at (`from` where none),
+   * The folds of a path's sweep: each ray's point at every station `ADVANCE_STEP_MM` apart from `from` to `to`, the steps that go back
+   * along the path's tangent, and per phase the no-fold boundary, the last station a step of that phase goes back at (`from` where none),
    * after which that phase never steps back again.
    */
   function folds(axis: IAxis, from: number, to: number, read: (station: number) => (V | null)[]): { stations: number[]; points: (V | null)[][]; back: { s: number; phase: number; p: V }[]; boundary: number[] } {
@@ -1849,21 +1849,21 @@ namespace FamilyConicArmscyeRule {
 
   /**
    * The armscye as a port whose rails stand past the arm's folds (the supervisor's ruling on #3151, after the shoulder turn by the digits'
-   * rule diverged): sections square to a course meet on its centre-of-curvature line, and a course that starts at the ring's centre and ends
+   * rule diverged): sections square to a path meet on its centre-of-curvature line, and a path that starts at the ring's centre and ends
    * on the arm's axis cannot keep every section on the inner side, so the band carries the skin there (`construction.md`, Ports: the child
    * extends its field past its root rail and the band blends two real fields; `IAutoMovieConstructionPort.rails` per phase, `profiles` into
    * a hollow and up again). The rule: rail(phase) is the first station after which that phase's ray never steps back on the arm's own skin,
-   * plus the band's margin (`ARM_RAIL_MM`) read along the skin. Measured: (1) the current f1 arm on its own course, its own wall realized
+   * plus the band's margin (`ARM_RAIL_MM`) read along the skin. Measured: (1) the current f1 arm on its own path, its own wall realized
    * alone, for folds and their overlap with the axilla cutter's volume; (2) the no-fold boundary per phase, on (a) that arm and (b) the k
-   * = 1.5 course reading the reference's arm arc; (3) the girdle ring on the trunk family's own wall realized alone; (4) the band's span on
-   * the k = 1.5 course with those rails; (5) frames.
+   * = 1.5 path reading the reference's arm arc; (3) the girdle ring on the trunk family's own wall realized alone; (4) the band's span on
+   * the k = 1.5 path with those rails; (5) frames.
    */
   async function rails(): Promise<void> {
     const started: number = Date.now();
     function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
     }
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
     const girdle = plane(0, 0);
@@ -1876,10 +1876,10 @@ namespace FamilyConicArmscyeRule {
     const slit: V[] = slitSkin();
     const inCutter = cutterVolume();
     const lines: string[] = ["R3b, the armscye's rails past the arm's folds; measurement only", ""];
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", "rails-" + new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", "rails-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
 
-    // 1. The current f1 arm on its own course: its stored family's frames (armRoot, armTurn, its halves), its own wall realized alone.
+    // 1. The current f1 arm on its own path: its stored family's frames (armRoot, armTurn, its halves), its own wall realized alone.
     const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
     const armAxis: IAxis = H.axis(arm);
     const from: number = arm.knots[0]!;
@@ -1888,11 +1888,11 @@ namespace FamilyConicArmscyeRule {
     const armWall: IAutoMovieMillimeterMesh = alone(arm.name);
     progress(`realized the arm's own wall: ${armWall.indices.length / 3} triangles`);
     const own = folds(armAxis, from, elbowStation, (station: number): (V | null)[] => castSection(armAxis, station, armWall, (): boolean => true));
-    progress(`the arm on its own course: ${own.back.length} steps go back`);
+    progress(`the arm on its own path: ${own.back.length} steps go back`);
     const ownInside: number = own.back.filter((b): boolean => inCutter(b.p)).length;
     const ownStations: number[] = own.back.map((b): number => b.s - from);
-    // What the check read: the rays that met the wall per station, and how far the read points stand from the course against the course's
-    // least radius of curvature (a section folds where it reaches past its course's centre of curvature).
+    // What the check read: the rays that met the wall per station, and how far the read points stand from the path against the path's
+    // least radius of curvature (a section folds where it reaches past its path's centre of curvature).
     const counts: number[] = own.points.map((ps: (V | null)[]): number => ps.filter((p: V | null): boolean => p !== null).length);
     let ownReach: { d: number; s: number } = { d: 0, s: from };
     own.points.forEach((ps: (V | null)[], k: number): void => {
@@ -1900,10 +1900,10 @@ namespace FamilyConicArmscyeRule {
       for (const p of ps) if (p !== null && norm(sub(p, origin)) > ownReach.d) ownReach = { d: norm(sub(p, origin)), s: own.stations[k]! };
     });
     let ownLeast: { R: number; s: number } = { R: Infinity, s: from };
-    for (const s of own.stations) if (courseRadius(armAxis, s) < ownLeast.R) ownLeast = { R: courseRadius(armAxis, s), s };
+    for (const s of own.stations) if (pathRadius(armAxis, s) < ownLeast.R) ownLeast = { R: pathRadius(armAxis, s), s };
     lines.push(
-      `1. THE CURRENT F1 ARM ON ITS OWN COURSE (its stored family's frames, its own wall realized alone, every piece of each cut read, no clip), stations ${from.toFixed(1)} to the elbow's ${elbowStation.toFixed(1)} mm, ${ADVANCE_STEP_MM} mm apart; the arm's turn ${degrees(AutoMovieHumanConicPose.angles(arm.centres.map((c): V => [c[0], c[1], c[2]]))[0]!).toFixed(1)} deg, half ${arm.halves[0]!.toFixed(1)} mm:`,
-      `  read: ${Math.min(...counts)} .. ${Math.max(...counts)} of ${RAYS} rays meet the wall per station (${counts.filter((c: number): boolean => c === 0).length} of ${counts.length} stations read nothing); the read points stand up to ${ownReach.d.toFixed(1)} mm from the course (at station ${ownReach.s.toFixed(0)}), against the course's least radius of curvature ${ownLeast.R.toFixed(1)} mm (at station ${ownLeast.s.toFixed(0)})`,
+      `1. THE CURRENT F1 ARM ON ITS OWN PATH (its stored family's frames, its own wall realized alone, every piece of each cut read, no clip), stations ${from.toFixed(1)} to the elbow's ${elbowStation.toFixed(1)} mm, ${ADVANCE_STEP_MM} mm apart; the arm's turn ${degrees(AutoMovieHumanConicPose.angles(arm.centres.map((c): V => [c[0], c[1], c[2]]))[0]!).toFixed(1)} deg, half ${arm.halves[0]!.toFixed(1)} mm:`,
+      `  read: ${Math.min(...counts)} .. ${Math.max(...counts)} of ${RAYS} rays meet the wall per station (${counts.filter((c: number): boolean => c === 0).length} of ${counts.length} stations read nothing); the read points stand up to ${ownReach.d.toFixed(1)} mm from the path (at station ${ownReach.s.toFixed(0)}), against the path's least radius of curvature ${ownLeast.R.toFixed(1)} mm (at station ${ownLeast.s.toFixed(0)})`,
       `  ${own.back.length} ray steps go back${own.back.length === 0 ? "" : ` over stations ${Math.min(...ownStations).toFixed(0)} .. ${Math.max(...ownStations).toFixed(0)} mm past the arm's first knot, at phases ${Math.min(...own.back.map((b): number => b.phase)).toFixed(1)} .. ${Math.max(...own.back.map((b): number => b.phase)).toFixed(1)} deg`}`,
       `  inside the axilla cutter's volume (its tube between its first and last knots): ${ownInside} of ${own.back.length} of those points`,
       "  steps back per 10 deg of phase (count; stations past the first knot):",
@@ -1914,7 +1914,7 @@ namespace FamilyConicArmscyeRule {
       "",
     );
 
-    // 2. The no-fold boundary per phase: (a) that arm, (b) the k = 1.5 course on the reference's arm arc.
+    // 2. The no-fold boundary per phase: (a) that arm, (b) the k = 1.5 path on the reference's arm arc.
     let s15: number = TURN_K * r;
     for (let i: number = 0; i < 100; ++i) {
       const next: number = TURN_K * r * AutoMovieHumanConicPose.share(AutoMovieHumanConicPose.angles([centre, add(centre, scale(n, s15)), elbow])[0]!);
@@ -1922,17 +1922,17 @@ namespace FamilyConicArmscyeRule {
       s15 = next;
     }
     const frames: IAutoMovieHumanF1Placement.IFrames = P.frames();
-    const centres15: V[] = [centre, add(centre, scale(n, s15 + 1e-6)), ...T_COURSE_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
+    const centres15: V[] = [centre, add(centre, scale(n, s15 + 1e-6)), ...T_PATH_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
     const axis15: IAxis = H.axis({ centres: centres15, halves: [TURN_K * r, ...arm.halves.slice(1)], up: P.direction("arm.up", frames) as V });
     const turnEnd: number = 2 * TURN_K * r + 20;
     const rule = folds(axis15, 0, turnEnd, (station: number): (V | null)[] => readStation(axis15, station, reference, false)[1]!.rays);
-    progress(`the k ${TURN_K} course on the reference's arm arc: ${rule.back.length} steps go back`);
+    progress(`the k ${TURN_K} path on the reference's arm arc: ${rule.back.length} steps go back`);
     function boundaryLines(label: string, boundary: readonly number[], start: number): string[] {
       const past: number[] = boundary.map((s: number): number => s - start);
       const needs: number[] = past.map((s: number, j: number): number => (s > 0 ? (360 * j) / RAYS : NaN)).filter((x: number): boolean => Number.isFinite(x));
       return [`  ${label}: the boundary's greatest ${Math.max(...past).toFixed(0)} mm; ${needs.length} of ${RAYS} phases need a rail past the start${needs.length === 0 ? "" : `, phases ${Math.min(...needs).toFixed(1)} .. ${Math.max(...needs).toFixed(1)} deg`}; per 10 deg (mm past the start):`, ...everyTen(past, 0).map((x: string): string => `    ${x}`)];
     }
-    lines.push("2. THE NO-FOLD BOUNDARY PER PHASE (the last station a step of that phase goes back at; the start where none):", ...boundaryLines(`(a) the current arm on its own course (past its first knot ${from.toFixed(1)} mm)`, own.boundary, from), ...boundaryLines(`(b) the k ${TURN_K} course on the reference's arm arc (past the ring's centre)`, rule.boundary, 0), "");
+    lines.push("2. THE NO-FOLD BOUNDARY PER PHASE (the last station a step of that phase goes back at; the start where none):", ...boundaryLines(`(a) the current arm on its own path (past its first knot ${from.toFixed(1)} mm)`, own.boundary, from), ...boundaryLines(`(b) the k ${TURN_K} path on the reference's arm arc (past the ring's centre)`, rule.boundary, 0), "");
 
     // 3. The girdle ring on the trunk family's own wall, realized alone (the port cuts the host's face, not the cutter's result), and on its
     // loft as the earlier runs read it.
@@ -1942,7 +1942,7 @@ namespace FamilyConicArmscyeRule {
     const loftCut = realCut(trunkMesh(), girdle, reference.foldAt);
     lines.push("3. THE GIRDLE RING ON THE TRUNK FAMILY'S OWN WALL (realized alone, no cutter):", ...ownCut.lines, "  the same on the trunk's loft (its nets, a ring every millimetre), as the bend run read it:", ...loftCut.lines, "");
 
-    // 4. The band's span on the k = 1.5 course: per phase, the ring's point (the ray from the ring's centre in the course's first frame) and
+    // 4. The band's span on the k = 1.5 path: per phase, the ring's point (the ray from the ring's centre in the path's first frame) and
     // the rail's (the boundary of 2b, then ARM_RAIL_MM along that phase's points on the skin); their distance, and the angle between the
     // reference skin's normals there (triangle winding, the nearest triangle's).
     const first: IAutoMovieLoftSectionFrame = axis15.at(0);
@@ -1966,8 +1966,8 @@ namespace FamilyConicArmscyeRule {
     const outward: number = railAt.filter((x): boolean => x.p !== null && dot(normalAt(x.p), sub(x.p, axis15.at(x.s).origin as V)) > 0).length;
     const read: number = railAt.filter((x): boolean => x.p !== null).length;
     lines.push(
-      `4. THE BAND'S SPAN ON THE k ${TURN_K} COURSE with rails at the boundary of 2b plus ${ARM_RAIL_MM} mm along the skin: ${read} of ${RAYS} phases have a rail point, ${ringAt.filter((p): boolean => p !== null).length} a ring point; the skin's normals by the reference's winding (${outward} of ${read} rail normals point away from the course)`,
-      "  the rail's station per 10 deg (mm along the course):",
+      `4. THE BAND'S SPAN ON THE k ${TURN_K} PATH with rails at the boundary of 2b plus ${ARM_RAIL_MM} mm along the skin: ${read} of ${RAYS} phases have a rail point, ${ringAt.filter((p): boolean => p !== null).length} a ring point; the skin's normals by the reference's winding (${outward} of ${read} rail normals point away from the path)`,
+      "  the rail's station per 10 deg (mm along the path):",
       ...everyTen(railAt.map((x): number => x.s), 0).map((x: string): string => `    ${x}`),
       "  the band's length from the ring to the rail per 10 deg (mm, straight):",
       ...everyTen(span).map((x: string): string => `    ${x}`),
@@ -1980,14 +1980,14 @@ namespace FamilyConicArmscyeRule {
     NodeCanvasRaster.initialize();
     const files: string[] = [];
     async function render(file: string, camera: N.Camera, meshes: N.Mesh[], curves: N.Curve[], title: string): Promise<void> {
-      await fs.writeFile(path.join(out, file), NodeCanvasRaster.render(camera, meshes, curves, "depth", title).png);
-      files.push(path.join(out, file));
+      await fs.writeFile(nodePath.join(out, file), NodeCanvasRaster.render(camera, meshes, curves, "depth", title).png);
+      files.push(nodePath.join(out, file));
     }
     const cutterRings: N.Curve[] = Array.from({ length: slit.length / 36 }, (_: unknown, i: number): N.Curve => ({ id: "cutter" + i, points: slit.slice(36 * i, 36 * i + 36), closed: true, xray: true, colour: "d08a1f" }));
     const figure: N.Mesh = cropMesh("generated", reference.generated, gh, 200);
     const foldMarks: N.Curve[] = marks(own.back.map((b): V => b.p), "e01b1b", "fold");
     for (const [view, camera] of [["armpit", facing("armpit", n, [0, 1, 0], meshPoints(figure), 900, 900)], ["front", NodeCanvasCamera.fit("front", meshPoints(figure), 900, 900)]] as [string, N.Camera][])
-      await render(`rails.arm-folds.${view}.png`, camera, [figure], [...cutterRings, ...foldMarks], `f1 as generated near the shoulder | red: where the current arm's own wall steps back along its own course (${own.back.length}); orange: the axilla cutter's sections | ${view}`);
+      await render(`rails.arm-folds.${view}.png`, camera, [figure], [...cutterRings, ...foldMarks], `f1 as generated near the shoulder | red: where the current arm's own wall steps back along its own path (${own.back.length}); orange: the axilla cutter's sections | ${view}`);
     const trunkView: N.Mesh = cropMesh("trunk", trunkWall, scale(ownCut.rayRing.reduce((t: V, p: V): V => add(t, p), [0, 0, 0]), 1 / ownCut.rayRing.length), 160);
     // Fitted to the ray ring: the plane's cut also crosses the trunk's lower wall far below the shoulder, which would shrink the ring.
     await render("rails.ring.trunk-wall.armpit.png", facing("armpit", n, [0, 1, 0], ownCut.rayRing, 900, 900), [trunkView], [{ id: "ray-ring", points: ownCut.rayRing, closed: true, xray: true, colour: "9a3fb5" }, ...ownCut.pieces.map((piece, i: number): N.Curve => ({ id: "cut" + i, points: piece.points, closed: piece.closed, xray: true, colour: "1f9d3a" })), ...cutterRings], "f1's trunk family's own wall, realized alone, seen from the armpit along the plane's normal | purple: the ray ring; green: the plane's real cut; orange: the axilla cutter");
@@ -1999,9 +1999,9 @@ namespace FamilyConicArmscyeRule {
     }).filter((c: N.Curve | null): c is N.Curve => c !== null);
     const railCurves: N.Curve[] = [{ id: "ring", points: ringPoints, closed: true, xray: true, colour: "9a3fb5" }, { id: "rail", points: railPoints, closed: true, xray: true, colour: "e01b1b" }, ...bands];
     for (const [view, camera] of [["armpit", facing("armpit", n, [0, 1, 0], meshPoints(shoulder), 900, 900)], ["back", NodeCanvasCamera.fit("back", meshPoints(shoulder), 900, 900)]] as [string, N.Camera][])
-      await render(`rails.rails.${view}.reference.png`, camera, [shoulder], railCurves, `f1 reference | purple: the girdle ring; red: the arm's rail on the k ${TURN_K} course (the no-fold boundary + ${ARM_RAIL_MM} mm along the skin); blue: the band every 10 deg | ${view}`);
+      await render(`rails.rails.${view}.reference.png`, camera, [shoulder], railCurves, `f1 reference | purple: the girdle ring; red: the arm's rail on the k ${TURN_K} path (the no-fold boundary + ${ARM_RAIL_MM} mm along the skin); blue: the band every 10 deg | ${view}`);
     lines.push("5. FRAMES:", ...files.map((file: string): string => `  ${file}`));
-    await fs.writeFile(path.join(out, "rails.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "rails.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -2056,8 +2056,8 @@ namespace FamilyConicArmscyeRule {
   }
 
   /**
-   * The trunk's chart (`trunkChart`) read back onto a wall: at a station the plane square to the chart's course, and in it the wall's
-   * outermost crossing of the ray from the course along a phase; null where the ray meets none. `axis` is the chart's course point.
+   * The trunk's chart (`trunkChart`) read back onto a wall: at a station the plane square to the chart's path, and in it the wall's
+   * outermost crossing of the ray from the path along a phase; null where the ray meets none. `axis` is the chart's path point.
    */
   function lifter(wall: IAutoMovieMillimeterMesh): { lift: (station: number, phase: number) => V | null; axis: (station: number) => V } {
     const trunk: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.trunk;
@@ -2115,8 +2115,8 @@ namespace FamilyConicArmscyeRule {
    * island in the axillary pocket, so the loop is the cut's star-shaped envelope in the trunk's chart (station, and phase as mm at the
    * armpit's side distance), read by rays from the loop's centre in the chart, the outermost crossing per ray. Where neighbouring rays' points
    * jump across the pocket the envelope's bridge is the chart's straight line between them read back onto the skin (`lifter`), a curve on
-   * the skin and not a chord through air, and the region inside it goes with the port. Measured against today's armRoot and armTurn course
-   * and today's `armscye` loop: (1) the two courses; (2) the two loops on the skin and the region the envelope bridges; (3) with today's arm
+   * the skin and not a chord through air, and the region inside it goes with the port. Measured against today's armRoot and armTurn path
+   * and today's `armscye` loop: (1) the two paths; (2) the two loops on the skin and the region the envelope bridges; (3) with today's arm
    * family's ring at the ordinary margin (`ARM_RAIL_MM`), each port's band length and surface angle per 10 degrees; (4) frames.
    */
   async function port(): Promise<void> {
@@ -2124,7 +2124,7 @@ namespace FamilyConicArmscyeRule {
     function progress(what: string): void {
       process.stdout.write(`${((Date.now() - started) / 1000).toFixed(0)} s: ${what}\n`);
     }
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
     const girdle = plane(0, 0);
@@ -2134,11 +2134,11 @@ namespace FamilyConicArmscyeRule {
     const ringPoints: V[] = ring(source.all, girdle.frame).filter((h: V | null): h is V => h !== null);
     const centre: V = scale(ringPoints.reduce((t: V, p: V): V => add(t, p), [0, 0, 0]), 1 / ringPoints.length);
     const arm: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.BODY.arm;
-    const lines: string[] = ["R3b, the armscye's port loop by rule and the k 1.5 course against today's shoulder; measurement only", ""];
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", "port-" + new Date().toISOString().replaceAll(":", "-"));
+    const lines: string[] = ["R3b, the armscye's port loop by rule and the k 1.5 path against today's shoulder; measurement only", ""];
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", "port-" + new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
 
-    // 1. The k = 1.5 rule course against today's armRoot, armTurn course.
+    // 1. The k = 1.5 rule path against today's armRoot, armTurn path.
     let s15: number = TURN_K * r;
     for (let i: number = 0; i < 100; ++i) {
       const next: number = TURN_K * r * AutoMovieHumanConicPose.share(AutoMovieHumanConicPose.angles([centre, add(centre, scale(n, s15)), elbow])[0]!);
@@ -2146,7 +2146,7 @@ namespace FamilyConicArmscyeRule {
       s15 = next;
     }
     const frames: IAutoMovieHumanF1Placement.IFrames = P.frames();
-    const centres15: V[] = [centre, add(centre, scale(n, s15 + 1e-6)), ...T_COURSE_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
+    const centres15: V[] = [centre, add(centre, scale(n, s15 + 1e-6)), ...T_PATH_AFTER.map((name: string): V => SF.toWorld(frames.get(PLACED[name]!.frame)!, PLACED[name]!.local) as V)];
     const halves15: number[] = [TURN_K * r, ...arm.halves.slice(1)];
     const axis15: IAxis = H.axis({ centres: centres15, halves: halves15, up: P.direction("arm.up", frames) as V });
     const armAxis: IAxis = H.axis(arm);
@@ -2180,14 +2180,14 @@ namespace FamilyConicArmscyeRule {
     const ruleAngles: number[] = AutoMovieHumanConicPose.angles(centres15);
     const todayAngles: number[] = AutoMovieHumanConicPose.angles(arm.centres.map((c): V => [c[0], c[1], c[2]]));
     lines.push(
-      `1. THE k ${TURN_K} RULE COURSE (the ring's centre, the set-back corner ${s15.toFixed(2)} mm along the ring's normal, today's later centres) AGAINST TODAY'S (armRoot, armTurn, its own halves), stations from each course's start to its elbow (the rule's ${ruleElbow.toFixed(1)} mm, today's ${todayElbow.toFixed(1)} mm from its first knot at ${s0.toFixed(1)}):`,
+      `1. THE k ${TURN_K} RULE PATH (the ring's centre, the set-back corner ${s15.toFixed(2)} mm along the ring's normal, today's later centres) AGAINST TODAY'S (armRoot, armTurn, its own halves), stations from each path's start to its elbow (the rule's ${ruleElbow.toFixed(1)} mm, today's ${todayElbow.toFixed(1)} mm from its first knot at ${s0.toFixed(1)}):`,
       `  turns, the rule's: ${halves15.map((h: number, k: number): string => `${names[k]} ${degrees(ruleAngles[k]!).toFixed(1)} deg, half ${h.toFixed(1)} mm`).join("; ")}`,
       `  turns, today's: ${arm.halves.map((h: number, k: number): string => `${k === 0 ? "armTurn" : names[k]} ${degrees(todayAngles[k]!).toFixed(1)} deg, half ${h.toFixed(1)} mm`).join("; ")}`,
-      `  the rule course's distance from today's every 10 mm of its station: ${Array.from({ length: Math.floor(ruleElbow / 10) + 1 }, (_: unknown, k: number): string => `${k * 10} ${toToday(axis15.at(k * 10).origin as V).toFixed(1)}`).join(", ")} (mm)`,
+      `  the rule path's distance from today's every 10 mm of its station: ${Array.from({ length: Math.floor(ruleElbow / 10) + 1 }, (_: unknown, k: number): string => `${k * 10} ${toToday(axis15.at(k * 10).origin as V).toFixed(1)}`).join(", ")} (mm)`,
       `  the two agree within 1 mm from the rule's station ${agree.toFixed(0)} mm to the elbow`,
       "",
     );
-    progress("1. the courses");
+    progress("1. the paths");
 
     // 2. The rule port loop (the chart envelope of the girdle plane's cut of the trunk family's own wall) against today's armscye loop.
     const trunkWall: IAutoMovieMillimeterMesh = alone(AutoMovieHumanF1.BODY.trunk.name);
@@ -2316,7 +2316,7 @@ namespace FamilyConicArmscyeRule {
     }
     const worse: string[] = [];
     lines.push(
-      `3. THE BANDS to today's arm ring at the ordinary margin (${ARM_RAIL_MM} mm past the arm's first knot), each loop and the ring paired by the share of their lengths from their highest points, both turning the same way about the girdle's normal; normals by each wall's winding (outward: the ring's ${outwardArm} of ${RAYS} from the arm's course, today's loop's ${todayBand.outward} and the rule's ${ruleBand.outward} of ${RAYS} from the trunk chart's course):`,
+      `3. THE BANDS to today's arm ring at the ordinary margin (${ARM_RAIL_MM} mm past the arm's first knot), each loop and the ring paired by the share of their lengths from their highest points, both turning the same way about the girdle's normal; normals by each wall's winding (outward: the ring's ${outwardArm} of ${RAYS} from the arm's path, today's loop's ${todayBand.outward} and the rule's ${ruleBand.outward} of ${RAYS} from the trunk chart's path):`,
       "  per 10 deg of the share from the top: band length today | rule (mm); surface angle today | rule (deg)",
       ...Array.from({ length: 36 }, (_: unknown, b: number): string => {
         function range(values: number[]): string {
@@ -2341,18 +2341,18 @@ namespace FamilyConicArmscyeRule {
     ];
     const armpitView: N.Camera = facing("armpit", n, [0, 1, 0], meshPoints(figure), 900, 900);
     for (const [view, camera] of [["armpit", armpitView], ["front", NodeCanvasCamera.fit("front", meshPoints(figure), 900, 900)], ["back", NodeCanvasCamera.fit("back", meshPoints(figure), 900, 900)]] as [string, N.Camera][]) {
-      const file: string = path.join(out, `port.loops.${view}.png`);
+      const file: string = nodePath.join(out, `port.loops.${view}.png`);
       await fs.writeFile(file, NodeCanvasRaster.render(camera, [figure], loops, "depth", `f1 as generated | red: the rule's port loop (the chart envelope of the girdle plane's cut); blue: today's armscye loop | ${view}`).png);
       files.push(file);
     }
     function strokes(at: V[], colour: string, id: string): N.Curve[] {
       return Array.from({ length: 36 }, (_: unknown, b: number): N.Curve => ({ id: id + b, points: [at[(b * RAYS) / 36]!, rail[(b * RAYS) / 36]!], closed: false, xray: true, colour }));
     }
-    const bandFile: string = path.join(out, "port.bands.armpit.png");
+    const bandFile: string = nodePath.join(out, "port.bands.armpit.png");
     await fs.writeFile(bandFile, NodeCanvasRaster.render(armpitView, [figure], [...loops, { id: "rail", points: rail, closed: true, xray: true, colour: "202020" }, ...strokes(todayBand.at, "2f6fd0", "today"), ...strokes(ruleBand.at, "e01b1b", "rule")], "depth", `f1 as generated | the bands every 10 deg to today's arm ring at ${ARM_RAIL_MM} mm (black): blue today's, red the rule's | armpit`).png);
     files.push(bandFile);
     lines.push("4. FRAMES:", ...files.map((file: string): string => `  ${file}`));
-    await fs.writeFile(path.join(out, "port.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "port.txt"), lines.join("\n") + "\n");
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 
@@ -2388,7 +2388,7 @@ namespace FamilyConicArmscyeRule {
    * and the k = 1.5 corner and turn each gives.
    */
   async function centreRule(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const r: number = UPPER_ARM_GIRTH_MM / (2 * Math.PI);
     const girdle = plane(0, 0);
@@ -2430,8 +2430,8 @@ namespace FamilyConicArmscyeRule {
     if (process.argv[2] === "centre") return centreRule();
     if (process.argv[2] === "precheck") return precheck();
     if (process.argv[2] === "cap") return cap();
-    if (process.argv[2] === "course") return armCourse();
-    const root: string = path.resolve(process.cwd(), "..");
+    if (process.argv[2] === "path") return armPath();
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const trunk: IAutoMovieMillimeterMesh = trunkMesh();
     const breast: V[] = breastPort(trunk);
@@ -2469,10 +2469,10 @@ namespace FamilyConicArmscyeRule {
           if (skin === "reference") drawn.push({ k, beta, points: hits.map((h: V | null, j: number): V => h ?? hits.find((x: V | null, i: number): boolean => x !== null && i > j) ?? first) });
         }
       }
-    lines.push("", "turn: the angle between the plane's normal and the arm's course at its ring 10 mm in; distance: between the ring's and the arm ring's centres");
+    lines.push("", "turn: the angle between the plane's normal and the arm's path at its ring 10 mm in; distance: between the ring's and the arm ring's centres");
 
     // Frames: per k, the four betas' reference rings, the arm's ring and the landmarks, over the reference and the generated figure.
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-rule", new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-rule", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     NodeCanvasRaster.initialize();
     const gh: V = P.frame("humerus").origin as V;
@@ -2525,11 +2525,11 @@ namespace FamilyConicArmscyeRule {
           const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 900);
           const file: string = `ring.k${k}.${view}.${stage}.png`;
           const png: Buffer = NodeCanvasRaster.render(camera, [m], curves, "depth", `f1 armscye ring, thorax plane, k ${k} | ${stage} | ${view}`).png;
-          await fs.writeFile(path.join(out, file), png);
+          await fs.writeFile(nodePath.join(out, file), png);
         }
       }
-    await fs.writeFile(path.join(out, "rule.txt"), lines.join("\n") + "\n");
-    await fs.writeFile(path.join(out, "rule.json"), JSON.stringify({ r, drawn }, null, 2));
+    await fs.writeFile(nodePath.join(out, "rule.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "rule.json"), JSON.stringify({ r, drawn }, null, 2));
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 }

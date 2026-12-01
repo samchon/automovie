@@ -17,7 +17,7 @@ import { FamilyConicSection } from "../../reference-conics/FamilyConicSection";
  * section, the groove with it, to the pole, so that no remainder of the line is
  * drawn past the corner and nothing in the cap refuses the groove.
  *
- * Fixture: a straight course along +Z, its chart's u along +X; one section on
+ * Fixture: a straight path along +Z, its chart's u along +X; one section on
  * the limb layout of median depth 1 with a groove after its first u extreme
  * (`FamilyConicSection.inflected(1, [0])`), seeded from an ellipse of semi-axes
  * 12 and 8 mm with a groove 1.2 mm deep at 0.4 rad, held at knots 0, 20 and 30
@@ -29,12 +29,12 @@ import { FamilyConicSection } from "../../reference-conics/FamilyConicSection";
  *    diagnostic.
  * 2. At 31, 33 and 35 mm the radius at every one of 72 phases, the groove's floor
  *    among them, is the radius there at `from` times one scale for the station,
- *    within 1e-6 mm: the section is its last one scaled about the course. The
+ *    within 1e-6 mm: the section is its last one scaled about the path. The
  *    scale falls from 1 at `from` toward 0 at the tip. A cap gathering about a
- *    chart point off the course (`ITip.centre` of [3, 0]) fails this.
+ *    chart point off the path (`ITip.centre` of [3, 0]) fails this.
  *
  * @evidence contracts/development/testing.md#behavioral-verification `AutoMovieHumanConicLoft.create` realizes a made family with a groove and a tip directly; the smallest family whose end carries a feature line.
- * @evidence contracts/development/testing.md#independent-expectations The cap's homothety about the course is `ITip`'s stated law (`x g` for a cap centred on the course), not a reading of the result.
+ * @evidence contracts/development/testing.md#independent-expectations The cap's homothety about the path is `ITip`'s stated law (`x g` for a cap centred on the path), not a reading of the result.
  * @evidence contracts/development/common.md#meaningful-documentation The comment states the contract, the fixture and each scenario's expectation.
  */
 export function test_human_conic_groove_tip(): void {
@@ -85,7 +85,7 @@ export function test_human_conic_groove_tip(): void {
   if (loft.chain === null) throw new Error("the family was not realized");
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
 
-  // The section's point at a station and chart phase, measured from the course point there.
+  // The section's point at a station and chart phase, measured from the path point there.
   function at(s: number, t: number): [number, number] {
     const p: number[] = AutoMovieEngineLoftChain.point(chain, s, t) as number[];
     return [p[0]!, p[1]!];

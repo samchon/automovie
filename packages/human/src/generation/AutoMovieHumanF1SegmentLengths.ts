@@ -68,7 +68,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
   /**
    * The chain at a person's lengths: each long bone's far joint scaled by its length's ratio, the digits' and toes' first joints and the
    * datums stored in the hand and the foot scaled along and across them, each finger's later joints by its bones' ratios and each toe's
-   * by the foot's length. The trunk's and the neck's lengths move suprasternale and the head along the trunk's course, and the thorax's
+   * by the foot's length. The trunk's and the neck's lengths move suprasternale and the head along the trunk's path, and the thorax's
    * children below suprasternale follow the trunk's material map (`AutoMovieHumanF1TrunkLength`). The pelvis then stands the figure on
    * the floor (`stand`). f1's lengths return the stored chain itself.
    *
@@ -93,13 +93,13 @@ export namespace AutoMovieHumanF1SegmentLengths {
     function uniform(ratio: number): Scaling.IUniform {
       return ({ type: "uniform", ratio });
     }
-    // The upper arm moves the elbow along the arm course's run from its shoulder turn, not along the humerus (`elbow`).
+    // The upper arm moves the elbow along the arm path's run from its shoulder turn, not along the humerus (`elbow`).
     function upper(ratio: number, length: number): Scaling.IScale {
       return ratio === 1
         ? uniform(1)
         : { type: "offset", transform: (offset: AutoMovieVector3Tuple): AutoMovieVector3Tuple => elbow(offset, length) };
     }
-    // A trunk length moves its far origin along the trunk's course (`AutoMovieHumanF1TrunkLength.offset`).
+    // A trunk length moves its far origin along the trunk's path (`AutoMovieHumanF1TrunkLength.offset`).
     function trunk(segment: "thorax" | "head", ratio: number, length: number): Scaling.IScale {
       return ratio === 1
         ? uniform(1)
@@ -153,7 +153,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * A stored datum's local coordinates at a person's lengths: a datum of the hand or the foot spread with its segment, a digit's end by its
    * last bone's ratio (a toe's by the foot's length); every other datum as stored.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation The limb law's `extremityFrames.local`, so courses ending in the hand, the foot and the digits follow their segments.
+   * @evidence contracts/development/implementation.md#principled-implementation The limb law's `extremityFrames.local`, so paths ending in the hand, the foot and the digits follow their segments.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch per kind of segment.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An unknown datum is refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
@@ -167,7 +167,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
     const { hand, foot } = axes();
     if (placed.frame === "hand") return Scaling.spread(hand[0], hand[1], k.handLength, k.handBreadth)(placed.local);
     if (placed.frame === "foot") return Scaling.spread(foot[0], foot[1], k.footLength, k.footBreadth)(placed.local);
-    // The crown follows the head's height along the trunk's course; the rest of the head is rigid (`AutoMovieHumanF1TrunkLength`).
+    // The crown follows the head's height along the trunk's path; the rest of the head is rigid (`AutoMovieHumanF1TrunkLength`).
     if (name === "axisCrown")
       return k.headHeight === 1 ? placed.local : [placed.local[0], placed.local[1] * k.headHeight, placed.local[2]];
     const end: RegExpMatchArray | null = name.match(/^([a-z]+)End$/);
@@ -179,14 +179,14 @@ export namespace AutoMovieHumanF1SegmentLengths {
   }
 
   /**
-   * The elbow's centre at a person's upper arm, in the humerus's frame: on the line from the arm course's shoulder turn (`armTurn`, a datum
+   * The elbow's centre at a person's upper arm, in the humerus's frame: on the line from the arm path's shoulder turn (`armTurn`, a datum
    * the humerus carries) through f1's elbow, at the upper arm's length from the glenohumeral centre.
    *
-   * The arm's skin root, the armscye, is levelled in the arm's caliper frame at station 42 of its course, inside the shoulder turn's
+   * The arm's skin root, the armscye, is levelled in the arm's caliper frame at station 42 of its path, inside the shoulder turn's
    * window, and the turn's angle is set by the run from `armTurn` to the elbow. `armTurn` stands 22 mm off the line from the
    * glenohumeral centre to the elbow, so an elbow moved along the humerus turned that run by 0.4 degrees at a tenth more length, the frame
    * at station 42 tilted with it, and the armscye's level solve refused the arm on its fold arc under the arm
-   * (`docs/techniques/centres-and-courses.md`). Moved along the run, the turn keeps its angle, the root keeps its frame, and the upper
+   * (`docs/techniques/centres-and-paths.md`). Moved along the run, the turn keeps its angle, the root keeps its frame, and the upper
    * arm keeps its length exactly; the humerus turns by the same 0.4 degrees instead, a posture the bind's rest angle absorbs.
    *
    * @param offset f1's elbow offset in the humerus's frame, mm.
@@ -205,7 +205,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
   }
 
   /*
-   * The arm course's shoulder turn in the humerus's frame on f1.
+   * The arm path's shoulder turn in the humerus's frame on f1.
    */
   const TURN: AutoMovieVector3Tuple = F.toLocal(Placement.frame("humerus"), Placement.point("armTurn"));
 
@@ -221,7 +221,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
 
   /*
    * The hand's and the foot's axes in their own frames: the hand along the wrist centre's line to the middle finger's first joint, across
-   * from the fifth metacarpal head to the second, square to it; the foot along its course end square to the sole's normal
+   * from the fifth metacarpal head to the second, square to it; the foot along its path end square to the sole's normal
    * (`leg.fan.up`), across from the fifth toe's first joint to the first, square to both. The limb law's `extremityAxes`.
    */
   function axes(): IAxesResult {

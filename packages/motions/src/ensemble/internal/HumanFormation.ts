@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFormationPath } from "./HumanFormationPath";
-import { formationCourseFrame } from "./formationCourseFrame";
+import { formationTrajectoryFrame } from "./formationTrajectoryFrame";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -221,7 +221,7 @@ export namespace HumanFormation {
 
     /*
      * The film second the formation's frame comes to rest: a path frame's stop,
-     * a course's last sample; null for a fixed frame, which never moves, and
+     * a trajectory's last sample; null for a fixed frame, which never moves, and
      * for a guide frame, whose guide's rest only the performance knows.
      */
     end: number | null;
@@ -253,8 +253,8 @@ export namespace HumanFormation {
 
     /*
      * A slot's way between two film seconds, sampled every `step` seconds and
-     * at both ends: the samples a march's `via` or a timed course
-     * (`AutoMovieArchetypeCourse.timed`) takes.
+     * at both ends: the samples a march's `via` or a timed trajectory
+     * (`AutoMovieArchetypeTrajectory.timed`) takes.
      * Parameter index: The slot.
      * Parameter from: The first film second.
      * Parameter to: The last film second, after `from`.
@@ -321,7 +321,7 @@ export namespace HumanFormation {
     ): IAutoMovieMotionHumanFormation.IFrameResult => {
       if (f.kind === "fixed") return { at: f.at, heading: f.heading };
       if (f.kind === "path") return laid!.at(seconds);
-      if (f.kind === "course") return formationCourseFrame(f, seconds);
+      if (f.kind === "trajectory") return formationTrajectoryFrame(f, seconds);
       if (read === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "participant",
@@ -416,7 +416,7 @@ export namespace HumanFormation {
     const end: number | null =
       f.kind === "path"
         ? laid!.end
-        : f.kind === "course"
+        : f.kind === "trajectory"
           ? (f.samples[f.samples.length - 1]?.seconds ?? null)
           : null;
     return { formation, end, frame, slot, path, assign };

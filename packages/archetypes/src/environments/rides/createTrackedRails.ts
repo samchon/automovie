@@ -6,7 +6,7 @@ import {
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieTrackCourse,
+  IAutoMovieTrackPath,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,20 +14,20 @@ import type {
 /*
  * Sweep two solid rail profiles through the same frames the carrier reads.
  * Parameter id: Scoped static rail model id.
- * Parameter course: Admitted local course with ordered stations.
+ * Parameter path: Admitted local path with ordered stations.
  * Parameter gauge: Rail midpoint separation, in metres.
  * Returns: One generated model with two indexed rail strips.
  */
 export function createTrackedRails(
   id: string,
-  course: IAutoMovieTrackCourse.IPrepared,
+  path: IAutoMovieTrackPath.IPrepared,
   gauge: number,
 ): IAutoMovieModel {
-  const stations: readonly number[] = course.closed
-    ? course.stations.slice(0, -1)
-    : course.stations;
+  const stations: readonly number[] = path.closed
+    ? path.stations.slice(0, -1)
+    : path.stations;
   const frames: IAutoMovieTransform[] = stations.map(
-    (distance: number): IAutoMovieTransform => course.frame(distance),
+    (distance: number): IAutoMovieTransform => path.frame(distance),
   );
   const parts: IAutoMovieModelPart[] = [-gauge / 2, gauge / 2].map(
     (offset: number, rail: number): IAutoMovieModelPart => {
@@ -46,7 +46,7 @@ export function createTrackedRails(
           positions.push(point.x, point.y, point.z);
         }
 
-      const spans: number = course.closed ? frames.length : frames.length - 1;
+      const spans: number = path.closed ? frames.length : frames.length - 1;
       for (let station: number = 0; station < spans; ++station) {
         const a: number = 4 * station;
         const b: number = 4 * ((station + 1) % frames.length);
@@ -62,7 +62,7 @@ export function createTrackedRails(
           );
         }
       }
-      if (!course.closed) {
+      if (!path.closed) {
         const tip: number = 4 * (frames.length - 1);
         indices.push(
           0,
@@ -117,7 +117,7 @@ export function createTrackedRails(
 }
 
 /*
- * Each coarse rail is 0.1 m wide and 0.12 m high, with its top at course
+ * Each coarse rail is 0.1 m wide and 0.12 m high, with its top at path
  * height.
  */
 const PROFILE: readonly (readonly [number, number])[] = [

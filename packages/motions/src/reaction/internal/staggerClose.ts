@@ -23,7 +23,7 @@ import type { staggerRecover } from "./staggerRecover";
  * stepping foot alone bears the body, its centre of pressure held at the point
  * of its outline nearest the extrapolated centre of mass, so the extrapolated
  * centre of mass runs away from that point as `e^(omega t)`. The foot closes
- * where that course puts it at the landing: at least the entry's stance width
+ * where that trajectory puts it at the landing: at least the entry's stance width
  * from the stepping foot, wider where the extrapolated centre of mass will lie
  * further out on its side, and as far ahead or behind as puts the middle of the
  * two ankles where the body stood over them at the entry, under that point. The
@@ -162,7 +162,7 @@ export function staggerClose(
 
   // Then the centre of pressure carries the extrapolated centre of mass
   // over the righting to where the body stood over its feet: the
-  // extrapolated centre of mass tracks a minimum-jerk course there from
+  // extrapolated centre of mass tracks a minimum-jerk trajectory there from
   // where the close left it, the centre of pressure placed by the
   // divergent component's tracking law, p = xi - xi_ref' / omega +
   // `TRACKING` (xi - xi_ref) (Englsberger, Ott and Albu-Schaffer 2015,
@@ -280,13 +280,13 @@ export function staggerClose(
   }
   if (!rested) return null;
   const settled: number = last + (settle.length - 1) * STEP;
-  const swung: staggerRecover.ICourses = pendulum.courses();
+  const swung: staggerRecover.ITrajectories = pendulum.trajectories();
   const recovery: staggerRecover.IRecovery = {
     steps,
     caught: caughtAt,
     settled,
     centre,
-    course: (seconds: number): IAutoMovieVector3 => {
+    trajectory: (seconds: number): IAutoMovieVector3 => {
       if (seconds >= last) {
         const at: number = Math.min(settle.length - 1, (seconds - last) / STEP);
         const i: number = Math.floor(at);
@@ -296,7 +296,7 @@ export function staggerClose(
           at - i,
         );
       }
-      return swung.course(seconds);
+      return swung.trajectory(seconds);
     },
     pressure: (seconds: number): IAutoMovieVector3 => {
       if (seconds >= last)

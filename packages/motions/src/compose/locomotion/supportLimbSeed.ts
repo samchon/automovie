@@ -13,7 +13,7 @@ import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
- * The course of a limb's swivel and bend branch between two support keys, so
+ * The trajectory of a limb's swivel and bend branch between two support keys, so
  * the fit between them meets each key as the key holds the limb: near a
  * straight limb its end and its pole leave the swivel all but free, and a fit
  * left to choose takes it elsewhere (a held upper arm's twist 23 degrees off

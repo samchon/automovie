@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -29,7 +29,7 @@ import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import type { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotCourse";
+import type { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StaggerFeet } from "./StaggerFeet";
 import { staggerArms } from "./staggerArms";
@@ -96,18 +96,18 @@ import { staggerShift } from "./staggerShift";
  * stood over its own, under where the extrapolated centre of mass will be when
  * it lands, and the close holds only with the extrapolated centre of mass then
  * inside the two feet's base (Hof 2008). The extrapolated centre of mass then
- * tracks a minimum-jerk course to where the body stood over its feet, its
+ * tracks a minimum-jerk trajectory to where the body stood over its feet, its
  * centre of pressure placed by the divergent component's tracking law inside
  * the base (Englsberger, Ott and Albu-Schaffer 2015), and the centre of mass
  * follows it, `x' = omega0 (xi - x)`, until both rest within a millimetre.
  *
- * The body over its feet is read at each second from prepared courses
+ * The body over its feet is read at each second from prepared trajectories
  * (`StaggerFeet`): the trunk bends about the hips against the fall, the hip
  * strategy (Horak and Nashner 1986, J Neurophysiol 55:1369), by the inclination
  * of the extrapolated centre of mass's lead over the pendulum's length, bounded
  * by the hip's extension and eased in from the measured reaction
  * (`staggerLean`, the relation provisional); the pelvis carries the centre of
- * mass's course less the shift that tilt makes of it, and is lowered to the
+ * mass's trajectory less the shift that tilt makes of it, and is lowered to the
  * height its planted legs allow, as the walk settles its pelvis
  * (`walkReach.ground`), each heel rising about its ball where the ankle runs
  * out of room. A stepping foot first rises clear of the floor by the minimum
@@ -262,7 +262,7 @@ export namespace stagger {
       ): IAutoMovieMotionHumanPosture => {
         if (seconds <= 0) return entry;
         // The root carries the plan-time residual of the displayed centre of
-        // mass from the pendulum's course (`shiftAt`), and the
+        // mass from the pendulum's trajectory (`shiftAt`), and the
         // pelvis is settled where that puts it, under the trunk's tilt: the
         // legs are fitted to the hips the pose shows.
         const reacting: number = AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -324,9 +324,9 @@ export namespace stagger {
     });
     const resolved: staggerResolved.IReader = staggerResolved(body);
     const frames: number =
-      Math.ceil(duration / AutoMovieMotionHumanArmCourse.STEP) + 1;
+      Math.ceil(duration / AutoMovieMotionHumanArmTrajectory.STEP) + 1;
     let sample: number = 0;
-    const carriage: prepareHumanKnotCourse.ICourse = prepareHumanAdaptiveKnots({
+    const carriage: prepareHumanKnotTrajectory.ITrajectory = prepareHumanAdaptiveKnots({
       from: 0,
       to: duration,
       evaluate: (seconds: number): readonly number[] => {
@@ -338,13 +338,13 @@ export namespace stagger {
       },
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
       maxKnots: frames,
-    }).course;
+    }).trajectory;
     laid.carriage = (seconds: number): readonly number[] =>
       carriage.position(Math.min(duration, Math.max(0, seconds)));
 
-    // The displayed centre of mass kept on the pendulum's course: the
+    // The displayed centre of mass kept on the pendulum's trajectory: the
     // residual of the displayed posture's centre of mass
-    // (`HumanBalance.centre`) from the course's horizontal point is added to
+    // (`HumanBalance.centre`) from the trajectory's horizontal point is added to
     // the root, as the fixed point of the per-frame centre of mass correction
     // (Phillips and Badler 1991): the legs stand planted while the rest of the
     // body follows the root, so each step leaves the planted legs' share of
@@ -353,7 +353,7 @@ export namespace stagger {
     // Each residual is read at knots AutoKnots places to the arm solver's own
     // millimetre (`HumanArmTrajectoryTerms.TOLERANCE`).
     function residual(): (seconds: number) => IAutoMovieVector3 {
-      const course: prepareHumanKnotCourse.ICourse = prepareHumanAdaptiveKnots({
+      const trajectory: prepareHumanKnotTrajectory.ITrajectory = prepareHumanAdaptiveKnots({
         from: 0,
         to: duration,
         evaluate: (seconds: number): readonly number[] => {
@@ -361,7 +361,7 @@ export namespace stagger {
             -1,
             composed.posture(seconds),
           );
-          const travel: IAutoMovieVector3 = recovery.course(seconds);
+          const travel: IAutoMovieVector3 = recovery.trajectory(seconds);
           return [
             recovery.centre.x + travel.x - shown.x,
             recovery.centre.z + travel.z - shown.z,
@@ -372,9 +372,9 @@ export namespace stagger {
           absolute: HumanArmTrajectoryTerms.TOLERANCE / 1000,
         },
         maxKnots: frames,
-      }).course;
+      }).trajectory;
       return (seconds: number): IAutoMovieVector3 => {
-        const [x, z]: number[] = course.position(
+        const [x, z]: number[] = trajectory.position(
           Math.min(duration, Math.max(0, seconds)),
         );
         return { x: x!, y: 0, z: z! };

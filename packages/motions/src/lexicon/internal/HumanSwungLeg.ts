@@ -33,19 +33,19 @@ import { HumanMountPush } from "./HumanMountPush";
 /*
  * A leg swung over a seat in joint space: the leg's fitted joints where it
  * leaves, where it lands and at the swing's middle, and the curve through them,
- * for a swing whose world course leaves the leg's range. A world course for a
+ * for a swing whose world trajectory leaves the leg's range. A world trajectory for a
  * leg swung over a saddle or a frame asks the ankle above and behind the hip,
  * past what the hip's extension and abduction let the leg reach, so the limb
  * fit pins the leg at its range and then drops to its numerical refinement, its
  * knee flipping as it leaves and returns to the closed form. Keyed in the
  * joints instead, as a swing is keyed in animation, the leg passes the middle
- * where the fit of the world course put it, the nearest pose the range allows,
+ * where the fit of the world trajectory put it, the nearest pose the range allows,
  * and every pose between the keys stays inside the range by construction. The
  * swing is keyed from the frame its foot has lifted off the floor to the
- * landing: a window opened where the course first reaches the range takes its
- * first key from a course already bent the wrong way (a knee lifted ahead under
+ * landing: a window opened where the trajectory first reaches the range takes its
+ * first key from a trajectory already bent the wrong way (a knee lifted ahead under
  * a foot that is to pass behind), and seams the leg there. Up to the lift-off
- * the world course is shown and the landing key is the law's own landing pose,
+ * the world trajectory is shown and the landing key is the law's own landing pose,
  * so the foot still lifts off and lands as the law sets it.
  */
 export namespace HumanSwungLeg {
@@ -61,10 +61,10 @@ export namespace HumanSwungLeg {
 
   /*
    * A plan whose swinging legs are keyed in joint space where their world
-   * course leaves the leg's range: over that swing (`window`) each such leg's
+   * trajectory leaves the leg's range: over that swing (`window`) each such leg's
    * world goal gives way to the joints `at` reads between its keys, found once
    * a leg, at the minimum-jerk share of the swing (Flash and Hogan 1985), so
-   * the leg leaves and lands at rest in its joints as the world course leaves
+   * the leg leaves and lands at rest in its joints as the world trajectory leaves
    * and lands at rest on its feet; elsewhere the plan's posture is returned as
    * it was.
    * Parameter body: The body.
@@ -133,7 +133,7 @@ export namespace HumanSwungLeg {
   }
 
   /*
-   * A swung leg's keys over a swing whose world course leaves the range.
+   * A swung leg's keys over a swing whose world trajectory leaves the range.
    */
   export interface IKeys {
     /*
@@ -164,7 +164,7 @@ export namespace HumanSwungLeg {
 
   /*
    * Prepare the three joint keys of a swing chosen by the law. Its release and
-   * landing keep the support course's fitted poses. Only the airborne middle
+   * landing keep the support trajectory's fitted poses. Only the airborne middle
    * fits the world goal independently, where there is no support to continue.
    * Parameter body: The performer.
    * Parameter side: The swinging leg.
@@ -200,7 +200,7 @@ export namespace HumanSwungLeg {
   }
 
   /*
-   * The keys of a swing whose world course leaves the leg's range. The swing is
+   * The keys of a swing whose world trajectory leaves the leg's range. The swing is
    * fitted on the frame grid (`STEP`), its first frame cold and each later one
    * continuing the frame before, as a display continues a free leg; a frame
    * whose hip or knee lies within `EDGE` of a bound is pinned there. A swing
@@ -211,7 +211,7 @@ export namespace HumanSwungLeg {
    * are the fits at its ends and at its middle: the start is the pose shown as
    * the foot comes off; the landing is fitted as the display fits it, its own
    * fit on a plant or a contact and the continued one otherwise; and the middle
-   * is the nearest legal pose to the world course.
+   * is the nearest legal pose to the world trajectory.
    * Parameter body: The body.
    * Parameter side: The leg.
    * Parameter asked: The law's posture at a second, its leg on its world goal.
@@ -292,12 +292,12 @@ export namespace HumanSwungLeg {
         }),
       ),
     );
-    // A course that leaves the range anywhere is keyed from the frame its
+    // A trajectory that leaves the range anywhere is keyed from the frame its
     // foot has lifted off the floor it left, every sole socket higher than
     // the audit reads on it (`HumanFoot.BEARING`), to the landing: a joint
     // curve from the leave itself would slide the sole still on the floor,
-    // and a window opened later, where the course first reaches the range,
-    // would take its first key from a course already bent the wrong way.
+    // and a window opened later, where the trajectory first reaches the range,
+    // would take its first key from a trajectory already bent the wrong way.
     const pinnedAt: number = pinned.indexOf(true);
     if (pinnedAt < 0) return null;
     const lifted: number = lows.findIndex(
@@ -425,7 +425,7 @@ export namespace HumanSwungLeg {
 
   /*
    * The frame grid a swing is scanned on, seconds: the display leg chain's
-   * (`AutoMovieMotionHumanArmCourse.STEP`).
+   * (`AutoMovieMotionHumanArmTrajectory.STEP`).
    */
   const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 

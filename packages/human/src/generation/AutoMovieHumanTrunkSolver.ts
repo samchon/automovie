@@ -19,7 +19,7 @@ import { AutoMovieHumanShoulderCap } from "./AutoMovieHumanShoulderCap";
 import { AutoMovieHumanShoulderDatum } from "./AutoMovieHumanShoulderDatum";
 import { AutoMovieHumanShoulderLine } from "./AutoMovieHumanShoulderLine";
 import { AutoMovieHumanTrunkClosure } from "./AutoMovieHumanTrunkClosure";
-import { AutoMovieHumanTrunkCourses } from "./AutoMovieHumanTrunkCourses";
+import { AutoMovieHumanTrunkPaths } from "./AutoMovieHumanTrunkPaths";
 import { AutoMovieHumanTrunkFeatures } from "./AutoMovieHumanTrunkFeatures";
 import { AutoMovieHumanTrunkGuides } from "./AutoMovieHumanTrunkGuides";
 import { AutoMovieHumanTrunkInguinalFold } from "./AutoMovieHumanTrunkInguinalFold";
@@ -32,10 +32,10 @@ import { AutoMovieHumanTrunkShapes } from "./AutoMovieHumanTrunkShapes";
 
 /**
  * The trunk solved from the person's inputs, the crotch height and the neck's
- * chain alone: the tapes and the courses closed together on its own surface
+ * chain alone: the tapes and the paths closed together on its own surface
  * (`AutoMovieHumanTrunkClosure`), and the pieces the chains and the skeleton
- * are built from published. A tape and a course share sections, so two passes
- * close them together. Nothing here changes an input: a course built to its
+ * are built from published. A tape and a path share sections, so two passes
+ * close them together. Nothing here changes an input: a path built to its
  * definition that the skin cannot honour is the input's fault, which the
  * anatomy test reports.
  */
@@ -80,7 +80,7 @@ export namespace AutoMovieHumanTrunkSolver {
   }
 
   /**
-   * Close the tapes and the courses and give the state that closes them.
+   * Close the tapes and the paths and give the state that closes them.
    *
    * @param fixed The inputs, crotch height and neck chain.
    * @returns The solved state.
@@ -93,7 +93,7 @@ export namespace AutoMovieHumanTrunkSolver {
 
     for (let pass: number = 0; pass < PASSES; pass++) {
       AutoMovieHumanTrunkClosure.tapes(ctx, st);
-      AutoMovieHumanTrunkClosure.courses(ctx, st);
+      AutoMovieHumanTrunkClosure.paths(ctx, st);
     }
     st.groin = AutoMovieHumanTrunkClosure.groin(ctx, st);
 
@@ -116,7 +116,7 @@ export namespace AutoMovieHumanTrunkSolver {
   }
 
   /*
-   * Passes closing the tapes and the courses together; the second only corrects
+   * Passes closing the tapes and the paths together; the second only corrects
    * what the first moved.
    */
   const PASSES: number = 2;
@@ -271,7 +271,7 @@ export namespace AutoMovieHumanTrunkSolver {
       });
     const bustS: IAutoMovieHumanTrunkSection = col.at(h.bust);
     const bustPoint: [number, number, number] =
-      AutoMovieHumanTrunkCourses.point(
+      AutoMovieHumanTrunkPaths.point(
         bustS,
         reliefs,
         Math.min(0.8 * bustS.width, inputs.bustSpan / 2),

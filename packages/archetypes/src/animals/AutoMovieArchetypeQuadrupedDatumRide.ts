@@ -14,13 +14,13 @@ import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadru
 /** Types of {@link AutoMovieArchetypeQuadrupedDatumRide}. */
 export namespace AutoMovieArchetypeQuadrupedDatumRide {
   /**
-   * Ride over authored footing translated to the course start datum.
+   * Ride over authored footing translated to the trajectory start datum.
    *
    * @param animal The quadruped, in its neutral pose.
-   * @param course The course and authored world footing.
+   * @param trajectory The trajectory and authored world footing.
    * @param gait The gait for strides that do not name one.
    * @returns The ride, with samples in world coordinates.
-   * @throws {AutoMovieArchetypeRefusal} When the course start has no authored
+   * @throws {AutoMovieArchetypeRefusal} When the trajectory start has no authored
    *   surface, and as the ordinary quadruped ride refuses.
    */
   export function ride<Affordance extends string, D extends string>(
@@ -28,47 +28,47 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
       Affordance,
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >,
-    course: ICourse,
+    trajectory: ITrajectory,
     gait?: AutoMovieArchetypeQuadrupedGait.Gait,
   ): AutoMovieArchetypeRide.IRide<
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return quadrupedDatumRide(animal, course, gait);
+    return quadrupedDatumRide(animal, trajectory, gait);
   }
 
-  /** A quadruped's course with its authored footing required. */
-  export interface ICourse extends AutoMovieArchetypeQuadruped.IRideCourse {
+  /** A quadruped's trajectory with its authored footing required. */
+  export interface ITrajectory extends AutoMovieArchetypeQuadruped.IRideTrajectory {
     /** The authored world footing; the ground under the start is the datum. */
     footing: AutoMovieArchetypeQuadrupedFooting.IScene;
   }
 }
 
 /*
- * A grounded ride on authored footing whose course datum is the ground under
+ * A grounded ride on authored footing whose trajectory datum is the ground under
  * its start, for a ride that begins on a bank or bed far above or below Y=0.
  *
- * A course starts on Y=0 and the ride keeps its body near that datum, so
+ * A trajectory starts on Y=0 and the ride keeps its body near that datum, so
  * footing far from it cannot be stood on. The ride here runs over the footing
- * lowered by the authored ground height under the course's start, and every
+ * lowered by the authored ground height under the trajectory's start, and every
  * sample and contact frame is raised by the same height: an exact vertical
  * translation of the whole scene. The returned `plan` stays in the ride's own
  * datum frame, so its placements' horizontal coordinates and headings are the
  * world's and its heights are relative to the datum.
  * Parameter animal: The quadruped, in its neutral pose.
- * Parameter course: Its course and the authored footing, in world metres.
+ * Parameter trajectory: Its trajectory and the authored footing, in world metres.
  * Parameter gait: The gait of every stride whose leg names none; the speed chooses
  * it when absent.
  * Returns: The ride, its samples in the world.
  * When no authored surface lies under the
- * course's start, and as `AutoMovieArchetypeQuadruped.ride` refuses.
+ * trajectory's start, and as `AutoMovieArchetypeQuadruped.ride` refuses.
  */
 function quadrupedDatumRide<Affordance extends string, D extends string>(
   animal: AutoMovieArchetype<
     Affordance,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   >,
-  course: AutoMovieArchetypeQuadrupedDatumRide.ICourse,
+  trajectory: AutoMovieArchetypeQuadrupedDatumRide.ITrajectory,
   gait?: AutoMovieArchetypeQuadrupedGait.Gait,
 ): AutoMovieArchetypeRide.IRide<
   Affordance,
@@ -77,20 +77,20 @@ function quadrupedDatumRide<Affordance extends string, D extends string>(
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
   const datum: number = AutoMovieArchetypeQuadrupedFooting.prepare(
     animal.archetype,
-    course.footing,
+    trajectory.footing,
     false,
   )!.landing(
-    { x: course.start.x, y: 0, z: course.start.z },
+    { x: trajectory.start.x, y: 0, z: trajectory.start.z },
     AutoMovieEngineQuaternion.identity(),
   ).point.y;
   const ride: AutoMovieArchetypeRide.IRide<Affordance, Dimension> =
     AutoMovieArchetypeQuadruped.ride(
       animal,
       {
-        ...course,
+        ...trajectory,
         footing: {
-          ...course.footing,
-          planes: course.footing.planes.map(
+          ...trajectory.footing,
+          planes: trajectory.footing.planes.map(
             (
               plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
             ): AutoMovieArchetypeQuadrupedFooting.IPlane => ({

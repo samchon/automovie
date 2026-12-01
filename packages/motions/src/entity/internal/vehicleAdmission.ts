@@ -4,14 +4,14 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
 /*
  * The refusals a vehicle's ride owes before it is planned, each in the
- * course's failure shape so an author fixes a ride and a course the same way.
+ * trajectory's failure shape so an author fixes a ride and a trajectory the same way.
  */
 export namespace vehicleAdmission {
   /*
@@ -48,21 +48,21 @@ export namespace vehicleAdmission {
   }
 
   /*
-   * A bend tighter than an Ackermann vehicle's lock. The least course radius
+   * A bend tighter than an Ackermann vehicle's lock. The least trajectory radius
    * at lock is closed form: the bicycle model's wheel at `lock / ratio`
    * degrees turns the rear axle on `wheelbase / tan`, and the root `rear`
    * ahead of it on the hypotenuse.
    */
   export function lock(
     vehicle: IAutoMovieVehicle.IAckermann,
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionVehicleDrive.IFailure | null {
     const most: number = (vehicle.lock / vehicle.ratio) * RADIANS;
     const least: number = Math.hypot(
       vehicle.wheelbase / Math.tan(most),
       vehicle.rear,
     );
-    for (const bend of course.bends)
+    for (const bend of trajectory.bends)
       if (bend.radius < least)
         return {
           success: false,
@@ -81,9 +81,9 @@ export namespace vehicleAdmission {
    */
   export function radius(
     rear: number,
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionVehicleDrive.IFailure | null {
-    for (const bend of course.bends)
+    for (const bend of trajectory.bends)
       if (bend.radius < rear)
         return {
           success: false,
@@ -105,11 +105,11 @@ export namespace vehicleAdmission {
    */
   export function lean(
     vehicle: IAutoMovieVehicle.ITwoWheel,
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionVehicleDrive.IFailure | null {
     const tangent: number = Math.tan(ideal(vehicle) * RADIANS);
     const g: number = AutoMovieEngineGravity.STANDARD;
-    for (const bend of course.bends) {
+    for (const bend of trajectory.bends) {
       const leaned: number = Math.abs(
         AutoMovieEngineMotionVehicle.lean({
           speed: bend.speed,
@@ -120,7 +120,7 @@ export namespace vehicleAdmission {
       if (leaned <= vehicle.lean) continue;
       // At the cruising speed the bend is what an author widens; at a mark or
       // a timed sample, the speed is what they lower.
-      if (bend.speedField === "course.cruise")
+      if (bend.speedField === "trajectory.cruise")
         return {
           success: false,
           axis: bend.radiusField,
@@ -157,17 +157,17 @@ export namespace vehicleAdmission {
    * standing turn of the wheel and passes.
    */
   export function steps(
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionVehicleDrive.IFailure | null {
-    for (const step of course.steps)
+    for (const step of trajectory.steps)
       if (step.speed > 0)
         return {
           success: false,
           axis: step.field,
           value: step.after - step.before,
           feasible: { type: "range", minimum: 0, maximum: 0, unit: "1/m" },
-          reason: `the course's curvature steps from ${step.before} to ${step.after} 1/m at ${step.seconds} s at ${step.speed} m/s, so the steering would jump`,
-          fix: "join the legs by a clothoid leg, or give the course a transition length",
+          reason: `the trajectory's curvature steps from ${step.before} to ${step.after} 1/m at ${step.seconds} s at ${step.speed} m/s, so the steering would jump`,
+          fix: "join the legs by a clothoid leg, or give the trajectory a transition length",
         };
     return null;
   }
@@ -178,15 +178,15 @@ export namespace vehicleAdmission {
    * interval's middle, where the state is smooth.
    */
   export function forward(
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionVehicleDrive.IFailure | null {
-    for (let i: number = 1; i < course.knots.length; ++i) {
-      const middle: number = (course.knots[i - 1]! + course.knots[i]!) / 2;
-      const state: IAutoMovieMotionCourse.IState = course.at(middle);
+    for (let i: number = 1; i < trajectory.knots.length; ++i) {
+      const middle: number = (trajectory.knots[i - 1]! + trajectory.knots[i]!) / 2;
+      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(middle);
       if (state.reverse && state.speed > 0)
         return {
           success: false,
-          axis: field(course, state.distance),
+          axis: field(trajectory, state.distance),
           value: 1,
           feasible: null,
           reason:
@@ -227,11 +227,11 @@ export namespace vehicleAdmission {
   }
 
   /*
-   * Coasts out of course order, overlapping, empty or past the course's end.
+   * Coasts out of trajectory order, overlapping, empty or past the trajectory's end.
    */
   export function coasts(
     coasts: readonly IAutoMovieMotionVehicleDrive.ICoast[],
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IAutoMovieMotionVehicleDrive.IFailure | null {
     for (let i: number = 0; i < coasts.length; ++i) {
       const coast: IAutoMovieMotionVehicleDrive.ICoast = coasts[i]!;
@@ -239,7 +239,7 @@ export namespace vehicleAdmission {
       if (
         coast.from >= previous &&
         coast.to > coast.from &&
-        coast.to <= course.length
+        coast.to <= trajectory.length
       )
         continue;
       return {
@@ -249,12 +249,12 @@ export namespace vehicleAdmission {
         feasible: {
           type: "range",
           minimum: previous,
-          maximum: course.length,
+          maximum: trajectory.length,
           unit: "m",
         },
         reason:
-          "each coast must lie on the course after the one before it, with its end after its start",
-        fix: "give increasing, non-overlapping coasts within the course's length",
+          "each coast must lie on the trajectory after the one before it, with its end after its start",
+        fix: "give increasing, non-overlapping coasts within the trajectory's length",
       };
     }
     return null;
@@ -294,16 +294,16 @@ function ideal(vehicle: IAutoMovieVehicle.ITwoWheel): number {
 }
 
 /*
- * The course field a distance falls on: the leg whose span holds it, or the
- * samples of a timed course.
+ * The trajectory field a distance falls on: the leg whose span holds it, or the
+ * samples of a timed trajectory.
  */
-function field(course: IAutoMovieMotionCourse.IPlan, distance: number): string {
-  if (course.profile === null) return "course.samples";
+function field(trajectory: IAutoMovieMotionTrajectory.IPlan, distance: number): string {
+  if (trajectory.profile === null) return "trajectory.samples";
   let index: number = 0;
-  course.legSpans.forEach(
-    (span: IAutoMovieMotionCourse.ILegSpan, i: number): void => {
+  trajectory.legSpans.forEach(
+    (span: IAutoMovieMotionTrajectory.ILegSpan, i: number): void => {
       if (span.from <= distance) index = i;
     },
   );
-  return `course.legs[${index}].reverse`;
+  return `trajectory.legs[${index}].reverse`;
 }

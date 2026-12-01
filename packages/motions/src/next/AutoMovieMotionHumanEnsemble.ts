@@ -22,7 +22,7 @@ import { manoeuvreWheel as manoeuvreWheelLaw } from "../ensemble/internal/manoeu
  *   by the offset it stands at from the template, so a rear rank marching with
  *   its front rank costs no plans and no fits of its own.
  * - `humanCrowdGroupFormation`: Compose density-sensitive walking slots around
- *   the centre of a pedestrian group's course.
+ *   the centre of a pedestrian group's trajectory.
  * - `humanQueueAdvance`: Advance a stationary single-file service queue by one
  *   position.
  * - `manoeuvreWheel`: A wheel on a fixed pivot: the formation turned rigidly
@@ -200,7 +200,7 @@ export namespace AutoMovieMotionHumanEnsemble {
 
   /**
    * Compose density-sensitive walking slots around the centre of a pedestrian
-   * group's course. For the two- to four-person groups measured by Moussaïd et
+   * group's trajectory. For the two- to four-person groups measured by Moussaïd et
    * al. (2010, https://doi.org/10.1371/journal.pone.0010047, Table 1 and Fig.
    * 4), sparse groups walk abreast and higher-density groups bend their outer
    * members forward. The low-density bearings are set to 90 degrees because the
@@ -210,7 +210,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    *
    * Give each member's walking action its slot in the returned formation. Plan
    * the supplied frame from the group's centroid and check that the placed
-   * slots clear obstacles along the course, including while turning. A
+   * slots clear obstacles along the trajectory, including while turning. A
    * summed-shoulder-breadth disc can miss an outer slot. The result describes
    * relative slots only.
    *
@@ -335,7 +335,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * flank on which the wheel is made" (Rules and Regulations for the Formations
    * and Movements of the Militia of Lower-Canada, c. 1814, after Dundas 1792).
    *
-   * The wheeling frame is a course standing on the pivot, the `from`
+   * The wheeling frame is a trajectory standing on the pivot, the `from`
    * formation's blocks moved so each slot stands where it stood at the word,
    * its heading turning and sampled every `Formation.SAMPLE` seconds: a frame
    * that only turns carries every slot round the pivot exactly between samples.
@@ -364,7 +364,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * A crowd that keeps no formation, steered: each member (or each walking
    * group, as one agent) heads for its goals at its own drawn speed and avoids
    * the others and the obstacles, by one plan-time pass of the engine's
-   * `steerCrowd`. The pass gives each member a course; the member's own walk or
+   * `steerCrowd`. The pass gives each member a trajectory; the member's own walk or
    * run then keeps station on it (`walkStation`), so its feet are still whole
    * steps.
    *
@@ -376,7 +376,7 @@ export namespace AutoMovieMotionHumanEnsemble {
    * and Molnar 1995), by fatigue, and in flight by morale
    * (`HUMAN_ATTRIBUTE_EFFECTS`). Its start is the cue plus its latency
    * (`HumanResponse`), and in flight its herding share is morale's. Every draw
-   * is keyed by the member; adding a member changes the others' courses (they
+   * is keyed by the member; adding a member changes the others' trajectories (they
    * avoid it) but never their draws.
    */
   export import Crowd = HumanCrowdSource;

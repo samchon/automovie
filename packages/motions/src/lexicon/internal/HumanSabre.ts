@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -268,7 +268,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       edge: row(ox.edge, bearing),
     },
   };
-  // Each station's grip within the arm's reach of its shoulder, read in closed form before the course is laid.
+  // Each station's grip within the arm's reach of its shoulder, read in closed form before the trajectory is laid.
   const most: number = m.upperArm + m.forearm + 0.5 * m.hand;
   HumanBound.within(
     "carry",
@@ -481,19 +481,19 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     },
   };
 
-  // Both arms are laid as planned courses on these goals, the reach to the bridle and the sabre's carriage over the first `REACH` seconds and the hold after, so no instant refits them afresh.
+  // Both arms are laid as planned trajectories on these goals, the reach to the bridle and the sabre's carriage over the first `REACH` seconds and the hold after, so no instant refits them afresh.
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: Math.min(HumanSabreForm.REACH, duration),
     relax: duration,
     end: duration,
   };
-  return HumanMountedFrame.coursed(
+  return HumanMountedFrame.traced(
     goals,
     carrier,
     context.start,
     (local: IAutoMovieMotionHumanActionPlan) =>
-      courseArmGoal({
+      trajectoryArmGoal({
         context,
         plan: local,
         side: "right",

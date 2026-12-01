@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
 import { EquineJump } from "./EquineJump";
 import { EquineObstacle } from "./EquineObstacle";
@@ -11,7 +11,7 @@ import { EquineObstacle } from "./EquineObstacle";
  * part clears within `EquineJump.SETTLE`, at most `EquineJump.ROUNDS` times.
  * Parameter archetype: The source archetype name.
  * Parameter request: The admitted jump.
- * Parameter plan: The course plan.
+ * Parameter plan: The trajectory plan.
  * Parameter trial: Assemble the ride with moved landings and, once known, the
  * flight, skipping the footing check.
  * Returns: The flight that clears every obstacle by the clearance.
@@ -21,7 +21,7 @@ import { EquineObstacle } from "./EquineObstacle";
 export function planEquineFlight(
   archetype: string,
   request: EquineJump.IRequest,
-  plan: AutoMovieArchetypeCourse.IPlan,
+  plan: AutoMovieArchetypeTrajectory.IPlan,
   trial: (
     moved: readonly QuadrupedStridePlan.IMoved[],
     flight: EquineJump.IFlight | undefined,

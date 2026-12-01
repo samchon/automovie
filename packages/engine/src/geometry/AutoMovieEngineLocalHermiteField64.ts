@@ -15,34 +15,34 @@ import { compileNormalizedPhases64 } from "./curve/internal/compileNormalizedPha
 
 /**
  * Local physical-station cubic Hermite fields from complete normalized open
- * courses. Fixed linear nonuniform quadratic derivative stencils commute with
+ * paths. Fixed linear nonuniform quadratic derivative stencils commute with
  * exact Bernstein restriction. This is a different field from coefficientwise
  * monotone PCHIP: scalar overshoot, zero Jacobians and intersections remain
- * possible. The explicit ruled alternative uses two-course convex interpolation
+ * possible. The explicit ruled alternative uses two-path convex interpolation
  * with station C0 only. Source corners survive.
  */
 export namespace AutoMovieEngineLocalHermiteField64 {
   /**
-   * Admit continuous open cubic courses and prepare linear physical derivative
+   * Admit continuous open cubic paths and prepare linear physical derivative
    * weights. Source curves must already share a normalized correspondence chart
    * and orientation. Interior derivatives use the nonuniform quadratic stencil;
    * endpoints use unclipped one-sided quadratic derivatives, or the common
-   * secant for exactly two courses. This preserves station positions and
+   * secant for exactly two paths. This preserves station positions and
    * physical dP/ds, not monotonicity or injectivity. Explicit ruled
-   * interpolation instead uses only the two incident courses and their convex
+   * interpolation instead uses only the two incident paths and their convex
    * blend. Its station jet chooses the right incident secant, or the last left
    * secant, as one normal authority; station continuity is C0 rather than C1.
    */
   export function prepare(
     stations: readonly number[],
-    courses: readonly IAutoMovieCubicBezierCurve64[],
+    paths: readonly IAutoMovieCubicBezierCurve64[],
     interpolation: "quadratic" | "ruled" = "quadratic",
   ): IAutoMovieLocalHermiteField64.IPrepared {
     if (interpolation !== "quadratic" && interpolation !== "ruled")
       throw new Error(
         "An explicit supported station interpolation is required",
       );
-    const count: number = courses.length;
+    const count: number = paths.length;
     if (
       count < 2 ||
       stations.length !== count ||
@@ -51,31 +51,31 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       )
     )
       throw new Error(
-        "Increasing physical stations and corresponding courses required",
+        "Increasing physical stations and corresponding paths required",
       );
-    const knots: number[][] = courses.map(
-      (course: IAutoMovieCubicBezierCurve64): number[] => {
-        assertCurve64(course);
+    const knots: number[][] = paths.map(
+      (path: IAutoMovieCubicBezierCurve64): number[] => {
+        assertCurve64(path);
         if (
-          course.type !== "cubicBezier" ||
-          course.closed ||
-          course.phaseUnit !== "normalized" ||
-          course.unit !== "mm"
+          path.type !== "cubicBezier" ||
+          path.closed ||
+          path.phaseUnit !== "normalized" ||
+          path.unit !== "mm"
         )
-          throw new Error("Open normalized millimetre cubic courses required");
+          throw new Error("Open normalized millimetre cubic paths required");
         const out: number[] = compileNormalizedPhases64(
-          course.phaseIntervals,
-          course.spans.length,
+          path.phaseIntervals,
+          path.spans.length,
         );
-        for (let k: number = 1; k < course.spans.length; k++)
+        for (let k: number = 1; k < path.spans.length; k++)
           if (
-            course.spans[k - 1]![3].some(
+            path.spans[k - 1]![3].some(
               (x: number, axis: number): boolean =>
-                x !== course.spans[k]![0][axis],
+                x !== path.spans[k]![0][axis],
             )
           )
             throw new Error(
-              "A source course must have continuous span endpoints",
+              "A source path must have continuous span endpoints",
             );
         return out;
       },
@@ -124,7 +124,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
       j: number,
       k: number,
     ): AutoMovieBernsteinPolynomial64 {
-      return courses[j]!.spans[k]!.map(
+      return paths[j]!.spans[k]!.map(
         (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
           p[0],
           p[1],
@@ -243,7 +243,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
             stationPartial[axis] = (last[axis]! - first[axis]!) / h[incident]!;
           return {
             position: point(index),
-            coursePartial: B.value(
+            pathPartial: B.value(
               B.tangent(coefficients(index, k), 1 / width),
               (u - knots[index]![k]!) / width,
             ),
@@ -262,7 +262,7 @@ export namespace AutoMovieEngineLocalHermiteField64 {
         }
         return {
           position: point(index),
-          coursePartial: B.value(
+          pathPartial: B.value(
             B.tangent(coefficients(index, k), 1 / width),
             (u - knots[index]![k]!) / width,
           ),

@@ -630,7 +630,7 @@ export namespace AutoMovieMotionHumanAuthoring {
  * at any second the read has already reached) takes the kept prefix instead
  * of running the modifiers before it again. The keep lasts for that one read,
  * since a modifier carries no state from one second to the next. A read that
- * leaves out modifiers (a weapon's free course), a read capped to earlier
+ * leaves out modifiers (a weapon's free trajectory), a read capped to earlier
  * stages for another performer, or a read with borrowed pose metadata runs
  * the stack without the keep.
  */
@@ -819,7 +819,7 @@ function stacked(
     );
   prepare();
 
-  // Each weapon's capsules on its free course, read once the modifiers are
+  // Each weapon's capsules on its free trajectory, read once the modifiers are
   // prepared; the stop routes a contact to the weapon owning its capsule.
   const capsules: (readonly IAutoMovieMotionWeaponPath[])[] = weapons.map(
     (

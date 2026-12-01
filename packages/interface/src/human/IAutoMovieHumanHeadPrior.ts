@@ -137,7 +137,7 @@ export namespace IAutoMovieHumanHeadPrior {
   /** Ratios from public inputs to places the inputs do not define. */
   export interface IRatios {
     /**
-     * Menton above the neck ring, per neck length. The neck length is a course,
+     * Menton above the neck ring, per neck length. The neck length is a path,
      * not a landmark difference, so this places the head on it. Observed.
      */
     neck: number;

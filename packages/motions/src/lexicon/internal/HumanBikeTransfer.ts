@@ -27,7 +27,7 @@ import { humanBikeTransferLine } from "./humanBikeTransferLine";
  * high-seat transfer and its displayed floor contacts. World Triathlon
  * Competition Rules §7.1(h,j) require a complete ground foot contact past the
  * mount line and short of the dismount line. This law checks the sole geometry
- * against a plane in the course frame and emits that event. See
+ * against a plane in the trajectory frame and emits that event. See
  * https://www.triathlonmanitoba.ca/wp-content/uploads/World-Triathlon_Competition-Rules_20260429.pdf
  * .
  *
@@ -47,7 +47,7 @@ export const HumanBikeTransfer: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionH
  * high-seat transfer and its displayed floor contacts. World Triathlon
  * Competition Rules §7.1(h,j) require a complete ground foot contact past the
  * mount line and short of the dismount line. This law checks the sole geometry
- * against a plane in the course frame and emits that event. See
+ * against a plane in the trajectory frame and emits that event. See
  * https://www.triathlonmanitoba.ca/wp-content/uploads/World-Triathlon_Competition-Rules_20260429.pdf
  * .
  *

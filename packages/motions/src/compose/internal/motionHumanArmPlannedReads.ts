@@ -549,7 +549,7 @@ type IPlannedReadEntry = {
 
 /*
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
- * (`AutoMovieMotionHumanArmCourse.STEP`).
+ * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 /*

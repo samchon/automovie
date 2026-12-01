@@ -42,7 +42,7 @@ export namespace AutoMovieHumanNativeFamily {
     originals: ReadonlyMap<string, IAutoMovieViewPart>;
     /** Explicit complete source/cap binding; absence retains the existing family producer. */
     authority?: A.ISpec;
-    /** New original course and complete section planes. */
+    /** New original path and complete section planes. */
     axis: IAutoMovieViewAxis.IAxis;
     /**
      * Positive directional chart scales in original material station, +u/-u and +v/-v. A scale from AutoMovieHumanNativeScaleProfile
@@ -51,7 +51,7 @@ export namespace AutoMovieHumanNativeFamily {
     scale: (station: number) => AutoMovieVector2Tuple;
     /**
      * The line the scale holds still, in each section's chart: every coordinate becomes c(s) + a(s)·(f(s) - c(s)). Absent, the scale
-     * acts about the course point. The consumer chooses the line; it needs a jet-carrying scale and stands on the course at a closing
+     * acts about the path point. The consumer chooses the line; it needs a jet-carrying scale and stands on the path at a closing
      * pole whose ratio is not 1.
      */
     centre?: Profile.ICentre;

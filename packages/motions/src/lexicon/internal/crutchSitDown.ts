@@ -61,7 +61,7 @@ import { crutchSitPath } from "./crutchSitPath";
  * elbow's folded reach limit, with the grip transform kept throughout.
  * Parameter context: The crutch sit's context.
  * Parameter kit: Its shared reads.
- * Returns: The order's plan before the arms are coursed.
+ * Returns: The order's plan before the arms are traced.
  * When no seat is named.
  */
 export function crutchSitDown(

@@ -19,7 +19,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
@@ -221,8 +221,8 @@ export namespace floorEntry {
    * the floor than the two ends have it, the body is raised by the difference
    * (`prepareHumanFloorRest`). That rise is solved here at evenly spaced
    * weights, as many as keep every arm within the audit's allowance between two
-   * of them (`floorArmRoom.count`), and read between them from a knot course
-   * (`prepareHumanKnotCourse`, Flash and Hogan's minimum-jerk path), so a read
+   * of them (`floorArmRoom.count`), and read between them from a knot trajectory
+   * (`prepareHumanKnotTrajectory`, Flash and Hogan's minimum-jerk path), so a read
    * evaluates closed forms only.
    */
   export function between(
@@ -283,7 +283,7 @@ export namespace floorEntry {
     // al. 2024, arXiv:2412.13423) to the limb solver's millimetre
     // (`HumanArmTrajectoryTerms.TOLERANCE`), no finer than the blend's
     // clearance readings (`floorArmRoom.count`) space them.
-    const rising: (seconds: number) => number[] = prepareHumanSampledCourse({
+    const rising: (seconds: number) => number[] = prepareHumanSampledTrajectory({
       from: 0,
       to: 1,
       sample: (w: number): number[] => [

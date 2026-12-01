@@ -1,13 +1,13 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
- * The hitch places, the authored team course, the per-horse draught states and
+ * The hitch places, the authored team trajectory, the per-horse draught states and
  * the displayed samples of several harnessed horses put to one pole vehicle
  * (`AutoMovieArchetypeEquineTeam.create`).
  */
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
    */
   export type Role = "wheeler" | "leader";
 
-  /** The team's stage: drawing, or braking to the course's end. */
+  /** The team's stage: drawing, or braking to the trajectory's end. */
   export type Stage = "pull" | "brake";
 
   /**
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
   }
 
   /**
-   * The team take: the hitch, its spacing, the pole head's course and the
+   * The team take: the hitch, its spacing, the pole head's trajectory and the
    * authored states.
    */
   export interface IParams {
@@ -57,12 +57,12 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
     /** Root-to-root distance between ranks, metres. */
     length: number;
     /** Where the pole head starts and its heading. */
-    start: AutoMovieArchetypeCourse.ICourse["start"];
+    start: AutoMovieArchetypeTrajectory.ITrajectory["start"];
     /**
      * The pole head's legs: straights and turns, the first and last straight
      * and longer than the farthest rank's offset.
      */
-    legs: readonly AutoMovieArchetypeCourse.Leg[];
+    legs: readonly AutoMovieArchetypeTrajectory.Leg[];
     /**
      * The team's speed on its straights, metres per second; also its start
      * speed.
@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
 
   /** A team take sampled by film second. */
   export interface ITeam<VehicleId extends string, VehicleD extends string> {
-    /** The film second the team's course ends. */
+    /** The film second the team's trajectory ends. */
     duration: number;
     /** The second braking begins; the duration when the team does not stop. */
     brake: number;

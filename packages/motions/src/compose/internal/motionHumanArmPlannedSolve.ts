@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { certifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
-import type { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
+import type { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
 import type { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import type { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
@@ -21,12 +21,12 @@ import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
 
 /*
  * The solve of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`): the
- * laid course kept when admitted; otherwise independent paths for a pair with
- * separate sites whose course fails on collision, certified together; otherwise
- * the optimiser seeded by the course and an earlier plan's solution, its own
+ * laid trajectory kept when admitted; otherwise independent paths for a pair with
+ * separate sites whose trajectory fails on collision, certified together; otherwise
+ * the optimiser seeded by the trajectory and an earlier plan's solution, its own
  * solution or the path a refusal for time was reached at handed on. Each hand
  * then plays the finger state its bases carried. Read from the plan's body,
- * span, arms, handover, course, readings and problem.
+ * span, arms, handover, trajectory, readings and problem.
  * Parameter scope: What the plan solves with.
  * Returns: Each arm's trajectory.
  * When no trajectory meets the constraints
@@ -167,7 +167,7 @@ export function motionHumanArmPlannedSolve(
    * completed inputs only.
    */
   function independent(
-    course: HumanArmTrajectoryLaid.IAdmitted,
+    trajectory: HumanArmTrajectoryLaid.IAdmitted,
   ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
     const outside: symbol = Symbol();
     function prior(seconds: number): IAutoMovieMotionHumanPosture {
@@ -199,10 +199,10 @@ export function motionHumanArmPlannedSolve(
               ],
               prior,
               { tempo: plan?.tempo },
-              course.read.context.speed,
+              trajectory.read.context.speed,
             ).get(carry.side)!,
         );
-      return certifyHumanArmTracks(course.read.context, tracks);
+      return certifyHumanArmTracks(trajectory.read.context, tracks);
     } catch (error: unknown) {
       if (error === outside || error instanceof AutoMovieMotionHumanRefusal)
         return undefined;
@@ -240,9 +240,9 @@ export namespace motionHumanArmPlannedSolve {
     plan: Parameters<typeof AutoMovieMotionHumanArmPlanned.planned>[4];
 
     /*
-     * The laid course (`AutoMovieMotionHumanArmCourse.course`).
+     * The laid trajectory (`AutoMovieMotionHumanArmTrajectory.trajectory`).
      */
-    laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>;
+    laid: ReturnType<typeof AutoMovieMotionHumanArmTrajectory.trajectory>;
 
     /*
      * An arm's own fit (`motionHumanArmPlannedReads`).

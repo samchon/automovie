@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -465,7 +465,7 @@ export function putDownPlan(
   if (displacement !== undefined)
     putDownTarget.checkContact(context, plan.posture(down), side, offset, down);
   // A placement that stays where it is laid is planned as one admitted
-  // course of the arm (`courseArmGoal`), as the pick up's reach is: the
+  // trajectory of the arm (`trajectoryArmGoal`), as the pick up's reach is: the
   // carry from the arm the entry shows to the placing arm, the hold on the
   // placing frame while the fingers open, and the return to the hanging
   // arm. The carry and the return are the planner's joint-space
@@ -480,7 +480,7 @@ export function putDownPlan(
     displacement === undefined &&
     mouth === undefined
   )
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan,
       side,
@@ -500,9 +500,9 @@ export function putDownPlan(
   // return are. Held to the transport's curve from the entry instead, the
   // hand left the arm's reach on the way to a front loader's door (the
   // washer, 23 mm at 0.72 s on f1) and passed through the neck on the way
-  // back. A receiver that moves keeps the whole course tracked.
+  // back. A receiver that moves keeps the whole trajectory tracked.
   if (context.carrier === undefined && mouth !== undefined)
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan,
       side,

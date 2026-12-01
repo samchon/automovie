@@ -2,7 +2,7 @@ import type { AutoMovieVector3Tuple } from "..";
 import type { IAutoMovieRecoveryReconstruction } from "./IAutoMovieRecoveryReconstruction";
 
 /**
- * Callable reconstruction of saved open courses and their explicit neighbor
+ * Callable reconstruction of saved open paths and their explicit neighbor
  * transport.
  */
 

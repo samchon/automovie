@@ -7,7 +7,7 @@ import { AutoMovieHumanF1TrunkLength as Trunk } from "./AutoMovieHumanF1TrunkLen
 import {
   AutoMovieHumanF1SegmentLengths as Lengths,
 } from "./AutoMovieHumanF1SegmentLengths";
-import { AutoMovieEngineViewJointedCourse } from "@automovie/engine";
+import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -17,21 +17,21 @@ import type {
   IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieViewAxis,
-  IAutoMovieViewJointedCourse,
+  IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
 /**
  * f1's centres before her curves (the Human skill's Centres Before Curves): which points every part is lofted about, what kind each is,
- * the rule that generates it from the joint centres, the segment frames and the person's measures, and how far each course stands from
+ * the rule that generates it from the joint centres, the segment frames and the person's measures, and how far each path stands from
  * its own sections and from its bone.
  *
- * A course is the engine's jointed axis (`AutoMovieEngineViewAxis.jointed`): straight runs between consecutive centres and, at each interior
+ * A path is the engine's jointed axis (`AutoMovieEngineViewAxis.jointed`): straight runs between consecutive centres and, at each interior
  * centre, a turn of half arclength `h` whose angle follows the quintic smoothstep, so the tangent and the curvature are continuous. The
- * turn cuts its corner by a set-back, so the course does not pass through an interior centre: it stands inside the corner there.
+ * turn cuts its corner by a set-back, so the path does not pass through an interior centre: it stands inside the corner there.
  *
- * Three kinds of centre make a course. A joint centre is an articulated joint of the bind skeleton (the origin of its segment); it moves
+ * Three kinds of centre make a path. A joint centre is an articulated joint of the bind skeleton (the origin of its segment); it moves
  * with the segment lengths (`AutoMovieHumanF1SegmentLengths`). A segment origin that is no joint is set by landmarks (the hip centres'
- * midpoint, suprasternale, the bitragion midpoint, tragion, subnasale, the breast's frame). An authored course datum is a point stored in
+ * midpoint, suprasternale, the bitragion midpoint, tragion, subnasale, the breast's frame). An authored path datum is a point stored in
  * a segment's frame that no joint or landmark defines; each is generated here by a declared offset law in its bone's frame, with f1's
  * own offset as the provisional value, exact at f1.
  *
@@ -41,11 +41,11 @@ import type {
  * per joint, so no law replaces them here.
  */
 export namespace AutoMovieHumanF1Centres {
-  /** What a course centre is. */
+  /** What a path centre is. */
   export type Kind = "joint" | "origin" | "datum";
 
   /**
-   * One course centre's inventory row.
+   * One path centre's inventory row.
    *
    * @evidence contracts/development/design.md#principled-representation The centre's kind, the frame that holds it, where f1's value comes from and the rule that should generate it.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Five members, all read by the centre table.
@@ -66,7 +66,7 @@ export namespace AutoMovieHumanF1Centres {
   }
 
   /**
-   * One turn of a course, measured.
+   * One turn of a path, measured.
    *
    * @evidence contracts/development/design.md#principled-representation The engine's own turn (angle, set-back, station) beside the section's size there, the quantities a half-length law would relate.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Each member is one column of the turn table.
@@ -82,7 +82,7 @@ export namespace AutoMovieHumanF1Centres {
     angle: number;
     /** How far the turn leaves each segment's line before the centre, mm. */
     setback: number;
-    /** How far the course stands from the centre at the turn's middle, mm. */
+    /** How far the path stands from the centre at the turn's middle, mm. */
     gap: number;
     /** The station of the turn's middle, mm. */
     station: number;
@@ -91,9 +91,9 @@ export namespace AutoMovieHumanF1Centres {
   }
 
   /**
-   * How far a course stands from its section and from its bone at one station.
+   * How far a path stands from its section and from its bone at one station.
    *
-   * @evidence contracts/development/design.md#principled-representation The section's centre as the mean of its four guide extremes in the section chart, and the course point's distance to the bone line.
+   * @evidence contracts/development/design.md#principled-representation The section's centre as the mean of its four guide extremes in the section chart, and the path point's distance to the bone line.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Three members, the offset table's columns.
    * @evidence contracts/development/design.md#prohibited-design-shortcuts A family without a bone line reports null, not zero.
    * @evidence contracts/development/common.md#meaningful-documentation Members state units and frames.
@@ -101,15 +101,15 @@ export namespace AutoMovieHumanF1Centres {
   export interface IOffset {
     /** The station, mm. */
     station: number;
-    /** The mean of the four guide extremes in the section chart `[u, v]`, mm from the course point. */
+    /** The mean of the four guide extremes in the section chart `[u, v]`, mm from the path point. */
     centroid: [number, number];
-    /** The course point's distance to the bone line, mm; null where the family has no bone line or the station lies past its ends. */
+    /** The path point's distance to the bone line, mm; null where the family has no bone line or the station lies past its ends. */
     bone: number | null;
   }
 
   /**
-   * The authored course datums that follow a joint centre of their own frame: each keeps f1's offset from that joint centre in the frame
-   * they share. The arm's course starts inside the thorax below the glenohumeral centre and the armpit's cutters stand beside it, so all
+   * The authored path datums that follow a joint centre of their own frame: each keeps f1's offset from that joint centre in the frame
+   * they share. The arm's path starts inside the thorax below the glenohumeral centre and the armpit's cutters stand beside it, so all
    * of them follow the shoulder's joint centre when a shoulder breadth moves it. Provisional: one person gives the offset, not its law.
    */
   export const ANCHORS: Readonly<Record<string, string>> = {
@@ -172,7 +172,7 @@ export namespace AutoMovieHumanF1Centres {
           : frame === "hand" || frame === "foot"
             ? "its stored point in the " + frame + "'s frame spread along the " + frame + "'s axis by its length ratio and across by its breadth ratio"
             : name === "axisFloor" || name === "axisCrown"
-              ? "the trunk course's end on the figure's vertical through the reference origin (x = 0, z = 0): an authoring axis, not anatomy; it should be the line through the sections' centres at the pelvis and the head, unresolved"
+              ? "the trunk path's end on the figure's vertical through the reference origin (x = 0, z = 0): an authoring axis, not anatomy; it should be the line through the sections' centres at the pelvis and the head, unresolved"
               : frame === "ear"
                 ? "a point of the ear's template in the ear's frame, rigid on tragion; sized by the ear's own length and breadth (Farkas), unresolved"
                 : frame === "nose"
@@ -184,9 +184,9 @@ export namespace AutoMovieHumanF1Centres {
   }
 
   /**
-   * Every course's centres, described, by family name.
+   * Every path's centres, described, by family name.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation Reads the placing table's courses, the one list of what each family is lofted about.
+   * @evidence contracts/development/implementation.md#principled-implementation Reads the placing table's paths, the one list of what each family is lofted about.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One `describe` per centre.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No family is skipped: cutters and ear parts are listed with the body.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the table.
@@ -195,7 +195,7 @@ export namespace AutoMovieHumanF1Centres {
    */
   export function inventory(): Record<string, ICentre[]> {
     return Object.fromEntries(
-      Object.entries(T.COURSES).map(([family, names]: [string, string[]]): [string, ICentre[]] => [family, names.map(describe)]),
+      Object.entries(T.PATHS).map(([family, names]: [string, string[]]): [string, ICentre[]] => [family, names.map(describe)]),
     );
   }
 
@@ -222,25 +222,25 @@ export namespace AutoMovieHumanF1Centres {
   }
 
   /**
-   * A family's course centres at a person, figure frame, mm: each centre of `AutoMovieHumanF1Placing.COURSES` through the person's chain
+   * A family's path centres at a person, figure frame, mm: each centre of `AutoMovieHumanF1Placing.PATHS` through the person's chain
    * (`AutoMovieHumanF1SegmentLengths.chain`, or the given chain) and pose. With f1's lengths, the stored chain and no pose the stored
    * centres are reproduced bit for bit.
    *
    * @evidence contracts/development/implementation.md#principled-implementation `o + A q` of each centre's local coordinates in its segment's frame, the placing table's own definition, on the chain the lengths make.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One chain, one frame map, one point per centre.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A family the table has no course for is refused; no centre is interpolated.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A family the table has no path for is refused; no centre is interpolated.
    * @evidence contracts/development/implementation.md#efficient-algorithms One chain composition and constant work per centre.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work f1 borrows the reference frames through `AutoMovieHumanF1Placement.frames`.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh points.
    */
-  export function course(
+  export function path(
     family: string,
     fields: IAutoMovieHumanF1SegmentLengths.IFields = Lengths.F1,
     chain: readonly IAutoMovieHumanSegmentJoint[] = Lengths.chain(fields),
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): AutoMovieVector3Tuple[] {
-    const names: string[] | undefined = T.COURSES[family];
-    if (names === undefined) throw new Error("f1 has no course for " + family);
+    const names: string[] | undefined = T.PATHS[family];
+    if (names === undefined) throw new Error("f1 has no path for " + family);
     const frames: IAutoMovieHumanF1Placement.IFrames = Placement.frames(pose, chain);
     return names.map((name: string): AutoMovieVector3Tuple => F.toWorld(Placement.frame(placed(name).frame, frames), local(name, fields, chain)));
   }
@@ -249,21 +249,21 @@ export namespace AutoMovieHumanF1Centres {
    * A family's turns, measured: each interior centre's stored half length beside the turn's angle, set-back, distance from its centre and
    * the section's mean guide reach at the turn's middle.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation The angle, set-back and station are the engine's own course preparation; the gap is the course point's distance to the centre at the turn's middle.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One course preparation and one section read per turn.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An inadmissible course is refused with the engine's reason; a turn outside the family's knots reports a null section radius.
+   * @evidence contracts/development/implementation.md#principled-implementation The angle, set-back and station are the engine's own path preparation; the gap is the path point's distance to the centre at the turn's middle.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure One path preparation and one section read per turn.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An inadmissible path is refused with the engine's reason; a turn outside the family's knots reports a null section radius.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the turns.
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function turns(family: IAutoMovieHumanConicLoft.IFamily): ITurn[] {
-    const preparedResult = AutoMovieEngineViewJointedCourse.prepare(family.centres, family.halves);
-    if (!preparedResult.success) throw new Error("course of " + family.name + ": " + preparedResult.reason);
+    const preparedResult = AutoMovieEngineViewJointedPath.prepare(family.centres, family.halves);
+    if (!preparedResult.success) throw new Error("path of " + family.name + ": " + preparedResult.reason);
     const prepared = preparedResult.value;
-    const names: readonly string[] = T.COURSES[family.name] ?? [];
+    const names: readonly string[] = T.PATHS[family.name] ?? [];
     const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
     const read: (s: number) => number[] = H.reader(family);
-    return prepared.turns.map((turn: IAutoMovieViewJointedCourse.ITurn): ITurn => {
+    return prepared.turns.map((turn: IAutoMovieViewJointedPath.ITurn): ITurn => {
       const station: number = turn.start + turn.half;
       const centre: readonly number[] = family.centres[turn.centre]!;
       const at: readonly number[] = axis.at(station).origin;
@@ -281,9 +281,9 @@ export namespace AutoMovieHumanF1Centres {
   }
 
   /**
-   * How far a family's course stands from its sections' own centres and from its bone line, at every knot.
+   * How far a family's path stands from its sections' own centres and from its bone line, at every knot.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation The section's centre is the mean of its four guide extremes in the chart about the course point (zero when the course is the section's centre line); the bone distance is the course point's distance to the polyline through the joint centres.
+   * @evidence contracts/development/implementation.md#principled-implementation The section's centre is the mean of its four guide extremes in the chart about the path point (zero when the path is the section's centre line); the bone distance is the path point's distance to the polyline through the joint centres.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One section read and one point-to-polyline distance per knot.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads the stored fields only, no loft; a family with fewer than two joint centres reports no bone distance.
    * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the knots times the bone line's segments.
@@ -292,7 +292,7 @@ export namespace AutoMovieHumanF1Centres {
    */
   export function offsets(family: IAutoMovieHumanConicLoft.IFamily): IOffset[] {
     const names: readonly string[] =
-      BONES[family.name] ?? (T.COURSES[family.name] ?? []).filter((name: string): boolean => describe(name).kind === "joint");
+      BONES[family.name] ?? (T.PATHS[family.name] ?? []).filter((name: string): boolean => describe(name).kind === "joint");
     const bones: AutoMovieVector3Tuple[] = names.map((name: string): AutoMovieVector3Tuple => Placement.point(name));
     const axis: IAutoMovieViewAxis.IAxis = H.axis(family);
     const read: (s: number) => number[] = H.reader(family);
@@ -320,8 +320,8 @@ export namespace AutoMovieHumanF1Centres {
   }
 
   /*
-   * The bone line of a course: the joint centres its segments run between, by their names in the placing table. The arm's and the hand's
-   * shared course starts at two thorax datums, so its bone line starts at the glenohumeral centre instead.
+   * The bone line of a path: the joint centres its segments run between, by their names in the placing table. The arm's and the hand's
+   * shared path starts at two thorax datums, so its bone line starts at the glenohumeral centre instead.
    */
   const BONES: Readonly<Record<string, readonly string[]>> = {
     arm: ["upperarm", "lowerarm", "hand", "middle1"],

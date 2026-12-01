@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeBicycle {
    * `saddleHeight` dimension, and holds the two grips.
    *
    * `AutoMovieArchetypeBicycle.vehicle` gives its running gear, which a vehicle
-   * law (`AutoMovieMotionVehicle.drive`) rides along a course.
+   * law (`AutoMovieMotionVehicle.drive`) rides along a trajectory.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;

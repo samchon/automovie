@@ -149,10 +149,10 @@ export function test_engine_geometry_curve_owners(): void {
       ),
   );
 
-  function course(z: number): IAutoMovieCubicBezierCurve64 {
+  function path(z: number): IAutoMovieCubicBezierCurve64 {
     return {
       type: "cubicBezier",
-      name: `course-${z}`,
+      name: `path-${z}`,
       closed: false,
       unit: "mm",
       phaseUnit: "normalized",
@@ -171,7 +171,7 @@ export function test_engine_geometry_curve_owners(): void {
     name: "curve-grid",
     topologyDomain: "curve-grid-instance",
     stations: [0, 1],
-    courses: [course(0), course(1)],
+    paths: [path(0), path(1)],
     resolutionMm: 1,
     guides: [0, 1],
     maxVertices: 128,
@@ -197,9 +197,9 @@ export function test_engine_geometry_curve_owners(): void {
         }),
       ),
   );
-  function largeCourse(z: number): IAutoMovieCubicBezierCurve64 {
+  function largePath(z: number): IAutoMovieCubicBezierCurve64 {
     return {
-      ...course(z),
+      ...path(z),
       spans: [
         [
           [0, 0, z],
@@ -212,7 +212,7 @@ export function test_engine_geometry_curve_owners(): void {
   }
   const large = AutoMovieEngineCurveGrid64.tessellate({
     ...input,
-    courses: [largeCourse(0), largeCourse(1e200)],
+    paths: [largePath(0), largePath(1e200)],
     resolutionMm: 1e200,
   });
   TestValidator.predicate(
@@ -221,7 +221,7 @@ export function test_engine_geometry_curve_owners(): void {
       large.mesh.normals?.every(Number.isFinite) === true,
   );
 
-  const finite: IAutoMovieCubicBezierCurve64 = course(0);
+  const finite: IAutoMovieCubicBezierCurve64 = path(0);
   AutoMovieEngineCurve.assertCurve64(finite);
   TestValidator.predicate(
     "primitive rejects a phase partition without one width per span",
@@ -235,7 +235,7 @@ export function test_engine_geometry_curve_owners(): void {
   const boundary: IAutoMovieCurveBoundary64 = {
     id: "boundary",
     section: {
-      ...course(0),
+      ...path(0),
       name: "boundary",
       closed: true,
       phaseUnit: "turn",
@@ -370,7 +370,7 @@ export function test_engine_geometry_curve_owners(): void {
       !Object.isFrozen(boundary.section) &&
       !Object.isFrozen(boundary.section.spans[0]),
   );
-  boundary.section.spans = course(9).spans;
+  boundary.section.spans = path(9).spans;
   const retained: Readonly<AutoMovieVector3Tuple> = context.bind(
     "consumer",
     "child",

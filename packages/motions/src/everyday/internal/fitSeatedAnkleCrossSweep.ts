@@ -17,7 +17,7 @@ import { fitSeatedAnkleCrossShape } from "./fitSeatedAnkleCrossShape";
  * short.
  *
  * This uses the axial projection in Gottschalk, Lin and Manocha (1996), section
- * 5, https://www.cs.cornell.edu/courses/cs667/2005sp/readings/gottschalk96.pdf,
+ * 5, https://www.cs.cornell.edu/trajectories/cs667/2005sp/readings/gottschalk96.pdf,
  * alongside a displacement bound as in Tang, Kim and Manocha (2009),
  * https://gamma-web.iacs.umd.edu/papers/documents/articles/2009/tang09.pdf.
  */

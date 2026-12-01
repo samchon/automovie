@@ -56,8 +56,8 @@ export namespace sceneMobility {
   /*
    * A wheelchair route: a named helper opens the leaf first when the doorway
    * is held, the rider's first stroke admits the doorway after it, and the
-   * further strokes follow on the chair's authored course. The rider ends
-   * seated at the course's end for the next task.
+   * further strokes follow on the chair's authored trajectory. The rider ends
+   * seated at the trajectory's end for the next task.
    * Parameter chain: The rider's chain, seated on the chair.
    * Parameter route: The doorway stroke, further strokes and leaf handling.
    * Returns: The rider's chain and, for a held leaf, the helper's chain.

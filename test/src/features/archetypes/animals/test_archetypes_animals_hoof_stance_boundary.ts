@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "@automovie/archetypes";
+import type { AutoMovieArchetypeTrajectory } from "@automovie/archetypes";
 import {
   QuadrupedHoofTrack as Hoof
 } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedHoofTrack";
@@ -10,8 +10,8 @@ import { nclose } from "../../internal/nclose";
 /** The grid uses dyadic phases, so positions in the normalized swing are exact. */
 const EXACT: number = 0;
 
-/** One prepared course state with an independently specified stationary frame. */
-const STATE: AutoMovieArchetypeCourse.IState = {
+/** One prepared trajectory state with an independently specified stationary frame. */
+const STATE: AutoMovieArchetypeTrajectory.IState = {
   distance: 0,
   progress: 0,
   speed: 0,
@@ -54,7 +54,7 @@ export function test_archetypes_animals_hoof_stance_boundary(): void {
   );
   TestValidator.predicate("the next touchdown starts a new stance", next.planted && next.rise === 0);
 
-  const standing: AutoMovieArchetypeCourse.IState = {
+  const standing: AutoMovieArchetypeTrajectory.IState = {
     ...STATE,
     placement: { ...STATE.placement, translation: { x: 2, y: 0, z: 3 } },
   };

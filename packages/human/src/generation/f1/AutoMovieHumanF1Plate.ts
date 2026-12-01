@@ -7,15 +7,15 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
 /*
  * f1's plate tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
- * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The course runs
+ * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
  * through `centres` with a turn of half length `halves` at each joint; stations are arclength from the first centre and each
- * section lies in the plane normal to the course, charted by `u` (carried from `up` by the course's rotations) and `v`.
+ * section lies in the plane normal to the path, charted by `u` (carried from `up` by the path's rotations) and `v`.
  *
  * Every row of `values` is one section field of `AutoMovieHumanConicSection` at the shared `knots`, a natural cubic between
  * them: the section is a chain of conics through its four extremes, fitted to the convex hull of the reference skin
  * (the path of a taut tape).
  *
- * Source: the f1 reference head cut by this course's own planes over stations 5.5 to 66 mm, 122 sections 0.5 mm apart, every
+ * Source: the f1 reference head cut by this path's own planes over stations 5.5 to 66 mm, 122 sections 0.5 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.41 mm from it on average and at most 2.43 mm. 77 independent numbers.
@@ -25,7 +25,7 @@ export const AutoMovieHumanF1Plate: IAutoMovieHumanConicLoft.IFamily = {
   centres: AutoMovieHumanF1Joints.plate,
   halves: [4, 8, 4],
   up: AutoMovieHumanF1Placement.direction("plate.up"),
-  // The chart's roll about the course, radians at its own knots (`AutoMovieHumanConicLoft.IFamily.roll`).
+  // The chart's roll about the path, radians at its own knots (`AutoMovieHumanConicLoft.IFamily.roll`).
   roll: {
     knots: [6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54, 58, 62, 66],
     values: [

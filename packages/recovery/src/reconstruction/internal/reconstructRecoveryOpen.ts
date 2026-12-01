@@ -13,14 +13,14 @@ import type {
 } from "@automovie/interface";
 
 import { describeRecoveryOpenRun } from "./describeRecoveryOpenRun";
-import { normalizeRecoveryCourse } from "./normalizeRecoveryCourse";
+import { normalizeRecoveryPath } from "./normalizeRecoveryPath";
 import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinuation";
 import { reconstructRecovery } from "./reconstructRecovery";
 
 /*
  * Consume saved open cubics and their explicit adjacent endpoint transport
  * through the engine. One maximal ordinary run owns its common parameter grid,
- * shared station boundaries and PCHIP station fields. Course joins and the
+ * shared station boundaries and PCHIP station fields. Path joins and the
  * emitted PL surface are not certified C1/G1.
  */
 export function reconstructRecoveryOpen(
@@ -42,7 +42,7 @@ export function reconstructRecoveryOpen(
     ...base.diagnostics,
     ...graph.diagnostics,
     "Closed-only unresolved records are preserved independently; open continuation can supply additional surfaces for those previously unrepresented observations.",
-    "Open surfaces use one normalized phase chart and station PCHIP per maximal run; neither source injectivity nor global course C1/G1 or surface error is certified.",
+    "Open surfaces use one normalized phase chart and station PCHIP per maximal run; neither source injectivity nor global path C1/G1 or surface error is certified.",
   ];
   const openReports: IAutoMovieRecoveryOpenReconstruction.IResult["openReports"] =
     { runs: [], pairs, unsupportedGroups, generatedRuns: 0 };
@@ -82,20 +82,20 @@ export function reconstructRecoveryOpen(
       overflowedNormalSums: 0,
     };
     try {
-      const courses: IAutoMovieCubicBezierCurve64[] = nodes.map(
+      const paths: IAutoMovieCubicBezierCurve64[] = nodes.map(
         (
           n: IAutoMovieRecoveryOpenArcAddress,
           i: number,
         ): IAutoMovieCubicBezierCurve64 =>
-          normalizeRecoveryCourse(
+          normalizeRecoveryPath(
             bundle.reports[n.section]!.open[n.arc]!.curve,
             reversals[i]!,
           ),
       );
       const guides: Set<number> = new Set([0, 1]);
-      for (const course of courses) {
+      for (const path of paths) {
         let phase: number = 0;
-        for (const width of course.phaseIntervals) {
+        for (const width of path.phaseIntervals) {
           phase += width;
           guides.add(phase);
         }
@@ -108,7 +108,7 @@ export function reconstructRecoveryOpen(
             (n: IAutoMovieRecoveryOpenArcAddress): number =>
               bundle.loft.sections[n.section]!.coordinateMm,
           ),
-          courses,
+          paths,
           resolutionMm: graph.resolutionMm,
           guides: [...guides].sort((a: number, b: number): number => a - b),
           maxVertices: graph.maxVerticesPerRun,

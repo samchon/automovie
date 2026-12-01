@@ -35,7 +35,7 @@ import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 
 /**
  * A stock episode stages two grounded actors taking the opposite round handles
- * of a rigid carton, lifting it together, walking it along a shallow course,
+ * of a rigid carton, lifting it together, walking it along a shallow trajectory,
  * lowering it onto a receiver and opening their hands at separate authored
  * times.
  */
@@ -46,27 +46,27 @@ export namespace AutoMovieMotionHumanSharedCarry {
    * both returned chains at film zero and append ordinary follow-up actions,
    * such as each actor's departure, to either chain.
    *
-   * Each actor walks the carton's course carried rigidly from where that actor
+   * Each actor walks the carton's trajectory carried rigidly from where that actor
    * stands at its grip, so both walks turn with the carton. The carton follows
    * the line between the two walking pelvises, so an actor who arrives first
    * stands while the other finishes and the carton pivots with them. A late
    * actor's `wait` delays only that actor's approach; the lift waits for the
    * later grip.
    *
-   * @param input The carton, both actors, supporting faces and course.
+   * @param input The carton, both actors, supporting faces and trajectory.
    * @returns Two role chains, their law, and the episode to register with the
    *   performance's `sharedCarry` input.
    * @throws {AutoMovieMotionHumanRefusal} When the id is empty, both roles name
    *   one actor or one handle, the carton has no rigid box collider, the
-   *   course's duration or rise is not positive, a wait or release time is
+   *   trajectory's duration or rise is not positive, a wait or release time is
    *   negative, a carrier's feet are not settled at closure, or a material fit,
    *   reach, arrival, carried span or placed grip cannot support the authored
-   *   course.
+   *   trajectory.
    */
   export function stage(
     input: IAutoMovieMotionHumanSharedCarry.IStage,
   ): AutoMovieMotionHumanSharedCarry.IStaged {
-    const { prop, carriers, course }: IAutoMovieMotionHumanSharedCarry.IStage =
+    const { prop, carriers, trajectory }: IAutoMovieMotionHumanSharedCarry.IStage =
       input;
     if (input.id.length === 0)
       throw refusal("id", "name the shared carry episode");
@@ -79,15 +79,15 @@ export namespace AutoMovieMotionHumanSharedCarry {
     const box: Box | undefined = boxOf(prop);
     if (box === undefined)
       throw refusal("prop", "the carried prop needs a rigid box collider");
-    if (course.duration <= 0 || course.rise <= 0)
+    if (trajectory.duration <= 0 || trajectory.rise <= 0)
       throw refusal(
-        course.duration <= 0 ? "duration" : "rise",
-        "give a positive value for the carry course",
+        trajectory.duration <= 0 ? "duration" : "rise",
+        "give a positive value for the carry trajectory",
       );
     const home: IAutoMovieMotionHumanPropReader = staticSupport(input.start);
     const receiver: IAutoMovieMotionHumanPropReader = staticSupport(input.end);
     fit(box, prop.frame, home, input.start.point, 0);
-    fit(box, course.to, receiver, input.end.point, 0);
+    fit(box, trajectory.to, receiver, input.end.point, 0);
 
     // First pass: each actor's own approach and grip closure.
     const closures: readonly [IAcquisition, IAcquisition] = [
@@ -97,28 +97,28 @@ export namespace AutoMovieMotionHumanSharedCarry {
     const from: number = Math.min(closures[0].closed, closures[1].closed);
     // The carton leaves its support only once the later actor has closed.
     const lift: number = Math.max(closures[0].closed, closures[1].closed);
-    const travelStart: number = lift + course.duration;
+    const travelStart: number = lift + trajectory.duration;
 
     // Second pass: each actor holds until the shared lift ends, then walks
-    // the course carried from its own grip stance.
+    // the trajectory carried from its own grip stance.
     const turn: number =
-      heading(course.to.rotation) - heading(prop.frame.rotation);
+      heading(trajectory.to.rotation) - heading(prop.frame.rotation);
     const actors: readonly [IAcquisition, IAcquisition] = [
-      travel(input.seed, prop, closures[0], course, turn, travelStart),
-      travel(input.seed, prop, closures[1], course, turn, travelStart),
+      travel(input.seed, prop, closures[0], trajectory, turn, travelStart),
+      travel(input.seed, prop, closures[1], trajectory, turn, travelStart),
     ];
     const travelEnd: number = Math.max(actors[0].arrived, actors[1].arrived);
-    const settled: number = travelEnd + course.duration;
+    const settled: number = travelEnd + trajectory.duration;
     // The arm planner refines at most five seconds of shared trajectory.
     if (settled - lift > SPAN)
       throw refusal(
-        "course",
+        "trajectory",
         `the lift, carried walk and lowering take ${(settled - lift).toFixed(2)} s, more than the ${SPAN} s a shared carry spans`,
       );
 
     const raised: IAutoMovieVector3 = {
       ...prop.frame.position,
-      y: prop.frame.position.y + course.rise,
+      y: prop.frame.position.y + trajectory.rise,
     };
     function roots(
       seconds: number,
@@ -167,19 +167,19 @@ export namespace AutoMovieMotionHumanSharedCarry {
     }
     const arrival: IAutoMovieRigidTransform = carriedAt(travelEnd);
     const miss: number = Math.hypot(
-      arrival.position.x - course.to.position.x,
-      arrival.position.z - course.to.position.z,
+      arrival.position.x - trajectory.to.position.x,
+      arrival.position.z - trajectory.to.position.z,
     );
     if (miss > ARRIVAL)
       throw refusal(
-        "course",
+        "trajectory",
         `the carriers' arrival leaves the carton ${miss.toFixed(3)} m from its receiving mark`,
       );
     function path(seconds: number): IAutoMovieRigidTransform {
       if (seconds <= lift) return prop.frame;
       if (seconds <= travelStart) {
         const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          (seconds - lift) / course.duration,
+          (seconds - lift) / trajectory.duration,
         );
         return {
           position: AutoMovieEngineVector3.lerp(
@@ -191,19 +191,19 @@ export namespace AutoMovieMotionHumanSharedCarry {
         };
       }
       if (seconds <= travelEnd) return carriedAt(seconds);
-      if (seconds >= settled) return course.to;
+      if (seconds >= settled) return trajectory.to;
       const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - travelEnd) / course.duration,
+        (seconds - travelEnd) / trajectory.duration,
       );
       return {
         position: AutoMovieEngineVector3.lerp(
           arrival.position,
-          course.to.position,
+          trajectory.to.position,
           share,
         ),
         rotation: AutoMovieEngineQuaternion.slerp(
           arrival.rotation,
-          course.to.rotation,
+          trajectory.to.rotation,
           share,
         ),
       };
@@ -218,7 +218,7 @@ export namespace AutoMovieMotionHumanSharedCarry {
         ...points[actor.role.handle]!,
         point: actor.grip.position,
       };
-    const carried: IAutoMovieMotionHumanSharedCarry.IPrepared = prepareCourse({
+    const carried: IAutoMovieMotionHumanSharedCarry.IPrepared = prepareTrajectory({
       prop: { ...prop, points },
       carriers: [carrier(actors[0]), carrier(actors[1])],
       from: lift,
@@ -255,7 +255,7 @@ export namespace AutoMovieMotionHumanSharedCarry {
             "carriers",
             "assign the law to one of the prepared actors",
           );
-        // The prepared course assumed the staged supports; the first role
+        // The prepared trajectory assumed the staged supports; the first role
         // checks them against the placed scene once.
         if (i === 0) {
           const actual: Box | undefined = boxOf(
@@ -275,7 +275,7 @@ export namespace AutoMovieMotionHumanSharedCarry {
           );
           fit(
             actual,
-            course.to,
+            trajectory.to,
             context.prop(input.end.prop.subject),
             input.end.point,
             settled,
@@ -385,7 +385,7 @@ function root(actor: IAcquisition, seconds: number): IAutoMovieVector3 {
 
 /*
  * Plan one actor's ordinary pickup of the resting carton in a private take,
- * so the shared course starts from the grip that actor actually closes. The
+ * so the shared trajectory starts from the grip that actor actually closes. The
  * displayed finger pads must sit on the handle's rail and both soles on the
  * actor's floor at closure.
  */
@@ -452,14 +452,14 @@ function acquire(
 
 /*
  * Replan an actor's private take with the shared carry's walk: hold the grip
- * until the lift ends, then walk the carton's course carried rigidly from the
+ * until the lift ends, then walk the carton's trajectory carried rigidly from the
  * actor's own grip stance, turning with the carton, and stand.
  */
 function travel(
   seed: string,
   prop: IAutoMovieMotionHumanProp,
   acquired: IAcquisition,
-  course: IAutoMovieMotionHumanSharedCarry.IStageCourse,
+  trajectory: IAutoMovieMotionHumanSharedCarry.IStageTrajectory,
   turn: number,
   start: number,
 ): IAcquisition {
@@ -473,7 +473,7 @@ function travel(
     stance.root,
     prop.frame.position,
   );
-  const waypoints: readonly IAutoMovieVector3[] = course.via ?? [];
+  const waypoints: readonly IAutoMovieVector3[] = trajectory.via ?? [];
   function carried(point: IAutoMovieVector3, yaw: number): IAutoMovieVector3 {
     const moved: IAutoMovieVector3 = turned(offset, yaw);
     return { x: point.x + moved.x, y: floor, z: point.z + moved.z };
@@ -487,13 +487,13 @@ function travel(
         .stand({ hold: start - acquired.closed, sway: 0 })
         .walk(
           {
-            to: carried(course.to.position, turn),
+            to: carried(trajectory.to.position, turn),
             via: waypoints.map(
               (point: IAutoMovieVector3, k: number): IAutoMovieVector3 =>
                 carried(point, (turn * (k + 1)) / (waypoints.length + 1)),
             ),
             face: stance.yaw + (turn * 180) / Math.PI,
-            ...(course.pace === undefined ? {} : { pace: course.pace }),
+            ...(trajectory.pace === undefined ? {} : { pace: trajectory.pace }),
           },
           "travel",
         )
@@ -554,14 +554,14 @@ function materialRail(
   );
 }
 
-// The planner reports an infeasible course as a range error.
-function prepareCourse(
+// The planner reports an infeasible trajectory as a range error.
+function prepareTrajectory(
   input: IAutoMovieMotionHumanSharedCarry.IInput,
 ): IAutoMovieMotionHumanSharedCarry.IPrepared {
   try {
     return motionHumanSharedCarry(input);
   } catch (error: unknown) {
-    if (error instanceof RangeError) throw refusal("course", error.message);
+    if (error instanceof RangeError) throw refusal("trajectory", error.message);
     throw error;
   }
 }
@@ -831,6 +831,6 @@ function refusal(axis: string, reason: string): AutoMovieMotionHumanRefusal {
     axis,
     value: null,
     reason,
-    fix: "adjust the authored participants, material contact or course",
+    fix: "adjust the authored participants, material contact or trajectory",
   });
 }

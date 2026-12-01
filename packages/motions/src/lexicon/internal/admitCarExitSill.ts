@@ -11,7 +11,7 @@ import type { HumanMount } from "./HumanMount";
 
 /*
  * Admit a rear car exit's feet through the doorway: each ankle crosses the sill
- * where its straight course from the seated start to its landing meets the
+ * where its straight trajectory from the seated start to its landing meets the
  * opening's plane, both feet must start inside and land outside, and the
  * crossing ankles must keep the clearance from both jambs.
  * Parameter input: The seated feet, the landing posture, the opening, the clearance

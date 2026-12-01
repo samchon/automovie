@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanReachCourse } from "../../../../../packages/motions/src/compose/internal/motionHumanReachCourse";
+import { motionHumanReachTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanReachTrajectory";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -37,7 +37,7 @@ import { vclose } from "../../internal/vclose";
  *    whole frame laid on it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the line's alignment and the whole-frame default.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the arm goal the reach course builds for a held effector.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the arm goal the reach trajectory builds for a held effector.
  * @evidence contracts/development/testing.md#independent-expectations The saw rides the hand's frame, so its line in the hand is its own +Y and the target's +Z is the turn applied to (0, 0, 1).
  */
 export async function test_motions_authoring_reach_held_axis(): Promise<void> {
@@ -86,7 +86,7 @@ export async function test_motions_authoring_reach_held_axis(): Promise<void> {
     const effector: IAutoMovieMotionHumanEffectorGoal["effector"] = axis
       ? { type: "held", prop: "saw", axis: { from: "grip", to: "head" } }
       : { type: "held", prop: "saw" };
-    return motionHumanReachCourse.arm(context, {
+    return motionHumanReachTrajectory.arm(context, {
       side: "right",
       goal: { effector, target, align: "frame" },
       shape: "relaxed",

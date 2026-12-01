@@ -32,7 +32,7 @@ import { ropeLine } from "./ropeLine";
  * palm on the rope's top, so the wrist keeps one attitude along it. A monkey
  * crawl turns a quarter away from the travel and lies back under the rope,
  * the head toward the travel and the hooked ankles behind (the commando or
- * monkey crawl of military obstacle courses). A free hang tucks the hips and
+ * monkey crawl of military obstacle trajectories). A free hang tucks the hips and
  * knees clear of the floor; a monkey crawl's hooked feet shape the body
  * instead. The body is the hang
  * base's (`AutoMovieMotionHumanBase.hang`): each move's new hold bears before

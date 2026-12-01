@@ -4,7 +4,7 @@
 
 Construct and measure each public input at its published landmark, site and posture. Use ISO 8559-1 and ANSUR II for body measures and Farkas for head measures. State units and population ranges. Apply published relations in their own covariates. Base estimates on [research](research.md) and check them against held-out evidence. [Anatomical consistency](../../../packages/human/docs/testing/consistency.md).
 
-Place joint centres from the person's inputs in the parent's anatomical frame. Derive the loft course and section scaling centres independently when their definitions differ. Read each girth on the original surface at its own site and solve only the controls that own it. [Centres and courses](../../../packages/human/docs/techniques/centres-and-courses.md).
+Place joint centres from the person's inputs in the parent's anatomical frame. Derive the loft path and section scaling centres independently when their definitions differ. Read each girth on the original surface at its own site and solve only the controls that own it. [Centres and paths](../../../packages/human/docs/techniques/centres-and-paths.md).
 
 ## Body construction
 

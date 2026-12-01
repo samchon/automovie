@@ -10,8 +10,8 @@ import { resolveHumanPosture } from "./resolveHumanPosture";
 
 /*
  * A posture whose hands are their own goals: each hand where the posture shows
- * it, its wrist and turn, the elbow as the bend hint, so a planned arm course
- * ending on the hanging hands (`courseArmGoal`) reads a goal at its last
+ * it, its wrist and turn, the elbow as the bend hint, so a planned arm trajectory
+ * ending on the hanging hands (`trajectoryArmGoal`) reads a goal at its last
  * instant, where a law's eased hand goals have none left.
  * Parameter body: The body.
  * Parameter posture: The posture, its arms hanging.

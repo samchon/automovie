@@ -140,7 +140,7 @@ export namespace IAutoMovieMotionHumanPropReader {
 
     /**
      * The prop's world frame on this same flight at another film second, from
-     * the same collision search: the course a catch reaches along before the
+     * the same collision search: the trajectory a catch reaches along before the
      * later time.
      *
      * @param seconds A film second from the launch through the later time.

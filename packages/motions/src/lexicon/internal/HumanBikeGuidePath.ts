@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
- * The guide's path: the bicycle's sampled course, its stops and the athlete's
+ * The guide's path: the bicycle's sampled trajectory, its stops and the athlete's
  * steps along it.
  */
 export namespace HumanBikeGuidePath {

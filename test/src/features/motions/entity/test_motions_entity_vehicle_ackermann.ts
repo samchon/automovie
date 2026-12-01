@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
   IAutoMovieMotionPose,
@@ -19,14 +19,14 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * Scenarios:
  *
  * 1. On a straight the column and the knuckles stay at 0, and every wheel's spin
- *    is the course's progress over the radius in degrees, bit for bit (`θ = s /
+ *    is the trajectory's progress over the radius in degrees, bit for bit (`θ = s /
  *    r`).
  * 2. Through a left arc of radius `R`, the column is `ratio · atan(L / R_r)` with
  *    `R_r = sqrt(R² − rear²)`, the inner (left) knuckle `atan(L / (R_r − w/2))`
  *    and the outer `atan(L / (R_r + w/2))`.
- * 3. After the arc each wheel has rolled the course's distance times its own
+ * 3. After the arc each wheel has rolled the trajectory's distance times its own
  *    radius about the turn centre `(R_r, −rear)` over `R`: `hypot(R_r − x, z +
- *    rear) / R`. Both roll tracks of all four wheels share each course
+ *    rear) / R`. Both roll tracks of all four wheels share each trajectory
  *    quadrature sample.
  * 4. Backing along the same arc turns the column the other way.
  * 5. An arc tighter than the lock allows is refused at its radius field, the least
@@ -41,7 +41,7 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * 8. The body and the struts share one ground read per sampled pose.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the car's column, knuckles, wheels and pedals and the seven behaviours: straight, arc, roll, reverse, lock, easement and road load.
- * @evidence contracts/development/testing.md#behavioral-verification Drives real courses through `AutoMovieMotionVehicle.drive` and reads only the planned link values and refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Drives real trajectories through `AutoMovieMotionVehicle.drive` and reads only the planned link values and refusals.
  * @evidence contracts/development/testing.md#independent-expectations The Ackermann angles, each wheel's roll about the turn centre, the least radius and the road load come from the car's geometry and SAE J1263; a swapped knuckle, a slipping wheel or a stepped column fails them.
  */
 export function test_motions_entity_vehicle_ackermann(): void {
@@ -53,7 +53,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
   const DEG: number = 180 / Math.PI;
 
   // 1. A straight.
-  const straight: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const straight: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 20 }],
     cruise: 5,
@@ -63,7 +63,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
   const line: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: straight,
+    trajectory: straight,
   });
   for (const seconds of sweep(straight)) {
     const pose: IAutoMovieMotionPose = line.pose(seconds);
@@ -84,32 +84,32 @@ export function test_motions_entity_vehicle_ackermann(): void {
 
   // 2 and 3. A left arc from rest.
   const R: number = 12;
-  const arcCourse: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const arcTrajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "turn", radius: R, angle: 90 }],
     cruise: 4,
     acceleration: 2,
     deceleration: 2,
   });
-  const from: number = arcCourse.knots[0]!;
-  const to: number = from + (arcCourse.knots[1]! - from) / 4;
+  const from: number = arcTrajectory.knots[0]!;
+  const to: number = from + (arcTrajectory.knots[1]! - from) / 4;
   const abscissa: number = -Math.sqrt(5 - 2 * Math.sqrt(10 / 7)) / 3;
   const sample: number = (from + to) / 2 + ((to - from) / 2) * abscissa;
   let reads: number = 0;
   const arc: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: {
-      ...arcCourse,
-      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+    trajectory: {
+      ...arcTrajectory,
+      at: (seconds: number): IAutoMovieMotionTrajectory.IState => {
         if (seconds === sample) ++reads;
-        return arcCourse.at(seconds);
+        return arcTrajectory.at(seconds);
       },
     },
   });
-  TestValidator.equals("one course sample across wheel rolls", reads, 1);
+  TestValidator.equals("one trajectory sample across wheel rolls", reads, 1);
   const Rr: number = Math.sqrt(R * R - rear * rear);
-  const middle: number = arcCourse.duration / 2;
+  const middle: number = arcTrajectory.duration / 2;
   const turning: IAutoMovieMotionPose = arc.pose(middle);
   TestValidator.predicate(
     "column is ratio times the bicycle angle",
@@ -135,8 +135,8 @@ export function test_motions_entity_vehicle_ackermann(): void {
       1e-9,
     ),
   );
-  const end: IAutoMovieMotionPose = arc.pose(arcCourse.duration);
-  const distance: number = arcCourse.at(arcCourse.duration).distance;
+  const end: IAutoMovieMotionPose = arc.pose(arcTrajectory.duration);
+  const distance: number = arcTrajectory.at(arcTrajectory.duration).distance;
   for (const [link, x, z] of [
     ["frontLeftSpin", w / 2, rear],
     ["frontRightSpin", -w / 2, rear],
@@ -156,7 +156,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
   const back: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: vehicleEntities.plan({
+    trajectory: vehicleEntities.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "turn", radius: R, angle: 90, reverse: true }],
       cruise: 4,
@@ -179,7 +179,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
     AutoMovieMotionVehicle.drive({
       entity,
       vehicle,
-      course: vehicleEntities.plan({
+      trajectory: vehicleEntities.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "turn", radius: least * 0.9, angle: 45 }],
         cruise: 2,
@@ -190,13 +190,13 @@ export function test_motions_entity_vehicle_ackermann(): void {
   TestValidator.predicate(
     "a bend past the lock is refused with the least radius",
     !tight.success &&
-      tight.axis === "course.legs[0].radius" &&
+      tight.axis === "trajectory.legs[0].radius" &&
       tight.feasible !== null &&
       nclose(tight.feasible.minimum!, least, 1e-9),
   );
 
   // 6. A curvature step at speed, then eased.
-  const joined: IAutoMovieMotionCourse.ICourse = {
+  const joined: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [
       { kind: "straight", length: 10 },
@@ -210,32 +210,32 @@ export function test_motions_entity_vehicle_ackermann(): void {
     AutoMovieMotionVehicle.drive({
       entity,
       vehicle,
-      course: vehicleEntities.plan(joined),
+      trajectory: vehicleEntities.plan(joined),
     });
   TestValidator.predicate(
     "a curvature step at speed is refused",
-    !stepped.success && stepped.axis.startsWith("course"),
+    !stepped.success && stepped.axis.startsWith("trajectory"),
   );
-  const easedCourse: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const easedTrajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     ...joined,
     transition: 4,
   });
   const eased: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: easedCourse,
+    trajectory: easedTrajectory,
   });
   const dt: number = 1e-3;
   let worst: number = 0;
   for (
-    let t: number = easedCourse.knots[0]!;
-    t + dt <= easedCourse.duration;
+    let t: number = easedTrajectory.knots[0]!;
+    t + dt <= easedTrajectory.duration;
     t += dt
   ) {
     // The column's rate bound, d(ratio atan(L κ / c))/dt ≤ ratio L |κ'| v,
     // at the larger of the step's two ends, since a step may cross a knot.
     const rates: number[] = [t, t + dt].map((s: number): number => {
-      const state: IAutoMovieMotionCourse.IState = easedCourse.at(s);
+      const state: IAutoMovieMotionTrajectory.IState = easedTrajectory.at(s);
       return Math.abs(state.curvatureRate) * state.speed;
     });
     const bound: number =
@@ -249,7 +249,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
 
   // 7. Pedals.
   for (const seconds of sweep(straight)) {
-    const state: IAutoMovieMotionCourse.IState = straight.at(seconds);
+    const state: IAutoMovieMotionTrajectory.IState = straight.at(seconds);
     const load: number =
       state.speed === 0 ? 0 : 0.012 * 9.80665 + 3e-4 * state.speed ** 2;
     const asked: number = state.acceleration + load;
@@ -283,7 +283,7 @@ export function test_motions_entity_vehicle_ackermann(): void {
   const fitted: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: straight,
+    trajectory: straight,
     surface: (): IAutoMovieMotionGround => {
       ++surfaceReads;
       return surface;
@@ -309,12 +309,12 @@ function drive(
   return result.plan;
 }
 
-/* Twenty seconds spread over a course's window, its ends included. */
-function sweep(course: IAutoMovieMotionCourse.IPlan): number[] {
-  const from: number = course.knots[0]!;
+/* Twenty seconds spread over a trajectory's window, its ends included. */
+function sweep(trajectory: IAutoMovieMotionTrajectory.IPlan): number[] {
+  const from: number = trajectory.knots[0]!;
   return Array.from(
     { length: 21 },
     (_: unknown, i: number): number =>
-      from + ((course.duration - from) * i) / 20,
+      from + ((trajectory.duration - from) * i) / 20,
   );
 }

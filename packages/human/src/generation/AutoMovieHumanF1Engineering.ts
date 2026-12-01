@@ -291,7 +291,7 @@ export namespace AutoMovieHumanF1Engineering {
   /*
    * Segment-length falsifiers: each long bone, the hand, the foot and the fingers' bones at 0.9 and 1.1 of F1's own
    * joint-centre length, one at a time and every limb length together. They are engineering ends of the length law
-   * (`AutoMovieHumanF1NativeCourse`), not percentiles: ANSUR II women's acromion-radiale length is 311.2 mm with a
+   * (`AutoMovieHumanF1NativePath`), not percentiles: ANSUR II women's acromion-radiale length is 311.2 mm with a
    * standard deviation of 17.2 and radiale-stylion 241.3 with 15.2 (`docs/sources/ansur-ii.md`), coefficients of
    * variation of 0.055 and 0.063, so a tenth is 1.6 to 1.8 standard deviations of a limb segment taken alone. Trunk
    * lengths are left out: the builder refuses them.

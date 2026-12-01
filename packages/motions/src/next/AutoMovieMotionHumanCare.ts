@@ -65,7 +65,7 @@ export namespace AutoMovieMotionHumanCare {
    * tilted so the milk runs down. In the shoulder hold the infant stands
    * against the chest, its head by the holding side's shoulder, and the other
    * palm pats its back `pats` times a second, lifting off between. A rocking
-   * sways the infant sideways. Both arms are one course (`courseArmGoal`), the
+   * sways the infant sideways. Both arms are one trajectory (`trajectoryArmGoal`), the
    * two hands on the infant its grasp.
    *
    * Events: `held` once the hold is taken, `pat<k>` at each pat, `relax`.

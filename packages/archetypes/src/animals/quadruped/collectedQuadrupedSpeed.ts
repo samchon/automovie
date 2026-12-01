@@ -7,7 +7,7 @@ import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedG
  * but inside the parent gait's domain it is being collected out of.
  * Parameter species: The ride's species and selected table.
  * Parameter gait: The committed gait.
- * Parameter speed: The course speed, metres per second.
+ * Parameter speed: The trajectory speed, metres per second.
  * Parameter withers: The animal's withers height, metres.
  * Returns: The speed to read the strict table at; unchanged when no
  * collection rule applies, so the strict reader still refuses.

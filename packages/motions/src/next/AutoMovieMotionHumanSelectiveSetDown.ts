@@ -18,7 +18,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
    * stores the retained item against the palm under the ring and little
    * fingers' pads, then sets the selected item flush on the table mark and
    * opens only the pinch. Each grip is a reach to grasp and the placement a
-   * loaded transport, each planned as the arm's own course clear of the
+   * loaded transport, each planned as the arm's own trajectory clear of the
    * table. Each item is taken under whichever turn of its box maps the box
    * onto itself the working arm holds, the landing is the least turn that lays
    * one of the item's faces flat on the mark, and a mark past the arm's reach

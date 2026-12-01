@@ -41,7 +41,7 @@ import { crutchSitPath } from "./crutchSitPath";
  * (`planted`).
  * Parameter context: The crutch sit's context.
  * Parameter kit: Its shared reads.
- * Returns: The order's plan before the arms are coursed.
+ * Returns: The order's plan before the arms are traced.
  */
 export function crutchSitUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,

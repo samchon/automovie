@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -185,18 +185,18 @@ export namespace balletPositions {
   }
 
   /*
-   * The course of a position: into it before the first beat, then the movement
+   * The trajectory of a position: into it before the first beat, then the movement
    * on alternate beats.
    * Parameter context: The action's context.
    * Parameter beats: The beat clock, one beat more than the movement's.
    * Parameter turnout: Each foot's turn out, degrees.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallet.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
     turnout: number,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -281,7 +281,7 @@ export namespace balletPositions {
       {},
       { shoulder: 25, raise: 20, elbow: 35 },
     ).joints;
-    const course: IAutoMovieMotionHumanDanceCourse = {
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
       duration: end,
       left: [],
       right: [],
@@ -311,9 +311,9 @@ export namespace balletPositions {
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
       instants: [{ name: "position", seconds: arrive }],
     };
-    course[front] = [stood(front, 0.05 * arrive), key(front, 0.45 * arrive)];
-    course[back] = [stood(back, 0.55 * arrive), key(back, 0.95 * arrive)];
-    return course;
+    trajectory[front] = [stood(front, 0.05 * arrive), key(front, 0.45 * arrive)];
+    trajectory[back] = [stood(back, 0.55 * arrive), key(back, 0.95 * arrive)];
+    return trajectory;
   }
 
   /*

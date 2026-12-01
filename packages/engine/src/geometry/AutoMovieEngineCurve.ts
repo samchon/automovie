@@ -480,7 +480,7 @@ export namespace AutoMovieEngineCurve {
   /**
    * Prepare a physical-station Hermite field and its bounded interval planner.
    *
-   * The field borrows the supplied millimetre courses. Keep them unchanged
+   * The field borrows the supplied millimetre paths. Keep them unchanged
    * while reading or planning. A plan computes one interval on demand. An
    * unrepresentable derivative estimate or exhausted cell budget explains why
    * the interval has no retained leaves.
@@ -520,7 +520,7 @@ export namespace AutoMovieEngineCurve {
 
   /**
    * Reach one shared-boundary refinement state before choosing and freezing any
-   * branch slit. A later interaction can refine a course shared with an earlier
+   * branch slit. A later interaction can refine a path shared with an earlier
    * group, so all groups are revisited until no source restriction changes.
    * Source-authoritative slit insertion can change chords again, so its final
    * rings pass through the same refinement fixed point. Slit phases remain
@@ -833,7 +833,7 @@ export namespace AutoMovieEngineCurve {
 
   /**
    * Stream a conforming open mesh of the local linear physical Hermite field.
-   * Input courses are complete millimetre cubic curves with common normalized
+   * Input paths are complete millimetre cubic curves with common normalized
    * phase; their direction and ordinary-run graph authority are supplied by the
    * caller. Positions/construction are published in metres. Indices are global,
    * beginning at vertexOffset, and may reference vertices published in earlier
@@ -857,7 +857,7 @@ export namespace AutoMovieEngineCurve {
    * diagnostic gap while other intervals survive. Input admission failures
    * reject the run. Ruled station interpolation is C0 only and chooses right
    * incident station normals, with the final station left-sided. Quadratic mode
-   * C1 requires same-chart C1 input courses; crease/G1 input does not acquire
+   * C1 requires same-chart C1 input paths; crease/G1 input does not acquire
    * parametric C1 from station interpolation.
    */
   export function* tessellateLocalHermite64(

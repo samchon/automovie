@@ -20,7 +20,7 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. A wheelchair carried along a course: its seat and rims on shuffled seeks.
+ * 1. A wheelchair carried along a trajectory: its seat and rims on shuffled seeks.
  * 2. A model-only callback is retained, while a narrow callback can avoid it; an
  *    unknown frame is refused.
  * 3. The Human prop adapter retains the projected selected travel.
@@ -30,7 +30,7 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations Composing the measured local material frame with the sampled placement gives the world frame. The authored callbacks provide explicit invocation counts.
  */
 export function test_archetypes_vehicles_prepared_ride_frames(): void {
-  const course = {
+  const trajectory = {
     start: { x: 0, z: 0, heading: 12 },
     cruise: 2,
     startSpeed: 2,
@@ -48,7 +48,7 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
   const wheeled: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeWheelchair.Affordance,
     AutoMovieArchetypeWheelchair.Dimension
-  > = AutoMovieArchetypeRide.along(chair, course);
+  > = AutoMovieArchetypeRide.along(chair, trajectory);
   compare(wheeled, ["seat", "leftRim", "rightRim"]);
   let full: number = 0;
   const supplied: ReturnType<
@@ -56,7 +56,7 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
       AutoMovieArchetypeCar.Affordance,
       AutoMovieArchetypeCar.Dimension
     >
-  > = AutoMovieArchetypeRide.along(car, course, (state) => ({
+  > = AutoMovieArchetypeRide.along(car, trajectory, (state) => ({
     get archetype(): typeof car {
       ++full;
       return car.articulate({ wheel: 45 });

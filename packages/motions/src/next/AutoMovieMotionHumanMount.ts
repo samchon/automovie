@@ -22,7 +22,7 @@ import { HumanUnseat as HumanUnseatLaw } from "../lexicon/internal/HumanUnseat";
 
 /**
  * Living mounts: riding a horse, handling it from the ground and leaving its
- * saddle. The horse prop owns the carrier's contacts and course, and every
+ * saddle. The horse prop owns the carrier's contacts and trajectory, and every
  * method here reads them at the film second it acts.
  *
  * Laws and helpers, each the shipped function under the family name:
@@ -153,7 +153,7 @@ export namespace AutoMovieMotionHumanMount {
    * change over (`LungeChange`): the whip hand comes to the line and closes
    * beside the line hand, the line hand takes the whip from it, and each goes
    * out to its new side as the horse's ride carries the line over. Both arms
-   * are laid on one planned course (`courseArmGoal`). A pivot step takes two of
+   * are laid on one planned trajectory (`trajectoryArmGoal`). A pivot step takes two of
    * `step.period`'s swings, one per foot.
    */
   export const lunge: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLunge> =

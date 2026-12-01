@@ -152,7 +152,7 @@ export namespace EquineRecumbency {
                 share,
               ),
         placement: AutoMovieArchetypeFrame.copy(lying),
-        course: halt.course,
+        trajectory: halt.trajectory,
       };
     }
     return {

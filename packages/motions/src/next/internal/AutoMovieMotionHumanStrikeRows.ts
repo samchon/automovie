@@ -284,12 +284,12 @@ export namespace AutoMovieMotionHumanStrikeRows {
    * the leading foot steps or lunges under it.
    *
    * The action states only tool poses (hand frames built by
-   * StrikingHeld.hand); this owns the time course and the body. The
+   * StrikingHeld.hand); this owns the time trajectory and the body. The
    * clock is a phrase with the standard instants: the tool leaves the entry
    * hold for the ready pose by `ready`, runs its path from `strokeStart`, is at
    * its decisive pose at `stroke`, follows through to `strokeEnd`, stays until
    * `relax` and is back in the entry hold at `end`, or, recovered to its guard
-   * (`coursed`), back at the path's start along the path it came, or stays
+   * (`traced`), back at the path's start along the path it came, or stays
    * where the stroke left it for an action that ends in its pose (a guard, a
    * levelled aim).
    *

@@ -22,7 +22,7 @@ import type {
 
 import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
@@ -168,7 +168,7 @@ export function HumanSurfaceBoard(
     });
   // The law's goals: each hand on its grip as the ride starts, which the
   // support's carry moves with the feet; the arm is laid on one planned
-  // course from the entry's arm to it (`courseArmGoal`), so it keeps its
+  // trajectory from the entry's arm to it (`trajectoryArmGoal`), so it keeps its
   // branch as it reaches and as the support moves.
   const fromJoints: Readonly<
     Record<string, IAutoMovieMotionHumanPosture["joints"]["hips"]>
@@ -225,14 +225,14 @@ export function HumanSurfaceBoard(
     relax: duration,
     end: duration,
   };
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: carried,
     side: first.side,
     rest: AutoMovieMotionHumanArm.angles(entry.pose, first.side),
     span,
     with: others.map(
-      ({ side }: IRideGrip): courseArmGoal.IArm => ({
+      ({ side }: IRideGrip): trajectoryArmGoal.IArm => ({
         side,
         rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
       }),

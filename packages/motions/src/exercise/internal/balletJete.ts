@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -87,15 +87,15 @@ export namespace balletJete {
   export const SINK: number = 0.6;
 
   /*
-   * The course of a grand jeté.
+   * The trajectory of a grand jeté.
    * Parameter context: The action's context.
    * Parameter beats: The beat clock.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallet.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -305,7 +305,7 @@ export namespace balletJete {
         ? { shoulder: 10, raise: 85, elbow: 10 }
         : { shoulder: 110, raise: 20, elbow: 10 },
     ).joints;
-    const course: IAutoMovieMotionHumanDanceCourse = {
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
       duration: end,
       left: [],
       right: [],
@@ -320,7 +320,7 @@ export namespace balletJete {
         { name: "relax", seconds: settled },
       ],
     };
-    course[leading] = [
+    trajectory[leading] = [
       stood(leading),
       {
         at: take,
@@ -333,7 +333,7 @@ export namespace balletJete {
       },
       { at: land, leave: end, place: touch, bears: true, clearance: 0 },
     ];
-    course[other] = [
+    trajectory[other] = [
       { ...stood(other), leave: take - push },
       {
         at: take - push,
@@ -360,7 +360,7 @@ export namespace balletJete {
         clearance: 0.05 * l,
       },
     ];
-    return course;
+    return trajectory;
   }
 
   /*

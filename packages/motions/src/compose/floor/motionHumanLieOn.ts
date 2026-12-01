@@ -25,7 +25,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { lieDownPoses } from "./lieDownPoses";
 import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
@@ -352,7 +352,7 @@ export function motionHumanLieOn<Instant extends string>(
     progress.map(
       (_, index: number): ((share: number) => number[]) | undefined =>
         keys[index]!.lying && keys[index + 1]!.lying
-          ? prepareHumanSampledCourse({
+          ? prepareHumanSampledTrajectory({
               from: 0,
               to: 1,
               sample: (u: number): readonly number[] => [

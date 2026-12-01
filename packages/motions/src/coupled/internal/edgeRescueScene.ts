@@ -217,7 +217,7 @@ export namespace edgeRescueScene {
   /*
    * Prepare the fall and haul clock from the placed lip and catch point.
    * Parameter props: Placed geometry, release instant and outcome.
-   * Returns: The timed grip course, which reads no performer or scene.
+   * Returns: The timed grip trajectory, which reads no performer or scene.
    */
   export function timeline(props: ITimeline): IScene {
     const { lip, reach, out, along, hold: release, holds, grip } = props;

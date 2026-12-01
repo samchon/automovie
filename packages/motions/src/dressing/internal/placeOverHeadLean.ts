@@ -267,7 +267,7 @@ export namespace placeOverHeadLean {
     leaned: IAutoMovieMotionHumanActionPlan;
 
     /*
-     * The arms' course span.
+     * The arms' trajectory span.
      */
     span: IAutoMovieMotionHumanArmPlanned.ISpan;
   }

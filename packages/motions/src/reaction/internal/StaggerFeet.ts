@@ -24,7 +24,7 @@ import { staggerSwingBow } from "./staggerSwingBow";
 
 /*
  * A stagger's feet and pelvis at every second of its plan (`stagger`): the
- * pelvis carried by the recovery's centre of mass course, the feet standing
+ * pelvis carried by the recovery's centre of mass trajectory, the feet standing
  * where the steps put them, and each step's swing as a walking foot swings,
  * risen first by the least toe clearance of walking and bowed around the
  * standing foot where it would pass into it.

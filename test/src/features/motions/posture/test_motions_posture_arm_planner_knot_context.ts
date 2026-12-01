@@ -15,12 +15,12 @@ import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
  *
  * 1. The stored hat tip's knots, snapped to its frame grid, take the grid
  *    context's window rather than a fresh build.
- * 2. The laid course read at those knots evaluates to the same objective,
+ * 2. The laid trajectory read at those knots evaluates to the same objective,
  *    violation, worst terms and failing waypoints through either context.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes that a knot context reused from the frame grid reads as a fresh build.
- * @evidence contracts/development/testing.md#behavioral-verification Builds both contexts from the stored problem and evaluates one course through each.
- * @evidence contracts/development/testing.md#independent-expectations The fresh build is the expectation; the windowed context must read the course exactly as it does.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds both contexts from the stored problem and evaluates one trajectory through each.
+ * @evidence contracts/development/testing.md#independent-expectations The fresh build is the expectation; the windowed context must read the trajectory exactly as it does.
  */
 export async function test_motions_posture_arm_planner_knot_context(): Promise<void> {
   const loaded: armPlannerFixture.ILoaded =
@@ -57,7 +57,7 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
     whole.fine,
   );
   const laid: HumanArmTrajectoryLaid.IAdmitted | undefined = loaded.laid();
-  TestValidator.predicate("the fixture lays a course", laid !== undefined);
+  TestValidator.predicate("the fixture lays a trajectory", laid !== undefined);
   const x: number[][][] = laid!.read.x.map((arm: number[][]): number[][] =>
     knots.map((g: number): number[] => arm[g]!),
   );
@@ -73,7 +73,7 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
     };
   }
   TestValidator.equals(
-    "the windowed context reads the course as a fresh build",
+    "the windowed context reads the trajectory as a fresh build",
     read(on.context),
     read(fresh),
   );

@@ -44,7 +44,7 @@ import { hipJoints } from "../posture/internal/hipJoints";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
-import { prepareHumanSampledCourse } from "../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import type { prepareHumanPoseResolution } from "../posture/internal/prepareHumanPoseResolution";
 import type { prepareHumanPostureProjection } from "../posture/internal/prepareHumanPostureProjection";
@@ -273,22 +273,22 @@ export namespace AutoMovieMotionHumanPose {
   };
 
   /**
-   * Fit a value a law computes at seconds as a prepared course, so later reads
+   * Fit a value a law computes at seconds as a prepared trajectory, so later reads
    * are a closed form instead of a recomputation.
    *
-   * Knots are placed adaptively where the course misses the value by more than
+   * Knots are placed adaptively where the trajectory misses the value by more than
    * `tolerance` (AutoKnots, Vitenti et al. 2024), down to a finest spacing of
-   * `step` seconds. A `mark` is a knot the course passes without stopping; a
-   * `break` splits the course, at rest on both sides. Outside `[from, to]` the
-   * course holds its end values. No refusal.
+   * `step` seconds. A `mark` is a knot the trajectory passes without stopping; a
+   * `break` splits the trajectory, at rest on both sides. Outside `[from, to]` the
+   * trajectory holds its end values. No refusal.
    *
    * @param props The window, the value, its tolerance and its knots.
    * @returns The value at a second, one number per component.
    */
-  export function course(
-    props: IAutoMovieMotionHumanPose.ICourse,
+  export function trajectory(
+    props: IAutoMovieMotionHumanPose.ITrajectory,
   ): (seconds: number) => number[] {
-    return prepareHumanSampledCourse({
+    return prepareHumanSampledTrajectory({
       from: props.from,
       to: props.to,
       sample: props.sample,
@@ -296,7 +296,7 @@ export namespace AutoMovieMotionHumanPose {
         kind: "absolute",
         absolute: props.tolerance ?? AutoMovieEngineFilmTolerance.REFINEMENT,
       },
-      step: props.step ?? COURSE_STEP,
+      step: props.step ?? TRAJECTORY_STEP,
       ...(props.marks === undefined ? {} : { marks: props.marks }),
       ...(props.breaks === undefined ? {} : { breaks: props.breaks }),
     });
@@ -1186,10 +1186,10 @@ const ROOT_CHANNELS: readonly AutoMovieMotionHumanChannel[] = ["root", "trunk"];
 const RANGE_TOLERANCE: number = AutoMovieEngineRomTolerance;
 
 /*
- * The finest knot spacing a fitted course takes by default, seconds: the
- * display's 120 Hz grid, the finest frame a course is read at.
+ * The finest knot spacing a fitted trajectory takes by default, seconds: the
+ * display's 120 Hz grid, the finest frame a trajectory is read at.
  */
-const COURSE_STEP: number = 1 / 120;
+const TRAJECTORY_STEP: number = 1 / 120;
 
 /*
  * The clinical axes' names, for the refusal.

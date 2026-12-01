@@ -18,7 +18,7 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { motionManner } from "../../compose/internal/motionManner";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -192,12 +192,12 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
         },
       );
       if (s.support === null) return shooting;
-      // Two hands on one weapon ride the shot in one course, the hands on
+      // Two hands on one weapon ride the shot in one trajectory, the hands on
       // it excused from each other, so neither arm is refitted at each
       // instant and both stay rigid on the weapon through the recoil.
       const other: AutoMovieHumanSide =
         s.tool.side === "left" ? "right" : "left";
-      return courseArmGoal({
+      return trajectoryArmGoal({
         context,
         plan: HumanWeaponPresentPlacedElbows(
           context.body,

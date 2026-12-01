@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
-import { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotCourse";
+import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 
 /*
  * Prepare a choku-zuki fist's path over the punch's progress `u` in [0, 1]: its
@@ -17,9 +17,9 @@ import { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotC
  * pointing ahead, has come to the chest's front, half the chest's depth and a
  * forearm diameter ahead of the shoulder joints, so the fist stands a forearm
  * beyond it, with no share inward yet: the forearm runs along the flank and the
- * upper arm turns in only once clear of the chest. The shared knot course joins
+ * upper arm turns in only once clear of the chest. The shared knot trajectory joins
  * the knots with minimum-jerk quintics, at rest at the chamber and the aim
- * (Flash and Hogan 1985, `prepareHumanKnotCourse`). Each knot's progress is its
+ * (Flash and Hogan 1985, `prepareHumanKnotTrajectory`). Each knot's progress is its
  * share of the path's chord length (chord-length parametrisation, Lee 1989,
  * Computer-Aided Design 21(6):363), the lengths read from the rest body
  * standing upright.
@@ -31,7 +31,7 @@ import { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotC
 export function prepareChokuZukiPath(
   body: Pick<IAutoMovieMotionHumanBody, "measure" | "rest">,
   chamber: IAutoMovieVector3,
-): prepareHumanKnotCourse.ICourse {
+): prepareHumanKnotTrajectory.ITrajectory {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const shoulder: IAutoMovieVector3 = body.rest.get("rightUpperArm")!;
 
@@ -55,14 +55,14 @@ export function prepareChokuZukiPath(
   const first: number = crossing * along;
   const second: number = Math.hypot(across, (1 - crossing) * along);
   if (first <= 0 || second <= 0)
-    return prepareHumanKnotCourse(
+    return prepareHumanKnotTrajectory(
       [
         { position: [0, 0], dwell: 0 },
         { position: [1, 1], dwell: 0 },
       ],
       { kind: "fixed", times: [0, 1] },
     );
-  return prepareHumanKnotCourse(
+  return prepareHumanKnotTrajectory(
     [
       { position: [0, 0], dwell: 0 },
       { position: [0, crossing], dwell: 0 },

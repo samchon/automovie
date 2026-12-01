@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
@@ -32,19 +32,19 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    recovery it is clear and feathered flat; at each catch it is square.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the hull's stroke cycle, catches, rhythm, slips and feathering, and its float on a surface.
- * @evidence contracts/development/testing.md#behavioral-verification Rows real courses through `AutoMovieMotionVehicle.drive` and reads only the oar link values, the root, the cycle and the instants.
+ * @evidence contracts/development/testing.md#behavioral-verification Rows real trajectories through `AutoMovieMotionVehicle.drive` and reads only the oar link values, the root, the cycle and the instants.
  * @evidence contracts/development/testing.md#independent-expectations The catch at each whole stroke, the drive share `0.0084 r + 0.251` and the surface height come from World Rowing's cycle and Kleshnev's rhythm; a blade out of the water on the drive or square on the recovery fails them.
  */
 export function test_motions_entity_vehicle_hull(): void {
   const { entity, vehicle } = vehicleEntities.boat();
-  const course: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 31 }],
     cruise: 2,
     acceleration: 1,
     deceleration: 1,
   });
-  const ride: IAutoMovieMotionEntityPlan = drive({ entity, vehicle, course });
+  const ride: IAutoMovieMotionEntityPlan = drive({ entity, vehicle, trajectory });
 
   // 1. The catches.
   const catches: IAutoMovieMotionEntityPlan.IInstant[] = ride.instants.filter(
@@ -61,7 +61,7 @@ export function test_motions_entity_vehicle_hull(): void {
       );
       TestValidator.predicate(
         `catch ${i + 1} at its distance`,
-        nclose(course.at(instant.seconds).distance, 3 * (i + 1), 1e-6),
+        nclose(trajectory.at(instant.seconds).distance, 3 * (i + 1), 1e-6),
       );
       const travels: IAutoMovieMotionPose<vehicleEntities.BoatLink>["travels"] =
         ride.pose(instant.seconds).travels;
@@ -76,7 +76,7 @@ export function test_motions_entity_vehicle_hull(): void {
   // 2. Halfway through a cruising drive.
   const rate: number = Math.min(Math.max((60 * 2) / 3, 26), 36.5);
   const share: number = 0.0084 * rate + 0.251;
-  const halfway: number = course.when(12 + 3 * (share / 2));
+  const halfway: number = trajectory.when(12 + 3 * (share / 2));
   const middle: IAutoMovieMotionPose<vehicleEntities.BoatLink>["travels"] =
     ride.pose(halfway).travels;
   TestValidator.predicate(
@@ -88,7 +88,7 @@ export function test_motions_entity_vehicle_hull(): void {
   // 5. Blade work through a cruising stroke.
   for (let p: number = 0; p < 1; p += 0.01) {
     const travels: IAutoMovieMotionPose<vehicleEntities.BoatLink>["travels"] =
-      ride.pose(course.when(12 + 3 * p)).travels;
+      ride.pose(trajectory.when(12 + 3 * p)).travels;
     const sweep: number = travels.leftOarlock!;
     if (p < share && sweep <= 62 - 8 && sweep >= -30 + 15)
       TestValidator.predicate(
@@ -97,7 +97,7 @@ export function test_motions_entity_vehicle_hull(): void {
       );
   }
   const recovering: IAutoMovieMotionPose<vehicleEntities.BoatLink>["travels"] =
-    ride.pose(course.when(12 + 3 * (share + (1 - share) / 2))).travels;
+    ride.pose(trajectory.when(12 + 3 * (share + (1 - share) / 2))).travels;
   TestValidator.predicate(
     "clear and feathered halfway through the recovery",
     nclose(recovering.rightOar!, 12, 1e-9) &&
@@ -113,14 +113,14 @@ export function test_motions_entity_vehicle_hull(): void {
   const stroke: IAutoMovieMotionCycle = ride.cycles.find(
     (cycle: IAutoMovieMotionCycle): boolean => cycle.name === "stroke",
   )!;
-  TestValidator.equals("ten strokes", stroke.count(course.duration), 10);
+  TestValidator.equals("ten strokes", stroke.count(trajectory.duration), 10);
 
   // 4. Floating on a level surface.
   const surface: IAutoMovieMotionGround = { height: (): number => 0.2 };
   const floating: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course,
+    trajectory,
     surface: (): IAutoMovieMotionGround => surface,
   });
   const root: IAutoMovieRigidTransform = floating.pose(halfway).root;

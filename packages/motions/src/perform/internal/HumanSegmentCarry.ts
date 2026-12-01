@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -215,7 +215,7 @@ export namespace HumanSegmentCarry {
    * A holding arm in its frame at the end of the action that took hold, the
    * attach of `carries`. The link the attach names is the bone the action's own
    * goal for that arm rode there (`on`, read from the plan's goals,
-   * `courseArmGoal.goals`, where the arm is coursed). A goal laid in the world
+   * `trajectoryArmGoal.goals`, where the arm is traced). A goal laid in the world
    * names none and rides the chest (`CARRIED`): the arms hang from the upper
    * trunk, so an object held before the body follows it through a walk, while
    * the pelvis turns and sways against the chest with every step (the counter
@@ -249,7 +249,7 @@ export namespace HumanSegmentCarry {
     const goal: IAutoMovieHumanLimbGoal | undefined =
       source === undefined
         ? undefined
-        : courseArmGoal
+        : trajectoryArmGoal
             .goals(source.plan)
             .posture(Math.max(held.from, source.end) - source.start).limbs[
             held.side === "left" ? "leftArm" : "rightArm"

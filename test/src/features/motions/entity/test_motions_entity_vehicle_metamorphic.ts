@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
@@ -17,28 +17,28 @@ import { vclose } from "../../internal/vclose";
 import { vehicleEntities } from "../../internal/vehicleEntities";
 
 /**
- * A vehicle's ride commutes with the symmetries of its course: a mirror, a
+ * A vehicle's ride commutes with the symmetries of its trajectory: a mirror, a
  * shift in time and a rigid motion of the start; and it is bitwise
  * deterministic.
  *
  * Scenarios:
  *
- * 1. Mirror: the same course turning right instead of left negates the column,
+ * 1. Mirror: the same trajectory turning right instead of left negates the column,
  *    swaps the knuckles with their signs flipped, and keeps every wheel's roll
  *    with left and right swapped.
- * 2. Time shift: the same course started 3 s later reads the same pose 3 s later.
- * 3. Rigid motion: the same course from another start point and heading gives the
+ * 2. Time shift: the same trajectory started 3 s later reads the same pose 3 s later.
+ * 3. Rigid motion: the same trajectory from another start point and heading gives the
  *    same link values, and a root moved by the one rigid motion that takes the
  *    first start placement to the second.
  * 4. Determinism: two plans from the same input read the same values, bit for bit,
  *    in sequential and in shuffled, repeated order.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the three symmetries of a course and the determinism they rest on.
- * @evidence contracts/development/testing.md#behavioral-verification Drives pairs of real courses through `AutoMovieMotionVehicle.drive` and compares only their planned poses.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the three symmetries of a trajectory and the determinism they rest on.
+ * @evidence contracts/development/testing.md#behavioral-verification Drives pairs of real trajectories through `AutoMovieMotionVehicle.drive` and compares only their planned poses.
  * @evidence contracts/development/testing.md#independent-expectations Each expectation is the other plan's value under the symmetry, never a value the law computed for itself; a handed rule, a clock read or an order dependence fails them.
  */
 export function test_motions_entity_vehicle_metamorphic(): void {
-  const base: IAutoMovieMotionCourse.ICourse = {
+  const base: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [
       { kind: "straight", length: 6 },
@@ -50,12 +50,12 @@ export function test_motions_entity_vehicle_metamorphic(): void {
     deceleration: 2,
     transition: 3,
   };
-  const course: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan(base);
-  const ride: IAutoMovieMotionEntityPlan = drive(course);
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan(base);
+  const ride: IAutoMovieMotionEntityPlan = drive(trajectory);
   const seconds: number[] = Array.from(
     { length: 17 },
     (_: unknown, i: number): number =>
-      course.knots[0]! + (course.duration - course.knots[0]!) * (i / 16),
+      trajectory.knots[0]! + (trajectory.duration - trajectory.knots[0]!) * (i / 16),
   );
 
   // 1. Mirror.
@@ -98,7 +98,7 @@ export function test_motions_entity_vehicle_metamorphic(): void {
   const moved: IAutoMovieMotionEntityPlan = drive(
     vehicleEntities.plan({ ...base, start: { x: 5, z: -2, heading: 40 } }),
   );
-  const t0: number = course.knots[0]!;
+  const t0: number = trajectory.knots[0]!;
   const motion: IAutoMovieRigidTransform = between(
     ride.pose(t0).root,
     moved.pose(t0).root,
@@ -116,7 +116,7 @@ export function test_motions_entity_vehicle_metamorphic(): void {
   }
 
   // 4. Determinism.
-  const again: IAutoMovieMotionEntityPlan = drive(course);
+  const again: IAutoMovieMotionEntityPlan = drive(trajectory);
   const sequential: string[] = seconds.map((t: number): string =>
     JSON.stringify(ride.pose(t)),
   );
@@ -131,11 +131,11 @@ export function test_motions_entity_vehicle_metamorphic(): void {
 
 /* Plan a car's ride, failing the case on a refusal. */
 function drive(
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
 ): IAutoMovieMotionEntityPlan<vehicleEntities.CarLink> {
   const { entity, vehicle } = vehicleEntities.car();
   const result: IAutoMovieMotionVehicleDrive.IResult<vehicleEntities.CarLink> =
-    AutoMovieMotionVehicle.drive({ entity, vehicle, course });
+    AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory });
   if (!result.success)
     throw new Error(`the ride is refused: ${result.axis}: ${result.reason}`);
   return result.plan;

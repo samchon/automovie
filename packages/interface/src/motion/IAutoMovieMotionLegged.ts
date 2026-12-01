@@ -1,18 +1,18 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
-import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
+import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 
 /**
  * Data contracts of a legged entity's footfall plan: which gait and lead each
- * stride takes along a course, when every foot lands and lifts, and the cues a
+ * stride takes along a trajectory, when every foot lands and lifts, and the cues a
  * rider or a walker beside the animal times to.
  *
  * `AutoMovieMotionLegged.plan` reads them. Use them to move a horse, a dog, a
  * camel or any entity with a gait table (`IAutoMovieGaitTable`) along a planned
- * course of legs (`IAutoMovieMotionCourse`). A wheeled entity moves on its
+ * trajectory of legs (`IAutoMovieMotionTrajectory`). A wheeled entity moves on its
  * vehicle parameters (`IAutoMovieMotionVehicle`) instead, and a person on the
  * human step and base laws. Seconds are film seconds, speeds metres per second
  * and lengths metres.
@@ -38,20 +38,20 @@ export namespace IAutoMovieMotionLegged {
 
     /**
      * Stable seed text for the animal's individual stride tempo. Reuse it
-     * across courses to keep the same share of the table's stride spread. A
+     * across trajectories to keep the same share of the table's stride spread. A
      * seed draws one share in `[-1, 1)` for the whole plan. An explicit
      * `body.tempo` takes precedence. Absent both, the share is 0.
      */
     seed?: string;
 
     /**
-     * The planned course of legs the entity's root follows: its speed profile
+     * The planned trajectory of legs the entity's root follows: its speed profile
      * times the strides and its curvature chooses the canter lead. A leg driven
      * in reverse takes the table's backward gait
-     * (`IAutoMovieGaitTable.backward`, a horse's rein-back). A timed course has
+     * (`IAutoMovieGaitTable.backward`, a horse's rein-back). A timed trajectory has
      * no speed profile and is refused.
      */
-    course: IAutoMovieMotionCourse.IPlan;
+    trajectory: IAutoMovieMotionTrajectory.IPlan;
 
     /**
      * Commanded gaits, each over a window of film seconds: a stride starting
@@ -183,7 +183,7 @@ export namespace IAutoMovieMotionLegged {
      * Its lead: for a leaded gait the side of its leading limbs, commanded by a
      * cue or else the inside of the turn the entity is in, the side of the next
      * turn on a straight before it, a change at the middle of a straight
-     * between turns of opposite sides, and the left lead on a course without
+     * between turns of opposite sides, and the left lead on a trajectory without
      * turns. A gait without a lead reports `left`.
      */
     lead: IAutoMovieMotionLegged.Lead;
@@ -305,7 +305,7 @@ export namespace IAutoMovieMotionLegged {
     /**
      * Whether the body leans into a turn: true rolls it about its long axis on
      * the ground toward the turn's inside by the steady-turn balance `atan(v² κ
-     * / g)` of its speed and the course's curvature, as horses on a circle lean
+     * / g)` of its speed and the trajectory's curvature, as horses on a circle lean
      * by the gravitational and centripetal prediction (Pfau et al., "Effect of
      * turning on the movement of the horse", J Exp Biol 215:3624-3630, 2012);
      * the planted feet keep their places. Absent, `false`: the body stays
@@ -350,8 +350,8 @@ export namespace IAutoMovieMotionLegged {
 
     /**
      * The entity's movement: its pose at every film second, the footfall plan's
-     * `stride` cycle, and the course's instants with the footfalls'. It runs
-     * from the course's start until the last foot in the air lands.
+     * `stride` cycle, and the trajectory's instants with the footfalls'. It runs
+     * from the trajectory's start until the last foot in the air lands.
      */
     plan: IAutoMovieMotionEntityPlan<Link>;
   }
@@ -370,17 +370,17 @@ export namespace IAutoMovieMotionLegged {
 
   /**
    * A plan refused, naming the field to change: the first defect found in the
-   * course, the cues or the body.
+   * trajectory, the cues or the body.
    */
   export interface IFailure {
     /** The discriminator. */
     success: false;
 
     /**
-     * The field at fault: `course`, `course.legs[k].reverse` for a backed leg a
+     * The field at fault: `trajectory`, `trajectory.legs[k].reverse` for a backed leg a
      * table without a backward gait cannot take, `cues[k].gait`,
      * `cues[k].from`, `body.mass`, `body.tempo`, `body.withers`, `body.hip`,
-     * `transition`, or `course.speed` for a speed no gait of the table covers;
+     * `transition`, or `trajectory.speed` for a speed no gait of the table covers;
      * for `move`, also `entity` for an entity the engine does not admit,
      * `entity.effectors` for a limb no effector carries, `entity.rig` for a
      * chain link off a spherical joint or a chain with no parent, `neck` for a

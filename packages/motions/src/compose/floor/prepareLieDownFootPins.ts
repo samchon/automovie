@@ -13,7 +13,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 /*
  * Keep both soles fixed while a standing body lowers before it lies down. Each
  * foot pivots on its own bearing socket from the route's first key. The root's
- * existing averaged course and the displayed foot orientations supply the knee
+ * existing averaged trajectory and the displayed foot orientations supply the knee
  * poles and foot rotations for the two-bone solver.
  * Parameter body: The body's sole sockets.
  * Parameter standing: The posed standing feet, in world metres.

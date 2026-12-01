@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
@@ -69,17 +69,17 @@ export namespace balletPirouette {
   export const TOUCH: number = 0.06;
 
   /*
-   * The course of a pirouette.
+   * The trajectory of a pirouette.
    * Parameter context: The action's context.
    * Parameter beats: The beat clock.
    * Parameter turnout: Each foot's turn out, degrees.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallet.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
     turnout: number,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -389,7 +389,7 @@ export namespace balletPirouette {
         clearance: 0,
       };
     }
-    const course: IAutoMovieMotionHumanDanceCourse = {
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
       duration: end,
       left: [],
       right: [],
@@ -403,7 +403,7 @@ export namespace balletPirouette {
         { name: "relax", seconds: landed },
       ],
     };
-    course[supporting] = [
+    trajectory[supporting] = [
       stood(supporting, 0.05 * set),
       {
         at: 0.45 * set,
@@ -414,7 +414,7 @@ export namespace balletPirouette {
         hold: support,
       },
     ];
-    course[working] = [
+    trajectory[working] = [
       stood(working, 0.55 * set),
       {
         at: 0.95 * set,
@@ -439,7 +439,7 @@ export namespace balletPirouette {
         clearance,
       },
     ];
-    return course;
+    return trajectory;
   }
 
   /*

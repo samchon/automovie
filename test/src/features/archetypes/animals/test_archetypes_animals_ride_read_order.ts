@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeCourse,
+  AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadruped,
 } from "@automovie/archetypes";
@@ -18,7 +18,7 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. A stock horse trotting 3.6 m/s down a 6 s timed course is read at 37
+ * 1. A stock horse trotting 3.6 m/s down a 6 s timed trajectory is read at 37
  *    seconds in order: its placement, its seat and stirrup frames and every
  *    part of its posed model.
  * 2. Read again in reverse, then in a shuffled order with each second twice, and
@@ -30,7 +30,7 @@ export function test_archetypes_animals_ride_read_order(): void {
     AutoMovieArchetypeHorse.create({}, 1);
   const ride = AutoMovieArchetypeQuadruped.ride(
     horse,
-    AutoMovieArchetypeCourse.timed("horse", [
+    AutoMovieArchetypeTrajectory.timed("horse", [
       { seconds: 0, x: 0, z: 0 },
       { seconds: 6, x: 0, z: 21.6 },
     ]),

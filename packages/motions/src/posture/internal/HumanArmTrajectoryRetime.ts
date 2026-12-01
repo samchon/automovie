@@ -15,14 +15,14 @@ import { HumanMinimumJerkSpline as S } from "./HumanMinimumJerkSpline";
 import { HumanPathParameterization as TOPP } from "./HumanPathParameterization";
 
 /*
- * A laid course's time-optimal timing along its own path, and the course
+ * A laid trajectory's time-optimal timing along its own path, and the trajectory
  * retimed on it: TOPP-RA (`HumanPathParameterization`, Pham and Pham 2018) on
- * the path the course plays, its parameter the course's own seconds. The joints
+ * the path the trajectory plays, its parameter the trajectory's own seconds. The joints
  * stay within their velocity and acceleration limits, and each probe against
  * its base within the law's own pace (`M.IContext.speed`). The path's
  * derivatives at the gridpoints are those of the bounded quintic path the
- * course plays (`HumanArmTrajectoryKnots.bounded`). The paper's premise is a
- * fixed path: a retimed course is read again in full, so whatever moves around
+ * trajectory plays (`HumanArmTrajectoryKnots.bounded`). The paper's premise is a
+ * fixed path: a retimed trajectory is read again in full, so whatever moves around
  * it in time is read at the new instants.
  *
  * A held site moves with the clock, so a hold's waypoints are pinned to their
@@ -35,8 +35,8 @@ import { HumanPathParameterization as TOPP } from "./HumanPathParameterization";
  */
 export namespace HumanArmTrajectoryRetime {
   /*
-   * The time-optimal timing of a course along its path, at rest at both ends.
-   * Parameter c: The context at the course's instants.
+   * The time-optimal timing of a trajectory along its path, at rest at both ends.
+   * Parameter c: The context at the trajectory's instants.
    * Parameter x: Each arm's coordinates at each instant.
    * Returns: The parameterisation and its time map; the map's last time is the
    * least duration that keeps every limit.
@@ -80,8 +80,8 @@ export namespace HumanArmTrajectoryRetime {
           local[i]!.push([at.x, at.y, at.z]);
         });
       });
-      for (const course of local) {
-        const rate: S.IDerivatives = S.derivatives(s, course);
+      for (const trajectory of local) {
+        const rate: S.IDerivatives = S.derivatives(s, trajectory);
         s.forEach((_: number, k: number): void => {
           probes[k]!.push(Math.hypot(...rate.velocities[k]!));
         });
@@ -134,13 +134,13 @@ export namespace HumanArmTrajectoryRetime {
   }
 
   /*
-   * A course retimed onto a span no shorter than its least: the time map slowed
+   * A trajectory retimed onto a span no shorter than its least: the time map slowed
    * uniformly to the span (Hollerbach 1984, every rate divided by the span's
    * ratio to the least, so every limit still holds), read at the context's own
-   * instants on the course's path (`ConstAccel::evalParams`).
-   * Parameter c: The context at the course's instants.
+   * instants on the trajectory's path (`ConstAccel::evalParams`).
+   * Parameter c: The context at the trajectory's instants.
    * Parameter x: Each arm's coordinates at each instant.
-   * Parameter timed: The course's time map (`timing`).
+   * Parameter timed: The trajectory's time map (`timing`).
    * Parameter span: The span to fill, seconds.
    * Returns: Each arm's coordinates at each of the context's instants.
    */
@@ -187,17 +187,17 @@ export namespace HumanArmTrajectoryRetime {
   }
 
   /*
-   * The course's transports that take part in a failing reading, each retimed
+   * The trajectory's transports that take part in a failing reading, each retimed
    * on its own path between the two waypoints that pin it in time: the
-   * course's first and last waypoints, and every waypoint where an arm holds
+   * trajectory's first and last waypoints, and every waypoint where an arm holds
    * a site, whose state its instant fixes. Each such transport's least
    * duration is its time-optimal timing at rest at both ends (`timing`), and
    * where it fits the transport's span, the transport is slowed onto that span
    * (`retimed`); the held waypoints keep their instants and coordinates.
-   * Parameter c: The context at the course's instants.
+   * Parameter c: The context at the trajectory's instants.
    * Parameter x: Each arm's coordinates at each instant.
    * Parameter failing: Whether each waypoint takes part in a failing reading.
-   * Returns: The course with each fitting transport retimed, and the largest
+   * Returns: The trajectory with each fitting transport retimed, and the largest
    * ratio of a failing transport's least duration to its span: at most one
    * when every failing transport fits its span.
    */
@@ -261,7 +261,7 @@ export namespace HumanArmTrajectoryRetime {
   }
 
   /*
-   * What a course's timing reads: its instants, its arms' frames and setups,
+   * What a trajectory's timing reads: its instants, its arms' frames and setups,
    * its coordinate ranges and the law's own pace.
    */
   export type IPath = Pick<
@@ -279,7 +279,7 @@ export namespace HumanArmTrajectoryRetime {
   >;
 
   /*
-   * A course's transports retimed apart (`transports`).
+   * A trajectory's transports retimed apart (`transports`).
    */
   export interface ITransports {
     /*
@@ -296,7 +296,7 @@ export namespace HumanArmTrajectoryRetime {
   }
 
   /*
-   * A course's timing.
+   * A trajectory's timing.
    */
   export interface ITiming {
     /*

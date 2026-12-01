@@ -15,8 +15,8 @@ import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 
 /*
- * The detour that lays a transport of an arms' course clear of the body
- * (`HumanArmTrajectoryLaid`): where the course's reading finds an arm's probe
+ * The detour that lays a transport of an arms' trajectory clear of the body
+ * (`HumanArmTrajectoryLaid`): where the trajectory's reading finds an arm's probe
  * inside a shape past what the admission allows, or a corner of the body inside
  * an arm's collider, the least change of that arm's coordinates that brings
  * every pair of that waypoint to its bound, by the pairs' own linearisation
@@ -74,8 +74,8 @@ export namespace HumanArmTrajectoryClear {
   /*
    * The detour of a transport's deepest waypoint, none where every pair of
    * every waypoint inside the transport is within what the admission allows.
-   * Parameter c: The course's context.
-   * Parameter x: The course's coordinates, each arm at each waypoint.
+   * Parameter c: The trajectory's context.
+   * Parameter x: The trajectory's coordinates, each arm at each waypoint.
    * Parameter at: Their reading (`M.evaluate`).
    * Parameter from: The transport's first waypoint.
    * Parameter to: Its last waypoint.

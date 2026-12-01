@@ -28,12 +28,12 @@ const ROUNDING: number = 64 * Number.EPSILON * 8;
  * @evidence contracts/development/testing.md#independent-expectations The fixture integrates the cubic speed change over each interval and accounts for acquisition and braking as deficits from full-speed travel.
  */
 export function test_motions_carrier_surface_glide_clock(): void {
-  const stopped: HumanSurfaceGlide.ICourse = HumanSurfaceGlide.clock({
+  const stopped: HumanSurfaceGlide.ITrajectory = HumanSurfaceGlide.clock({
     duration: 4,
     speed: 2,
     stop: true,
   }).prepare(1);
-  const pass: HumanSurfaceGlide.ICourse = HumanSurfaceGlide.clock({
+  const pass: HumanSurfaceGlide.ITrajectory = HumanSurfaceGlide.clock({
     duration: 4,
     speed: 2,
   }).prepare(1);

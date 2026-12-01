@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -186,12 +186,12 @@ export namespace streetDance {
       instants.push({ name: `beat${k}`, seconds: beats.at(k) });
     instants.push({ name: "relax", seconds: beats.at(beats.count) });
     function compose(
-      course: IAutoMovieMotionHumanDanceCourse,
+      trajectory: IAutoMovieMotionHumanDanceTrajectory,
     ): IAutoMovieMotionHumanActionPlan {
       const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
         body,
         entry,
-        course,
+        trajectory,
         { kind: "ground" },
       );
       return drawn === undefined

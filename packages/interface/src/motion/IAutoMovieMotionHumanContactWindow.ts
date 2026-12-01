@@ -69,7 +69,7 @@ export interface IAutoMovieMotionHumanContactWindow {
    * @param share The share of the window, in [0, 1].
    * @param grip The displayed grip at that share, when available in the prop's
    *   read.
-   * @param readGrip The same prepared grip course in film seconds, when
+   * @param readGrip The same prepared grip trajectory in film seconds, when
    *   available. A displacement that ends before the grip does can use it to
    *   keep the offset at its last second.
    * @returns The object's displacement in the hand's frame.

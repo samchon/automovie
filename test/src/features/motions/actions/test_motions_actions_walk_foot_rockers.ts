@@ -20,7 +20,7 @@ const SECONDS: number = 1e-12;
 const DEGREES: number = 1e-9;
 
 /**
- * A stance's rockers hand over at instants its pitch course is knotted at
+ * A stance's rockers hand over at instants its pitch trajectory is knotted at
  * (`walkFootStance.instants`), and a raised gait's closing stance lands heel
  * first with a walking stance's rockers (`walkFootStance.landing`).
  *

@@ -37,7 +37,7 @@ import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanPalmOnSphere } from "../../compose/internal/HumanPalmOnSphere";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { stand } from "../../compose/locomotion/stand";
@@ -900,7 +900,7 @@ export namespace catchObject {
     // normal is free (`freedom`). The planner, not the catch, admits or refuses
     // the hold at each. Through contact the ball is in flight, a sphere the
     // arm keeps clear of at every waypoint and between them as both move, so
-    // the course's last interval, which ends at the contact, is read too; at
+    // the trajectory's last interval, which ends at the contact, is read too; at
     // the contact the palm meets its surface, and after it the ball is held.
     function hand(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
       // Palms fitted flat on a sphere move round it continuously within the
@@ -1094,12 +1094,12 @@ export namespace catchObject {
       delete limbs[side === "left" ? "leftArm" : "rightArm"];
       return resolveHumanPosture(body, { ...carried, limbs });
     }
-    // Each catching arm is one admitted course over where its goal is
+    // Each catching arm is one admitted trajectory over where its goal is
     // written, from the reach through the contact, the give and the carry,
     // at the law's own pace, never refitted per second. The instants the law
     // states the hand at (formed by `prepare`, at rest on the body at
     // `secured`, before the chest at `held`) are its knots, instants of the
-    // course's grid (`ISpan.knots`), so the hand is played there as stated,
+    // trajectory's grid (`ISpan.knots`), so the hand is played there as stated,
     // not between two frames.
     const knots: number[] = (["prepare", "secured", "held"] as const)
       .map((name: "prepare" | "secured" | "held"): number => clock.at(name))
@@ -1109,7 +1109,7 @@ export namespace catchObject {
         plan: IAutoMovieMotionHumanActionPlan,
         side: AutoMovieHumanSide,
       ): IAutoMovieMotionHumanActionPlan =>
-        courseArmAtPace({ body, entry: { pose: before(side) } }, plan, side, {
+        trajectoryArmAtPace({ body, entry: { pose: before(side) } }, plan, side, {
           start: reach,
           ready: contact,
           relax: duration,

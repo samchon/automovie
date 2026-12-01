@@ -7,7 +7,7 @@ import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/p
  * whose reading jumps, and keep every knot of a span that converges coarser.
  *
  * The displayed hand of a screw drive flickered where its arm flipped branch
- * for an instant. The unbounded course halved around each flicker toward
+ * for an instant. The unbounded trajectory halved around each flicker toward
  * binary64's resolution of the second, one arm solve per knot, so the take
  * never finished; bounded by knot count instead, it finished with the knots
  * crowded around the flicker, and the spline through them rang by tenths of a
@@ -24,7 +24,7 @@ import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/p
  * @evidence contracts/development/testing.md#behavioral-verification Places knots through the motion package's own AutoKnots owner with and without the bound and counts the evaluations it makes.
  * @evidence contracts/development/testing.md#independent-expectations A split is made only while both halves are at least the bound, so no final spacing is narrower, whichever sub-intervals the flips happen to pass; the smooth reading's unbounded knots are the reference.
  *
- * The grip hand course (`prepareHumanGripHand`) passes this bound; the
+ * The grip hand trajectory (`prepareHumanGripHand`) passes this bound; the
  * driving-a-screw scene check plays the take that exposed it.
  */
 export function test_motions_posture_adaptive_knots_bound(): void {

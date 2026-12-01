@@ -21,7 +21,7 @@ import { HumanFreeCurveFit } from "./HumanFreeCurveFit";
 import { HumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
 import { HumanPosturePreparation } from "./HumanPosturePreparation";
 import { HumanPostureRaw } from "./HumanPostureRaw";
-import { prepareHumanKnotCourse } from "./prepareHumanKnotCourse";
+import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import type { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
 
@@ -36,10 +36,10 @@ import type { prepareHumanPostureProjection } from "./prepareHumanPostureProject
  * the original branch, swivel and rotation gates (`HumanFreeCurveFit`). The
  * legs' swivels at the knots are joined by the minimum-jerk path through them
  * in phase (Flash and Hogan 1985, J. Neurosci. 5(7):1688;
- * `prepareHumanKnotCourse` with the knots' phases as its fixed timing): the
+ * `prepareHumanKnotTrajectory` with the knots' phases as its fixed timing): the
  * curve's clock is the flight's ballistic one, so the knots are not retimed. A
  * read finds its knot interval by binary search, seeds the actual target's fit
- * with the course's swivel on the interval's branch, gates it against the knot
+ * with the trajectory's swivel on the interval's branch, gates it against the knot
  * nearer the origin, and falls back to the ordinary cold fit where the gates
  * fail or no knot reaches. No pose is replayed or interpolated and nothing is
  * stored on a read, so any phase in any order gives the same answer.
@@ -149,7 +149,7 @@ export namespace prepareHumanFreeCurve {
 }
 
 /*
- * A curve's prepared knots and the swivel course through them.
+ * A curve's prepared knots and the swivel trajectory through them.
  */
 interface IPrepared {
   /*
@@ -168,25 +168,25 @@ interface IPrepared {
   anchors: readonly HumanFreeCurveFit.IAnchor[];
 
   /*
-   * The legs whose swivels are coursed, in the course's coordinate order.
+   * The legs whose swivels are traced, in the trajectory's coordinate order.
    */
   limbs: readonly AutoMovieHumanLimb[];
 
   /*
    * Each knot's unwrapped swivels less its own, degrees: the whole turns the
-   * course adds to each leg's swivel there.
+   * trajectory adds to each leg's swivel there.
    */
   turns: readonly (readonly number[])[];
 
   /*
-   * The minimum-jerk course of the unwrapped swivels in phase.
+   * The minimum-jerk trajectory of the unwrapped swivels in phase.
    */
-  course: prepareHumanKnotCourse.ICourse;
+  trajectory: prepareHumanKnotTrajectory.ITrajectory;
 }
 
 /*
  * The origin and the knots toward each end, solved with the native FK source,
- * and the swivel course through them; none where no origin is observable.
+ * and the swivel trajectory through them; none where no origin is observable.
  */
 function prepareKnots(
   at: (share: number) => IAutoMovieMotionHumanPosture,
@@ -233,7 +233,7 @@ function prepareKnots(
   ];
 
   // Every knot fits the origin's legs on the origin's branches (the gates
-  // require it), so each leg's swivel is one coordinate of the course,
+  // require it), so each leg's swivel is one coordinate of the trajectory,
   // unwrapped along the knots, each step its shortest turn.
   const limbs: AutoMovieHumanLimb[] = (
     Object.entries(origin.seeds) as [
@@ -281,7 +281,7 @@ function prepareKnots(
           v - knots[k]!.anchor.seeds[limbs[c]!]!.swivel,
       ),
     ),
-    course: prepareHumanKnotCourse(
+    trajectory: prepareHumanKnotTrajectory(
       unwrapped.map(
         (position: number[]): { position: number[]; dwell: number } => ({
           position,
@@ -300,7 +300,7 @@ function prepareKnots(
 
 /*
  * The prior a phase inside the knots is corrected from: the knot nearer the
- * origin of the phase's knot interval, its legs' swivels moved to the course's
+ * origin of the phase's knot interval, its legs' swivels moved to the trajectory's
  * at the phase, in that knot's own turn.
  */
 function seedAt(prepared: IPrepared, share: number): HumanFreeCurveFit.IAnchor {
@@ -314,7 +314,7 @@ function seedAt(prepared: IPrepared, share: number): HumanFreeCurveFit.IAnchor {
   }
   const k: number = share > prepared.pivot ? low : high;
   const anchor: HumanFreeCurveFit.IAnchor = anchors[k]!;
-  const swivels: number[] = prepared.course.position(share);
+  const swivels: number[] = prepared.trajectory.position(share);
   const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {
     ...anchor.seeds,
   };

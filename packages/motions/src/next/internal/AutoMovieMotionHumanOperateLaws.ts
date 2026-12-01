@@ -193,8 +193,8 @@ export namespace AutoMovieMotionHumanOperateLaws {
    * tool on them; the lead hand closes on the tool's line at the stroke's slide
    * from the trailing grip, palm toward it from the body's side. The trunk bows
    * and the pelvis sinks with the work point's height below the hips; the feet
-   * stay planted where they entered. Both arms are laid as one course on the
-   * one tool (`courseArmGoal`, `grasp`). A contact the trailing arm cannot
+   * stay planted where they entered. Both arms are laid as one trajectory on the
+   * one tool (`trajectoryArmGoal`, `grasp`). A contact the trailing arm cannot
    * reach from where the performer stands is refused with the distance.
    *
    * Events: `ready`, per stroke `contact<k>` (and for a dig `drive<k>`,

@@ -6,15 +6,15 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 /*
  * f1's finger.thumb tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
- * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The course runs
+ * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
  * through `centres` with a turn of half length `halves` at each joint; stations are arclength from the first centre and each
- * section lies in the plane normal to the course, charted by `u` (carried from `up` by the course's rotations) and `v`.
+ * section lies in the plane normal to the path, charted by `u` (carried from `up` by the path's rotations) and `v`.
  *
  * Every row of `values` is one section field of `AutoMovieHumanConicSection` at the shared `knots`, a natural cubic between
  * them: the section is a chain of conics through its four extremes, fitted to the convex hull of the reference skin
  * (the path of a taut tape).
  *
- * Source: the f1 reference body cut by this course's own planes over stations 43 to 92 mm, 50 sections 1 mm apart, every
+ * Source: the f1 reference body cut by this path's own planes over stations 43 to 92 mm, 50 sections 1 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.1 mm from it on average and at most 0.74 mm. 78 independent numbers.
@@ -57,6 +57,6 @@ export const AutoMovieHumanF1FingerThumb: IAutoMovieHumanConicLoft.IFamily = {
   // Each extreme closes on its own outline's taper and bend (`own`, lofting.md: a closing law meets the wall's slope and bend where the two
   // meet): with one taper for the whole section the cap left the wall on the nail's side falling 0.12 mm a millimetre toward the tip where
   // the wall rises 0.02, and on the pad 0.27 against the wall's 0.41 (secants over the last span), a turn of 8 degrees on each. The tip's
-  // flat end in `hand.front` is not this: it stayed with `own`, where the course runs 2.97 mm under the nail's side and 6.86 mm over the pad.
+  // flat end in `hand.front` is not this: it stayed with `own`, where the path runs 2.97 mm under the nail's side and 6.86 mm over the pad.
   tips: [null, {from: 92, tip: 95.63, own: true}],
 };

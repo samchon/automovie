@@ -19,15 +19,15 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * animation `IKTwoBoneJob::weight`, which lerps the IK correction toward
  * identity, `src/animation/runtime/ik_two_bone_job.cc`; Godot's modifier
  * `influence`, `scene/3d/skeleton_3d.cpp`): a hand entered off where the
- * action's course lays it settles onto the course over the action's first
- * stretch, and an arm leaving a course is eased onto the arm that follows,
+ * action's trajectory lays it settles onto the trajectory over the action's first
+ * stretch, and an arm leaving a trajectory is eased onto the arm that follows,
  * instead of snapping between the two in a cut.
  */
 export namespace easeHumanArms {
   /*
    * A posture with its arms' and digits' joints eased from one set to
    * another by a weight, the arm links on their own joints' arcs
-   * (`blendHumanJoint`) and the digits angle by angle, as a course plays
+   * (`blendHumanJoint`) and the digits angle by angle, as a trajectory plays
    * them.
    * Parameter body: The body.
    * Parameter posture: The posture whose joints are eased.
@@ -72,9 +72,9 @@ export namespace easeHumanArms {
   }
 
   /*
-   * The hands an action is entered with off where its course lays them at
+   * The hands an action is entered with off where its trajectory lays them at
    * its start: each wrist farther than the skin the tangle audit allows
-   * (`AutoMovieMotionHumanAuditSkin.BUILT`) from the course's, with that
+   * (`AutoMovieMotionHumanAuditSkin.BUILT`) from the trajectory's, with that
    * side's arm and digit joints as entered, to settle from.
    * Parameter body: The body.
    * Parameter laid: The action's posture at its start, its arms written.
@@ -90,7 +90,7 @@ export namespace easeHumanArms {
       "leftHand",
       "rightHand",
     ]);
-    const course: ReturnType<typeof poseBones> = poseBones(
+    const trajectory: ReturnType<typeof poseBones> = poseBones(
       body,
       resolveHumanPosture(body, laid),
       undefined,
@@ -107,7 +107,7 @@ export namespace easeHumanArms {
     for (const side of ["left", "right"] as const) {
       if (
         AutoMovieEngineVector3.distance(
-          course.get(`${side}Hand`)!.worldPosition,
+          trajectory.get(`${side}Hand`)!.worldPosition,
           entry.get(`${side}Hand`)!.worldPosition,
         ) <= AutoMovieMotionHumanAuditSkin.BUILT
       )
@@ -130,7 +130,7 @@ export namespace easeHumanArms {
    */
   export interface ISettling {
     /*
-     * The sides entered off their course.
+     * The sides entered off their trajectory.
      */
     sides: Partial<Record<AutoMovieHumanSide, true>>;
 
@@ -161,6 +161,6 @@ const ARM: RegExp =
 
 /*
  * The arm links, eased on their own joints' arcs (`blendHumanJoint`); the
- * digits are eased angle by angle, as a course plays them.
+ * digits are eased angle by angle, as a trajectory plays them.
  */
 const LINKED: RegExp = /(UpperArm|LowerArm|Hand)$/;

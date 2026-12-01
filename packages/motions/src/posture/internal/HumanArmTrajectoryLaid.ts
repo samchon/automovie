@@ -19,43 +19,43 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel as V } from "./HumanArmTrajectoryTravel";
 
 /*
- * An arms' course laid without optimisation and read by the trajectory model
+ * An arms' trajectory laid without optimisation and read by the trajectory model
  * (`HumanArmTrajectory.admitted`): kept when the model admits it, the
  * optimiser's seed and frame grid when not.
  */
 export namespace HumanArmTrajectoryLaid {
   /*
-   * A laid course as `admitted` read it, and what that reading built, which a
+   * A laid trajectory as `admitted` read it, and what that reading built, which a
    * following `HumanArmTrajectory.solve` of the same problem reads instead of
    * building it again.
    */
   export interface IAdmitted {
     /*
-     * Each arm's trajectory through the course, in the problem's order.
+     * Each arm's trajectory through the trajectory, in the problem's order.
      */
     trajectories: IAutoMovieMotionHumanArmTrajectory.Trajectory[];
 
     /*
-     * Whether the model admits the course.
+     * Whether the model admits the trajectory.
      */
     admitted: boolean;
 
     /*
-     * The model term that refuses the course (`M.IEvaluation.worst.term`);
+     * The model term that refuses the trajectory (`M.IEvaluation.worst.term`);
      * empty when admitted.
      */
     refused: string;
 
     /*
      * The reading: the context builder bound to the problem's body and arms
-     * (`HumanArmTrajectoryContext.prepare`) and the context of the course's
+     * (`HumanArmTrajectoryContext.prepare`) and the context of the trajectory's
      * waypoints, in the mirror image `solve` reads the problem in.
      */
     read: IRead;
   }
 
   /*
-   * A course laid without optimisation, admitted when it meets what a solved
+   * A trajectory laid without optimisation, admitted when it meets what a solved
    * trajectory must meet. The caller gives each arm on the hold, where its
    * goal's fit puts it; the reach and the return are laid here, in the model's
    * own coordinates (`G.encode`: the upper arm on its swing-twist chart, so no
@@ -63,7 +63,7 @@ export namespace HumanArmTrajectoryLaid {
    * blended on one share from its rest to its arm at the hold's first waypoint,
    * and from the hold's last to its return. The share is timed along the arc of
    * the fastest bounded probe (`T.SPEED`: elbow, wrist, fingertips) of any arm,
-   * using minimum jerk (Flash and Hogan 1985). The straight course fixes the
+   * using minimum jerk (Flash and Hogan 1985). The straight trajectory fixes the
    * law's own pace, `M.UNIT` times its arc over the transport's seconds. The
    * arc is read on the first waypoint's base. The model measures actual speed
    * on each waypoint's own base, including changes such as fingers closing.
@@ -71,14 +71,14 @@ export namespace HumanArmTrajectoryLaid {
    * allows, the transport is laid again round a detour of its deepest waypoint
    * (`HumanArmTrajectoryClear`), `DETOURS` rounds at most.
    *
-   * The course is read by the model's own evaluation (`M.evaluate`: every site,
+   * The trajectory is read by the model's own evaluation (`M.evaluate`: every site,
    * range, clearance, crossing and speed bound) at the problem's own waypoints,
    * its first and its returned last waypoint the problem's rest and back, and
    * admitted only when its worst violation is within `M.TOLERANCE`, the test
    * `solve` refuses by. The caller gives waypoints no more than a frame apart,
-   * so the course is read on the frame grid a solved trajectory is admitted
+   * so the trajectory is read on the frame grid a solved trajectory is admitted
    * on.
-   * Parameter problem: The problem on the course's waypoints.
+   * Parameter problem: The problem on the trajectory's waypoints.
    * Parameter held: Each arm's clinical triples at each waypoint of the hold, in
    * the problem's order; a waypoint of the reach or the return is not read.
    * Parameter tempo: The explicit replan's duration multiplier. It recovers the
@@ -86,8 +86,8 @@ export namespace HumanArmTrajectoryLaid {
    * `M.ENVELOPE`, whether or not the span stretches.
    * Parameter inheritedPace: The original action's speed bound in metres per second
    * by time, retained on another contact branch.
-   * Returns: The course's readers, its admission with the refusing term, and
-   * its reading; a course not admitted is `solve`'s seed.
+   * Returns: The trajectory's readers, its admission with the refusing term, and
+   * its reading; a trajectory not admitted is `solve`'s seed.
    */
   export function admitted(
     problem: HumanArmTrajectory.IProblem,
@@ -96,7 +96,7 @@ export namespace HumanArmTrajectoryLaid {
     inheritedPace?: M.IContext["speed"],
   ): IAdmitted {
     // Read in the mirror image when the first arm is the left, as `solve`
-    // reads it, so a course and its mirror are admitted alike to the bit;
+    // reads it, so a trajectory and its mirror are admitted alike to the bit;
     // clinical triples read the same on either side.
     const read: HumanArmTrajectory.IProblem = Mirror.leftFirst(problem)
       ? Mirror.mirrored(problem)
@@ -108,7 +108,7 @@ export namespace HumanArmTrajectoryLaid {
           (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
         ),
       );
-    return layCourse(
+    return layTrajectory(
       { problem: read, of, context: of(read) },
       held,
       tempo,
@@ -119,22 +119,22 @@ export namespace HumanArmTrajectoryLaid {
   /*
    * Admit a changed hold on its original frames, sites, and pace. Lay the
    * transports again and read the entire new path in those prepared frames.
-   * Parameter course: The original laid course of the same canonical problem.
-   * Parameter held: The replacement hold in the course's arm order.
+   * Parameter trajectory: The original laid trajectory of the same canonical problem.
+   * Parameter held: The replacement hold in the trajectory's arm order.
    * Parameter tempo: The explicit replan's duration multiplier.
    * Returns: A fresh admission of the replacement hold.
    */
   export function readmit(
-    course: IAdmitted,
+    trajectory: IAdmitted,
     held: IHeld,
     tempo: number = 1,
   ): IAdmitted {
-    return layCourse(
-      course.read,
+    return layTrajectory(
+      trajectory.read,
       held,
       tempo,
-      course.read.context.speed,
-      course.read,
+      trajectory.read.context.speed,
+      trajectory.read,
     );
   }
 
@@ -153,12 +153,12 @@ export namespace HumanArmTrajectoryLaid {
     of: ReturnType<typeof HumanArmTrajectoryContext.prepare>;
 
     /*
-     * The context at the course's waypoints, the frame grid of the span.
+     * The context at the trajectory's waypoints, the frame grid of the span.
      */
     context: M.IContext;
 
     /*
-     * The course's coordinates at those waypoints, each arm's.
+     * The trajectory's coordinates at those waypoints, each arm's.
      */
     x: number[][][];
 
@@ -168,9 +168,9 @@ export namespace HumanArmTrajectoryLaid {
     rates?: Knots.IRates;
 
     /*
-     * The model's reading of the course there; absent for a stretch cut from a
-     * refused course (`HumanArmTrajectory.solve`), which is solved from that
-     * course alone.
+     * The model's reading of the trajectory there; absent for a stretch cut from a
+     * refused trajectory (`HumanArmTrajectory.solve`), which is solved from that
+     * trajectory alone.
      */
     evaluation?: M.IEvaluation;
   }
@@ -191,7 +191,7 @@ export namespace HumanArmTrajectoryLaid {
   /*
    * Lay, time and certify the path on the prepared problem's frames.
    */
-  function layCourse(
+  function layTrajectory(
     prepared: IPrepared,
     held: IHeld,
     tempo: number,
@@ -199,7 +199,7 @@ export namespace HumanArmTrajectoryLaid {
     earlier?: IRead,
   ): IAdmitted {
     const { problem: read, of } = prepared;
-    // A course owns only its pace and candidate coordinates. Its geometry,
+    // A trajectory owns only its pace and candidate coordinates. Its geometry,
     // sites and pair readers are fixed by the canonical problem.
     const context: M.IContext = { ...prepared.context };
     const n: number = context.n;
@@ -221,10 +221,10 @@ export namespace HumanArmTrajectoryLaid {
     const last: number = hold.length === 0 ? n - 1 : hold[hold.length - 1]!;
     const x: number[][][] = held.map(
       (
-        course: readonly (IAutoMovieMotionHumanArmClearance.IArm | undefined)[],
+        trajectory: readonly (IAutoMovieMotionHumanArmClearance.IArm | undefined)[],
         a: number,
       ): number[][] =>
-        course.map(
+        trajectory.map(
           (
             arm: IAutoMovieMotionHumanArmClearance.IArm | undefined,
             k: number,
@@ -282,7 +282,7 @@ export namespace HumanArmTrajectoryLaid {
     );
 
     // The law's own pace at every second (`M.IContext.speed`): each
-    // transport's, read on its straight course above, and on the hold the
+    // transport's, read on its straight trajectory above, and on the hold the
     // fastest of the hold's own motion (the arm on its sites, as the caller
     // gives it) and the two transports'. A transport the law does not move
     // takes the fastest of the others; an arm the law moves nowhere has no
@@ -330,7 +330,7 @@ export namespace HumanArmTrajectoryLaid {
     const reach: ITransport = transports[0]!;
     const back: ITransport = transports[1]!;
     const widest: number = Math.max(reach.laid.pace, back.laid.pace, holding);
-    // The course may move as fast as a daily reach's fastest hand
+    // The trajectory may move as fast as a daily reach's fastest hand
     // (`M.ENVELOPE`) where the law's own pace is slower, whether or not its
     // span stretches: stretching decides only what a refusal for speed
     // does (`HumanArmTrajectory.solve`), never what is fast enough.
@@ -464,10 +464,10 @@ export namespace HumanArmTrajectoryLaid {
 }
 
 /*
- * The detours a laid course's transports are laid round at most, each round one
+ * The detours a laid trajectory's transports are laid round at most, each round one
  * per transport at its deepest waypoint: the detour is the pairs'
  * linearisation, so a pair nonlinear past it is met by the next round, and a
- * course still inside a shape after them is the optimiser's seed
+ * trajectory still inside a shape after them is the optimiser's seed
  * (provisional).
  */
 const DETOURS: number = 10;

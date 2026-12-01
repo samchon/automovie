@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
    * of draft.
    *
    * The pull point is the middle of the collar's two points of draft, carried
-   * by the horse's course placement (the stride's bob and nod, millimetres, are
+   * by the horse's trajectory placement (the stride's bob and nod, millimetres, are
    * left to the laid traces). The load's coupling is held `length` metres
    * behind it in plan, moving only along the line to it, the pursuit curve a
    * load on a fixed trace traces (a tractrix on a turn), integrated once by the
@@ -149,7 +149,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     const coupling: IAutoMovieVector3 =
       load.affordance("coupling").frame.translation;
 
-    // The pull point in plan, from the horse's course placement.
+    // The pull point in plan, from the horse's trajectory placement.
     function pull(seconds: number): IAutoMovieVector3 {
       return AutoMovieArchetypeFrame.point(
         ride.plan.at(seconds).placement,
@@ -322,8 +322,8 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
   export const LEAN: number = 8;
 
   /**
-   * The horse's forward lean under a declared draught, for its course's `lean`
-   * (`AutoMovieArchetypeQuadruped.IRideCourse.lean`): `LEAN` degrees scaled by
+   * The horse's forward lean under a declared draught, for its trajectory's `lean`
+   * (`AutoMovieArchetypeQuadruped.IRideTrajectory.lean`): `LEAN` degrees scaled by
    * the share of the horse's declared capacity the load's declared draught
    * takes, held through the take: the horse is under its load from the first
    * second.

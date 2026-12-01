@@ -47,7 +47,7 @@ import { vclose } from "../../internal/vclose";
  *    refuses on `target`; a drive of an articulation the prop lacks refuses
  *    on `drive`.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the depth course, the hold default and the refusals.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the depth trajectory, the hold default and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Builds press parts through the owner on a stored body and runs their primitive.
  * @evidence contracts/development/testing.md#independent-expectations The minimum-jerk depth is 0 at its start, 1/2 at its midpoint and 1 at its end, so the tip lies 0, half the travel and the whole travel below the key's top there; the hold is the cited 116.25 ms keypress duration.
  */

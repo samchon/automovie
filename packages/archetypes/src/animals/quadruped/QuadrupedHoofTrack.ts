@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
@@ -36,7 +36,7 @@ export namespace QuadrupedHoofTrack {
     /*
      * Body state at touchdown, including its rigid world placement.
      */
-    landed: AutoMovieArchetypeCourse.IState;
+    landed: AutoMovieArchetypeTrajectory.IState;
     /*
      * Signed metres the body travels over the entire stance.
      */
@@ -85,14 +85,14 @@ export namespace QuadrupedHoofTrack {
   ) => ICross | undefined;
 
   /*
-   * Read a stance from the admitted course and its gait clock.
+   * Read a stance from the admitted trajectory and its gait clock.
    */
   export function stances(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     clock: QuadrupedRideClock.IClock,
     secondsAt: (phase: number) => number,
     body?: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
       fore: boolean,
     ) => IAutoMovieTransform,
@@ -108,7 +108,7 @@ export namespace QuadrupedHoofTrack {
       fore: boolean,
     ): IStance => {
       const seconds: number = secondsAt(at);
-      const route: AutoMovieArchetypeCourse.IState = onward(plan, seconds);
+      const route: AutoMovieArchetypeTrajectory.IState = onward(plan, seconds);
       const timing: AutoMovieArchetypeQuadrupedGait.ITiming = clock.timing(
         stride.gait,
         seconds,
@@ -137,20 +137,20 @@ export namespace QuadrupedHoofTrack {
   }
 
   /*
-   * The course state at a second, continued past its end at its final velocity:
+   * The trajectory state at a second, continued past its end at its final velocity:
    * a horse at speed at the last mark runs on, so a footfall after the end
-   * lands where the run carries it; a course ending at a halt stays where it
+   * lands where the run carries it; a trajectory ending at a halt stays where it
    * stopped.
-   * Parameter plan: The course plan.
+   * Parameter plan: The trajectory plan.
    * Parameter seconds: The film second.
    * Returns: The state.
    */
   export function onward(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     seconds: number,
-  ): AutoMovieArchetypeCourse.IState {
+  ): AutoMovieArchetypeTrajectory.IState {
     if (seconds <= plan.duration) return plan.at(seconds);
-    const last: AutoMovieArchetypeCourse.IState = plan.at(plan.duration);
+    const last: AutoMovieArchetypeTrajectory.IState = plan.at(plan.duration);
     const over: number = (seconds - plan.duration) * last.speed;
     if (over <= 0) return last;
     return {
@@ -231,23 +231,23 @@ export namespace QuadrupedHoofTrack {
   }
 
   /*
-   * Admit an optional stationary departure anchor at the course start.
-   * Parameter plan: The owned course plan with the initial time and body placement.
+   * Admit an optional stationary departure anchor at the trajectory start.
+   * Parameter plan: The owned trajectory plan with the initial time and body placement.
    * Parameter requested: The explicit flag for planting the initially neutral
    * hooves.
-   * Parameter archetype: Owner printed in the typed course refusal.
-   * Returns: The initial course state for holding the neutral footprints, when
+   * Parameter archetype: Owner printed in the typed trajectory refusal.
+   * Returns: The initial trajectory state for holding the neutral footprints, when
    * requested.
    * If the explicit flag or starting speed
    * cannot represent standing.
    */
   export function departure(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     requested: true | undefined,
     archetype: string,
-  ): AutoMovieArchetypeCourse.IState | undefined {
+  ): AutoMovieArchetypeTrajectory.IState | undefined {
     if (requested === undefined) return undefined;
-    const initial: AutoMovieArchetypeCourse.IState = plan.at(plan.when(0));
+    const initial: AutoMovieArchetypeTrajectory.IState = plan.at(plan.when(0));
     if (requested === true && initial.speed === 0) return initial;
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
@@ -263,8 +263,8 @@ export namespace QuadrupedHoofTrack {
 
   /*
    * Read the current planted anchor or its independently sampled swing.
-   * Parameter phase: Current stride coordinate, with course start at zero.
-   * Parameter landed: Previous contact phase, which can precede course start.
+   * Parameter phase: Current stride coordinate, with trajectory start at zero.
+   * Parameter landed: Previous contact phase, which can precede trajectory start.
    * Parameter coming: Next real contact phase.
    * Parameter current: Predicted ordinary stance and its admitted duty.
    * Parameter standing: Starting placement when the rider requests a stand.
@@ -276,7 +276,7 @@ export namespace QuadrupedHoofTrack {
     landed: number,
     coming: number,
     current: IStance,
-    standing: AutoMovieArchetypeCourse.IState | undefined,
+    standing: AutoMovieArchetypeTrajectory.IState | undefined,
   ): IStepResult {
     const initial: boolean = standing !== undefined && landed <= 0;
     const local: number = phase - landed;
@@ -296,7 +296,7 @@ export namespace QuadrupedHoofTrack {
 
   /*
    * Convert the fixed world footprint or world swing to the current body frame.
-   * Parameter state: Current course state, including the body's world placement.
+   * Parameter state: Current trajectory state, including the body's world placement.
    * Parameter rest: Neutral hoof endpoints in model metres.
    * Parameter from: Last committed stance.
    * Parameter to: The next committed stance during swing. Omitted during stance.
@@ -308,13 +308,13 @@ export namespace QuadrupedHoofTrack {
    * Parameter under: The model fore-aft position the hoof is centred toward
    * (`footprint`'s).
    * Parameter clear: Moves a world foothold clear of the footing's concave edges
-   * (`QuadrupedCorner`); footholds stand where the course puts them when
+   * (`QuadrupedCorner`); footholds stand where the trajectory puts them when
    * absent.
    * Returns: Model-space coordinates in metres. The world-anchor path also
    * returns the relative terminal axis rotation.
    */
   export function target(
-    state: AutoMovieArchetypeCourse.IState,
+    state: AutoMovieArchetypeTrajectory.IState,
     rest: IAutoMovieVector3,
     from: IStance,
     to: IStance | undefined,

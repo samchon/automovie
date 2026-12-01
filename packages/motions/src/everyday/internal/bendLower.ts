@@ -65,7 +65,7 @@ export namespace bendLower {
    * doi:10.1589/jpts.30.534) measured 7.6 cm at the greater trochanter in
    * adults of 1.57 m mean stature and 17.4° mean thoracolumbar flexion. The
    * rig's lumbopelvic rhythm converts that local flexion to trunk inclination.
-   * The ratio below scales the key on the existing sine course.
+   * The ratio below scales the key on the existing sine trajectory.
    */
   export const STOOP_BACK: number =
     0.076 /

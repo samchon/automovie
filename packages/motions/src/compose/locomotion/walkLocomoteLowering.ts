@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { walkDescent } from "./walkDescent";
 import { walkLeg } from "./walkLeg";
 import type { walkLocomoteGround } from "./walkLocomoteGround";
@@ -21,11 +21,11 @@ import { walkReachGround } from "./walkReachGround";
  * A stepping gait's root lowering solved in preparation: the lowering that asks
  * for itself (`walkReachGround`) is the one quantity a read would search for,
  * so it is solved exactly at knots AutoKnots places (Vitenti et al. 2024,
- * arXiv:2412.13423; `prepareHumanSampledCourse`) with every swing's toe-off and
+ * arXiv:2412.13423; `prepareHumanSampledTrajectory`) with every swing's toe-off and
  * heel strike, where the stances it stands on change, a knot, and read between
- * those knots from a knot course (`prepareHumanKnotCourse`, a minimum-jerk path
+ * those knots from a knot trajectory (`prepareHumanKnotTrajectory`, a minimum-jerk path
  * after Flash and Hogan 1985, J. Neurosci. 5(7):1688), no stretch knotted finer
- * than the display's frame grid (`AutoMovieMotionHumanArmCourse.STEP`). A read
+ * than the display's frame grid (`AutoMovieMotionHumanArmTrajectory.STEP`). A read
  * then places the stances under the lowered hips with no root search.
  */
 export namespace walkLocomoteLowering {
@@ -62,7 +62,7 @@ export namespace walkLocomoteLowering {
   }
 
   /*
-   * Prepare a lowering's knot course, every toe-off, heel strike and stance
+   * Prepare a lowering's knot trajectory, every toe-off, heel strike and stance
    * rocker's hand-over a knot it passes: the stances' pitches turn fastest
    * between those hand-overs, and the lowering the legs ask follows them.
    * Parameter duration: The take's duration, seconds.
@@ -70,7 +70,7 @@ export namespace walkLocomoteLowering {
    * Parameter rockers: Each foot's rocker hand-overs, seconds
    * (`walkStepFoot.rockers`); none when absent.
    * Parameter exact: The exact lowering at a second, metres.
-   * Returns: The lowering's course.
+   * Returns: The lowering's trajectory.
    */
   export function prepare(
     duration: number,
@@ -78,7 +78,7 @@ export namespace walkLocomoteLowering {
     rockers: IRockers | undefined,
     exact: (t: number) => number,
   ): (seconds: number) => number[] {
-    return prepareHumanSampledCourse({
+    return prepareHumanSampledTrajectory({
       from: 0,
       to: duration,
       marks: [
@@ -88,20 +88,20 @@ export namespace walkLocomoteLowering {
       ],
       sample: (t: number): number[] => [exact(t)],
       tolerance: { kind: "absolute", absolute: TOLERANCE },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      step: AutoMovieMotionHumanArmTrajectory.STEP,
     });
   }
 
   /*
-   * Prepare each foot's stance pitch as courses: the pitch its stance rule
+   * Prepare each foot's stance pitch as trajectories: the pitch its stance rule
    * reaches (`walkReachStance`, a heel-rise search under the settled hip) is
    * solved exactly at knots AutoKnots places, every contact event a knot, each
-   * foot's course split at its own toe-offs, heel strikes and rocker
-   * hand-overs (`walkStepFoot.rockers`), so a stance's course never reaches
+   * foot's trajectory split at its own toe-offs, heel strikes and rocker
+   * hand-overs (`walkStepFoot.rockers`), so a stance's trajectory never reaches
    * across the swing or the hand-over where its pivot changes: a pitch carried
    * past the heel rocker's end would turn the foot about its ball by a heel
    * strike's toes-up pitch and sink its heel. A read then places each foot at
-   * its course's pitch with no search.
+   * its trajectory's pitch with no search.
    * Parameter duration: The take's duration, seconds.
    * Parameter swings: Every swing of the plan.
    * Parameter rockers: Each foot's rocker hand-overs, seconds; none when absent.
@@ -116,8 +116,8 @@ export namespace walkLocomoteLowering {
     foot: number,
     exact: (t: number) => Readonly<Record<AutoMovieHumanSide, number>>,
   ): (seconds: number) => Record<AutoMovieHumanSide, number> {
-    function course(side: AutoMovieHumanSide): (seconds: number) => number[] {
-      return prepareHumanSampledCourse({
+    function trajectory(side: AutoMovieHumanSide): (seconds: number) => number[] {
+      return prepareHumanSampledTrajectory({
         from: 0,
         to: duration,
         marks: marks(swings),
@@ -131,11 +131,11 @@ export namespace walkLocomoteLowering {
         ],
         sample: (t: number): number[] => [exact(t)[side]],
         tolerance: { kind: "absolute", absolute: pitchTolerance(foot) },
-        step: AutoMovieMotionHumanArmCourse.STEP,
+        step: AutoMovieMotionHumanArmTrajectory.STEP,
       });
     }
-    const left: (seconds: number) => number[] = course("left");
-    const right: (seconds: number) => number[] = course("right");
+    const left: (seconds: number) => number[] = trajectory("left");
+    const right: (seconds: number) => number[] = trajectory("right");
     return (seconds: number): Record<AutoMovieHumanSide, number> => ({
       left: left(seconds)[0]!,
       right: right(seconds)[0]!,

@@ -14,7 +14,7 @@ import { staggerBounds } from "./staggerBounds";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the
- * recovery's courses (`staggerRecover`).
+ * recovery's trajectories (`staggerRecover`).
  *
  * The trunk bends about the hips against the fall, the hip strategy (Horak and
  * Nashner 1986, J Neurophysiol 55:1369), which counter-rotates the upper body
@@ -39,10 +39,10 @@ import { staggerBounds } from "./staggerBounds";
  * shift that follows it (`staggerBounds.REACTION`, `staggerBounds.TRANSFER`),
  * so it starts from the entry's upright trunk.
  *
- * The root carries the centre of mass on its course less the shift the trunk's
+ * The root carries the centre of mass on its trajectory less the shift the trunk's
  * tilt makes of it, the measured shift per sine of pitch and roll
  * (`staggerKnots.bending`), so the displayed centre of mass keeps the
- * pendulum's course whatever the trunk does.
+ * pendulum's trajectory whatever the trunk does.
  * Parameter body: The body.
  * Parameter entry: The posture the push meets.
  * Parameter walk: The centre of mass's travel, the extrapolated centre of mass on
@@ -72,7 +72,7 @@ export function staggerLean(
     AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;
   return (seconds: number): IStaggerLeanResult2 => {
-    const travel: IAutoMovieVector3 = walk.course(seconds);
+    const travel: IAutoMovieVector3 = walk.trajectory(seconds);
     const xi: IAutoMovieVector3 = walk.extrapolated(seconds);
 
     // The lead v / omega0 of the extrapolated centre of mass over the centre.
@@ -101,7 +101,7 @@ export function staggerLean(
       roll: rolling * angle * against(across),
     };
 
-    // The root carries the centre on its course less the trunk's shift.
+    // The root carries the centre on its trajectory less the trunk's shift.
     const p: number = Math.sin((trunk.pitch * Math.PI) / 180);
     const r: number = Math.sin((trunk.roll * Math.PI) / 180);
     return {
@@ -158,7 +158,7 @@ type StaggerLeanBendEntry = "pitch" | "roll";
  * The record of `IStaggerLeanWalk`'s site.
  */
 type IStaggerLeanWalk = {
-  course: (seconds: number) => IAutoMovieVector3;
+  trajectory: (seconds: number) => IAutoMovieVector3;
   extrapolated: (seconds: number) => IAutoMovieVector3;
   centre: IAutoMovieVector3;
 };

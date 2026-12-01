@@ -20,7 +20,7 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * refinement principle of Halstead, Kass and DeRose (1993), section 5. The
    * objective is instead the frozen discrete cotangent bending norm documented
    * by subdivisionBendingRows, not that paper's analytic plate integral.
-   * https://www.eecs.umich.edu/courses/eecs598-1/halstead.pdf
+   * https://www.eecs.umich.edu/paths/eecs598-1/halstead.pdf
    *
    * Coordinates are hierarchical: Q = R P + D, with D zero at retained original
    * indices. Source control anchors constrain P. Independent source limit

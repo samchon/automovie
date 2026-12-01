@@ -110,7 +110,7 @@ export namespace AutoMovieHumanCanonicalBind {
         plan.scale;
 
     // The shoulder stands on the acromion and the neck's tape radius at the
-    // neck base, in place of the detailed figure's solved neck-base course.
+    // neck base, in place of the detailed figure's solved neck-base path.
     const shoulder: IAutoMovieHumanLimbRest.IShoulder =
       AutoMovieHumanShoulderDatum.create(original.trunkInputs, stature, [
         neckBase[0],

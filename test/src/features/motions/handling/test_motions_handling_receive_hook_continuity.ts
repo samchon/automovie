@@ -226,7 +226,7 @@ export function test_motions_handling_receive_hook_continuity(): void {
       ): void {
         const a = relative(subject, earlier);
         const b = relative(subject, later);
-        // A held prop rides its hand's prepared course, whose three frame
+        // A held prop rides its hand's prepared trajectory, whose three frame
         // points each lie within the solver's millimetre of the displayed
         // hand (`prepareHumanGripHand`): the frame turns by at most two of
         // them over a hand length, and the prop's point moves by the socket's

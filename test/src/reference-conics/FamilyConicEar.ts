@@ -1,4 +1,4 @@
-import path from "node:path";
+import nodePath from "node:path";
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
@@ -10,7 +10,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  * How far the reference ear's outer face lies under the ear family's closed end: the depth a relief over that end would have to carry.
  *
  * The ear is lofted straight to the side and closes in a dome, so the helix, the antihelix and the concha, which face the side, are all under
- * that dome. From points of the dome, by station and phase, a ray is cast along the course toward the head, and the distance to the first
+ * that dome. From points of the dome, by station and phase, a ray is cast along the path toward the head, and the distance to the first
  * triangle of the reference head it meets is the depth there; a negative depth is skin outside the dome.
  *
  * Usage: `FamilyConicEar.ts [fromStationMm]`: prints the depths, one row per station from there to the tip and one column per 15 degrees.
@@ -20,7 +20,7 @@ namespace FamilyConicEar {
 
   /** Print the depth map. */
   export async function main(): Promise<void> {
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const family = AutoMovieHumanF1.BODY.ear;
     const tip: number = family.tips![1]!.tip;
     const from: number = Number(process.argv[2] ?? family.knots[0]);

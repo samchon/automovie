@@ -29,7 +29,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { carryCrutchHands } from "./carryCrutchHands";
 import { crutchHeldLeg } from "./crutchHeldLeg";
-import { crutchWalkCourse } from "./crutchWalkCourse";
+import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
 import { readCrutchToePositions } from "./readCrutchToePositions";
 
 /*
@@ -47,7 +47,7 @@ export function HumanCrutchWalkPlan(
     params.pattern ?? "threePoint";
   const injured: AutoMovieHumanSide = params.injured ?? "left";
   const sound: AutoMovieHumanSide = injured === "left" ? "right" : "left";
-  const timing: crutchWalkCourse.IClock = crutchWalkCourse.clock(params);
+  const timing: crutchWalkTrajectory.IClock = crutchWalkTrajectory.clock(params);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const ground: number = HumanFoot.point(body, sound, "sole", {
     ankle: context.entry.feet[sound].ankle,
@@ -57,14 +57,14 @@ export function HumanCrutchWalkPlan(
     const subject: string = side === "left" ? params.left : params.right;
     const read: ReturnType<typeof context.prop> = context.prop(subject);
     const start: IAutoMovieRigidTransform = read.frame(context.start);
-    const { grip, tip }: crutchWalkCourse.ISites = crutchWalkCourse.stagedSites(
+    const { grip, tip }: crutchWalkTrajectory.ISites = crutchWalkTrajectory.stagedSites(
       side,
       subject,
       start,
       read.prop.affordances ?? [],
       ground,
     );
-    const moves: crutchWalkCourse.IAdvance[] = crutchWalkCourse.advances(
+    const moves: crutchWalkTrajectory.IAdvance[] = crutchWalkTrajectory.advances(
       start,
       params,
       timing,
@@ -74,7 +74,7 @@ export function HumanCrutchWalkPlan(
       start,
       tip,
       moves,
-      gripOffset: crutchWalkCourse.prepareGripOffset(moves, grip),
+      gripOffset: crutchWalkTrajectory.prepareGripOffset(moves, grip),
     };
   }
   const crutches: Record<AutoMovieHumanSide, ICrutch> = {
@@ -110,12 +110,12 @@ export function HumanCrutchWalkPlan(
   // Ground targets constrain the horizontal toe position. On a raised floor
   // the fitted target is the toe joint, at its displayed offset above the sole.
   const initial: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: crutchWalkCourse.footOnFloor(toesAtEntry[0]!, ground),
-    right: crutchWalkCourse.footOnFloor(toesAtEntry[1]!, ground),
+    left: crutchWalkTrajectory.footOnFloor(toesAtEntry[0]!, ground),
+    right: crutchWalkTrajectory.footOnFloor(toesAtEntry[1]!, ground),
   };
   function tipAt(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
-    return crutchWalkCourse.tipAt(
-      crutchWalkCourse.frameAt(
+    return crutchWalkTrajectory.tipAt(
+      crutchWalkTrajectory.frameAt(
         crutches[side].moves,
         crutches[side].start,
         seconds,
@@ -158,7 +158,7 @@ export function HumanCrutchWalkPlan(
     i: number,
     station: number,
   ): IAutoMovieMotionHumanSupport.IContact {
-    const carried: IAutoMovieVector3 = crutchWalkCourse.stationed(
+    const carried: IAutoMovieVector3 = crutchWalkTrajectory.stationed(
       {
         position: initial[feet[i]!],
         rotation: AutoMovieEngineQuaternion.identity(),
@@ -257,7 +257,7 @@ export function HumanCrutchWalkPlan(
   ];
   params.stations.forEach(
     (station: IAutoMovieMotionHumanAidWalk.IStation, i: number): void => {
-      const at: crutchWalkCourse.IStationClock = timing.stations[i]!;
+      const at: crutchWalkTrajectory.IStationClock = timing.stations[i]!;
       // The crutches advance while the feet stand.
       stances.push({
         contacts: [...standing, hand("left"), hand("right")],
@@ -429,7 +429,7 @@ interface ICrutch {
   /*
    * Its advances over the walk.
    */
-  moves: crutchWalkCourse.IAdvance[];
+  moves: crutchWalkTrajectory.IAdvance[];
 
   /* The grip displacement from its support chord at the requested second. */
   gripOffset: (seconds: number) => IAutoMovieVector3;

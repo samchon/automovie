@@ -117,7 +117,7 @@ export namespace swim {
   }
   /*
    * Plan one surface action from its displayed entry on a horizontal plane.
-   * A dog paddle advances along its course. A falter dips and reaches a
+   * A dog paddle advances along its trajectory. A falter dips and reaches a
    * breathing cue before a separately chosen recovery.
    * Parameter context: The body, entry state, water height and action
    * parameters.
@@ -136,7 +136,7 @@ export namespace swim {
       p.count ?? (p.kind === "falter" ? 1 : 3),
     );
     if (p.kind === "falter") HumanBound.within("count", cycles, 1, 1);
-    const courseTurn: number = HumanBound.within(
+    const trajectoryTurn: number = HumanBound.within(
       "turn",
       p.turn ?? 0,
       p.kind === "dogPaddle" ? -90 : 0,
@@ -161,7 +161,7 @@ export namespace swim {
           water,
           cycles,
           tempo: modifiers.tempo,
-          turn: courseTurn,
+          turn: trajectoryTurn,
           falter: p.kind === "falter",
         }),
       );

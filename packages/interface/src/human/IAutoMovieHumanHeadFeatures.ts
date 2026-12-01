@@ -19,7 +19,7 @@ export namespace IAutoMovieHumanHeadFeatures {
     part: IAutoMovieViewPart;
 
     /**
-     * Already-authoritative declaration when a downstream course reads this
+     * Already-authoritative declaration when a downstream path reads this
      * actual part; Composer must preserve it without another conversion.
      */
     view?: IAutoMovieConstructionView;

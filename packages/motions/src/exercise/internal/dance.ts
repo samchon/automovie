@@ -277,7 +277,7 @@ export namespace dance {
       }
       case "stepTouch":
       case "boxStep": {
-        const { paths, courses }: ReturnType<typeof prepareDanceSteps> =
+        const { paths, trajectories }: ReturnType<typeof prepareDanceSteps> =
           prepareDanceSteps({
             kind: p.kind,
             side: p.side,
@@ -296,10 +296,10 @@ export namespace dance {
           foot: AutoMovieHumanSide,
           s: number,
         ): IAutoMovieMotionHumanFoot.IPlacement {
-          return courses[foot].placed(s);
+          return trajectories[foot].placed(s);
         }
         function planted(foot: AutoMovieHumanSide, s: number): boolean {
-          return courses[foot].planted(s);
+          return trajectories[foot].planted(s);
         }
         // The hips follow the feet's mean and sink until each leg reaches
         // its foot, the travelling one too: feet a shoulder width further
@@ -334,10 +334,10 @@ export namespace dance {
                 z: AutoMovieEngineVector3.dot(moved, forward),
               };
             }
-            const left: ReturnType<typeof courses.left.along> =
-              courses.left.along(s);
-            const right: ReturnType<typeof courses.right.along> =
-              courses.right.along(s);
+            const left: ReturnType<typeof trajectories.left.along> =
+              trajectories.left.along(s);
+            const right: ReturnType<typeof trajectories.right.along> =
+              trajectories.right.along(s);
             return {
               x: (left.x + right.x) / 2,
               y: 0,

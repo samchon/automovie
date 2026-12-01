@@ -10,13 +10,13 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 
 /*
  * Prepare the requested correction for a grounded touch. The stance is already
@@ -26,9 +26,9 @@ import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSa
  *
  * A hip correction's shift, a search (`HumanBalance.shift`), is solved here on
  * the stance as written at knots AutoKnots places over the window (Vitenti et
- * al. 2024, arXiv:2412.13423; `prepareHumanSampledCourse`), each of the clock's
- * instants inside it a knot, and read between those knots from a knot course
- * (`prepareHumanKnotCourse`, a minimum-jerk path after Flash and Hogan 1985, J.
+ * al. 2024, arXiv:2412.13423; `prepareHumanSampledTrajectory`), each of the clock's
+ * instants inside it a knot, and read between those knots from a knot trajectory
+ * (`prepareHumanKnotTrajectory`, a minimum-jerk path after Flash and Hogan 1985, J.
  * Neurosci. 5(7):1688), so a read searches nothing.
  * Parameter body: The canonical body.
  * Parameter window: The admitted action-local balance window.
@@ -67,11 +67,11 @@ export function touchBalance(
   }
   if (window.by === "trunk") {
     // The lumbar correction, solved at the knots on the stance as written
-    // there and read from their course (`prepareHumanPostureCorrection`).
+    // there and read from their trajectory (`prepareHumanPostureCorrection`).
     const trunk: ReturnType<typeof prepareHumanTrunkBalance> =
       prepareHumanTrunkBalance(body);
     const stance: IAutoMovieMotionHumanActionPlan = written();
-    const course: ReturnType<typeof prepareHumanPostureCorrection> =
+    const trajectory: ReturnType<typeof prepareHumanPostureCorrection> =
       prepareHumanPostureCorrection(
         (seconds: number): IAutoMovieMotionHumanPosture =>
           stance.posture(seconds),
@@ -95,7 +95,7 @@ export function touchBalance(
         {
           root: HumanBalance.TOLERANCE,
           angle: AutoMovieEngineRomTolerance,
-          step: AutoMovieMotionHumanArmCourse.STEP,
+          step: AutoMovieMotionHumanArmTrajectory.STEP,
         },
       );
     return {
@@ -103,7 +103,7 @@ export function touchBalance(
       write: (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
-      ): IAutoMovieMotionHumanPosture => course(posture, seconds),
+      ): IAutoMovieMotionHumanPosture => trajectory(posture, seconds),
     };
   }
   // The hip shift, on the stance as written there, at knots AutoKnots
@@ -111,7 +111,7 @@ export function touchBalance(
   // balance search's own resolution (`HumanBalance.TOLERANCE`), a knot at
   // each of the clock's instants, where the touch's phase changes.
   const stance: IAutoMovieMotionHumanActionPlan = written();
-  const shift: (seconds: number) => number[] = prepareHumanSampledCourse({
+  const shift: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: window.from,
     to: window.to,
     marks: clock.instants.map(
@@ -128,7 +128,7 @@ export function touchBalance(
       ];
     },
     tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE },
-    step: AutoMovieMotionHumanArmCourse.STEP,
+    step: AutoMovieMotionHumanArmTrajectory.STEP,
   });
   return {
     channel: "root",

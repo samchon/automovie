@@ -2,7 +2,7 @@ import type { AutoMovieBernsteinPolynomial64 } from "./AutoMovieBernsteinPolynom
 
 /**
  * Tensor Bernstein coefficients arranged by outer longitudinal row and inner
- * cross-course control ordinal.
+ * cross-path control ordinal.
  *
  * Supply a nonempty rectangular grid of dense control rows with a common inner
  * degree. Differentiating the outer parameter preserves the entire inner

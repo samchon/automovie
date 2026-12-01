@@ -78,7 +78,7 @@ export namespace AutoMovieHumanF1NativeRootLaw {
     return { input, charts, parent, child, childPhases: phases, childRail, level };
   }
 
-  /** One range-independent course followed by one actual native root-control resolution. */
+  /** One range-independent path followed by one actual native root-control resolution. */
   export function prepare(
     original: IAutoMovieHumanF1NativeRoot.ICalibration,
     parent: IAutoMovieViewPart,

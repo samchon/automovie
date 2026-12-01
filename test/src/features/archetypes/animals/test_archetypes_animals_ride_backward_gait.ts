@@ -19,7 +19,7 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The FEI Dressage Judging Manual (2024) defines the rein-back as a rearward movement, so it is never a forward leg's gait.
  */
 export function test_archetypes_animals_ride_backward_gait(): void {
-  const course: AutoMovieArchetypeQuadruped.IRideCourse = {
+  const trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     cruise: 0.6,
     startSpeed: 0,
@@ -44,7 +44,7 @@ export function test_archetypes_animals_ride_backward_gait(): void {
   TestValidator.equals(
     "a fixed rein-back is refused on the ride's gait",
     axis((): unknown =>
-      AutoMovieArchetypeHorseRide.ride(horse, course, "reinBack"),
+      AutoMovieArchetypeHorseRide.ride(horse, trajectory, "reinBack"),
     ),
     "gait",
   );
@@ -52,7 +52,7 @@ export function test_archetypes_animals_ride_backward_gait(): void {
     "a leg's rein-back is refused on that leg's gait",
     axis((): unknown =>
       AutoMovieArchetypeHorseRide.ride(horse, {
-        ...course,
+        ...trajectory,
         legs: [{ kind: "straight", length: 4, gait: "reinBack" }],
       }),
     ),

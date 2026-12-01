@@ -3,7 +3,7 @@ import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
 
 /**
  * A holder carried by an entity's moving site, the entity leading: hands on a
- * steering wheel the course turns, feet on pedals the crank carries, a hand on
+ * steering wheel the trajectory turns, feet on pedals the crank carries, a hand on
  * an escalator's handrail, a rider's hands on reins the horse's head moves.
  *
  * The holder's effector is held to the site, read live at every second, with

@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionPose,
@@ -17,13 +17,13 @@ import { vehicleTow } from "./internal/vehicleTow";
 
 /**
  * Vehicle laws: a car, a wheelchair, a bicycle, a motorcycle or a boat driven,
- * wheeled, ridden or rowed along a course, as its entity's pose over film
+ * wheeled, ridden or rowed along a trajectory, as its entity's pose over film
  * seconds.
  *
  * Each law reads the vehicle's entity, its kinematic sheet
- * (`IAutoMovieVehicle`) and a planned course
- * (`AutoMovieEngineMotionCourse.plan`), and composes the engine's closed forms;
- * nothing is stepped. The root follows the course and is leaned
+ * (`IAutoMovieVehicle`) and a planned trajectory
+ * (`AutoMovieEngineMotionTrajectoryPlanner.plan`), and composes the engine's closed forms;
+ * nothing is stepped. The root follows the trajectory and is leaned
  * (`AutoMovieEngineMotionVehicle.lean`), sprung
  * (`AutoMovieEngineMotionSuspension`) or fitted on its surface
  * (`AutoMovieEngineMotionGroundFit`) as the sheet says. The steering column is
@@ -33,16 +33,16 @@ import { vehicleTow } from "./internal/vehicleTow";
  * steer, a crank by the driven wheel's roll over the gear's development, and
  * oars sweep World Rowing's stroke cycle. The plan publishes each wheel's spin,
  * the crank and the stroke as cycles, and adds the crank's top dead centres and
- * the oars' catches to the course's instants, so the people driving, riding and
+ * the oars' catches to the trajectory's instants, so the people driving, riding and
  * rowing phase-lock to them. A towed cart, wagon or trailer is not driven but
  * trailed behind the entity that draws it (`tow`), the one law that integrates:
  * behind a leader on any path its drawbar's tractrix has no closed form.
  */
 export namespace AutoMovieMotionVehicle {
   /**
-   * Plan a vehicle along a course.
+   * Plan a vehicle along a trajectory.
    *
-   * The plan's window is the course's, from its first knot to its last; a
+   * The plan's window is the trajectory's, from its first knot to its last; a
    * sprung body keeps settling after it, so such a plan ends at infinity. Every
    * value is a pure function of film seconds: the same second reads the same in
    * any order and at any rate.
@@ -54,7 +54,7 @@ export namespace AutoMovieMotionVehicle {
    *   four tyre patches and gives each strut the ground's rise into its patch.
    *   A pose read samples the surface once for both results. A suspension
    *   pitches, rolls and heaves the body about that placement under the
-   *   chassis's acceleration, exact on the course's piecewise-smooth
+   *   chassis's acceleration, exact on the trajectory's piecewise-smooth
    *   acceleration. The driver asks for the speed's gain plus the road load
    *   (SAE J1263's coast-down model), so the accelerator stays pressed to hold
    *   a speed, a loss within the road load is a lift-off with both pedals
@@ -68,7 +68,7 @@ export namespace AutoMovieMotionVehicle {
    *   κ cos φ / cos ε)`, held at its stops, with `κ` the curvature of the
    *   tyres' contact path, `κ − h φ'' / (v² cos φ)`, when the sheet gives the
    *   centre of mass's height `h`: the countersteer that rolls the vehicle into
-   *   a bend's lean, finite on a course whose curvature rate is continuous (a
+   *   a bend's lean, finite on a trajectory whose curvature rate is continuous (a
    *   Bloss easement). A chain drive's crank turns 360 degrees per development
    *   of the driven wheel's roll in the gear whose cadence lies nearest the
    *   rider's preferred cadence; it stands still through the coasts and through
@@ -90,9 +90,9 @@ export namespace AutoMovieMotionVehicle {
    *   comes back square to the surface for the next catch. Excluded: the hull's
    *   surge within a stroke, its speed rising through the drive and falling
    *   through the recovery; no cited fixed-seat data gives its size, so the
-   *   hull runs the course's speed.
+   *   hull runs the trajectory's speed.
    *
-   * @param props The entity, its sheet, the course, the surface, the coasts and
+   * @param props The entity, its sheet, the trajectory, the surface, the coasts and
    *   the rider's cadence.
    * @returns The plan, or the first refusal: a sheet link the rig lacks or of
    *   the wrong joint type; a bend tighter than the lock, than the root's
@@ -100,7 +100,7 @@ export namespace AutoMovieMotionVehicle {
    *   curvature step taken at speed under a steered or leaning vehicle; a
    *   reversed stretch under a chain drive; a chain with no gear or a tooth
    *   count that is not a positive integer; a coast out of order or off the
-   *   course; a body the suspension's oscillator does not admit; or support
+   *   trajectory; a body the suspension's oscillator does not admit; or support
    *   points no plane carries.
    */
   export function drive<Link extends string>(
@@ -110,11 +110,11 @@ export namespace AutoMovieMotionVehicle {
       | vehicleRide.IRide<Link>
       | IAutoMovieMotionVehicleDrive.IFailure = prepare(props);
     if ("success" in ride) return ride;
-    const course: IAutoMovieMotionCourse.IPlan = props.course;
+    const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [
-      ...course.instants.map(
+      ...trajectory.instants.map(
         (
-          instant: IAutoMovieMotionCourse.IPlanInstant,
+          instant: IAutoMovieMotionTrajectory.IPlanInstant,
         ): IAutoMovieMotionEntityPlan.IInstant => ({
           name: instant.label,
           seconds: instant.seconds,
@@ -131,12 +131,12 @@ export namespace AutoMovieMotionVehicle {
       success: true,
       plan: {
         entity: props.entity,
-        from: course.knots[0]!,
-        to: ride.settles ? course.knots.at(-1)! : Infinity,
+        from: trajectory.knots[0]!,
+        to: ride.settles ? trajectory.knots.at(-1)! : Infinity,
         pose: (seconds: number): IAutoMovieMotionPose<Link> =>
-          ride.pose(course.at(seconds), seconds),
+          ride.pose(trajectory.at(seconds), seconds),
         rate: (seconds: number): IAutoMovieMotionFrameSample | null =>
-          ride.analytic ? vehicleRide.rate(course.at(seconds)) : null,
+          ride.analytic ? vehicleRide.rate(trajectory.at(seconds)) : null,
         cycles: ride.cycles,
         instants,
       },

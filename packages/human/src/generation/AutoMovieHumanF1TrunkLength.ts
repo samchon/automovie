@@ -5,16 +5,16 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanCourseRuns as Runs } from "./AutoMovieHumanCourseRuns";
+import { AutoMovieHumanPathRuns as Runs } from "./AutoMovieHumanPathRuns";
 import { AutoMovieHumanF1Placement as Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * How the trunk's length from the hip centres' midpoint to suprasternale
  * (`pelvisToThorax`) enters f1. The trunk, the neck and the head are one family
- * on one straight course (`axisFloor` to `axisCrown`), so the length does not
- * stretch the family's stations: it moves suprasternale along that course, and
- * the material map of the course says where each trunk station stands at the
+ * on one straight path (`axisFloor` to `axisCrown`), so the length does not
+ * stretch the family's stations: it moves suprasternale along that path, and
+ * the material map of the path says where each trunk station stands at the
  * person.
  *
  * The map follows the measured covariation of the trunk's landmarks, not one
@@ -30,14 +30,14 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
  * hip centres the pelvis is rigid. Above suprasternale the thorax translates.
  *
  * The neck's length (`thoraxToHead`, suprasternale to the bitragion midpoint)
- * moves the head along the same course, and the neck between them stretches as
+ * moves the head along the same path, and the neck between them stretches as
  * one ramp from suprasternale's level up to the head's underside, where the
  * head stands rigid. That underside is oblique: the jaw's lower border in front
  * (the menton) and the skull's base behind (the occiput), with the mastoid and
  * the ear lobe between (`NECK`). In ANSUR II cervicale moves 0.50 of the neck's
  * change at 0.38 of its length, near the uniform ramp's share at the back. A
  * level section cannot hold an oblique ramp, so the map ramps the neck to the
- * side's level, and two reliefs along the course, one in front and one behind,
+ * side's level, and two reliefs along the path, one in front and one behind,
  * carry each phase's ramp to its own top (`reliefs`). They vanish under the
  * ears, where the side's level is the top.
  *
@@ -46,17 +46,17 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
  * read on women; one person cannot test them, so they are provisional for the
  * cross-person campaign (#3205).
  *
- * Either length moves its far origin along the course, not along the stored
+ * Either length moves its far origin along the path, not along the stored
  * offset (`offset`). A longer trunk is taller, not leaning further forward:
  * scaled as a vector, the offset's forward part would push the thorax and the
- * head forward with the length and tilt the course.
+ * head forward with the length and tilt the path.
  *
  * Whatever the thorax carries below suprasternale is carried by the same map,
  * so it stays on the wall it was laid on (`carry`, `local`): the breast's and
  * the humerus's joint centres, and the thorax's own datums. Carried rigidly
  * with suprasternale instead, the arm's root at station 520 stands 11.5 mm off
  * the wall beneath it at a tenth more length
- * (`docs/techniques/centres-and-courses.md`).
+ * (`docs/techniques/centres-and-paths.md`).
  */
 export namespace AutoMovieHumanF1TrunkLength {
   /** One corner of the trunk's material map. */
@@ -100,7 +100,7 @@ export namespace AutoMovieHumanF1TrunkLength {
    */
   export const WINDOW_MM: number = 20;
 
-  /** F1's trunk course: its start, its unit direction and its length. */
+  /** F1's trunk path: its start, its unit direction and its length. */
   const FLOOR: AutoMovieVector3Tuple = Placement.point("axisFloor");
   const TANGENT: AutoMovieVector3Tuple = F.unit(
     F.sub(Placement.point("axisCrown"), FLOOR),
@@ -108,7 +108,7 @@ export namespace AutoMovieHumanF1TrunkLength {
 
   /**
    * F1's station of the hip centres' midpoint (the pelvis's origin) on the
-   * trunk course, mm.
+   * trunk path, mm.
    */
   export const HIP: number = F.dot(
     F.sub(Placement.frame("pelvis").origin, FLOOR),
@@ -127,7 +127,7 @@ export namespace AutoMovieHumanF1TrunkLength {
     TANGENT,
   );
 
-  /** F1's trunk course length, mm. */
+  /** F1's trunk path length, mm. */
   export const END: number = Runs.length([FLOOR, Placement.point("axisCrown")]);
 
   /**
@@ -164,7 +164,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   /**
    * F1's neck top. The menton is the station where the trunk's front extreme
    * leaves the throat for the chin, 703 mm between the knots at 696 and 716
-   * (`docs/techniques/centres-and-courses.md`). The side stands 16 mm under
+   * (`docs/techniques/centres-and-paths.md`). The side stands 16 mm under
    * f1's lowest ear point (the helix, 771.2 mm at 81 degrees), so the ear and
    * its root ride the head. The back is the bitragion midpoint's level, where
    * the occiput turns out from the nape. The side's flat band spans the ear.
@@ -180,8 +180,8 @@ export namespace AutoMovieHumanF1TrunkLength {
   /**
    * A trunk segment's offset at a person's length: the thorax's from the pelvis
    * (`pelvisToThorax`) or the head's from the thorax (`thoraxToHead`). Its part
-   * along the trunk course is solved so the offset's length is the field, and
-   * its part square to the course is kept.
+   * along the trunk path is solved so the offset's length is the field, and
+   * its part square to the path is kept.
    *
    * @param segment The segment whose offset it is, `thorax` or `head`.
    * @param offset F1's stored offset in the parent's frame, mm.
@@ -208,14 +208,14 @@ export namespace AutoMovieHumanF1TrunkLength {
         segment +
           " length " +
           length +
-          " mm is shorter than its offset square to the trunk course",
+          " mm is shorter than its offset square to the trunk path",
       );
     const next: number = Math.sqrt(length * length - across);
     return next === along ? offset : F.add(square, F.scale(tangent, next));
   }
 
   /**
-   * The trunk course's material map at a person: f1's trunk station to the
+   * The trunk path's material map at a person: f1's trunk station to the
    * person's, C2. Its move is the sum of three parts, each exact outside its
    * own stretch: the hip centres' shift; the trunk's change carried
    * piecewise-linearly through the hip centres, every anchor and suprasternale,
@@ -263,7 +263,7 @@ export namespace AutoMovieHumanF1TrunkLength {
 
   /**
    * The neck's reliefs at a person: one in front and one behind, each a height
-   * along the person's trunk course that carries the map's level ramp to the
+   * along the person's trunk path that carries the map's level ramp to the
    * ramp ending at each phase's own top (`NECK`). Empty at f1's neck length.
    *
    * @param frames The person's segment frames, unposed.
@@ -286,10 +286,10 @@ export namespace AutoMovieHumanF1TrunkLength {
 
   /**
    * The material station a person's trunk station comes from: the map's
-   * preimage, by bisection over the course, since the map rises everywhere.
+   * preimage, by bisection over the path, since the map rises everywhere.
    *
    * @param m The trunk's material map.
-   * @param station A station on the person's course, mm.
+   * @param station A station on the person's path, mm.
    * @returns F1's station that the map carries there, mm, within 1e-9 mm.
    */
   export function preimage(m: Runs.IMap, station: number): number {
@@ -309,7 +309,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   /**
    * The chain with the thorax's children below suprasternale carried by the
    * trunk's map: each joint centre's offset in the thorax's frame moved along
-   * the course by what the map leaves it short of suprasternale's own move.
+   * the path by what the map leaves it short of suprasternale's own move.
    * f1's chain, or a chain whose trunk is f1's, is returned as given.
    *
    * @param chain The person's chain after its segment lengths.
@@ -340,7 +340,7 @@ export namespace AutoMovieHumanF1TrunkLength {
 
   /**
    * A thorax datum's local coordinates at a person: its stored coordinates
-   * moved along the course as `carry` moves a joint centre.
+   * moved along the path as `carry` moves a joint centre.
    *
    * @param name The datum's name in `AutoMovieHumanF1Placing.POINTS`; it must
    *   stand in the thorax's frame.
@@ -366,7 +366,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   /**
    * How far the map leaves a point of f1's thorax behind the thorax's own move,
    * in the person's thorax frame, mm: its station's move less the thorax's, the
-   * hip centres' shift and the trunk's change, along the person's course. The
+   * hip centres' shift and the trunk's change, along the person's path. The
    * neck's change does not move the thorax, though its ramp's window reaches a
    * little below suprasternale.
    */
@@ -440,7 +440,7 @@ export namespace AutoMovieHumanF1TrunkLength {
    * suprasternale, so a neck's change moves nothing below suprasternale. The
    * arm's root loop reaches 621.9 mm on the trunk, and its level solve refuses
    * any change of the wall under it
-   * (`docs/techniques/centres-and-courses.md`).
+   * (`docs/techniques/centres-and-paths.md`).
    */
   const NECK_START: number = SUPRASTERNALE + WINDOW_MM;
 
@@ -458,7 +458,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   /**
    * Where the head's height starts to stretch on f1, mm: the cranial vault over
    * the ears. The ear reaches 820.7 mm and the nose's band 801.2 mm on f1's
-   * trunk course, so the window under this station clears both, and the face,
+   * trunk path, so the window under this station clears both, and the face,
    * the eyes, the ears and the nose stand rigid on the head.
    */
   export const VAULT: number = 845;
@@ -475,14 +475,14 @@ export namespace AutoMovieHumanF1TrunkLength {
   }
 
   /**
-   * What a person's frames say of the trunk course: its direction and length,
+   * What a person's frames say of the trunk path: its direction and length,
    * and each segment's change along it.
    */
   interface IReading {
-    /** The course's unit direction. */
+    /** The path's unit direction. */
     tangent: AutoMovieVector3Tuple;
 
-    /** The course's length, mm. */
+    /** The path's length, mm. */
     end: number;
 
     /** The hip centres' station, mm. */
@@ -491,7 +491,7 @@ export namespace AutoMovieHumanF1TrunkLength {
     /** Suprasternale's station, mm. */
     suprasternale: number;
 
-    /** The hip centres' move along the course, mm. */
+    /** The hip centres' move along the path, mm. */
     shift: number;
 
     /** The change of the hip-to-suprasternale run, mm. */
@@ -505,7 +505,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   }
 
   /*
-   * The person's trunk course read from the person's frames.
+   * The person's trunk path read from the person's frames.
    */
   function reading(
     frames: IAutoMovieHumanF1Placement.IFrames,

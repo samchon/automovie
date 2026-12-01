@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { wardrobeCollar } from "./wardrobeCollar";
@@ -314,15 +314,15 @@ function thread(
   // part in the dressing (the partner's release puts the jacket on), so it
   // returns to the arm it entered with: a free-space transfer as long as the
   // reach (the retraction that closes a reach, McNeill 1992), on the same
-  // planned course, so it comes down clear of the body instead of being
+  // planned trajectory, so it comes down clear of the body instead of being
   // blended back in joint space by the next action. A wearer dressing alone
   // keeps the threaded arm where it is for the next garment act (a zip, a
   // sleeve pulled out), which reaches on from there.
   const back: number = held ? wardrobeHands.duration(last, home) : 0;
   const end: number = total + back;
-  // A demand that leaves the arm out (`courseArmGoal`, the arm on its
-  // course) takes no goal of it (`wardrobeHands.arm`). After the hold the
-  // plan's goal is the entry grip, the course's return's end.
+  // A demand that leaves the arm out (`trajectoryArmGoal`, the arm on its
+  // trajectory) takes no goal of it (`wardrobeHands.arm`). After the hold the
+  // plan's goal is the entry grip, the trajectory's return's end.
   const approach = wardrobeHands.preparePath(home, first);
   const pass = wardrobeHands.preparePath(first, last);
   function posture(
@@ -355,12 +355,12 @@ function thread(
     last,
     wardrobeHands.MISS,
   );
-  // The threading arm is laid as one course over the hand's goal
-  // (`courseArmGoal`): the planner's reach to the sleeve's near end, then
+  // The threading arm is laid as one trajectory over the hand's goal
+  // (`trajectoryArmGoal`): the planner's reach to the sleeve's near end, then
   // the passage read at every second with branch and swivel continuity, in
   // place of a fresh fit at each second, where two nearly tied solutions
   // let one frame turn the hand over. The checks above read the goal.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     side,
     rest: AutoMovieMotionHumanArm.angles(entry.pose, side),

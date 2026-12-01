@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanGrasp } from "../../handling/internal/HumanGrasp";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
@@ -65,9 +65,9 @@ export function wardrobeFoot(
       "clear the hand that removes the footwear",
     );
   // The foot is presented by the first of the fixed presentations whose hand
-  // course is laid (`wardrobeFootPassage.presentations`): one body reaches
+  // trajectory is laid (`wardrobeFootPassage.presentations`): one body reaches
   // its footwear clear of its own thigh at a knee flexion and hip side angle
-  // another does not, and the course itself, not a reading of a few
+  // another does not, and the trajectory itself, not a reading of a few
   // instants, is what clears the arm. Where none is laid, the nearest miss
   // refuses.
   const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
@@ -261,8 +261,8 @@ export function wardrobeFoot(
         return finishGrip((seconds - passTime) / (finish - passTime));
       return returnGrip((seconds - finish) / (base.duration - finish));
     }
-    // A demand that leaves the arm out (`courseArmGoal`, the arm on its
-    // course) takes no goal of it (`wardrobeHands.arm`).
+    // A demand that leaves the arm out (`trajectoryArmGoal`, the arm on its
+    // trajectory) takes no goal of it (`wardrobeHands.arm`).
     function posture(
       seconds: number,
       channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
@@ -303,17 +303,17 @@ export function wardrobeFoot(
     const from: number = remove ? gripTime : 0;
     const to: number = remove ? base.duration : finish;
 
-    // The coursed plan, whose posture is the hand the performance shows: the
+    // The traced plan, whose posture is the hand the performance shows: the
     // shell's custody reads that hand, so the shown shell lands on its target
-    // whatever branch or swivel the course took. Set once the course is laid.
-    const course: ICourse = {};
+    // whatever branch or swivel the trajectory took. Set once the trajectory is laid.
+    const trajectory: ITrajectory = {};
     const shell: ReturnType<typeof wardrobeHands.preparePath> | undefined =
       remove ? wardrobeHands.preparePath(worn, passage.beside) : undefined;
     let closureOffset: IAutoMovieRigidTransform = offset;
     function held(seconds: number): IAutoMovieMotionHumanPosture {
-      return course.shown === undefined
+      return trajectory.shown === undefined
         ? posture(seconds)
-        : course.shown.posture(seconds);
+        : trajectory.shown.posture(seconds);
     }
     const contact: IAutoMovieMotionHumanContactWindow = {
       ...wardrobeHands.contact(
@@ -376,16 +376,16 @@ export function wardrobeFoot(
         };
       },
     };
-    // The hand is laid as one course over its target (`courseArmGoal`): the
+    // The hand is laid as one trajectory over its target (`trajectoryArmGoal`): the
     // planner's reach to the footwear, the passage read at every second with
     // branch and swivel continuity, and the planner's return, in place of a
     // fresh fit at each second, whose seeded display could take another
     // forearm twist than the fit the shell's custody reads. The checks above
-    // read the goal. The course spans the whole action, from the entry's arm to
+    // read the goal. The trajectory spans the whole action, from the entry's arm to
     // the upright trunk at the foot's set-down: the trunk leans over the raised
     // foot before the hold and straightens after it, and an arm kept at its
     // entry angles on that lean sinks into the hips (52.8 mm on m1 seated).
-    const shown: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+    const shown: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
       side: hand,
       rest: AutoMovieMotionHumanArm.angles(entry.pose, hand),
@@ -422,7 +422,7 @@ export function wardrobeFoot(
         posture,
       },
     });
-    course.shown = shown;
+    trajectory.shown = shown;
     if (wornOffset !== undefined) {
       // The admitted wrist may turn differently from the preliminary grip fit.
       const closure: IAutoMovieMotionHumanPosture = shown.posture(gripTime);
@@ -456,12 +456,12 @@ function nearer(
 const AIR: number = 0.025;
 
 /*
- * The coursed plan once it is laid, read by the shell's custody through the
+ * The traced plan once it is laid, read by the shell's custody through the
  * hand it shows.
  */
-interface ICourse {
+interface ITrajectory {
   /*
-   * The coursed plan; absent until the course is laid.
+   * The traced plan; absent until the trajectory is laid.
    */
   shown?: IAutoMovieMotionHumanActionPlan;
 }

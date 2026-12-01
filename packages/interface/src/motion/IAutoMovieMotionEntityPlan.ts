@@ -7,7 +7,7 @@ import type { IAutoMovieMotionPose } from "./IAutoMovieMotionPose";
  * An entity's planned movement: its pose as a pure function of film seconds,
  * with the cycles and named instants others synchronise to.
  *
- * The non-human laws produce it (a gait on a course, a drive, an elevator's
+ * The non-human laws produce it (a gait on a trajectory, a drive, an elevator's
  * trip, a door swinging on its closer). Before `from` the plan holds its first
  * pose and after `to` its last. The instants are computed when the plan is made
  * (footfalls, a crank's top dead centres, an arrival), so a person's action can

@@ -145,8 +145,8 @@ namespace part_climb_stairs_toes {
   const ROUNDING: number = 1e-9;
 
   /**
-   * `climbStairsToes` courses a stair climb's toe extension: the rocker's
-   * heel-rise search runs at knots AutoKnots places, each foot's course split
+   * `climbStairsToes` trajectories a stair climb's toe extension: the rocker's
+   * heel-rise search runs at knots AutoKnots places, each foot's trajectory split
    * at its own toe-offs and tread contacts; `place` pivots a scheduled foot
    * about its ball by the extension.
    *
@@ -158,9 +158,9 @@ namespace part_climb_stairs_toes {
    * 2. A one-step climb of 2 s (toe-off 0.2 s, tread contact 1 s), the right foot
    *    stepping, with a rocker whose extension is the hip's height in degrees
    *    and a frame whose hips stand at `10 t` for the right foot and `5 t` for
-   *    the left: each course passes the exact extension at every second the
+   *    the left: each trajectory passes the exact extension at every second the
    *    rocker read, the climb's two ends among them, and the right foot's
-   *    course also at its toe-off and tread contact, 0.2 and 1 s, where it is
+   *    trajectory also at its toe-off and tread contact, 0.2 and 1 s, where it is
    *    split.
    */
   export function verify(
@@ -199,7 +199,7 @@ namespace part_climb_stairs_toes {
         ),
     );
 
-    // 2. The course.
+    // 2. The trajectory.
     const standing: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0.9, z: 0 },
       yaw: 0,
@@ -335,7 +335,7 @@ namespace part_climb_stairs_flight {
  * - `climb_stairs_pelvis`: `climbStairsPelvis` is a stair climb's root:
  * - `climb_stairs_plants`: `climbStairsPlants` plants each foot of a stair climb
  *   between its swings:
- * - `climb_stairs_toes`: `climbStairsToes` courses a stair climb's toe extension:
+ * - `climb_stairs_toes`: `climbStairsToes` trajectories a stair climb's toe extension:
  * - `climb_stairs_flight`: The flight and crutch clock share the rounded count.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines stair pelvis, planted phases, toe articulation, hand rail and coordinated flight-scale timing.

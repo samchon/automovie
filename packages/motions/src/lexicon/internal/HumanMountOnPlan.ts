@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
+import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
@@ -37,7 +37,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMount } from "./HumanMount";
 import { HumanMountFlight } from "./HumanMountFlight";
-import { HumanMountOnCourses } from "./HumanMountOnCourses";
+import { HumanMountOnTrajectories } from "./HumanMountOnTrajectories";
 import { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
@@ -130,7 +130,7 @@ export function HumanMountOnPlan(
     climb,
     astride,
   );
-  function course(
+  function trajectory(
     target: IAutoMovieVector3,
   ): (t: number) => HumanMountOnFrame.Frame {
     return HumanMountOnFrame({
@@ -145,7 +145,7 @@ export function HumanMountOnPlan(
       final,
     });
   }
-  const nominal = course(goal);
+  const nominal = trajectory(goal);
   const end: HumanMountOnFrame.Frame = nominal(climb);
   // The rider's legs hang the irons that hang on leathers before the seat is
   // fitted in them (`prepareMountHang`).
@@ -174,7 +174,7 @@ export function HumanMountOnPlan(
   const placedFrame =
     seatedKey === undefined
       ? nominal
-      : course(
+      : trajectory(
           AutoMovieEngineVector3.add(
             goal,
             AutoMovieEngineVector3.subtract(seatedKey.posture.root, end.root),
@@ -596,7 +596,7 @@ export function HumanMountOnPlan(
       if (seatedKey !== undefined && t >= bearing[side]) {
         const goal = seatedKey.feet[side];
         // The terminal seed belongs to the hip on the seat. On the approach
-        // the prepared climb course continues the leg on its actual branch.
+        // the prepared climb trajectory continues the leg on its actual branch.
         limbs[limb] =
           t < climb
             ? {
@@ -765,13 +765,13 @@ export function HumanMountOnPlan(
     return posture;
   }
 
-  // Prepare the leg course and the palm geometry before laying the arms on
+  // Prepare the leg trajectory and the palm geometry before laying the arms on
   // the displayed thighs.
   const palms: ReturnType<typeof prepareSeatedPalms> = prepareSeatedPalms(
     body,
     context.entry.posture,
   );
-  const legs: courseHumanLegs.Seeded = courseHumanLegs({
+  const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
     body,
     posture: support,
     span: { start: 0, end: duration },
@@ -884,8 +884,8 @@ export function HumanMountOnPlan(
             ),
         );
 
-  // The swung legs and the hands are laid as courses over the climb (`HumanMountOnCourses`).
-  const planned: IAutoMovieMotionHumanActionPlan = HumanMountOnCourses({
+  // The swung legs and the hands are laid as trajectories over the climb (`HumanMountOnTrajectories`).
+  const planned: IAutoMovieMotionHumanActionPlan = HumanMountOnTrajectories({
     body,
     plan: mounted,
     pose: context.entry.pose,

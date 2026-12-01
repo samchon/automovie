@@ -439,7 +439,7 @@ function chainPhase(read: Reader): (phi: number) => IAutoMovieLoftSectionPhase {
 }
 
 /*
- * The direction of an arc point, admitted and away from the course
+ * The direction of an arc point, admitted and away from the path
  * point.
  */
 function towards(point: readonly [number, number]): Direction {

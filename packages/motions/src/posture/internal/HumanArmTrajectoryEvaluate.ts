@@ -26,13 +26,13 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
  * and the task points) are read at every waypoint. The clearance is read at the
  * read waypoints (`contact`, an optimiser's knots, or every waypoint), each
  * pair at the waypoint (`HumanArmTrajectoryPairs.deepest`), and over each
- * interval to the next read waypoint every collider probe's course through every
+ * interval to the next read waypoint every collider probe's trajectory through every
  * frame between, each frame step its own sweep (`HumanArmTrajectorySweep.links`:
  * the collider probes under their parts' cast hulls, TrajOpt's hulls of
  * consecutive poses): a reading that admits the trajectory there admits it at
  * every instant between, so no finer reading follows (trajopt reads its
  * timesteps and the casts between them, each subdivided cast its own contact,
- * and nothing finer). The course between waypoints is read with the waypoints'
+ * and nothing finer). The trajectory between waypoints is read with the waypoints'
  * own collision model, the arm's colliders, as TrajOpt's continuous term casts
  * the same active links' geometry its discrete term reads
  * (`CastCollisionEvaluator`, tesseract-robotics/trajopt
@@ -40,7 +40,7 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
  * 23335de0a6828163cebdd165dd440403a96d2dd7, Apache-2.0).
  *
  * A reading of an iterate that differs from an earlier one's only at some
- * waypoints (`kept`: a laid course's detour round, or an optimiser's trial that
+ * waypoints (`kept`: a laid trajectory's detour round, or an optimiser's trial that
  * leaves some knots as they were) takes the earlier reading's arm placement at
  * every waypoint it does not name, and its pairs and crossings at those read
  * waypoints. An arm without native material encounters also keeps a sweep
@@ -93,7 +93,7 @@ export function HumanArmTrajectoryEvaluate(
     }
   }
   // Every waypoint places the arm with its collider probes: the pairs read
-  // them at the read waypoints and the sweeps their courses through every
+  // them at the read waypoints and the sweeps their trajectories through every
   // waypoint between, whose rows take the Jacobians there.
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[][] = x.map(
     (
@@ -120,7 +120,7 @@ export function HumanArmTrajectoryEvaluate(
     );
   }
   // The arm on the way from read waypoint `k` to its neighbour `n`: every
-  // frame between and the neighbour, the course's swept readings read it by.
+  // frame between and the neighbour, the trajectory's swept readings read it by.
   function nearOf(
     a: number,
     k: number,
@@ -211,7 +211,7 @@ export function HumanArmTrajectoryEvaluate(
     // only: its ends are not part of it.
     for (let k: number = c.still ? 2 : 0; k < (c.still ? n - 2 : n); ++k)
       for (const d of c.free[a]!) {
-        // An end's neighbour beyond it: the course beyond a stretch
+        // An end's neighbour beyond it: the trajectory beyond a stretch
         // (`M.IContext.beyond`), or the end itself.
         const after: readonly number[] | undefined =
           k === n - 1 ? c.beyond?.after?.[a] : undefined;
@@ -281,7 +281,7 @@ export function HumanArmTrajectoryEvaluate(
       swept[a]![k] = sweeps;
       for (const sweep of sweeps) {
         const short: number = 1000 * (sweep.lower - sweep.clear);
-        // Placed over the course's nearest step.
+        // Placed over the trajectory's nearest step.
         here = sweep.from;
         interval = sweep.other;
         note(
@@ -297,7 +297,7 @@ export function HumanArmTrajectoryEvaluate(
     for (let k: number = 1; k < n; ++k) {
       if (!M.inner(c, k)) continue;
       here = k;
-      // The ranges at every frame, the course between knots included.
+      // The ranges at every frame, the trajectory between knots included.
       note(
         R(c, a, arm[k]!, M.swing(c, a)),
         "range",

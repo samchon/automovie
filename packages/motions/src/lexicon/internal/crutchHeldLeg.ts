@@ -38,7 +38,7 @@ import { crutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
  * The injured leg a crutch gait holds off the floor once the hands bear
  * (Physiopedia, Crutches: the three-point gait; HealthLinkBC, Using crutches).
  * From its bearing pose the leg lifts and folds to the held hip and knee
- * flexion on one course planned against the levels beneath it and the body
+ * flexion on one trajectory planned against the levels beneath it and the body
  * (`plan`, TrajOpt's collision constraint), its first knot the leg as it bears,
  * the ankle dorsiflexing by the shank's tilt up to a weightless ankle's limit
  * (`AutoMovieEngineAnkleDorsiflexion.unloaded`) so the toes do not pitch down.
@@ -54,7 +54,7 @@ export function crutchHeldLeg(
 ) => IAutoMovieMotionHumanPosture {
   const { body, side, lifted, held, read } = props;
   const leg: `${AutoMovieHumanSide}Leg` = `${side}Leg`;
-  // The held leg's course from the bearing pose, planned as TrajOpt
+  // The held leg's trajectory from the bearing pose, planned as TrajOpt
   // plans a chain (Schulman et al. 2014, IJRR 33:1251): the hip's flexion,
   // abduction and twist and the knee's flexion at its timesteps (`knots`),
   // the joint velocity cost and the held pose's joint cost,
@@ -66,7 +66,7 @@ export function crutchHeldLeg(
   // posture resolved as it is displayed (`HumanColliders`), stays a swing's
   // clearance (`walkFoot.CLEARANCE`) from the levels beneath it, the flight's
   // treads and nosings where the law gives them (`stairs`), else its floor.
-  // The course is solved once by trajopt's loop (`HumanSequentialConvex`) on
+  // The trajectory is solved once by trajopt's loop (`HumanSequentialConvex`) on
   // functions convexified as trajopt's (`HumanSequentialConvexFunctions`),
   // each read in its own knots' variables, from the law's own fold as its
   // seed, and played on the minimum-jerk path (`HumanArmRefine.hermite`).
@@ -349,7 +349,7 @@ export function crutchHeldLeg(
   }
   // The leg as it bears, at the bearing stance's last representable instant
   // (at `lifted` itself a support plan has already let the foot's goal go):
-  // the course's first knot, so the leg leaves its stance without a step.
+  // the trajectory's first knot, so the leg leaves its stance without a step.
   const bearing: IAutoMoviePose = resolveHumanPosture(
     body,
     read(lifted - Math.abs(lifted) * Number.EPSILON),
@@ -361,8 +361,8 @@ export function crutchHeldLeg(
     ...HumanLimbFit.reference(bearing, leg),
     foot: [ankle?.flexion ?? 0, ankle?.abduction ?? 0, ankle?.twist ?? 0],
   };
-  // The course, solved once here; a read only evaluates its path.
-  const course: ReturnType<typeof HumanArmRefine.prepareHermite> =
+  // The trajectory, solved once here; a read only evaluates its path.
+  const trajectory: ReturnType<typeof HumanArmRefine.prepareHermite> =
     HumanArmRefine.prepareHermite(knots, plan(from));
   return (
     base: IAutoMovieMotionHumanPosture,
@@ -372,7 +372,7 @@ export function crutchHeldLeg(
     const s: number = AutoMovieEngineMotionSampling.minimumJerk(
       Math.min(1, (seconds - lifted) / (held - lifted)),
     ).s;
-    return posed(base, from, course(seconds).coordinates, s);
+    return posed(base, from, trajectory(seconds).coordinates, s);
   };
 }
 
@@ -458,7 +458,7 @@ export namespace crutchHeldLeg {
 
     /*
      * The law's phase instants after the leg is held, action seconds: the
-     * course's further knots.
+     * trajectory's further knots.
      */
     knots?: readonly number[];
   }

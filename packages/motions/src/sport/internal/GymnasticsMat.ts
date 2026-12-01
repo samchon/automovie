@@ -11,7 +11,7 @@ import type {
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
@@ -144,7 +144,7 @@ export namespace GymnasticsMat {
           ? structuredClone(held)
           : read(Math.max(0, seconds), resolution, projection);
     }
-    const placement: (seconds: number) => number[] = prepareHumanSampledCourse({
+    const placement: (seconds: number) => number[] = prepareHumanSampledTrajectory({
       from: 0,
       to: SETTLE,
       sample: (seconds: number): readonly number[] => {

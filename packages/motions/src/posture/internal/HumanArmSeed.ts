@@ -48,7 +48,7 @@ export namespace HumanArmSeed {
    * fixed).
    * Parameter problem: The problem.
    * Parameter context: Its context.
-   * Parameter from: A proposed course's coordinates at these knots, by arm.
+   * Parameter from: A proposed trajectory's coordinates at these knots, by arm.
    * Parameter fixed: Hold poses already solved on a subset of these knots.
    * Returns: The hold poses.
    * When a hold waypoint has no feasible pose.
@@ -143,7 +143,7 @@ export namespace HumanArmSeed {
    * Read the first shared hold's feasibility without solving its trajectory.
    * Parameter problem: The problem.
    * Parameter context: Its context.
-   * Parameter from: A proposed course's coordinates at these knots, by arm.
+   * Parameter from: A proposed trajectory's coordinates at these knots, by arm.
    * Returns: The solved pose, or undefined if there is no shared hold.
    * When the first shared hold has no feasible pose.
    */

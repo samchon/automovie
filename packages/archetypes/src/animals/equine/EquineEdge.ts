@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 
 /*
- * The trunk's pitch across a steep face's edge: a course pitches its root with
+ * The trunk's pitch across a steep face's edge: a trajectory pitches its root with
  * each leg's grade the moment the root crosses into the leg, which on a steep
  * face would swing the whole body about the root at once and sweep the
  * hindquarters and tail into the ground behind; a horse instead pitches with
@@ -18,15 +18,15 @@ export namespace EquineEdge {
    */
   export interface IEdge {
     /*
-     * The edge's course distance, metres.
+     * The edge's trajectory distance, metres.
      */
     at: number;
     /*
-     * The course's pitch before the edge, degrees, positive nose-down.
+     * The trajectory's pitch before the edge, degrees, positive nose-down.
      */
     before: number;
     /*
-     * The course's pitch after the edge, degrees, positive nose-down.
+     * The trajectory's pitch after the edge, degrees, positive nose-down.
      */
     after: number;
     /*
@@ -40,10 +40,10 @@ export namespace EquineEdge {
   }
 
   /*
-   * The two edges of a course leg, at its start and at its end.
-   * Parameter legs: The course's legs.
+   * The two edges of a trajectory leg, at its start and at its end.
+   * Parameter legs: The trajectory's legs.
    * Parameter index: The leg's index.
-   * Parameter plan: The course plan.
+   * Parameter plan: The trajectory plan.
    * Parameter hooves: The neutral hoof endpoints, model metres: the left fore's
    * ahead of the root and the left hind's behind it.
    * Returns: The edges.
@@ -51,7 +51,7 @@ export namespace EquineEdge {
   export function of(
     legs: readonly AutoMovieArchetypeQuadruped.IRideLeg[],
     index: number,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     hooves: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
     >,
@@ -65,7 +65,7 @@ export namespace EquineEdge {
         ? 0
         : (-Math.atan((leg.rise ?? 0) / leg.length) * 180) / Math.PI;
     }
-    const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
     const here: number = pitch(legs[index]);
     return [
       {
@@ -86,10 +86,10 @@ export namespace EquineEdge {
   }
 
   /*
-   * The pitch to add to the course's at a course distance, degrees, positive
+   * The pitch to add to the trajectory's at a trajectory distance, degrees, positive
    * nose-down.
    * Parameter edges: The edges.
-   * Parameter distance: The root's course distance, metres.
+   * Parameter distance: The root's trajectory distance, metres.
    * Returns: The correction, zero away from every edge.
    */
   export function pitch(edges: readonly IEdge[], distance: number): number {
@@ -102,8 +102,8 @@ export namespace EquineEdge {
           (distance - (edge.at - edge.ahead)) / (edge.ahead + edge.behind),
         ),
       );
-      const course: number = distance < edge.at ? edge.before : edge.after;
-      correction += edge.before + (edge.after - edge.before) * share - course;
+      const trajectory: number = distance < edge.at ? edge.before : edge.after;
+      correction += edge.before + (edge.after - edge.before) * share - trajectory;
     }
     return correction;
   }

@@ -176,7 +176,7 @@ export namespace IAutoMovieHumanArmCurveSpec {
     /** Representation tag. */
     kind: "conic";
 
-    /** Station of the loop on the walk course, calibration mm. */
+    /** Station of the loop on the walk path, calibration mm. */
     station: number;
 
     /**

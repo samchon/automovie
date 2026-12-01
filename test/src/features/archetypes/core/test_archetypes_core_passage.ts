@@ -1,5 +1,5 @@
 import {
-  type AutoMovieArchetypeCourse,
+  type AutoMovieArchetypeTrajectory,
   AutoMovieArchetypePassage,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
@@ -23,19 +23,19 @@ const EDGE: number = 0.5 * 2 ** -40 + ROUNDING;
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
- * A linear four-second fixture supplying just the course contract, without
- * running the course planner.
+ * A linear four-second fixture supplying just the trajectory contract, without
+ * running the trajectory planner.
  *
  * @param origin The world position at zero, metres.
  * @param speedX The X component of velocity, metres per second.
  * @param yaw A constant heading, degrees.
- * @returns The course consumed by the passage.
+ * @returns The trajectory consumed by the passage.
  */
 function plan(
   origin: IAutoMovieVector3,
   speedX: number,
   yaw: number,
-): AutoMovieArchetypeCourse.IPlan {
+): AutoMovieArchetypeTrajectory.IPlan {
   function position(seconds: number): IAutoMovieVector3 {
     return {
       ...origin,
@@ -44,7 +44,7 @@ function plan(
   }
   return {
     kind: "plan",
-    course: {
+    trajectory: {
       kind: "timed",
       samples: [
         { seconds: 0, ...origin },
@@ -59,7 +59,7 @@ function plan(
     legSpans: [],
     when: (distance: number): number =>
       speedX > 0 ? Math.min(4, Math.max(0, distance / speedX)) : 0,
-    at: (seconds: number): AutoMovieArchetypeCourse.IState => {
+    at: (seconds: number): AutoMovieArchetypeTrajectory.IState => {
       const distance: number = position(seconds).x - origin.x;
       return {
         distance,

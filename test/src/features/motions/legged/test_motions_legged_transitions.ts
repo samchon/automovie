@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
-import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
@@ -24,7 +24,7 @@ import { TestValidator } from "@nestia/e2e";
  *    with no foot down.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the gait ladder, the square departure and halt, and the flying change checked.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned courses and checks every stance, the stride clock and the lead-change cue the law returns.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned trajectories and checks every stance, the stride clock and the lead-change cue the law returns.
  * @evidence contracts/development/testing.md#independent-expectations The gait order follows the table's change points; dressage horses move off from the halt with a forelimb (Argue and Clayton 1993); a correct flying change swaps all four limbs within one suspension.
  */
 export function test_motions_legged_transitions(): void {
@@ -146,9 +146,9 @@ function straight(props: {
   length: number;
   cruise: number;
   rate: number;
-}): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+}): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: props.length }],
       cruise: props.cruise,
@@ -160,9 +160,9 @@ function straight(props: {
 }
 
 /* A left circle of 8 m, a 12 m straight and a right circle, at 5 m/s. */
-function figureEight(): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+function figureEight(): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [
         { kind: "turn", radius: 8, angle: 360 },
@@ -178,7 +178,7 @@ function figureEight(): IAutoMovieMotionCourse.IPlan {
 }
 
 function plan(
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
   gait?: AutoMovieArchetypeEquineGait.Gait,
 ): IAutoMovieMotionLegged.IPlan {
   const planned:
@@ -190,7 +190,7 @@ function plan(
       hip: 0.85,
       mass: 400,
     },
-    course,
+    trajectory,
     ...(gait === undefined ? {} : { cues: [{ from: -1, to: 1_000, gait }] }),
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);

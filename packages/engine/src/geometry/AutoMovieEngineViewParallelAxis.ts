@@ -16,7 +16,7 @@ import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 
 /**
  * Parallel source planes: fixed chart axes translated by three admitted
- * source-coordinate curves, independent of the origin course's tangent.
+ * source-coordinate curves, independent of the origin path's tangent.
  */
 export namespace AutoMovieEngineViewParallelAxis {
   /** Admit fixed planes and their original coordinate curves. */

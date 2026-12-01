@@ -41,7 +41,7 @@ export namespace IAutoMovieHumanSkeleton {
     readonly neckSurface?: Readonly<IAutoMovieHumanNeckSurface.IOutput>;
 
     /**
-     * Deeply frozen canonical foot courses shared by this fixed body's
+     * Deeply frozen canonical foot paths shared by this fixed body's
      * evaluations.
      */
     readonly footSurface?: Readonly<IAutoMovieHumanFootSurface.IOutput>;
@@ -60,7 +60,7 @@ export namespace IAutoMovieHumanSkeleton {
    * Public tuples/arrays are copied, so caller mutation and later evaluations
    * cannot change earlier snapshots. The calibration and input are not
    * retained. Recreate when the body changes. Exterior admission runs only when
-   * requested; ordinary skeleton generation does not depend on it. Foot courses
+   * requested; ordinary skeleton generation does not depend on it. Foot paths
    * are deeply frozen once and shared, rather than copied during every
    * numerical FK evaluation.
    *
@@ -77,7 +77,7 @@ export namespace IAutoMovieHumanSkeleton {
      * skips its admission and materialization.
      */ neckSurface?: boolean;
     /**
-     * Include frozen canonical foot courses and actual source landmark
+     * Include frozen canonical foot paths and actual source landmark
      * addresses; omitted or false skips their materialization.
      */ footSurface?: boolean;
     /**

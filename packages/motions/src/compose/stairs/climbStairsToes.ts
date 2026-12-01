@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { walkLeg } from "../locomotion/walkLeg";
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import type { climbStairsRocker } from "./climbStairsRocker";
 
 /*
@@ -22,8 +22,8 @@ import type { climbStairsRocker } from "./climbStairsRocker";
  * landed foot accepts weight. The rocker's heel-rise search runs only here, on
  * the standing posture the climb writes over, at knots AutoKnots places
  * (Vitenti et al. 2024, arXiv:2412.13423) to the rocker's angular resolution
- * (`AutoMovieEngineRomTolerance`); each foot's extension is read between them from a course
- * split at its own toe-offs and tread contacts (`prepareHumanSampledCourse`),
+ * (`AutoMovieEngineRomTolerance`); each foot's extension is read between them from a trajectory
+ * split at its own toe-offs and tread contacts (`prepareHumanSampledTrajectory`),
  * so a read searches nothing.
  * Parameter scope: The climb's clock, steps, frames, load and rocker.
  * Returns: Each foot's toe extension at a second, degrees.
@@ -53,8 +53,8 @@ export function climbStairsToes(
       walkLeg.dorsal(side === "right" ? load : 1 - load),
     ).flexion;
   }
-  function course(side: AutoMovieHumanSide): (s: number) => number[] {
-    return prepareHumanSampledCourse({
+  function trajectory(side: AutoMovieHumanSide): (s: number) => number[] {
+    return prepareHumanSampledTrajectory({
       from: 0,
       to: duration,
       breaks: steps.flatMap(
@@ -65,10 +65,10 @@ export function climbStairsToes(
       ),
       sample: (s: number): number[] => [flexion(side, s)],
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      step: AutoMovieMotionHumanArmTrajectory.STEP,
     });
   }
-  return { left: course("left"), right: course("right") };
+  return { left: trajectory("left"), right: trajectory("right") };
 }
 
 /*
@@ -101,7 +101,7 @@ export namespace climbStairsToes {
   }
 
   /*
-   * What the toes' course reads of the climb.
+   * What the toes' trajectory reads of the climb.
    */
   export interface IScope {
     /*

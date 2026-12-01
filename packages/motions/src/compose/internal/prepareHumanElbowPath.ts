@@ -14,7 +14,7 @@ export function prepareHumanElbowPath(
   events: readonly number[],
   request: (seconds: number) => IAutoMovieMotionHumanBend.ISolve,
 ): (seconds: number) => IAutoMovieVector3 {
-  const { course }: prepareHumanAdaptiveKnots.IKnots =
+  const { trajectory }: prepareHumanAdaptiveKnots.IKnots =
     prepareHumanAdaptiveKnots({
       from: 0,
       to: duration,
@@ -29,7 +29,7 @@ export function prepareHumanElbowPath(
       },
     });
   return (seconds: number): IAutoMovieVector3 => {
-    const [x, y, z]: number[] = course.position(seconds);
+    const [x, y, z]: number[] = trajectory.position(seconds);
     return { x: x!, y: y!, z: z! };
   };
 }

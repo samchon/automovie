@@ -7,7 +7,7 @@ import {
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentRecipe,
-  IAutoMovieTrackCourse,
+  IAutoMovieTrackPath,
 } from "@automovie/interface";
 
 /** One nonplanar loop with a level station, a climb and authored banking through the far turn. */
@@ -15,10 +15,10 @@ export function locationTrackedRideFixture(
   additions: IAutoMovieEnvironmentRecipe["items"] = {},
 ): {
   environment: IAutoMovieEnvironment;
-  course: IAutoMovieTrackCourse.IPrepared;
+  path: IAutoMovieTrackPath.IPrepared;
   carrier: string;
 } {
-  const course: IAutoMovieTrackCourse.IPrepared = AutoMovieArchetypeEnvironmentRide.trackedCourse({
+  const path: IAutoMovieTrackPath.IPrepared = AutoMovieArchetypeEnvironmentRide.trackedPath({
     points: [
       { x: 0, y: 0, z: 0 },
       { x: 0, y: 0, z: 5 },
@@ -33,7 +33,7 @@ export function locationTrackedRideFixture(
   });
   return {
     carrier: "park/coaster/carrier",
-    course,
+    path,
     environment: AutoMovieArchetypeEnvironment.create({
       id: "park",
       items: {
@@ -41,16 +41,16 @@ export function locationTrackedRideFixture(
         coaster: {
           at: { x: 4, y: 0, z: -7 },
           use: AutoMovieArchetypeEnvironmentRide.trackedRide({
-            course,
+            path,
             car: AutoMovieArchetypeEnvironmentRide.coasterCar(),
             boarding: "boarding",
             schedule: [
               { seconds: 0, distance: 0 },
               { seconds: 4, distance: 0 },
-              { seconds: 13, distance: course.length },
-              { seconds: 15, distance: course.length },
+              { seconds: 13, distance: path.length },
+              { seconds: 15, distance: path.length },
             ],
-            stops: { departure: 0, arrival: course.length },
+            stops: { departure: 0, arrival: path.length },
           }),
         },
       },

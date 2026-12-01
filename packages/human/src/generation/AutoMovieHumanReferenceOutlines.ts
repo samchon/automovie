@@ -46,7 +46,7 @@ export namespace AutoMovieHumanReferenceOutlines {
    * upper margin only, not an absolute pupil-elevation measurement. Its
    * normalized source parameter is Bezier t: mapped values and first/ second
    * jets declare that same cubic, not a sparse natural-spline refit. Final loft
-   * interpolation and the separate AP/lower courses remain distinct. Source and
+   * interpolation and the separate AP/lower paths remain distinct. Source and
    * limitations: `docs/sources/shin-2025-upper-eyelid-contour.md`.
    */
   export const SHIN_UPPER_LID: Readonly<

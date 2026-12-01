@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionCycle } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieJoint,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionVehicleDrive,
@@ -64,7 +64,7 @@ export namespace vehicleChain {
     wheels: readonly IAutoMovieVehicle.IWheel<Link>[],
     rolled: vehicleWheels.IPrepared<Link>,
     coasts: readonly IAutoMovieMotionVehicleDrive.ICoast[],
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
     cadence: number,
     lean: (seconds: number) => number,
   ): IPrepared<Link> {
@@ -82,9 +82,9 @@ export namespace vehicleChain {
       (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): boolean =>
         bone.bone === chain.crank,
     )!.joint;
-    const start: number = course.knots[0]!;
-    const end: number = course.knots.at(-1)!;
-    const edges: number[] = vehicleRoll.grid(course.knots);
+    const start: number = trajectory.knots[0]!;
+    const end: number = trajectory.knots.at(-1)!;
+    const edges: number[] = vehicleRoll.grid(trajectory.knots);
     function roll(seconds: number): number {
       return rolled.roll(chain.driven, seconds);
     }
@@ -96,8 +96,8 @@ export namespace vehicleChain {
     // leaned at or past the strike angle, each parking the outside pedal down.
     const windows: vehicleWindows.IWindow[] = coasts.map(
       (coast: IAutoMovieMotionVehicleDrive.ICoast): vehicleWindows.IWindow => ({
-        from: course.when(coast.from),
-        to: course.when(coast.to),
+        from: trajectory.when(coast.from),
+        to: trajectory.when(coast.to),
         target: null,
       }),
     );

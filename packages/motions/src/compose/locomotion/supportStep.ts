@@ -22,16 +22,16 @@ import { CrawlData } from "../../floor/internal/CrawlData";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { supportContact } from "./supportContact";
-import { supportCourse } from "./supportCourse";
+import { supportTrajectory } from "./supportTrajectory";
 import { supportKey } from "./supportKey";
 import type { supportPlan } from "./supportPlan";
 
 /*
  * The keys of one step: the stepping limbs let go and swing while the rest
  * bear, then set down (a contact broken, then made: Escande, Kheddar and
- * Miossec 2013). A course routes a foot over its waypoints, one lift key per
+ * Miossec 2013). A trajectory routes a foot over its waypoints, one lift key per
  * waypoint, the lift's two thirds of the move shared evenly among the
- * stretches. A foot stepping across the floor with no course lifts clear before
+ * stretches. A foot stepping across the floor with no trajectory lifts clear before
  * it travels and sets down from above its new place: one lift key over its old
  * place and one over its new, each a stepping limb's rise (`CrawlData.LIFT`) up, so
  * its sole leaves and meets the floor vertically and never travels within the
@@ -51,23 +51,23 @@ import type { supportPlan } from "./supportPlan";
 export function supportStep(props: supportStep.IProps): number {
   const { body, keys, push, form, oldPlace, place, kept, added } = props;
   let seconds: number = props.seconds;
-  const crossings: supportCourse.ICrossing[] = props.moved.map(
+  const crossings: supportTrajectory.ICrossing[] = props.moved.map(
     (
       contact: IAutoMovieMotionHumanSupport.IContact,
-    ): supportCourse.ICrossing => {
+    ): supportTrajectory.ICrossing => {
       const was: IAutoMovieMotionHumanSupport.IContact = props.from(contact)!;
       return {
         contact,
         previous: was,
-        waypoints: props.course?.via?.(was, contact) ?? [],
+        waypoints: props.trajectory?.via?.(was, contact) ?? [],
       };
     },
   );
-  // A foot stepping across the floor with no course clears it at both ends,
+  // A foot stepping across the floor with no trajectory clears it at both ends,
   // whether its new place is named on the floor (a crutch walk's footfall)
   // or left to the set-down's solve.
-  const cleared: supportCourse.ICrossing[] = crossings.filter(
-    (crossing: supportCourse.ICrossing): boolean => {
+  const cleared: supportTrajectory.ICrossing[] = crossings.filter(
+    (crossing: supportTrajectory.ICrossing): boolean => {
       const old: IAutoMovieVector3 | null = oldPlace(crossing.previous);
       const onto: IAutoMovieVector3 | null = place(crossing.contact);
       return (
@@ -83,7 +83,7 @@ export function supportStep(props: supportStep.IProps): number {
   // already bearing on the raised surface, keep that fitted support pose as
   // the starting preference. Rebuilding the previous stance's half-kneel can
   // move the knee away from its placed target before the swing is solved.
-  const crossing: supportCourse.ICrossing | undefined =
+  const crossing: supportTrajectory.ICrossing | undefined =
     crossings.length === 1 ? crossings[0] : undefined;
   const floor: IAutoMovieVector3 | null =
     crossing === undefined ? null : oldPlace(crossing.previous);
@@ -108,17 +108,17 @@ export function supportStep(props: supportStep.IProps): number {
   const steps: number = Math.max(
     cleared.length > 0 ? 2 : 1,
     ...crossings.map(
-      (crossing: supportCourse.ICrossing): number => crossing.waypoints.length,
+      (crossing: supportTrajectory.ICrossing): number => crossing.waypoints.length,
     ),
   );
   const interval: number =
     steps === 1 ? props.move / 3 : (2 * props.move) / (3 * (steps + 1));
-  // A stepping foot's course keeps the heading it leaves with (turned out
+  // A stepping foot's trajectory keeps the heading it leaves with (turned out
   // from the body's), read once from the key it leaves.
   const first: IAutoMovieMotionHumanPosture = keys.at(-1)!.posture;
   const headings: Record<AutoMovieHumanSide, number> = {
-    left: supportCourse.footHeading(body, first, "left"),
-    right: supportCourse.footHeading(body, first, "right"),
+    left: supportTrajectory.footHeading(body, first, "left"),
+    right: supportTrajectory.footHeading(body, first, "right"),
   };
   function leaving(foot: AutoMovieHumanSide): number {
     return headings[foot];
@@ -169,7 +169,7 @@ export function supportStep(props: supportStep.IProps): number {
           }),
         );
   function route(stretch: number): void {
-    const legs: supportCourse.ILeg[] = supportCourse.swings(
+    const legs: supportTrajectory.ILeg[] = supportTrajectory.swings(
       leaving,
       crossings,
       stretch,
@@ -203,9 +203,9 @@ export function supportStep(props: supportStep.IProps): number {
   // The set-down key, solved once the first lift is known, places each
   // cleared foot's new end.
   let landed: IAutoMovieMotionHumanPosture | undefined;
-  let above: Map<supportCourse.ICrossing, IAutoMovieVector3> | undefined;
+  let above: Map<supportTrajectory.ICrossing, IAutoMovieVector3> | undefined;
   function over(
-    crossing: supportCourse.ICrossing,
+    crossing: supportTrajectory.ICrossing,
     l: number,
   ): IAutoMovieVector3 | undefined {
     if (crossing.waypoints.length > 0)
@@ -222,7 +222,7 @@ export function supportStep(props: supportStep.IProps): number {
         body,
         landed,
         cleared.map(
-          (d: supportCourse.ICrossing): supportStep.Anchor => ({
+          (d: supportTrajectory.ICrossing): supportStep.Anchor => ({
             contact: d.contact,
             at: null,
           }),
@@ -231,9 +231,9 @@ export function supportStep(props: supportStep.IProps): number {
       above = new Map(
         cleared.map(
           (
-            c: supportCourse.ICrossing,
+            c: supportTrajectory.ICrossing,
             k: number,
-          ): [supportCourse.ICrossing, IAutoMovieVector3] => [c, up(ends[k]!)],
+          ): [supportTrajectory.ICrossing, IAutoMovieVector3] => [c, up(ends[k]!)],
         ),
       );
     }
@@ -245,7 +245,7 @@ export function supportStep(props: supportStep.IProps): number {
   // place the heel is above where the set-down key lays it, so the foot
   // lowers onto its place without turning there.
   function heelOver(
-    crossing: supportCourse.ICrossing,
+    crossing: supportTrajectory.ICrossing,
     l: number,
     start: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
@@ -326,7 +326,7 @@ export function supportStep(props: supportStep.IProps): number {
           ...shoulders,
           ...crossings.flatMap(
             (
-              crossing: supportCourse.ICrossing,
+              crossing: supportTrajectory.ICrossing,
             ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
               const top: IAutoMovieMotionHumanBodyFitTypes.ITarget | null =
                 supportContact.swing(
@@ -351,7 +351,7 @@ export function supportStep(props: supportStep.IProps): number {
               // beneath the raised toe.
               return [
                 top,
-                supportCourse.heel(body, crossing.contact.part, top.goal),
+                supportTrajectory.heel(body, crossing.contact.part, top.goal),
               ];
             },
           ),
@@ -430,12 +430,12 @@ export namespace supportStep {
     /*
      * The staged route, if any.
      */
-    course: supportCourse.ICourse | undefined;
+    trajectory: supportTrajectory.ITrajectory | undefined;
 
     /*
-     * The stepping foot courses by interval, extended in place.
+     * The stepping foot trajectories by interval, extended in place.
      */
-    routes: Map<number, supportCourse.ILeg[]>;
+    routes: Map<number, supportTrajectory.ILeg[]>;
 
     /*
      * The contacts that set down anew.
@@ -489,7 +489,7 @@ export namespace supportStep {
     ) => IAutoMovieMotionHumanPosture;
 
     /*
-     * The course's level-heel goals of the contacts.
+     * The trajectory's level-heel goals of the contacts.
      */
     heels: (
       contacts: readonly IAutoMovieMotionHumanSupport.IContact[],

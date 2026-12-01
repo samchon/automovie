@@ -522,8 +522,8 @@ export namespace handToFace {
     const base: ReturnType<typeof AutoMovieMotionHumanBase.under> =
       AutoMovieMotionHumanBase.under(context, clock.duration);
     if (support && p.prop !== undefined && p.other !== undefined) {
-      // Preparation publishes the lead group's course. The final composer
-      // reuses that course and adds the independently admitted support.
+      // Preparation publishes the lead group's trajectory. The final composer
+      // reuses that trajectory and adds the independently admitted support.
       const lead: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
         base,
         clock,

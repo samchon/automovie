@@ -13,7 +13,7 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
  */
 export interface IAutoMovieMotionPose<Link extends string = string> {
   /**
-   * The model origin's world placement, metres: where a course or a carrier
+   * The model origin's world placement, metres: where a trajectory or a carrier
    * puts the entity. The root link sits at its rest offset from it (the
    * trunk's height above a quadruped's ground-level origin), as a skeleton's
    * root bone rests in its skeleton node's frame.

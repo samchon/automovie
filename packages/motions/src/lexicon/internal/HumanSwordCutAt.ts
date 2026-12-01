@@ -27,7 +27,7 @@ import { turnedHandFrame } from "./turnedHandFrame";
  * landing part passes through the target at the decisive instant (`stroke`),
  * edge leading, at that speed. A target beyond the arm with the chosen advance
  * is refused on `target`. The arm is laid from its entry hold through the cut
- * as one admitted course, and the cut admits its blade leaned about the travel
+ * as one admitted trajectory, and the cut admits its blade leaned about the travel
  * through the target as far as `HumanSword.CONE` keeps it: the arm planner
  * chooses the lean (`IAutoMovieMotionHumanStrikingBlade.IFamily`), and where
  * none is admitted, the chosen landing's refusal stands.
@@ -91,8 +91,8 @@ export function HumanSwordCutAt(
         );
       // The cut states its edge, so only the blade's lean about its travel
       // through the target is free, inside the cone (`leanReach`). The arm
-      // is laid from its entry hold through the cut as one admitted course
-      // (`StrikingBlade.coursed`), and the arm planner chooses the lean, the
+      // is laid from its entry hold through the cut as one admitted trajectory
+      // (`StrikingBlade.traced`), and the arm planner chooses the lean, the
       // chosen landing's own preferred (the stroke's `family`); where no lean
       // is admitted, the chosen landing's refusal stands, the cut's own.
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(travel);
@@ -155,7 +155,7 @@ export function HumanSwordCutAt(
         });
       }
 
-      // The cut laid from a landing: its path, timing and coursed plan; the
+      // The cut laid from a landing: its path, timing and traced plan; the
       // leaned paths keep its timing.
       function lay(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
@@ -222,7 +222,7 @@ export function HumanSwordCutAt(
           a.target,
           clock.at("stroke"),
         );
-        return StrikingBlade.coursed(
+        return StrikingBlade.traced(
           context,
           {
             tool: s.tool,

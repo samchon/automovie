@@ -7,7 +7,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieComposition,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionHumanAquatic,
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanBody,
@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotio
  * The integrated aquatic closeout stagings of #3803, each one take through
  * the public chain and performance, shared by the capture cases and the
  * closeout test so both read the same take. The craft, fin, bicycle, helmet
- * and rack models and the bicycle's course come in a kit (`IKit`): no product
+ * and rack models and the bicycle's trajectory come in a kit (`IKit`): no product
  * package depends on `archetypes`, so a host that may, such as the test,
  * supplies the stock archetypes:
  *
@@ -39,7 +39,7 @@ import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotio
  * - `sail`: a helm and a crew tacking one dinghy.
  * - `dive`: a duck dive from the surface and its ascent.
  * - `triathlon`: one athlete swims, stands out of the shallows, walks to a
- *   racked bicycle, wheels it, mounts past the mount line, rides a course,
+ *   racked bicycle, wheels it, mounts past the mount line, rides a trajectory,
  *   dismounts short of the dismount line and runs off.
  */
 export namespace aquaticCloseoutStages {
@@ -55,7 +55,7 @@ export namespace aquaticCloseoutStages {
   /** A rack's top height, where the helmet rests, metres. */
   export const RACK: number = 0.9;
 
-  /** The models and the bicycle course reader the stagings place. */
+  /** The models and the bicycle trajectory reader the stagings place. */
   export interface IKit {
     /** A double scull with bow and stroke stations. */
     scull: IAutoMovieMotionHumanObject.IModel;
@@ -86,32 +86,32 @@ export namespace aquaticCloseoutStages {
     rack: IAutoMovieMotionHumanObject.IModel;
 
     /**
-     * The bicycle ridden or wheeled along a course.
+     * The bicycle ridden or wheeled along a trajectory.
      *
-     * @param course The course from its start.
-     * @returns Its reader on the course's own clock.
+     * @param trajectory The trajectory from its start.
+     * @returns Its reader on the trajectory's own clock.
      */
-    ride(course: ICourse): IRide;
+    ride(trajectory: ITrajectory): IRide;
   }
 
-  /** The authored course supplied to the vehicle planner. */
-  export type ICourse = IAutoMovieMotionCourse.ICourse;
+  /** The authored trajectory supplied to the vehicle planner. */
+  export type ITrajectory = IAutoMovieMotionTrajectory.ITrajectory;
 
-  /** A course's reader on its own clock, held at its ends outside it. */
+  /** A trajectory's reader on its own clock, held at its ends outside it. */
   export interface IRide {
-    /** The course's length, seconds. */
+    /** The trajectory's length, seconds. */
     duration: number;
 
     /**
-     * The bicycle at a course second.
+     * The bicycle at a trajectory second.
      *
-     * @param seconds Seconds from the course's start.
+     * @param seconds Seconds from the trajectory's start.
      * @returns Its placement, articulation state and contact frames.
      */
     at(seconds: number): ISample;
   }
 
-  /** The bicycle at one course second. */
+  /** The bicycle at one trajectory second. */
   export interface ISample {
     /** Its world placement. */
     placement: IAutoMovieTransform;
@@ -129,7 +129,7 @@ export namespace aquaticCloseoutStages {
   }
 
   /*
-   * Two rowers on one double scull gliding at `GLIDE`: the shell's course is
+   * Two rowers on one double scull gliding at `GLIDE`: the shell's trajectory is
    * one rigid track both stations read.
    */
   export function crew(
@@ -362,7 +362,7 @@ export namespace aquaticCloseoutStages {
     });
   }
 
-  /** The triathlon take and the course seconds it was staged on. */
+  /** The triathlon take and the trajectory seconds it was staged on. */
   export interface ITriathlon {
     /** The take. */
     performance: AutoMovieMotionHumanPerformance;
@@ -370,28 +370,28 @@ export namespace aquaticCloseoutStages {
     /** Film second the athlete starts wheeling the bicycle. */
     guide: number;
 
-    /** Film second the ridden course starts. */
+    /** Film second the ridden trajectory starts. */
     road: number;
 
-    /** The wheeled course's length, seconds. */
+    /** The wheeled trajectory's length, seconds. */
     wheeled: number;
 
-    /** The ridden course's length, seconds. */
+    /** The ridden trajectory's length, seconds. */
     ridden: number;
 
     /** Film second the athlete starts wheeling the bicycle back to its rack. */
     rerack: number;
 
-    /** The reracking course's length, seconds. */
+    /** The reracking trajectory's length, seconds. */
     reracked: number;
 
     /** Where the helmet rests on the second rack after the release, metres. */
     racked: IAutoMovieVector3;
 
-    /** The mount line, in the course frame. */
+    /** The mount line, in the trajectory frame. */
     mount: IAutoMovieMotionHumanBikeTransfer.ILine;
 
-    /** The dismount line, in the course frame. */
+    /** The dismount line, in the trajectory frame. */
     dismount: IAutoMovieMotionHumanBikeTransfer.ILine;
   }
 
@@ -405,17 +405,17 @@ export namespace aquaticCloseoutStages {
    * athlete's wheeling halts once midway for a second and then goes on to the
    * same place, a handling variation ending in the same scene state.
    *
-   * The bicycle's three courses start where the athlete's wheeling, riding
+   * The bicycle's three trajectories start where the athlete's wheeling, riding
    * and reracking start, so the take is staged four times on the same chain,
    * each pass finding the next start. A pass composes the chain only up to
    * the action whose start it finds: a take plans every action it composes,
-   * and the actions after that start would be planned against a course not
+   * and the actions after that start would be planned against a trajectory not
    * yet placed (the first pass would mount a bicycle still at its rack).
    * Nothing the athlete does before an action reads the bicycle's later
-   * course, so each pass keeps the starts the one before found. Each course
+   * trajectory, so each pass keeps the starts the one before found. Each trajectory
    * continues the articulations the one before left (`continuing`), so the
    * wheels and the crank stay as they stopped through the mount and the
-   * dismount at the courses' ends.
+   * dismount at the trajectories' ends.
    */
   export function triathlon(
     body: IAutoMovieMotionHumanBody,
@@ -501,8 +501,8 @@ export namespace aquaticCloseoutStages {
       back: number,
       until?: "guide" | "road" | "rerack",
     ): AutoMovieMotionHumanPerformance {
-      // Each course holds its start before it begins and its end after it,
-      // and continues the articulations the courses before it left.
+      // Each trajectory holds its start before it begins and its end after it,
+      // and continues the articulations the trajectories before it left.
       function shown(seconds: number): ISample {
         return seconds < road
           ? wheeling.at(seconds - guide)
@@ -687,7 +687,7 @@ export namespace aquaticCloseoutStages {
    * Build every closeout take once, so a test's assertions and the capture
    * cases' verdicts judge the same take objects.
    * Parameter body: The performers' body.
-   * Parameter kit: The stock models and bicycle course reader.
+   * Parameter kit: The stock models and bicycle trajectory reader.
    * Parameter seed: The seed stem; each take adds its own name.
    * Returns: The takes.
    */
@@ -725,10 +725,10 @@ function glide(
   };
 }
 
-// A course's samples continuing the articulation travels the courses before it
+// A trajectory's samples continuing the articulation travels the trajectories before it
 // left: each travel added to theirs, a knob of one full turn (a wheel's spin)
-// wrapped into its range as the course itself reports it, and each contact read
-// from the model at that state and carried by the course's placement.
+// wrapped into its range as the trajectory itself reports it, and each contact read
+// from the model at that state and carried by the trajectory's placement.
 function continuing(
   model: IAutoMovieMotionHumanObject.IModel,
 ): (
@@ -834,7 +834,7 @@ function along(
   };
 }
 
-// A race line across the course `forward` metres ahead of a placement.
+// A race line across the trajectory `forward` metres ahead of a placement.
 function line(
   placement: IAutoMovieTransform,
   forward: number,

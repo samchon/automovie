@@ -4,7 +4,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
@@ -25,25 +25,25 @@ import type {
  */
 export namespace vehicleRide {
   /*
-   * One vehicle variant's pose at a course state, its cycles and instants.
+   * One vehicle variant's pose at a trajectory state, its cycles and instants.
    */
   export interface IRide<Link extends string> {
     pose(
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ): IAutoMovieMotionPose<Link>;
     cycles: IAutoMovieMotionCycle[];
     instants: IAutoMovieMotionEntityPlan.IInstant[];
-    /* Whether the root is the course's own placement, so its rate is closed. */
+    /* Whether the root is the trajectory's own placement, so its rate is closed. */
     analytic: boolean;
-    /* Whether the pose holds once the course ends. */
+    /* Whether the pose holds once the trajectory ends. */
     settles: boolean;
   }
 
   /* A body fitted on a surface at each second. */
   export interface IFitted {
     at(
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ): IAutoMovieMotionGroundFit.IFit;
   }
@@ -54,11 +54,11 @@ export namespace vehicleRide {
    */
   export function fitted(
     surface: (seconds: number) => IAutoMovieMotionGround,
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
     contacts: readonly IAutoMovieVector3[],
   ): IFitted | IAutoMovieMotionVehicleDrive.IFailure {
     function at(
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ):
       | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
@@ -69,8 +69,8 @@ export namespace vehicleRide {
         ground: surface(seconds),
       });
     }
-    const start: number = course.knots[0]!;
-    const probe: ReturnType<typeof at> = at(course.at(start), start);
+    const start: number = trajectory.knots[0]!;
+    const probe: ReturnType<typeof at> = at(trajectory.at(start), start);
     if (!probe.success)
       return {
         success: false,
@@ -84,7 +84,7 @@ export namespace vehicleRide {
     // can fail, so every later read succeeds.
     return {
       at: (
-        state: IAutoMovieMotionCourse.IState,
+        state: IAutoMovieMotionTrajectory.IState,
         seconds: number,
       ): IAutoMovieMotionGroundFit.IFit =>
         (
@@ -100,12 +100,12 @@ export namespace vehicleRide {
    * Prepare the sprung body under the chassis's acceleration: along the
    * chassis's forward the speed's gain, across it the centripetal `v² κ`,
    * both flipped on a reversed stretch where the chassis faces against its
-   * travel. The course's knots are the acceleration's breaks, so the
+   * travel. The trajectory's knots are the acceleration's breaks, so the
    * oscillator is exact on its piecewise-smooth drive.
    */
   export function spring(
     suspension: IAutoMovieVehicle.ISuspension,
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ):
     | IAutoMovieMotionSuspension.IPrepared
     | IAutoMovieMotionVehicleDrive.IFailure {
@@ -114,7 +114,7 @@ export namespace vehicleRide {
       | IAutoMovieMotionSuspension.IFailure =
       AutoMovieEngineMotionSuspension.prepare({
         acceleration: (seconds: number): IAutoMovieVector3 => {
-          const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+          const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
           const sign: number = state.reverse ? -1 : 1;
           return {
             x: sign * state.speed * state.speed * state.curvature,
@@ -125,9 +125,9 @@ export namespace vehicleRide {
         pitch: suspension.pitch,
         roll: suspension.roll,
         heave: suspension.heave,
-        from: course.knots[0]!,
-        to: course.knots.at(-1)!,
-        breaks: course.knots,
+        from: trajectory.knots[0]!,
+        to: trajectory.knots.at(-1)!,
+        breaks: trajectory.knots,
       });
     if (prepared.success) return prepared.value;
     return {
@@ -141,12 +141,12 @@ export namespace vehicleRide {
   }
 
   /*
-   * The root's closed-form derivatives on a level course: velocity along the
+   * The root's closed-form derivatives on a level trajectory: velocity along the
    * travel, the yaw rate `v κ` about `+Y`, and the tangential gain plus the
    * centripetal `v² κ` toward the travel's left.
    */
   export function rate(
-    state: IAutoMovieMotionCourse.IState,
+    state: IAutoMovieMotionTrajectory.IState,
   ): IAutoMovieMotionFrameSample | null {
     if (state.grade !== 0) return null;
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -177,7 +177,7 @@ export namespace vehicleRide {
     };
   }
 
-  /* A course placement as a rigid transform. */
+  /* A trajectory placement as a rigid transform. */
   export function rigid(
     placement: IAutoMovieTransform,
   ): IAutoMovieRigidTransform {

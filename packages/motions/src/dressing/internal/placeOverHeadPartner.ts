@@ -13,11 +13,11 @@ import { touchHoldRests } from "../../touch/internal/touchHoldRests";
 /*
  * A place-over-head plan whose arms keep clear of the partner they dress: the
  * partner's body, over which the hands carry the loop and down to whose
- * shoulders they lower it, is both arms' obstacle at every second the course is
+ * shoulders they lower it, is both arms' obstacle at every second the trajectory is
  * planned on (`AutoMovieMotionHumanPartnerClear`), read as the partner stands
  * then, as the partner audit reads it; the segments at either shoulder are the
  * ones the hands lie on there (`touchHoldRests`), every other one only in the
- * arms' way. A demand that leaves the arms out (the arms on their course) reads
+ * arms' way. A demand that leaves the arms out (the arms on their trajectory) reads
  * neither their goals nor the partner.
  * Parameter body: The dresser's body.
  * Parameter plan: The law's plan, whose posture writes both arms' goals.

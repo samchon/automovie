@@ -12,14 +12,14 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
  * ride and grips from the take on stays true, and skill and seed act inside
  * that window.
  *
- * Each hand reaches over its own minimum-jerk course. Its movement time runs
+ * Each hand reaches over its own minimum-jerk trajectory. Its movement time runs
  * from `REACH`'s novice share of the take to its elite share on the `speed`
  * axis, and a seeded draw varies it by the two-level timing law of
  * `HumanSkill.jitter` (Wing and Kristofferson 1973). The second hand sets off
  * `LAG` of the take after the first, from the novice's share to none on the
  * `sequencing` axis: a novice takes one grip and then the other, a skilled
  * rider takes both at once. The `FIRST` hand leads, and a hand that reaches
- * alone sets off at once. A course drawn past the take ends at the take, so the
+ * alone sets off at once. A trajectory drawn past the take ends at the take, so the
  * window holds. The trunk leans only as far as the reaching hand furthest
  * behind, so a hand still at rest is not carried into the thigh it lies on.
  * Parameter context: The ride's skill and draw streams.
@@ -48,11 +48,11 @@ export function humanRideReach(
       humanRideReach.REACH[0],
       humanRideReach.REACH[1],
     );
-  const courses: Record<AutoMovieHumanSide, ICourse> = {
-    left: course("left"),
-    right: course("right"),
+  const trajectories: Record<AutoMovieHumanSide, ITrajectory> = {
+    left: trajectory("left"),
+    right: trajectory("right"),
   };
-  function course(side: AutoMovieHumanSide): ICourse {
+  function trajectory(side: AutoMovieHumanSide): ITrajectory {
     const start: number =
       side === humanRideReach.FIRST || sides.length < 2 ? 0 : lag;
     return {
@@ -68,7 +68,7 @@ export function humanRideReach(
     };
   }
   function share(side: AutoMovieHumanSide, at: number): number {
-    const { start, seconds }: ICourse = courses[side];
+    const { start, seconds }: ITrajectory = trajectories[side];
     return AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, Math.max(0, (at - start) / seconds)),
     );
@@ -107,7 +107,7 @@ export namespace humanRideReach {
   /*
    * The hand that sets off first (provisional: no study of which grip a rider
    * takes first was located; a seated rider's right hand can rest across the
-   * left, and the left hand's straight course clears it where the right
+   * left, and the left hand's straight trajectory clears it where the right
    * hand's crosses the left thumb).
    */
   export const FIRST: AutoMovieHumanSide = "left";
@@ -135,9 +135,9 @@ export namespace humanRideReach {
 }
 
 /*
- * One hand's course: when it sets off and how long it takes, seconds.
+ * One hand's trajectory: when it sets off and how long it takes, seconds.
  */
-interface ICourse {
+interface ITrajectory {
   /*
    * Seconds into the ride the hand sets off.
    */

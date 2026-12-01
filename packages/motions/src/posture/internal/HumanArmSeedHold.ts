@@ -26,7 +26,7 @@ import { HumanArmWristShell } from "./HumanArmWristShell";
  * Parameter context: The context prepared on the full knot set.
  * Parameter k: The hold's knot index.
  * Parameter given: The previous hold's coordinates or the caller's preferred seed.
- * Parameter proposed: The course's proposed coordinates at this knot.
+ * Parameter proposed: The trajectory's proposed coordinates at this knot.
  * Returns: Each arm's admitted coordinates.
  * When the reach bound or the inverse kinematics
  * refuses.

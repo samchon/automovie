@@ -21,9 +21,9 @@ import { jumpState } from "./jumpState";
  * Fit a rotating floor landing's absorption to its planted soles.
  *
  * The incoming downward speed can drive the knee and ankle through more flexion
- * than a flat sole allows. Test the authored course and find a shallower
+ * than a flat sole allows. Test the authored trajectory and find a shallower
  * supported endpoint when needed. If the incoming speed makes even the shallow
- * course dip too far, test stronger braking at impact with the same incoming
+ * trajectory dip too far, test stronger braking at impact with the same incoming
  * velocity, duration and footprint frame.
  * Parameter body: The jumping body used for ground fitting.
  * Parameter landing: The unchanged footprints and nominal world-root endpoints.

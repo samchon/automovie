@@ -23,7 +23,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureCourse } from "../../posture/internal/prepareHumanPostureCourse";
+import { prepareHumanPostureTrajectory } from "../../posture/internal/prepareHumanPostureTrajectory";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -325,14 +325,14 @@ export function motionHumanLieDown<Instant extends string>(
       : folded(rested, u, readAtPlan, projectAtPlan);
   }
 
-  // Each stage is a posture course through its exact postures at evenly
+  // Each stage is a posture trajectory through its exact postures at evenly
   // spaced seconds, as many as keep every arm within the audit's allowance
   // between two of them (`floorArmRoom.count`), at rest at both ends as the
   // stage's minimum-jerk progress is.
   const starts: number[] = route.map(
     (_: readonly [string, string], i: number): number => clock.at(names[i]!),
   );
-  const courses: ((seconds: number) => IAutoMovieMotionHumanPosture)[] =
+  const trajectories: ((seconds: number) => IAutoMovieMotionHumanPosture)[] =
     route.map(
       (
         _: readonly [string, string],
@@ -348,13 +348,13 @@ export function motionHumanLieDown<Instant extends string>(
                 keyed(i, 1, readAtPlan, projectAtPlan),
               )
             : 0;
-        const knots: prepareHumanPostureCourse.IKnot[] = [];
+        const knots: prepareHumanPostureTrajectory.IKnot[] = [];
         for (let j: number = 0; j <= n; j++) {
           const seconds: number =
             n === 0 ? opens : opens + ((closes - opens) * j) / n;
           knots.push({ seconds, posture: exact(i, seconds) });
         }
-        return prepareHumanPostureCourse(knots);
+        return prepareHumanPostureTrajectory(knots);
       },
     );
   function at(seconds: number): IAutoMovieMotionHumanPosture {
@@ -362,7 +362,7 @@ export function motionHumanLieDown<Instant extends string>(
     let index: number = 0;
     for (let i: number = 0; i < route.length; i++)
       if (t >= starts[i]!) index = i;
-    return courses[index]!(t);
+    return trajectories[index]!(t);
   }
   const arrived: number = clock.at(names.at(-1)!);
   const settled: number = arrived / duration;

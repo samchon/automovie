@@ -154,7 +154,7 @@ export namespace AutoMovieHumanHeadEyeParts {
    * outside globe's AP radius sizes the retained regular-site cutter allowance,
    * not lid tissue thickness. The visible upper margin and origin share the
    * affine-mapped cubic's parameter; the lower residual is a parabola in that
-   * parameter, not a photographed lower-lid course.
+   * parameter, not a photographed lower-lid path.
    */
   function openings(
     plan: IAutoMovieHumanHeadLayout,

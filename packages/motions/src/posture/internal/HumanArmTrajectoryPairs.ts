@@ -26,7 +26,7 @@ import { HumanContactFreedom } from "./HumanContactFreedom";
  * each segment's deepest collider probe against the body and another body, the
  * body's corners against the arm's own colliders (the audit reads every pair
  * both ways), each arm's against the other arm, each site's current placement,
- * and the small rotation readings the objective and its model share. The course
+ * and the small rotation readings the objective and its model share. The trajectory
  * between read waypoints is the sweeps' (`HumanArmTrajectorySweep`).
  */
 export namespace HumanArmTrajectoryPairs {
@@ -158,7 +158,7 @@ export namespace HumanArmTrajectoryPairs {
    * probe by probe, each probe's distance bounded first by the shape's bounding
    * sphere and the hull's box, and read exactly only where those bounds could
    * not settle it (branch and bound). This is the discrete reading at the
-   * waypoint, trajopt's per-timestep contact; the course between waypoints is
+   * waypoint, trajopt's per-timestep contact; the trajectory between waypoints is
    * read by the sweeps (`HumanArmTrajectorySweep.links`), each frame step its
    * own reading, so every reading has its own row.
    * Parameter c: The context.

@@ -165,7 +165,7 @@ export namespace FamilyConicNativeControls {
    * @evidence contracts/development/implementation.md#principled-implementation Reads the saved semantic inventory as metadata and compares actual families/frames/datums against accepted authored inputs. Complete family-set and per-scalar address unions prevent omitted controls from receiving zero residuals.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Family controls and the five existing placing groups retain their historical ids; constants link their original symbols to independent actual AST-consumer comparison and the maintained rule ledger.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Does not recount DOF, reclassify historical anatomy as observed tissue, infer private literal arrays from their counts, or combine mm/rad/share/direction errors into one budget.
-   * @evidence contracts/development/common.md#meaningful-documentation Raw skeleton course controls are separate from derived native skin-axis jets. Constant initializer-level signed evidence is explicitly unavailable in the saved artifacts.
+   * @evidence contracts/development/common.md#meaningful-documentation Raw skeleton path controls are separate from derived native skin-axis jets. Constant initializer-level signed evidence is explicitly unavailable in the saved artifacts.
    * @evidence contracts/development/implementation.md#efficient-algorithms One bounded family/control walk and one historical-row join precede original frame operations; no part, loft or mesh is generated.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Consumes the existing Inventory/Count metadata and existing SegmentFrame operations rather than rebuilding the inventory or a frame algebra.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Produces plain evidence rows from borrowed immutable inputs, retaining no source reader or global cache.
@@ -205,7 +205,7 @@ export namespace FamilyConicNativeControls {
             .filter(
               (row): boolean =>
                 (row.group === "wall" || row.group === "cutter") &&
-                row.role !== "course",
+                row.role !== "path",
             )
             .map((row): string => row.field),
         ),
@@ -294,7 +294,7 @@ export namespace FamilyConicNativeControls {
           const index = Number(address.match(/^\.centres\[(\d+)\]/)?.[1]);
           const datum = address.startsWith(".up[")
             ? name + ".up"
-            : T.COURSES[name]?.[index];
+            : T.PATHS[name]?.[index];
           if (datum !== undefined)
             linked = indexed.filter(
               (entry): boolean =>
@@ -339,8 +339,8 @@ export namespace FamilyConicNativeControls {
           JSON.stringify(actual.layout) === JSON.stringify(prior.layout),
         rows,
         maximumByUnit,
-        courseScope:
-          "raw supplied skeleton-course controls; actual derived skin-axis functions are read separately on sources",
+        pathScope:
+          "raw supplied skeleton-path controls; actual derived skin-axis functions are read separately on sources",
         identifiability:
           "qualified normalized F1 controls P; no bone/muscle/fat identification",
         ledger: "packages/human/docs/work/provisional-conic-rule-ledger.md",

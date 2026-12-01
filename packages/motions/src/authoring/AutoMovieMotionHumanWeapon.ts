@@ -64,7 +64,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * girths at each joint: an arm's upper arm, forearm and fist (its axis ends
    * one forearm radius behind the knuckles), or a leg's thigh, shin and foot
    * (to the ball). Capsule ids are `<limb>.<segment>`, as in `rightArm.fist`,
-   * unique in the act. The axis ends are read on the act's free course: the
+   * unique in the act. The axis ends are read on the act's free trajectory: the
    * act's posture without this part's ride, which is what the figure shows
    * until a stop is committed. The weapon is live from `from` until `to` plus
    * the settling tail of the defaults key `weapon.tail`, which the part
@@ -75,10 +75,10 @@ export namespace AutoMovieMotionHumanWeapon {
    * segment has advanced since the stop, never inward: a frictionless one-sided
    * contact. It reads the met body two resolution steps late, so two riding
    * performers never read each other cyclically. A weapon that meets nothing
-   * follows its free course. The part names no event; the law's phases name the
+   * follows its free trajectory. The part names no event; the law's phases name the
    * contact.
    *
-   * Skill and seed change nothing: the weapon follows the act's course.
+   * Skill and seed change nothing: the weapon follows the act's trajectory.
    *
    * @param context The occurrence's context.
    * @param props The phases, the weapon, the window and the record.
@@ -120,16 +120,16 @@ export namespace AutoMovieMotionHumanWeapon {
       limb,
     );
 
-    // The act's free course, handed over when the act reads the capsules; the
-    // record object changes with it, so ends posed on one course are never
+    // The act's free trajectory, handed over when the act reads the capsules; the
+    // record object changes with it, so ends posed on one trajectory are never
     // kept for another.
     let reader: IAutoMovieMotionHumanPrimitive.Reader | undefined;
     let record: object = {};
-    const course: HumanWeapon.Course = (
+    const trajectory: HumanWeapon.Trajectory = (
       seconds: number,
-      channels?: Parameters<HumanWeapon.Course>[1],
-      resolution?: Parameters<HumanWeapon.Course>[2],
-      projection?: Parameters<HumanWeapon.Course>[3],
+      channels?: Parameters<HumanWeapon.Trajectory>[1],
+      resolution?: Parameters<HumanWeapon.Trajectory>[2],
+      projection?: Parameters<HumanWeapon.Trajectory>[3],
     ): IAutoMovieMotionHumanPosture =>
       reader!(
         Math.min(duration, Math.max(0, seconds - context.start)),
@@ -145,7 +145,7 @@ export namespace AutoMovieMotionHumanWeapon {
       return leg
         ? HumanWeapon.leg(
             context.body,
-            course,
+            trajectory,
             side,
             seconds,
             near,
@@ -154,7 +154,7 @@ export namespace AutoMovieMotionHumanWeapon {
           )
         : HumanWeapon.arm(
             context.body,
-            course,
+            trajectory,
             side,
             seconds,
             near,
@@ -189,7 +189,7 @@ export namespace AutoMovieMotionHumanWeapon {
             context.performer(met.against),
           stop: met.seconds,
           goal: (seconds: number): IAutoMovieVector3 =>
-            course(seconds).limbs[limb]!.point,
+            trajectory(seconds).limbs[limb]!.point,
           axis: (
             seconds: number,
           ): readonly [IAutoMovieVector3, IAutoMovieVector3] =>

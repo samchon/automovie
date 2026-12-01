@@ -14,7 +14,7 @@ import { gaussLegendre8 } from "./internal/gaussLegendre8";
  * holds the chord and the host end's outward normal.
  *
  * The curve is the clamped cubic spline, on chord-length parameters (mm)
- * between its knots, so it is parameterized by its own course and may run out
+ * between its knots, so it is parameterized by its own path and may run out
  * along the host before it turns across the end, through the seam's first end
  * (the host's end ring at phase `a`), the authored knots and its second end
  * (phase `b`). At each end its unit tangent is the line where the host's

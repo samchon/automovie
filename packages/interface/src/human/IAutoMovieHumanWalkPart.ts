@@ -4,12 +4,12 @@ import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
 import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 
 /**
- * Bone/share-addressed site inputs and their authoritative pre-loft course
+ * Bone/share-addressed site inputs and their authoritative pre-loft path
  * mapping. Runtime construction and admission remain with
  * AutoMovieHumanWalkPart in Human.
  */
 export namespace IAutoMovieHumanWalkPart {
-  /** The identical pre-loft declaration and its authoritative course mapping. */
+  /** The identical pre-loft declaration and its authoritative path mapping. */
   export interface ISource {
     /** Actual input later consumed by SiteViewPart.create, calibration mm. */
     input: IAutoMovieHumanSectionSource;

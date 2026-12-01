@@ -2,9 +2,9 @@ import {
   AutoMovieArchetypeEquineGait,
   AutoMovieArchetypeQuadrupedGait,
 } from "@automovie/archetypes";
-import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
@@ -15,9 +15,9 @@ import { TestValidator } from "@nestia/e2e";
  *
  * Scenarios:
  *
- * 1. A timed course, which has no speed profile, refuses on `course`; a
- *    jerk-capped course, whose acceleration is no longer piecewise constant,
- *    refuses on `course.jerk`.
+ * 1. A timed trajectory, which has no speed profile, refuses on `trajectory`; a
+ *    jerk-capped trajectory, whose acceleration is no longer piecewise constant,
+ *    refuses on `trajectory.jerk`.
  * 2. A leg driven in reverse refuses on that leg's `reverse` for a table without a
  *    backward gait, and a cue commanding another gait there refuses on the
  *    cue's `gait`.
@@ -25,7 +25,7 @@ import { TestValidator } from "@nestia/e2e";
  * 4. A table with a mass change rule and no body mass refuses on `body.mass`.
  * 5. A cue naming a gait the table lacks refuses on its `gait`; a cue starting
  *    before the previous one ends refuses on its `from`.
- * 6. A course faster than the fastest gait's rows refuses on `course.speed` with
+ * 6. A trajectory faster than the fastest gait's rows refuses on `trajectory.speed` with
  *    the gait's range.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names each refused defect and the axis it is reported on.
@@ -43,17 +43,17 @@ export function test_motions_legged_refusals(): void {
       hip: 0.85,
       mass: 400,
     },
-    course: line(3),
+    trajectory: line(3),
   };
-  const timed: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.timed([
+  const timed: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.timed([
       { seconds: 0, x: 0, z: 0 },
       { seconds: 4, x: 0, z: 12 },
     ]);
   if (!timed.success) throw new Error(timed.reason);
-  axis("a timed course", { ...base, course: timed.plan }, "course");
-  const capped: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+  axis("a timed trajectory", { ...base, trajectory: timed.plan }, "trajectory");
+  const capped: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 60 }],
       cruise: 3,
@@ -62,10 +62,10 @@ export function test_motions_legged_refusals(): void {
       jerk: 2,
     });
   if (!capped.success) throw new Error(capped.reason);
-  axis("a jerk-capped course", { ...base, course: capped.plan }, "course.jerk");
+  axis("a jerk-capped trajectory", { ...base, trajectory: capped.plan }, "trajectory.jerk");
 
-  const backward: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+  const backward: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 10, reverse: true }],
       cruise: 1,
@@ -79,14 +79,14 @@ export function test_motions_legged_refusals(): void {
   };
   axis(
     "a reversed leg for a table that does not back",
-    { ...base, table: forward, course: backward.plan },
-    "course.legs[0].reverse",
+    { ...base, table: forward, trajectory: backward.plan },
+    "trajectory.legs[0].reverse",
   );
   axis(
-    "a cue commanding a trot where the course backs",
+    "a cue commanding a trot where the trajectory backs",
     {
       ...base,
-      course: backward.plan,
+      trajectory: backward.plan,
       cues: [{ from: -1, to: 1_000, gait: "trot" }],
     },
     "cues[0].gait",
@@ -128,9 +128,9 @@ export function test_motions_legged_refusals(): void {
     "cues[1].from",
   );
   const fast: IAutoMovieMotionLegged.IFailure = axis(
-    "a course faster than a gallop",
-    { ...base, course: line(12) },
-    "course.speed",
+    "a trajectory faster than a gallop",
+    { ...base, trajectory: line(12) },
+    "trajectory.speed",
   );
   TestValidator.predicate(
     "the refusal gives the gallop's range",
@@ -159,9 +159,9 @@ function axis(
 }
 
 /* A long straight at a constant speed. */
-function line(speed: number): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+function line(speed: number): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: speed * 20 }],
       cruise: speed,

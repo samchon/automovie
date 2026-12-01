@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
@@ -26,7 +26,7 @@ import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGa
  * out onto the other rein.
  *
  * Each rein publishes `rein<k>:face` where it stands facing the handler, and
- * every instant of its ride and stance prefixed `rein<k>:`. A rein's course
+ * every instant of its ride and stance prefixed `rein<k>:`. A rein's trajectory
  * starts on the circle at the equid's bearing from the centre, heading along it
  * with the centre on the rein's side: it moves off, takes each work's laps at
  * its gait and speed (the middle of the gait's admitted speeds when unstated),
@@ -214,7 +214,7 @@ export namespace AutoMovieArchetypeEquineLunge {
       Id,
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >[] = [];
-    let start: AutoMovieArchetypeQuadruped.IRideCourse["start"] = {
+    let start: AutoMovieArchetypeQuadruped.IRideTrajectory["start"] = {
       x: centre.x + radius * Math.sin((bearing * Math.PI) / 180),
       z: centre.z + radius * Math.cos((bearing * Math.PI) / 180),
       heading: bearing + (reins[0]!.side === "left" ? 90 : -90),
@@ -369,7 +369,7 @@ export namespace AutoMovieArchetypeEquineLunge {
       plan: {
         ...first.plan,
         duration: total,
-        at: (seconds: number): AutoMovieArchetypeCourse.IState =>
+        at: (seconds: number): AutoMovieArchetypeTrajectory.IState =>
           find(seconds).plan.at(seconds),
       },
       duration: total,

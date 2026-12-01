@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeBoat {
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has
    * two built-in oars with lock, lift, and hand sites. {@link vehicle} gives the
    * hull and oars that a vehicle law (`AutoMovieMotionVehicle.drive`) floats
-   * and rows along a course.
+   * and rows along a trajectory.
    *
    * @param params Saved boat kind, scene ID, and the applicable catalogue
    *   choices and fixed dimensions. A `launch` uses its dedicated hull.

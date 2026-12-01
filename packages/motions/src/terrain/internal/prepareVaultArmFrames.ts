@@ -16,9 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
@@ -37,7 +37,7 @@ export function prepareVaultArmFrames(
   const resolution: ReturnType<typeof prepareHumanPoseResolution> =
     prepareHumanPoseResolution();
   const duration: number = supported.duration;
-  const read: (seconds: number) => number[] = prepareHumanSampledCourse({
+  const read: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: 0,
     to: duration,
     marks: supported.events.map((event): number => event.share * duration),
@@ -73,8 +73,8 @@ export function prepareVaultArmFrames(
       }
       return [...frame("left"), ...frame("right")];
     },
-    step: AutoMovieMotionHumanArmCourse.STEP,
-    // The film's position resolution bounds the course's fit to its frames.
+    step: AutoMovieMotionHumanArmTrajectory.STEP,
+    // The film's position resolution bounds the trajectory's fit to its frames.
     tolerance: {
       kind: "absolute",
       absolute: AutoMovieEngineFilmTolerance.REFINEMENT,

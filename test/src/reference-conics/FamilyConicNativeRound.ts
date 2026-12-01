@@ -24,7 +24,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * One authored-F1 engineering inspection round, without whole-skin realization.
@@ -75,10 +75,10 @@ namespace FamilyConicNativeRound {
       for (const entry of (
         await fs.readdir(directory, { withFileTypes: true })
       ).sort((a, b): number => a.name.localeCompare(b.name))) {
-        const file = path.join(directory, entry.name);
+        const file = nodePath.join(directory, entry.name);
         if (entry.isDirectory()) await walk(file);
         else if (entry.name.endsWith(".ts"))
-          result[path.relative(root, file).replaceAll("\\", "/")] = hash(
+          result[nodePath.relative(root, file).replaceAll("\\", "/")] = hash(
             await fs.readFile(file),
           );
       }
@@ -88,7 +88,7 @@ namespace FamilyConicNativeRound {
       "packages/engine/src",
       "packages/interface/src",
     ])
-      await walk(path.join(root, directory));
+      await walk(nodePath.join(root, directory));
     for (const relative of [
       "package.json",
       "pnpm-lock.yaml",
@@ -100,7 +100,7 @@ namespace FamilyConicNativeRound {
       "packages/interface/tsconfig.json",
     ]) {
       try {
-        result[relative] = hash(await fs.readFile(path.join(root, relative)));
+        result[relative] = hash(await fs.readFile(nodePath.join(root, relative)));
       } catch (error: unknown) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
@@ -298,8 +298,8 @@ namespace FamilyConicNativeRound {
         poleStation: pole,
         axisRail,
         axisPole,
-        straightCourseChord: chord,
-        signedStraightCourseChord: chord - fields.breastProjection,
+        straightPathChord: chord,
+        signedStraightPathChord: chord - fields.breastProjection,
         unit: "mm",
         scope:
           "physical world projection is the axis rail-to-pole distance; source-native material span, cap parameter and pole remain fixed",
@@ -384,18 +384,18 @@ namespace FamilyConicNativeRound {
     const output = process.argv
       .find((argument: string): boolean => argument.startsWith("--out="))
       ?.slice(6);
-    const root = path.resolve(
+    const root = nodePath.resolve(
       process.cwd(),
       process.cwd().endsWith("test") ? ".." : ".",
     );
     // `--manifest`, run once right after the bundles are built and copied: record beside this bundle the source
     // digests as they are at build and the digest of every bundle of the set. Later stages read that record.
-    const manifestPath: string = path.join(path.dirname(path.resolve(process.argv[1]!)), "bundles.json");
+    const manifestPath: string = nodePath.join(nodePath.dirname(nodePath.resolve(process.argv[1]!)), "bundles.json");
     if (process.argv.includes("--manifest")) {
-      const directory: string = path.dirname(manifestPath);
+      const directory: string = nodePath.dirname(manifestPath);
       const bundles: Record<string, string> = {};
       for (const name of (await fs.readdir(directory)).sort((a: string, b: string): number => a.localeCompare(b)))
-        if (name.endsWith(".cjs")) bundles[name] = hash(await fs.readFile(path.join(directory, name)));
+        if (name.endsWith(".cjs")) bundles[name] = hash(await fs.readFile(nodePath.join(directory, name)));
       await fs.writeFile(
         manifestPath,
         JSON.stringify({
@@ -419,19 +419,19 @@ namespace FamilyConicNativeRound {
     Selection.sourcePaths(manifest.sourceHashes);
     if (
       output === undefined ||
-      !path.isAbsolute(output) ||
-      !path
+      !nodePath.isAbsolute(output) ||
+      !nodePath
         .resolve(output)
         .toLowerCase()
         .startsWith(
-          (path.join(root, "packages/human/.shots") + path.sep).toLowerCase(),
+          (nodePath.join(root, "packages/human/.shots") + nodePath.sep).toLowerCase(),
         )
     )
       throw new Error(
         "new absolute --out under packages/human/.shots required",
       );
     await fs.mkdir(output, { recursive: true });
-    const inventoryPath = path.join(
+    const inventoryPath = nodePath.join(
       root,
       "test/.shots/family-conic-inventory/2026-11-14T17-03-28.244Z/inventory.json",
     );
@@ -439,7 +439,7 @@ namespace FamilyConicNativeRound {
       inventory = JSON.parse(inventoryBytes.toString()) as {
         rows: Control.IRow[];
       };
-    const baselinePath = path.join(
+    const baselinePath = nodePath.join(
       root,
       "packages/human/.shots/ownership-20261116/before.json",
     );
@@ -451,7 +451,7 @@ namespace FamilyConicNativeRound {
     const ownershipPath = process.argv
       .find((argument: string): boolean => argument.startsWith("--ownership="))
       ?.slice(12);
-    if (ownershipPath === undefined || !path.isAbsolute(ownershipPath))
+    if (ownershipPath === undefined || !nodePath.isAbsolute(ownershipPath))
       throw new Error(
         "--ownership must name the existing producer's actual same-generation comparison receipt",
       );
@@ -470,7 +470,7 @@ namespace FamilyConicNativeRound {
     // Every stage runs from a bundle, a frozen snapshot of the sources, so the round is bound by its bundle set and
     // the working tree is not read again: this stage and the Ownership receipt must both come from the recorded set.
     Selection.bundle(manifest.bundles, {
-      name: path.basename(process.argv[1]!),
+      name: nodePath.basename(process.argv[1]!),
       sha256: hash(await fs.readFile(process.argv[1]!)),
     });
     Selection.bundle(manifest.bundles, {
@@ -479,7 +479,7 @@ namespace FamilyConicNativeRound {
     });
     const generationHashes: Record<string, string> = manifest.sourceHashes;
     const ownershipComparison = {
-      path: path.resolve(ownershipPath),
+      path: nodePath.resolve(ownershipPath),
       sha256: hash(ownershipBytes),
       bundle: ownership.bundle,
       baseline: {
@@ -570,7 +570,7 @@ namespace FamilyConicNativeRound {
       bundles: manifest.bundles,
     };
     await fs.writeFile(
-      path.join(output, "cases.json"),
+      nodePath.join(output, "cases.json"),
       JSON.stringify(catalog),
       { flag: "wx" },
     );
@@ -790,14 +790,14 @@ namespace FamilyConicNativeRound {
           actualAxillaSeedEvents: observation.actualAxillaSeedEvents,
           actualAxillaQueries: observation.actualAxillaQueries,
         };
-        const observationPath: string = path.join(
+        const observationPath: string = nodePath.join(
             output,
             plan.id + ".operator-inputs.json",
           ),
           observationBytes: string = JSON.stringify(operatorObservation);
         await fs.writeFile(observationPath, observationBytes, { flag: "wx" });
         const operatorInputObservation = {
-          file: path.relative(root, observationPath).replaceAll("\\", "/"),
+          file: nodePath.relative(root, observationPath).replaceAll("\\", "/"),
           sha256: Identity.byteHash(observationBytes),
         };
         const fieldSites: Record<string, unknown>[] = sites(
@@ -848,12 +848,12 @@ namespace FamilyConicNativeRound {
           ],
         };
         await fs.writeFile(
-          path.join(output, plan.id + ".json"),
+          nodePath.join(output, plan.id + ".json"),
           JSON.stringify(report),
           { flag: "wx" },
         );
         await fs.writeFile(
-          path.join(output, plan.id + ".preflight.json"),
+          nodePath.join(output, plan.id + ".preflight.json"),
           JSON.stringify(report),
           { flag: "wx" },
         );
@@ -875,7 +875,7 @@ namespace FamilyConicNativeRound {
           fieldsHash: Identity.dataHash(plan.fields),
           sourceHashes: generationHashes,
         };
-        const observationPath: string = path.join(
+        const observationPath: string = nodePath.join(
             output,
             plan.id + ".operator-inputs.json",
           ),
@@ -892,19 +892,19 @@ namespace FamilyConicNativeRound {
           ...identity,
           unavailable,
           operatorInputObservation: {
-            file: path.relative(root, observationPath).replaceAll("\\", "/"),
+            file: nodePath.relative(root, observationPath).replaceAll("\\", "/"),
             sha256: Identity.byteHash(observationBytes),
           },
           scope:
             "actual assembly/construction entry failed; remaining cases continue; no source/operator/shape acceptance",
         };
         await fs.writeFile(
-          path.join(output, plan.id + ".json"),
+          nodePath.join(output, plan.id + ".json"),
           JSON.stringify(failure),
           { flag: "wx" },
         );
         await fs.writeFile(
-          path.join(output, plan.id + ".preflight.json"),
+          nodePath.join(output, plan.id + ".preflight.json"),
           JSON.stringify(failure),
           { flag: "wx" },
         );
@@ -914,7 +914,7 @@ namespace FamilyConicNativeRound {
     }
     const bundle = process.argv[1]!;
     await fs.writeFile(
-      path.join(output, "round.json"),
+      nodePath.join(output, "round.json"),
       JSON.stringify({
         schema: "f1-native-round/v1",
         created: new Date().toISOString(),
@@ -930,7 +930,7 @@ namespace FamilyConicNativeRound {
             file: "test/src/reference-conics/FamilyConicNativeRootObservations.ts",
             sha256: hash(
               await fs.readFile(
-                path.join(
+                nodePath.join(
                   root,
                   "test/src/reference-conics/FamilyConicNativeRootObservations.ts",
                 ),
@@ -940,13 +940,13 @@ namespace FamilyConicNativeRound {
           file: "test/src/reference-conics/FamilyConicNativeRound.ts",
           sha256: hash(
             await fs.readFile(
-              path.join(
+              nodePath.join(
                 root,
                 "test/src/reference-conics/FamilyConicNativeRound.ts",
               ),
             ),
           ),
-          bundle: path.resolve(bundle),
+          bundle: nodePath.resolve(bundle),
           bundleHash: hash(await fs.readFile(bundle)),
         },
         ownershipComparison,

@@ -36,7 +36,7 @@ export interface IAutoMovieMotionHumanProp {
 
   /**
    * The prop's world frame at a film second, for a prop that moves by itself: a
-   * vehicle on its course, a horse at its gait, a lift. While set, the prop is
+   * vehicle on its trajectory, a horse at its gait, a lift. While set, the prop is
    * where this says and no grip carries it; what bears on it (a rider's seat, a
    * hand on its wheel) is carried with it.
    *
@@ -55,7 +55,7 @@ export interface IAutoMovieMotionHumanProp {
    *
    * The prop's own movement and the performance's articulation state compose:
    * the point is on the part as the prop moves it, with `state`'s articulations
-   * set on top, so a stirrup iron a mount swings out from a horse on its course
+   * set on top, so a stirrup iron a mount swings out from a horse on its trajectory
    * is where the swing carries it on the moving horse.
    *
    * @param id The point's name, one of `points`.

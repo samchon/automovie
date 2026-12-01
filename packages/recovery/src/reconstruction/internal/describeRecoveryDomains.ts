@@ -133,8 +133,8 @@ export function describeRecoveryDomains(
     for (const [arc, observed] of report.open.entries()) {
       const name: string = observed.curve.name;
       members.push({
-        id: `open-course:${section}:${arc}`,
-        kind: "open-course",
+        id: `open-path:${section}:${arc}`,
+        kind: "open-path",
         address: null,
         curves: [name],
         attempted: false,

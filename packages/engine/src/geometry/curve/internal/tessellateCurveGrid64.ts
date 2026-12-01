@@ -18,14 +18,14 @@ import { assertCurve64 } from "./assertCurve64";
 import { compileNormalizedPhases64 } from "./compileNormalizedPhases64";
 
 /*
- * Generate a metre mesh from complete corresponding cubic courses. Exact
+ * Generate a metre mesh from complete corresponding cubic paths. Exact
  * common-span restrictions feed componentwise PCHIP control fields and
  * longitudinal Bernstein Hermite grids. Periodic fields use three copies and
  * the central period, sharing the seam derivative. The representation preserves
- * source courses before floating rounding; station interpolation is
+ * source paths before floating rounding; station interpolation is
  * coefficientwise, not pointwise PCHIP or an injectivity guarantee.
  *
- * Sampling uses course control-polygon length and longitudinal control
+ * Sampling uses path control-polygon length and longitudinal control
  * displacement to choose requested display density, then includes declared
  * guide parameters. It is not an adaptive surface-error bound and may miss an
  * unrequested narrow feature. Normals come from generated triangles. Zero-area
@@ -37,14 +37,14 @@ import { compileNormalizedPhases64 } from "./compileNormalizedPhases64";
 export function tessellateCurveGrid64(
   input: IAutoMovieCurveGrid64.IInput,
 ): IAutoMovieCurveGrid64.IResult {
-  const courses: readonly IAutoMovieCubicBezierCurve64[] = input.courses;
+  const paths: readonly IAutoMovieCubicBezierCurve64[] = input.paths;
   const stations: readonly number[] = input.stations;
   const periodic: boolean = input.period !== undefined;
-  const count: number = courses.length;
+  const count: number = paths.length;
   if (!input.name.trim() || !input.topologyDomain.trim())
     throw new Error("Named grid and physical instance domain required");
   if (count < (periodic ? 3 : 2) || stations.length !== count)
-    throw new Error("Corresponding station courses required");
+    throw new Error("Corresponding station paths required");
   if (input.resolutionMm <= 0 || input.maxVertices < 4)
     throw new Error("Positive spacing and vertex budget required");
   if (
@@ -72,23 +72,20 @@ export function tessellateCurveGrid64(
     throw new Error(
       "Additional station samples must lie inside the supported chart",
     );
-  const partitions: number[][] = courses.map(
-    (course: IAutoMovieCubicBezierCurve64): number[] => {
-      assertCurve64(course);
-      if (course.closed || course.phaseUnit !== "normalized")
-        throw new Error("Open normalized millimetre cubic courses required");
-      return compileNormalizedPhases64(
-        course.phaseIntervals,
-        course.spans.length,
-      );
+  const partitions: number[][] = paths.map(
+    (path: IAutoMovieCubicBezierCurve64): number[] => {
+      assertCurve64(path);
+      if (path.closed || path.phaseUnit !== "normalized")
+        throw new Error("Open normalized millimetre cubic paths required");
+      return compileNormalizedPhases64(path.phaseIntervals, path.spans.length);
     },
   );
   const common: number[] = [...new Set(partitions.flat())].sort(
     (a: number, b: number): number => a - b,
   );
-  const nets: AutoMovieBernsteinPolynomial64[][] = courses.map(
-    (course: IAutoMovieCubicBezierCurve64): AutoMovieBernsteinPolynomial64[] =>
-      course.spans.map(
+  const nets: AutoMovieBernsteinPolynomial64[][] = paths.map(
+    (path: IAutoMovieCubicBezierCurve64): AutoMovieBernsteinPolynomial64[] =>
+      path.spans.map(
         (span: AutoMovieCubicBezierControls3): AutoMovieBernsteinPolynomial64 =>
           span.map(V.clone),
       ),
@@ -136,9 +133,9 @@ export function tessellateCurveGrid64(
       products[4]! - products[5]!,
     ];
   }
-  const courseLength: number = Math.max(
-    ...courses.map((course: IAutoMovieCubicBezierCurve64): number =>
-      course.spans.reduce(
+  const pathLength: number = Math.max(
+    ...paths.map((path: IAutoMovieCubicBezierCurve64): number =>
+      path.spans.reduce(
         (total: number, span: AutoMovieCubicBezierControls3): number =>
           total +
           span
@@ -155,20 +152,20 @@ export function tessellateCurveGrid64(
       ),
     ),
   );
-  const courseSteps: number = Math.max(
+  const pathSteps: number = Math.max(
     1,
-    Math.ceil(courseLength / input.resolutionMm),
+    Math.ceil(pathLength / input.resolutionMm),
   );
-  if (courseSteps + 1 > input.maxVertices)
-    throw new Error("Requested course sampling exceeds vertex budget");
+  if (pathSteps + 1 > input.maxVertices)
+    throw new Error("Requested path sampling exceeds vertex budget");
   const us: number[] = [
     ...new Set([
       0,
       1,
       ...input.guides,
       ...Array.from(
-        { length: courseSteps + 1 },
-        (_: unknown, i: number): number => i / courseSteps,
+        { length: pathSteps + 1 },
+        (_: unknown, i: number): number => i / pathSteps,
       ),
     ]),
   ].sort((a: number, b: number): number => a - b);
@@ -235,17 +232,17 @@ export function tessellateCurveGrid64(
   const overflowedNormalSums: Uint8Array = new Uint8Array(vertexCount);
   const indices: number[] = [];
   const boundaries: IAutoMovieCurveGrid64.IResult["boundaries"] = {
-    courseStart: { positions: [], coursePartials: [], stationPartials: [] },
-    courseEnd: { positions: [], coursePartials: [], stationPartials: [] },
-    stationFirst: { positions: [], coursePartials: [], stationPartials: [] },
-    stationLast: { positions: [], coursePartials: [], stationPartials: [] },
+    pathStart: { positions: [], pathPartials: [], stationPartials: [] },
+    pathEnd: { positions: [], pathPartials: [], stationPartials: [] },
+    stationFirst: { positions: [], pathPartials: [], stationPartials: [] },
+    stationLast: { positions: [], pathPartials: [], stationPartials: [] },
   };
   const lines: IAutoMovieCurveGrid64.IResult["construction"]["lines"] =
-    courses.map(
+    paths.map(
       (
-        course: IAutoMovieCubicBezierCurve64,
+        path: IAutoMovieCubicBezierCurve64,
       ): IAutoMovieCurveGrid64.IResult["construction"]["lines"][number] => ({
-        id: course.name,
+        id: path.name,
         closed: false,
         points: [],
       }),
@@ -256,9 +253,9 @@ export function tessellateCurveGrid64(
   function buildSpan(index: number): SpanFamily {
     const a: number = common[index]!;
     const b: number = common[index + 1]!;
-    const controls: AutoMovieBernsteinPolynomial64[] = courses.map(
+    const controls: AutoMovieBernsteinPolynomial64[] = paths.map(
       (
-        _course: IAutoMovieCubicBezierCurve64,
+        _path: IAutoMovieCubicBezierCurve64,
         j: number,
       ): AutoMovieBernsteinPolynomial64 => {
         const k: number = locate(partitions[j]!, a);
@@ -365,16 +362,16 @@ export function tessellateCurveGrid64(
           ),
           0.001,
         );
-        const targets: IAutoMovieCurveGrid64.IResult["boundaries"]["courseStart"][] =
+        const targets: IAutoMovieCurveGrid64.IResult["boundaries"]["pathStart"][] =
           [];
-        if (i === 0) targets.push(boundaries.courseStart);
-        if (i === us.length - 1) targets.push(boundaries.courseEnd);
+        if (i === 0) targets.push(boundaries.pathStart);
+        if (i === us.length - 1) targets.push(boundaries.pathEnd);
         if (r === 0) targets.push(boundaries.stationFirst);
         if (!periodic && r === rows.length - 1)
           targets.push(boundaries.stationLast);
         for (const target of targets) {
           target.positions.push(V.clone(p));
-          target.coursePartials.push(V.clone(du));
+          target.pathPartials.push(V.clone(du));
           target.stationPartials.push(V.clone(dv));
         }
       }
@@ -469,7 +466,7 @@ export function tessellateCurveGrid64(
   if (periodic)
     boundaries.stationLast = {
       positions: boundaries.stationFirst.positions.map(V.clone),
-      coursePartials: boundaries.stationFirst.coursePartials.map(V.clone),
+      pathPartials: boundaries.stationFirst.pathPartials.map(V.clone),
       stationPartials: boundaries.stationFirst.stationPartials.map(V.clone),
     };
   return {
@@ -477,14 +474,14 @@ export function tessellateCurveGrid64(
     construction: { units: "m", lines },
     boundaries,
     parameters: {
-      course: us,
+      path: us,
       station: rows.map((row: Row): number => row.station),
     },
     counts: {
-      courses: count,
-      inputSpans: courses.reduce(
-        (sum: number, course: IAutoMovieCubicBezierCurve64): number =>
-          sum + course.spans.length,
+      paths: count,
+      inputSpans: paths.reduce(
+        (sum: number, path: IAutoMovieCubicBezierCurve64): number =>
+          sum + path.spans.length,
         0,
       ),
       commonSpans: common.length - 1,

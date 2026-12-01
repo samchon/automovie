@@ -221,7 +221,7 @@ export namespace grapple {
         support: { kind: "person", subject: p.partner, region },
       });
     }
-    // The hands are laid on the partner as one course (`grappleArms`).
+    // The hands are laid on the partner as one trajectory (`grappleArms`).
     const armed: IAutoMovieMotionHumanActionPlan = grappleArms({
       context,
       floor,

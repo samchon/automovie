@@ -1,27 +1,27 @@
-import type { IAutoMovieMotionCourse } from "@automovie/interface";
+import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { monotoneInverse } from "./monotoneInverse";
 
 /*
- * A body point's roll along a course: the path length a wheel at a fixed
+ * A body point's roll along a trajectory: the path length a wheel at a fixed
  * place on the body covers, as a pure function of film seconds.
  *
- * A signed roll is positive rolling forward: the course's progress plus the
+ * A signed roll is positive rolling forward: the trajectory's progress plus the
  * integral of `sign · speed · (factor(state) − 1)`, where `factor` is the
- * point's path length per metre of the course point's (1 on a straight) and
+ * point's path length per metre of the trajectory point's (1 on a straight) and
  * `sign` is −1 on a reversed stretch. An unsigned roll is the total path
- * length covered, the course's distance plus the integral of
+ * length covered, the trajectory's distance plus the integral of
  * `speed · (factor(state) − 1)`; it never decreases, so it is the clock a
- * published cycle turns on. Each knot interval of the course is smooth, so it
+ * published cycle turns on. Each knot interval of the trajectory is smooth, so it
  * is cut into `PIECES` and each piece is integrated by the fixed 5-point
  * Gauss–Legendre rule (Abramowitz and Stegun, Handbook of Mathematical
  * Functions, 1964, table 25.4); the totals before each piece are prefix sums,
  * so a read costs one partial piece. A point whose factor is 1 throughout, such
- * as any wheel on a straight, rolls exactly the course's progress or distance,
+ * as any wheel on a straight, rolls exactly the trajectory's progress or distance,
  * with no quadrature error.
  */
 export namespace vehicleRoll {
-  /* The course fields that determine a wheel's quadrature integrand. */
+  /* The trajectory fields that determine a wheel's quadrature integrand. */
   export interface ISample {
     readonly curvature: number;
     readonly grade: number;
@@ -30,7 +30,7 @@ export namespace vehicleRoll {
   }
 
   export interface IPreparedGrid {
-    readonly course: IAutoMovieMotionCourse.IPlan;
+    readonly trajectory: IAutoMovieMotionTrajectory.IPlan;
     readonly edges: readonly number[];
     readonly samples: readonly (readonly ISample[])[];
   }
@@ -40,7 +40,7 @@ export namespace vehicleRoll {
     /* The roll at a film second, metres; held before the start and after the end. */
     at(seconds: number): number;
 
-    /* The roll's rate at a film second, metres per second; 0 outside the course. */
+    /* The roll's rate at a film second, metres per second; 0 outside the trajectory. */
     rate(seconds: number): number;
 
     /*
@@ -52,9 +52,9 @@ export namespace vehicleRoll {
 
   /* Prepare the fixed quadrature points before deriving any wheel tracks. */
   export function prepareGrid(
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IPreparedGrid {
-    const edges: number[] = cut(course.knots);
+    const edges: number[] = cut(trajectory.knots);
     const samples: ISample[][] = [];
     // Like Godot Curve3D::_bake, bind the common curve reads to the sample
     // grid. Every wheel and both its roll tracks reuse these exact states.
@@ -66,7 +66,7 @@ export namespace vehicleRoll {
       samples.push(
         to > from
           ? GAUSS.map(([node]: readonly [number, number]): ISample => {
-              const { curvature, grade, reverse, speed } = course.at(
+              const { curvature, grade, reverse, speed } = trajectory.at(
                 middle + half * node,
               );
               return { curvature, grade, reverse, speed };
@@ -74,14 +74,14 @@ export namespace vehicleRoll {
           : [],
       );
     }
-    return { course, edges, samples };
+    return { trajectory, edges, samples };
   }
 
   /*
    * Prepare a point's roll.
    *
-   * @param grid The course and its prepared quadrature samples.
-   * @param factor The point's path length per metre of the course point's at
+   * @param grid The trajectory and its prepared quadrature samples.
+   * @param factor The point's path length per metre of the trajectory point's at
    *   a state, positive.
    * @param signed Whether reversed stretches roll backward.
    */
@@ -90,7 +90,7 @@ export namespace vehicleRoll {
     factor: (state: ISample) => number,
     signed: boolean,
   ): IPrepared {
-    const { course, edges, samples } = grid;
+    const { trajectory, edges, samples } = grid;
     function sign(state: ISample): number {
       return signed && state.reverse ? -1 : 1;
     }
@@ -112,7 +112,7 @@ export namespace vehicleRoll {
         const [node, weight] = GAUSS[i]!;
         const state: ISample =
           prepared === undefined
-            ? course.at(middle + half * node)
+            ? trajectory.at(middle + half * node)
             : prepared[i]!;
         total += weight * excess(state);
       }
@@ -128,7 +128,7 @@ export namespace vehicleRoll {
     function at(seconds: number): number {
       const time: number = Math.min(last, Math.max(first, seconds));
       const i: number = piece(edges, time);
-      const state: IAutoMovieMotionCourse.IState = course.at(time);
+      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(time);
       return (
         (signed ? state.progress : state.distance) +
         before[i]! +
@@ -139,7 +139,7 @@ export namespace vehicleRoll {
       at,
       rate: (seconds: number): number => {
         if (seconds < first || seconds > last) return 0;
-        const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+        const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
         return sign(state) * state.speed * factor(state);
       },
       when: (length: number): number =>
@@ -148,8 +148,8 @@ export namespace vehicleRoll {
   }
 
   /*
-   * The course's knots with each interval cut into `PIECES` equal pieces:
-   * the grid every integral and crossing search on a course runs over.
+   * The trajectory's knots with each interval cut into `PIECES` equal pieces:
+   * the grid every integral and crossing search on a trajectory runs over.
    */
   export function grid(knots: readonly number[]): number[] {
     return cut(knots);

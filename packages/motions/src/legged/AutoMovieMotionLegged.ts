@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionCycle } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
@@ -15,11 +15,11 @@ import { leggedStrides } from "./internal/leggedStrides";
 import { leggedTable } from "./internal/leggedTable";
 
 /**
- * Legged locomotion along a course: which gait and lead each stride takes, and
+ * Legged locomotion along a trajectory: which gait and lead each stride takes, and
  * when every foot lands and lifts, for a horse, a dog, a camel or any entity
  * with a gait table.
  *
- * Use it to time an animal's footfalls on a planned course of legs and to give
+ * Use it to time an animal's footfalls on a planned trajectory of legs and to give
  * a rider or a walker beside it the cues to time to: a rising trot sits and
  * rises to the diagonals (`leftDiagonalOn<k>`), a canter's lead is known per
  * stride, and every touchdown is an instant (`leftForeOn<k>`). A wheeled entity
@@ -28,7 +28,7 @@ import { leggedTable } from "./internal/leggedTable";
  */
 export namespace AutoMovieMotionLegged {
   /**
-   * Plan the footfalls of a legged entity along a course.
+   * Plan the footfalls of a legged entity along a trajectory.
    *
    * Each stride takes the gait a cue commands, or the one the speed calls for
    * at the table's change points (`IAutoMovieGaitTable.Change`), holding its
@@ -41,10 +41,10 @@ export namespace AutoMovieMotionLegged {
    * leaded gait takes the cue's lead or the inside lead of the turn it is in or
    * comes to, changing on the middle of a straight between turns of opposite
    * sides, and a lead changes in one suspension with all four feet. Where the
-   * course backs, the stride takes the table's backward gait
+   * trajectory backs, the stride takes the table's backward gait
    * (`IAutoMovieGaitTable.backward`), a horse's rein-back. A change of gait
    * passes over the strides `props.transition` gives. A departure from a stand
-   * starts square, the first foot moving at the course's start, and a halt ends
+   * starts square, the first foot moving at the trajectory's start, and a halt ends
    * square, every foot in the air landing at the gait's slowest cadence. The
    * plan is a pure function of its inputs: the same props give the same plan,
    * and its clock reads the same at any second in any order.
@@ -57,18 +57,18 @@ export namespace AutoMovieMotionLegged {
    * stride after the plan's start takes effect at its first stride's end. Give
    * `props.seed` a stable value for an individual animal to draw its tempo
    * within the table's stride spread. The same share applies at every speed
-   * across courses. Set `props.body.tempo` to choose the share explicitly. If
+   * across trajectories. Set `props.body.tempo` to choose the share explicitly. If
    * both are absent, the table's central cadence applies.
    *
-   * @param props The table, body, course, cues and transition strides.
-   * @returns The plan, or the first defect: a timed or jerk-capped course (no
-   *   constant-acceleration speed profile), a course leg driven in reverse by a
+   * @param props The table, body, trajectory, cues and transition strides.
+   * @returns The plan, or the first defect: a timed or jerk-capped trajectory (no
+   *   constant-acceleration speed profile), a trajectory leg driven in reverse by a
    *   table without a backward gait, a cue commanding another gait where the
-   *   course backs, a body height, hip height or tempo out of range, a mass
+   *   trajectory backs, a body height, hip height or tempo out of range, a mass
    *   missing for a mass change rule, a cue naming a gait the table lacks or a
    *   cue window that does not increase or overlaps the one before, a
    *   transition length that is not positive, a speed outside the stride's
-   *   gait's rows (`course.speed`, or the cue's gait), or a change of gait too
+   *   gait's rows (`trajectory.speed`, or the cue's gait), or a change of gait too
    *   quick for a foot to lift before it lands again (`transition`).
    */
   export function plan<Gait extends string, Effector extends string>(
@@ -80,17 +80,17 @@ export namespace AutoMovieMotionLegged {
   }
 
   /**
-   * Move a legged entity along a course: its footfalls planned as `plan` plans
+   * Move a legged entity along a trajectory: its footfalls planned as `plan` plans
    * them, and its rig posed over them at every film second.
    *
    * Each foot is planted at its stances and swung between them by the stride
    * kernel (`AutoMovieEngineMotionStride.place`), its plant under the foot's
-   * rest position on the course's carrier at the stance's middle, the neutral
+   * rest position on the trajectory's carrier at the stance's middle, the neutral
    * point of Raibert's foot placement (Raibert, Legged Robots That Balance,
    * 1986). A swinging foot rises by `sin(pi u)` over its swing to its gait's
    * lift (`IAutoMovieGaitTable.IGait.lift`, a share of the withers height), or
    * to its elevation, a point on the cannon between the fetlock's and the
-   * carpus's or hock's heights at rest. The body follows the course, fitted to
+   * carpus's or hock's heights at rest. The body follows the trajectory, fitted to
    * the ground over its feet's rest positions
    * (`AutoMovieEngineMotionGroundFit.fit`) and sunk by the gait's bob as many
    * times a stride as the gait has beats, one for a leaded gait and two
@@ -133,14 +133,14 @@ export namespace AutoMovieMotionLegged {
    *
    * @example
    *   const horse = AutoMovieArchetypeHorse.create({}, 1);
-   *   const course = AutoMovieEngineMotionCourse.plan({
+   *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
    *     start: { x: 0, z: 0, heading: 0 },
    *     legs: [{ kind: "straight", length: 30 }],
    *     cruise: 3.6,
    *     acceleration: 1,
    *     deceleration: 1,
    *   });
-   *   if (!course.success) throw new Error(course.reason);
+   *   if (!trajectory.success) throw new Error(trajectory.reason);
    *   const moved = AutoMovieMotionLegged.move({
    *     table: AutoMovieArchetypeQuadruped.species(horse).table,
    *     body: {
@@ -149,12 +149,12 @@ export namespace AutoMovieMotionLegged {
    *       mass: 500,
    *     },
    *     seed: "rowan",
-   *     course: course.plan,
+   *     trajectory: trajectory.plan,
    *     entity: AutoMovieArchetypeQuadrupedEntity.of(horse),
    *     neck: "neck",
    *     tail: "tail",
    *   });
-   *   if (moved.success) moved.plan.pose(4); // the horse 4 s into the course
+   *   if (moved.success) moved.plan.pose(4); // the horse 4 s into the trajectory
    *
    * @param props The footfall plan's props, the entity, its neck and tail
    *   links, the ground and any turn lean.
@@ -187,7 +187,7 @@ export namespace AutoMovieMotionLegged {
       | IAutoMovieMotionLegged.IFailure = leggedPose.plan({
       reading,
       footfalls: planned.value,
-      course: props.course,
+      trajectory: props.trajectory,
       entity: props.entity,
       neck: props.neck,
       ground: props.ground,
@@ -209,19 +209,19 @@ function planFootfalls<Gait extends string, Effector extends string>(
   | IAutoMovieMotionLegged.IFailure {
   const defect: IAutoMovieMotionLegged.IFailure | null = admit(props);
   if (defect !== null) return defect;
-  // `admit` refuses a timed or jerk-capped course, whose profile is null.
-  const profile: IAutoMovieSpeedProfile.IProfile = props.course.profile!;
-  const standing: boolean = props.course.at(profile.start).speed === 0;
+  // `admit` refuses a timed or jerk-capped trajectory, whose profile is null.
+  const profile: IAutoMovieSpeedProfile.IProfile = props.trajectory.profile!;
+  const standing: boolean = props.trajectory.at(profile.start).speed === 0;
   const strides:
     | leggedStrides.IStride<Gait>[]
     | IAutoMovieMotionLegged.IFailure = leggedStrides.plan({
     reading,
-    course: props.course,
+    trajectory: props.trajectory,
     profile,
     cues: props.cues ?? [],
     direct: props.transition?.direct ?? 1,
     dissociating: props.transition?.dissociating ?? 2.5,
-    lead: leggedLead.prepare(props.course),
+    lead: leggedLead.prepare(props.trajectory),
     standing,
   });
   if (!Array.isArray(strides)) return strides;
@@ -230,7 +230,7 @@ function planFootfalls<Gait extends string, Effector extends string>(
     | IAutoMovieMotionLegged.IFailure = leggedStances.plan({
     reading,
     strides,
-    course: props.course,
+    trajectory: props.trajectory,
   });
   if ("success" in feet) return feet;
   return {
@@ -258,7 +258,7 @@ function planFootfalls<Gait extends string, Effector extends string>(
 }
 
 /*
- * The first defect of the props, in the order a reader fixes them: the course,
+ * The first defect of the props, in the order a reader fixes them: the trajectory,
  * the body, the cues and the transition.
  */
 function admit<Gait extends string, Effector extends string>(
@@ -273,30 +273,30 @@ function admit<Gait extends string, Effector extends string>(
   ): IAutoMovieMotionLegged.IFailure {
     return { success: false, axis, value, feasible, reason, fix };
   }
-  const course: IAutoMovieMotionCourse.IPlan = props.course;
-  if (course.profile === null)
-    return course.course.kind === "timed"
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
+  if (trajectory.profile === null)
+    return trajectory.trajectory.kind === "timed"
       ? refuse(
-          "course",
-          course.course.kind,
-          "a timed course has no speed profile to time strides by",
-          "plan the path as a course of legs",
+          "trajectory",
+          trajectory.trajectory.kind,
+          "a timed trajectory has no speed profile to time strides by",
+          "plan the path as a trajectory of legs",
         )
       : refuse(
-          "course.jerk",
-          course.course.jerk,
-          "a jerk-capped course has no constant-acceleration speed profile to time strides by",
-          "plan the course without a jerk cap",
+          "trajectory.jerk",
+          trajectory.trajectory.jerk,
+          "a jerk-capped trajectory has no constant-acceleration speed profile to time strides by",
+          "plan the trajectory without a jerk cap",
         );
-  const legs: readonly IAutoMovieMotionCourse.Leg[] = (
-    course.course as IAutoMovieMotionCourse.ICourse
+  const legs: readonly IAutoMovieMotionTrajectory.Leg[] = (
+    trajectory.trajectory as IAutoMovieMotionTrajectory.ITrajectory
   ).legs;
   const backward: number = legs.findIndex(
-    (leg: IAutoMovieMotionCourse.Leg): boolean => leg.reverse === true,
+    (leg: IAutoMovieMotionTrajectory.Leg): boolean => leg.reverse === true,
   );
   if (backward >= 0 && props.table.backward === undefined)
     return refuse(
-      `course.legs[${backward}].reverse`,
+      `trajectory.legs[${backward}].reverse`,
       true,
       "the species' gait table names no backward gait to back in",
       "drive the leg forward, or plan a species that backs",
@@ -417,7 +417,7 @@ function clock<Gait extends string, Effector extends string>(
         if (target <= first) return strides[0]!.start;
         const stride: leggedStrides.IStride<Gait> =
           strides[Math.min(Math.floor(target), strides.length - 1)]!;
-        // A course that ends moving stops turning at its final stride.
+        // A trajectory that ends moving stops turning at its final stride.
         if (stride.end !== Infinity && target > stride.index + 1)
           return Infinity;
         return stride.cycle.when(

@@ -36,7 +36,7 @@ import { HumanSequentialConvex as SCO } from "./HumanSequentialConvex";
  */
 export namespace HumanArmOptimiser {
   /*
-   * An optimised course: its waypoints, their reading and the coefficient.
+   * An optimised trajectory: its waypoints, their reading and the coefficient.
    */
   export interface IOptimised {
     /*

@@ -353,10 +353,10 @@ function built(
         }
       : {}),
     times: problem.times,
-    // The law's pace the laid course sets (`HumanArmTrajectoryLaid`), kept
+    // The law's pace the laid trajectory sets (`HumanArmTrajectoryLaid`), kept
     // by a refinement of the same arms; none read yet bounds nothing.
     speed: previous?.speed ?? ((): number => Infinity),
-    // A stretch's course beyond its ends, kept by the contexts of the same
+    // A stretch's trajectory beyond its ends, kept by the contexts of the same
     // stretch.
     ...(previous?.beyond === undefined ? {} : { beyond: previous.beyond }),
     setups,
@@ -467,7 +467,7 @@ type IProblemArmsItem = {
   back?: IAutoMovieMotionHumanArmClearance.IArm;
 
   /*
-   * The arm at the last waypoint where the course ends on a hold whose arm the
+   * The arm at the last waypoint where the trajectory ends on a hold whose arm the
    * law fixes (`HumanArmTrajectory.IArm.end`): with every arm's given, that
    * waypoint is fixed there; none when absent.
    */

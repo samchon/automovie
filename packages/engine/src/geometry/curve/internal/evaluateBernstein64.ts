@@ -35,7 +35,7 @@ export function evaluateBernstein64(
   )
     throw new Error("Only normalized local domain [0,1] is supported");
   if (piece.qInterval !== undefined && piece.qInterval[1] <= piece.qInterval[0])
-    throw new Error("Invalid physical course interval");
+    throw new Error("Invalid physical path interval");
   if (piece.primitive !== "polynomialBezier") {
     const weights: readonly number[] = piece.weights;
     if (weights.length !== controls.length)

@@ -26,7 +26,7 @@ import { nclose } from "../../internal/nclose";
  * 3. Digits interpolate to the unforced hand on the same two-knot clock.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the bent held elbow, the authored arm at release and the finger values at the held, interior and final samples.
- * @evidence contracts/development/testing.md#behavioral-verification Samples a prepared arm joint course across its release and checks the wrist-goal field, elbow flexion and index flexion.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples a prepared arm joint trajectory across its release and checks the wrist-goal field, elbow flexion and index flexion.
  * @evidence contracts/development/testing.md#independent-expectations The authored release supplies 25 degrees of elbow flexion. The finger endpoints of 10 and 30 degrees give 20 at the symmetric midpoint, while the held elbow exceeds 60 degrees.
  */
 export async function test_motions_compose_arm_release(): Promise<void> {
@@ -59,7 +59,7 @@ export async function test_motions_compose_arm_release(): Promise<void> {
     joints: { leftLowerArm: [25, 0, 0], leftIndexProximal: [30, 0, 0] },
   };
 
-  // One interval shorter than the course's regular step contains just these
+  // One interval shorter than the trajectory's regular step contains just these
   // two instants. The declared clinical elbow is a hinge, so its blend is
   // linear, as are the stored finger angles.
   const release: number = 1 / 64;

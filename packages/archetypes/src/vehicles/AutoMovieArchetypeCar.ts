@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeCar {
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
    * `AutoMovieArchetypeCar.vehicle` gives the running gear that a vehicle law
-   * (`AutoMovieMotionVehicle.drive`) steers and rolls along a course.
+   * (`AutoMovieMotionVehicle.drive`) steers and rolls along a trajectory.
    * `HumanTravelCar.getIn` stages entry by a front door;
    * `HumanTravelCarExit.getOut` stages exit from the rear bench through an
    * already-open adjacent rear door. Rear-door entry, sliding doors and

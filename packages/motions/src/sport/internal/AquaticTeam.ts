@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -234,7 +234,7 @@ export namespace AquaticTeam {
               ),
             ),
           );
-        // The arm course reads a goal at both endpoints. At those instants
+        // The arm trajectory reads a goal at both endpoints. At those instants
         // the goal carries the scull pose the arm leaves from or returns to.
         if (support !== undefined)
           return t >= reachStart && t <= reachEnd
@@ -313,8 +313,8 @@ export namespace AquaticTeam {
         };
       },
     };
-    // A base's support arm is laid as one admitted course: from its sculling
-    // arm into the offered palm and back out (`courseArmGoal`).
+    // A base's support arm is laid as one admitted trajectory: from its sculling
+    // arm into the offered palm and back out (`trajectoryArmGoal`).
     if (!base) return plan;
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
       start: reachStart,
@@ -331,7 +331,7 @@ export namespace AquaticTeam {
         laid: IAutoMovieMotionHumanActionPlan,
         side: AutoMovieHumanSide,
       ): IAutoMovieMotionHumanActionPlan =>
-        courseArmGoal({
+        trajectoryArmGoal({
           context,
           plan: laid,
           side,

@@ -6,15 +6,15 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 /*
  * f1's toe.ring tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
- * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The course runs
+ * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
  * through `centres` with a turn of half length `halves` at each joint; stations are arclength from the first centre and each
- * section lies in the plane normal to the course, charted by `u` (carried from `up` by the course's rotations) and `v`.
+ * section lies in the plane normal to the path, charted by `u` (carried from `up` by the path's rotations) and `v`.
  *
  * Every row of `values` is one section field of `AutoMovieHumanConicSection` at the shared `knots`, a natural cubic between
  * them: the section is a chain of conics through its four extremes and one median point per quarter, fitted to the convex hull of the reference skin
  * (the path of a taut tape).
  *
- * Source: the f1 reference body cut by this course's own planes over stations 23 to 38 mm, 16 sections 1 mm apart, every
+ * Source: the f1 reference body cut by this path's own planes over stations 23 to 38 mm, 16 sections 1 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.2 mm from it on average and at most 1.02 mm. 63 independent numbers.
@@ -72,7 +72,7 @@ export const AutoMovieHumanF1ToeRing: IAutoMovieHumanConicLoft.IFamily = {
   // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
   // The cap closes with one taper for the whole section, not each extreme's own (`own`), as the little toe's: the top's own taper over
   // the cap is 0.92 of its extent (2.90 to 1.12 mm over the last span) against 0.02 to 0.21 for the other three, a cone. The wall's last
-  // span is steeper there than the skin, whose top stands 1.40 to 1.60 mm over the course from 34.8 to 39.3 mm
+  // span is steeper there than the skin, whose top stands 1.40 to 1.60 mm over the path from 34.8 to 39.3 mm
   // (`FamilyConicScan.ts tips`), level against the wall's 0.24 mm a millimetre.
   tips: [null, {from: 38, tip: 41.13}],
 };

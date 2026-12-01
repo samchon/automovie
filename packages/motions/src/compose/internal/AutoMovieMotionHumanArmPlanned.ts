@@ -17,7 +17,7 @@ import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTraject
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
@@ -157,7 +157,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
 
     /*
      * Whether this is a trial of the choice: each such plan admits its laid
-     * course by the admission its own search reads, or refuses, with no
+     * trajectory by the admission its own search reads, or refuses, with no
      * solve.
      */
     trial: boolean;
@@ -165,10 +165,10 @@ export namespace AutoMovieMotionHumanArmPlanned {
 
   /*
    * Run plans with their goals' families decided above them: a plan of
-   * several courses of one arm (`courseArmGoal.transports`) chooses all of
-   * its courses' families as one, a choice admitted only where every course
+   * several trajectories of one arm (`trajectoryArmGoal.transports`) chooses all of
+   * its trajectories' families as one, a choice admitted only where every trajectory
    * is (a pinch's turn that leaves the palm grip no admitted turn is no
-   * choice), and lays each course at it. Scopes nest, and the enclosing one is
+   * choice), and lays each trajectory at it. Scopes nest, and the enclosing one is
    * restored on return or throw.
    * Parameter decision: The choice.
    * Parameter run: The plans.
@@ -203,10 +203,10 @@ export namespace AutoMovieMotionHumanArmPlanned {
     AutoMovieMotionHumanArmObservation.reaching;
 
   /*
-   * Whether the arms can hold at one instant: the course's own still problem
-   * there (`HumanArmSeed.held`), on the bases, sites and starts the course
+   * Whether the arms can hold at one instant: the trajectory's own still problem
+   * there (`HumanArmSeed.held`), on the bases, sites and starts the trajectory
    * would read at that instant (`planned` with `still`), so what a law admits
-   * by it is what the course can place.
+   * by it is what the trajectory can place.
    * Parameter body: The body.
    * Parameter still: The arms and the second.
    * Parameter before: The prefix posture at any second, the arms' goals read off
@@ -279,8 +279,8 @@ export namespace AutoMovieMotionHumanArmPlanned {
    * Parameter inheritedPace: Exact original group pace, supplied only for a trial
    * of one member.
    * Parameter still: Whether only the hold's instant (`span.ready`) is solved as
-   * the course's still problem, refusing as the course would there, and no
-   * course is laid (`stands`).
+   * the trajectory's still problem, refusing as the trajectory would there, and no
+   * trajectory is laid (`stands`).
    * Returns: Each arm's trajectory.
    * When no trajectory meets the constraints
    * (`HumanArmTrajectory.solve`).
@@ -340,13 +340,13 @@ export namespace AutoMovieMotionHumanArmPlanned {
         }),
       };
     }
-    // The course an animation system lays (`AutoMovieMotionHumanArmCourse`)
+    // The trajectory an animation system lays (`AutoMovieMotionHumanArmTrajectory`)
     // on a reading, kept when the model's own reading admits it; otherwise
     // the optimiser's seed.
     function lay(
       chosen: IChosen,
-    ): ReturnType<typeof AutoMovieMotionHumanArmCourse.course> {
-      return AutoMovieMotionHumanArmCourse.course(
+    ): ReturnType<typeof AutoMovieMotionHumanArmTrajectory.trajectory> {
+      return AutoMovieMotionHumanArmTrajectory.trajectory(
         {
           body,
           span,
@@ -360,10 +360,10 @@ export namespace AutoMovieMotionHumanArmPlanned {
         inheritedPace,
       );
     }
-    // A still check (`stands`) solves the hold's one instant as the course's
-    // own still problem (`HumanArmSeed.held`), on the course's own bases and
-    // sites, from each arm's own fit there, and lays no course; it refuses
-    // as the course would there.
+    // A still check (`stands`) solves the hold's one instant as the trajectory's
+    // own still problem (`HumanArmSeed.held`), on the trajectory's own bases and
+    // sites, from each arm's own fit there, and lays no trajectory; it refuses
+    // as the trajectory would there.
     function stands(chosen: IChosen): void {
       const instants: number[] = [span.start, span.ready, span.end];
       const read: HumanArmTrajectory.IProblem =
@@ -396,7 +396,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
     }
     // The goals' families at the hold's first instant, by key: the planner,
     // not the law, chooses within them by its own admission, the still check
-    // or the laid course (`motionHumanArmPlannedChoice`), and tells each
+    // or the laid trajectory (`motionHumanArmPlannedChoice`), and tells each
     // family its choice.
     const families: Map<string, IAutoMovieHumanLimbGoal.IFamily> = new Map();
     carries.forEach(
@@ -408,7 +408,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
       },
     );
     let chosen: IChosen;
-    let laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>;
+    let laid: ReturnType<typeof AutoMovieMotionHumanArmTrajectory.trajectory>;
     // A choice decided above this plan (`decided`) for every one of its
     // families is read, not searched.
     const decision: IDecision | undefined = current;
@@ -430,7 +430,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
     } else {
       // Only the latest reading is kept: the search reads each choice once,
       // and the choice it takes, read again, is often that latest one; a
-      // kept reading of every choice would hold every course it laid.
+      // kept reading of every choice would hold every trajectory it laid.
       let latest: { key: string; trial: ITrial } | undefined;
       const trial = (
         choice: ReadonlyMap<string, readonly number[]>,
@@ -451,16 +451,16 @@ export namespace AutoMovieMotionHumanArmPlanned {
         latest = { key, trial: found };
         return found;
       };
-      // The course is admitted where it is laid admitted, or where its
+      // The trajectory is admitted where it is laid admitted, or where its
       // reading misses no term but its speed past the model's tolerance
       // (`IEvaluation.placement`) and the planner's own retime along its path
       // (TOPP-RA, `HumanArmTrajectoryRetime.timing`) gives it that pace within
-      // its span, as the solve retimes such a course in place
+      // its span, as the solve retimes such a trajectory in place
       // (`planHumanArmTrajectory`). A speed the span cannot give is the
       // choice's to find elsewhere, not a replan's to stretch.
       function admitted(tried: ITrial): boolean {
         if (still === true) return tried.refused === undefined;
-        const laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course> =
+        const laid: ReturnType<typeof AutoMovieMotionHumanArmTrajectory.trajectory> =
           tried.laid;
         if (laid === undefined) return false;
         if (laid.admitted) return true;
@@ -479,8 +479,8 @@ export namespace AutoMovieMotionHumanArmPlanned {
         );
       }
       // Every family at its preferred values where the plan admits them: the
-      // plan's own admission there is its solve, which a laid course only
-      // screens for. Where the laid course misses but the solve admits the
+      // plan's own admission there is its solve, which a laid trajectory only
+      // screens for. Where the laid trajectory misses but the solve admits the
       // preferred values, the search would read every other value on lays the
       // solve would have refined, then fall back to the preferred values and
       // solve them; so the solve is tried there first, and the search runs
@@ -524,7 +524,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
       for (const [key, family] of families) family.choose(values.get(key)!);
       const taken: ITrial = trial(values);
       if (taken.refused !== undefined) throw taken.refused;
-      // A trial of a choice decided above admits this course by the same
+      // A trial of a choice decided above admits this trajectory by the same
       // admission its own search reads, or refuses it, with no solve.
       if (fixed?.trial === true && !admitted(taken))
         throw new AutoMovieMotionHumanRefusal({
@@ -533,7 +533,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
           value: "decided",
           feasible: { kind: "alternatives", values: [] },
           reason:
-            "the course laid at the plan's choice of its goals is not admitted",
+            "the trajectory laid at the plan's choice of its goals is not admitted",
           fix: "choose the plan's goals elsewhere in their families",
         });
       if (still === true) return new Map();
@@ -543,11 +543,11 @@ export namespace AutoMovieMotionHumanArmPlanned {
     return solve(chosen, laid);
 
     /*
-     * The plan solved on a reading and its laid course.
+     * The plan solved on a reading and its laid trajectory.
      */
     function solve(
       chosen: IChosen,
-      laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>,
+      laid: ReturnType<typeof AutoMovieMotionHumanArmTrajectory.trajectory>,
     ): ReturnType<typeof motionHumanArmPlannedSolve> {
       const {
         without,
@@ -629,7 +629,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
 
 /*
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
- * (`AutoMovieMotionHumanArmCourse.STEP`).
+ * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 
@@ -654,7 +654,7 @@ interface IChosen {
 }
 
 /*
- * A choice's readings and the course laid on them, or the refusal laying it
+ * A choice's readings and the trajectory laid on them, or the refusal laying it
  * gave.
  */
 interface ITrial {
@@ -664,12 +664,12 @@ interface ITrial {
   chosen: IChosen;
 
   /*
-   * The course, none where none was laid.
+   * The trajectory, none where none was laid.
    */
-  laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>;
+  laid: ReturnType<typeof AutoMovieMotionHumanArmTrajectory.trajectory>;
 
   /*
-   * The refusal laying the course gave, if any.
+   * The refusal laying the trajectory gave, if any.
    */
   refused?: AutoMovieMotionHumanRefusal;
 }

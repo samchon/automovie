@@ -290,7 +290,7 @@ export function edgeRescueRescuer(
       return shown;
     const point: IAutoMovieVector3 = scene.gripAt(seconds);
     // The support's own arm goal carried onto the shared grip, its bend moved
-    // with it, so the elbow keeps the side the support's course gave it.
+    // with it, so the elbow keeps the side the support's trajectory gave it.
     const own: IAutoMovieHumanLimbGoal | undefined = shown.limbs.rightArm;
     return {
       ...shown,

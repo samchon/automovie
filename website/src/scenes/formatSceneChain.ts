@@ -4,7 +4,7 @@ import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { playgroundActionParams } from "../playground/data/playgroundActionParams";
 import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import { sceneCourseBuilder } from "./sceneCourseBuilder";
+import { sceneTrajectoryBuilder } from "./sceneTrajectoryBuilder";
 import type { ISceneChainNames } from "./structures/ISceneChainNames";
 
 /**
@@ -37,9 +37,9 @@ export function formatSceneChain(
 ): string {
   const objects: readonly IPlaygroundComposition.IObject[] =
     composition.objects ?? [];
-  const courses: readonly IPlaygroundComposition.IObject[] = objects.filter(
+  const trajectories: readonly IPlaygroundComposition.IObject[] = objects.filter(
     (object: IPlaygroundComposition.IObject): boolean =>
-      object.course !== undefined,
+      object.trajectory !== undefined,
   );
   const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
   const body: string[] = [];
@@ -109,13 +109,13 @@ export function formatSceneChain(
         : `const ${identifier(o.subject)}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,
     );
   }
-  for (const object of courses) {
+  for (const object of trajectories) {
     const name: string = identifier(object.subject);
-    const course = {
-      ...object.course,
+    const trajectory = {
+      ...object.trajectory,
       start: { x: object.x, z: object.z, heading: object.yaw },
     };
-    const lift: string = `archetypes.${sceneCourseBuilder(object.producer)}(${name}, ${value(course)})`;
+    const lift: string = `archetypes.${sceneTrajectoryBuilder(object.producer)}(${name}, ${value(trajectory)})`;
     body.push(`const ${name}Ride = ${lift};`);
     if (object.joints === undefined) continue;
     body.push(
@@ -135,13 +135,13 @@ export function formatSceneChain(
 
   // A native ride publishes its authored gait instants on the film clock.
   const hasCues: boolean =
-    courses.length !== 0 || composition.cues !== undefined;
+    trajectories.length !== 0 || composition.cues !== undefined;
   if (hasCues) {
     body.push(
       "",
       `const cues: Record<string, NonNullable<IAutoMovieMotionHumanPerformance.IInput["cues"]>[string]> = ${value(composition.cues ?? {})};`,
     );
-    for (const object of courses) {
+    for (const object of trajectories) {
       const name: string = identifier(object.subject);
       body.push(
         `const ${name}Gaits = ${name}Ride.instants`,
@@ -233,7 +233,7 @@ export function formatSceneChain(
               "At), " +
               value(aid) +
               ")"
-            : o.course === undefined
+            : o.trajectory === undefined
               ? ""
               : `, (seconds) => {
     const { translation, rotation } = ${name}Ride.at(seconds).placement;

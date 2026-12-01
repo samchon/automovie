@@ -106,7 +106,7 @@ export namespace walkReach {
 
     /*
      * Each foot's pitch as its stance rule reached it, degrees negative toes
-     * down (`walkReachStance`): what a prepared course of the stance keeps.
+     * down (`walkReachStance`): what a prepared trajectory of the stance keeps.
      */
     pitches: Record<AutoMovieHumanSide, number>;
 

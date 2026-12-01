@@ -199,7 +199,7 @@ export function HumanArmTrajectoryEffector(
 }
 
 /*
- * Endpoint types of the carrier-relative arm course.
+ * Endpoint types of the carrier-relative arm trajectory.
  */
 export namespace HumanArmTrajectoryEffector {
   /*

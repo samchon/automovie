@@ -1,10 +1,10 @@
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
- * A cutting horse's course from the cow it works: the horse mirrors the cow's
+ * A cutting horse's trajectory from the cow it works: the horse mirrors the cow's
  * movement along the herd's line after a declared reaction time, holding a
  * declared distance off the cow on the herd's side, so it stays between the cow
  * and the herd.
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeEquineCutting {
    * @param withers The horse's height at the withers, metres.
    * @param cow The cow's timed marks, in order.
    * @param cut The declared reaction, offset and herd line.
-   * @returns The horse's timed marks, for `AutoMovieArchetypeCourse.timed`.
+   * @returns The horse's timed marks, for `AutoMovieArchetypeTrajectory.timed`.
    * @throws {AutoMovieArchetypeRefusal} For a malformed cut, a cow on the
    *   herd's side of the line, a mirrored speed beyond the fastest gait, or two
    *   reversals closer than the reaction time.
@@ -35,9 +35,9 @@ export namespace AutoMovieArchetypeEquineCutting {
   export function plan(
     species: AutoMovieArchetypeQuadruped.ISpecies,
     withers: number,
-    cow: readonly AutoMovieArchetypeCourse.ISample[],
+    cow: readonly AutoMovieArchetypeTrajectory.ISample[],
     cut: ICut,
-  ): AutoMovieArchetypeCourse.ISample[] {
+  ): AutoMovieArchetypeTrajectory.ISample[] {
     if (cut.reaction <= 0 || cut.offset <= 0 || cow.length < 2)
       refuse(
         "cut",
@@ -53,8 +53,8 @@ export namespace AutoMovieArchetypeEquineCutting {
     );
     let reversed: number = -Infinity;
     let heading: number = 0;
-    const marks: AutoMovieArchetypeCourse.ISample[] = [];
-    cow.forEach((mark: AutoMovieArchetypeCourse.ISample, k: number): void => {
+    const marks: AutoMovieArchetypeTrajectory.ISample[] = [];
+    cow.forEach((mark: AutoMovieArchetypeTrajectory.ISample, k: number): void => {
       const z: number = mark.z + side * cut.offset;
       if (side * (cut.herd - z) < 0)
         refuse(
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeEquineCutting {
           "the cow and the horse's offset to stay on the open side of the herd's line",
         );
       if (k > 0) {
-        const before: AutoMovieArchetypeCourse.ISample = cow[k - 1]!;
+        const before: AutoMovieArchetypeTrajectory.ISample = cow[k - 1]!;
         const span: number = mark.seconds - before.seconds;
         const travel: number = mark.x - before.x;
         const speed: number = Math.hypot(travel, mark.z - before.z) / span;

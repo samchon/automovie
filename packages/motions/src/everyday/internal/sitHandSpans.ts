@@ -7,12 +7,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
+import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { sitHandMeet } from "./sitHandMeet";
 
 /*
- * A sit's legs planned once over it (`courseHumanLegs`: every reader of its
- * posture places them at this course, `IAutoMovieHumanLimbGoal.seed`, so the
+ * A sit's legs planned once over it (`trajectoryHumanLegs`: every reader of its
+ * posture places them at this trajectory, `IAutoMovieHumanLimbGoal.seed`, so the
  * thighs the hands are laid on are the thighs shown), and when each hand leaves
  * its hanging rest and when it rests, and how far it is on the way at a second.
  * A hand with an armrest is brought onto it from `reaching` of the descent to
@@ -21,7 +21,7 @@ import { sitHandMeet } from "./sitHandMeet";
  * meets before the seat takes the body (`sitHandMeet`, the body's own geometry)
  * lands on the thigh as the thigh comes up instead: its rest opens at that
  * instant, reached over the law's own reach time (seated less contact). The
- * course and the meeting instants are read once, here, at plan time.
+ * trajectory and the meeting instants are read once, here, at plan time.
  * Parameter props: The sit's timing, its lowering, its armrests and the entry.
  * Returns: The legs' stamp and each hand's span and progress.
  */
@@ -31,7 +31,7 @@ export function sitHandSpans(props: sitHandSpans.IProps): sitHandSpans.ISpans {
     left: props.armrest("left"),
     right: props.armrest("right"),
   };
-  const legs: courseHumanLegs.Seeded = courseHumanLegs({
+  const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
     body: props.body,
     posture: props.lowered,
     span: { start: 0, end: duration },
@@ -112,7 +112,7 @@ export namespace sitHandSpans {
 
     /*
      * The sit's posture at a second since its start, its legs, root and trunk
-     * as it lowers them, before its legs' course; its arms are not read.
+     * as it lowers them, before its legs' trajectory; its arms are not read.
      */
     lowered(seconds: number): IAutoMovieMotionHumanPosture;
 
@@ -153,9 +153,9 @@ export namespace sitHandSpans {
    */
   export interface ISpans {
     /*
-     * A posture's leg goals stamped with the legs' course there.
+     * A posture's leg goals stamped with the legs' trajectory there.
      */
-    legs: courseHumanLegs.Seeded;
+    legs: trajectoryHumanLegs.Seeded;
 
     /*
      * When a hand leaves its hanging rest and when it rests.

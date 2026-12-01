@@ -186,7 +186,7 @@ export function test_motions_handling_receive_kept_offer(): void {
     );
 
     // Custody: a rigidly held mug keeps one offset in the holding hand. The
-    // mug rides the prepared hand course, knotted to the arm solver's
+    // mug rides the prepared hand trajectory, knotted to the arm solver's
     // millimetre per point over points a hand length apart, so the offset
     // read against the displayed hand may drift 2 mm and 0.02 rad at most.
     function relative(seconds: number): IAutoMovieRigidTransform {

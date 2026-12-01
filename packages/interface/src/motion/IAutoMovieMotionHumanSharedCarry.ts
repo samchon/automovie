@@ -81,7 +81,7 @@ export namespace IAutoMovieMotionHumanSharedCarry {
   /**
    * Stock carton episode. Both performers start on the floor and prepare
    * ordinary pickups from the carton's admitted rest frame. The carton waits
-   * through the later grip, follows the common course with both hands on their
+   * through the later grip, follows the common trajectory with both hands on their
    * handles, and settles on the receiving face before either release.
    */
   export interface IStage {
@@ -104,7 +104,7 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     end: IStageSupport;
 
     /** Short rigid movement from the initial frame to the supported frame. */
-    course: IStageCourse;
+    trajectory: IStageTrajectory;
   }
 
   /** One grounded performer and a distinct material handle. */
@@ -138,11 +138,11 @@ export namespace IAutoMovieMotionHumanSharedCarry {
   }
 
   /**
-   * The carried course from the carton's rest frame: a lift, a walk both
+   * The carried trajectory from the carton's rest frame: a lift, a walk both
    * carriers take with the carton and a lowering onto the receiver. The lift,
    * walk and lowering together span at most five seconds.
    */
-  export interface IStageCourse {
+  export interface IStageTrajectory {
     /**
      * Seconds the carton takes to lift clear of its support, and again to lower
      * onto the receiver; greater than zero.

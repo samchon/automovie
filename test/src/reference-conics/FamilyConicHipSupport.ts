@@ -29,7 +29,7 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * Five explicitly supplied hip-support perturbations, not population
@@ -117,11 +117,11 @@ namespace FamilyConicHipSupport {
       };
     }
   }
-  /** Expected movement from the actual course datum bindings and chain ancestry. */
+  /** Expected movement from the actual path datum bindings and chain ancestry. */
   function translation(name: string, delta: number): number | null {
     const canonical: string = name.replace(/\.mirror$/, "");
-    const course: string[] | undefined = T.COURSES[canonical];
-    if (course === undefined) return null;
+    const path: string[] | undefined = T.PATHS[canonical];
+    if (path === undefined) return null;
     function descends(frame: string): boolean {
       let current: string | null = frame;
       while (current !== null) {
@@ -131,12 +131,12 @@ namespace FamilyConicHipSupport {
             joint.name === current,
         );
         if (entry === undefined)
-          throw new Error("Missing declared course frame " + current);
+          throw new Error("Missing declared path frame " + current);
         current = entry.parent;
       }
       return false;
     }
-    const carried: boolean[] = course.map((datum: string): boolean =>
+    const carried: boolean[] = path.map((datum: string): boolean =>
       descends(T.POINTS[datum]!.frame),
     );
     if (carried.every((yes: boolean): boolean => !yes)) return 0;
@@ -493,21 +493,21 @@ namespace FamilyConicHipSupport {
     const output: string | undefined = process.argv
       .find((argument: string): boolean => argument.startsWith("--out="))
       ?.slice(6);
-    if (output === undefined || !path.isAbsolute(output))
+    if (output === undefined || !nodePath.isAbsolute(output))
       throw new Error("--out needs an absolute directory");
-    const root: string = path.resolve(
+    const root: string = nodePath.resolve(
       process.cwd(),
       process.cwd().endsWith("test") ? ".." : ".",
     );
     if (
-      !path
+      !nodePath
         .resolve(output)
-        .startsWith(path.join(root, "packages/human/.shots") + path.sep)
+        .startsWith(nodePath.join(root, "packages/human/.shots") + nodePath.sep)
     )
       throw new Error("Output must be under packages/human/.shots");
     const receipt: { payload: string } = JSON.parse(
       await fs.readFile(
-        path.join(root, "packages/human/.shots/ownership-20261116/before.json"),
+        nodePath.join(root, "packages/human/.shots/ownership-20261116/before.json"),
         "utf8",
       ),
     ) as { payload: string };
@@ -522,7 +522,7 @@ namespace FamilyConicHipSupport {
     await fs.mkdir(output, { recursive: true });
     for (const breadth of CASES) {
       const result: ReturnType<typeof inspect> = inspect(breadth, baseline);
-      const file: string = path.join(output, "case-" + breadth + ".json");
+      const file: string = nodePath.join(output, "case-" + breadth + ".json");
       await fs.writeFile(file, JSON.stringify(result.report), { flag: "wx" });
       if (breadth === CASES[0])
         baseline = {

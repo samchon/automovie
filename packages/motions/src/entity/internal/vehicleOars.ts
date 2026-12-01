@@ -3,7 +3,7 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieVehicle,
@@ -40,9 +40,9 @@ import type {
 export namespace vehicleOars {
   /* Prepared oars. */
   export interface IPrepared<Link extends string> {
-    /* The sweep and lift links' values at a course state, degrees. */
+    /* The sweep and lift links' values at a trajectory state, degrees. */
     travels(
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
     ): Partial<Record<Link, number>>;
 
     /* The stroke's cycle, named `stroke`. */
@@ -53,22 +53,22 @@ export namespace vehicleOars {
   }
 
   /*
-   * Prepare oars on a course.
+   * Prepare oars on a trajectory.
    */
   export function prepare<Link extends string>(
     oars: IAutoMovieVehicle.IOars<Link>,
-    course: IAutoMovieMotionCourse.IPlan,
+    trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IPrepared<Link> {
     const arc: number = oars.catch + oars.finish;
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
-    for (let k: number = 1; k * oars.stroke <= course.length; ++k)
+    for (let k: number = 1; k * oars.stroke <= trajectory.length; ++k)
       instants.push({
         name: `catch${k}`,
-        seconds: course.when(k * oars.stroke),
+        seconds: trajectory.when(k * oars.stroke),
       });
     return {
       travels: (
-        state: IAutoMovieMotionCourse.IState,
+        state: IAutoMovieMotionTrajectory.IState,
       ): Partial<Record<Link, number>> => {
         const turns: number = state.distance / oars.stroke;
         const p: number = turns - Math.floor(turns);
@@ -112,14 +112,14 @@ export namespace vehicleOars {
       cycle: AutoMovieEngineMotionCycle.fromTurns({
         name: "stroke",
         turns: (seconds: number): number =>
-          course.at(seconds).distance / oars.stroke,
+          trajectory.at(seconds).distance / oars.stroke,
         period: (seconds: number): number => {
-          const speed: number = course.at(seconds).speed;
+          const speed: number = trajectory.at(seconds).speed;
           return speed === 0 ? Infinity : oars.stroke / speed;
         },
         when: (turns: number): number => {
           const distance: number = turns * oars.stroke;
-          return distance > course.length ? Infinity : course.when(distance);
+          return distance > trajectory.length ? Infinity : trajectory.when(distance);
         },
       }),
       instants,

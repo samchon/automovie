@@ -18,6 +18,6 @@ export type * from "./IAutoMovieFurnishingRelation";
 export type * from "./IAutoMovieOpeningClearance";
 export type * from "./IAutoMovieSetPieceSupport";
 export type * from "./IAutoMovieTerrainRecipe";
-export type * from "./IAutoMovieTrackCourse";
+export type * from "./IAutoMovieTrackPath";
 export type * from "./IAutoMovieTrackedRide";
 export type * from "./IAutoMovieWallMount";

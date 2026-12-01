@@ -10,7 +10,7 @@ export interface IAutoMovieRecoveryLocalBinding {
   /** Exact saved continuation byte identity. */
   continuationSha256: string;
 
-  /** Explicit ordinary open-course interpolation method. */
+  /** Explicit ordinary open-path interpolation method. */
   operator: "quadratic" | "ruled";
 
   /** Whether to publish repeated standalone prefixes. */

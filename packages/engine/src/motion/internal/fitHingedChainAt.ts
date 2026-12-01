@@ -213,7 +213,7 @@ export namespace fitHingedChainAt {
 /*
  * A hinged two-bone chain posed at a prescribed swivel and bend branch, with no
  * search, score or continuation: the closed-form articulation a caller that
- * chooses its own swivel (an arm course) evaluates.
+ * chooses its own swivel (an arm trajectory) evaluates.
  *
  * The request is the fit's own (`IFitChainToTargetProps`); its `near`'s swivel
  * and branch, `strain`, reference and bend hint are not read, since the swivel

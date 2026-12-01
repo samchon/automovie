@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
@@ -82,7 +82,7 @@ export namespace EquineFlightClock {
   }
 
   /*
-   * A hoof's goal at a course state and a swing share, as the hoof track gives
+   * A hoof's goal at a trajectory state and a swing share, as the hoof track gives
    * it.
    */
   export type IAim = Pick<
@@ -100,11 +100,11 @@ export namespace EquineFlightClock {
    * sinks as the trunk turns nose-up about them in the push-off, so the carried
    * hoof is kept on or above the ground, as a swinging hoof rises above a crest
    * (`QuadrupedHoofTrack.target`).
-   * Parameter aim: The hoof track's goal at a course state with its displayed
+   * Parameter aim: The hoof track's goal at a trajectory state with its displayed
    * placement, at a swing share.
-   * Parameter shown: The course state at a second with the body's displayed
+   * Parameter shown: The trajectory state at a second with the body's displayed
    * placement.
-   * Parameter current: The current course state with the body's displayed
+   * Parameter current: The current trajectory state with the body's displayed
    * placement.
    * Parameter liftoff: The swing's liftoff second.
    * Parameter landing: The swing's landing second.
@@ -113,15 +113,15 @@ export namespace EquineFlightClock {
    * body sees it.
    */
   export function swing(
-    aim: (state: AutoMovieArchetypeCourse.IState, amount: number) => IAim,
-    shown: (seconds: number) => AutoMovieArchetypeCourse.IState,
-    current: AutoMovieArchetypeCourse.IState,
+    aim: (state: AutoMovieArchetypeTrajectory.IState, amount: number) => IAim,
+    shown: (seconds: number) => AutoMovieArchetypeTrajectory.IState,
+    current: AutoMovieArchetypeTrajectory.IState,
     liftoff: number,
     landing: number,
     along: number,
   ): IAim {
-    const lifted: AutoMovieArchetypeCourse.IState = shown(liftoff);
-    const landed: AutoMovieArchetypeCourse.IState = shown(landing);
+    const lifted: AutoMovieArchetypeTrajectory.IState = shown(liftoff);
+    const landed: AutoMovieArchetypeTrajectory.IState = shown(landing);
     const ends: readonly [IAim, IAim] = [aim(lifted, 0), aim(landed, 1)];
     const from: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(ends[0]);
     const to: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(ends[1]);
@@ -133,7 +133,7 @@ export namespace EquineFlightClock {
 
     // The ground the hoof left and the ground it lands on, blended in the world and seen from the current body.
     function world(
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       local: IAutoMovieVector3,
     ): IAutoMovieVector3 {
       return AutoMovieEngineQuaternion.rotateVector(

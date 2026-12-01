@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -408,9 +408,9 @@ export namespace AquaticLiftOut {
       },
     };
 
-    // Both hands reach from the entered arms onto the wrists as one course,
+    // Both hands reach from the entered arms onto the wrists as one trajectory,
     // hold them through the lift and return to the standing key's arms.
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan,
       side: "left",

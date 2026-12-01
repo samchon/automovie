@@ -7,7 +7,7 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -20,16 +20,16 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * A legged plan whose course ends moving ends with the course, its feet in the
+ * A legged plan whose trajectory ends moving ends with the trajectory, its feet in the
  * air still swinging forward to the landings their gait gives them.
  *
  * Scenarios:
  *
  * 1. A stock dog trotting at 2.69 m/s and a stock horse trotting at 3.6 m/s down
- *    a 6 m straight that ends at speed end their plans at the course's end.
+ *    a 6 m straight that ends at speed end their plans at the trajectory's end.
  * 2. Every sole stays on or above the floor, within 1e-9 m, and the trunk stays
  *    above half its standing height, at every 120th of a second.
- * 3. Each foot's last stance lands after the course's end, and a foot that
+ * 3. Each foot's last stance lands after the trajectory's end, and a foot that
  *    lifted before the end is in the air at the end, ahead of its lift-off
  *    plant and moving forward.
  * 4. No cue is named after the plan's end.
@@ -59,15 +59,15 @@ function verify<Affordance extends string, Dimension extends string>(
     links: {},
     travels: {},
   });
-  const course = AutoMovieEngineMotionCourse.plan({
+  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 6 }],
     cruise: speed,
     startSpeed: speed,
     endSpeed: speed,
   });
-  if (!course.success) throw new Error(course.reason);
-  const ending: number = course.plan.knots[course.plan.knots.length - 1]!;
+  if (!trajectory.success) throw new Error(trajectory.reason);
+  const ending: number = trajectory.plan.knots[trajectory.plan.knots.length - 1]!;
   const moved = AutoMovieMotionLegged.move({
     table: AutoMovieArchetypeQuadruped.species(model).table,
     body: {
@@ -76,13 +76,13 @@ function verify<Affordance extends string, Dimension extends string>(
       mass: model.properties.mass,
     },
     entity,
-    course: course.plan,
+    trajectory: trajectory.plan,
   });
   if (!moved.success) throw new Error(moved.reason);
   const { plan, footfalls } = moved;
   const name: string = `${model.archetype} at ${speed} m/s`;
   TestValidator.predicate(
-    `${name} ends with its course`,
+    `${name} ends with its trajectory`,
     nclose(plan.to, ending, 1e-12),
   );
 
@@ -110,7 +110,7 @@ function verify<Affordance extends string, Dimension extends string>(
     );
     const final: IAutoMovieMotionLegged.IStance = own[own.length - 1]!;
     TestValidator.predicate(
-      `${name} ${foot.id} lands its last stance after the course's end`,
+      `${name} ${foot.id} lands its last stance after the trajectory's end`,
       final.start > ending,
     );
     const lifted: IAutoMovieMotionLegged.IStance = own[own.length - 2]!;

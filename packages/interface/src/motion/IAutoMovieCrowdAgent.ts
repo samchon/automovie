@@ -46,7 +46,7 @@ export interface IAutoMovieCrowdAgent {
   herding?: number;
 }
 
-/** Obstacle inputs and course/contact outputs of the planar crowd steering pass. */
+/** Obstacle inputs and trajectory/contact outputs of the planar crowd steering pass. */
 export namespace IAutoMovieCrowdAgent {
   /** An obstacle's placement at one film second. */
   export interface IObstaclePlacement {
@@ -60,8 +60,8 @@ export namespace IAutoMovieCrowdAgent {
     yaw: number;
   }
 
-  /** A planned course read at one film second. */
-  export interface ICourseSample {
+  /** A planned trajectory read at one film second. */
+  export interface ITrajectorySample {
     /** Fresh world position in metres, with y = 0. */
     position: IAutoMovieVector3;
 
@@ -107,21 +107,21 @@ export namespace IAutoMovieCrowdAgent {
      * degrees. The footprint stays fixed in world space when absent. The reader
      * also samples neighbouring instants to estimate velocity. It is called
      * synchronously during planning, can be called repeatedly, and must not
-     * mutate the obstacle. Exceptions abort the pass. Completed course readers
+     * mutate the obstacle. Exceptions abort the pass. Completed trajectory readers
      * sample stored integration data without calling motion.
      */
     motion?: (seconds: number) => IObstaclePlacement;
   }
 
-  /** One agent's planned course. */
-  export interface ICourse {
+  /** One agent's planned trajectory. */
+  export interface ITrajectory {
     /**
      * World position in metres and velocity in metres per second at a film
      * second, held at the pass's ends outside it. The reader retains the
-     * planned trajectory and slot mapping until the course is released; each
+     * planned trajectory and slot mapping until the trajectory is released; each
      * call returns new position and velocity records.
      */
-    at: (seconds: number) => ICourseSample;
+    at: (seconds: number) => ITrajectorySample;
 
     /**
      * The first second it stands within its radius of its destination, or null

@@ -1,11 +1,11 @@
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieModel,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
@@ -16,36 +16,36 @@ import { AutoMovieMotionVehicle } from "@automovie/motions";
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
 /**
- * Drive a vehicle archetype along a course by the vehicle law
+ * Drive a vehicle archetype along a trajectory by the vehicle law
  * (`AutoMovieMotionVehicle.drive`) over the archetype's entity
  * (`AutoMovieEngineEntity.fromModel`), as the playground's ride reader.
  *
- * The course is planned by the engine (`AutoMovieEngineMotionCourse`), so a
- * course the vehicle cannot follow, such as a bend tighter than its lock or its
+ * The trajectory is planned by the engine (`AutoMovieEngineMotionTrajectoryPlanner`), so a
+ * trajectory the vehicle cannot follow, such as a bend tighter than its lock or its
  * lean allows, is refused before the take plays. Each film second reads the
  * plan's root as the vehicle's placement and its link travels as the
  * archetype's articulation state, every link being the articulation of its own
- * id. The ride's instants are the plan's: the course's and those its vehicle
+ * id. The ride's instants are the plan's: the trajectory's and those its vehicle
  * adds, such as a crank's top dead centres.
  *
  * @param model The vehicle archetype at rest.
  * @param vehicle Its vehicle sheet, such as `AutoMovieArchetypeCar.vehicle`'s.
- * @param course The course its root follows.
+ * @param trajectory The trajectory its root follows.
  * @returns The ride reader.
- * @throws {Error} With the refusal's reason and fix when the course or the
+ * @throws {Error} With the refusal's reason and fix when the trajectory or the
  *   vehicle law refuses it.
  */
 export function playgroundVehicleDrive(
   model: IAutoMovieModel,
   vehicle: IAutoMovieVehicle,
-  course: IAutoMovieMotionCourse.ICourse,
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
 ): ArchetypeRegistry.IRide {
-  const planned: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan(course);
+  const planned: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
   if (!planned.success) throw refusal(model, planned);
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
   const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
-    AutoMovieMotionVehicle.drive({ entity, vehicle, course: planned.plan });
+    AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: planned.plan });
   if (!driven.success) throw refusal(model, driven);
   const plan: IAutoMovieMotionEntityPlan<string> = driven.plan;
   return {
@@ -76,7 +76,7 @@ export function playgroundVehicleDrive(
  */
 function refusal(
   model: IAutoMovieModel,
-  failure: IAutoMovieMotionCourse.IFailure,
+  failure: IAutoMovieMotionTrajectory.IFailure,
 ): Error {
   return new Error(
     `${model.id}: ${failure.axis} ${failure.reason}; ${failure.fix}`,

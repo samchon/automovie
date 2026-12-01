@@ -287,7 +287,7 @@ export namespace HumanMountedPaths {
   /*
    * How far the carrier contact rises or falls from its stride-averaged path
    * while the performance is out of the saddle, read in world height so the
-   * course's own travel does not count.
+   * trajectory's own travel does not count.
    * Parameter carrier: The carrier frame reader.
    * Parameter start: The performance's start, film seconds.
    * Parameter clock: The performance's clock.

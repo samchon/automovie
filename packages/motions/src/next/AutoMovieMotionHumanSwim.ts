@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanSwim {
    *
    * Dog paddle advances 0.6 m on a 1.1 s cycle at neutral pace. Its alternating
    * reaches and hip kicks travel with the mouth above the plane. An optional
-   * relative yaw turns the course. The travel and cycle estimates are
+   * relative yaw turns the trajectory. The travel and cycle estimates are
    * provisional. The played cues are `reachRight{i}`, `reachLeft{i}`, and
    * `breath{i}`.
    *

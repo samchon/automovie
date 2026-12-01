@@ -1,9 +1,9 @@
 import type { HumanKnot } from "./HumanKnot";
-import { prepareHumanKnotCourse } from "./prepareHumanKnotCourse";
+import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 
 /*
  * Place the knots of an expensive vector function adaptively and join them by
- * the shared knot course: AutoKnots (Vitenti, de Simoni, Penna-Lima and Barroso
+ * the shared knot trajectory: AutoKnots (Vitenti, de Simoni, Penna-Lima and Barroso
  * 2024, "AutoKnots: Adaptive Knot Allocation for Spline Interpolation",
  * arXiv:2412.13423), ported from the paper's description.
  *
@@ -28,7 +28,7 @@ import { prepareHumanKnotCourse } from "./prepareHumanKnotCourse";
  * acceptance condition (`IProps.accept`): a sub-interval then converges only
  * where both hold.
  *
- * The interpolant is the shared knot course (`prepareHumanKnotCourse`, the
+ * The interpolant is the shared knot trajectory (`prepareHumanKnotTrajectory`, the
  * minimum-jerk spline through the knots at their own times, Flash and Hogan
  * 1985), in place of the paper's not-a-knot cubic. Its pieces are quintics, so
  * a sub-interval's integral `Î` is three-point Gauss-Legendre quadrature, exact
@@ -41,7 +41,7 @@ import { prepareHumanKnotCourse } from "./prepareHumanKnotCourse";
  * the mean width is within 16 ulps of the interval's length, since widths equal
  * in exact arithmetic differ by rounding alone.
  * Parameter props: The function, its interval, the tolerance and the limits.
- * Returns: The knots and their course.
+ * Returns: The knots and their trajectory.
  */
 export function prepareHumanAdaptiveKnots(
   props: prepareHumanAdaptiveKnots.IProps,
@@ -56,7 +56,7 @@ export function prepareHumanAdaptiveKnots(
         payload: undefined,
       }),
     });
-  return { times: knots.times, values: knots.values, course: knots.course };
+  return { times: knots.times, values: knots.values, trajectory: knots.trajectory };
 }
 /*
  * Companion types of prepareHumanAdaptiveKnots.
@@ -71,7 +71,7 @@ export namespace prepareHumanAdaptiveKnots {
    * knot.
    * Parameter props: The seeded function, its interval, the tolerance, the extra
    * condition and the limits.
-   * Returns: The knots, each with its payload, and their course.
+   * Returns: The knots, each with its payload, and their trajectory.
    */
   export function seeded<T>(props: ISeededProps<T>): ISeededKnots<T> {
     const refine: number = props.refine ?? 1;
@@ -150,7 +150,7 @@ export namespace prepareHumanAdaptiveKnots {
         });
         if (pending.length === 0 || times.length + pending.length > limit)
           return;
-        const course: prepareHumanKnotCourse.ICourse = join(
+        const trajectory: prepareHumanKnotTrajectory.ITrajectory = join(
           times,
           points.map((p: IPoint<T>): readonly number[] => p.values),
         );
@@ -177,8 +177,8 @@ export namespace prepareHumanAdaptiveKnots {
             continue;
           }
           const point: IPoint<T> = props.evaluate(middle, points[i]);
-          const guess: readonly number[] = course.position(middle);
-          const integral: readonly number[] = gauss(course, a, b);
+          const guess: readonly number[] = trajectory.position(middle);
+          const integral: readonly number[] = gauss(trajectory, a, b);
           // The integral through the three points by the quadratic through
           // them: Simpson's 1/3 rule where the point is the middle, and at an
           // instant off it the same rule for uneven spacing, as SciPy's
@@ -264,7 +264,7 @@ export namespace prepareHumanAdaptiveKnots {
       times,
       values,
       payloads: points.map((p: IPoint<T>): T => p.payload),
-      course: join(times, values),
+      trajectory: join(times, values),
     };
   }
 
@@ -300,7 +300,7 @@ export namespace prepareHumanAdaptiveKnots {
      * Parameter middle: The midpoint's evaluation.
      * Parameter left: The sub-interval's first knot.
      * Parameter right: Its last.
-     * Parameter guess: The course's values there before the midpoint is a
+     * Parameter guess: The trajectory's values there before the midpoint is a
      * knot, the interpolant the paper's first criterion reads.
      * Returns: Whether the sub-interval may converge.
      */
@@ -397,7 +397,7 @@ export namespace prepareHumanAdaptiveKnots {
   export type Tolerance = IToleranceRelative | IToleranceAbsolute;
 
   /*
-   * The placed knots and their course.
+   * The placed knots and their trajectory.
    */
   export interface IKnots {
     /*
@@ -411,9 +411,9 @@ export namespace prepareHumanAdaptiveKnots {
     values: readonly (readonly number[])[];
 
     /*
-     * The shared knot course through them.
+     * The shared knot trajectory through them.
      */
-    course: prepareHumanKnotCourse.ICourse;
+    trajectory: prepareHumanKnotTrajectory.ITrajectory;
   }
 
   /** The `kind: "relative"` variant of `Tolerance`. */
@@ -472,13 +472,13 @@ const NODES: readonly number[] = [-Math.sqrt(3 / 5), 0, Math.sqrt(3 / 5)];
 const WEIGHTS: readonly number[] = [5 / 9, 8 / 9, 5 / 9];
 
 /*
- * The shared knot course through the knots at their own times.
+ * The shared knot trajectory through the knots at their own times.
  */
 function join(
   times: readonly number[],
   values: readonly (readonly number[])[],
-): prepareHumanKnotCourse.ICourse {
-  return prepareHumanKnotCourse(
+): prepareHumanKnotTrajectory.ITrajectory {
+  return prepareHumanKnotTrajectory(
     values.map(
       (position: readonly number[]): HumanKnot.IKnot => ({
         position: [...position],
@@ -490,17 +490,17 @@ function join(
 }
 
 /*
- * The course's integral over [a, b], per component.
+ * The trajectory's integral over [a, b], per component.
  */
 function gauss(
-  course: prepareHumanKnotCourse.ICourse,
+  trajectory: prepareHumanKnotTrajectory.ITrajectory,
   a: number,
   b: number,
 ): number[] {
   const half: number = (b - a) / 2;
   const centre: number = (a + b) / 2;
   const at: (readonly number[])[] = NODES.map(
-    (node: number): readonly number[] => course.position(centre + half * node),
+    (node: number): readonly number[] => trajectory.position(centre + half * node),
   );
   return at[0]!.map((_: number, c: number): number =>
     at.reduce(

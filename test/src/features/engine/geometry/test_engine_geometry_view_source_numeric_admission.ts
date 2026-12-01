@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineViewJointedCourse,
+  AutoMovieEngineViewJointedPath,
   AutoMovieEngineViewOutline,
   AutoMovieEngineViewParameter,
   AutoMovieEngineViewSectionField,
@@ -7,7 +7,7 @@ import {
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieResult,
-  IAutoMovieViewJointedCourse,
+  IAutoMovieViewJointedPath,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
   IAutoMovieViewSectionField,
@@ -16,7 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 
 /**
  * Reject out-of-domain and unrepresentable View source arithmetic before
- * evaluating an outline, course or section. Preserve extreme limits, direction
+ * evaluating an outline, path or section. Preserve extreme limits, direction
  * and phase reads.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names source chart coordinates, axis lengths, section derivatives and outline controls, with admitted and refused cases.
@@ -85,8 +85,8 @@ export function test_engine_geometry_view_source_numeric_admission(): void {
     }).success,
   );
 
-  const straight: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
-    AutoMovieEngineViewJointedCourse.prepare(
+  const straight: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+    AutoMovieEngineViewJointedPath.prepare(
       [
         [0, 0, 0],
         [3, 4, 0],
@@ -102,8 +102,8 @@ export function test_engine_geometry_view_source_numeric_admission(): void {
       straight.value.directions[0]![2] === 0,
   );
   for (const length of [Number.MIN_VALUE, Number.MAX_VALUE / 4]) {
-    const path: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
-      AutoMovieEngineViewJointedCourse.prepare(
+    const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+      AutoMovieEngineViewJointedPath.prepare(
         [
           [0, 0, 0],
           [length, 0, 0],
@@ -121,15 +121,15 @@ export function test_engine_geometry_view_source_numeric_admission(): void {
     [0, 0, 0],
     [Number.MAX_VALUE, Number.MAX_VALUE, 0],
   ] as const) {
-    const path: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
-      AutoMovieEngineViewJointedCourse.prepare([[0, 0, 0], [...end]], []);
+    const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+      AutoMovieEngineViewJointedPath.prepare([[0, 0, 0], [...end]], []);
     check(
       "unrepresentable centre separation " + end,
       !path.success && path.reason.includes("centres 0 and 1"),
     );
   }
-  const badTurn: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
-    AutoMovieEngineViewJointedCourse.prepare(
+  const badTurn: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+    AutoMovieEngineViewJointedPath.prepare(
       [
         [0, 0, 0],
         [20, 0, 0],
@@ -141,8 +141,8 @@ export function test_engine_geometry_view_source_numeric_admission(): void {
     "straight centre still needs a nonnegative authored turn half length",
     !badTurn.success && badTurn.reason.includes("at centre 1"),
   );
-  const tooLong: IAutoMovieResult<IAutoMovieViewJointedCourse.ICourse> =
-    AutoMovieEngineViewJointedCourse.prepare(
+  const tooLong: IAutoMovieResult<IAutoMovieViewJointedPath.IPath> =
+    AutoMovieEngineViewJointedPath.prepare(
       [
         [0, 0, 0],
         [1e308, 0, 0],

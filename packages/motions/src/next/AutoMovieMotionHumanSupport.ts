@@ -64,7 +64,7 @@ export namespace AutoMovieMotionHumanSupport {
    * release (Escande et al.'s transition configurations, in both stances at
    * once), except a part the stance lets go free (`IStance.free`), which bears
    * no more from the stance's start and hangs as the posture carries it; the
-   * body moves between keys on a minimum-jerk course in joint space (Flash and
+   * body moves between keys on a minimum-jerk trajectory in joint space (Flash and
    * Hogan 1985), each joint on its own range (`blendHumanJoint`). A part that
    * bears in two stances in a row on different targets steps: the planner first
    * solves a key without its old contact, the part over the middle of its step
@@ -72,14 +72,14 @@ export namespace AutoMovieMotionHumanSupport {
    * bearing on nothing, then the transition key with it set down, so a contact
    * is broken before it is made again; a foot stepping across the floor lifts
    * over its old place and lowers from over its new one instead, so it never
-   * travels within the floor band (`supportStep`). Along the joint-space course
+   * travels within the floor band (`supportStep`). Along the joint-space trajectory
    * the root keeps the first common contact on its point, and every held hand
    * and foot is then fitted by its own two-bone chain to where the two keys
    * hold it (`prepareSupportInterval`); a held knee or trunk contact rides the
-   * root pin and the floor bound alone. A staged route may add a course
-   * (`supportCourse`): a stepping foot then passes the course's world waypoints
-   * over a fixture edge, one lift key per waypoint and a straight toe course
-   * between them, and a foot the course names as level bears flat with its heel
+   * root pin and the floor bound alone. A staged route may add a trajectory
+   * (`supportTrajectory`): a stepping foot then passes the trajectory's world waypoints
+   * over a fixture edge, one lift key per waypoint and a straight toe trajectory
+   * between them, and a foot the trajectory names as level bears flat with its heel
    * level at every key and through every interval that holds it. A contact no
    * key posture reaches is refused with the contact, its stance and the miss.
    *

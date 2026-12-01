@@ -38,7 +38,7 @@ import { AutoMovieMotionHumanHead } from "../compose/internal/AutoMovieMotionHum
 import { AutoMovieMotionHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
 import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
-import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
+import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { authoredHumanTrunkPose } from "../posture/internal/authoredHumanTrunkPose";
@@ -402,7 +402,7 @@ export namespace AutoMovieMotionHumanTrunk {
           (context.entry.holds.left === effector.prop ? "left" : "right");
         return {
           side,
-          read: motionHumanReachCourse.arm(context, {
+          read: motionHumanReachTrajectory.arm(context, {
             side,
             goal: { ...lean.goal, delay: 0 },
             shape: "relaxed",
@@ -1811,7 +1811,7 @@ function held(
 
 interface IWithinHeld {
   side: AutoMovieHumanSide;
-  read: motionHumanReachCourse.Read;
+  read: motionHumanReachTrajectory.Read;
 }
 
 /*

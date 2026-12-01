@@ -238,9 +238,9 @@ export namespace staggerStep {
     }
     let chosen: IAutoMovieVector3 = sides[0]!;
     if (admit !== undefined) {
-      // The centre of mass's course up to the touch-down does not depend on
+      // The centre of mass's trajectory up to the touch-down does not depend on
       // where the foot lands, so each candidate landing is admitted on the
-      // same course: the stance leg at mid-swing once, then the aimed
+      // same trajectory: the stance leg at mid-swing once, then the aimed
       // landing, the other side of a crossing, and else the farthest point
       // the legs hold on the way back to where the foot stood beside the
       // stance foot, as a step past the legs' reach shortens toward the

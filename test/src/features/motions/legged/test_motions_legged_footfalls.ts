@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
-import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
@@ -27,7 +27,7 @@ import { nclose } from "../../internal/nclose";
  *    and the published cycle's footfalls are the table's phases.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the footfall order of walk, trot, canter and gallop, the stride time and the duty factor checked at measured rows.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over real planned courses and reads the stances, strides and published cycle the law returns.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over real planned trajectories and reads the stances, strides and published cycle the law returns.
  * @evidence contracts/development/testing.md#independent-expectations Expected times are the table's own rows: stride time 0.904 s and fore stance 0.54 s at a 1.5 m/s walk, the published phases (walk 0, 0.5, 0.75, 0.25; trot diagonals equal; canter 0, 0.73, 0.73, 0.41; gallop 0, 0.78, 0.71, 0.42), and the FEI and transverse-gallop orders.
  */
 export function test_motions_legged_footfalls(): void {
@@ -124,8 +124,8 @@ function steady(
   speed: number,
   gait: AutoMovieArchetypeEquineGait.Gait,
 ): IAutoMovieMotionLegged.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: speed * 20 }],
       cruise: speed,
@@ -138,7 +138,7 @@ function steady(
     | IAutoMovieMotionLegged.IFailure = AutoMovieMotionLegged.plan({
     table: AutoMovieArchetypeEquineGait.TABLE,
     body: BODY,
-    course: result.plan,
+    trajectory: result.plan,
     cues: [{ from: -1, to: 1_000, gait }],
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);

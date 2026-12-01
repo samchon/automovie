@@ -227,7 +227,7 @@ interface IProps {
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
   /*
-   * Actual current leg goals, including the sitting law's crossed-foot course.
+   * Actual current leg goals, including the sitting law's crossed-foot trajectory.
    */
   legs(
     root: IAutoMovieVector3,

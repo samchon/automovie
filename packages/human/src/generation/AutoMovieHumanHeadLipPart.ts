@@ -46,7 +46,7 @@ export namespace AutoMovieHumanHeadLipPart {
   /**
    * Draw one lip; its planes remain parallel while their centres follow the
    * contact and border. The tree must preserve these actual planes, rather than
-   * reinterpret this axis as a rotation-minimizing course.
+   * reinterpret this axis as a rotation-minimizing path.
    *
    * @param plan Common border datums and public distances, calibration mm.
    * @param upper Whether to author the upper lip.

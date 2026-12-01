@@ -9,13 +9,13 @@ import type {
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanArmCarryCourse } from "./AutoMovieMotionHumanArmCarryCourse";
+import { AutoMovieMotionHumanArmCarryTrajectory } from "./AutoMovieMotionHumanArmCarryTrajectory";
 
 /*
  * Deprecated: a carry's path is the planner's, so a law moves its arm with
  * `carried` over its clock's span (`ICarry.span`), its goal's point and
- * contact the site, and this share-only carry and its clearing course
- * (`HumanArmClearing.course`) are retired once the last law has moved.
+ * contact the site, and this share-only carry and its clearing trajectory
+ * (`HumanArmClearing.trajectory`) are retired once the last law has moved.
  *
  * A posture whose arms are carried in joint space between held angles and
  * their goals' solution: at share 0 each named arm holds the given angles, at
@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanArmCarryCourse } from "./AutoMovieMotionHumanArmCar
  *
  * A hand leaving its rest for a goal, or returning, is on no surface, so
  * nothing asks its path to be straight; blending the solved joints keeps the
- * elbow on one course, where hand goals solved afresh each second may change
+ * elbow on one trajectory, where hand goals solved afresh each second may change
  * the arm's solution between seconds. The shoulder is blended as a rotation,
  * since a raised shoulder has two clinical triples and the solve may return
  * either; the elbow and the wrist, which lack a freedom, angle by angle so
@@ -39,8 +39,8 @@ import { AutoMovieMotionHumanArmCarryCourse } from "./AutoMovieMotionHumanArmCar
  * it is.
  * Parameter share: How far each arm is from its held angles to its goal, clamped
  * to [0, 1].
- * Parameter planned: The posture with the goals the clearing course is planned
- * against, the arrival's; the posture's own when absent. A course planned
+ * Parameter planned: The posture with the goals the clearing trajectory is planned
+ * against, the arrival's; the posture's own when absent. A trajectory planned
  * against a fixed arrival is a constant of the carry, so the arm moves
  * continuously with the share; one planned against the goal of each second
  * is solved again as the goal moves, and its least clear turn steps where
@@ -106,8 +106,8 @@ export function motionHumanArmJointCarry(
           undefined,
           projection,
         ).pose;
-  const courses: ReturnType<typeof AutoMovieMotionHumanArmCarryCourse.arms> =
-    AutoMovieMotionHumanArmCarryCourse.arms(
+  const trajectories: ReturnType<typeof AutoMovieMotionHumanArmCarryTrajectory.arms> =
+    AutoMovieMotionHumanArmCarryTrajectory.arms(
       body,
       sides,
       from,
@@ -117,7 +117,7 @@ export function motionHumanArmJointCarry(
       resolution,
     );
   for (const side of sides) {
-    const arm: IAutoMovieMotionHumanArmClearance.IArm = courses[side]!(s);
+    const arm: IAutoMovieMotionHumanArmClearance.IArm = trajectories[side]!(s);
     joints[`${side}UpperArm`] = arm.upper;
     joints[`${side}LowerArm`] = arm.lower;
     joints[`${side}Hand`] = arm.hand;

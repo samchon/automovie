@@ -68,7 +68,7 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  * 3. The vehicle travels and stands still for its last 0.3 s. The car's driver
  *    door is open at 4.6 s and shut at the end; the bicycle ride begins and
  *    ends with a stopped transfer.
- * 4. A bicycle course that starts during the transfer refuses.
+ * 4. A bicycle trajectory that starts during the transfer refuses.
  *
  * Scenarios 1 to 3 read each take as `scenes` already plays it, or as the
  * bake played its first take; the probe plays scenario 4.
@@ -93,7 +93,7 @@ export namespace checkVehicleScenes {
       bicycle.composition!,
       bicycle.takes[0]!,
     );
-    impossible.objects![0]!.course!.at = 0.1;
+    impossible.objects![0]!.trajectory!.at = 0.1;
     assert.throws(
       () => PlaygroundPerformance.build(impossible),
       /move during the stopped transfer/,

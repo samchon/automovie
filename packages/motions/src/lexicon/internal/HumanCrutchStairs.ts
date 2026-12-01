@@ -20,7 +20,7 @@ import type {
 
 import { support } from "../../compose/locomotion/support";
 import { supportContact } from "../../compose/locomotion/supportContact";
-import type { supportCourse } from "../../compose/locomotion/supportCourse";
+import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { crawl } from "../../floor/internal/crawl";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
@@ -47,7 +47,7 @@ import { readCrutchToePositions } from "./readCrutchToePositions";
  * climb bounds them (`climbStairsFlight`: a riser above 0.35 of the hip height,
  * a tread shorter than 0.6 of the foot, refused), since the climb is the sound
  * leg's single step-up or step-down. The crutch props share the climb's clock
- * (`track`), so the scene's crutches and the body read one course: the hands
+ * (`track`), so the scene's crutches and the body read one trajectory: the hands
  * hold their grips where each crutch stands at every support key and ride its
  * move between them (`carryCrutchHands`), and the injured leg is raised by the
  * instant the first step's foot lifts.
@@ -242,14 +242,14 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
     // the foot already bears flat on its sole.
     // A step between treads lifts the toes' joint straight up a stepping
     // limb's rise (`crawl.LIFT`) above the higher tread, carries it level and
-    // sets it straight down (`supportCourse`'s toe course between the
+    // sets it straight down (`supportTrajectory`'s toe trajectory between the
     // waypoints), so the sole leaves and meets each tread vertically and never
     // travels within its bearing height; a joint-space swing between the keys
     // slid it while the root moved.
     function toesAt(point: IAutoMovieVector3): number {
       return point.y > HumanFoot.BEARING ? point.y : point.y + joint;
     }
-    const via: NonNullable<supportCourse.ICourse["via"]> = (
+    const via: NonNullable<supportTrajectory.ITrajectory["via"]> = (
       previous: IAutoMovieMotionHumanSupport.IContact,
       next: IAutoMovieMotionHumanSupport.IContact,
     ): readonly IAutoMovieVector3[] | undefined => {
@@ -481,7 +481,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * No offset: a planted crutch's grip lies on the support course.
+ * No offset: a planted crutch's grip lies on the support trajectory.
  */
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 

@@ -11,14 +11,14 @@ import { nclose } from "../../internal/nclose";
 /** Rounding of one quintic, degrees. */
 const ROUNDING: number = 1e-9;
 
-/** A swivel course with no seed: the anchors alone are read. */
+/** A swivel trajectory with no seed: the anchors alone are read. */
 function NONE(): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
   return new Map();
 }
 
 /**
  * `readHumanSegmentAnchors` places a displayed second's arm fits on the anchor
- * course the performance prepared (`IPrepared.anchors`): a fit both anchors
+ * trajectory the performance prepared (`IPrepared.anchors`): a fit both anchors
  * around the second give on one branch lies on the minimum-jerk path through
  * its run of anchors (Flash and Hogan 1985), any other takes the nearer
  * anchor's seed.
@@ -29,7 +29,7 @@ function NONE(): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
  *
  * Scenarios:
  *
- * 1. Before the performance is prepared there is no anchor course.
+ * 1. Before the performance is prepared there is no anchor trajectory.
  * 2. One branch: the start reads the first anchor's swivel, the middle the mean,
  *    20 degrees between 10 and 30.
  * 3. Two branches: the nearer anchor's seed, the first before the middle and the
@@ -37,7 +37,7 @@ function NONE(): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
  * 4. A fit only one anchor gives takes that one's seed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names missing preparation, a single-branch swivel blend, branch changes, and a fit available at just one anchor.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the anchor reader with a typed authored course and chosen film seconds. It checks the absent result, interpolated swivel, and exact identity of the chosen seeds expressed by their angles.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the anchor reader with a typed authored trajectory and chosen film seconds. It checks the absent result, interpolated swivel, and exact identity of the chosen seeds expressed by their angles.
  * @evidence contracts/development/testing.md#independent-expectations The 5 ms interval starts at 1 s. The symmetric rest-to-rest quintic reads 10 degrees at the start and 20 degrees halfway between 10 and 30. At 1.002 and 1.004 s the nearer distinct-branch seeds are 40 and 80 degrees. A fit present at only one anchor retains 5 degrees.
  */
 export function test_motions_perform_segment_anchors(): void {
@@ -72,7 +72,7 @@ export function test_motions_perform_segment_anchors(): void {
 
   // 1. Unprepared.
   TestValidator.predicate(
-    "no anchor course before the preparation",
+    "no anchor trajectory before the preparation",
     readHumanSegmentAnchors(cold, 1.001) === undefined,
   );
 

@@ -204,8 +204,8 @@ export namespace wardrobeHands {
 
   /*
    * Assign a grip target to one arm while preserving every other part of the
-   * posture. A channel demand that leaves the arm out (`courseArmGoal`'s, while
-   * the arm is on its planned course) takes the posture as it is, with no elbow
+   * posture. A channel demand that leaves the arm out (`trajectoryArmGoal`'s, while
+   * the arm is on its planned trajectory) takes the posture as it is, with no elbow
    * search for a goal no reader takes.
    */
   export function arm(

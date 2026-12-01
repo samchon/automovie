@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { courseLimbSwivelKnots } from "../../compose/internal/courseLimbSwivelKnots";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { trajectoryLimbSwivelKnots } from "../../compose/internal/trajectoryLimbSwivelKnots";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -29,7 +29,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * continuing the one before (`IAutoMovieSwivelNear`), so the arm keeps its bend
  * branch and elbow side. Between them its swivel and forearm twist follow the
  * minimum-jerk path through those fits (Flash and Hogan 1985,
- * `courseLimbSwivelKnots`). The law writes that seed on the arm's goal
+ * `trajectoryLimbSwivelKnots`). The law writes that seed on the arm's goal
  * (`IAutoMovieHumanLimbGoal.seed`), so the display and every audit place the
  * arm there in closed form (`refitHumanPosture`), one arm for all of them, with
  * no fit searched per sample, as ozz-animation's `IKTwoBoneJob` places a chain
@@ -134,7 +134,7 @@ export namespace AquaticHeld {
    * is read at its middle on the arm its seeds place there; an interval whose
    * middle passes an arm into the body is cut there by one more fit,
    * continuing the fit before it, and its halves are read the same way, down
-   * to the frame step (`AutoMovieMotionHumanArmCourse.STEP`). A middle still
+   * to the frame step (`AutoMovieMotionHumanArmTrajectory.STEP`). A middle still
    * failing at that step is kept among the readings, which `clear` then
    * refuses.
    * Parameter props: The body, the law's posture, the arms and the instants.
@@ -154,8 +154,8 @@ export namespace AquaticHeld {
     // One fit at a second, continuing the knot before it.
     function fit(
       seconds: number,
-      before: courseLimbSwivelKnots.ISwivelKnot | undefined,
-    ): { knot: courseLimbSwivelKnots.ISwivelKnot; reading: IReading } {
+      before: trajectoryLimbSwivelKnots.ISwivelKnot | undefined,
+    ): { knot: trajectoryLimbSwivelKnots.ISwivelKnot; reading: IReading } {
       const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
         {};
       for (const [limb, seed] of before?.seeds ?? [])
@@ -203,7 +203,7 @@ export namespace AquaticHeld {
       };
     }
 
-    const knots: courseLimbSwivelKnots.ISwivelKnot[] = [];
+    const knots: trajectoryLimbSwivelKnots.ISwivelKnot[] = [];
     const readings: IReading[] = [];
     instants.forEach((seconds: number, i: number): void => {
       if (loop === true && i === instants.length - 1 && i > 0) {
@@ -215,8 +215,8 @@ export namespace AquaticHeld {
       readings.push(fitted.reading);
     });
 
-    let rates: readonly courseLimbSwivelKnots.Rates[] =
-      courseLimbSwivelKnots.rates(knots, limbs);
+    let rates: readonly trajectoryLimbSwivelKnots.Rates[] =
+      trajectoryLimbSwivelKnots.rates(knots, limbs);
     function seedsAt(
       seconds: number,
     ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
@@ -224,7 +224,7 @@ export namespace AquaticHeld {
       while (i + 1 < knots.length && knots[i + 1]!.seconds <= seconds) ++i;
       return i + 1 === knots.length || seconds <= knots[0]!.seconds
         ? knots[i]!.seeds
-        : courseLimbSwivelKnots.between(
+        : trajectoryLimbSwivelKnots.between(
             seconds,
             knots[i]!,
             knots[i + 1]!,
@@ -250,7 +250,7 @@ export namespace AquaticHeld {
           ),
         };
         if (deepest(body, arms, reading.pose) === undefined) continue;
-        if (to - from < 2 * AutoMovieMotionHumanArmCourse.STEP)
+        if (to - from < 2 * AutoMovieMotionHumanArmTrajectory.STEP)
           readings.push(reading);
         else cut.push(i);
       }
@@ -261,7 +261,7 @@ export namespace AquaticHeld {
         knots.splice(i + 1, 0, fitted.knot);
         readings.push(fitted.reading);
       }
-      rates = courseLimbSwivelKnots.rates(knots, limbs);
+      rates = trajectoryLimbSwivelKnots.rates(knots, limbs);
     }
     return { readings, seeds: seedsAt };
   }

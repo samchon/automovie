@@ -41,9 +41,9 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
 /*
  * The best elbow place of a prepared arm chain for a wrist's place under a
  * ranking: the engine's swivel sweep over the elbow's circle, each place read
- * for its joints' overshoot, the clearance the arm's course admits (the tangle
+ * for its joints' overshoot, the clearance the arm's trajectory admits (the tangle
  * audit's reading of the upper arm and the forearm against the trunk and the
- * legs, up to the course's skin) and its strain
+ * legs, up to the trajectory's skin) and its strain
  * (`AutoMovieMotionHumanBendSearch`).
  * Parameter chain: The prepared chain.
  * Parameter body: The body, for the hand's range and the colliders.
@@ -137,10 +137,10 @@ export function motionHumanBendSweep(
         )
       : upperFrame;
 
-  // A place is admitted where the arm's course admits it: the tangle audit's
+  // A place is admitted where the arm's trajectory admits it: the tangle audit's
   // reading of the two segments the elbow's place moves, the upper arm and
   // the forearm, against the trunk and the legs, past each probe's reference
-  // by no more than the skin the course admits
+  // by no more than the skin the trajectory admits
   // (`HumanArmTrajectoryTerms.DEPTH`). The reading is made on the chain's
   // placed body with only those two segments placed anew from the
   // candidate's joints, no pose resolved; its own broad phase proves a pair

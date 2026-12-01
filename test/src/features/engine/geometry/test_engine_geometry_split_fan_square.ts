@@ -18,7 +18,7 @@ import { ConstructionSplitFan as F } from "../../internal/construction/Construct
  * mm enclosing it, three fingers of radius 7 mm, 32 columns, 4 rows).
  *
  * Host here: an elliptic section of half extents r and 0.6 r shrinking along
- * its course, whose station lines lean along its ring.
+ * its path, whose station lines lean along its ring.
  *
  * Scenarios:
  *

@@ -1,12 +1,12 @@
-import { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import type { QuadrupedRideClock } from "./QuadrupedRideClock";
 import { QuadrupedTimedCues } from "./QuadrupedTimedCues";
 
 /*
- * The route a quadruped ride follows: an authored course of legs, or a planned
- * course such as a timed one ridden as given.
+ * The route a quadruped ride follows: an authored trajectory of legs, or a planned
+ * trajectory such as a timed one ridden as given.
  */
 export namespace QuadrupedTimedRoute {
   /*
@@ -16,36 +16,36 @@ export namespace QuadrupedTimedRoute {
     /*
      * The plan the ride samples.
      */
-    plan: AutoMovieArchetypeCourse.IPlan;
+    plan: AutoMovieArchetypeTrajectory.IPlan;
     /*
-     * The course of legs its admission and clock read.
+     * The trajectory of legs its admission and clock read.
      */
-    course: AutoMovieArchetypeQuadruped.IRideCourse;
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory;
 
     /*
      * Each timed halt from its stop to the next departure, which holds the hoof
-     * clock; none for a course of legs.
+     * clock; none for a trajectory of legs.
      */
     holds: QuadrupedRideClock.IHold[];
   }
 
   /*
-   * Admit a route: plan an authored course, or read a planned one with its
+   * Admit a route: plan an authored trajectory, or read a planned one with its
    * halts, restarts and stop ramps.
    * Parameter species: The ride's species and table.
-   * Parameter route: The authored course, a planned course, or a planned course
+   * Parameter route: The authored trajectory, a planned trajectory, or a planned trajectory
    * with named-gait cues (`QuadrupedTimedCues`).
    * Parameter withers: The animal's withers height, metres.
    * Parameter gait: The ride's fixed gait, which names every leg naming none.
-   * Returns: The plan and its course of legs.
-   * As AutoMovieArchetypeCourse.plan
-   * refuses a malformed course.
+   * Returns: The plan and its trajectory of legs.
+   * As AutoMovieArchetypeTrajectory.plan
+   * refuses a malformed trajectory.
    */
   export function of(
     species: AutoMovieArchetypeQuadruped.ISpecies,
     route:
-      | AutoMovieArchetypeQuadruped.IRideCourse
-      | AutoMovieArchetypeCourse.IPlan
+      | AutoMovieArchetypeQuadruped.IRideTrajectory
+      | AutoMovieArchetypeTrajectory.IPlan
       | QuadrupedTimedCues.ICued,
     withers: number,
     gait?: AutoMovieArchetypeQuadrupedGait.Gait,
@@ -55,9 +55,9 @@ export namespace QuadrupedTimedRoute {
       const named: IRoute = of(species, route, withers);
       return {
         ...named,
-        course: {
-          ...named.course,
-          legs: named.course.legs.map(
+        trajectory: {
+          ...named.trajectory,
+          legs: named.trajectory.legs.map(
             (
               leg: AutoMovieArchetypeQuadruped.IRideLeg,
             ): AutoMovieArchetypeQuadruped.IRideLeg =>
@@ -84,11 +84,11 @@ export namespace QuadrupedTimedRoute {
       species.table.order[0]!,
       withers,
     ).minimum;
-    const halts: AutoMovieArchetypeCourse.IPlan["instants"][number][] = [];
+    const halts: AutoMovieArchetypeTrajectory.IPlan["instants"][number][] = [];
     let ramp: number = Infinity;
-    if (route.kind === "plan" && route.course.kind === "timed")
-      route.course.samples.forEach(
-        (mark: AutoMovieArchetypeCourse.ISample, k: number): void => {
+    if (route.kind === "plan" && route.trajectory.kind === "timed")
+      route.trajectory.samples.forEach(
+        (mark: AutoMovieArchetypeTrajectory.ISample, k: number): void => {
           if (route.at(mark.seconds).speed !== 0) return;
           for (const [label, sign] of [
             ["stop", -1],
@@ -118,18 +118,18 @@ export namespace QuadrupedTimedRoute {
       route.kind === "plan" &&
       route.at(route.when(0) + 1e-6).speed === 0 &&
       halts.some(
-        (halt: AutoMovieArchetypeCourse.IPlan["instants"][number]): boolean =>
+        (halt: AutoMovieArchetypeTrajectory.IPlan["instants"][number]): boolean =>
           halt.label.startsWith("depart"),
       )
         ? halts.find(
             (
-              halt: AutoMovieArchetypeCourse.IPlan["instants"][number],
+              halt: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
             ): boolean => halt.label.startsWith("depart"),
           )!.seconds
         : route.kind === "plan"
           ? route.when(0)
           : 0;
-    const plan: AutoMovieArchetypeCourse.IPlan =
+    const plan: AutoMovieArchetypeTrajectory.IPlan =
       route.kind === "plan"
         ? route.legSpans.length > 0
           ? route
@@ -137,14 +137,14 @@ export namespace QuadrupedTimedRoute {
               ...route,
               instants: [...route.instants, ...halts].sort(
                 (
-                  a: AutoMovieArchetypeCourse.IPlan["instants"][number],
-                  b: AutoMovieArchetypeCourse.IPlan["instants"][number],
+                  a: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
+                  b: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
                 ): number => a.seconds - b.seconds,
               ),
               legSpans: [{ from: 0, span: route.length, fastest: route.peak }],
 
               // A plan that begins standing leaves its start at its first
-              // departure, as a course of legs leaves at its start second.
+              // departure, as a trajectory of legs leaves at its start second.
               ...(departs > route.when(0)
                 ? {
                     when: (distance: number): number =>
@@ -152,8 +152,8 @@ export namespace QuadrupedTimedRoute {
                   }
                 : {}),
             }
-        : AutoMovieArchetypeCourse.plan(species.archetype, route);
-    const course: AutoMovieArchetypeQuadruped.IRideCourse =
+        : AutoMovieArchetypeTrajectory.plan(species.archetype, route);
+    const trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory =
       route.kind === "plan"
         ? {
             start: {
@@ -174,7 +174,7 @@ export namespace QuadrupedTimedRoute {
     const holds: QuadrupedRideClock.IHold[] = [];
     halts.forEach(
       (
-        halt: AutoMovieArchetypeCourse.IPlan["instants"][number],
+        halt: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
         k: number,
       ): void => {
         if (
@@ -188,6 +188,6 @@ export namespace QuadrupedTimedRoute {
           });
       },
     );
-    return { plan, course, holds };
+    return { plan, trajectory, holds };
   }
 }

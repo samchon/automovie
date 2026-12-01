@@ -11,7 +11,7 @@ export namespace IAutoMovieHumanArmAxis {
    * millimetres.
    */
   export interface IFixedChart {
-    /** Distance along the unchanged source course, millimetres. */
+    /** Distance along the unchanged source path, millimetres. */
     stationMm: number;
 
     /** Absolute plane origin in native world millimetres. */

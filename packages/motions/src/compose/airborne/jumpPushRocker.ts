@@ -8,13 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { jumpPush } from "./jumpPush";
 import { walkLeg } from "../locomotion/walkLeg";
 
@@ -128,18 +128,18 @@ export function jumpPushRocker(
   })();
   // The rule's heel-rise search, solved at knots AutoKnots places over the
   // rise (Vitenti et al. 2024, arXiv:2412.13423) and read between them from
-  // a knot course (`prepareHumanSampledCourse`), so a read searches nothing.
+  // a knot trajectory (`prepareHumanSampledTrajectory`), so a read searches nothing.
   const rule: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    return prepareHumanSampledCourse({
+    return prepareHumanSampledTrajectory({
       from: lowered,
       to: lowered + span,
       sample: (t: number): number[] => [ruled(sample(t), read)],
       tolerance: { kind: "absolute", absolute: jumpPushRocker.TOLERANCE },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      step: AutoMovieMotionHumanArmTrajectory.STEP,
     });
   })();
   const gap: number = start - edge.met;

@@ -84,7 +84,7 @@ export namespace IAutoMovieMotionHumanAuditTangle {
    * Which of one arm's segments a reading of that arm reads, against which of
    * the body's, and how much depth past each probe's reference it allows: an
    * elbow search reads only the segments its choice moves against the trunk,
-   * up to the skin the arm's course admits.
+   * up to the skin the arm's trajectory admits.
    */
   export interface IAmong {
     /** The arm's bones whose segments are read. */

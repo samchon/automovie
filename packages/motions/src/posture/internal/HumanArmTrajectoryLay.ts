@@ -13,14 +13,14 @@ import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 
 /*
- * One transport of a laid course between two waypoints already laid
+ * One transport of a laid trajectory between two waypoints already laid
  * (`HumanArmTrajectoryLaid.admitted`), on the blend of its ends and the detours
  * laid on it (`HumanArmTrajectoryClear`): the arcs are read on the base of its
  * first waypoint, the arms' own travel. The pace is the law's own on the
  * transport: `UNIT` times its straight arc (no detour) over its seconds, read
  * where it is first laid. The transport's waypoints are written into the
- * course.
- * Parameter scope: The course and what it is read on.
+ * trajectory.
+ * Parameter scope: The trajectory and what it is read on.
  * Parameter from: The transport's first waypoint.
  * Parameter to: Its last waypoint.
  * Parameter detours: The detours laid on it.
@@ -162,15 +162,15 @@ export function HumanArmTrajectoryLay(
 }
 
 /*
- * A laid transport's course and result.
+ * A laid transport's trajectory and result.
  */
 export namespace HumanArmTrajectoryLay {
   /*
-   * The course a transport is laid into and what it is read on.
+   * The trajectory a transport is laid into and what it is read on.
    */
   export interface IScope {
     /*
-     * The context of the course's waypoints.
+     * The context of the trajectory's waypoints.
      */
     context: M.IContext;
 
@@ -180,7 +180,7 @@ export namespace HumanArmTrajectoryLay {
     read: HumanArmTrajectory.IProblem;
 
     /*
-     * The course's coordinates, each arm's at each waypoint, written into.
+     * The trajectory's coordinates, each arm's at each waypoint, written into.
      */
     x: number[][][];
 

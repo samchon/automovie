@@ -28,7 +28,7 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
- * course's hold whose hand pose its law prescribes is first tracked frame by
+ * trajectory's hold whose hand pose its law prescribes is first tracked frame by
  * frame on the swivel, the arm's one freedom there (Tolani, Goswami and Badler
  * 2000, section 3.2). An earlier solution admitted as it stands is the plan.
  * Otherwise solve the hold poses before optimising the trajectory between them.
@@ -36,7 +36,7 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
  * refusal in the author's names.
  * Parameter read: The problem on given waypoints' seconds.
  * Parameter times: The first knots' seconds, ascending, on the frame grid.
- * Parameter course: A laid course the model refused, when one was read.
+ * Parameter trajectory: A laid trajectory the model refused, when one was read.
  * Parameter warm: An earlier solution of this action on this span's seconds.
  * Parameter stretches: Whether the span is its law's own, lengthened by a replan.
  * Parameter told: Set when the problem is solved in its mirror image.
@@ -47,17 +47,17 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 export function planHumanArmTrajectory(
   read: (times: readonly number[]) => HumanArmTrajectory.IProblem,
   times: readonly number[],
-  course: HumanArmTrajectoryLaid.IAdmitted | undefined,
+  trajectory: HumanArmTrajectoryLaid.IAdmitted | undefined,
   warm: IAutoMovieMotionHumanArmTrajectory.IState | undefined,
   stretches: boolean,
   told: HumanArmTrajectory.IMirrorTold,
 ): HumanArmTrajectory.ISolved {
   // The frame grid over the span, the instants the played trajectory is
-  // admitted at: the course's own where one was read. The knots are
+  // admitted at: the trajectory's own where one was read. The knots are
   // instants of that grid, the nearest to the caller's, so a stretch
   // refined to the end is bounded at exactly the instants it is read at.
   const grid: readonly number[] =
-    course?.read.context.times ??
+    trajectory?.read.context.times ??
     Pace.uniform(times[0]!, times[times.length - 1]!);
   const snapped: number[] = Stretch.snap(grid, times);
   const first: HumanArmTrajectory.IProblem = read(
@@ -73,21 +73,21 @@ export function planHumanArmTrajectory(
     ? Mirror.mirrored(first)
     : first;
   const contextOf: Stretch.ContextOf =
-    course?.read.of ??
+    trajectory?.read.of ??
     HumanArmTrajectoryContext.prepare(
       problem.body,
       problem.arms.map(
         (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
       ),
     );
-  const fine: M.IContext = course?.read.context ?? contextOf(reading(grid));
+  const fine: M.IContext = trajectory?.read.context ?? contextOf(reading(grid));
   const whole: Stretch.IGrid = { reading, contextOf, grid, fine };
   const initial: Stretch.IKnots = {
     knots: snapped,
     problem,
     context: Stretch.knotted(whole, snapped, problem),
   };
-  // The span's first instant is fixed: the arm the course leaves from, as
+  // The span's first instant is fixed: the arm the trajectory leaves from, as
   // the action is entered, which no solve moves. A rest inside a body is
   // refused at once, naming the instant: no path leaves it clear.
   const inside: AutoMovieMotionHumanRefusal | undefined = restInside(
@@ -96,27 +96,27 @@ export function planHumanArmTrajectory(
   );
   if (inside !== undefined) throw inside;
 
-  // A laid course whose worst term is its speed has the transports its
+  // A laid trajectory whose worst term is its speed has the transports its
   // reading fails retimed along their own paths (TOPP-RA,
   // `HumanArmTrajectoryRetime.transports`): each transport's least duration
   // within every joint's velocity limit and the law's own pace, its time map
   // slowed to its span where the span holds it, the holds kept at their
-  // instants (a held site moves with the clock), and the course read again in
+  // instants (a held site moves with the clock), and the trajectory read again in
   // full, which admits it or hands it on. Where a transport's least exceeds
   // its span and the law's own tempo sets the span (`stretches`), the caller
   // is handed the whole span stretched by that transport's ratio at once; a
   // span an end of which a meeting fixes goes to the optimiser.
   if (
-    course !== undefined &&
+    trajectory !== undefined &&
     warm === undefined &&
-    course.refused === "speed" &&
-    course.read.evaluation !== undefined
+    trajectory.refused === "speed" &&
+    trajectory.read.evaluation !== undefined
   ) {
     const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
     const retimed: Retime.ITransports = Retime.transports(
       fine,
-      course.read.x,
-      course.read.evaluation.failing,
+      trajectory.read.x,
+      trajectory.read.evaluation.failing,
     );
     if (retimed.ratio <= 1) {
       const x: number[][][] = retimed.x;
@@ -145,7 +145,7 @@ export function planHumanArmTrajectory(
           maximum: null,
           unit: "s",
         },
-        reason: `the laid course of the ${problem.arms.map((a: HumanArmTrajectory.IArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
+        reason: `the laid trajectory of the ${problem.arms.map((a: HumanArmTrajectory.IArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
         fix: "give the action more time",
       });
   } // A hold whose law prescribes the hand's pose at every instant (its site
@@ -154,13 +154,13 @@ export function planHumanArmTrajectory(
   // Badler 2000, section 3.2), so it is tracked, not optimised: the
   // analytic fit at each frame, its swivel the clear one nearest the frame
   // before (`HumanArmTrajectoryContactCircle`), as an animation system
-  // tracks a prescribed effector path. The course's hold is that fit
-  // already; from the first frame of a prescribed hold the course fails at,
+  // tracks a prescribed effector path. The trajectory's hold is that fit
+  // already; from the first frame of a prescribed hold the trajectory fails at,
   // the rest of that hold is tracked again. A frame where no swivel clears
   // the exact attitude, or none within a step of the frame before, leaves
-  // the course as it was laid: the hold's task limits bound points within
+  // the trajectory as it was laid: the hold's task limits bound points within
   // metres of the asked frame, never the attitude exactly, so the optimiser
-  // may trade it within them, and the course's own reading refuses what
+  // may trade it within them, and the trajectory's own reading refuses what
   // they cannot hold.
   function tracked(
     laid: HumanArmTrajectoryLaid.IAdmitted,
@@ -174,12 +174,12 @@ export function planHumanArmTrajectory(
     for (let g: number = 1; g < fine.n; ++g) {
       if (!verdict.failing[g] || !prescribed(fine, g)) continue;
       // The tracking leaves the hold's frame before; at the hold's first
-      // frame, the clear swivel nearest the course's own.
+      // frame, the clear swivel nearest the trajectory's own.
       let k: number = g;
       if (!prescribed(fine, g - 1)) {
         for (let a: number = 0; a < x.length; ++a) {
           const clear: number[] | undefined = entered(fine, a, k, x);
-          // No swivel clears the exact asked pose: the course stays as laid.
+          // No swivel clears the exact asked pose: the trajectory stays as laid.
           if (clear === undefined) return laid;
           x[a]![k] = clear;
         }
@@ -195,7 +195,7 @@ export function planHumanArmTrajectory(
             k - 1,
           )[0];
           // None clears the exact asked pose, or none within a step of the
-          // frame before: the course stays as laid.
+          // frame before: the trajectory stays as laid.
           if (next === undefined) return laid;
           x[a]![k] = next;
         }
@@ -226,13 +226,13 @@ export function planHumanArmTrajectory(
 
   // A hold whose hand pose its law prescribes is tracked frame by frame
   // before anything is optimised (`tracked`): it needs no solve.
-  const laidCourse: HumanArmTrajectoryLaid.IAdmitted | undefined = course;
-  if (course?.read.evaluation !== undefined) {
-    course = tracked(course, course.read.evaluation);
-    if (course.admitted)
+  const laidTrajectory: HumanArmTrajectoryLaid.IAdmitted | undefined = trajectory;
+  if (trajectory?.read.evaluation !== undefined) {
+    trajectory = tracked(trajectory, trajectory.read.evaluation);
+    if (trajectory.admitted)
       return {
-        trajectories: course.trajectories,
-        state: { times: [...fine.times], x: course.read.x, penalty: 0 },
+        trajectories: trajectory.trajectories,
+        state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
       };
   }
 
@@ -272,29 +272,29 @@ export function planHumanArmTrajectory(
     if (Stretch.met(earlier)) return Stretch.played(earlier);
   }
 
-  // Bound the repair from the authored course. A tracking attempt can move
+  // Bound the repair from the authored trajectory. A tracking attempt can move
   // other frames and shift the defects beyond the original neighbourhood.
   const repaired: HumanArmTrajectory.ISolved | undefined =
-    laidCourse === undefined ||
+    laidTrajectory === undefined ||
     warm !== undefined ||
-    laidCourse.refused === "speed"
+    laidTrajectory.refused === "speed"
       ? undefined
       : repair(
           fine,
           problem,
-          laidCourse,
-          course === laidCourse ? undefined : course?.read.x,
+          laidTrajectory,
+          trajectory === laidTrajectory ? undefined : trajectory?.read.x,
         );
   if (repaired !== undefined) return repaired;
 
   // Establish feasible hold positions before planning a route. The earlier
-  // iterate or the laid course supplies seeds for the hold's IK; RRT-Connect
+  // iterate or the laid trajectory supplies seeds for the hold's IK; RRT-Connect
   // supplies the initial route when there is no earlier iterate.
   const from: Stretch.IKnots = earlier ?? initial;
   const laid: number[][][] | undefined =
-    course === undefined
+    trajectory === undefined
       ? undefined
-      : Pace.coursed(from.context, course.trajectories);
+      : Pace.traced(from.context, trajectory.trajectories);
   const pinned: HumanArmSeed.IHolds = HumanArmSeed.holds(
     from.problem,
     from.context,
@@ -324,7 +324,7 @@ export function planHumanArmTrajectory(
 }
 
 /*
- * Repair interior defects on the laid course's own frame grid. The ends of
+ * Repair interior defects on the laid trajectory's own frame grid. The ends of
  * each repair keep their original coordinates and their neighbours beyond
  * them. Every frame of a candidate is admitted again on the original grid,
  * including the joins and the law's pace.
@@ -332,18 +332,18 @@ export function planHumanArmTrajectory(
 function repair(
   fine: M.IContext,
   problem: HumanArmTrajectory.IProblem,
-  course: HumanArmTrajectoryLaid.IAdmitted,
+  trajectory: HumanArmTrajectoryLaid.IAdmitted,
   tracked: number[][][] | undefined,
 ): HumanArmTrajectory.ISolved | undefined {
   const failed: readonly boolean[] | undefined =
-    course.read.evaluation?.failing;
+    trajectory.read.evaluation?.failing;
   if (failed === undefined || fine.still || failed[0] || failed[fine.n - 1])
     return undefined;
 
   type IWindow = { from: number; to: number };
   // Start with two frames around a defect, leaving a movable neighbour
   // before the fixed join. A distinct tracked branch can start a wider
-  // final attempt with enough room to join the laid course at both ends.
+  // final attempt with enough room to join the laid trajectory at both ends.
   const margins: readonly number[] = tracked === undefined ? [2, 4] : [2, 4, 8];
   for (const margin of margins) {
     const windows: IWindow[] = [];
@@ -363,7 +363,7 @@ function repair(
     );
     if (frames === 0 || 2 * frames >= fine.n) return undefined;
 
-    const x: number[][][] = course.read.x.map((arm: number[][]): number[][] => [
+    const x: number[][][] = trajectory.read.x.map((arm: number[][]): number[][] => [
       ...arm,
     ]);
     let complete: boolean = true;
@@ -509,7 +509,7 @@ function prescribed(c: M.IContext, g: number): boolean {
 
 /*
  * An arm's configuration at a prescribed hold's first frame: of the clear
- * swivels there, the one nearest the course's own; none where no swivel is
+ * swivels there, the one nearest the trajectory's own; none where no swivel is
  * clear.
  */
 function entered(

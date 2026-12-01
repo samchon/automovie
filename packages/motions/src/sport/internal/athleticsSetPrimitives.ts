@@ -12,7 +12,7 @@ import { sprintStartSet } from "./sprintStartSet";
 /*
  * The sprint start's root and trunk primitive: the pelvis and the spine's share
  * of the trunk's tilt brought in by the into-set share and pushed forward by
- * the square of the drive, the root placed under the hips' course.
+ * the square of the drive, the root placed under the hips' trajectory.
  *
  * Part of `athletics.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.

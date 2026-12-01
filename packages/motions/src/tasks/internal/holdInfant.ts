@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -48,7 +48,7 @@ import { holdInfantSway } from "./holdInfantSway";
  * runs down. In the shoulder hold the infant stands against the chest, its head
  * by the holding side's shoulder, and the other palm pats its back `pats` times
  * a second, lifting off between. A rocking sways the infant sideways. Both arms
- * are one course (`courseArmGoal`), the two hands on the infant its grasp.
+ * are one trajectory (`trajectoryArmGoal`), the two hands on the infant its grasp.
  *
  * Events: `held` once the hold is taken, `pat<k>` at each pat, `relax`.
  *
@@ -315,7 +315,7 @@ export namespace holdInfant {
       contacts: [],
       posture,
     };
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan,
       side,

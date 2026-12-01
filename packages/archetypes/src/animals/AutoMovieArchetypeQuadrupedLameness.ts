@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
    *
    * @param archetype The archetype name, for refusals.
    * @param lameness The authored lameness, if any.
-   * @param legs The course's legs.
+   * @param legs The trajectory's legs.
    * @param fallback The gait an unnamed leg is checked as: the ride's gait,
    *   else the fastest it could reach.
    * @param parts The animal's neutral parts.

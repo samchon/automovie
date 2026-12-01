@@ -18,7 +18,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * goals retain the entering offset that they were given.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the affected gait-to-stand, the active toe's bearing socket and the contact controls.
- * @evidence contracts/development/testing.md#behavioral-verification Compares the native displayed toe with its incoming stand's actual foot course during the blend and across both boundaries. Exercises unaffected contact cases using the same measured body and offset pose.
+ * @evidence contracts/development/testing.md#behavioral-verification Compares the native displayed toe with its incoming stand's actual foot trajectory during the blend and across both boundaries. Exercises unaffected contact cases using the same measured body and offset pose.
  * @evidence contracts/development/testing.md#independent-expectations The raw authored toe world point is the reference at each positive sample. Guard contacts are computed from the foot's separate heel and forefoot sockets or have the target or plant removed. The freely moving toe is read in the original gait.
  */
 export async function test_motions_perform_toe_bearing(): Promise<void> {

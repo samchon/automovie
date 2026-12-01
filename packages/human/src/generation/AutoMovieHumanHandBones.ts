@@ -287,7 +287,7 @@ export namespace AutoMovieHumanHandBones {
   }
 
   /**
-   * Public stylion-to-crease length on the straightened measuring course,
+   * Public stylion-to-crease length on the straightened measuring path,
    * carried onto the proximal phalanx in the bind. The shared WJC offset and
    * MCP reach are removed once before that transport.
    *

@@ -52,17 +52,17 @@ export namespace jumpGroundPosture {
   /*
    * Prepare the arm clearance hints over a fixed push or landing phase.
    */
-  export function course(
+  export function trajectory(
     body: IAutoMovieMotionHumanBody,
     from: number,
     to: number,
     phase: JumpGroundPosturePhase,
     posture: (seconds: number) => IAutoMovieMotionHumanPosture,
     pitch?: (seconds: number) => number,
-  ): ReturnType<typeof HumanArmSwing.course> {
+  ): ReturnType<typeof HumanArmSwing.trajectory> {
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    return HumanArmSwing.course(
+    return HumanArmSwing.trajectory(
       body,
       from,
       to,

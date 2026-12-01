@@ -43,14 +43,14 @@ export function prepareStand(
   side: AutoMovieHumanSide,
 ): (duration: number) => IAutoMovieMotionHumanActionPlan {
   const yaw: number = context.entry.posture.yaw;
-  const course: standFeet.ICourse = standFeet(context.body, context.entry, yaw);
-  const initial: IAutoMovieVector3 = course.offset(0);
+  const trajectory: standFeet.ITrajectory = standFeet(context.body, context.entry, yaw);
+  const initial: IAutoMovieVector3 = trajectory.offset(0);
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment = standUpright.of(
     context.body,
   );
   const middle: IAutoMovieVector3 = standRoot(
     context.body,
-    course.flat,
+    trajectory.flat,
     yaw,
     StandData.DROP,
   );
@@ -61,7 +61,7 @@ export function prepareStand(
   // the shoulder (`HumanArmSwing`), as a gait's swinging arm is.
   const aligned: IAutoMovieMotionHumanPosture["joints"] = {
     ...standClearArms(context.body, [
-      course.write(
+      trajectory.write(
         {
           root: middle,
           yaw,
@@ -151,7 +151,7 @@ export function prepareStand(
         t / settle,
       );
       const u: number = t / duration;
-      const feet: standFeet.ISample = course.sample(s);
+      const feet: standFeet.ISample = trajectory.sample(s);
       const offset: IAutoMovieVector3 = feet.offset;
 
       // Sign lateral sway in the acting side's frame, as the standing law does.
@@ -192,13 +192,13 @@ export function prepareStand(
         carry,
       );
     }
-    let arms: ReturnType<typeof HumanArmSwing.course> | undefined;
+    let arms: ReturnType<typeof HumanArmSwing.trajectory> | undefined;
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [{ name: "settled", share: settle / duration }],
 
       // Once settled, without sway or a moving support, every term below is
-      // constant: the course is at its end and the sway is zero.
+      // constant: the trajectory is at its end and the sway is zero.
       ...(sway === 0 && on === undefined && settle < duration
         ? { still: [settle, duration] as const }
         : {}),
@@ -218,7 +218,7 @@ export function prepareStand(
         ? {}
         : {
             prepare: (): void => {
-              arms ??= HumanArmSwing.course(
+              arms ??= HumanArmSwing.trajectory(
                 context.body,
                 0,
                 settle,

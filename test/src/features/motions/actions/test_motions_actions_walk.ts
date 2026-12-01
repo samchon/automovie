@@ -417,7 +417,7 @@ async function arrivalTurn(): Promise<void> {
 
 /**
  * `walk`'s unit contract: its turns, tempo, path, footfalls and lowered stance
- * course.
+ * trajectory.
  *
  * Its parts, each documented with its own scenarios:
  *

@@ -53,7 +53,7 @@ export namespace AutoMovieHumanArmInterim {
    * @param wrist The wrist centre.
    * @param placement Actual GH projection and rigid humerus from the same
    *   production skeleton, calibration mm.
-   * @param crease Include the independent public palm-crease course.
+   * @param crease Include the independent public palm-crease path.
    * @param radialCenter The palm breadth-centre offset from MCP3 along radial
    *   u, mm; zero for a caller without the source hand record.
    * @returns The site laws.

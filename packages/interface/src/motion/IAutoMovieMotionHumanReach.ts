@@ -270,7 +270,7 @@ export namespace IAutoMovieMotionHumanReach {
   /**
    * What an arm keeps clear of along its trajectory (a partner kept at arm's
    * length, a hot stove, a wall): the planner lays the subjects on every goal
-   * it plans for the arm and refuses a course that cuts into them, so the arm
+   * it plans for the arm and refuses a trajectory that cuts into them, so the arm
    * goes around rather than through.
    */
   export interface IKeep {
@@ -551,12 +551,12 @@ export namespace IAutoMovieMotionHumanReach {
     point: IAutoMovieVector3;
   }
   /**
-   * A law's arm goal coursed as one admitted course (`course`).
+   * A law's arm goal traced as one admitted trajectory (`trajectory`).
    */
-  export interface ICoursed {
+  export interface ITracedGoal {
     /**
      * The law's plan, whose posture writes the arm's goal at every second the
-     * course reads.
+     * trajectory reads.
      */
     plan: IAutoMovieMotionHumanActionPlan;
 
@@ -564,27 +564,27 @@ export namespace IAutoMovieMotionHumanReach {
     side: AutoMovieHumanSide;
 
     /**
-     * The course's instants, seconds since the plan's start: the arm leaves
+     * The trajectory's instants, seconds since the plan's start: the arm leaves
      * its rest at `start`, holds the goal from `ready` to `relax`, and is back
      * at rest, or still on the goal, at `end`.
      */
     span: IAutoMovieMotionHumanArmPlanned.ISpan;
 
     /**
-     * The arm's angles the course leaves from; the arm as the action is
+     * The arm's angles the trajectory leaves from; the arm as the action is
      * entered when absent.
      */
     rest?: IAutoMovieMotionHumanArmAngles.IAngles;
 
     /**
-     * Later courses of the same arm, in order, each leaving from where the one
+     * Later trajectories of the same arm, in order, each leaving from where the one
      * before ends; none when absent.
      */
     transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
 
     /**
      * What the arm does after its span: the plan's goal again (`goal`), or
-     * the angles its course ended with (`angles`); `goal` when absent.
+     * the angles its trajectory ended with (`angles`); `goal` when absent.
      */
     after?: "goal" | "angles";
   }

@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeEquineDraft {
    *
    * @param horse A horse in harness tack.
    * @param cart A cart built for that horse.
-   * @param params The course stages, durations, trace sag and optional footing.
+   * @param params The trajectory stages, durations, trace sag and optional footing.
    * @returns The take.
    * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit,
    *   invalid stage values, and refusals from the ride or towing contracts.
@@ -59,7 +59,7 @@ const SAG_POINTS: number = 9;
  * the breeching to a stop, stands while the traces are unhooked, and walks out
  * of the shafts, leaving the cart standing.
  *
- * The horse is the ordinary ride (`AutoMovieArchetypeHorseRide.ride`) on one course: a rein-back of
+ * The horse is the ordinary ride (`AutoMovieArchetypeHorseRide.ride`) on one trajectory: a rein-back of
  * `approach` metres pausing `connect` seconds, the `pull` legs at `cruise`
  * ending in a stop that pauses `release` seconds, and the `depart` legs. The
  * cart is the existing vehicle contract (`AutoMovieArchetypeCart.create`,
@@ -84,7 +84,7 @@ const SAG_POINTS: number = 9;
  * The driving lines are laid while the horse stands in the shafts.
  * Parameter horse: A horse in `harness` tack.
  * Parameter cart: A `cart` kind built for that horse.
- * Parameter params: The course stages, their durations, the trace sag and optional
+ * Parameter params: The trajectory stages, their durations, the trace sag and optional
  * footing.
  * Returns: The take.
  * For a horse without the harness's hitch,
@@ -163,7 +163,7 @@ function equineDraft(
       "a graded leg needs authored footing under the cart's wheels",
     );
 
-  // One course: back in, pull and stop, walk out.
+  // One trajectory: back in, pull and stop, walk out.
   const last: number = params.pull.length;
   const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [
     {
@@ -204,7 +204,7 @@ function equineDraft(
         (candidate: AutoMovieArchetypeEquineDraftPlan.IInstant): boolean =>
           candidate.label === label,
       )?.seconds ??
-      refuse("course", label, `the course has no ${label} instant`)
+      refuse("trajectory", label, `the trajectory has no ${label} instant`)
     );
   }
   const events: AutoMovieArchetypeEquineDraftPlan.IEvents = {

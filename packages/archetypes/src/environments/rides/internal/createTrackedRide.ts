@@ -23,7 +23,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { createTrackedRails } from "../createTrackedRails";
 
 /*
- * Place a course, its moving car and its usable waiting platforms as one
+ * Place a path, its moving car and its usable waiting platforms as one
  * module.
  *
  * The route's geometric clock runs in metres. The film clock linearly advances
@@ -32,10 +32,10 @@ import { createTrackedRails } from "../createTrackedRails";
  * and the rider's carrier reader can sample the returned clip with
  * `bakedTransformFromClipsAt`. Between the keys, the motion uses linear
  * translation and quaternion interpolation, the same approximation in both
- * views; its centre lies on the sampled course and its border rails interpolate
+ * views; its centre lies on the sampled path and its border rails interpolate
  * corresponding cross sections. Named stops are static anchors. The exported
  * carrier-affordance anchors describe the initial pose.
- * Parameter input: Course, rigid car with a named threshold and rider contact, time
+ * Parameter input: Path, rigid car with a named threshold and rider contact, time
  * marks, and named held stops.
  * Returns: An environment module with models, set pieces, prop, support and
  * object clip.
@@ -45,7 +45,7 @@ import { createTrackedRails } from "../createTrackedRails";
 export function createTrackedRide(
   input: IAutoMovieTrackedRide,
 ): IAutoMovieEnvironmentModule {
-  const course: IAutoMovieTrackedRide["course"] = input.course;
+  const path: IAutoMovieTrackedRide["path"] = input.path;
   const gauge: number = input.gauge ?? 1.2;
   if (gauge <= 0.1)
     throw new Error("Tracked ride gauge must be wider than the 0.1 m rail");
@@ -64,16 +64,16 @@ export function createTrackedRide(
       throw new Error(
         `Tracked ride schedule[${index}] seconds must increase finitely`,
       );
-    if (mark.distance < 0 || mark.distance > course.length)
+    if (mark.distance < 0 || mark.distance > path.length)
       throw new Error(
-        `Tracked ride schedule[${index}] distance falls outside the course`,
+        `Tracked ride schedule[${index}] distance falls outside the path`,
       );
   });
 
   const stopDistances: Set<number> = new Set<number>();
   for (let i: number = 1; i < schedule.length; ++i)
     if (schedule[i]!.distance === schedule[i - 1]!.distance)
-      stopDistances.add(placeDistance(course, schedule[i]!.distance));
+      stopDistances.add(placeDistance(path, schedule[i]!.distance));
   const stops: [string, number][] = Object.entries(input.stops);
   if (stops.length === 0)
     throw new Error("Tracked ride needs a named boarding stop");
@@ -82,7 +82,7 @@ export function createTrackedRide(
       throw new Error(
         `Tracked ride stop "${name}" must be one nonblank path segment`,
       );
-    if (!stopDistances.has(placeDistance(course, distance)))
+    if (!stopDistances.has(placeDistance(path, distance)))
       throw new Error(
         `Tracked ride stop "${name}" needs a scheduled dwell at ${distance} m`,
       );
@@ -114,7 +114,7 @@ export function createTrackedRide(
     throw new Error("Tracked ride car needs a named seat, handle or bar");
 
   const samples: IAutoMovieTrackedRide.IMark[] = trackKeys(
-    course.stations,
+    path.stations,
     schedule,
   );
   const seconds: number[] = samples.map((key) => key.seconds);
@@ -135,19 +135,19 @@ export function createTrackedRide(
     };
 
     /*
-     * Compose the same local course with the occurrence's assigned world frame.
+     * Compose the same local path with the occurrence's assigned world frame.
      */
     function at(distance: number): IAutoMovieTransform {
       return AutoMovieArchetypeFrame.compose(
         context.frame,
-        course.frame(distance),
+        path.frame(distance),
       );
     }
 
     const first: IAutoMovieTransform = at(samples[0]!.distance);
     const rails: IAutoMovieModel = createTrackedRails(
       `${context.id}/track`,
-      course,
+      path,
       gauge,
     );
     const clip: IAutoMovieClip = AutoMovieEngineMotionClip.entityPlanToClip({
@@ -184,7 +184,7 @@ export function createTrackedRide(
       IAutoMovieSurface
     >();
     for (const [name, distance] of stops) {
-      const position: number = placeDistance(course, distance);
+      const position: number = placeDistance(path, distance);
       const root: IAutoMovieTransform = at(position);
       const threshold: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
         root,
@@ -253,14 +253,14 @@ const LEVEL_TOLERANCE: number = 1e-6;
 const PLATFORM_WIDTH: number = 1.5;
 
 /*
- * The endpoint of a closed course owns the same platform and anchor as its
+ * The endpoint of a closed path owns the same platform and anchor as its
  * start.
  */
 function placeDistance(
-  course: IAutoMovieTrackedRide["course"],
+  path: IAutoMovieTrackedRide["path"],
   distance: number,
 ): number {
-  return course.closed && distance === course.length ? 0 : distance;
+  return path.closed && distance === path.length ? 0 : distance;
 }
 
 /*

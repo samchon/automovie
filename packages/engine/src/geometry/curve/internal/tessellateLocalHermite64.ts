@@ -14,7 +14,7 @@ import { triangulateParameterCell64 } from "./triangulateParameterCell64";
 
 /*
  * Stream a conforming open mesh of the local linear physical Hermite field.
- * Input courses are complete millimetre cubic curves with common normalized
+ * Input paths are complete millimetre cubic curves with common normalized
  * phase; their direction and ordinary-run graph authority are supplied by the
  * caller. Positions/construction are published in metres. Indices are global,
  * beginning at vertexOffset, and may reference vertices published in earlier
@@ -38,7 +38,7 @@ import { triangulateParameterCell64 } from "./triangulateParameterCell64";
  * while other intervals survive. Input admission failures reject the run. Ruled
  * station interpolation is C0 only and chooses right incident station normals,
  * with the final station left-sided. Quadratic mode C1 requires same-chart C1
- * input courses; crease/G1 input does not acquire parametric C1 from station
+ * input paths; crease/G1 input does not acquire parametric C1 from station
  * interpolation.
  */
 export function* tessellateLocalHermite64(
@@ -84,7 +84,7 @@ export function* tessellateLocalHermite64(
     incoming: Map<number, Vertex> = new Map(),
     nextIndex: number = input.vertexOffset ?? 0;
   const summary: IAutoMovieLocalHermiteStream64.ISummary = {
-    intervals: input.courses.length - 1,
+    intervals: input.paths.length - 1,
     omittedIntervals: 0,
     vertices: 0,
     triangles: 0,
@@ -118,7 +118,7 @@ export function* tessellateLocalHermite64(
       chunk.diagnostics.push(
         input.stationInterpolation === "ruled"
           ? "Ruled intervals have station C0 only. Shared station normals use the right incident secant, with the last station left-sided; normal display does not establish C1, immersion, injectivity or source fidelity."
-          : "Analytic normals use right-sided course derivatives at knots; C1, immersion, injectivity and source-surface fidelity require separate qualification.",
+          : "Analytic normals use right-sided path derivatives at knots; C1, immersion, injectivity and source-surface fidelity require separate qualification.",
       );
       if (chunk.counts.unresolvedVertexNormals)
         chunk.diagnostics.push(
@@ -202,7 +202,7 @@ export function* tessellateLocalHermite64(
         const poly: AutoMovieBernsteinPolynomial64 = G.gridValue(cell.grid, t);
         return {
           position: B.value(poly, x),
-          coursePartial: B.value(B.tangent(poly, 1 / (cell.u1 - cell.u0)), x),
+          pathPartial: B.value(B.tangent(poly, 1 / (cell.u1 - cell.u0)), x),
           stationPartial: B.value(
             G.gridValue(
               G.gridTangent(
@@ -223,7 +223,7 @@ export function* tessellateLocalHermite64(
         if (existing) return existing;
         const value: IAutoMovieLocalHermiteField64.IJet = jet(u, t),
           n: AutoMovieVector3Tuple = cross(
-            value.coursePartial,
+            value.pathPartial,
             value.stationPartial,
           ),
           length: number = norm(n);
@@ -341,7 +341,7 @@ export function* tessellateLocalHermite64(
           : [[j + 1, outgoing]];
       for (const [station, edge] of lines)
         chunk.construction.push({
-          id: input.courses[station]!.name,
+          id: input.paths[station]!.name,
           closed: false,
           points: [...edge]
             .sort(

@@ -23,7 +23,7 @@ import { stand } from "../../compose/locomotion/stand";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { ropeLine } from "./ropeLine";
-import { ropeSwingCourse } from "./ropeSwingCourse";
+import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
 
 /*
  * Swing on an upright rope and let go onto a landing. The body hangs from the
@@ -83,15 +83,15 @@ export function ropeSwing(
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(level);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const g: number = AutoMovieEngineGravity.STANDARD;
-  const course: ropeSwingCourse.ICourse = ropeSwingCourse(anchor, u, hips0);
+  const trajectory: ropeSwingTrajectory.ITrajectory = ropeSwingTrajectory(anchor, u, hips0);
   const stood: number = landing.y + measure.hipHeight;
 
   // Search the forward half swing for the release that lands nearest.
   let best: IRelease | undefined;
   for (let i: number = 1; i < SAMPLES; i++) {
-    const t: number = (i / SAMPLES) * course.half;
-    const p0: IAutoMovieVector3 = course.at(t);
-    const v0: IAutoMovieVector3 = course.velocity(t);
+    const t: number = (i / SAMPLES) * trajectory.half;
+    const p0: IAutoMovieVector3 = trajectory.at(t);
+    const v0: IAutoMovieVector3 = trajectory.velocity(t);
     const disc: number = v0.y * v0.y + 2 * g * (p0.y - stood);
     if (disc < 0) continue;
     const flight: number = (v0.y + Math.sqrt(disc)) / g;
@@ -183,7 +183,7 @@ export function ropeSwing(
 
   // Solve the carried hanging arms at the first displayed hang during plan
   // preparation. Reading the film out of order cannot choose another fit.
-  const firstHips: IAutoMovieVector3 = course.at(0);
+  const firstHips: IAutoMovieVector3 = trajectory.at(0);
   const firstToward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(anchor, firstHips),
   );
@@ -251,7 +251,7 @@ export function ropeSwing(
       );
     }
     // Hanging, the hands on the rope where it reached them at the take-off.
-    const hips: IAutoMovieVector3 = course.at(t);
+    const hips: IAutoMovieVector3 = trajectory.at(t);
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(anchor, hips),
     );

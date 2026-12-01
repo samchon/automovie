@@ -8,7 +8,7 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * solver's tolerance units; negative or zero inside them. The same ranges the
  * convex model's elastic rows hold at every frame (`HumanArmTrajectoryRanges`)
  * and the projection holds at the knots (`HumanArmTrajectoryModel.ranged`),
- * read here on the course between knots, where the interpolant can pass a bound
+ * read here on the trajectory between knots, where the interpolant can pass a bound
  * the knots keep.
  * Parameter c: The context.
  * Parameter a: The arm.

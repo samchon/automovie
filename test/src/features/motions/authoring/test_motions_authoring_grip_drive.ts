@@ -87,7 +87,7 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
       to: "end",
     });
   TestValidator.equals(
-    "one primitive on the right arm over the whole course",
+    "one primitive on the right arm over the whole trajectory",
     turned.primitives.map((p) => [p.channels, p.from, p.to]),
     [[["rightArm"], 0, phases.at("end")]],
   );

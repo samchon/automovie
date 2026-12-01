@@ -7,7 +7,7 @@ import {
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -15,7 +15,7 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
   IAutoMovieEntity,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
   IAutoMovieMotionPose,
@@ -27,7 +27,7 @@ import { TestValidator } from "@nestia/e2e";
 import { qclose } from "../../internal/qclose";
 
 /**
- * A horse moved along a course keeps each planted hoof still on the ground,
+ * A horse moved along a trajectory keeps each planted hoof still on the ground,
  * bobs its trunk by the gait's closed form, stands still at a halt and holds
  * its first and last poses outside its window.
  *
@@ -37,10 +37,10 @@ import { qclose } from "../../internal/qclose";
  *    hoof stays at one world point from its touchdown to its lift-off, on the
  *    ground.
  * 2. The cruise is trotted, and there the root lies `bob * withers / 2 * (1 -
- *    cos(4 pi phase))` below the course's placement, `phase` the published
+ *    cos(4 pi phase))` below the trajectory's placement, `phase` the published
  *    stride clock's share.
- * 3. The first pose reads the course at the requested second alone. Standing at
- *    the start, the root is the course's placement and the neck and the tail at
+ * 3. The first pose reads the trajectory at the requested second alone. Standing at
+ *    the start, the root is the trajectory's placement and the neck and the tail at
  *    rest; accelerating away, the tail swings off its carriage.
  * 4. A swinging hoof rises above the ground.
  * 5. Before the plan's start it holds its first pose, and after its end its last.
@@ -52,7 +52,7 @@ import { qclose } from "../../internal/qclose";
  *    `atan(v² κ / g)` about its long axis, and every planted hoof stays put.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the hoof locking, the bob's closed form, the halt, the swing, the held ends, the determinism and the three refusals checked.
- * @evidence contracts/development/testing.md#behavioral-verification Moves a real horse's entity on its measured table along a planned course and poses the returned plan through the engine's entity reader.
+ * @evidence contracts/development/testing.md#behavioral-verification Moves a real horse's entity on its measured table along a planned trajectory and poses the returned plan through the engine's entity reader.
  * @evidence contracts/development/testing.md#independent-expectations A planted foot does not slide (foot locking); the trunk's sink is the table's bob read by its documented closed form on the published clock; a stand has zero speed, so no share of the gait's motion; an entity plan holds its first and last poses outside its window.
  */
 export function test_motions_legged_move(): void {
@@ -72,8 +72,8 @@ export function test_motions_legged_move(): void {
       travels: {},
     });
   const withers: number = horse.dimensions.withersHeight!;
-  const planned: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+  const planned: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 30 }],
       cruise: 3.6,
@@ -81,7 +81,7 @@ export function test_motions_legged_move(): void {
       deceleration: 1,
     });
   if (!planned.success) throw new Error(planned.reason);
-  const course: IAutoMovieMotionCourse.IPlan = planned.plan;
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = planned.plan;
   let firstSample: number | null = null;
   let offSampleReads: number = 0;
   const props: IAutoMovieMotionLegged.IMove<
@@ -91,11 +91,11 @@ export function test_motions_legged_move(): void {
   > = {
     table: AutoMovieArchetypeEquineGait.TABLE,
     body: { withers, hip: rest.links.leftHindFemur.position.y, mass: 500 },
-    course: {
-      ...course,
-      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+    trajectory: {
+      ...trajectory,
+      at: (seconds: number): IAutoMovieMotionTrajectory.IState => {
         if (firstSample !== null && seconds !== firstSample) ++offSampleReads;
-        return course.at(seconds);
+        return trajectory.at(seconds);
       },
     },
     entity,
@@ -113,7 +113,7 @@ export function test_motions_legged_move(): void {
     plan.pose(firstSample);
   firstSample = null;
   TestValidator.equals(
-    "the first pose reads the course only at its own second",
+    "the first pose reads the trajectory only at its own second",
     offSampleReads,
     0,
   );
@@ -141,8 +141,8 @@ export function test_motions_legged_move(): void {
   const bob: number = AutoMovieArchetypeEquineGait.TABLE.gaits.trot!.bob;
   const cruising: number[] = [];
   for (let t: number = plan.from; t < plan.to; t += 1 / 30)
-    if (course.at(t).speed === 3.6) cruising.push(t);
-  TestValidator.predicate("the course cruises", cruising.length > 0);
+    if (trajectory.at(t).speed === 3.6) cruising.push(t);
+  TestValidator.predicate("the trajectory cruises", cruising.length > 0);
   TestValidator.predicate(
     "the cruise is trotted",
     cruising.every(
@@ -152,12 +152,12 @@ export function test_motions_legged_move(): void {
           .at(-1)!.gait === "trot",
     ),
   );
-  // The bob's sink below the course's placement at a second of the cruise.
+  // The bob's sink below the trajectory's placement at a second of the cruise.
   const bobbed: (t: number) => number = (t: number): number => {
     const turns: number = moved.footfalls.cycle.turns(t);
     const phase: number = turns - Math.floor(turns);
     return (
-      course.at(t).placement.translation.y -
+      trajectory.at(t).placement.translation.y -
       ((bob * withers) / 2) * (1 - Math.cos(4 * Math.PI * phase))
     );
   };
@@ -189,9 +189,9 @@ export function test_motions_legged_move(): void {
 
   // 3. A stand is still.
   TestValidator.equals(
-    "standing, the root is the course's placement",
+    "standing, the root is the trajectory's placement",
     standing.root.position,
-    course.at(plan.from).placement.translation,
+    trajectory.at(plan.from).placement.translation,
   );
   TestValidator.predicate(
     "standing, the neck is at rest",
@@ -359,8 +359,8 @@ export function test_motions_legged_move(): void {
   );
 
   // 8. Leaning into a left-hand circle.
-  const circled: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+  const circled: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "turn", radius: 10, angle: 360 }],
       cruise: 5,
@@ -372,7 +372,7 @@ export function test_motions_legged_move(): void {
     AutoMovieArchetypeQuadrupedGait.Gait,
     string,
     AutoMovieQuadrupedLink
-  > = move({ ...props, course: circled.plan, lean: true });
+  > = move({ ...props, trajectory: circled.plan, lean: true });
   // The steady-turn balance, degrees: atan(v² κ / g) with standard gravity
   // 9.80665 m/s² (3rd CGPM, 1901), toward the inside, about the long axis.
   const balance: number = (Math.atan((5 * 5) / 10 / 9.80665) * 180) / Math.PI;

@@ -101,7 +101,7 @@ export function motionHumanArmPlannedProblem(
       maxKnots: Math.max(6, Math.ceil((to - from) / STEP) + 1),
     }).times.filter((t: number): boolean => t > from && t < to);
   }
-  // The optimiser's first waypoints, cut only when the laid course is not
+  // The optimiser's first waypoints, cut only when the laid trajectory is not
   // admitted.
   function waypoints(): void {
     cut(
@@ -129,7 +129,7 @@ export function motionHumanArmPlannedProblem(
     // places on the sites' own path (Vitenti et al. 2024, arXiv:2412.13423;
     // `prepareHumanAdaptiveKnots`) to the solver's own millimetre
     // (`HumanArmTrajectoryTerms.TOLERANCE`), no finer than the frame grid, so
-    // the course meets a fast site on waypoints of its own instead of the
+    // the trajectory meets a fast site on waypoints of its own instead of the
     // optimiser fighting an interpolant too coarse for it.
     if (span.relax > span.ready)
       for (const t of moving(span.ready, span.relax))
@@ -154,8 +154,8 @@ export function motionHumanArmPlannedProblem(
   }
 
   // Each arm's own fit at the hold's start, the optimiser's seed's first
-  // start: fitted only once the laid course is refused, since an admitted
-  // course reads no guess.
+  // start: fitted only once the laid trajectory is refused, since an admitted
+  // trajectory reads no guess.
   let guesses: IAutoMovieMotionHumanArmAngles.IAngles[] | undefined;
 
   // Each arm's site at an instant, read once however often the refinement
@@ -167,10 +167,10 @@ export function motionHumanArmPlannedProblem(
       (): Map<number, HumanArmTrajectoryModel.ISite | undefined> => new Map(),
     );
 
-  // Where the course ends as an arm's hold begins and its law gives the seed
+  // Where the trajectory ends as an arm's hold begins and its law gives the seed
   // of its own fit of the hold's first goal (`IPlanned.hold`), the arm there
   // is that fit, placed on the seed (swivel, branch and forearm twist the
-  // law's): the arm the law shows from that instant, which the course must
+  // law's): the arm the law shows from that instant, which the trajectory must
   // meet as a boundary condition, not solve afresh on the site alone.
   const ends: Map<number, IAutoMovieMotionHumanArmAngles.IAngles> = new Map();
   function end(
@@ -406,7 +406,7 @@ export namespace motionHumanArmPlannedProblem {
 
     /*
      * Set each arm's own fit at the hold's start, the optimiser's seed's first
-     * start, once the laid course is refused.
+     * start, once the laid trajectory is refused.
      * Parameter values: Each arm's angles.
      */
     guess: (values: IAutoMovieMotionHumanArmAngles.IAngles[]) => void;
@@ -415,7 +415,7 @@ export namespace motionHumanArmPlannedProblem {
 
 /*
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
- * (`AutoMovieMotionHumanArmCourse.STEP`).
+ * (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 /*

@@ -24,11 +24,11 @@ export namespace AutoMovieEngineMotionCrowd {
   export const MAXIMUM: number = SteerAutoMovieCrowdImplementation.MAXIMUM;
 
   /**
-   * Plan courses for a crowd while agents anticipate nearby agents and
+   * Plan trajectories for a crowd while agents anticipate nearby agents and
    * obstacles.
    *
    * @param props The agents, obstacles and planning interval.
-   * @returns Each agent's course and predicted contacts.
+   * @returns Each agent's trajectory and predicted contacts.
    */
   export function steer(
     props: IAutoMovieSteerCrowd.IProps,

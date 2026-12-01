@@ -20,7 +20,7 @@ import { staggerRecover } from "./staggerRecover";
  * 186:571), and come down by a minimum-jerk share from the last step's landing
  * to the stagger's end, each let out further where it would pass into the body
  * by the plan-time carriage `carried` returns: the let-out of each side at a
- * second, left then right, from the plan's knot course.
+ * second, left then right, from the plan's knot trajectory.
  * Parameter body: The body.
  * Parameter entry: The entry state the arms abduct from.
  * Parameter recovery: The recovery whose first and last landings time the arms.

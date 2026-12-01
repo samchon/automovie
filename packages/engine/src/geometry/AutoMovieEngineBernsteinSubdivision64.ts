@@ -94,7 +94,7 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
       b,
     ).map((p: AutoMovieVector3Tuple): number => p[0]);
   }
-  /** Partition one vector course into three exact consecutive restrictions. */
+  /** Partition one vector path into three exact consecutive restrictions. */
   export function thirds(
     c: readonly AutoMovieVector3Tuple[],
   ): AutoMovieBernsteinPolynomial64[] {
@@ -106,7 +106,7 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
         split(first[1], 0.5);
     return [first[0], ...rest];
   }
-  /** Partition one scalar course into three exact consecutive restrictions. */
+  /** Partition one scalar path into three exact consecutive restrictions. */
   export function thirdsS(c: readonly number[]): number[][] {
     return thirds(c.map((x: number): AutoMovieVector3Tuple => [x, 0, 0])).map(
       (p: AutoMovieBernsteinPolynomial64): number[] =>

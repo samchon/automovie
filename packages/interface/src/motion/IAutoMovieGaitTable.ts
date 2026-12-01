@@ -55,10 +55,10 @@ export interface IAutoMovieGaitTable<
   explicit?: readonly Gait[];
 
   /**
-   * The explicit gait taken where the course drives the entity backward, its
+   * The explicit gait taken where the trajectory drives the entity backward, its
    * facing kept: a horse's rein-back, a rearward diagonal two-beat without
    * suspension (FEI Dressage Judging Manual 2024). Absent, the species does not
-   * back, and a legged law refuses a course leg driven in reverse.
+   * back, and a legged law refuses a trajectory leg driven in reverse.
    */
   backward?: Gait;
 

@@ -119,7 +119,7 @@ export function pickUpIntercept(
     1 / closeAt,
   );
 
-  // This variant covers a slow conveyor with a constant horizontal course.
+  // This variant covers a slow conveyor with a constant horizontal trajectory.
   // The speed cap and frame tolerance are provisional domain bounds.
   const tolerance: number = 1e-6;
   if (

@@ -18,7 +18,7 @@ import { AutoMovieHumanLegProximal } from "./AutoMovieHumanLegProximal";
 /**
  * One leg as one walk over the femur and the tibia (#3048): straight along each
  * bone's mechanical axis at the neutral pose, the knee a C2 turn over its own
- * depth. Declared extension domes close the base course above and below the
+ * depth. Declared extension domes close the base path above and below the
  * limb. A supplied actual hip parent constrains the unmeasured proximal outward
  * source; the foot reads the same actual ankle source. Final joining remains
  * the construction tree's separate responsibility.
@@ -359,6 +359,6 @@ export namespace AutoMovieHumanLegWalk {
 }
 
 /*
- * A calibration-mm point or a unit course direction.
+ * A calibration-mm point or a unit path direction.
  */
 type Vec3 = AutoMovieVector3Tuple;

@@ -25,17 +25,17 @@ import { prepareStandingLegs } from "./prepareStandingLegs";
 import { standingLegs } from "./standingLegs";
 
 /*
- * Build the foot course from the displayed entry.
+ * Build the foot trajectory from the displayed entry.
  * Parameter body: The body.
  * Parameter entry: The displayed state.
  * Parameter yaw: The quiet heading, degrees.
- * Returns: The contact-preserving foot course.
+ * Returns: The contact-preserving foot trajectory.
  */
 export function standFeet(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanEntryState,
   yaw: number,
-): standFeet.ICourse {
+): standFeet.ITrajectory {
   const sides: readonly ["left", "right"] = ["left", "right"];
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   for (const side of sides)
@@ -136,18 +136,18 @@ export function standFeet(
       contact: p.contact(1),
     }),
   );
-  const flat: standFeet.ICourse["flat"] = Object.fromEntries(
+  const flat: standFeet.ITrajectory["flat"] = Object.fromEntries(
     plans.map((p: IPlan, i: number): [IPlan["side"], IAutoMovieVector3] => [
       p.side,
       { ...settled[i]!.placement.ankle },
     ]),
-  ) as standFeet.ICourse["flat"];
+  ) as standFeet.ITrajectory["flat"];
   const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
     body,
     yaw,
     StandData.TOE_OUT,
   );
-  const sample: standFeet.ICourse["sample"] = (
+  const sample: standFeet.ITrajectory["sample"] = (
     share: number,
   ): standFeet.ISample => {
     const placed: IAutoMovieMotionHumanFoot.IPlacement[] = plans.map(
@@ -175,14 +175,14 @@ export function standFeet(
         posture: IAutoMovieMotionHumanPosture,
         carry?: IAutoMovieMotionHumanSupportCarry.ICarry,
       ): IAutoMovieMotionHumanPosture => {
-        const feet: standFeet.ICourse["flat"] = Object.fromEntries(
+        const feet: standFeet.ITrajectory["flat"] = Object.fromEntries(
           plans.map(
             (p: IPlan, i: number): [IPlan["side"], IAutoMovieVector3] => [
               p.side,
               carry?.point(placed[i]!.ankle) ?? placed[i]!.ankle,
             ],
           ),
-        ) as standFeet.ICourse["flat"];
+        ) as standFeet.ITrajectory["flat"];
         const limbs: IAutoMovieMotionHumanPosture["limbs"] =
           posture.yaw === yaw
             ? legged(posture.root, feet)
@@ -231,13 +231,13 @@ export function standFeet(
 
 /*
  * A quiet stance's feet, flattened by rolling about the displayed bearing
- * socket. The same contact determines its final ankle and the course to it.
+ * socket. The same contact determines its final ankle and the trajectory to it.
  */
 export namespace standFeet {
   /*
-   * A planted foot's flattening course.
+   * A planted foot's flattening trajectory.
    */
-  export interface ICourse {
+  export interface ITrajectory {
     /*
      * Final ankle points, world metres.
      */
@@ -261,7 +261,7 @@ export namespace standFeet {
   }
 
   /*
-   * One synchronous course reading, shared by root placement and its feet.
+   * One synchronous trajectory reading, shared by root placement and its feet.
    */
   export interface ISample {
     /*

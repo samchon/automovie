@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeCart {
    * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
    * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
    * ahead of the rear axle, carrying the pole. `AutoMovieArchetypeRide.along`
-   * moves a pushed kind along a course, and `AutoMovieArchetypeRide.towed`
+   * moves a pushed kind along a trajectory, and `AutoMovieArchetypeRide.towed`
    * draws a drawn kind by its `coupling` behind a leader's hitch, a
    * four-wheeler with `front` set to its pivot and `frontAxle`; each road wheel
    * spins on a `knob` the ride turns by the distance covered. A cart drawn by a

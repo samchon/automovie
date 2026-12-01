@@ -25,12 +25,12 @@ import type { prepareKneelPhases } from "./prepareKneelPhases";
 
 /*
  * A kneel's body at a second (`kneel.plan`): while it stands on its feet the
- * hips run their course along the heading and ride as high as the less extended
+ * hips run their trajectory along the heading and ride as high as the less extended
  * leg reaches its foot, capped after the foot lands, the pelvis tipped to keep
  * the leg behind within the hip's extension; on a fixed root line the hips
  * follow it; each moving foot is turned toes down about its toe pads as a
  * weightless ankle reaches. Read from the plan's body, keys, phase geometry,
- * clock, courses and landing heights.
+ * clock, trajectories and landing heights.
  * Parameter scope: What the plan's body is written from.
  * Returns: The writer of the body at a second.
  */
@@ -46,7 +46,7 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
     length,
     geometry,
     at,
-    courses,
+    trajectories,
     weightAt,
     landedKey,
     landedBalance,
@@ -74,22 +74,22 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
     let pitch: number = 0;
 
     // A phase with no fixed root line is one the hips cross on their feet,
-    // along the balance course.
+    // along the balance trajectory.
     if (fixed === undefined) {
       const step: number = pair === 3 ? 1 : phase.from === 0 ? u : 1 - u;
       const low: number = pair === 1 ? 0 : phase.from === 1 ? u : 1 - u;
-      const course: number = (
-        courses[phase.from < phase.to ? 0 : 1] ?? ((): number => 0)
+      const trajectory: number = (
+        trajectories[phase.from < phase.to ? 0 : 1] ?? ((): number => 0)
       )(seconds);
-      // The fourth power keeps the hips on the balance course through most
+      // The fourth power keeps the hips on the balance trajectory through most
       // of a phase and brings them to the key late (provisional profile).
       const s: number =
         along ??
         (pair === 3
-          ? course + (kneeling - course) * low ** 4
+          ? trajectory + (kneeling - trajectory) * low ** 4
           : phase.from === 1
-            ? course * (1 - u ** 4)
-            : course);
+            ? trajectory * (1 - u ** 4)
+            : trajectory);
       // A knee placed aside carries the hips aside as the foot travels.
       const flat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
@@ -281,9 +281,9 @@ export namespace kneelWrite {
     at: ReturnType<typeof prepareKneelClock<kneelPhaseTable.IPhase>>;
 
     /*
-     * The hips' courses down and up, set after the writer is built.
+     * The hips' trajectories down and up, set after the writer is built.
      */
-    courses: Course[];
+    trajectories: Trajectory[];
 
     /*
      * The balance weight at a travel second.
@@ -293,13 +293,13 @@ export namespace kneelWrite {
     weightAt: (second: number) => number;
 
     /*
-     * The landed hips' height on the step's own course, once read.
+     * The landed hips' height on the step's own trajectory, once read.
      * Returns: The height, metres, or undefined before it is read.
      */
     landedKey: () => number | undefined;
 
     /*
-     * The landed hips' height on the balance course, once read.
+     * The landed hips' height on the balance trajectory, once read.
      * Returns: The height, metres, or undefined before it is read.
      */
     landedBalance: () => number | undefined;
@@ -320,13 +320,13 @@ export namespace kneelWrite {
    * Parameter seconds: Travel seconds.
    * Returns: The distance, metres.
    */
-  export type Course = (seconds: number) => number;
+  export type Trajectory = (seconds: number) => number;
 
   /*
    * The body at a second.
    * Parameter posture: The posture under the body.
    * Parameter seconds: Travel seconds.
-   * Parameter along: The hips' place along the heading asked by a course's solve.
+   * Parameter along: The hips' place along the heading asked by a trajectory's solve.
    * Parameter resolution: The borrowed forward-kinematics source, if any.
    * Returns: The posture.
    */

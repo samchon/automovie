@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -387,7 +387,7 @@ export namespace legTouch {
     }
 
     // The correction is solved at its knots, the reach's and the relax's
-    // ends among them, and read from their course
+    // ends among them, and read from their trajectory
     // (`prepareHumanPostureCorrection`).
     const corrected: (
       posture: IAutoMovieMotionHumanPosture,
@@ -408,7 +408,7 @@ export namespace legTouch {
             {
               root: HumanBalance.TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
-              step: AutoMovieMotionHumanArmCourse.STEP,
+              step: AutoMovieMotionHumanArmTrajectory.STEP,
             },
           );
     return {

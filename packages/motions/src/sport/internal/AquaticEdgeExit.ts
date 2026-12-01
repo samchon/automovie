@@ -17,7 +17,7 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -206,7 +206,7 @@ export namespace AquaticEdgeExit {
         }),
       ),
     ];
-    // The palms' goals, written through the hands' whole courses.
+    // The palms' goals, written through the hands' whole trajectories.
     const left: ReturnType<typeof palm> = palm(body, "left", palms.left, out);
     const right: ReturnType<typeof palm> = palm(
       body,
@@ -404,9 +404,9 @@ export namespace AquaticEdgeExit {
     };
 
     // Each arm reaches from the entered arm onto the deck as one admitted
-    // course, bears there until the knee is down, and returns to the
-    // rising key's arm by `LET_GO` (`courseArmGoal`).
-    const course = courseArmGoal({
+    // trajectory, bears there until the knee is down, and returns to the
+    // rising key's arm by `LET_GO` (`trajectoryArmGoal`).
+    const trajectory = trajectoryArmGoal({
       context,
       plan,
       side: "left",
@@ -430,9 +430,9 @@ export namespace AquaticEdgeExit {
       "flat",
     );
     return {
-      ...course,
+      ...trajectory,
       posture: (...args): IAutoMovieMotionHumanPosture => {
-        const posture = course.posture(...args);
+        const posture = trajectory.posture(...args);
         const [seconds, channels] = args;
         const u = seconds / DURATION;
         if (u <= 0 || u >= LET_GO) return posture;

@@ -98,7 +98,7 @@ export namespace AutoMovieMotionHumanScene {
    * rider's first stroke starts when the opening ends. Register
    * `wheelchairDoorway`, `AutoMovieMotionHumanRide.handrimStroke` and, for a
    * held leaf, `AutoMovieMotionHumanRide.travelLeaf.openDoor`. The chair's
-   * travel is its authored course.
+   * travel is its authored trajectory.
    *
    * @param chain The rider's chain, seated on the chair.
    * @param route The doorway stroke, further strokes and leaf handling.
@@ -130,7 +130,7 @@ export namespace AutoMovieMotionHumanScene {
 
   /**
    * The registered law of a seated runner-sled ride: a sit carried by the
-   * sled's authored course. It refuses a seat without the sled as carrier, a
+   * sled's authored trajectory. It refuses a seat without the sled as carrier, a
    * deck narrower than the seated hips and a gripping hand that holds a prop or
    * has no `leftRail` or `rightRail` to hold.
    */

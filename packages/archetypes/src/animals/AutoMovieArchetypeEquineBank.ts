@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeEquineBank {
    */
   export const STEEPEST: number = 1;
 
-  /** A slide down the steep face a course leg descends. */
+  /** A slide down the steep face a trajectory leg descends. */
   export interface ISlide {
     /** Selects this technique: a slide down a bank. */
     kind: "bank-slide";
@@ -119,15 +119,15 @@ export namespace AutoMovieArchetypeEquineBank {
   }
 
   /**
-   * Admit a slide on one course leg.
+   * Admit a slide on one trajectory leg.
    *
    * @param archetype The source archetype's identity.
    * @param index The leg's index.
    * @param leg The leg.
    * @param technique The slide.
-   * @param legs The course's leg count.
-   * @param plan The course plan.
-   * @param footing The course's authored footing.
+   * @param legs The trajectory's leg count.
+   * @param plan The trajectory plan.
+   * @param footing The trajectory's authored footing.
    * @param behind The hind hooves' distance behind the root, metres.
    * @param tail The rigid tail, which bounds how far the horse sits.
    * @returns The window.
@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeEquineBank {
     leg: AutoMovieArchetypeQuadruped.IRideLeg,
     technique: ISlide,
     legs: number,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
     behind: number,
     tail: ITail,
@@ -175,7 +175,7 @@ export namespace AutoMovieArchetypeEquineBank {
       return refuse(
         `The face's grade ${grade} is steeper than a slide's ${STEEPEST}`,
       );
-    const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
     // The horse sits once its hindquarters and tail are over the face, and is risen by the foot.
     const from: number = plan.when(
       span.from + Math.min(span.span, REAR * Math.abs(behind)),
@@ -286,7 +286,7 @@ export namespace AutoMovieArchetypeEquineBank {
    *   the hoof is the limb's length.
    * @param goal The gait's goal for the hoof.
    * @param placement The body's world placement.
-   * @param footing The course's prepared footing.
+   * @param footing The trajectory's prepared footing.
    * @returns The goal, the gait's outside a slide.
    */
   export function goal(

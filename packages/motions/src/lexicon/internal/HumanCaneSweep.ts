@@ -25,7 +25,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanWornItem } from "../../dressing/internal/HumanWornItem";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -58,11 +58,11 @@ import { humanCaneSweepTouches } from "./humanCaneSweepTouches";
  * "Touch technique with your long cane": "All the movement should be from your
  * wrist. It should be a side-to-side movement rather than a rolling movement");
  * the hand that holds it is placed for that frame (`HumanWornItem.holding`) and
- * laid as one course (`courseArmGoal`), under a grip window on the cane that
+ * laid as one trajectory (`trajectoryArmGoal`), under a grip window on the cane that
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
- * entered. Each touch is a waypoint of the arm's course
- * (`courseArmGoal.knotted`). Events: `touch<n>`. A cane too short to reach the
+ * entered. Each touch is a waypoint of the arm's trajectory
+ * (`trajectoryArmGoal.knotted`). Events: `touch<n>`. A cane too short to reach the
  * floor ahead, or a walk with no landing in the span, is refused.
  */
 export const HumanCaneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCaneSweep> =
@@ -96,11 +96,11 @@ export const HumanCaneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
  * "Touch technique with your long cane": "All the movement should be from your
  * wrist. It should be a side-to-side movement rather than a rolling movement");
  * the hand that holds it is placed for that frame (`HumanWornItem.holding`) and
- * laid as one course (`courseArmGoal`), under a grip window on the cane that
+ * laid as one trajectory (`trajectoryArmGoal`), under a grip window on the cane that
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
- * entered. Each touch is a waypoint of the arm's course
- * (`courseArmGoal.knotted`). Events: `touch<n>`. A cane too short to reach the
+ * entered. Each touch is a waypoint of the arm's trajectory
+ * (`trajectoryArmGoal.knotted`). Events: `touch<n>`. A cane too short to reach the
  * floor ahead, or a walk with no landing in the span, is refused.
  */
 function planHumanCaneSweep(
@@ -279,7 +279,7 @@ function planHumanCaneSweep(
     };
   }
   const duration: number = p.duration;
-  const limb: courseArmGoal.Limb = side === "left" ? "leftArm" : "rightArm";
+  const limb: trajectoryArmGoal.Limb = side === "left" ? "leftArm" : "rightArm";
 
   const channels: readonly AutoMovieMotionHumanChannel[] = [
     limb,
@@ -360,7 +360,7 @@ function planHumanCaneSweep(
       };
     },
   };
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: goals,
     side,

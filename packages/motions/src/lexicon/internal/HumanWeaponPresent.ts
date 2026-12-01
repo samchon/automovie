@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -280,7 +280,7 @@ export namespace HumanWeaponPresent {
             carriage === "aim" ? { target, pivot: eye, arms: TURN } : undefined,
           );
         if (support === null) return presented;
-        // Two hands on one weapon are laid in one course, the hands on it
+        // Two hands on one weapon are laid in one trajectory, the hands on it
         // excused from each other, so neither arm is fitted afresh at each
         // instant and both stay rigid on the weapon where both reach it.
         const other: AutoMovieHumanSide =
@@ -289,7 +289,7 @@ export namespace HumanWeaponPresent {
           (presented.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "ready",
           )?.share ?? 0) * presented.duration;
-        return courseArmGoal({
+        return trajectoryArmGoal({
           context,
           plan: HumanWeaponPresentPlacedElbows(
             context.body,

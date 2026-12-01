@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
@@ -22,7 +22,7 @@ import { EquinePitch } from "./EquinePitch";
  * obstacle by the clearance, as the trunk's plan flies it (`EquinePitch`): a
  * closed-form bound with the trunk level, then a bisection with its turn.
  * Parameter request: The admitted jump.
- * Parameter plan: The course plan.
+ * Parameter plan: The trajectory plan.
  * Parameter unflown: The candidate's trial assembly without a hold, whose clock
  * gives its contact seconds.
  * Parameter candidate: The candidate's event phases.
@@ -39,7 +39,7 @@ import { EquinePitch } from "./EquinePitch";
  */
 export function leastEquineFlight(
   request: EquineJump.IRequest,
-  plan: AutoMovieArchetypeCourse.IPlan,
+  plan: AutoMovieArchetypeTrajectory.IPlan,
   unflown: EquineJump.ITrial,
   candidate: EquineJump.ICandidate,
   midair: EquineObstacle.ISample,
@@ -54,7 +54,7 @@ export function leastEquineFlight(
   const touch: number = at(candidate.landing) + shift;
   const push: number = at(candidate.takeoff) - at(candidate.push);
   const absorb: number = at(candidate.absorb) - at(candidate.landing);
-  const state: AutoMovieArchetypeCourse.IState = plan.at(lift);
+  const state: AutoMovieArchetypeTrajectory.IState = plan.at(lift);
   const u: number = state.speed;
   if (
     u <= 0 ||

@@ -10,11 +10,11 @@ import type { QuadrupedEquipmentPlan } from "./QuadrupedEquipmentPlan";
  * Visible body-bearing rails connecting the body to its clear frame.
  *
  * Each rail is a real finite cylinder tangent along a positive axial interval
- * to the neck cylinder or the barrel's cylindrical course. These coarse line
+ * to the neck cylinder or the barrel's cylindrical trajectory. These coarse line
  * contacts establish a geometric support path, not compliant padding, a
  * pressure distribution, restraint or a rated dynamic load capacity. Pack
  * contacts use the barrel hull's ring vertices, so the analytic oval and its
- * displayed polygonal course both meet.
+ * displayed polygonal trajectory both meet.
  */
 export namespace QuadrupedEquipmentBearing {
   /*

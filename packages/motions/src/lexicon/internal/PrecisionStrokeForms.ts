@@ -27,7 +27,7 @@ import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
 import { PrecisionStrokeFormsFeed } from "./PrecisionStrokeFormsFeed";
 import { addressPrecisionStroke } from "./addressPrecisionStroke";
-import { coursePrecisionStroke } from "./coursePrecisionStroke";
+import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { holdPrecisionSwing } from "./holdPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 
@@ -506,7 +506,7 @@ export namespace PrecisionStrokeForms {
       side: props.side,
       ...(stroke.support === null
         ? {}
-        : { second: other, grasp: coursePrecisionStroke.GRASP }),
+        : { second: other, grasp: trajectoryPrecisionStroke.GRASP }),
     });
   }
 

@@ -8,7 +8,7 @@ import type {
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { staggerNearest } from "./staggerNearest";
-import { staggerPendulumCourses } from "./staggerPendulumCourses";
+import { staggerPendulumTrajectories } from "./staggerPendulumTrajectories";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import type { staggerRecover } from "./staggerRecover";
 import { staggerTransfer } from "./staggerTransfer";
@@ -22,7 +22,7 @@ import { staggerTransfer } from "./staggerTransfer";
  * of mass; the extrapolated centre of mass is `s + v / omega`. Each span holds
  * a centre of pressure, as near the extrapolated centre of mass as the bearing
  * feet reach, and is integrated in closed form; the spans are kept as phases
- * the courses read.
+ * the trajectories read.
  *
  * The entry's fixed geometry (`prepare`: the centre, root, heading, feet and
  * soles' extents) is read once per search and shared by every speed and foot
@@ -282,11 +282,11 @@ export class StaggerPendulum {
    * centre of pressure travels from where it stands onto the stance foot's
    * outline by lift-off, loading a foot that has just landed and unloading the
    * one about to leave, over the measured weight-transfer phase (Cyr, Moglo and
-   * Smeesters 2005), on a minimum-jerk course (the model's choice; no source
+   * Smeesters 2005), on a minimum-jerk trajectory (the model's choice; no source
    * gives the trace of a reactive step's), the pendulum integrated under it
    * exactly in one span (`staggerTransfer`).
    *
-   * The course ends where the swing that follows holds the centre of pressure,
+   * The trajectory ends where the swing that follows holds the centre of pressure,
    * the stance foot's point nearest the extrapolated centre of mass at lift-off
    * (`hold`), so the pressure runs on without a jump from the weight shift into
    * the swing, as it does from the touch-down into the next shift: it moves
@@ -295,7 +295,7 @@ export class StaggerPendulum {
    * stepping models have it (Hof 2008, Hum Mov Sci 27:112). The end is the
    * fixed point of that rule: the extrapolated centre of mass at lift-off is
    * affine in the end, `a + c q` with one scalar `c` of magnitude under one
-   * (the end acts through the span's course, `|c| = omega * integral of
+   * (the end acts through the span's trajectory, `|c| = omega * integral of
    * e^(omega (T - t)) s(t / T) dt` over the span, under 0.3 at the measured 138
    * ms), and the projection onto the convex outline does not expand distances,
    * so the rule contracts and is iterated to `FIXED`.
@@ -427,10 +427,10 @@ export class StaggerPendulum {
   }
 
   /*
-   * The current spans as world-metre, action-local-second course readers.
+   * The current spans as world-metre, action-local-second trajectory readers.
    */
-  public courses(): staggerRecover.ICourses {
-    return staggerPendulumCourses(this.phases, this.w, this.centre);
+  public trajectories(): staggerRecover.ITrajectories {
+    return staggerPendulumTrajectories(this.phases, this.w, this.centre);
   }
 
   /*

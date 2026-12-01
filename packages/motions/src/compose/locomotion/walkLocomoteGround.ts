@@ -220,8 +220,8 @@ export namespace walkLocomoteGround {
     // The root's lowering, the one quantity a read would search for, solved
     // here at knots AutoKnots places between the toe-offs and heel strikes
     // (`walkLocomoteLowering.prepare`) and read between them from their
-    // course, so a read places the stances under it with no root search.
-    // Each knot's exact settling, read by both courses: kept for this
+    // trajectory, so a read places the stances under it with no root search.
+    // Each knot's exact settling, read by both trajectories: kept for this
     // preparation alone.
     const solved: Map<number, walkReach.IGround> = new Map();
     function exact(t: number): walkReach.IGround {

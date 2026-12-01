@@ -63,7 +63,7 @@ export namespace HumanPopulationAccess {
   }
 
   /*
-   * The reference people of each sex, whose inputs calibrate the courses the
+   * The reference people of each sex, whose inputs calibrate the trajectories the
    * survey does not measure.
    */
   export const REFERENCES: Record<

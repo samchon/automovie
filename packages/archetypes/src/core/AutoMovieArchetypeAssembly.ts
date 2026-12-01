@@ -29,7 +29,7 @@ import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
  * members', their ids prefixed `<key>/`, so a seat inside it is named as
  * `bench2/seat`; its materials are the union of theirs; its mass properties are
  * theirs combined. It goes wherever an archetype goes: a ride moves it along a
- * course, a prop or a seat of a performance reads its affordances, and it
+ * trajectory, a prop or a seat of a performance reads its affordances, and it
  * serialises as one model. Its `articulate` takes prefixed ids, and an
  * articulation follows one of another member only through the assembly's own
  * couplings (`couple`), so no member's own model is changed. `member(key)`

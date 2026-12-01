@@ -9,7 +9,7 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * on the head; the other side is its mirror image in the median plane.
  *
  * A round tube swept along the rim's crest (`AutoMovieHumanF1Joints.helix`): from inside the head under the helix's crus, up its front limb, over the
- * top, down the back and into the lobule, turning 3 mm either side of each centre. Its course is the crest read by `FamilyConicScan.ts helix`
+ * top, down the back and into the lobule, turning 3 mm either side of each centre. Its path is the crest read by `FamilyConicScan.ts helix`
  * sunk 1.8 mm toward the head; the plate stops 3 mm short of the auricle's outermost skin, under the tube, so the tube crosses the plate's
  * two faces at an angle and the curve where they meet the plate and the head is one closed loop round both of its buried ends. (Fitted first against the leaf,
  * the hull of the reference's plane cuts, a tube on the crest itself lay along that wall, and two surfaces that agree do not cross.)
@@ -20,7 +20,7 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * 1,555 to 1,565 mm, where the scapha narrows and the antihelix must stay clear of it. The tube stands about 1 mm proud of
  * the reference's crest.
  *
- * Frame and model: as `AutoMovieHumanF1Plate`. The course is 93.4 mm long; each end closes in a point at its end of the course from 3 mm in.
+ * Frame and model: as `AutoMovieHumanF1Plate`. The path is 93.4 mm long; each end closes in a point at its end of the path from 3 mm in.
  */
 export const AutoMovieHumanF1Helix: IAutoMovieHumanConicLoft.IFamily = {
   name: "helix",
@@ -28,8 +28,8 @@ export const AutoMovieHumanF1Helix: IAutoMovieHumanConicLoft.IFamily = {
   halves: [3, 3, 3, 3, 3, 3, 3, 3, 3],
   up: AutoMovieHumanF1Placement.direction("helix.up"),
   layout: AutoMovieHumanConicSection.limb(0),
-  // Each knot past the front limb stands where it stood on the course before the front limb was carried down into the head and the top
-  // moved onto the plate (`AutoMovieHumanF1Joints.helix`), which made the course 8.62 mm longer from the top on (9.3 at the front limb);
+  // Each knot past the front limb stands where it stood on the path before the front limb was carried down into the head and the top
+  // moved onto the plate (`AutoMovieHumanF1Joints.helix`), which made the path 8.62 mm longer from the top on (9.3 at the front limb);
   // the knot at 12 mm is on the new descent into the head, at the front limb's radius.
   knots: [3, 12, 22.2, 50.22, 79.43, 90.4],
   values: [

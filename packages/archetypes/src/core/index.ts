@@ -5,7 +5,7 @@ export * from "./AutoMovieArchetypeBand";
 export * from "./AutoMovieArchetypeBandUnit";
 export * from "./AutoMovieArchetypeBuilder";
 export * from "./AutoMovieArchetypeConvexCell";
-export * from "./AutoMovieArchetypeCourse";
+export * from "./AutoMovieArchetypeTrajectory";
 export * from "./AutoMovieArchetypeDensity";
 export * from "./AutoMovieArchetypeDrawSession";
 export * from "./AutoMovieArchetypeFracture";

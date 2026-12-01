@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -234,10 +234,10 @@ export namespace AquaticPaddle {
       },
     };
     // With a native paddle the hands hold its grips through the strokes:
-    // both arms are laid as one course on the one implement, each hand from
+    // both arms are laid as one trajectory on the one implement, each hand from
     // the entered arm to its grip by the paddle-ready instant, held with
     // branch and swivel continuity
-    // (`courseArmGoal`). The hands on the paddle are its grasp, not a
+    // (`trajectoryArmGoal`). The hands on the paddle are its grasp, not a
     // collision. Hands that hold the paddle from the start (no lead) begin
     // on their grips.
     if (actual === undefined) return plan;
@@ -245,7 +245,7 @@ export namespace AquaticPaddle {
       lead > 0
         ? context.entry.pose
         : resolveHumanPosture(body, plan.posture(0));
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan,
       side: "left",

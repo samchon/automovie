@@ -88,7 +88,7 @@ export function HumanArmClearing(
  * directions are tried in that order: out at the shoulder, folded at the elbow,
  * both together, and only then the others. Along one direction the least turn
  * that clears moves continuously as the pose does, so a carried arm keeps one
- * course from instant to instant. An earlier search took the nearest clear
+ * trajectory from instant to instant. An earlier search took the nearest clear
  * point of a lattice of turns in both freedoms, and its nearest point changed
  * direction between two instants 1/120 s apart, which showed as a step of the
  * wrist of 37 mm in a reach.
@@ -107,11 +107,11 @@ export namespace HumanArmClearing {
   /*
    * Deprecated with `AutoMovieMotionHumanArmCarry.carry`, its only reader: a
    * carry's clearance belongs to its planned trajectory
-   * (`AutoMovieMotionHumanArmCarry.carried` over a span), and this course is
+   * (`AutoMovieMotionHumanArmCarry.carried` over a span), and this trajectory is
    * retired once the last share-only carry has moved.
    *
    * An arm on its way between two poses, kept clear along the way by one
-   * course: the clearing turn is solved at the fixed shares of the way
+   * trajectory: the clearing turn is solved at the fixed shares of the way
    * (`SHARES`) and carried between two neighbouring ones in proportion, and
    * both ends, which hold the room they hold, take none.
    *
@@ -126,14 +126,14 @@ export namespace HumanArmClearing {
    * clear as the proportion of two clear arms is.
    * Parameter props: The arm at a share of the way before any clearing (`plain`);
    * the arm the keys' turns are solved on (`planned`: the carry toward a
-   * fixed arrival, so the course is a constant of the carry; `plain` when
+   * fixed arrival, so the trajectory is a constant of the carry; `plain` when
    * absent); the share asked for; and the clearing of an arm at a share
    * (`clear`, which returns it turned in its upper arm's abduction and its
    * elbow's flexion only).
    * Returns: The arm's joint angles at the share.
    */
-  export function course(
-    props: ICourseProps,
+  export function trajectory(
+    props: ITrajectoryProps,
   ): IAutoMovieMotionHumanArmClearance.IArm {
     return sample(
       (): IAutoMovieMotionHumanArmClearance.IArm => props.plain(props.share),
@@ -150,8 +150,8 @@ export namespace HumanArmClearing {
    * clearance geometry. The returned reader evaluates the original arm blend
    * and the original piecewise-linear correction at the requested share.
    */
-  export function prepareCourse(
-    props: Omit<Parameters<typeof course>[0], "share">,
+  export function prepareTrajectory(
+    props: Omit<Parameters<typeof trajectory>[0], "share">,
   ): (share: number) => IAutoMovieMotionHumanArmClearance.IArm {
     const turns: Turn[] = SHARES.map(
       (_: number, key: number): Turn =>
@@ -179,8 +179,8 @@ export namespace HumanArmClearing {
    * hips at 0.93 of the way). A key there once read the goal's own contact as
    * room to clear (22 to 31 degrees at a bite's mouth, an elbow swung 104.5 mm
    * in a frame); beside the arrival a key's allowance is therefore no less than
-   * the arrival's own room (`AutoMovieMotionHumanArmCarryCourse`), so the
-   * place's contact is never cleared away. The keys are fixed, so the course
+   * the arrival's own room (`AutoMovieMotionHumanArmCarryTrajectory`), so the
+   * place's contact is never cleared away. The keys are fixed, so the trajectory
    * never chooses between two layouts from one instant to the next: a layout
    * chosen by whether the proportion cleared the arm flipped as a picking
    * hand's fingers closed, and stepped its fingertip 9.4 mm.
@@ -195,8 +195,8 @@ export namespace HumanArmClearing {
    */
   function turn(
     key: number,
-    planned: Parameters<typeof course>[0]["plain"],
-    clear: Parameters<typeof course>[0]["clear"],
+    planned: Parameters<typeof trajectory>[0]["plain"],
+    clear: Parameters<typeof trajectory>[0]["clear"],
   ): Turn {
     if (key <= 0 || key >= SHARES.length - 1) return [0, 0];
     const share: number = SHARES[key]!;
@@ -206,11 +206,11 @@ export namespace HumanArmClearing {
   }
 
   /*
-   * Sample a blended arm plus the course's original correction on the
+   * Sample a blended arm plus the trajectory's original correction on the
    * containing interval.
    */
   function sample(
-    plain: Parameters<typeof course>[0]["plain"],
+    plain: Parameters<typeof trajectory>[0]["plain"],
     turnAt: (key: number) => Turn,
     at: number,
   ): IAutoMovieMotionHumanArmClearance.IArm {
@@ -244,9 +244,9 @@ export namespace HumanArmClearing {
 }
 
 /*
- * The record of `ICourseProps`'s site.
+ * The record of `ITrajectoryProps`'s site.
  */
-type ICourseProps = {
+type ITrajectoryProps = {
   plain: (share: number) => IAutoMovieMotionHumanArmClearance.IArm;
   planned?: (share: number) => IAutoMovieMotionHumanArmClearance.IArm;
   share: number;

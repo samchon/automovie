@@ -359,7 +359,7 @@ export namespace AutoMovieMotionHumanVerdicts {
   /**
    * The depth a pressed skin gives, metres: how far two bodies may enter each
    * other, the tangle audit's own skin (`AutoMovieMotionHumanAuditSkin.BUILT`),
-   * which the arm planner admits a course by.
+   * which the arm planner admits a trajectory by.
    */
   export const SKIN: number = AutoMovieMotionHumanAuditSkin.BUILT;
 

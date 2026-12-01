@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { AutoMovieArchetypeCourse } from "./AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
@@ -16,14 +16,14 @@ import type { ArchetypeTowedGeometry } from "./internal/ArchetypeTowedGeometry";
 import { ArchetypeTowing } from "./internal/ArchetypeTowing";
 
 /**
- * A moving support in time: an archetype following a course, with whatever of
+ * A moving support in time: an archetype following a trajectory, with whatever of
  * it moves as it goes.
  *
  * A ride is what the support publishes for whoever is carried by it or walks
  * beside it: at any second, the archetype in its state at that second, the
  * placement of its root in the world, and through `frame` the world frame of
  * any of its contacts, which is the support frame a seated, standing or holding
- * body is kept on. Its named instants are the course's, plus those the support
+ * body is kept on. Its named instants are the trajectory's, plus those the support
  * adds, such as a crank's top dead centres or a horse's footfalls.
  */
 export namespace AutoMovieArchetypeRide {
@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypeRide {
     Id extends string,
     Dimension extends string,
   > extends IPose<Id, Dimension> {
-    /** Where the support is on its course. */
-    course: AutoMovieArchetypeCourse.IState;
+    /** Where the support is on its trajectory. */
+    trajectory: AutoMovieArchetypeTrajectory.IState;
 
     /**
      * The lines a towing ride lays between the leader and this support at that
@@ -127,16 +127,16 @@ export namespace AutoMovieArchetypeRide {
   }
 
   /**
-   * What moves with the course at one of its states: the archetype in its state
+   * What moves with the trajectory at one of its states: the archetype in its state
    * there and its root's placement in the world.
    */
   export interface IPose<Id extends string, Dimension extends string> {
-    /** The archetype in its state at that point of the course. */
+    /** The archetype in its state at that point of the trajectory. */
     archetype: AutoMovieArchetype<Id, Dimension>;
 
     /**
      * The placement of the archetype's root in the world, which may differ from
-     * the course's own by a lean or a bob.
+     * the trajectory's own by a lean or a bob.
      */
     placement: IAutoMovieTransform;
 
@@ -154,21 +154,21 @@ export namespace AutoMovieArchetypeRide {
   }
 
   /**
-   * An archetype carried along a planned course: its pose and contact frames at
+   * An archetype carried along a planned trajectory: its pose and contact frames at
    * any film second.
    */
   export interface IRide<Id extends string, Dimension extends string> {
-    /** The planned course. */
-    plan: AutoMovieArchetypeCourse.IPlan;
+    /** The planned trajectory. */
+    plan: AutoMovieArchetypeTrajectory.IPlan;
 
-    /** The film second the ride ends, its course's `duration`. */
+    /** The film second the ride ends, its trajectory's `duration`. */
     duration: number;
 
     /** Named instants in time order. */
     instants: readonly IRideInstant[];
 
     /**
-     * The support at a second, held at its start before its course begins and
+     * The support at a second, held at its start before its trajectory begins and
      * at its end after it ends.
      */
     at: (seconds: number) => ISample<Id, Dimension>;
@@ -195,7 +195,7 @@ export namespace AutoMovieArchetypeRide {
    * The towed trailer's support mode with its pose and line edits.
    *
    * A level tow has no producer support, a `singleAxle` tow pitches on the
-   * course datum, a `terrain` tow also requires the authored ground reader and
+   * trajectory datum, a `terrain` tow also requires the authored ground reader and
    * a `fixedGround` tow keeps both declared axles grounded. An untagged
    * producer support selects its mode by its own `kind`.
    */
@@ -205,39 +205,39 @@ export namespace AutoMovieArchetypeRide {
   > = ArchetypeTowing.IOptions<Id> & ITowedEdits<Id, Dimension>;
 
   /**
-   * A ride of an archetype along a course.
+   * A ride of an archetype along a trajectory.
    *
    * @param archetype The support at rest.
-   * @param course The course its root follows, or its plan when the caller has
+   * @param trajectory The trajectory its root follows, or its plan when the caller has
    *   already planned it.
-   * @param pose The support's model and root placement at the current course
+   * @param pose The support's model and root placement at the current trajectory
    *   state and film second. Without a poser the source model follows the
-   *   course unchanged.
-   * @param instants Instants the support adds to the course's.
+   *   trajectory unchanged.
+   * @param instants Instants the support adds to the trajectory's.
    * @returns The ride.
-   * @throws {AutoMovieArchetypeRefusal} As {@link AutoMovieArchetypeCourse.plan}
-   *   does for a malformed course.
+   * @throws {AutoMovieArchetypeRefusal} As {@link AutoMovieArchetypeTrajectory.plan}
+   *   does for a malformed trajectory.
    */
   export function along<Id extends string, D extends string>(
     archetype: AutoMovieArchetype<Id, D>,
-    course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeTrajectory.ITrajectory | AutoMovieArchetypeTrajectory.IPlan,
     pose?: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ) => IPose<Id, D>,
     instants: readonly IAlongInstant[] = [],
   ): IRide<Id, D> {
-    const plan: AutoMovieArchetypeCourse.IPlan =
-      course.kind === "plan"
-        ? course
-        : AutoMovieArchetypeCourse.plan(archetype.archetype, course);
+    const plan: AutoMovieArchetypeTrajectory.IPlan =
+      trajectory.kind === "plan"
+        ? trajectory
+        : AutoMovieArchetypeTrajectory.plan(archetype.archetype, trajectory);
     function at(seconds: number): ISample<Id, D> {
-      const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
+      const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
       const sample: IPose<Id, D> | undefined = pose?.(state, seconds);
       if (sample === undefined)
-        return { archetype, placement: state.placement, course: state };
+        return { archetype, placement: state.placement, trajectory: state };
       // The posed model is read only when the caller first reads it, and
-      // once: a caller of the placement or the course alone poses nothing.
+      // once: a caller of the placement or the trajectory alone poses nothing.
       let model: AutoMovieArchetype<Id, D> | undefined;
       return {
         get archetype(): AutoMovieArchetype<Id, D> {
@@ -245,7 +245,7 @@ export namespace AutoMovieArchetypeRide {
           return model;
         },
         placement: sample.placement,
-        course: state,
+        trajectory: state,
       };
     }
     const ride: IRide<Id, D> = {
@@ -259,7 +259,7 @@ export namespace AutoMovieArchetypeRide {
       // A contact's frame reads only what carries it where the poser can
       // place it alone; otherwise the posed model's own contact.
       frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
+        const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
         const sample: IPose<Id, D> | undefined = pose?.(state, seconds);
         if (sample === undefined)
           return AutoMovieArchetypeFrame.compose(
@@ -284,9 +284,9 @@ export namespace AutoMovieArchetypeRide {
    */
   export function articulated<Id extends string, D extends string>(
     model: AutoMovieArchetype<Id, D>,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     read: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
       contact?: Id,
     ) => Partial<Record<Id, number>>,
@@ -298,7 +298,7 @@ export namespace AutoMovieArchetypeRide {
       model,
       plan,
       (
-        state: AutoMovieArchetypeCourse.IState,
+        state: AutoMovieArchetypeTrajectory.IState,
         seconds: number,
       ): IPose<Id, D> => {
         return {
@@ -324,7 +324,7 @@ export namespace AutoMovieArchetypeRide {
    * does, its heading lagging into the turns.
    *
    * The trailer is drawn by any ride, a car's, a horse's or a cart's along a
-   * course. Its axle line, the trailer's own `X` axis through `axle`, never
+   * trajectory. Its axle line, the trailer's own `X` axis through `axle`, never
    * slides sideways, so its heading turns toward the hitch at the hitch's
    * sideways speed over the coupling's distance ahead of the axle; the heading
    * is integrated from the leader's start, the trailer then aligned behind the
@@ -334,7 +334,7 @@ export namespace AutoMovieArchetypeRide {
    * the front axle's pivot, trailing the hitch, and its body trails the pivot
    * on its rear axle, the front axle's articulation set to the two links'
    * difference. The ride publishes the leader's plan and instants, and at each
-   * second the leader's course state with the trailer's placement. The lines
+   * second the leader's trajectory state with the trailer's placement. The lines
    * given in `lines` run between the two: at every second each of their points
    * is found on the leader's model as the leader's ride poses and places it, or
    * on the trailer's as this ride does, so a trace or a driving line stays on
@@ -352,7 +352,7 @@ export namespace AutoMovieArchetypeRide {
    *   height is supported. Existing axle/front declarations must agree with
    *   supplied support; pose supplies current articulations and lines supplies
    *   inter-model spans. ground, with single-axle support, seats the wheels on
-   *   the authored plane under the axle instead of the leader's course datum.
+   *   the authored plane under the axle instead of the leader's trajectory datum.
    *   An optional `type` names the mode, and the option types admit only the
    *   support and ground that mode reads.
    * @returns The trailer's ride.
@@ -479,7 +479,7 @@ export namespace AutoMovieArchetypeRide {
       const phi: number = front === null ? theta : state[1]!;
       const point: IAutoMovieVector3 = hitchAt(seconds);
       const posed: AutoMovieArchetype<Id, Dimension> =
-        options.pose?.(sample.course) ?? trailer;
+        options.pose?.(sample.trajectory) ?? trailer;
       const solved: ReturnType<typeof geometry.pose> = geometry.pose(
         point,
         geometry.ground(point, theta, groundAt(seconds)),
@@ -547,7 +547,7 @@ export namespace AutoMovieArchetypeRide {
         full: (): ISample<Id, Dimension> => ({
           archetype: steered,
           placement,
-          course: { ...sample.course, placement },
+          trajectory: { ...sample.trajectory, placement },
           ...(options.lines === undefined
             ? {}
             : {
@@ -582,7 +582,7 @@ export namespace AutoMovieArchetypeRide {
     /** The instant's second on the ride's clock. */
     seconds: number;
 
-    /** The instant's name, from the course or the support. */
+    /** The instant's name, from the trajectory or the support. */
     label: string;
   }
 
@@ -606,15 +606,15 @@ export namespace AutoMovieArchetypeRide {
 
   /** The `options` argument of `articulated`. */
   export interface IArticulatedOptions {
-    /** Instants the support adds to the course's; none when absent. */
+    /** Instants the support adds to the trajectory's; none when absent. */
     instants?: readonly IArticulatedOptionsInstant[];
 
     /**
-     * The model's root placement at a course state and second; the course
+     * The model's root placement at a trajectory state and second; the trajectory
      * state's own placement when absent.
      */
     placement?: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ) => IAutoMovieTransform;
   }
@@ -623,12 +623,12 @@ export namespace AutoMovieArchetypeRide {
   /** The pose and line options of `towed`, admitted by every support mode. */
   interface ITowedEdits<Id extends string, Dimension extends string> {
     /**
-     * The trailer with its current articulations at a course state of the
+     * The trailer with its current articulations at a trajectory state of the
      * leader; the trailer at rest when absent. The tow's own steering and
      * drawbar travels are applied on top.
      */
     pose?: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
     ) => AutoMovieArchetype<Id, Dimension>;
 
     /**

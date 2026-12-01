@@ -49,7 +49,7 @@ import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionH
 import { HumanCustody } from "../compose/internal/HumanCustody";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { motionHumanOperate } from "../compose/internal/motionHumanOperate";
-import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
+import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
 import { HumanGrip } from "../handling/internal/HumanGrip";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
@@ -1006,7 +1006,7 @@ export namespace AutoMovieMotionHumanGrip {
    * articulation's own line, such as a button slider's that crosses a panel,
    * when the target rides one; the target's axis otherwise), about the target's
    * own axis for a turn, and on the arc about the hinge line for a swing. The
-   * arm plans the whole course as one trajectory clear of the body. A grip
+   * arm plans the whole trajectory as one trajectory clear of the body. A grip
    * surface closes the digits on a site from `at`
    * (`AutoMovieMotionHumanHand.close`), opening at `until` when the arm
    * returns.
@@ -1031,7 +1031,7 @@ export namespace AutoMovieMotionHumanGrip {
    *   a move past the articulation's range, its feasible range named: move it
    *   less; `affordance` on `mechanism.hinge` for a swing whose target rides no
    *   hinge articulation: give the hinge frame; and the arm planner's refusal
-   *   of a course it cannot keep clear.
+   *   of a trajectory it cannot keep clear.
    */
   export function drive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1078,7 +1078,7 @@ export namespace AutoMovieMotionHumanGrip {
     );
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
-    const nominal: motionHumanReachCourse.Read = motionHumanReachCourse.arm(
+    const nominal: motionHumanReachTrajectory.Read = motionHumanReachTrajectory.arm(
       context,
       {
         side,

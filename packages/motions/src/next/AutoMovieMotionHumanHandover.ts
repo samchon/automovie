@@ -50,7 +50,7 @@ export namespace AutoMovieMotionHumanHandover {
    * offer's own turn at the handover point (`HumanHandover.upright`); and the
    * rest of the body holds the posture it was entered in, a seated giver whose
    * arm alone falls short of the offer leaning its trunk forward over the seat
-   * with the arm's course (`HumanSeatedReach`, the place read from the
+   * with the arm's trajectory (`HumanSeatedReach`, the place read from the
    * partners' one meeting, `HumanHandoverMeeting`). The prop rides the giver's
    * hand until the receiver's grip closes, then the receiver's (the latest grip
    * carries a prop), so it never jumps.
@@ -127,7 +127,7 @@ export namespace AutoMovieMotionHumanHandover {
    * prop kept upright and turned about the vertical as the arm keeps it so
    * (`HumanHandover.upright`). The rest of the body holds the posture it was
    * entered in, a seated receiver whose arm alone falls short of the grip
-   * leaning its trunk forward over the seat with the arm's course
+   * leaning its trunk forward over the seat with the arm's trajectory
    * (`HumanSeatedReach`, the place read from the partners' one meeting,
    * `HumanHandoverMeeting`).
    *

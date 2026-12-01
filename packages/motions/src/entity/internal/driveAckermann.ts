@@ -3,7 +3,7 @@ import {
   AutoMovieEngineMotionVehicle,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionGroundFit,
   IAutoMovieMotionPose,
   IAutoMovieMotionSuspension,
@@ -20,7 +20,7 @@ import { vehicleRide } from "./vehicleRide";
 import { vehicleWheels } from "./vehicleWheels";
 
 /*
- * A car on a course: its steered column and knuckles, rolling wheels, a body
+ * A car on a trajectory: its steered column and knuckles, rolling wheels, a body
  * fitted on its tyres and sprung under its acceleration, and pedals pressed by
  * the acceleration the driver asks for.
  *
@@ -35,15 +35,15 @@ export function driveAckermann<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
   vehicle: IAutoMovieVehicle.IAckermann<Link>,
 ): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
-  const course: IAutoMovieMotionCourse.IPlan = props.course;
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
   const refused: IAutoMovieMotionVehicleDrive.IFailure | null =
-    vehicleAdmission.lock(vehicle, course) ?? vehicleAdmission.steps(course);
+    vehicleAdmission.lock(vehicle, trajectory) ?? vehicleAdmission.steps(trajectory);
   if (refused !== null) return refused;
   const wheels: vehicleWheels.IPrepared<Link> = vehicleWheels.prepare(
     props.entity,
     vehicle.wheels,
     vehicle.rear,
-    course,
+    trajectory,
   );
   const rest: ReadonlyMap<Link, IAutoMovieTransform> = wheels.frames;
   const coupled: Set<string> = new Set(
@@ -67,7 +67,7 @@ export function driveAckermann<Link extends string>(
       ? null
       : vehicleRide.fitted(
           props.surface,
-          course,
+          trajectory,
           vehicle.wheels.map(
             (wheel: IAutoMovieVehicle.IWheel<Link>): IAutoMovieVector3 => {
               const centre: IAutoMovieVector3 = rest.get(
@@ -84,11 +84,11 @@ export function driveAckermann<Link extends string>(
     | IAutoMovieMotionVehicleDrive.IFailure =
     vehicle.suspension === undefined
       ? null
-      : vehicleRide.spring(vehicle.suspension, course);
+      : vehicleRide.spring(vehicle.suspension, trajectory);
   if (sprung !== null && "success" in sprung) return sprung;
   return {
     pose: (
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ): IAutoMovieMotionPose<Link> => {
       // The chassis and struts use the same support fit at this second.

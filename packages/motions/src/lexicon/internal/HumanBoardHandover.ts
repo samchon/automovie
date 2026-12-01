@@ -35,14 +35,14 @@ export namespace HumanBoardHandover {
     region: AutoMovieHumanoidRegion;
 
     /*
-     * When it takes its hold, local seconds: the first instant the course's
+     * When it takes its hold, local seconds: the first instant the trajectory's
      * still problem holds both hands.
      */
     takes: number;
 
     /*
      * When the first hand lets go, local seconds: the last instant from the
-     * taking at which the course's still problem holds both hands.
+     * taking at which the trajectory's still problem holds both hands.
      */
     lets: number;
   }
@@ -64,7 +64,7 @@ export namespace HumanBoardHandover {
 
   /*
    * Whether the plan's arms can hold the given holds at a local second, by the
-   * course's own still problem.
+   * trajectory's own still problem.
    */
   export type Stands = (t: number, holds: readonly IHold[]) => boolean;
 
@@ -111,7 +111,7 @@ export namespace HumanBoardHandover {
       };
     }
 
-    // The first hand holds alone until the course no longer holds it there:
+    // The first hand holds alone until the trajectory no longer holds it there:
     // past it the arm would pass through the partner.
     let alone: number | undefined;
     for (let k: number = 1; k <= 16 && alone === undefined; ++k)
@@ -119,7 +119,7 @@ export namespace HumanBoardHandover {
     if (alone === undefined) return undefined;
 
     // The other hand takes the partner at the first instant before that at
-    // which the course holds both hands, and the first lets go at the last
+    // which the trajectory holds both hands, and the first lets go at the last
     // instant from there at which it still does.
     let taking: number | undefined;
     for (let k: number = 0; k <= alone && taking === undefined; ++k)

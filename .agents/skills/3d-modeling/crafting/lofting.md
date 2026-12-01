@@ -4,9 +4,9 @@ Build surfaces from related sections and guides. Choose lofting by [representati
 
 ## One section family
 
-Define the course, section planes, frames and stations from independent [dimensions](construction.md#dimensions). Derive guides from the family and spans from corresponding feature parameters. Constrain the joins.
+Define the path, section planes, frames and stations from independent [dimensions](construction.md#dimensions). Derive guides from the family and spans from corresponding feature parameters. Constrain the joins.
 
-Declare each section's plane and frame. A bone-relative family can take sections normal to its course, carried along it by a rotation-minimizing frame, the frame that twists least.
+Declare each section's plane and frame. A bone-relative family can take sections normal to its path, carried along it by a rotation-minimizing frame, the frame that twists least.
 
 Declare the common plane and each contributing curve's plane and frame map. Verify the maps and use each published measurement's prescribed plane.
 
@@ -14,7 +14,7 @@ Define a conic loft by front and side outlines, an axis and fullness, which cont
 
 Preserve grooves, creases and valleys with longitudinal inflection lines. Fit each section to the actual surface and preserve its concavities.
 
-Each section must be star-shaped about the course point: every ray from it meets the section once. Join a feature that folds back as a separate family under [connections](#connections). Check the section types and literature before assuming a limitation.
+Each section must be star-shaped about the path point: every ray from it meets the section once. Join a feature that folds back as a separate family under [connections](#connections). Check the section types and literature before assuming a limitation.
 
 Fit and reflect one half of a symmetric section, with both endpoints constrained to the symmetry plane.
 
@@ -71,7 +71,7 @@ Check every section against the operator's admission criteria, at and between fi
 When a fit misses, find what binds it before refitting:
 
 - a layout that cannot express the section;
-- too few knots along the course;
+- too few knots along the path;
 - a constraint that holds the fit off the data;
 - a weighting that favors another region.
 

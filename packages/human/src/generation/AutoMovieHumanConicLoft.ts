@@ -31,7 +31,7 @@ import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
  * A conic family as it is authored, and its generation through the engine's
  * view loft.
  *
- * A family is one part's tape wall: along a jointed course every section is an
+ * A family is one part's tape wall: along a jointed path every section is an
  * `AutoMovieHumanConicSection` whose fields are natural cubics through their
  * values at a few shared station knots. Reliefs carry what lies inside that
  * wall. Nothing else defines the part's surface.
@@ -164,11 +164,11 @@ export namespace AutoMovieHumanConicLoft {
   const PHASE_MM: number = AutoMovieHumanLoftStations.BODY_PITCH_MM;
 
   /**
-   * The part's course as the engine reads it, its chart turned by the part's
+   * The part's path as the engine reads it, its chart turned by the part's
    * roll and its origin on the part's origin line.
    *
    * The origin line is applied last, in the rolled chart the section values are
-   * written in. Absent, or with every shift zero, the result is the course's
+   * written in. Absent, or with every shift zero, the result is the path's
    * own axis object, so a family without a line reads exactly as before the
    * line existed.
    */
@@ -189,12 +189,12 @@ export namespace AutoMovieHumanConicLoft {
     )
       return base;
     if (family.knots === undefined)
-      throw new Error("course: an origin line needs the family's knots");
+      throw new Error("path: an origin line needs the family's knots");
     return AutoMovieHumanConicRecentre.axis(base, family.knots, line);
   }
 
   /**
-   * The course through the centres with its chart turned by the roll: the line
+   * The path through the centres with its chart turned by the roll: the line
    * the origin line is measured from.
    */
   function carried(
@@ -205,7 +205,7 @@ export namespace AutoMovieHumanConicLoft {
   ): IAutoMovieViewAxis.IAxis {
     const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
       AutoMovieViewAxis.jointed(family.centres, family.halves, family.up);
-    if (!madeResult.success) throw new Error("course: " + madeResult.reason);
+    if (!madeResult.success) throw new Error("path: " + madeResult.reason);
     const made: IAutoMovieViewAxis.IAxis = madeResult.value;
     if (family.roll === undefined) return made;
     const base: IAutoMovieViewAxis.IAxis = made;
@@ -886,8 +886,8 @@ export namespace AutoMovieHumanConicLoft {
   /**
    * The family's twin across the median plane `z = 0`, as a family of its own.
    *
-   * The course and the chart seed are reflected, and the roll negated. A
-   * course's chart is `v = u x t`, so the reflected course charts the reflected
+   * The path and the chart seed are reflected, and the roll negated. A
+   * path's chart is `v = u x t`, so the reflected path charts the reflected
    * section with `v` negated, which also reverses its travel: the twin's
    * anchors are the original's in reverse order from the first, each extreme
    * with its `v` negated, and the arc after the twin's anchor `j` is the

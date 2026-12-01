@@ -21,7 +21,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * A support planner's contact (`support`) as the whole-body fit takes it and as
- * the course between keys pivots about it: the bone and point that bear, the
+ * the trajectory between keys pivots about it: the bone and point that bear, the
  * place held, the normal laid flat and the bones that bear on the floor.
  */
 export namespace supportContact {

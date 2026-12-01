@@ -31,7 +31,7 @@ export namespace IAutoMovieHumanArmF1Lines {
      */
     points: AutoMovieVector3Tuple[];
 
-    /** Unit normal pointing along the measured distal course. */
+    /** Unit normal pointing along the measured distal path. */
     normal: AutoMovieVector3Tuple;
   }
 

@@ -212,11 +212,11 @@ export namespace IAutoMovieHumanF1NativeRoot {
   /** One root's candidate source axes and deferred resolution. */
   export interface IPrepared {
     /**
-     * Range-independent complete candidate course with the original oriented
+     * Range-independent complete candidate path with the original oriented
      * section bases.
      */
     axis: IAutoMovieViewAxis.IAxis;
-    /** Same explicit affine candidate policy for dependent cutter courses. */
+    /** Same explicit affine candidate policy for dependent cutter paths. */
     cutterAxis: (axis: IAutoMovieViewAxis.IAxis) => IAutoMovieViewAxis.IAxis;
     /**
      * Generate actual radial/phase controls once from the supplied complete

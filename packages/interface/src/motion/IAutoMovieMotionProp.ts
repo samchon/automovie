@@ -1,6 +1,6 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
+import type { IAutoMovieMotionTrajectory } from "./IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
 
@@ -51,6 +51,6 @@ export namespace IAutoMovieMotionProp {
     plan: IAutoMovieMotionEntityPlan<Link>;
   }
 
-  /** Why the movement cannot be planned; the course's failure's fields. */
-  export type IFailure = IAutoMovieMotionCourse.IFailure;
+  /** Why the movement cannot be planned; the trajectory's failure's fields. */
+  export type IFailure = IAutoMovieMotionTrajectory.IFailure;
 }

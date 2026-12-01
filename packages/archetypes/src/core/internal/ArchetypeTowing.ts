@@ -33,7 +33,7 @@ export namespace ArchetypeTowing {
     /**
      * The id of the trailer's `wheel` contact that steers the front axle. It
      * sits at `pivot` with its `+Y` axis upright, and its `travel` is the
-     * steering lock in degrees; a course that needs more is refused.
+     * steering lock in degrees; a trajectory that needs more is refused.
      */
     turn: Id;
   }
@@ -81,7 +81,7 @@ export namespace ArchetypeTowing {
      */
     height: (hitch: number, ground: number) => IPreparedHeightResult;
     /*
-     * The ground datum under the axle for a hitch and a heading: the course
+     * The ground datum under the axle for a hitch and a heading: the trajectory
      * datum without declared terrain, else the height that puts the wheel on
      * the authored plane under the axle.
      */
@@ -104,7 +104,7 @@ export namespace ArchetypeTowing {
    *
    * - `level`: no producer support. The coupling height never changes.
    * - `singleAxle`: one axle; the body pitches to keep the coupling on the hitch
-   *   over the course's ground.
+   *   over the trajectory's ground.
    * - `terrain`: one axle over the ground that `ground` reads.
    * - `fixedGround`: two axles that both stay on the ground, with an optional
    *   drawbar hinge.
@@ -122,7 +122,7 @@ export namespace ArchetypeTowing {
 
   /**
    * A level tow. The trailer has no declared wheel support, so the coupling
-   * must stay at its rest height above the course; a hitch that rises or falls
+   * must stay at its rest height above the trajectory; a hitch that rises or falls
    * is refused.
    */
   export interface ILevelOptions<Id extends string> {
@@ -143,7 +143,7 @@ export namespace ArchetypeTowing {
   }
 
   /**
-   * A single-axle tow over the course's own ground. The body pitches about the
+   * A single-axle tow over the trajectory's own ground. The body pitches about the
    * axle so the coupling stays on the hitch, and the coupling may trail behind
    * the axle for a tow in reverse.
    */
@@ -163,7 +163,7 @@ export namespace ArchetypeTowing {
 
   /**
    * A single-axle tow over authored ground. It is `singleAxle`, but the wheels
-   * stand on the plane `ground` reads under the axle instead of on the course's
+   * stand on the plane `ground` reads under the axle instead of on the trajectory's
    * ground.
    */
   export interface ITerrainOptions {
@@ -550,7 +550,7 @@ export namespace ArchetypeTowing {
     front: IFront<Id> | null,
     heading: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
   ): void {
-    // A front axle turned past its lock at any knot refuses the course, naming the most it needed.
+    // A front axle turned past its lock at any knot refuses the trajectory, naming the most it needed.
     if (front !== null) {
       const lock: number = trailer.affordance(front.turn).travel ?? 0;
       let most: number = 0;

@@ -102,7 +102,7 @@ export namespace staggerRecovery {
     fixed: Fixed;
 
     /*
-     * The recovery's steps and courses, or null when no steps catch the push.
+     * The recovery's steps and trajectories, or null when no steps catch the push.
      */
     recovery: staggerRecover.IRecovery | null;
   }

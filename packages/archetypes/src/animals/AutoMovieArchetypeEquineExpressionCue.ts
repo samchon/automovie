@@ -96,14 +96,14 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
      */
     gap: number;
     /**
-     * The other body the neck and head course around on the way in and out, if
+     * The other body the neck and head trajectory around on the way in and out, if
      * any.
      */
     around?: IAround;
   }
 
   /**
-   * Another body a reach plans its course around: its displayed pose by film
+   * Another body a reach plans its trajectory around: its displayed pose by film
    * second.
    */
   export interface IAround {

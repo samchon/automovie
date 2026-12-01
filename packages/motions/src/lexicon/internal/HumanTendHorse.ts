@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -356,9 +356,9 @@ function planHumanTendHorse(
   };
 
   // The arm reaches the horse, tends it and comes back on one planned
-  // course from the arm the entry shows, so it never snaps at the
+  // trajectory from the arm the entry shows, so it never snaps at the
   // onset or the release.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: goals,
     side,

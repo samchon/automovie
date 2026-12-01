@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanSpacecraftGlide } from "@automovie/interface"
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Admit the three transfer phases and prepare the pure distance course.
+ * Admit the three transfer phases and prepare the pure distance trajectory.
  */
 export function spacecraftGlideClock(
   props: spacecraftGlideClock.IPhases,
@@ -24,7 +24,7 @@ export function spacecraftGlideClock(
   return {
     catchAt,
     duration,
-    prepare: (distance: number): spacecraftGlideClock.ICourse => {
+    prepare: (distance: number): spacecraftGlideClock.ITrajectory => {
       const speed: number = distance / catchAt;
       const rampDistance: number = 0.5 * speed * ramp;
       return {
@@ -82,13 +82,13 @@ export namespace spacecraftGlideClock {
     /*
      * Prepare travel for the placed rails' separation in metres.
      */
-    prepare(distance: number): ICourse;
+    prepare(distance: number): ITrajectory;
   }
 
   /*
    * Preparation shared by reach admission and time sampling.
    */
-  export interface ICourse {
+  export interface ITrajectory {
     /*
      * Distance covered over each push or brake ramp, metres.
      */

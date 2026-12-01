@@ -36,7 +36,7 @@ import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHuman
  * junction reads the same value and jets as this source to binary64 rounding.
  *
  * Scaling centre (optional): the scale acts about the line e(s) the consumer
- * passes, not about the course point. Each coordinate becomes e(s) + c(s)·(f(s)
+ * passes, not about the path point. Each coordinate becomes e(s) + c(s)·(f(s)
  * - e(s)) along its own chart direction (AutoMovieHumanNativeScaleCentre.apply,
  * with all three jets in the outline's parameter), for the four extremes, the
  * touch offsets and every piece point; the line's breaks become knots like the
@@ -46,7 +46,7 @@ import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHuman
  * takes this path; a ratio of exactly 1 returns the original outlines, and no
  * centre is the law above, number for number. The source must carry touch
  * offsets, and at a closing pole, where every radial coordinate is 0, the
- * centre must stand on the course or the ratio be 1: both are refused
+ * centre must stand on the path or the ratio be 1: both are refused
  * otherwise.
  *
  * @evidence contracts/development/implementation.md#principled-implementation Affine coordinate scaling carries every extreme, touch and split point. atan2(b*sin(theta),a*cos(theta)) with analytic first/second chain rules defines the new tangent knots and preserves the original winding branch. A varying scale uses the product rule g' = c'f + cf', g'' = c''f + 2c'f' + cf'' in the outline's own parameter, with the station chain rule c_x = c' s_x, c_xx = c'' s_x^2 + c' s_xx.
@@ -277,7 +277,7 @@ function varying(
   // read and written in that same parameter. Angles and shoulders are not radial and stay open.
   const radial: IAutoMovieViewOutline.IEnds = A.ends(original);
 
-  // Without a centre the coordinate is c·f about the course point. With one it is e + c·(f - e), e the centre's coordinate along the
+  // Without a centre the coordinate is c·f about the path point. With one it is e + c·(f - e), e the centre's coordinate along the
   // same chart direction with its jet in the same parameter (AutoMovieHumanNativeScaleCentre.apply).
   const coordinate =
     (k: 0 | 1) =>
@@ -394,7 +394,7 @@ function varying(
           value !== 0
         )
           throw new Error(
-            `a scaling centre must stand on the course, or its ratio be 1, at the closing pole ${knot.station}: the scaled radial coordinate reads ${value} there`,
+            `a scaling centre must stand on the path, or its ratio be 1, at the closing pole ${knot.station}: the scaled radial coordinate reads ${value} there`,
           );
         const jet: IVaryingJet = {
           first: first * span,

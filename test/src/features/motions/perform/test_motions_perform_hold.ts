@@ -47,7 +47,7 @@ type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
  * seat and in-hand offset.
  *
  * A cup rests at (0, 0, 2); a rack at (3, 0, 0) has a peg at (0, 1, 0); a cart
- * drives itself along `+X`. Each hand's prepared course is a straight line.
+ * drives itself along `+X`. Each hand's prepared trajectory is a straight line.
  *
  * Scenarios:
  *
@@ -73,7 +73,7 @@ type IGrip = IAutoMovieMotionHumanPerformanceState.IGrip;
  *    at the same second.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The fixture separates resting, self-moving, carried, fitted and mounted world frames, including release continuity, offsets and recursive read refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepared hand and prop courses feed the hold readers. The assertions read world position and axes, holder and mount records, the two-hand fit and both sides of the transfer boundary, then check refusal axes.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepared hand and prop trajectories feed the hold readers. The assertions read world position and axes, holder and mount records, the two-hand fit and both sides of the transfer boundary, then check refusal axes.
  * @evidence contracts/development/testing.md#independent-expectations A right hand at (1.5, 1, 0) adds the 0.1 m seat lift, with 0.1 m of in-hand travel by mid-grip. At release its final frame holds (2, 1.1, 0). The rack at X 3 raises the peg to Y 1 and seat to 1.05, which the trajectory reaches across the mount boundary.
  */
 export async function test_motions_perform_hold(): Promise<void> {

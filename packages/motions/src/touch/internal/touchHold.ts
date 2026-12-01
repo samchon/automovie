@@ -49,7 +49,7 @@ import { touchRegion } from "./touchRegion";
  * perceived, the palm of a shove trailed the chest it pushed by up to 0.2 m as
  * the receiver staggered away; felt, it trails by the chest's travel over the
  * feedback delay. The arrival itself (`ready` and `relax`, the instants a touch
- * plans its clearing course against) is still read as perceived, so a course
+ * plans its clearing trajectory against) is still read as perceived, so a trajectory
  * planned on the way never reads the partner at a contact still to come.
  */
 export namespace touchHold {

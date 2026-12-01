@@ -1,6 +1,6 @@
 import type {
   IAutoMovieGaitTable,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
@@ -15,17 +15,17 @@ import { leggedTable } from "./leggedTable";
  * clock, lifting a duty factor of a stride later. On a flying start a virtual
  * stride of the first row says which feet stand at the start.
  *
- * At a stop (a pause on the course, or its end) the stride clock stands still.
+ * At a stop (a pause on the trajectory, or its end) the stride clock stands still.
  * A foot in the air then finishes its swing at the gait's slowest cadence and
  * stays down, so the animal halts square on all four feet (a halt fades in and
- * ends square, FEI Dressage Judging Manual 2024); at the course's end it stays
+ * ends square, FEI Dressage Judging Manual 2024); at the trajectory's end it stays
  * down for good. A departure, from the plan's starting stand or after a pause,
  * starts its stride afresh: every foot is down, and its stance lasts until the
  * departing stride lifts it, so the feet lift one by one in the new gait's
- * order, the first at the departure. A stride the course halts in lands
+ * order, the first at the departure. A stride the trajectory halts in lands
  * nothing after the departure.
  *
- * A course that ends moving ends its stride clock with it
+ * A trajectory that ends moving ends its stride clock with it
  * (`AutoMovieEngineMotionCycle.fromDistance` reads no distance past the end),
  * though the gait goes on past the take. There each touchdown and lift-off past
  * the end is the clock's turn run on at its period at the end, so a foot in the
@@ -46,31 +46,31 @@ export namespace leggedStances {
   export interface IProps<Gait extends string, Effector extends string> {
     reading: leggedTable.IReading<Gait, Effector>;
     strides: readonly leggedStrides.IStride<Gait>[];
-    course: IAutoMovieMotionCourse.IPlan;
+    trajectory: IAutoMovieMotionTrajectory.IPlan;
   }
 
   export function plan<Gait extends string, Effector extends string>(
     props: IProps<Gait, Effector>,
   ): IResult<Effector> | IAutoMovieMotionLegged.IFailure {
-    const { reading, strides, course } = props;
+    const { reading, strides, trajectory } = props;
     const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
       reading.table.limbs;
     const first: leggedStrides.IStride<Gait> = strides[0]!;
     const start: number = first.start;
-    const stops: number[] = course.instants
+    const stops: number[] = trajectory.instants
       .filter(
-        (instant: IAutoMovieMotionCourse.IPlanInstant): boolean =>
+        (instant: IAutoMovieMotionTrajectory.IPlanInstant): boolean =>
           /^stop\d*$/.test(instant.label) &&
-          course.at(instant.seconds).speed === 0,
+          trajectory.at(instant.seconds).speed === 0,
       )
       .map(
-        (instant: IAutoMovieMotionCourse.IPlanInstant): number =>
+        (instant: IAutoMovieMotionTrajectory.IPlanInstant): number =>
           instant.seconds,
       );
-    // Past the end of a course that ends moving, a stride's clock runs on at
+    // Past the end of a trajectory that ends moving, a stride's clock runs on at
     // its period at the end; past one that stops, it never turns again.
-    const finish: number = course.knots[course.knots.length - 1]!;
-    const moving: boolean = course.at(finish).speed > 0;
+    const finish: number = trajectory.knots[trajectory.knots.length - 1]!;
+    const moving: boolean = trajectory.at(finish).speed > 0;
     function when(stride: leggedStrides.IStride<Gait>, turn: number): number {
       const seconds: number = stride.cycle.when(turn);
       if (seconds !== Infinity || !moving) return seconds;
@@ -103,7 +103,7 @@ export namespace leggedStances {
         );
       }
       // One stride past the last, on its clock, lands a foot still in the air
-      // when the course stops for good.
+      // when the trajectory stops for good.
       const last: leggedStrides.IStride<Gait> = strides[strides.length - 1]!;
       const after: leggedStrides.IStride<Gait> = {
         ...last,
@@ -149,7 +149,7 @@ export namespace leggedStances {
                 halt(reading, strides, stop),
           );
         if (touchdown === Infinity) break;
-        // A stride the course halts in lands nothing after it departs again,
+        // A stride the trajectory halts in lands nothing after it departs again,
         // but a foot finishing its swing at the halt.
         const next: leggedStrides.IStride<Gait> | undefined =
           strides[stride.index + 1];
@@ -272,7 +272,7 @@ export namespace leggedStances {
    * The plan's cues in film-second order: each touchdown and lift-off, each
    * pair landing together, and each change of gait or lead where it takes
    * effect. A foot standing at the start gives no touchdown cue, and none is
-   * named past the `horizon`, the end of a course that ends moving.
+   * named past the `horizon`, the end of a trajectory that ends moving.
    */
   function cues<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,

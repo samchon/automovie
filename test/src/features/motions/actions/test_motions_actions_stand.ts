@@ -14,7 +14,7 @@ const ROUNDING: number = 1e-9;
 /**
  * `standFeet` flattens a quiet stance's planted feet by rolling each about
  * the socket it bears on: `flat` are the settled ankles, `offset` the mean
- * ankle's displacement from them at a share of the course, and `write` sets
+ * ankle's displacement from them at a share of the trajectory, and `write` sets
  * each leg's goal at the foot's place and rotation, its contact on the
  * bearing socket and its toes unflexed by the end; a support's carry moves
  * the written feet with it.
@@ -24,7 +24,7 @@ const ROUNDING: number = 1e-9;
  *
  * Scenarios, the average man standing quiet at the origin facing +Z:
  *
- * 1. At the course's end the ankles are the flat ones: the offset is zero.
+ * 1. At the trajectory's end the ankles are the flat ones: the offset is zero.
  * 2. The feet stand on the floor: both flat ankles at one height, at the entry
  *    feet's height.
  * 3. Written at the end, each leg's goal rotation and contact are set and its
@@ -40,18 +40,18 @@ export async function test_motions_actions_stand(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext<object> =
     motionActionContext(body, {});
-  const course: standFeet.ICourse = standFeet(body, context.entry, 0);
+  const trajectory: standFeet.ITrajectory = standFeet(body, context.entry, 0);
   TestValidator.predicate(
     "the end",
-    vclose(course.offset(1), { x: 0, y: 0, z: 0 }, ROUNDING),
+    vclose(trajectory.offset(1), { x: 0, y: 0, z: 0 }, ROUNDING),
   );
   TestValidator.predicate(
     "on the floor",
-    Math.abs(course.flat.left.y - course.flat.right.y) < ROUNDING &&
-      Math.abs(course.flat.left.y - context.entry.feet.left.ankle.y) < 1e-3,
+    Math.abs(trajectory.flat.left.y - trajectory.flat.right.y) < ROUNDING &&
+      Math.abs(trajectory.flat.left.y - context.entry.feet.left.ankle.y) < 1e-3,
   );
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const written: IAutoMovieMotionHumanPosture = course.write(posture, 1);
+  const written: IAutoMovieMotionHumanPosture = trajectory.write(posture, 1);
   TestValidator.predicate(
     "written",
     (["left", "right"] as const).every(
@@ -69,7 +69,7 @@ export async function test_motions_actions_stand(): Promise<void> {
     turn: { x: 0, y: 0, z: 0, w: 1 },
     yaw: 0,
   };
-  const moved: IAutoMovieMotionHumanPosture = course.write(
+  const moved: IAutoMovieMotionHumanPosture = trajectory.write(
     { ...posture, root: { ...posture.root, x: posture.root.x + 1 } },
     1,
     carry,

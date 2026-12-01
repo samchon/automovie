@@ -20,9 +20,9 @@ import { readHumanSegmentLegs } from "./readHumanSegmentLegs";
  * Solve the knots and curves one placed action's display evaluates
  * (`IAutoMovieMotionHumanSegment.IPrepared`), once every action, stop and
  * flight of the performance is resolved, in the order each reads the ones
- * before: the leg chain and the arms' swivel course from the plan alone; the
+ * before: the leg chain and the arms' swivel trajectory from the plan alone; the
  * legs' fit over a legs-still window from the leaf at its start; the anchor
- * course, for an action that a hold or an overlay rides; the transition's
+ * trajectory, for an action that a hold or an overlay rides; the transition's
  * inertialization offset; and the stopped weapons' goals. The record is set on
  * the action as each member is solved, so a later member reads the earlier ones
  * as the display will.
@@ -57,7 +57,7 @@ export function prepareHumanSegment(
     person.holds.length === 0 &&
     person.stops.size === 0 &&
     HumanPreparedPlayback.isGroundedStand(segment.plan, body)
-      ? emptyLimbCourse()
+      ? emptyLimbTrajectory()
       : undefined;
   const record: IAutoMovieMotionHumanSegment.IPrepared = {
     legs: standing ?? readHumanSegmentLegs.chain(segment.plan, body),
@@ -91,9 +91,9 @@ export function prepareHumanSegment(
       record.still = HumanSegmentLegs.still(reading.pose, reading.seeds);
   }
 
-  // The anchor course places the arm fits the swivel course does not: a
+  // The anchor trajectory places the arm fits the swivel trajectory does not: a
   // carried hand's and an overlay's. A refusal names the action, as the
-  // swivel course's does.
+  // swivel trajectory's does.
   function anchors(): IAutoMovieMotionHumanSegment.IAnchorFits[] {
     return readHumanSegmentAnchors.prepare(person, segment, prepared);
   }
@@ -183,7 +183,7 @@ export namespace prepareHumanSegment {
 
   /*
    * Whether a hold or an overlay rides an action anywhere in its span, its fade
-   * included, so its display places arm fits the plan's own swivel course does
+   * included, so its display places arm fits the plan's own swivel trajectory does
    * not. A hold its own action took does not ride that action.
    * Parameter person: The person's holds and overlays.
    * Parameter segment: The action's span.
@@ -220,7 +220,7 @@ const locations = new WeakMap<
  * A placed ground stand has no arm or free-leg goal to continue. Its actual
  * planted feet still use the display's plant fits.
  */
-function emptyLimbCourse(): IAutoMovieMotionHumanSegment.IPrepared["legs"] {
+function emptyLimbTrajectory(): IAutoMovieMotionHumanSegment.IPrepared["legs"] {
   const seeds: ReturnType<IAutoMovieMotionHumanSegment.IPrepared["legs"]> =
     new Map();
   return () => seeds;

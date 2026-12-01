@@ -1,6 +1,6 @@
 import {
   AutoMovieArchetype,
-  type AutoMovieArchetypeCourse,
+  type AutoMovieArchetypeTrajectory,
   AutoMovieArchetypePassage,
   AutoMovieArchetypeRefusal,
   type AutoMovieArchetypeRide,
@@ -18,7 +18,7 @@ import { vclose } from "../../internal/vclose";
 /** A coordinate bound of 20 m times sixteen rounding operations. */
 const ROUNDING: number = 320 * Number.EPSILON;
 
-/** The unrotated box and starting course heading. */
+/** The unrotated box and starting trajectory heading. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** Unit scale on the carrier and its primitive. */
@@ -72,7 +72,7 @@ function snapshot(
 }
 
 /** The carrier translates along X and turns a quarter turn in its last second. */
-function state(seconds: number): AutoMovieArchetypeCourse.IState {
+function state(seconds: number): AutoMovieArchetypeTrajectory.IState {
   const t: number = Math.min(2, Math.max(0, seconds));
   return {
     distance: 2 * t,
@@ -99,7 +99,7 @@ function ride(
   return {
     plan: {
       kind: "plan",
-      course: {
+      trajectory: {
         kind: "timed",
         samples: [
           { seconds: 0, x: 8, y: 2, z: 20 },
@@ -118,11 +118,11 @@ function ride(
     duration: 2,
     instants: [],
     at: (seconds: number): AutoMovieArchetypeRide.ISample<string, string> => {
-      const course: AutoMovieArchetypeCourse.IState = state(seconds);
+      const trajectory: AutoMovieArchetypeTrajectory.IState = state(seconds);
       return {
         archetype: seconds <= 1 ? first : last,
-        course,
-        placement: course.placement,
+        trajectory,
+        placement: trajectory.placement,
       };
     },
     frame: () => {

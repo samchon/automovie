@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -35,7 +35,7 @@ import { pelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
  * clearance slides it along the floor, as a moonwalk's backslide). A bearing
  * dwell is a contact window: a plant, or a pivot when the key turns the foot as
  * it dwells (a pirouette's demi-pointe). The hips are carried by the caller's
- * world path and heading; the root follows them. A whole course composes into a
+ * world path and heading; the root follows them. A whole trajectory composes into a
  * plan (compose).
  */
 export namespace DanceFootwork {
@@ -46,7 +46,7 @@ export namespace DanceFootwork {
   export const BRUSH: number = 0.03;
 
   /*
-   * One foot's course: its leg row, its bearing windows and its placement
+   * One foot's trajectory: its leg row, its bearing windows and its placement
    * reader.
    */
   export interface IFoot {
@@ -69,7 +69,7 @@ export namespace DanceFootwork {
   }
 
   /*
-   * One foot's course through its keys.
+   * One foot's trajectory through its keys.
    * Parameter body: The dancer's body.
    * Parameter side: Which foot.
    * Parameter keys: The keys in time order; the first arrives at 0.
@@ -227,7 +227,7 @@ export namespace DanceFootwork {
     hips: (seconds: number) => IAutoMovieVector3,
     yaw: (seconds: number) => number,
     joints: (seconds: number) => IAutoMovieMotionHumanPosture["joints"],
-    hands?: (seconds: number) => IAutoMovieMotionHumanDanceCourse.IHands,
+    hands?: (seconds: number) => IAutoMovieMotionHumanDanceTrajectory.IHands,
   ): IAutoMovieMotionHumanPrimitive {
     const rest: IAutoMovieVector3 = body.rest.get("hips")!;
     return {
@@ -244,7 +244,7 @@ export namespace DanceFootwork {
           yaw: yaw(t),
           joints: { ...posture.joints, ...above(joints(t)) },
         };
-        const placed: IAutoMovieMotionHumanDanceCourse.IHands =
+        const placed: IAutoMovieMotionHumanDanceTrajectory.IHands =
           hands === undefined ? {} : hands(t);
         return {
           ...turned,
@@ -279,41 +279,41 @@ export namespace DanceFootwork {
   }
 
   /*
-   * Compose a keyed dance's course into its plan: both feet's rows and
+   * Compose a keyed dance's trajectory into its plan: both feet's rows and
    * contacts, the carriage row, and the clock of its instants.
    * Parameter body: The dancer's body.
    * Parameter entry: The entry posture, the plan's base.
-   * Parameter course: The course.
+   * Parameter trajectory: The trajectory.
    * Parameter support: What a bearing foot stands on.
    * Returns: The plan.
    */
   export function compose(
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMovieMotionHumanPosture,
-    course: IAutoMovieMotionHumanDanceCourse,
+    trajectory: IAutoMovieMotionHumanDanceTrajectory,
     support: IAutoMovieMotionHumanContactWindow["support"],
   ): IAutoMovieMotionHumanActionPlan {
     const left: IFoot = foot(
       body,
       "left",
-      course.left,
-      course.duration,
+      trajectory.left,
+      trajectory.duration,
       support,
     );
     const right: IFoot = foot(
       body,
       "right",
-      course.right,
-      course.duration,
+      trajectory.right,
+      trajectory.duration,
       support,
     );
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(course.duration, entry, [
+      base: AutoMovieMotionHumanBase.still(trajectory.duration, entry, [
         ...left.contacts,
         ...right.contacts,
-        ...(course.holds ?? []).map(
+        ...(trajectory.holds ?? []).map(
           (
-            hold: IAutoMovieMotionHumanDanceCourse.IHold,
+            hold: IAutoMovieMotionHumanDanceTrajectory.IHold,
           ): IAutoMovieMotionHumanContactWindow => ({
             part: `${hold.side}Hand`,
             kind: "grip",
@@ -323,15 +323,15 @@ export namespace DanceFootwork {
           }),
         ),
       ]),
-      clock: motionClock(course.duration, course.instants),
+      clock: motionClock(trajectory.duration, trajectory.instants),
       primitives: [
         carry(
           body,
-          course.duration,
-          course.hips,
-          course.yaw,
-          course.joints,
-          course.hands,
+          trajectory.duration,
+          trajectory.hips,
+          trajectory.yaw,
+          trajectory.joints,
+          trajectory.hands,
         ),
         left.primitive,
         right.primitive,
@@ -340,20 +340,20 @@ export namespace DanceFootwork {
   }
 
   /*
-   * A course's hips set over its feet: the feet's midpoint on the floor plan at
+   * A trajectory's hips set over its feet: the feet's midpoint on the floor plan at
    * the entry's standing height above the entry's feet, lowered by a crouch,
    * and lowered further where feet a stride apart would leave a leg short of
    * its ankle (`pelvisReachHeight`).
    * Parameter body: The dancer's body.
    * Parameter entry: The entry state.
-   * Parameter course: The course, whose feet are read.
+   * Parameter trajectory: The trajectory, whose feet are read.
    * Parameter crouch: How far below standing the hips ride, metres.
    * Returns: The hips path.
    */
   export function over(
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMovieMotionHumanEntryState,
-    course: Pick<IAutoMovieMotionHumanDanceCourse, OverCourse>,
+    trajectory: Pick<IAutoMovieMotionHumanDanceTrajectory, OverTrajectory>,
     crouch: number,
   ): (seconds: number) => IAutoMovieVector3 {
     const ground: IAutoMovieMotionHumanContactWindow["support"] = {
@@ -362,15 +362,15 @@ export namespace DanceFootwork {
     const left: IFoot = foot(
       body,
       "left",
-      course.left,
-      course.duration,
+      trajectory.left,
+      trajectory.duration,
       ground,
     );
     const right: IFoot = foot(
       body,
       "right",
-      course.right,
-      course.duration,
+      trajectory.right,
+      trajectory.duration,
       ground,
     );
     const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -396,7 +396,7 @@ export namespace DanceFootwork {
       // Feet a stride apart lower the hips until both legs reach.
       return {
         ...asked,
-        y: pelvisReachHeight(body, asked, course.yaw(t), { left: a, right: b }),
+        y: pelvisReachHeight(body, asked, trajectory.yaw(t), { left: a, right: b }),
       };
     };
   }
@@ -438,6 +438,6 @@ export namespace DanceFootwork {
 }
 
 /*
- * The alternatives of `OverCourse`'s site.
+ * The alternatives of `OverTrajectory`'s site.
  */
-type OverCourse = "duration" | "left" | "right" | "yaw";
+type OverTrajectory = "duration" | "left" | "right" | "yaw";

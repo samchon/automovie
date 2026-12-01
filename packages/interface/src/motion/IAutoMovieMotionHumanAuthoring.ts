@@ -182,9 +182,9 @@ export namespace IAutoMovieMotionHumanAuthoring {
 
   /**
    * A striking surface a part offers: the capsules it sweeps on the act's free
-   * course, and what it does once the performance commits its stop.
+   * trajectory, and what it does once the performance commits its stop.
    *
-   * The free course is the act's posture without the modifiers that ride the
+   * The free trajectory is the act's posture without the modifiers that ride the
    * weapon after its stop, so the capsules show the strike as thrown. After the
    * performance commits the stops, the act passes each weapon its own contacts
    * and prepares every modifier again, so a ride re-plans on the committed
@@ -197,12 +197,12 @@ export namespace IAutoMovieMotionHumanAuthoring {
     /**
      * The capsules the weapon sweeps.
      *
-     * @param course The act's posture without the `rides` modifiers, at any
+     * @param trajectory The act's posture without the `rides` modifiers, at any
      *   second since the action's start.
      * @returns The capsules, each with an id unique in the act.
      */
     capsules(
-      course: IAutoMovieMotionHumanPrimitive.Reader,
+      trajectory: IAutoMovieMotionHumanPrimitive.Reader,
     ): readonly IAutoMovieMotionWeaponPath[];
 
     /**

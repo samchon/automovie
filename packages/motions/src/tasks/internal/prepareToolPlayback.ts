@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
 import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -32,11 +32,11 @@ import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTraj
 import { HumanArmTrajectoryMirror } from "../../posture/internal/HumanArmTrajectoryMirror";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { inspectHumanArmFaceCourse } from "../../posture/internal/inspectHumanArmFaceCourse";
+import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
 
 /*
  * Prepare a placed stirring arm from its actual work poses and a free approach
- * and return, with one continuous course through both joins. A tool outside
+ * and return, with one continuous trajectory through both joins. A tool outside
  * that scope keeps its authored posture phases.
  */
 export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
@@ -98,7 +98,7 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
     },
     ...(props.work === undefined
       ? {}
-      : { preparePlaced: (person, segment) => course(props, person, segment) }),
+      : { preparePlaced: (person, segment) => trajectory(props, person, segment) }),
     phases: [
       { from: 0, to: ready, sample },
       { from: ready, to: recover, sample },
@@ -152,9 +152,9 @@ interface IWaypoint {
 }
 
 /*
- * Lay the native course and refine only intervals with a measured face miss.
+ * Lay the native trajectory and refine only intervals with a measured face miss.
  */
-function course(
+function trajectory(
   props: IPrepareToolPlaybackProps,
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
@@ -186,7 +186,7 @@ function course(
     return undefined;
   const prepared = prepareHumanSegmentPose(body);
   const limb: AutoMovieHumanLimb = `${side}Arm`;
-  const times = AutoMovieMotionHumanArmCourse.grid({
+  const times = AutoMovieMotionHumanArmTrajectory.grid({
     start: 0,
     ready,
     relax: recover,
@@ -298,9 +298,9 @@ function course(
   const targetSpeed: number = work.speed;
   function inspect(
     laid: HumanArmTrajectoryLaid.IAdmitted,
-  ): ReturnType<typeof inspectHumanArmFaceCourse> {
-    return inspectHumanArmFaceCourse({
-      course: laid,
+  ): ReturnType<typeof inspectHumanArmFaceTrajectory> {
+    return inspectHumanArmFaceTrajectory({
+      trajectory: laid,
       rates: laid.read.rates!,
       ready,
       recover,
@@ -315,7 +315,7 @@ function course(
   while (checked.misses.length !== 0) {
     knots = [...knots, ...checked.misses].sort((a, b) => a - b);
     // Inserting a position changes the shared derivatives, so reread every
-    // contact and swept constraint on the rebuilt course.
+    // contact and swept constraint on the rebuilt trajectory.
     laid = lay(knots);
     checked = inspect(laid);
   }

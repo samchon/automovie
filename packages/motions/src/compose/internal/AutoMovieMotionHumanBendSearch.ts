@@ -73,7 +73,7 @@ export namespace AutoMovieMotionHumanBendSearch {
 
     /*
      * Degrees out of range plus the upper arm's and the forearm's depth in the
-     * trunk and the legs past what the arm's course admits, as degrees of turn
+     * trunk and the legs past what the arm's trajectory admits, as degrees of turn
      * at the shoulder (`motionHumanBendSweep`); 0 when allowed. Read on
      * demand: the clearance is posed only when it is first read.
      */

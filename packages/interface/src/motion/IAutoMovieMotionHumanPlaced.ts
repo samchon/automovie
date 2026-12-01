@@ -131,7 +131,7 @@ export namespace IAutoMovieMotionHumanPlaced {
      * is when absent.
      *
      * Variation: the planner chooses the contact deterministically from the
-     * course. Skill and seed change it only through the place.
+     * trajectory. Skill and seed change it only through the place.
      */
     sphere?: IAutoMovieMotionHumanPlaced.ISphere;
   }

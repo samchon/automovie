@@ -36,13 +36,13 @@ import { prepareHumanSegment } from "./prepareHumanSegment";
  *    holds it ends, in the depth-first order of the people's reads
  *    (`prepareHumanPerformanceOrder`), followed by participant body contact
  *    verification on the prepared records;
- * 5. Each hand span's hand course (`prepareHumanGripHand`), which a held prop is
+ * 5. Each hand span's hand trajectory (`prepareHumanGripHand`), which a held prop is
  *    read on from then on;
  * 6. The hit record (`HumanPerformanceHits.solve`) and each soft prop's lattice
  *    (`HumanPerformanceSoft.prepare`).
  *
  * No display read recurses through a held prop, by dependency and not by a
- * guard. Once prepared, a held prop's frame reads its span's hand course (step
+ * guard. Once prepared, a held prop's frame reads its span's hand trajectory (step
  * 5), which evaluates no posture. A law's display (its plan's `posture` or a
  * primitive's `write`) reads a prop's frame in ten places, and each reads the
  * support the performer rides or sits on, never a prop its own hand holds:
@@ -53,7 +53,7 @@ import { prepareHumanSegment } from "./prepareHumanSegment";
  * and a tool (`params.tool.prop`), none of them `on`. A law reads a held prop
  * (`motionHumanHeld.of`) only while it plans.
  *
- * Step 5 solves the hand courses one span at a time. A span whose course is not
+ * Step 5 solves the hand trajectories one span at a time. A span whose trajectory is not
  * yet filled is read on its holder's live hand, and that hand is the holder's
  * prepared display: it reads only the supports its holder rides, so a read
  * reaches another span only through a support carried by another performer's
@@ -62,9 +62,9 @@ import { prepareHumanSegment } from "./prepareHumanSegment";
  * the one who carries it, so the reads end at a performer who rides nothing
  * carried by hand, and none returns to the span being solved: no performer is
  * carried, through others' hands, by the prop its own hand holds. The live hand
- * and the course it is later read on agree within the course's millimetre,
+ * and the trajectory it is later read on agree within the trajectory's millimetre,
  * and exactly at each custody instant of the span's props, which is a knot of
- * the course: an offset seated on the live hand there holds on the course. *
+ * the trajectory: an offset seated on the live hand there holds on the trajectory. *
  * Parameter self: The resolved performance, every action placed.
  */
 export function prepareHumanPerformance(
@@ -131,7 +131,7 @@ export function prepareHumanPerformance(
       );
 
   // A carry and its contact often declare the same hand interval. Lay its
-  // course once and attach it to each grip that will read it during playback.
+  // trajectory once and attach it to each grip that will read it during playback.
   const handSpans: Map<string, IAutoMovieMotionHumanPerformanceState.IGrip[]> =
     new Map();
   // Each span's custody instants: where another span of a prop it carries

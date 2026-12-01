@@ -6,7 +6,7 @@ import {
 import type {
   IAutoMovieJoint,
   IAutoMovieJointLimit,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
@@ -20,7 +20,7 @@ import { vehicleRide } from "./vehicleRide";
 import { vehicleWheels } from "./vehicleWheels";
 
 /*
- * A bicycle or a motorcycle on a course: its root leaned into each bend, its
+ * A bicycle or a motorcycle on a trajectory: its root leaned into each bend, its
  * fork turned onto the tyres' contact path, its wheels rolling and its crank
  * pedalled as the rider shifts and freewheels.
  */
@@ -28,24 +28,24 @@ export function driveTwoWheel<Link extends string>(
   props: IAutoMovieMotionVehicleDrive.IProps<Link>,
   vehicle: IAutoMovieVehicle.ITwoWheel<Link>,
 ): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
-  const course: IAutoMovieMotionCourse.IPlan = props.course;
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = props.trajectory;
   const refused: IAutoMovieMotionVehicleDrive.IFailure | null =
-    vehicleAdmission.radius(vehicle.rear, course) ??
-    vehicleAdmission.lean(vehicle, course) ??
-    vehicleAdmission.steps(course) ??
+    vehicleAdmission.radius(vehicle.rear, trajectory) ??
+    vehicleAdmission.lean(vehicle, trajectory) ??
+    vehicleAdmission.steps(trajectory) ??
     (vehicle.chain === undefined
       ? null
       : (vehicleAdmission.gears(vehicle.chain) ??
-        vehicleAdmission.forward(course) ??
-        vehicleAdmission.coasts(props.coasts ?? [], course)));
+        vehicleAdmission.forward(trajectory) ??
+        vehicleAdmission.coasts(props.coasts ?? [], trajectory)));
   if (refused !== null) return refused;
   const wheels: vehicleWheels.IPrepared<Link> = vehicleWheels.prepare(
     props.entity,
     vehicle.wheels,
     vehicle.rear,
-    course,
+    trajectory,
   );
-  function lean(state: IAutoMovieMotionCourse.IState): number {
+  function lean(state: IAutoMovieMotionTrajectory.IState): number {
     return AutoMovieEngineMotionVehicle.lean({
       speed: state.speed,
       curvature: state.reverse ? -state.curvature : state.curvature,
@@ -54,13 +54,13 @@ export function driveTwoWheel<Link extends string>(
   }
   // The tyres' contact path: the point mass at the centre of mass balances
   // `h φ'' = g sin φ − v² κc cos φ` (Cossalter, Motorcycle Dynamics, 2006,
-  // chapter 1), so to follow the lean the course asks, the contacts run on
+  // chapter 1), so to follow the lean the trajectory asks, the contacts run on
   // `κc = κ − h φ'' / (v² cos φ)`, `κ` the path's, since `tan φ = v² κ / g`.
   // Entering a bend the lean accelerates, so `κc` turns briefly the other way:
   // the countersteer.
   const height: number | undefined = vehicle.height;
   function contact(
-    state: IAutoMovieMotionCourse.IState,
+    state: IAutoMovieMotionTrajectory.IState,
     leanDegrees: number,
   ): number {
     const sign: number = state.reverse ? -1 : 1;
@@ -94,15 +94,15 @@ export function driveTwoWheel<Link extends string>(
           vehicle.wheels,
           wheels,
           props.coasts ?? [],
-          course,
+          trajectory,
           props.cadence ?? CADENCE,
-          (seconds: number): number => lean(course.at(seconds)),
+          (seconds: number): number => lean(trajectory.at(seconds)),
         );
   return {
     // A lean toward the left turns the root's up toward +X: a negative turn
     // about the forward axis by the right-hand rule.
     pose: (
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ): IAutoMovieMotionPose<Link> => {
       const degrees: number = lean(state);
@@ -142,7 +142,7 @@ export function driveTwoWheel<Link extends string>(
 /*
  * The lean's roll acceleration, radians per second squared, in closed form.
  *
- * The knife-edge lean is `θ = atan(u)`, `u = v² κ / g`. With the course's
+ * The knife-edge lean is `θ = atan(u)`, `u = v² κ / g`. With the trajectory's
  * speed `v`, acceleration `a`, jerk `j`, curvature `κ` and its rates along the
  * path `κs` and `κss`, `u' = (2 v a κ + v³ κs) / g` and `u'' = (2 a² κ + 2 v j
  * κ + 5 v² a κs + v⁴ κss) / g`, so `θ'' = u'' / (1 + u²) − 2 u u'² / (1 +
@@ -152,7 +152,7 @@ export function driveTwoWheel<Link extends string>(
  * c² sin² θ)^(3/2)`. `sign` flips the curvature on a reversed stretch.
  */
 function roll(
-  state: IAutoMovieMotionCourse.IState,
+  state: IAutoMovieMotionTrajectory.IState,
   sign: number,
   tyre: IAutoMovieMotionVehicle.ITyre | undefined,
 ): number {

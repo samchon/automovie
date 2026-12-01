@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import type { staggerRecover } from "./staggerRecover";
@@ -69,7 +69,7 @@ export function staggerSwingBow(
       },
       step.start,
       step.land,
-      AutoMovieMotionHumanArmCourse.STEP,
+      AutoMovieMotionHumanArmTrajectory.STEP,
     ).value;
   }
   return staggerSwingBow.choose(

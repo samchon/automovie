@@ -7,7 +7,7 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -69,14 +69,14 @@ function refuse<Affordance extends string, Dimension extends string>(
   withers: number,
 ): void {
   const entity = AutoMovieArchetypeQuadrupedEntity.of(model);
-  const course = AutoMovieEngineMotionCourse.plan({
+  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 3 }],
     cruise: 1.5,
     startSpeed: 1.5,
     endSpeed: 1.5,
   });
-  if (!course.success) throw new Error(course.reason);
+  if (!trajectory.success) throw new Error(trajectory.reason);
   for (const [label, change] of [
     [
       "a fold on the chain's first link",
@@ -108,7 +108,7 @@ function refuse<Affordance extends string, Dimension extends string>(
             : effector,
         ),
       },
-      course: course.plan,
+      trajectory: trajectory.plan,
     });
     TestValidator.predicate(
       `${label} refuses on the effector's swing fold`,
@@ -136,19 +136,19 @@ function verify<Affordance extends string, Dimension extends string>(
     links: {},
     travels: {},
   }).links.leftHindFemur.position.y;
-  const course = AutoMovieEngineMotionCourse.plan({
+  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 10 }],
     cruise: speed,
     startSpeed: speed,
     endSpeed: speed,
   });
-  if (!course.success) throw new Error(course.reason);
+  if (!trajectory.success) throw new Error(trajectory.reason);
   const props = {
     table: AutoMovieArchetypeQuadruped.species(model).table,
     body: { withers, hip, mass: model.properties.mass },
     entity,
-    course: course.plan,
+    trajectory: trajectory.plan,
   };
   const folded = AutoMovieMotionLegged.move(props);
   if (!folded.success) throw new Error(folded.reason);

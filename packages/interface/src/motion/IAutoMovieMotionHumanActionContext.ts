@@ -108,7 +108,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * together, and the map this plan's solutions are written into for the next.
    * A plan's arm groups read and write it; a solution handed on is only
    * the start of the next solve, which admits its own result. Absent, every
-   * solve starts from its course.
+   * solve starts from its trajectory.
    */
   handover?: IAutoMovieMotionHumanActionContext.IHandover;
 

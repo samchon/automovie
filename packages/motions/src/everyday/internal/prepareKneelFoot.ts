@@ -10,7 +10,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { kneelKeys } from "./kneelKeys";
 
 /*
- * Prepare one foot's course between fixed kneeling keys. A stationary toe joint
+ * Prepare one foot's trajectory between fixed kneeling keys. A stationary toe joint
  * remains the pivot while pitch changes; a moving one follows the foot's
  * straight way between its two prepared rigid placements, raised by a lift
  * timed on the phase's linear share: the way and the turn run on the
@@ -20,8 +20,8 @@ import { kneelKeys } from "./kneelKeys";
  * speed, as a foot set down onto its toes does instead of skating onto them.
  * Parameter body: The fixed body of this plan.
  * Parameter side: The foot.
- * Parameter from: Its entry key, immutable during the course.
- * Parameter to: Its exit key, immutable during the course.
+ * Parameter from: Its entry key, immutable during the trajectory.
+ * Parameter to: Its exit key, immutable during the trajectory.
  * Parameter clearance: The moving foot's vertical clearance in metres.
  * Returns: The placement, bearing state and toe flexion in degrees at a
  * progress share and the phase's linear share.
@@ -104,7 +104,7 @@ export function prepareKneelFoot(
 
 /*
  * Companion constants and readers of prepareKneelFoot: the share by
- * which a foot landing heel up has struck its toes, and when a foot's course
+ * which a foot landing heel up has struck its toes, and when a foot's trajectory
  * ends and starts within its phase.
  */
 export namespace prepareKneelFoot {
@@ -116,7 +116,7 @@ export namespace prepareKneelFoot {
   export const STRIKE: number = 0.8;
 
   /*
-   * When a foot's course ends, as a share of its phase: `STRIKE` for a foot
+   * When a foot's trajectory ends, as a share of its phase: `STRIKE` for a foot
    * that moves and lands heel up on its toes, the phase's end otherwise.
    * Parameter from: The foot's entry key.
    * Parameter to: The foot's exit key.
@@ -127,7 +127,7 @@ export namespace prepareKneelFoot {
   }
 
   /*
-   * When a foot's course starts, as a share of its phase: `1 - STRIKE` for a
+   * When a foot's trajectory starts, as a share of its phase: `1 - STRIKE` for a
    * foot that moves off a heel-up stance on its toes, the phase's start
    * otherwise.
    * Parameter from: The foot's entry key.

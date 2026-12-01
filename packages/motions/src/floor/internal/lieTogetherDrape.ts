@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanAuditModel } from "../../posture/internal/HumanAuditModel";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -34,8 +34,8 @@ import { touchHoldRests } from "../../touch/internal/touchHoldRests";
  * partner's every segment the audit reads (`HumanAuditModel.segments`), the
  * upper arm's segment and its reachable neighbours as the ones the palm lies on
  * (`touchHoldRests`), the rest as ones the arm keeps clear of, and the arm is
- * planned as one admitted course from its entry angles onto the rest
- * (`courseArmGoal`), never fitted afresh each second.
+ * planned as one admitted trajectory from its entry angles onto the rest
+ * (`trajectoryArmGoal`), never fitted afresh each second.
  */
 export namespace lieTogetherDrape {
   /*
@@ -50,7 +50,7 @@ export namespace lieTogetherDrape {
     /*
      * The arm's limb.
      */
-    limb: courseArmGoal.Limb;
+    limb: trajectoryArmGoal.Limb;
 
     /*
      * The arm's hand part, as a contact names it.
@@ -211,14 +211,14 @@ export namespace lieTogetherDrape {
   }
 
   /*
-   * The course's members beside the plan.
+   * The trajectory's members beside the plan.
    */
-  export interface ICourse {
+  export interface ITrajectory {
     /*
-     * The spooning body and the pose it lies down from, whose arm the course
-     * leaves from (courseArmGoal.IContext).
+     * The spooning body and the pose it lies down from, whose arm the trajectory
+     * leaves from (trajectoryArmGoal.IContext).
      */
-    context: courseArmGoal.IContext;
+    context: trajectoryArmGoal.IContext;
 
     /*
      * The lying plan, whose posture writes the rest's goal throughout.
@@ -242,14 +242,14 @@ export namespace lieTogetherDrape {
   }
 
   /*
-   * The lying plan with the free arm laid onto its rest as one course, the hand
+   * The lying plan with the free arm laid onto its rest as one trajectory, the hand
    * bearing on the partner from the settle.
-   * Parameter props: The plan, the rest and the course's span.
-   * Returns: The coursed plan.
+   * Parameter props: The plan, the rest and the trajectory's span.
+   * Returns: The traced plan.
    */
-  export function course(props: ICourse): IAutoMovieMotionHumanActionPlan {
+  export function trajectory(props: ITrajectory): IAutoMovieMotionHumanActionPlan {
     const duration: number = props.plan.duration;
-    const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+    const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context: props.context,
       plan: props.plan,
       side: props.drape.side,
@@ -261,9 +261,9 @@ export namespace lieTogetherDrape {
       },
     });
     return {
-      ...coursed,
+      ...traced,
       contacts: [
-        ...coursed.contacts,
+        ...traced.contacts,
         {
           part: props.drape.part,
           kind: "bear",

@@ -26,7 +26,7 @@ import { poseBones } from "./poseBones";
 /*
  * A limb posed at a prescribed swivel and bend branch, and the swivel and
  * branch a posed limb has, in the frame its fits' seeds use: the closed-form
- * readings a caller choosing its own swivel (an arm course) needs, with no
+ * readings a caller choosing its own swivel (an arm trajectory) needs, with no
  * search, score or continuation.
  *
  * A left limb is read as the right limb of its mirror image (`HumanLimbMirror`)

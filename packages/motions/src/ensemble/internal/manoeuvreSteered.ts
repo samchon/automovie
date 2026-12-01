@@ -14,7 +14,7 @@ import { HumanManoeuvre } from "./HumanManoeuvre";
 /*
  * Each member's way to its new slot through the crowd's steering pass
  * (`HumanCrowd.steer`), the members walking from where they stand at the word:
- * the steered course sampled every `STEERED` seconds, ending on the slot. The
+ * the steered trajectory sampled every `STEERED` seconds, ending on the slot. The
  * pass runs for `SPAN` times the time the longest straight way takes at the
  * slowest member's walk, which leaves room to go round.
  */
@@ -63,7 +63,7 @@ export function manoeuvreSteered(
   });
   return result.frames.map(
     (
-      frame: IAutoMovieMotionHumanFormation.ICourse,
+      frame: IAutoMovieMotionHumanFormation.ITrajectory,
       i: number,
     ): IAutoMovieVector3[] => {
       const way: IAutoMovieVector3[] = frame.samples

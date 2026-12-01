@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
  * reads (spec §2.11d): an aimed move's progress as submovements, and a goal's
  * endpoint scattered within its tolerance. Feasibility is never judged here:
  * the owner judges every goal on its nominal value, and the variation only
- * moves the course inside what the goal admits, so no refusal depends on the
+ * moves the trajectory inside what the goal admits, so no refusal depends on the
  * seed.
  */
 export namespace motionHumanReachVariation {

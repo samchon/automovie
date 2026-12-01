@@ -287,10 +287,10 @@ export namespace PlaygroundAddress {
   }
 
   /** Admit a serialized native path before the SDK validates its geometry. */
-  function course(value: unknown): boolean {
+  function trajectory(value: unknown): boolean {
     return (
       record(value) &&
-      (value.kind === undefined || value.kind === "course") &&
+      (value.kind === undefined || value.kind === "trajectory") &&
       numeric(value.cruise) &&
       Array.isArray(value.legs) &&
       value.legs.every(
@@ -346,11 +346,11 @@ export namespace PlaygroundAddress {
       typeof value.z === "number" &&
       (value.y === undefined || typeof value.y === "number") &&
       (value.rotation === undefined || quaternion(value.rotation)) &&
-      (value.course === undefined || course(value.course)) &&
+      (value.trajectory === undefined || trajectory(value.trajectory)) &&
       (value.aidWalk === undefined ||
         (record(value.aidWalk) && token(value.aidWalk.subject))) &&
       (value.joints === undefined ||
-        (value.course !== undefined &&
+        (value.trajectory !== undefined &&
           record(value.joints) &&
           Object.values(value.joints).every(
             (keys: unknown) =>

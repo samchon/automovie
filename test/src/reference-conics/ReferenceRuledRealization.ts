@@ -46,7 +46,7 @@ type Edge =
  * Realize the official saved-coefficient recoveryLocal ruled path in memory.
  * This existing-program browser adapter reuses the same basis restoration,
  * analytic ownership, closed reconstruction, continuation admission, maximal-run
- * ordering, course normalization and local Hermite tessellator as the Node host.
+ * ordering, path normalization and local Hermite tessellator as the Node host.
  * The engine already emits model-metre positions/construction and analytic normals;
  * like its spool, this consumer appends them unchanged and preserves global open
  * indices across chunks/runs. It never reconverts mm, welds or substitutes normals.
@@ -304,9 +304,9 @@ export async function ReferenceRuledRealization(
       | undefined;
     let consumerOperation: boolean = false;
     try {
-      const courses: IAutoMovieCubicBezierCurve64[] = nodes.map(
+      const paths: IAutoMovieCubicBezierCurve64[] = nodes.map(
         (n: Node, i: number): IAutoMovieCubicBezierCurve64 =>
-          AutoMovieRecoveryOpenRun.normalizeCourse(
+          AutoMovieRecoveryOpenRun.normalizePath(
             bundle.reports[n.section]!.open[n.arc]!.curve,
             reversals[i]!,
           ),
@@ -317,7 +317,7 @@ export async function ReferenceRuledRealization(
         stations: nodes.map(
           (n: Node): number => bundle.loft.sections[n.section]!.coordinateMm,
         ),
-        courses,
+        paths,
         stationInterpolation: "ruled",
         toleranceMm: bundle.policy.toleranceMm,
         maxCellsPerInterval: 200_000,

@@ -1,5 +1,5 @@
 import {
-  type AutoMovieArchetypeCourse,
+  type AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeManoeuvre,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
@@ -26,20 +26,20 @@ const RANGE: AutoMovieArchetypeManoeuvre.ISpeedRange = {
 };
 
 /**
- * A two-second course input with analytic time and distance, and a supplied
- * root frame. No course planner or horse is needed by the samples.
+ * A two-second trajectory input with analytic time and distance, and a supplied
+ * root frame. No trajectory planner or horse is needed by the samples.
  *
  * @param root The root position at the requested second, metres.
  * @param yaw The root heading at the requested second, degrees.
- * @returns The course reader the primitives consume.
+ * @returns The trajectory reader the primitives consume.
  */
-function course(
+function trajectory(
   root: (seconds: number) => IAutoMovieVector3,
   yaw: (seconds: number) => number,
-): AutoMovieArchetypeCourse.IPlan {
+): AutoMovieArchetypeTrajectory.IPlan {
   return {
     kind: "plan",
-    course: {
+    trajectory: {
       kind: "timed",
       samples: [{ seconds: 0, ...root(0) }, { seconds: 2, ...root(2) }],
     },
@@ -50,7 +50,7 @@ function course(
     instants: [],
     legSpans: [],
     when: (distance: number): number => Math.min(2, Math.max(0, distance / 2)),
-    at: (seconds: number): AutoMovieArchetypeCourse.IState => {
+    at: (seconds: number): AutoMovieArchetypeTrajectory.IState => {
       const t: number = Math.min(2, Math.max(0, seconds));
       return {
         distance: 2 * t,
@@ -70,7 +70,7 @@ function course(
 
 /** Whether a timed sample lies at an independently specified floor point. */
 function atPoint(
-  sample: AutoMovieArchetypeCourse.ISample | undefined,
+  sample: AutoMovieArchetypeTrajectory.ISample | undefined,
   seconds: number,
   point: IAutoMovieVector3,
 ): boolean {
@@ -119,7 +119,7 @@ export function test_archetypes_core_manoeuvre(): void {
     start: 1,
     end: 3,
   };
-  const samples: AutoMovieArchetypeCourse.ISample[] =
+  const samples: AutoMovieArchetypeTrajectory.ISample[] =
     AutoMovieArchetypeManoeuvre.arc("arc", arc, RANGE, 1);
   TestValidator.predicate(
     "a half turn visits the three cardinal points",
@@ -151,7 +151,7 @@ export function test_archetypes_core_manoeuvre(): void {
     start: 0,
     end: 2,
   };
-  const files: AutoMovieArchetypeCourse.ISample[][] =
+  const files: AutoMovieArchetypeTrajectory.ISample[][] =
     AutoMovieArchetypeManoeuvre.wheel("wheel", wheel, RANGE, 1);
   TestValidator.predicate(
     "a wheel keeps its radii on the common intermediate ray",
@@ -176,7 +176,7 @@ export function test_archetypes_core_manoeuvre(): void {
       nclose(fast.feasible.maximum, 12 / Math.PI - 2, ROUNDING),
   );
 
-  const carrier: AutoMovieArchetypeCourse.IPlan = course(
+  const carrier: AutoMovieArchetypeTrajectory.IPlan = trajectory(
     (t: number): IAutoMovieVector3 => ({
       x: 2 * Math.max(0, t - 1),
       y: 0,
@@ -184,14 +184,14 @@ export function test_archetypes_core_manoeuvre(): void {
     }),
     (t: number): number => (t < 1 ? 0 : 90),
   );
-  const stations: AutoMovieArchetypeCourse.ISample[] =
+  const stations: AutoMovieArchetypeTrajectory.ISample[] =
     AutoMovieArchetypeManoeuvre.station(carrier, { x: 1, y: 0, z: 0 }, 0, 2, 1);
   TestValidator.predicate(
     "the offset turns with the carrier",
     atPoint(stations[0], 0, { x: 1, y: 0, z: 0 }) &&
       atPoint(stations[2], 2, { x: 2, y: 0, z: 1 }),
   );
-  const follow: AutoMovieArchetypeCourse.ISample[] =
+  const follow: AutoMovieArchetypeTrajectory.ISample[] =
     AutoMovieArchetypeManoeuvre.follow(carrier, 1, 0, 2, 0.5);
   TestValidator.predicate(
     "the follower waits and then takes the leader's own corner",
@@ -203,7 +203,7 @@ export function test_archetypes_core_manoeuvre(): void {
 
   const windows: AutoMovieArchetypeManoeuvre.IWindow[] =
     AutoMovieArchetypeManoeuvre.facing(
-      course((): IAutoMovieVector3 => ORIGIN, (t: number): number => 360 * t),
+      trajectory((): IAutoMovieVector3 => ORIGIN, (t: number): number => 360 * t),
       { x: 1, y: 0, z: 0 },
       30,
       30,

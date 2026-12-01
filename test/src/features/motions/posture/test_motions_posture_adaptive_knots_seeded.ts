@@ -6,7 +6,7 @@ import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/p
 const TOLERANCE: number = 1e-4;
 
 /**
- * How far the course may stray from the sine between the points the midpoint
+ * How far the trajectory may stray from the sine between the points the midpoint
  * criterion tested: twice the tolerance, the criterion bounding the error at
  * the midpoints it reads and the quintics' error varying smoothly between
  * them.
@@ -37,7 +37,7 @@ interface ICall {
  *    later starting knot the one before, and each midpoint the first knot of
  *    the sub-interval it halves, both ends of which are knots; every knot's
  *    payload is its time.
- * 2. Between its knots the course stays within twice the tolerance of the sine.
+ * 2. Between its knots the trajectory stays within twice the tolerance of the sine.
  * 3. With `accept` never holding and `maxKnots` 21, two sweeps run, 6 + 5 + 10 =
  *    21 knots, and the third, which would add 20, does not; `accept` reads each
  *    midpoint between its sub-interval's ends.
@@ -97,15 +97,15 @@ export function test_motions_posture_adaptive_knots_seeded(): void {
     sine.payloads.every((p: number, i: number): boolean => p === sine.times[i]),
   );
 
-  // 2. The course to the requirement.
+  // 2. The trajectory to the requirement.
   TestValidator.predicate(
-    "the course within the bound",
+    "the trajectory within the bound",
     Array.from(
       { length: 1001 },
       (_: unknown, k: number): number => (k * Math.PI) / 1000,
     ).every(
       (t: number): boolean =>
-        Math.abs(sine.course.position(t)[0]! - Math.sin(t)) <= ERROR_BOUND,
+        Math.abs(sine.trajectory.position(t)[0]! - Math.sin(t)) <= ERROR_BOUND,
     ),
   );
 

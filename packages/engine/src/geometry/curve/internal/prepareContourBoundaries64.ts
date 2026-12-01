@@ -12,7 +12,7 @@ import { refineContourInteractions64 } from "./refineContourInteractions64";
 
 /*
  * Reach one shared-boundary refinement state before choosing and freezing any
- * branch slit. A later interaction can refine a course shared with an earlier
+ * branch slit. A later interaction can refine a path shared with an earlier
  * group, so all groups are revisited until no source restriction changes.
  * Source-authoritative slit insertion can change chords again, so its final
  * rings pass through the same refinement fixed point. Slit phases remain fixed

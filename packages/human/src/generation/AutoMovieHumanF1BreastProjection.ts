@@ -18,7 +18,7 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
  * How the breast's projection
  * (`IAutoMovieHumanF1NativeLaw.IFields.breastProjection`) enters f1: as one
  * axial scale of the whole mound about the chest wall, `p -> p + (lambda - 1)
- * h(p) a`, with `a` the breast's course direction, `h` a point's height along
+ * h(p) a`, with `a` the breast's path direction, `h` a point's height along
  * it over the chest wall's foot, and `lambda` the projection's ratio to f1's.
  *
  * F1's mound is drawn by two owners: the breast's family from its port loop
@@ -26,8 +26,8 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
  * mound's upper pole and flanks up to the loop. A projection that scaled the
  * breast's family alone stood its foot off the wall it leaves: at 1.3 times, a
  * disc's rim round the upper pole and a crease down its side. So both owners
- * take the same scale. The breast's family takes it as its course's axial scale
- * about the chest wall's foot (`AutoMovieHumanNativeProjectionCourse`, its
+ * take the same scale. The breast's family takes it as its path's axial scale
+ * about the chest wall's foot (`AutoMovieHumanNativeProjectionPath`, its
  * `origin`). The trunk takes it as a relief along `a` of height `(lambda - 1) w
  * h` (`reliefs`), where `w` is 1 on and inside the port loop and falls to 0 by
  * the quintic smoothstep over `MARGIN` of the loop's own radius outside it. At
@@ -54,11 +54,11 @@ export namespace AutoMovieHumanF1BreastProjection {
 
   /**
    * One side's unit field: the relief at `lambda - 1 = 1`, in f1's frame, and
-   * the course station of the chest wall's foot.
+   * the path station of the chest wall's foot.
    */
   export interface IPrepared {
     /**
-     * The breast course's station of the chest wall's foot, mm from its first
+     * The breast path's station of the chest wall's foot, mm from its first
      * centre: the projection's scale origin.
      */
     origin: number;
@@ -101,11 +101,11 @@ export namespace AutoMovieHumanF1BreastProjection {
         "breast projection: f1's original trunk source is absent",
       );
     const reader: IAutoMovieLoftViewFullSource.IReader = Full.create(trunk);
-    // The breast's course runs from its root on the chest wall to its tip.
+    // The breast's path runs from its root on the chest wall to its tip.
     const centres: AutoMovieVector3Tuple[] = original.body.breast.centres;
     if (centres.length < 2)
       throw new Error(
-        "breast projection: f1's breast course has fewer than two centres",
+        "breast projection: f1's breast path has fewer than two centres",
       );
     const root: AutoMovieVector3Tuple = centres[0]!;
     const tip: AutoMovieVector3Tuple = centres[1]!;
@@ -154,7 +154,7 @@ export namespace AutoMovieHumanF1BreastProjection {
    *
    * @param prepared The unit field.
    * @param lambda The projection's ratio to f1's.
-   * @param axis The breast's course direction at the person, +Z side; the
+   * @param axis The breast's path direction at the person, +Z side; the
    *   mirror's is its reflection.
    * @returns The two reliefs, or none at f1's projection.
    */
@@ -180,7 +180,7 @@ export namespace AutoMovieHumanF1BreastProjection {
    *
    * @param prepared The unit field.
    * @param lambda The projection's ratio to f1's.
-   * @param axis The breast's course direction at the person.
+   * @param axis The breast's path direction at the person.
    * @returns The shift, mm; zero at f1's projection.
    */
   export function shift(

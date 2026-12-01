@@ -75,7 +75,7 @@ export namespace AutoMovieHumanNativeControlLaw {
   }
 
   /**
-   * Generate a skin-owned proximal course and its C2 handoff to the independent bone course.
+   * Generate a skin-owned proximal path and its C2 handoff to the independent bone path.
    *
    * @evidence contracts/development/implementation.md#principled-implementation The endpoint-flat quintic chooses skin through rail and bone past release; analytic product rules supply physical2. The two sources must declare the same oriented section planes; other plane rotations are refused rather than linearly blending a nonorthonormal basis.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One weight reader serves at and jet; existing AxisJet.parameter converts the resulting physical jet.
@@ -123,9 +123,9 @@ export namespace AutoMovieHumanNativeControlLaw {
     }
     return {
       at: (station: number): IAutoMovieLoftSectionFrame => {
-        // Past the release the course is the bone's alone: the skin course is not read there, so the two need one set of
+        // Past the release the path is the bone's alone: the skin path is not read there, so the two need one set of
         // section planes only where both contribute. A person's knee turns at another arclength than the original's, and
-        // the two courses' planes differ through that turn although the skin's weight is nothing there.
+        // the two paths' planes differ through that turn although the skin's weight is nothing there.
         if (station >= release) return bone.at(station);
         const a: IAutoMovieLoftSectionFrame = skin.at(station);
         const b: IAutoMovieLoftSectionFrame = bone.at(station);
@@ -176,17 +176,17 @@ export namespace AutoMovieHumanNativeControlLaw {
   }
 
   /**
-   * A skin-owned attachment's entire course follows its resolved skin datum.
+   * A skin-owned attachment's entire path follows its resolved skin datum.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation Mammary/nasal source courses have no independent distal bone support; borrowing the whole skin-defined axis carries their tip and complete plane2 with that root.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure The same explicit source policy is consumed by the real field law and its translated-root/free-course scenario.
+   * @evidence contracts/development/implementation.md#principled-implementation Mammary/nasal source paths have no independent distal bone support; borrowing the whole skin-defined axis carries their tip and complete plane2 with that root.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure The same explicit source policy is consumed by the real field law and its translated-root/free-path scenario.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No hidden bone handoff pins a free mound tip or compensates its source later.
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a skin-owned course from the independent bony limb handoff.
+   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a skin-owned path from the independent bony limb handoff.
    * @evidence contracts/development/implementation.md#efficient-algorithms Constant work with no allocation.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Borrows the exact resolved skin course and its actual derivatives.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The caller owns the borrowed course lifetime; no extra state is retained.
+   * @evidence contracts/development/implementation.md#reuse-equivalent-work Borrows the exact resolved skin path and its actual derivatives.
+   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The caller owns the borrowed path lifetime; no extra state is retained.
    */
-  export function skinCourse(
+  export function skinPath(
     skin: IAutoMovieViewAxis.IAxis,
   ): IAutoMovieViewAxis.IAxis {
     return skin;

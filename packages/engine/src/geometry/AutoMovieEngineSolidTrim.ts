@@ -23,7 +23,7 @@ import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
  * margin is a closed curve on the surface and the chart's domain gets it as a
  * hole (Sederberg et al. 2008, watertight trims as shared parameter curves).
  * The margin's points come from the landmarks that define it (endocanthion,
- * palpebrale superius, exocanthion, palpebrale inferius and the courses between
+ * palpebrale superius, exocanthion, palpebrale inferius and the paths between
  * them; the cheilia and the stomion line), each taken to its foot on the
  * surface (`AutoMovieEngineSolidFoot`), and the loop is the periodic cubic
  * B-spline through the feet at uniform loop parameters

@@ -21,7 +21,7 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
  * frame, not in planes normal to a toe bone. Its plan-affine centre may drift across the
  * foot while the fixed plane owns those original measurements. Station is
  * foot-along distance, so every point of a section has that same foot-along
- * coordinate, including a cap whose centre course is oblique.
+ * coordinate, including a cap whose centre path is oblique.
  *
  * @evidence contracts/common.md#principled-implementation Uses the existing parallel-axis declaration to retain the foot-axis skin observation frame while original origin curves pass through the generating centres and apex.
  * @evidence contracts/common.md#clear-and-simple-design One toe-specific source builder separates foot-axis skin data from a finger's bone-normal walk.

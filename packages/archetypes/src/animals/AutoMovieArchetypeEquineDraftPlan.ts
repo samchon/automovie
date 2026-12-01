@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
    */
   export interface IParams {
     /** Where the horse starts and its heading, facing away from the cart. */
-    start: AutoMovieArchetypeCourse.ICourse["start"];
+    start: AutoMovieArchetypeTrajectory.ITrajectory["start"];
     /** The rein-back distance into the shafts, metres, positive. */
     approach: number;
     /** Seconds standing while the traces are hooked, positive. */
@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     duration: number;
     /** The stage boundaries. */
     events: IEvents;
-    /** The horse's ride, its course and instants. */
+    /** The horse's ride, its trajectory and instants. */
     ride: AutoMovieArchetypeRide.IRide<HorseId, HorseD>;
     /** The take at a film second. */
     at: (seconds: number) => ISample<HorseId, HorseD, CartId, CartD>;

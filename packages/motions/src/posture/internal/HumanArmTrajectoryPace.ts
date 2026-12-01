@@ -12,14 +12,14 @@ import { HumanArmTrajectoryTravel as V } from "./HumanArmTrajectoryTravel";
 
 /*
  * The timing readings of an arm trajectory's solve (`HumanArmTrajectory`): the
- * frame grid a span is read on where no course gives its own, a laid course's
+ * frame grid a span is read on where no trajectory gives its own, a laid trajectory's
  * arms as coordinates on a context's waypoints, and the factor a trajectory's
  * span must grow by to keep every speed-bounded probe within the law's own pace
  * (`M.IContext.speed`).
  */
 export namespace HumanArmTrajectoryPace {
   /*
-   * The frame grid's step, seconds, where no course gives its own grid.
+   * The frame grid's step, seconds, where no trajectory gives its own grid.
    */
   export const STEP: number = 1 / 30;
 
@@ -83,17 +83,17 @@ export namespace HumanArmTrajectoryPace {
   }
 
   /*
-   * A course's arms at a context's waypoints as coordinates, its first and
+   * A trajectory's arms at a context's waypoints as coordinates, its first and
    * returned last waypoint the context's rest and back.
    * Parameter c: The context.
-   * Parameter course: Each arm's laid course.
+   * Parameter trajectory: Each arm's laid trajectory.
    * Returns: Each arm's coordinates at each waypoint.
    */
-  export function coursed(
+  export function traced(
     c: M.IContext,
-    course: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
+    trajectory: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
   ): number[][][] {
-    return course.map(
+    return trajectory.map(
       (
         reader: IAutoMovieMotionHumanArmTrajectory.Trajectory,
         a: number,
@@ -110,7 +110,7 @@ export namespace HumanArmTrajectoryPace {
 
   /*
    * A span's instants a frame apart, its two ends among them: the frame grid
-   * where no course gives its own.
+   * where no trajectory gives its own.
    * Parameter start: The span's first instant, seconds.
    * Parameter end: Its last, seconds.
    * Returns: The instants, rising.

@@ -1,10 +1,10 @@
 import type { IAutoMovieSweepSurface } from "./IAutoMovieSweepSurface";
 
 /**
- * A feature's compiled domain course and radial displacement field, shared by
+ * A feature's compiled domain path and radial displacement field, shared by
  * sweep evaluation and construction observations.
  *
- * The closures retain the compiled course coefficients and the feature width.
+ * The closures retain the compiled path coefficients and the feature width.
  * Treat the source feature as immutable while they live. compileSweep admits
  * the authored feature before compilation; these query signatures do not
  * enforce finite arguments. Returned domain records are newly allocated and
@@ -13,7 +13,7 @@ import type { IAutoMovieSweepSurface } from "./IAutoMovieSweepSurface";
 export interface IAutoMovieCompileSweepFeatureOutput {
   /**
    * Signed radial change in metres, zero outside the feature band.
-   * Nearest-course search uses a local cylindrical metric and is not a global
+   * Nearest-path search uses a local cylindrical metric and is not a global
    * nearest-point guarantee.
    *
    * @param u Normalized spine coordinate of the query
@@ -25,7 +25,7 @@ export interface IAutoMovieCompileSweepFeatureOutput {
    *   and radians and returning metres; called for absolute-radius features,
    *   never retained, and exceptions propagate
    * @returns Offset feature value, or absolute feature radius minus guided
-   *   radius at the selected course point, multiplied by the compact band
+   *   radius at the selected path point, multiplied by the compact band
    *   falloff
    */
   displacement: (
@@ -38,7 +38,7 @@ export interface IAutoMovieCompileSweepFeatureOutput {
 
   /**
    * Domain point at a clamped share of the centripetal knot span; v is in
-   * unwrapped turns and a collapsed course is constant.
+   * unwrapped turns and a collapsed path is constant.
    */
   point: (t: number) => IAutoMovieSweepSurface.IFeaturePoint;
 }

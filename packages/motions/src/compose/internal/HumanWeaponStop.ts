@@ -12,7 +12,7 @@ import { HumanWeaponRide } from "./HumanWeaponRide";
  * (`HumanWeaponRide`): the performance commits the first contact the weapon made
  * (`IAutoMovieMotionHumanActionPlan.stop`), and the plan's preparation solves
  * the ride on it; before that, and on a strike that met nothing, a posture is
- * shown as the strike's own course gives it.
+ * shown as the strike's own trajectory gives it.
  * Parameter ride: Solves the ride on a committed contact, from the strike's
  * prepared geometry.
  * Returns: The stop.

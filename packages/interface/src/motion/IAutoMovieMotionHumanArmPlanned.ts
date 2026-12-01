@@ -36,7 +36,7 @@ export namespace IAutoMovieMotionHumanArmPlanned {
     /**
      * Instants within the span that carry a pose constraint (a touch, a contact
      * event), seconds since the action's start; each is a waypoint of the
-     * course, so the hand meets its goal there exactly, not by the
+     * trajectory, so the hand meets its goal there exactly, not by the
      * interpolation between two waypoints. None when absent.
      */
     knots?: number[];
@@ -73,14 +73,14 @@ export namespace IAutoMovieMotionHumanArmPlanned {
      * The solutions an earlier plan of this same action reached (`last` of that
      * plan's group), by the arms solved together (`IWarm`'s key): given by
      * whoever plans the action again, each is the first start of the matching
-     * solve. Absent, every solve starts from its course.
+     * solve. Absent, every solve starts from its trajectory.
      */
     warm?: ReadonlyMap<string, IWarm>;
 
     /**
      * The solutions this plan's optimiser reached, by the arms solved together,
      * written as each is solved: what a replan of the same action hands to its
-     * group's `warm`. A problem whose laid course was admitted is not optimised
+     * group's `warm`. A problem whose laid trajectory was admitted is not optimised
      * and writes none.
      */
     last?: Map<string, IWarm>;

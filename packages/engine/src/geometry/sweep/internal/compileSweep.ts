@@ -63,7 +63,7 @@ import { sampleSweepSection } from "./sampleSweepSection";
  *
  * Features next: each feature curve is the smooth curve through its points that
  * `compileSweepFeature` builds, and at a query point the radius moves
- * by the feature's residual at the course point found by its dense-seeded local
+ * by the feature's residual at the path point found by its dense-seeded local
  * search in the cylindrical metric approximation, the declared radius less the
  * guided radius there or the declared offset, times `(1 - (d / width)^2)^3`
  * within `width`. The surface therefore follows each feature curve to the

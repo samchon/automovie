@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
-import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
+import { motionHumanReachTrajectory } from "../compose/internal/motionHumanReachTrajectory";
 import { motionHumanStroke } from "../compose/internal/motionHumanStroke";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -259,7 +259,7 @@ function arm<Instant extends string>(
     base: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
       held(context, posture, side),
     reader: (goal: IAutoMovieMotionHumanEffectorGoal) =>
-      motionHumanReachCourse.arm(context, {
+      motionHumanReachTrajectory.arm(context, {
         side,
         goal,
         shape: "relaxed",

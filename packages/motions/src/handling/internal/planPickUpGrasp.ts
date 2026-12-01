@@ -29,7 +29,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -46,7 +46,7 @@ import { pickUpLift } from "./pickUpLift";
 import { pickUpPosture } from "./pickUpPosture";
 import type { pickUpSearch } from "./pickUpSearch";
 import { pickUpStance } from "./pickUpStance";
-import { preparePickUpDigitCourse } from "./preparePickUpDigitCourse";
+import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
 
 /*
  * Plan a moving pick-up's reach, grasp and lift at a resolved interception.
@@ -61,7 +61,7 @@ export function planPickUpGrasp(
 export namespace planPickUpGrasp {
   /*
    * A standing power grasp around a single rigid capsule can require the
-   * closure and wrist to be fitted together. Prepare that course only when
+   * closure and wrist to be fitted together. Prepare that trajectory only when
    * the displayed fingers cannot seat on the capsule at the first wrist.
    */
   export function calibrated(
@@ -184,11 +184,11 @@ function plan(
     first !== undefined &&
     collider !== undefined &&
     Object.values(first.gaps).some((gap) => gap < -0.001)
-      ? preparePickUpDigitCourse(body, side, collider)
+      ? preparePickUpDigitTrajectory(body, side, collider)
       : undefined;
   let chosenStance = original;
   let fingers = first?.joints;
-  let preparedDigits: ReturnType<typeof preparePickUpDigitCourse> | undefined;
+  let preparedDigits: ReturnType<typeof preparePickUpDigitTrajectory> | undefined;
   if (candidate !== undefined) {
     const settled = pickUpStance(
       context,
@@ -397,7 +397,7 @@ function plan(
     open,
     closed,
   };
-  let digitCourse:
+  let digitTrajectory:
     | ((share: number) => IAutoMovieMotionHumanPosture["joints"])
     | undefined;
   const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
@@ -574,16 +574,16 @@ function plan(
   pickUpLift.judged(context, side, lift, goals, reach, end);
 
   // The arm's goal moves at every second, along the transport and with the
-  // lift: it is planned as one admitted course (`courseArmGoal`), not fitted
+  // lift: it is planned as one admitted trajectory (`trajectoryArmGoal`), not fitted
   // afresh at each second, where two nearly tied solutions let one instant
   // take the other branch. The reach from the pose the arm was entered in is
   // the planner's own, timed and cleared as it lays it; the arm then holds
   // the grip through the lift, and as the body straightens after it keeps
   // the angles it lifted with, so the prop rides up with the body.
-  // The load between the grip's close and the lift-off is the course's own
+  // The load between the grip's close and the lift-off is the trajectory's own
   // hold: a posture frozen at the close and released at the lift-off shows a
-  // step wherever the course's hold has settled since the close.
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+  // step wherever the trajectory's hold has settled since the close.
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan: goals,
     side,
@@ -599,7 +599,7 @@ function plan(
         }),
   });
 
-  if (preparedDigits === undefined) return coursed;
+  if (preparedDigits === undefined) return traced;
   const fit = preparedDigits;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
   const wristDemand: ReadonlySet<AutoMovieHumanoidBone> = new Set([handBone]);
@@ -618,14 +618,14 @@ function plan(
     projection,
     evaluation,
   ) => {
-    const laid = coursed.posture(
+    const laid = traced.posture(
       seconds,
       channels,
       resolution,
       projection,
       evaluation,
     );
-    const digits = digitCourse?.(seconds / reach);
+    const digits = digitTrajectory?.(seconds / reach);
     return digits === undefined
       ? laid
       : {
@@ -644,11 +644,11 @@ function plan(
     });
   }
   return {
-    ...coursed,
+    ...traced,
     posture,
     prepare: () => {
-      coursed.prepare?.();
-      digitCourse = undefined;
+      traced.prepare?.();
+      digitTrajectory = undefined;
       // The fit samples the admitted wrist and the sweep measures its digits.
       // Resolve those observations through the body's bound readers.
       function world(share: number, wristOnly = false) {
@@ -664,7 +664,7 @@ function plan(
         return (wristOnly ? readWrist : readHand)(at);
       }
       const cache = new Map<number, IAutoMovieMotionHumanHand.IWrist>();
-      const frames = fit.course({
+      const frames = fit.trajectory({
         closed,
         apex: aperture,
         peak,
@@ -681,11 +681,11 @@ function plan(
           return at;
         },
         display: (share, at) => {
-          digitCourse = at;
+          digitTrajectory = at;
           return world(share);
         },
       });
-      digitCourse = frames;
+      digitTrajectory = frames;
       if (frames === undefined) throw cannotGrip();
     },
     verifyDisplayed: (bones) => {

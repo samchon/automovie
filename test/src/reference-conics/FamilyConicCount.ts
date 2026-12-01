@@ -11,7 +11,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * The count of what f1 is stored as (issue #3197, step 1): per part and in total, the families' and cutters' knots and fields, the relief
@@ -436,7 +436,7 @@ namespace FamilyConicCount {
 
   /** Count the figure and write the two files. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const rows: IRow[] = [
       ...AutoMovieHumanF1.FAMILIES.map(
         (member: IAutoMovieHumanF1.IMember): IRow =>
@@ -472,9 +472,9 @@ namespace FamilyConicCount {
         numbers: directions[0],
         other: directions[1],
       },
-      courses: {
-        entries: Object.keys(AutoMovieHumanF1Placing.COURSES).length,
-        names: Object.values(AutoMovieHumanF1Placing.COURSES).reduce(
+      paths: {
+        entries: Object.keys(AutoMovieHumanF1Placing.PATHS).length,
+        names: Object.values(AutoMovieHumanF1Placing.PATHS).reduce(
           (sum: number, names: string[]): number => sum + names.length,
           0,
         ),
@@ -485,7 +485,7 @@ namespace FamilyConicCount {
     const constants: IConstant[] = [];
     const inline: Record<string, number> = {};
     for (const file of SOURCES) {
-      const text: string = await fs.readFile(path.join(root, file), "utf8");
+      const text: string = await fs.readFile(nodePath.join(root, file), "utf8");
       constants.push(...scan(file, text));
       if (!file.endsWith("AutoMovieHumanF1.ts")) continue;
       const code: string = bare(text);
@@ -506,7 +506,7 @@ namespace FamilyConicCount {
 
     // The f1 modules that declare a family the figure does not list.
     const listed: Set<string> = new Set(rows.map((r: IRow): string => r.name));
-    const directory: string = path.join(
+    const directory: string = nodePath.join(
       root,
       "packages/human/src/generation/f1",
     );
@@ -518,7 +518,7 @@ namespace FamilyConicCount {
       )
       .sort((a: string, b: string): number => a.localeCompare(b))) {
       const text: string = await fs.readFile(
-        path.join(directory, file),
+        nodePath.join(directory, file),
         "utf8",
       );
       if (!text.includes("AutoMovieHumanConicLoft.IFamily = {")) continue;
@@ -867,10 +867,10 @@ namespace FamilyConicCount {
         " of them not 0 or +-1",
     );
     lines.push(
-      "  courses     " +
-        pad(placing.courses.entries, 5) +
+      "  paths     " +
+        pad(placing.paths.entries, 5) +
         " entries " +
-        pad(placing.courses.names, 6) +
+        pad(placing.paths.names, 6) +
         " point names (no numbers)",
     );
     lines.push("");
@@ -898,7 +898,7 @@ namespace FamilyConicCount {
             " /" +
             pad(k.density, 3) +
             "  " +
-            lead(path.basename(k.file) + ":" + k.line, 36) +
+            lead(nodePath.basename(k.file) + ":" + k.line, 36) +
             k.note,
         );
     }
@@ -1002,7 +1002,7 @@ namespace FamilyConicCount {
         " (record: 39 to 65 each)",
     );
 
-    const out: string = path.join(
+    const out: string = nodePath.join(
       root,
       "test",
       ".shots",
@@ -1010,9 +1010,9 @@ namespace FamilyConicCount {
       new Date().toISOString().replace(/[:.]/g, "-"),
     );
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, "count.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "count.txt"), lines.join("\n") + "\n");
     await fs.writeFile(
-      path.join(out, "count.json"),
+      nodePath.join(out, "count.json"),
       JSON.stringify(
         {
           totals: { ...totals, shape },

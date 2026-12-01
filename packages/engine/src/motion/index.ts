@@ -41,10 +41,10 @@ export * from "./AutoMovieEngineMotionConveyor";
 export * from "./AutoMovieEngineMotionVehicle";
 export * from "./AutoMovieEngineMotionStack";
 
-// Entity-agnostic time kernels: travel profiles, periodic cycles and courses.
+// Entity-agnostic time kernels: travel profiles, periodic cycles and trajectories.
 export * from "./AutoMovieEngineMotionProfile";
 export * from "./AutoMovieEngineMotionCycle";
-export * from "./AutoMovieEngineMotionCourse";
+export * from "./AutoMovieEngineMotionTrajectoryPlanner";
 
 export * from "./AutoMovieEngineMotionClip";
 

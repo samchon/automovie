@@ -83,13 +83,13 @@ export namespace HumanSurfaceGlide {
     /*
      * Prepare the clock's integrated distance from the entering speed.
      */
-    prepare(enteredSpeed: number): ICourse;
+    prepare(enteredSpeed: number): ITrajectory;
   }
 
   /*
    * The phase-conditioned speed integral.
    */
-  export interface ICourse {
+  export interface ITrajectory {
     /*
      * Total travel, metres, used to set the arc curvature.
      */
@@ -139,7 +139,7 @@ export namespace HumanSurfaceGlide {
       speed,
       acquire,
       braking,
-      prepare: (enteredSpeed: number): ICourse => ({
+      prepare: (enteredSpeed: number): ITrajectory => ({
         travel:
           speed * (seconds - braking / 2) +
           ((enteredSpeed - speed) * acquire) / 2,
@@ -257,9 +257,9 @@ export namespace HumanSurfaceGlide {
       0,
       AutoMovieEngineVector3.dot(entry.velocity.linear, forward),
     );
-    const course: ICourse = motionClock.prepare(enteredSpeed);
+    const trajectory: ITrajectory = motionClock.prepare(enteredSpeed);
     const curvature: number =
-      (turn * AutoMovieEngineQuaternion.DEG2RAD) / course.travel;
+      (turn * AutoMovieEngineQuaternion.DEG2RAD) / trajectory.travel;
     const offsets: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
       left: HumanFoot.offset(body, "left", "sole"),
       right: HumanFoot.offset(body, "right", "sole"),
@@ -303,7 +303,7 @@ export namespace HumanSurfaceGlide {
       });
     if (deck !== undefined)
       for (const side of SIDES)
-        deck.travel(origin.position, local[side], course.travel, curvature);
+        deck.travel(origin.position, local[side], trajectory.travel, curvature);
 
     function tangent(side: AutoMovieHumanSide): IAutoMovieQuaternion {
       return AutoMovieEngineQuaternion.fromAxisAngle(
@@ -357,7 +357,7 @@ export namespace HumanSurfaceGlide {
       contacts,
       physicalWindow: null,
       posture: (at: number): IAutoMovieMotionHumanPosture => {
-        const { distance, acquired, braked } = course.sample(at);
+        const { distance, acquired, braked } = trajectory.sample(at);
         const angle: number = distance * curvature;
         const half: number = angle / 2;
         const chord: number =

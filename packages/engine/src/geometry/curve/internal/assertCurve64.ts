@@ -60,7 +60,7 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
       piece.qInterval !== undefined &&
       piece.qInterval[1] <= piece.qInterval[0]
     )
-      throw new Error("Invalid course interval");
+      throw new Error("Invalid path interval");
     if (piece.primitive === "polynomialBezier") continue;
     count(piece.weights, piece.degree + 1);
     for (const w of piece.weights)

@@ -5,7 +5,7 @@ import { HumanFormation } from "./HumanFormation";
 
 /*
  * Compose density-sensitive walking slots around the centre of a pedestrian
- * group's course. For the two- to four-person groups measured by Moussaïd et
+ * group's trajectory. For the two- to four-person groups measured by Moussaïd et
  * al. (2010, https://doi.org/10.1371/journal.pone.0010047, Table 1 and Fig. 4),
  * sparse groups walk abreast and higher-density groups bend their outer members
  * forward. The low-density bearings are set to 90 degrees because the study
@@ -15,7 +15,7 @@ import { HumanFormation } from "./HumanFormation";
  *
  * Give each member's walking action its slot in the returned formation. Plan
  * the supplied frame from the group's centroid and check that the placed slots
- * clear obstacles along the course, including while turning. A
+ * clear obstacles along the trajectory, including while turning. A
  * summed-shoulder-breadth disc can miss an outer slot. The result describes
  * relative slots only.
  * Parameter frame: The group centre and facing over film time.

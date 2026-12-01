@@ -33,8 +33,8 @@ export function steerCrowdContacts(
   to: number,
 ): steerCrowdContacts.IResult {
   const n: number = agents.length;
-  const arrival: IAutoMovieCrowdAgent.ICourse["arrival"][] = new Array<
-    IAutoMovieCrowdAgent.ICourse["arrival"]
+  const arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][] = new Array<
+    IAutoMovieCrowdAgent.ITrajectory["arrival"]
   >(n).fill(null);
   const contacts: IAutoMovieCrowdAgent.IContact[] = [];
   const open: Map<string, steerCrowdContacts.IOpen> = new Map();
@@ -117,7 +117,7 @@ export namespace steerCrowdContacts {
     /*
      * Each given agent's first arrival, seconds; null when it never arrives.
      */
-    arrival: IAutoMovieCrowdAgent.ICourse["arrival"][];
+    arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][];
 
     /*
      * The contacts, in the order they are confirmed.

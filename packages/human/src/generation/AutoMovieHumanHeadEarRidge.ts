@@ -17,49 +17,49 @@ import type {
 import { AutoMovieHumanHeadEarRidgeAxis } from "./AutoMovieHumanHeadEarRidgeAxis";
 
 /**
- * An ear ridge swept on its own anatomical course. A curved helix or crural
+ * An ear ridge swept on its own anatomical path. A curved helix or crural
  * branch is not represented by a straight long dome. Source points and section
- * widths remain the modeler's inputs. Unbranched courses use the engine's
+ * widths remain the modeler's inputs. Unbranched paths use the engine's
  * minimally transported planes. Each crural fork borrows its parent's complete
  * section and uses that normal's projected frame while its common coordinate
- * jet turns into the branch's remaining course.
+ * jet turns into the branch's remaining path.
  *
- * @evidence contracts/common.md#principled-implementation Sweeps native sections on named courses; a complete original fork owns each crural attachment's scalar family, coordinate2 and frame, independently of final Boolean joins.
+ * @evidence contracts/common.md#principled-implementation Sweeps native sections on named paths; a complete original fork owns each crural attachment's scalar family, coordinate2 and frame, independently of final Boolean joins.
  * @evidence contracts/common.md#clear-and-simple-design One view builder serves helix, antihelix and the two separate crura.
  * @evidence contracts/common.md#prohibited-implementation-shortcuts Uses source landmarks only, with no mesh/ray observation, parent-foot move or individual fit.
- * @evidence contracts/common.md#meaningful-documentation Separates course, section dimensions, frame ownership and the unverified joins.
- * @evidence contracts/performance.md#efficient-algorithms Cumulative chords and three coordinate-source preparations are linear in course knots. An unbound minimal axis independently prepares its own coordinate splines and retains its transport-step query cost; a bound axis reads the admitted coordinates.
+ * @evidence contracts/common.md#meaningful-documentation Separates path, section dimensions, frame ownership and the unverified joins.
+ * @evidence contracts/performance.md#efficient-algorithms Cumulative chords and three coordinate-source preparations are linear in path knots. An unbound minimal axis independently prepares its own coordinate splines and retains its transport-step query cost; a bound axis reads the admitted coordinates.
  * @evidence contracts/performance.md#reuse-equivalent-work Both supporting outline pairs share stations and the same engine axis.
  * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the view and prepared axis; no figure survives globally.
  */
 export namespace AutoMovieHumanHeadEarRidge {
   /**
-   * Draw one closed ridge, calibration mm, capped at both course ends.
+   * Draw one closed ridge, calibration mm, capped at both path ends.
    *
    * @param name Unique anatomical ridge name.
-   * @param course Original anatomical course points, world calibration mm.
-   * @param normal Initial chart normal for an unbound course.
+   * @param path Original anatomical path points, world calibration mm.
+   * @param normal Initial chart normal for an unbound path.
    * @param height Positive normal relief half extent, calibration mm.
    * @param width Positive transverse half extent, calibration mm.
    * @param ports Named own ports or complete original parent ports.
    * @returns Original view together with its coordinate sources.
-   * @evidence contracts/common.md#principled-implementation Named course points remain source knots; a borrowed fork supplies whole native support/fullness and available physical scalar2 with its original coordinate2 and section plane.
+   * @evidence contracts/common.md#principled-implementation Named path points remain source knots; a borrowed fork supplies whole native support/fullness and available physical scalar2 with its original coordinate2 and section plane.
    * @evidence contracts/common.md#clear-and-simple-design Returns only a view, leaving merge and diff to the head tree.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not turn a failed join into a relocation or a compensating width.
    * @evidence contracts/common.md#meaningful-documentation States units, cap behavior and engine ownership of the loft.
-   * @evidence contracts/performance.md#efficient-algorithms Source construction is linear in course points; an unbound minimal axis also prepares its own splines, while bound frame queries retain three admitted-outline lookup costs and fixed vector work.
+   * @evidence contracts/performance.md#efficient-algorithms Source construction is linear in path points; an unbound minimal axis also prepares its own splines, while bound frame queries retain three admitted-outline lookup costs and fixed vector work.
    * @evidence contracts/performance.md#reuse-equivalent-work One station list supplies all source curves.
    * @evidence contracts/performance.md#bound-retention-and-release-resources Retains only the returned source view and its axis knots.
    */
   export function of(
     name: string,
-    course: ReadonlyArray<AutoMovieVector3Tuple>,
+    path: ReadonlyArray<AutoMovieVector3Tuple>,
     normal: AutoMovieVector3Tuple,
     height: number,
     width: number,
     ports: IAutoMovieHumanHeadEarRidge.IPorts = {},
   ): IAutoMovieHumanHeadEarRidge.IRidge {
-    const points: [number, number, number][] = course.map(
+    const points: [number, number, number][] = path.map(
       (point: [number, number, number]): [number, number, number] => [...point],
     );
     function extend(
@@ -72,7 +72,7 @@ export namespace AutoMovieHumanHeadEarRidge {
         ),
       );
       if (distance <= 0)
-        throw new Error(`Ear ridge ${name} has a degenerate junction course`);
+        throw new Error(`Ear ridge ${name} has a degenerate junction path`);
       return endpoint.map(
         (value: number, i: number): number =>
           value +
@@ -85,13 +85,13 @@ export namespace AutoMovieHumanHeadEarRidge {
     if (ports.start !== undefined)
       points.unshift(
         typeof ports.start === "string"
-          ? extend(course[0]!, course[1]!)
+          ? extend(path[0]!, path[1]!)
           : extension(ports.start, -Math.max(height, width)),
       );
     if (ports.end !== undefined)
       points.push(
         typeof ports.end === "string"
-          ? extend(course.at(-1)!, course.at(-2)!)
+          ? extend(path.at(-1)!, path.at(-2)!)
           : extension(ports.end, Math.max(height, width)),
       );
     const source: number[] = [0];
@@ -105,7 +105,7 @@ export namespace AutoMovieHumanHeadEarRidge {
           ),
       );
     // These are evaluation sites, not new shape knots. Three original
-    // course sites with two poles still need two regular loft sections.
+    // path sites with two poles still need two regular loft sections.
     const stations: number[] = [
       ...source,
       ...source
@@ -344,7 +344,7 @@ export namespace AutoMovieHumanHeadEarRidge {
   ): [number, number, number] {
     const speed: number = Math.hypot(...port.originJet[0]);
     if (speed <= 0 || Math.abs(speed) === Infinity)
-      throw new Error(`Ear port ${port.site} has no regular original course`);
+      throw new Error(`Ear port ${port.site} has no regular original path`);
     return port.frame.origin.map(
       (value: number, i: number): number =>
         value + (distance * port.originJet[0][i]!) / speed,

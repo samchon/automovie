@@ -261,7 +261,7 @@ export namespace ballSport {
       return AutoMovieMotionHumanArm.angles(context.entry.pose, side);
     }
     // Each arm's group: the clock is the law's own, lengthened by a slower
-    // tempo, so a course too fast for its pace is handed back at once.
+    // tempo, so a trajectory too fast for its pace is handed back at once.
     function stretching(): IAutoMovieMotionHumanArmPlanned.ITogether {
       return AutoMovieMotionHumanArm.together(
         context.handover,

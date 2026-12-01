@@ -33,11 +33,11 @@ export function planLocalHermite64(
     );
   const field: IAutoMovieLocalHermiteField64.IPrepared = F.prepare(
     input.stations,
-    input.courses,
+    input.paths,
     input.stationInterpolation ?? "quadratic",
   );
   function plan(interval: number): IAutoMoviePlanLocalHermite64Plan {
-    if (interval >= input.courses.length - 1) return { cells: [], leaves: [] };
+    if (interval >= input.paths.length - 1) return { cells: [], leaves: [] };
     try {
       const cells: IAutoMovieLocalHermiteField64.ICell[] =
           field.interval(interval),

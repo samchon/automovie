@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
@@ -40,14 +40,14 @@ import { QuadrupedTimedRoute } from "./QuadrupedTimedRoute";
 import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
 
 /*
- * A quadruped going along a course: its root on the path, its trunk rising and
+ * A quadruped going along a trajectory: its root on the path, its trunk rising and
  * falling and its head nodding with the stride, its four limbs stepping in the
  * gait's order, and its gait and lead changing with the speed or as the
- * course's legs name them. Every kind is ridden by this one function, from its
+ * trajectory's legs name them. Every kind is ridden by this one function, from its
  * species' data (`createQuadruped.species`).
  *
  * The stride's timing is the selected declared table's
- * (`AutoMovieArchetypeQuadrupedGait.timing`) at the course's speed and the
+ * (`AutoMovieArchetypeQuadrupedGait.timing`) at the trajectory's speed and the
  * animal's withers height, shifted by its normalized `tempo`. The source owner
  * distinguishes observed, derived and authored clocks; absolute clocks stay
  * unscaled, otherwise the table's dynamic-similarity assumption is provisional
@@ -65,11 +65,11 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  * beside the animal locks to. The tack rides the trunk, so `frame("seat",
  * seconds)` is the moving support a rider sits on and `frame("hitch", seconds)`
  * the one a cart is drawn from; the species' nodding parts turn with the head.
- * A course's `tailFollow` swings the tail behind the hindquarters' displayed
+ * A trajectory's `tailFollow` swings the tail behind the hindquarters' displayed
  * motion, the travel with the trunk's bob and the pelvis's turn
  * (`QuadrupedTail.follow`).
  *
- * The gait of each stride is the one a course leg names, else the one `gait`
+ * The gait of each stride is the one a trajectory leg names, else the one `gait`
  * names, else the one the speed calls for at the species' change points
  * (`QuadrupedChange`), going up above a change point by the species' hysteresis
  * and coming down below it by as much, so a speed hovering at the boundary does
@@ -90,7 +90,7 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  * a baulk names `baulkStop` and `baulkSettle` at its halt.
  *
  * Requested gaits and speeds are admitted before timing is read
- * (`QuadrupedRideAdmission`). Virtual landing clocks use the course boundary's
+ * (`QuadrupedRideAdmission`). Virtual landing clocks use the trajectory boundary's
  * state while their spatial samples remain held by the original plan. An
  * explicit standing departure starts with all four neutral hoof anchors, each
  * releasing for the first gait swing without a virtual pre-roll touchdown. An
@@ -99,13 +99,13 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  *
  * Limb roots remain fixed in their parent's local frame. Four unchanged foot
  * goals and cylinder/capsule soles constrain one body-root height; the gait's
- * bob is its soft preference, while the horizontal course is kept. The shared
+ * bob is its soft preference, while the horizontal trajectory is kept. The shared
  * generic FK must reproduce every solved origin and endpoint.
  * Parameter animal: The animal, as `createQuadruped` or its kind's producer builds
  * it.
- * Parameter route: The course its root follows, or a planned course such as a timed
- * one (`AutoMovieArchetypeCourse.timed`), ridden as one leg whose strides
- * take the gait its speed calls for, or a planned course with named-gait cues
+ * Parameter route: The trajectory its root follows, or a planned trajectory such as a timed
+ * one (`AutoMovieArchetypeTrajectory.timed`), ridden as one leg whose strides
+ * take the gait its speed calls for, or a planned trajectory with named-gait cues
  * (`AutoMovieArchetypeQuadruped.IRideCued`) whose cued intervals take the named gait; a leg may
  * name the `gait`, the `lead` and an equine technique.
  * Parameter gait: The gait of every stride whose leg names none; absent, the speed
@@ -116,7 +116,7 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  * When the animal is no quadruped's, a
  * supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait is
  * not in the selected table, a requested speed is outside its domain, the
- * course is malformed, a technique is inadmissible, or its phase advance
+ * trajectory is malformed, a technique is inadmissible, or its phase advance
  * exceeds representability/capacity before stride enumeration.
  * For unsupported geometry/carriage or foot goals whose
  * four fixed chains and body-floor constraint have no common root height.
@@ -127,8 +127,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     D | AutoMovieArchetypeQuadrupedBody.Dimension
   >,
   route:
-    | AutoMovieArchetypeQuadruped.IRideCourse
-    | AutoMovieArchetypeCourse.IPlan
+    | AutoMovieArchetypeQuadruped.IRideTrajectory
+    | AutoMovieArchetypeTrajectory.IPlan
     | QuadrupedTimedCues.ICued,
   gait?: AutoMovieArchetypeQuadrupedGait.Gait,
   table?: AutoMovieArchetypeQuadrupedGait.ITable,
@@ -144,7 +144,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
    * The pose function the ride reads.
    */
   type Posed = (
-    state: AutoMovieArchetypeCourse.IState,
+    state: AutoMovieArchetypeTrajectory.IState,
     seconds: number,
   ) => AutoMovieArchetypeRide.IPose<Affordance, Dimension>;
   /*
@@ -196,9 +196,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
    */
   interface ICarriage {
     /*
-     * The course state at the second.
+     * The trajectory state at the second.
      */
-    state: AutoMovieArchetypeCourse.IState;
+    state: AutoMovieArchetypeTrajectory.IState;
     /*
      * The stride clock's phase.
      */
@@ -208,9 +208,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      */
     placement: IAutoMovieTransform;
     /*
-     * The course state with the displayed placement.
+     * The trajectory state with the displayed placement.
      */
-    current: AutoMovieArchetypeCourse.IState;
+    current: AutoMovieArchetypeTrajectory.IState;
     /*
      * How far the trunk sinks below its neutral height, metres.
      */
@@ -248,17 +248,17 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   const withers: number = dimensions.withersHeight!;
   const rig: ReturnType<typeof QuadrupedJoints.read> =
     QuadrupedJoints.read(animal);
-  const { plan, course, holds }: QuadrupedTimedRoute.IRoute =
+  const { plan, trajectory, holds }: QuadrupedTimedRoute.IRoute =
     QuadrupedTimedRoute.of(species, route, withers, gait);
-  const departure: AutoMovieArchetypeCourse.IState | undefined =
+  const departure: AutoMovieArchetypeTrajectory.IState | undefined =
     QuadrupedHoofTrack.departure(
       plan,
-      course.startFromStanding,
+      trajectory.startFromStanding,
       species.archetype,
     );
   QuadrupedRideAdmission.admit(
     species,
-    course,
+    trajectory,
     plan,
     gait,
     tempo,
@@ -267,7 +267,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     dimensions,
   );
   const terrain: EquineRideTerrain.ITerrain<Affordance, Dimension> =
-    EquineRideTerrain.prepare(animal, species, course, plan, gait, rig);
+    EquineRideTerrain.prepare(animal, species, trajectory, plan, gait, rig);
   const footwork: EquineFootwork.IPlan = terrain.footwork;
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     terrain.ground;
@@ -276,11 +276,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
    * Choose the next stride from the current route state or explicit footwork.
    */
   function decide(
-    state: AutoMovieArchetypeCourse.IState,
+    state: AutoMovieArchetypeTrajectory.IState,
     from: QuadrupedStridePlan.IStride,
   ): QuadrupedStridePlan.IStride {
     const index: number = QuadrupedRideAdmission.legIndex(plan, state.distance);
-    const leg: AutoMovieArchetypeQuadruped.IRideLeg = course.legs[index]!;
+    const leg: AutoMovieArchetypeQuadruped.IRideLeg = trajectory.legs[index]!;
     if (footwork.backing.has(index))
       return { gait: "walk", lead: "left", reinBack: true };
     return {
@@ -310,13 +310,13 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     departure !== undefined ||
     footwork.lateral.length > 0 ||
     footwork.jump !== undefined ||
-    course.lean !== undefined ||
-    course.lameness !== undefined;
+    trajectory.lean !== undefined ||
+    trajectory.lameness !== undefined;
   const limp: AutoMovieArchetypeQuadrupedLameness.Offset | undefined =
     AutoMovieArchetypeQuadrupedLameness.prepare(
       species.archetype,
-      course.lameness,
-      course.legs,
+      trajectory.lameness,
+      trajectory.legs,
       gait ?? fastest,
       animal.parts,
       rig.limbs,
@@ -337,7 +337,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   ): IAssembly {
     const clock: QuadrupedRideClock.IClock = QuadrupedRideClock.create(
       species,
-      course,
+      trajectory,
       plan,
       tempo,
       withers,
@@ -369,11 +369,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     instants.push(...flown.instants);
 
     /*
-     * The body's world placement: the course's, turned by a lateral figure and
+     * The body's world placement: the trajectory's, turned by a lateral figure and
      * pitched and lifted through a jump.
      */
     function body(
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ): IAutoMovieTransform {
       return EquinePitch.place(
@@ -383,12 +383,12 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       );
     }
     /*
-     * Where a stance plants: the course placement turned by a lateral figure
+     * Where a stance plants: the trajectory placement turned by a lateral figure
      * and moved by the jump's fore-aft shift of the limb's shoulder or hip, so
      * a hoof lands within that joint's reach.
      */
     function anchor(
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
       fore: boolean,
     ): IAutoMovieTransform {
@@ -429,28 +429,28 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      * world footprints (a bend anchors them).
      */
     function place(
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
       tilt?: EquinePitch.ITilt,
     ): IAutoMovieTransform {
       const pitched: IAutoMovieTransform = EquinePitch.lean(
         EquinePitch.place(body(state, seconds), 0, tilt),
-        (course.lean?.(seconds) ?? 0) + EquineFootwork.sit(footwork, seconds),
+        (trajectory.lean?.(seconds) ?? 0) + EquineFootwork.sit(footwork, seconds),
       );
       const inward: number =
-        course.leanIn === true ? AutoMovieArchetypeCourse.lean(state) : 0;
+        trajectory.leanIn === true ? AutoMovieArchetypeTrajectory.lean(state) : 0;
       return inward === 0
         ? pitched
-        : AutoMovieArchetypeCourse.banked(
+        : AutoMovieArchetypeTrajectory.banked(
             { ...state, placement: pitched },
             inward,
           );
     }
     /*
-     * The course state at a second with the displayed placement.
+     * The trajectory state at a second with the displayed placement.
      */
-    function shown(seconds: number): AutoMovieArchetypeCourse.IState {
-      const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
+    function shown(seconds: number): AutoMovieArchetypeTrajectory.IState {
+      const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
       return { ...state, placement: place(state, seconds) };
     }
 
@@ -479,12 +479,12 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         scale: { ...AutoMovieArchetypeFrame.UNIT },
       });
     }
-    // The tail follows through behind the hindquarters' displayed frame when the course asks (`QuadrupedTail.follow`), prepared once at its first read, since its knots read the hindquarters through the whole ride; the preparation is a function of the ride alone, so reads in any order see the same tail. A jump's trial reads no tail.
+    // The tail follows through behind the hindquarters' displayed frame when the trajectory asks (`QuadrupedTail.follow`), prepared once at its first read, since its knots read the hindquarters through the whole ride; the preparation is a function of the ride alone, so reads in any order see the same tail. A jump's trial reads no tail.
     let following:
       | { tail: QuadrupedTail.Follow<Affordance, Dimension> | undefined }
       | undefined;
     function tail(): QuadrupedTail.Follow<Affordance, Dimension> | undefined {
-      if (course.tailFollow !== true || trial) return undefined;
+      if (trajectory.tailFollow !== true || trial) return undefined;
       following ??= {
         tail: QuadrupedTail.follow(animal, species, quarters, plan.duration),
       };
@@ -492,11 +492,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     }
 
     /*
-     * Read the course and derive the four current footprint demands before any
+     * Read the trajectory and derive the four current footprint demands before any
      * geometry sharing.
      */
     function demand(
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ): IDemand {
       const carried: ICarriage = carriage(state, seconds);
@@ -510,11 +510,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
 
     /*
      * What carries the body at a second before any limb is read, all closed
-     * forms of the course and the stride clock: the stride's phase, the
+     * forms of the trajectory and the stride clock: the stride's phase, the
      * displayed placement, the trunk's sink and the neck's nod.
      */
     function carriage(
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ): ICarriage {
       const phase: number = strides.phaseAt(seconds);
@@ -528,7 +528,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       const lame: AutoMovieArchetypeQuadrupedLameness.IOffset | undefined =
         limp?.(strides, phase, timing);
       const placement: IAutoMovieTransform = place(state, seconds, lame?.tilt);
-      const current: AutoMovieArchetypeCourse.IState = { ...state, placement };
+      const current: AutoMovieArchetypeTrajectory.IState = { ...state, placement };
       const going: number = Math.min(
         1,
         state.speed /
@@ -664,7 +664,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      */
     const recent: Map<number, IRecent> = new Map();
     function read(
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ): IRecent {
       const known: IRecent | undefined =
@@ -683,7 +683,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
      * is read, and its model posed only when read.
      */
     const posed: Posed = (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ): AutoMovieArchetypeRide.IPose<Affordance, Dimension> => {
       const entry: IRecent = read(state, seconds);

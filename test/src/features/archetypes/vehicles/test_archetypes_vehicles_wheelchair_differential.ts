@@ -1,11 +1,11 @@
 import { AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
@@ -23,7 +23,7 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios:
  *
- * 1. A wheelchair on a timed course that bends left: at shuffled, repeated reads,
+ * 1. A wheelchair on a timed trajectory that bends left: at shuffled, repeated reads,
  *    `rightSpin − leftSpin` equals `w · Δψ · 360 / (π D)` degrees, wrapped into
  *    one turn, with `w` the drawn track and `Δψ` the heading swept since the
  *    start.
@@ -31,7 +31,7 @@ import { nclose } from "../../internal/nclose";
  *    root lies on the rear axle's line.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the differential identity between the two rear wheels' rolls and the heading the chair sweeps.
- * @evidence contracts/development/testing.md#behavioral-verification Plans a real wheelchair's sheet over its own entity through `AutoMovieMotionVehicle.drive` on a timed course and reads the planned poses at shuffled, repeated seconds.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans a real wheelchair's sheet over its own entity through `AutoMovieMotionVehicle.drive` on a timed trajectory and reads the planned poses at shuffled, repeated seconds.
  * @evidence contracts/development/testing.md#independent-expectations The expected difference comes from the chair's drawn spin affordances, its wheel diameter and the heading read off the planned root, never from the law's own roll; a wrong track, side or rear offset fails it.
  */
 export function test_archetypes_vehicles_wheelchair_differential(): void {
@@ -58,8 +58,8 @@ export function test_archetypes_vehicles_wheelchair_differential(): void {
         .join() === "leftSpin,rightSpin",
   );
 
-  const planned: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.timed([
+  const planned: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.timed([
       { seconds: 0, x: 0, z: 0 },
       { seconds: 1, x: 0.15, z: 1 },
       { seconds: 2, x: 0.6, z: 2 },
@@ -70,7 +70,7 @@ export function test_archetypes_vehicles_wheelchair_differential(): void {
     AutoMovieMotionVehicle.drive({
       entity: AutoMovieEngineEntity.fromModel(chair),
       vehicle: sheet,
-      course: planned.plan,
+      trajectory: planned.plan,
     });
   if (!driven.success) throw new Error(driven.reason);
   const plan: IAutoMovieMotionEntityPlan<string> = driven.plan;

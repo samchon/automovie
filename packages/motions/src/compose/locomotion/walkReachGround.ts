@@ -39,7 +39,7 @@ import { walkReachStance } from "./walkReachStance";
  * Parameter dorsal: Each planted foot's dorsal limit, degrees, by the weight it
  * bears (`walkLeg.dorsal`); an unloaded foot's for a side absent.
  * Parameter step: The hip's largest vertical step a frame of the caller's planned
- * course, metres, which eases each leg's reach over a soft band
+ * trajectory, metres, which eases each leg's reach over a soft band
  * (`walkReachShort.prepare`); a hard reach when absent.
  * Parameter solved: The root's lowering already solved for this instant in
  * preparation, metres; the stances are then placed under it with no root

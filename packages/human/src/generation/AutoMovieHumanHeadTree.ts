@@ -364,7 +364,7 @@ export namespace AutoMovieHumanHeadTree {
           Math.abs(f.origin[1] - part.stations[k]!) < 1e-9,
       );
     if (level) {
-      function course(c: 0 | 2): IAutoMovieConstructionOutline {
+      function path(c: 0 | 2): IAutoMovieConstructionOutline {
         return {
           knots: part.stations.map(
             (
@@ -378,7 +378,7 @@ export namespace AutoMovieHumanHeadTree {
           ),
         };
       }
-      return { type: "level", origin: { x: course(0), z: course(2) } };
+      return { type: "level", origin: { x: path(0), z: path(2) } };
     }
     return {
       type: "curved",

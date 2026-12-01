@@ -111,7 +111,7 @@ export namespace AutoMovieHumanF1Frames {
    */
   export const AURICLE: AutoMovieVector3Tuple = [0.651, -0.041, 1];
 
-  /** How far the breast's course root stands inside the chest behind the dome's top along its normal, mm (`AutoMovieHumanF1Joints.breastRoot`). */
+  /** How far the breast's path root stands inside the chest behind the dome's top along its normal, mm (`AutoMovieHumanF1Joints.breastRoot`). */
   export const BREAST_DEPTH: number = 30;
 
   /**
@@ -164,7 +164,7 @@ export namespace AutoMovieHumanF1Frames {
     add(
       "ear",
       "head",
-      "Origin tragion. Y the auricle's long axis, from the plate course's first centre below the lobule to its last above the helix (`AutoMovieHumanF1Joints.plate`); Z the auricle's plane normal (AURICLE) made square to Y, out; X = Y x Z, forward.",
+      "Origin tragion. Y the auricle's long axis, from the plate path's first centre below the lobule to its last above the helix (`AutoMovieHumanF1Joints.plate`); Z the auricle's plane normal (AURICLE) made square to Y, out; X = Y x Z, forward.",
       F.fromYZ(
         L.tragion,
         F.sub(J.plate[J.plate.length - 1]!, J.plate[0]!),
@@ -199,7 +199,7 @@ export namespace AutoMovieHumanF1Frames {
     add(
       "breast",
       "thorax",
-      "Origin the dome's top, BREAST_DEPTH along the skin's normal from the course's root (`AutoMovieHumanF1Joints.breastRoot`). X that normal, out; Y the thorax's Y made square to X; Z = X x Y.",
+      "Origin the dome's top, BREAST_DEPTH along the skin's normal from the path's root (`AutoMovieHumanF1Joints.breastRoot`). X that normal, out; Y the thorax's Y made square to X; Z = X x Y.",
       F.fromXY(
         F.add(J.breastRoot, F.scale(normal, BREAST_DEPTH)),
         normal,

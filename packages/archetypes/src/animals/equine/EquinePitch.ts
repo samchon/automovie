@@ -101,7 +101,7 @@ export namespace EquinePitch {
   }
 
   /**
-   * The root's offset from its course placement and the trunk's pitch at one
+   * The root's offset from its trajectory placement and the trunk's pitch at one
    * second.
    */
   export interface ITilt {
@@ -193,10 +193,10 @@ export namespace EquinePitch {
   }
 
   /*
-   * The body's world placement: a course placement turned about the body's up
+   * The body's world placement: a trajectory placement turned about the body's up
    * axis by a lateral figure's heading offset, then offset and pitched by a
    * tilt in the body's own frame.
-   * Parameter placement: The course placement.
+   * Parameter placement: The trajectory placement.
    * Parameter yaw: The heading offset, degrees, positive to the left.
    * Parameter tilt: The tilt, if any.
    * Returns: The placement unchanged without either, else a new one.
@@ -268,7 +268,7 @@ export namespace EquinePitch {
    * How far a tilt moves a point of the trunk forward.
    * Parameter tilt: The tilt.
    * Parameter point: The point, model metres.
-   * Returns: The fore-aft displacement in the course's frame, metres, positive
+   * Returns: The fore-aft displacement in the trajectory's frame, metres, positive
    * forward.
    */
   export function shift(tilt: ITilt, point: IPivot): number {

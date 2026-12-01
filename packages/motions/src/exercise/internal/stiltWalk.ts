@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -225,7 +225,7 @@ export namespace stiltWalk {
       {},
       { shoulder: 15, raise: 35, elbow: 30 },
     ).joints;
-    const course: IAutoMovieMotionHumanDanceCourse = {
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
       duration,
       left: keys.left,
       right: keys.right,
@@ -239,7 +239,7 @@ export namespace stiltWalk {
     const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
       body,
       entry,
-      { ...course, hips: DanceFootwork.over(body, context.entry, course, 0) },
+      { ...trajectory, hips: DanceFootwork.over(body, context.entry, trajectory, 0) },
       { kind: "ground", height: (top.left + top.right) / 2 },
     );
     const wears: IAutoMovieMotionPropWear[] = (["left", "right"] as const).map(

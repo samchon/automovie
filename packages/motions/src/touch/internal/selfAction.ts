@@ -232,7 +232,7 @@ export namespace selfAction {
     // the other at its rest (`IAutoMovieMotionHumanArmCarry.beside`): they
     // rise on their own sides and never share space. Planned one after the
     // other, the right arm was solved beside a left arm at rest and the left
-    // beside the right arm's solved course, so the stretch's two arms were
+    // beside the right arm's solved trajectory, so the stretch's two arms were
     // not each other's mirror: the little fingers stood 0.24 m apart from
     // their mirror places (measured). As one problem of both arms they
     // mirrored, at several times the cost of two.

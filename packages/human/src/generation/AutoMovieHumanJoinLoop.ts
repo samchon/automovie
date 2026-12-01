@@ -46,16 +46,16 @@ export namespace AutoMovieHumanJoinLoop {
     /** The largest distance between the part's skin on the surface and the host's skin at the same chart address, mm. */
     gap: number;
 
-    /** The loop's station on the part's course at each part phase read, mm. */
+    /** The loop's station on the part's path at each part phase read, mm. */
     stations: number[];
   }
 
   /**
-   * A world point's address on a part's chart: the station at which the point lies in the course's section plane, mm, and its polar
+   * A world point's address on a part's chart: the station at which the point lies in the path's section plane, mm, and its polar
    * angle in that station's frame, rad.
    *
    * The section plane's normal is `v x u` (`AutoMovieEngineLoftFrame`), and a point `d` ahead of a section along it lies about `d` of
-   * station ahead, so the first step is that distance and lands on a straight course; round a turn the distance to the plane is
+   * station ahead, so the first step is that distance and lands on a straight path; round a turn the distance to the plane is
    * brought to zero by the secant through the last two stations, which does not depend on how tight the turn is (stepped by the
    * distance alone, a made turn whose tightest radius is 1.6 times the point's distance had not landed in 64 steps).
    *
@@ -66,8 +66,8 @@ export namespace AutoMovieHumanJoinLoop {
    *
    * @evidence contracts/development/implementation.md#principled-implementation The secant method on the signed distance to the section plane, started by one step of that distance; the phase is read in the found station's own frame.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One loop, one frame a step, one reader of the distance.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No straight-course premise and no nearest-sample search; a point the steps do not reach, or one past the part's stations, is refused with the station it stopped at.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One frame a step; one or two steps on a straight course, at most `ADDRESS_STEPS`.
+   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No straight-path premise and no nearest-sample search; a point the steps do not reach, or one past the part's stations, is refused with the station it stopped at.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One frame a step; one or two steps on a straight path, at most `ADDRESS_STEPS`.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work A caller walking a curve passes the last station as the next guess.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two numbers.
    * @evidence contracts/development/common.md#meaningful-documentation States units, the premise of convergence and the refusal.
@@ -111,12 +111,12 @@ export namespace AutoMovieHumanJoinLoop {
   /**
    * Generate the contact of a part on a host.
    *
-   * @param host The host's complete source; every point of the part's cut stands inside its course's radius of curvature.
+   * @param host The host's complete source; every point of the part's cut stands inside its path's radius of curvature.
    * @param part The part's complete source on the stored side (+Z), carried inward past the surface.
    * @param count The join's column count: the loop's shares.
    * @param side The dividing surface, mm: positive on the part's side, zero on it.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation Each part station line is walked for the one place it passes the surface and bisected; each point is given its address on the host's chart (the station whose section plane holds it, found by stepping along the course by the point's distance ahead of the plane, and its polar angle in that station's frame); the loop's centre and half extents are those addresses' centroid and extents; its shares are the host's own skin cut by the surface along each column's ray (`AutoMovieHumanSkinCutLoop.shares`), so the loop lies on the surface at every column and is interpolated nowhere.
+   * @evidence contracts/development/implementation.md#principled-implementation Each part station line is walked for the one place it passes the surface and bisected; each point is given its address on the host's chart (the station whose section plane holds it, found by stepping along the path by the point's distance ahead of the plane, and its polar angle in that station's frame); the loop's centre and half extents are those addresses' centroid and extents; its shares are the host's own skin cut by the surface along each column's ray (`AutoMovieHumanSkinCutLoop.shares`), so the loop lies on the surface at every column and is interpolated nowhere.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Cut the part, address the host, cut the host.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No stored loop, landmark or person enters and nothing is faired; a point with no address on the host, a station line that passes the surface more or less than once, a loop that is not star-shaped about its centre and a ray without a crossing are refused with their numbers.
    * @evidence contracts/development/implementation.md#efficient-algorithms 360 station lines of at most the part's length in half millimetres with 40 bisections, and `count` rays of 256 steps with at most 60 bisections; no loft and no mesh.
@@ -234,14 +234,14 @@ export namespace AutoMovieHumanJoinLoop {
 
   /*
    * How near a section plane a point is taken to lie in it, mm: a picometre. The station's own error is this over `1 - d / R` for a
-   * point `d` from the course on a turn of radius `R`, so under a nanometre wherever the search converges at all: stopped at a
-   * nanometre from the plane, stations inside a turn of 48.3 mm came back 1.9e-9 to 2.6e-9 mm short at 20 mm from the course.
+   * point `d` from the path on a turn of radius `R`, so under a nanometre wherever the search converges at all: stopped at a
+   * nanometre from the plane, stations inside a turn of 48.3 mm came back 1.9e-9 to 2.6e-9 mm short at 20 mm from the path.
    */
   const ADDRESS_MM: number = 1e-12;
 
   /*
-   * The distance from the plane under which a search that has stopped shrinking is taken as landed, mm: a course's frames are
-   * computed in doubles, and far along a long course their rounding can hold the distance above a picometre.
+   * The distance from the plane under which a search that has stopped shrinking is taken as landed, mm: a path's frames are
+   * computed in doubles, and far along a long path their rounding can hold the distance above a picometre.
    */
   const ADDRESS_FLOOR_MM: number = 1e-9;
 

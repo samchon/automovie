@@ -23,7 +23,7 @@ export interface IAutoMovieMotionHumanKickGeometry {
    * @param channels Optional observational demand; limb-only contact reads may
    *   omit unused guard goals while preserving the complete kicking leg/base.
    * @param resolution Optional exact FK supplier borrowed only by this
-   *   synchronous course evaluation.
+   *   synchronous trajectory evaluation.
    * @param projection Optional genuine same-body ROM metadata borrowed only
    *   within this synchronous unchanged-table operation.
    * @returns The demanded posture, with guard and kicking leg included when

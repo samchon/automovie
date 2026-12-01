@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * `knob` about its axle, and a self-propelled chair's handrim, the `wheel` a
    * hand turns, rides it, so a hand on the rim goes round with the wheel.
    * `AutoMovieArchetypeWheelchair.vehicle` gives the running gear that a
-   * vehicle law (`AutoMovieMotionVehicle.drive`) rolls along a course. A
+   * vehicle law (`AutoMovieMotionVehicle.drive`) rolls along a trajectory. A
    * pushing attendant holds the handles with `HumanRide`'s hands or a carry.
    *
    * @param params The kind, its read model and any dimension the author fixes

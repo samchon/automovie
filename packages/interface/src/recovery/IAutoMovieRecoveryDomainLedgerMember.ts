@@ -18,7 +18,7 @@ export interface IAutoMovieRecoveryDomainLedgerMember {
     | "closed-group"
     | "tensor-family"
     | "analytic-domain"
-    | "open-course"
+    | "open-path"
     | "unassigned-boundary";
 
   /** Original interval/group address, when this is a closed occurrence. */

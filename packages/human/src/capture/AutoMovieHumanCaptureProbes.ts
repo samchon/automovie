@@ -58,7 +58,7 @@ export namespace AutoMovieHumanCaptureProbes {
    * applies:
    *
    * - `probe/outside-hull`, flagged, when the point lies outside the convex hull of
-   *   the families' stored course and section points, since such a probe tests
+   *   the families' stored path and section points, since such a probe tests
    *   open air and must be moved;
    * - `probe/filled`, flagged, when the winding query
    *   (`createMeshWindingQuery`) over the union of the generated pieces
@@ -66,7 +66,7 @@ export namespace AutoMovieHumanCaptureProbes {
    * - `probe/empty`, unflagged, otherwise.
    *
    * The hull is built by `buildConvexHull` from every member family's
-   * course point and section anchor points at each of its knots, and a mirrored
+   * path point and section anchor points at each of its knots, and a mirrored
    * family's reflected in the median plane, never from the realized skin, whose
    * vertex count the hull's extent step would pay for twice over. A probe the law
    * could not place has no mark; its reason stays in the listing. Without a
@@ -137,10 +137,10 @@ const STATES: Readonly<
 };
 
 /*
- * Every member family's course point and section anchor points at each of its
+ * Every member family's path point and section anchor points at each of its
  * knots, metres in the pieces' frame, with a mirrored family's reflected in the
  * median plane `z = 0`. A knot whose section chain the engine refuses gives its
- * course point alone.
+ * path point alone.
  */
 function hullPoints(
   members: readonly IAutoMovieHumanF1.IMember[],

@@ -11,11 +11,11 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSegment,
@@ -38,7 +38,7 @@ import { nclose } from "../../internal/nclose";
 
 /**
  * The integrated aquatic closeout of #3803: each take reads its actors and
- * equipment against one water, hull or course clock.
+ * equipment against one water, hull or trajectory clock.
  *
  * Scenarios:
  *
@@ -51,11 +51,11 @@ import { nclose } from "../../internal/nclose";
  *    1.24 s.
  * 3. One triathlete swims, stands out of the shallows, takes the helmet off the
  *    first rack and puts it on, unracks the bicycle by wheeling it from its
- *    first grip to its release, mounts past the mount line, rides the course
+ *    first grip to its release, mounts past the mount line, rides the trajectory
  *    seated on the same bicycle, dismounts short of the dismount line, wheels
  *    it to the second rack, leaves the helmet there and runs. The same helmet
  *    rides the head through the wheeling and the ride, and the bicycle stays
- *    parked outside its three courses.
+ *    parked outside its three trajectories.
  * 4. A wheeling that stops once midway ends in the same bicycle and helmet state.
  * 5. The capture cases judging the same take objects, sailing and the duck dive
  *    included, pass every verdict and refuse none.
@@ -110,15 +110,15 @@ function stockKit(): aquaticCloseoutStages.IKit {
       kind: "workbench",
       height: aquaticCloseoutStages.RACK,
     }),
-    ride(course: aquaticCloseoutStages.ICourse): aquaticCloseoutStages.IRide {
-      const planned: IAutoMovieMotionCourse.IResult =
-        AutoMovieEngineMotionCourse.plan(course);
+    ride(trajectory: aquaticCloseoutStages.ITrajectory): aquaticCloseoutStages.IRide {
+      const planned: IAutoMovieMotionTrajectory.IResult =
+        AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
       if (!planned.success) throw new Error(planned.reason);
       const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
         AutoMovieMotionVehicle.drive({
           entity: AutoMovieEngineEntity.fromModel(bicycle),
           vehicle: AutoMovieArchetypeBicycle.vehicle(bicycle),
-          course: planned.plan,
+          trajectory: planned.plan,
         });
       if (!driven.success) throw new Error(driven.reason);
       const plan: IAutoMovieMotionEntityPlan<string> = driven.plan;
@@ -297,7 +297,7 @@ function triathlon(
     at("exit", "footDown") < at("exit", "end") && at("exit", "end") <= take0,
   );
   TestValidator.predicate(
-    "the bicycle is parked until the wheeling starts and between its courses",
+    "the bicycle is parked until the wheeling starts and between its trajectories",
     AutoMovieEngineVector3.distance(bike(0), bike(staged.guide)) < 1e-9 &&
       AutoMovieEngineVector3.distance(
         bike(staged.guide + staged.wheeled),
@@ -317,7 +317,7 @@ function triathlon(
   );
   const mid: number = staged.road + staged.ridden / 2;
   TestValidator.predicate(
-    "the rider sits the same moving bicycle on the ridden course",
+    "the rider sits the same moving bicycle on the ridden trajectory",
     bears(played("road"), "seat", "bike") &&
       AutoMovieEngineVector3.distance(
         take.posture("athlete", mid).root,

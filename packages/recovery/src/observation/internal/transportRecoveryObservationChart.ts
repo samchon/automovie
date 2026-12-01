@@ -16,7 +16,7 @@ import type {
  * physical PL arc fractions. A crossing of the incoming seam inserts one
  * observed-edge point. This is an inferred geometric parameter map, not
  * measured material motion or a longitudinal source guide. Refusal leaves the
- * original course with its caller. Points use millimetres, phases use a
+ * original path with its caller. Points use millimetres, phases use a
  * normalized periodic chart and tangents are unit directions. Source arrays
  * remain immutable during and after the call.
  */
@@ -31,7 +31,7 @@ export function transportRecoveryObservationChart(
     return {
       success: false,
       diagnostics: [reason],
-      originalCourseRetainedByCaller: true,
+      originalPathRetainedByCaller: true,
     };
   }
   function sub(

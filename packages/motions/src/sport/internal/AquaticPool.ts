@@ -33,8 +33,8 @@ import { swim } from "./swim";
  */
 export namespace AquaticPool {
   /*
-   * Pool race with an authored short course, resolved wall contacts and a
-   * reused stroke cycle on either course.
+   * Pool race with an authored short trajectory, resolved wall contacts and a
+   * reused stroke cycle on either trajectory.
    */
   export function race(
     context: AquaticPosture.Context,

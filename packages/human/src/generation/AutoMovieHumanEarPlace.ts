@@ -25,7 +25,7 @@ import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
  * no longer reads FORWARD; forward and concha have no production caller.
  *
  * @evidence contracts/common.md#principled-implementation Separates the retained ANSUR length regression from private normalized placement/depth estimates and states the public-length protocol transfer's limit.
- * @evidence contracts/common.md#clear-and-simple-design Owns the three fixed records and their scalar conversions; head builders own their frame and auricular course.
+ * @evidence contracts/common.md#clear-and-simple-design Owns the three fixed records and their scalar conversions; head builders own their frame and auricular path.
  * @evidence contracts/common.md#prohibited-implementation-shortcuts Adds no observation, fit, asymmetric compensation or claim that the private depth ratio is a published concha protocol.
  * @evidence contracts/common.md#meaningful-documentation Gives source/sample, units, regression and reference uncertainty, current readers and unused helper status.
  * @evidence contracts/performance.md#efficient-algorithms Fixed sex lookup and scalar affine/product conversions take constant time and space.

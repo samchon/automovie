@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * Hof's pendulum over a weight shift in closed form: the centre of pressure
- * runs from `p` to `q` on a minimum-jerk course over `span` seconds (`p(t) = p
+ * runs from `p` to `q` on a minimum-jerk trajectory over `span` seconds (`p(t) = p
  *
  * - (q - p) s(t / span)`, `s`the quintic`10 u^3 - 15 u^4 + 6 u^5`, Flash and
  *   Hogan 1985), and the centre of mass follows `x'' = omega^2 (x - p(t))`. A

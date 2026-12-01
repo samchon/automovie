@@ -5,17 +5,17 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { operateLongInsertCourse } from "../../../../../packages/motions/src/affordance/internal/operateLongInsertCourse";
+import { operateLongInsertTrajectory } from "../../../../../packages/motions/src/affordance/internal/operateLongInsertTrajectory";
 import { operateState } from "../../../../../packages/motions/src/affordance/internal/operateState";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
-namespace part_operate_long_insert_course {
+namespace part_operate_long_insert_trajectory {
   /** Rounding of a few sums, metres. */
   const ROUNDING: number = 1e-12;
 
   /**
-   * `operateLongInsertCourse` plans a staff driven down a bore hand over hand:
+   * `operateLongInsertTrajectory` plans a staff driven down a bore hand over hand:
    * both hands push it in together as far as their reach chords on the bore's
    * axis and the mouth's clearance allow, then the steadying hand and the
    * carrying hand slide back out along the staff in turn, and so on to the
@@ -37,7 +37,7 @@ namespace part_operate_long_insert_course {
    *    within reach, are refused.
    */
   export function verify(): void {
-    const props: operateLongInsertCourse.IProps = {
+    const props: operateLongInsertTrajectory.IProps = {
       mouth: { x: 0, y: 0, z: 0 },
       normal: { x: 0, y: 0, z: 1 },
       shoulders: { A: { x: 0, y: 0, z: 0.5 }, B: { x: 0, y: 0, z: 0.5 } },
@@ -50,17 +50,17 @@ namespace part_operate_long_insert_course {
       depth: 0.2,
       withdraw: false,
     };
-    function course(
-      asked: Partial<operateLongInsertCourse.IProps>,
-    ): operateLongInsertCourse.IResult {
-      return operateLongInsertCourse({ ...props, ...asked });
+    function trajectory(
+      asked: Partial<operateLongInsertTrajectory.IProps>,
+    ): operateLongInsertTrajectory.IResult {
+      return operateLongInsertTrajectory({ ...props, ...asked });
     }
-    function kinds(result: operateLongInsertCourse.IResult): string[] {
+    function kinds(result: operateLongInsertTrajectory.IResult): string[] {
       return result.segments.map(
-        (s: operateLongInsertCourse.ISegment): string => s.kind,
+        (s: operateLongInsertTrajectory.ISegment): string => s.kind,
       );
     }
-    const shallow: operateLongInsertCourse.IResult = course({});
+    const shallow: operateLongInsertTrajectory.IResult = trajectory({});
     TestValidator.predicate(
       "one push",
       kinds(shallow).join() === "push" &&
@@ -69,7 +69,7 @@ namespace part_operate_long_insert_course {
         nclose(shallow.segments[0]!.to.uA, 0.1, ROUNDING) &&
         nclose(shallow.segments[0]!.to.uB, 0.2, ROUNDING),
     );
-    const deep: operateLongInsertCourse.IResult = course({ depth: 0.6 });
+    const deep: operateLongInsertTrajectory.IResult = trajectory({ depth: 0.6 });
     const [first, slideB, slideA, second] = deep.segments;
     TestValidator.predicate(
       "hand over hand",
@@ -80,16 +80,16 @@ namespace part_operate_long_insert_course {
         nclose(slideA!.to.slide, 0.95, ROUNDING) &&
         nclose(second!.to.uA, 0.65, ROUNDING),
     );
-    const drawn: operateLongInsertCourse.IResult = course({ withdraw: true });
+    const drawn: operateLongInsertTrajectory.IResult = trajectory({ withdraw: true });
     TestValidator.predicate(
       "drawn out",
       kinds(drawn).join() === "push,pull" &&
         nclose(drawn.segments[1]!.to.uA, 0.3, ROUNDING) &&
         nclose(drawn.segments[1]!.to.uB, 0.4, ROUNDING),
     );
-    function refused(asked: Partial<operateLongInsertCourse.IProps>): boolean {
+    function refused(asked: Partial<operateLongInsertTrajectory.IProps>): boolean {
       try {
-        course(asked);
+        trajectory(asked);
       } catch (error: unknown) {
         return (
           error instanceof AutoMovieMotionHumanRefusal && error.axis === "kind"
@@ -206,7 +206,7 @@ namespace part_operate_state {
 }
 
 /**
- * Check contact readback for an operated part and the course of a long
+ * Check contact readback for an operated part and the trajectory of a long
  * insertion.
  *
  * Scenarios:
@@ -222,6 +222,6 @@ namespace part_operate_state {
  * @evidence contracts/development/testing.md#independent-expectations Expected positions follow midpoint progress, rotation by half the authored hinge angle, and the given reach chord and bore clearance.
  */
 export async function test_motions_affordance_operate(): Promise<void> {
-  part_operate_long_insert_course.verify();
+  part_operate_long_insert_trajectory.verify();
   part_operate_state.verify();
 }

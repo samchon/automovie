@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBodyIdentity } from "./IAutoMovieHumanBodyIdentity";
 import type { IAutoMovieHumanConicLoft } from "./IAutoMovieHumanConicLoft";
-import type { IAutoMovieHumanNativeProjectionCourse } from "./IAutoMovieHumanNativeProjectionCourse";
+import type { IAutoMovieHumanNativeProjectionPath } from "./IAutoMovieHumanNativeProjectionPath";
 import type { IAutoMovieHumanF1 } from "./IAutoMovieHumanF1";
 import type { IAutoMovieHumanF1SegmentLengths } from "./IAutoMovieHumanF1SegmentLengths";
 
@@ -28,7 +28,7 @@ export namespace IAutoMovieHumanF1NativeLaw {
   > {
     /**
      * Hip104, omphalion268.60, bare underbust427.69, bare bust475.16, neck
-     * skin690.26 and head792mm on the accepted trunk course.
+     * skin690.26 and head792mm on the accepted trunk path.
      */
     wall: Record<
       | "hipSkin"
@@ -49,7 +49,7 @@ export namespace IAutoMovieHumanF1NativeLaw {
 
     /**
      * Breast projection, carried as the cap's rail-to-pole world chord, mm.
-     * Its ratio to f1's scales the whole mound along the breast's course
+     * Its ratio to f1's scales the whole mound along the breast's path
      * about the chest wall's foot, the breast's family and the trunk round
      * its port loop alike (`AutoMovieHumanF1BreastProjection`). Bust and
      * underbust girths (ISO 8559-1) are derived checks.
@@ -81,7 +81,7 @@ export namespace IAutoMovieHumanF1NativeLaw {
      * The joint-centre segment lengths, mm
      * (`AutoMovieHumanF1SegmentLengths.IFields`). Each moves the joint centre
      * at its segment's far end, and the stations of the run between its two
-     * centres keep their place within the run (`AutoMovieHumanMaterialCourse`).
+     * centres keep their place within the run (`AutoMovieHumanMaterialPath`).
      * The limbs', the hand's, the foot's and the phalanges' lengths are
      * generated, and so are the trunk's and the neck's (`pelvisToThorax`,
      * `thoraxToHead`), through the trunk's material map of covarying
@@ -143,7 +143,7 @@ export namespace IAutoMovieHumanF1NativeLaw {
      * Endpoint Point0 and station2 attempts for the one original projection
      * datum, separate from calipers.
      */
-    originalProjection: IAutoMovieHumanNativeProjectionCourse.IProjectionOwner["calibration"];
+    originalProjection: IAutoMovieHumanNativeProjectionPath.IProjectionOwner["calibration"];
 
     /** Elapsed preparation interval measured by the existing caller, ms. */
     milliseconds: number;

@@ -496,7 +496,7 @@ export namespace FamilyConicOriginalCatalog {
       result.unavailable.push({
         id: entry.id + "/axis/controls",
         cause:
-          "IAxis publishes actual at/jet readers, not original analytic handles; raw family course controls are separate metadata",
+          "IAxis publishes actual at/jet readers, not original analytic handles; raw family path controls are separate metadata",
       });
       result.unavailable.push({
         id: entry.id + "/registered-reference",

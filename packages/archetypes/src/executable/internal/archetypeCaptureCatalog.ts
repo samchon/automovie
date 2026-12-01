@@ -73,7 +73,7 @@ import { archetypeCaptureAnimals } from "./archetypeCaptureAnimals";
 import { archetypeCaptureArmoury } from "./archetypeCaptureArmoury";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCarOpenings } from "./archetypeCaptureCarOpenings";
-import { archetypeCaptureCourse } from "./archetypeCaptureCourse";
+import { archetypeCaptureTrajectory } from "./archetypeCaptureTrajectory";
 import { archetypeCaptureDogGaits } from "./archetypeCaptureDogGaits";
 import { archetypeCaptureExtendedArmoury } from "./archetypeCaptureExtendedArmoury";
 import { archetypeCaptureFixtures } from "./archetypeCaptureFixtures";
@@ -140,7 +140,7 @@ export function archetypeCaptureCatalog(): Readonly<
       AutoMovieArchetypeHorseRide.ride(
         horse,
         {
-          ...archetypeCaptureCourse,
+          ...archetypeCaptureTrajectory,
           legs: [{ kind: "straight", length: 40 }],
           cruise: gait === "walk" ? 1.5 : gait === "trot" ? 4 : 6,
         },
@@ -452,7 +452,7 @@ export function archetypeCaptureCatalog(): Readonly<
       AutoMovieArchetypeRide.along(
         AutoMovieArchetypeCart.create({ kind: "trolley" }),
         {
-          ...archetypeCaptureCourse,
+          ...archetypeCaptureTrajectory,
           cruise: 1.3,
         },
       ),

@@ -1,13 +1,13 @@
 import * as archetypes from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
 } from "@automovie/engine";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieAffordance,
   IAutoMovieEntity,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
   IAutoMovieMotionPose,
@@ -19,32 +19,32 @@ import { AutoMovieMotionLegged } from "@automovie/motions";
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
 /**
- * Move a quadruped archetype along a course by the legged law
+ * Move a quadruped archetype along a trajectory by the legged law
  * (`AutoMovieMotionLegged.move`) over the animal's entity
  * (`AutoMovieArchetypeQuadrupedEntity.of`), as the playground's ride reader.
  *
- * The course is planned by the engine (`AutoMovieEngineMotionCourse`), and the
+ * The trajectory is planned by the engine (`AutoMovieEngineMotionTrajectoryPlanner`), and the
  * animal's own species table times its footfalls at its withers height, hip
- * height, mass and tempo, so a course its gaits cannot cover is refused before
+ * height, mass and tempo, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose
  * (`AutoMovieEngineEntity.draw`), its neck nodding, as an archetype re-posed
  * with its contacts moved by the links their sites ride, so a rider reads the
  * saddle where the animal carries it. The ride's instants are the plan's: the
- * course's and the footfalls'.
+ * trajectory's and the footfalls'.
  *
  * @param animal The quadruped archetype at rest.
- * @param course The course its root follows.
+ * @param trajectory The trajectory its root follows.
  * @returns The ride reader.
- * @throws {Error} With the refusal's reason and fix when the course or the
+ * @throws {Error} With the refusal's reason and fix when the trajectory or the
  *   legged law refuses it.
  */
 export function playgroundLeggedMove(
   animal: archetypes.AutoMovieArchetype<string, string>,
-  course: IAutoMovieMotionCourse.ICourse,
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
 ): ArchetypeRegistry.IRide {
-  const planned: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan(course);
+  const planned: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
   if (!planned.success) throw refusal(animal, planned);
   const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
     archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal);
@@ -66,7 +66,7 @@ export function playgroundLeggedMove(
       mass: animal.properties.mass,
       ...(dimensions.tempo === undefined ? {} : { tempo: dimensions.tempo }),
     },
-    course: planned.plan,
+    trajectory: planned.plan,
     entity,
     neck: "neck",
   });

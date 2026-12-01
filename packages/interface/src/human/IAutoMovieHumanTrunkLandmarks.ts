@@ -1,6 +1,6 @@
 /**
  * The trunk's landmarks, left side canonical, calibration millimetres in the
- * body frame: heights of the stations the tapes and courses are taken at, the
+ * body frame: heights of the stations the tapes and paths are taken at, the
  * points the shoulder and the breast stand on, and the column's axis for the
  * skeleton. Placed from the inputs before any skin.
  */

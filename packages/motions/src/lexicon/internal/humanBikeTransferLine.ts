@@ -13,7 +13,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  * §7.1(h, j)): a mount counts a sole wholly on the floor, within `FLOOR`, past
  * the mount line along its heading; a dismount one wholly on the floor short of
  * the dismount line.
- * Parameter line: The line's place and heading on the course.
+ * Parameter line: The line's place and heading on the trajectory.
  * Parameter mount: Whether the transfer mounts.
  * Returns: Whether a sole's points qualify.
  */

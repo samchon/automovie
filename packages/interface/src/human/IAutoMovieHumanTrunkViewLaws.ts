@@ -11,7 +11,7 @@ export namespace IAutoMovieHumanTrunkViewLaws {
   export interface ILaws {
     /**
      * Shared chest/bust-apex height from the generating placement, calibration
-     * mm; the interim caller still transfers its old course solve.
+     * mm; the interim caller still transfers its old path solve.
      */
     chest: number;
 

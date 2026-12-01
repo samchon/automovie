@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquineBank } from "../AutoMovieArchetypeEquineBank";
 import { AutoMovieArchetypeEquineScramble } from "../AutoMovieArchetypeEquineScramble";
@@ -24,7 +24,7 @@ import { EquineLateral } from "./EquineLateral";
  * Admission and sample goals for individually authored equine footwork.
  */
 export namespace EquineFootwork {
-  /** Named equine film-animation technique on one course leg. */
+  /** Named equine film-animation technique on one trajectory leg. */
   export type Technique =
     | IReinBack
     | ISlideStop
@@ -70,7 +70,7 @@ export namespace EquineFootwork {
    */
   export interface IPlan {
     /*
-     * Original course leg numbers, zero-based, explicitly authored for
+     * Original trajectory leg numbers, zero-based, explicitly authored for
      * rein-back.
      */
     readonly backing: ReadonlySet<number>;
@@ -104,7 +104,7 @@ export namespace EquineFootwork {
      */
     readonly edges: readonly EquineEdge.IEdge[];
     /*
-     * The root's course distance at a film second.
+     * The root's trajectory distance at a film second.
      */
     readonly distance: (second: number) => number;
   }
@@ -113,7 +113,7 @@ export namespace EquineFootwork {
    * Freeze authored equine technique choices after validating their route
    * context.
    * Parameter archetype: Exact source archetype identity.
-   * Parameter course: Caller-owned course before sampling.
+   * Parameter trajectory: Caller-owned trajectory before sampling.
    * Parameter plan: Its admitted geometry and speed profile.
    * Parameter gait: Optional fixed gait in the public ride request.
    * Parameter hooves: The neutral hoof endpoints in model metres, which fix the
@@ -131,8 +131,8 @@ export namespace EquineFootwork {
    */
   export function prepare(
     archetype: string,
-    course: AutoMovieArchetypeQuadruped.IRideCourse,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
     hooves: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
@@ -151,15 +151,15 @@ export namespace EquineFootwork {
     const cues: IInstant[] = [];
     let jump: EquineJump.IRequest | undefined;
     let slide: ISlide | undefined;
-    for (let index: number = 0; index < course.legs.length; ++index) {
-      const leg: AutoMovieArchetypeQuadruped.IRideLeg = course.legs[index]!;
+    for (let index: number = 0; index < trajectory.legs.length; ++index) {
+      const leg: AutoMovieArchetypeQuadruped.IRideLeg = trajectory.legs[index]!;
       const technique: Technique | undefined = leg.equineFootwork;
       if (technique === undefined) continue;
       if (technique === null)
         refuse(index, "Equine footwork requires an authored technique record");
       if (archetype !== "horse" && archetype !== "pony")
         refuse(index, "Equine footwork requires a horse or pony source");
-      const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+      const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
       const first: number = plan.when(span.from);
       const end: number = plan.when(span.from + span.span);
       if (
@@ -191,7 +191,7 @@ export namespace EquineFootwork {
           leg,
           technique,
           plan,
-          course.footing,
+          trajectory.footing,
         );
         if (request === undefined)
           cues.push(
@@ -209,14 +209,14 @@ export namespace EquineFootwork {
             index,
             leg,
             technique,
-            course.legs.length,
+            trajectory.legs.length,
             plan,
-            course.footing,
+            trajectory.footing,
             hooves.leftHind.z,
             tail,
           );
         bank.push(window);
-        edges.push(...EquineEdge.of(course.legs, index, plan, hooves));
+        edges.push(...EquineEdge.of(trajectory.legs, index, plan, hooves));
         cues.push(
           { seconds: window.from, label: "bankSlideStart" },
           { seconds: window.from + window.entry, label: "bankSlideSat" },
@@ -232,13 +232,13 @@ export namespace EquineFootwork {
             index,
             leg,
             technique,
-            course.legs.length,
+            trajectory.legs.length,
             plan,
-            course.footing,
+            trajectory.footing,
             reach,
           );
         scramble.push(window);
-        edges.push(...EquineEdge.of(course.legs, index, plan, hooves));
+        edges.push(...EquineEdge.of(trajectory.legs, index, plan, hooves));
         cues.push(
           { seconds: window.from, label: "bankScrambleStart" },
           ...window.bounds
@@ -251,7 +251,7 @@ export namespace EquineFootwork {
         continue;
       }
       if (leg.kind !== "straight" || (leg.rise ?? 0) !== 0)
-        refuse(index, "Equine footwork requires a level straight course leg");
+        refuse(index, "Equine footwork requires a level straight trajectory leg");
       switch (technique.kind) {
         case "rein-back": {
           if (
@@ -273,7 +273,7 @@ export namespace EquineFootwork {
           const contact: number = from + entry;
           if (
             leg.reverse ||
-            index !== course.legs.length - 1 ||
+            index !== trajectory.legs.length - 1 ||
             advance <= 0 ||
             from < first ||
             contact <= from ||
@@ -416,7 +416,7 @@ export namespace EquineFootwork {
    * Parameter attachment: The limb's attachment, model metres.
    * Parameter goal: The gait's goal.
    * Parameter placement: The body's world placement.
-   * Parameter footing: The course's prepared footing.
+   * Parameter footing: The trajectory's prepared footing.
    * Returns: The goal.
    */
   export function limbGoal(

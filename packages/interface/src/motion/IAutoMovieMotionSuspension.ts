@@ -42,7 +42,7 @@ export namespace IAutoMovieMotionSuspension {
     /**
      * The chassis's acceleration at a film second in its own frame, m/s²,
      * gravity excluded: `x` lateral toward the left, `y` up, `z` forward. A
-     * car on a course has `z` the path's tangential acceleration and `x` its
+     * car on a trajectory has `z` the path's tangential acceleration and `x` its
      * speed squared times its signed curvature.
      */
     acceleration: (seconds: number) => IAutoMovieVector3;

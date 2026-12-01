@@ -3,7 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanNativeProjectionCourse,
+  IAutoMovieHumanNativeProjectionPath,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanNativeCalipers as Calipers } from "./AutoMovieHumanNativeCalipers";
-import { AutoMovieHumanNativeProjectionCourse as Course } from "./AutoMovieHumanNativeProjectionCourse";
+import { AutoMovieHumanNativeProjectionPath as Path } from "./AutoMovieHumanNativeProjectionPath";
 import { AutoMovieHumanNativeScaleProfile as Profile } from "./AutoMovieHumanNativeScaleProfile";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import "./AutoMovieHumanF1NativeSites";
@@ -40,11 +40,11 @@ export namespace AutoMovieHumanF1NativeCalibration {
      */
     fields: IFields;
     /** Same immutable-original owner shared by every full/tape candidate. */
-    projectionOwner: IAutoMovieHumanNativeProjectionCourse.IProjectionOwner;
+    projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner;
   }
 
   /**
-   * The trunk wall's caliper sites on the trunk course, mm, from the site owner
+   * The trunk wall's caliper sites on the trunk path, mm, from the site owner
    * (`AutoMovieHumanF1NativeSites`): ISO 8559-1 5.3.13 hip level, ANSUR II
    * omphalion, ISO 8559-1 5.3.8 under bust and 5.3.4 bust point levels, and the
    * provisional neck (5.3.2, thyroid unreadable) and head sites. The field
@@ -61,7 +61,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
   ];
 
   /**
-   * The arm's caliper sites on its course, mm, from the site owner: mid upper
+   * The arm's caliper sites on its path, mm, from the site owner: mid upper
    * arm, elbow, maximum forearm girth and wrist over stylion.
    */
   export const ARM: readonly [keyof IFields["arm"], number][] = [
@@ -72,7 +72,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
   ];
 
   /**
-   * The leg's caliper sites on its course, mm, from the site owner: knee joint
+   * The leg's caliper sites on its path, mm, from the site owner: knee joint
    * centre, widest calf and least ankle girth.
    */
   export const LEG: readonly [keyof IFields["leg"], number][] = [
@@ -93,7 +93,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
   };
 
   /**
-   * The hand's and the foot's caliper sites, mm on the hand and leg courses,
+   * The hand's and the foot's caliper sites, mm on the hand and leg paths,
    * from the site owner: the metacarpal heads' level (ISO 7250-1 6.3.3, ANSUR
    * hand circumference at metacarpale) and the ball of the foot (ANSUR II ball
    * of foot circumference).
@@ -142,7 +142,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
   }
 
   /**
-   * A fixed translation of an original datum-defined course; directions and
+   * A fixed translation of an original datum-defined path; directions and
    * total2 are retained.
    */
   export function translated(
@@ -276,8 +276,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
     );
     if (breastSource === undefined)
       throw new Error("original breast projection source absent");
-    const projectionOwner: IAutoMovieHumanNativeProjectionCourse.IProjectionOwner =
-      Course.prepare(breastSource, breastRail);
+    const projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner =
+      Path.prepare(breastSource, breastRail);
     const fields: IFields = {
       hipJointCentreBreadth: 2 * F.toLocal(pelvis, femur.origin)[2],
       wall: Object.fromEntries(

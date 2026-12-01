@@ -18,7 +18,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
@@ -29,7 +29,7 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * parts into many: the limb runs to the curve that surrounds all the digits and closes, and each digit joins through an opening of its own.
  *
  * A digit's opening is read from the digit itself: the ring of its tube near its first joint is carried onto the limb's chart, each point to
- * the station of its foot on the limb's course and its phase about it, and the port's ellipse is that ring's centre and half extents, widened.
+ * the station of its foot on the limb's path and its phase about it, and the port's ellipse is that ring's centre and half extents, widened.
  *
  * Usage: `FamilyConicPorts.ts <limb> <ringStationMm> <marginMm> <railMm> <digit> [digit...]`, the names those of `AutoMovieHumanF1.FAMILIES`.
  */
@@ -71,7 +71,7 @@ namespace FamilyConicPorts {
       source: limb.name,
     };
 
-    // A world point on the limb's chart: the station of its foot on the course, found by stepping along the tangent, and its phase about it.
+    // A world point on the limb's chart: the station of its foot on the path, found by stepping along the tangent, and its phase about it.
     function chart(p: number[]): [number, number] {
       let s: number = limb.tips![1]!.from;
       let frame: IAutoMovieLoftSectionFrame = host.axis.at(s);
@@ -204,8 +204,8 @@ namespace FamilyConicPorts {
       }).slice(0, 3000) + "\n",
     );
     if (real.mesh.positions.length === 0) return;
-    const out: string = path.join(
-      path.resolve(process.cwd(), ".."),
+    const out: string = nodePath.join(
+      nodePath.resolve(process.cwd(), ".."),
       "test/.shots/family-conic-ports",
       new Date().toISOString().replaceAll(":", "-"),
     );
@@ -226,7 +226,7 @@ namespace FamilyConicPorts {
     NodeCanvasRaster.initialize();
     for (const view of ["front", "left", "high-oblique", "low-oblique"])
       await fs.writeFile(
-        path.join(out, "ports." + view + ".png"),
+        nodePath.join(out, "ports." + view + ".png"),
         NodeCanvasRaster.render(
           NodeCanvasCamera.fit(view, bounds, 900, 900),
           [mesh],

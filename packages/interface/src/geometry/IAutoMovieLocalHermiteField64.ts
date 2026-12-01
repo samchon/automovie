@@ -8,11 +8,11 @@ export namespace IAutoMovieLocalHermiteField64 {
    * phase u.
    */
   export interface ICell {
-    /** First normalized course phase. */
+    /** First normalized path phase. */
     u0: number;
-    /** Last normalized course phase, strictly greater than u0. */
+    /** Last normalized path phase, strictly greater than u0. */
     u1: number;
-    /** Millimetre bicubic coefficient rows, station first and course second. */
+    /** Millimetre bicubic coefficient rows, station first and path second. */
     grid: AutoMovieBernsteinGrid64;
   }
 
@@ -23,8 +23,8 @@ export namespace IAutoMovieLocalHermiteField64 {
   export interface IJet {
     /** Source curve position in millimetres. */
     position: AutoMovieVector3Tuple;
-    /** Derivative per normalized course phase, millimetres. */
-    coursePartial: AutoMovieVector3Tuple;
+    /** Derivative per normalized path phase, millimetres. */
+    pathPartial: AutoMovieVector3Tuple;
     /** Derivative per physical station millimetre. */
     stationPartial: AutoMovieVector3Tuple;
   }
@@ -38,7 +38,7 @@ export namespace IAutoMovieLocalHermiteField64 {
     /** Increasing local phase cells for one admitted physical station interval. */
     interval: (index: number) => IAutoMovieLocalHermiteField64.ICell[];
     /**
-     * Authoritative saved-course value and right-sided partials; u=1 uses the
+     * Authoritative saved-path value and right-sided partials; u=1 uses the
      * left span.
      */
     station: (index: number, u: number) => IAutoMovieLocalHermiteField64.IJet;

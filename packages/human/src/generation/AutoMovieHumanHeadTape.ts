@@ -10,7 +10,7 @@ import { AutoMovieHumanHeadTapeBrow } from "./AutoMovieHumanHeadTapeBrow";
 import { AutoMovieHumanHeadTapeSource } from "./AutoMovieHumanHeadTapeSource";
 
 /**
- * Close the public tape on a numerically maximizing actual source course.
+ * Close the public tape on a numerically maximizing actual source path.
  * ANSUR's above-brow/ear, front-higher/no-side-tilt protocol defines the
  * admissible planes. Closure fixes the existing G datum as an explicit anterior
  * brow-seat placement convention and searches the upper-head original above its
@@ -20,11 +20,11 @@ import { AutoMovieHumanHeadTapeSource } from "./AutoMovieHumanHeadTapeSource";
  *
  * @evidence contracts/common.md#principled-implementation Searches permitted planes on the actual native original and solves one retained cranial fullness family against the independent public tape, using source derivatives and the engine length owner.
  * @evidence contracts/common.md#clear-and-simple-design The caller owns the actual source family and ear attachment datums; this owner returns the selected original part and its measured witness together.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts No horizontal proxy, reference-fitted tilt, cohort target, mesh or silent target clamp closes the input. Missing brackets, unresolved source courses and an active artificial cranial boundary fail explicitly.
+ * @evidence contracts/common.md#prohibited-implementation-shortcuts No horizontal proxy, reference-fitted tilt, cohort target, mesh or silent target clamp closes the input. Missing brackets, unresolved source paths and an active artificial cranial boundary fail explicitly.
  * @evidence contracts/common.md#meaningful-documentation States protocol constraints, numerical search limits, factory preservation duties and the distinction between actual numerical closure and a global certificate.
- * @evidence contracts/performance.md#efficient-algorithms Each bounded scalar trial creates one original part and one reusable reader; course search has at most512 plane evaluations and scalar closure at most40 trials.
+ * @evidence contracts/performance.md#efficient-algorithms Each bounded scalar trial creates one original part and one reusable reader; path search has at most512 plane evaluations and scalar closure at most40 trials.
  * @evidence contracts/performance.md#reuse-equivalent-work A trial's admitted source serves every plane; the final chosen actual part is returned to production instead of regenerated from metadata.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The closure retains only its current scalar bracket, selected trial and numerical witness; temporary sources/courses are call-owned and there is no global cache.
+ * @evidence contracts/performance.md#bound-retention-and-release-resources The closure retains only its current scalar bracket, selected trial and numerical witness; temporary sources/paths are call-owned and there is no global cache.
  */
 export namespace AutoMovieHumanHeadTape {
   /**
@@ -35,8 +35,8 @@ export namespace AutoMovieHumanHeadTape {
    * Existing G supplies the fixed anterior-seat convention independently of the
    * tape target; Me bounds upper-source ownership, not a tape measure.
    *
-   * Cost: every residual is a member whose course maximum needs many complete
-   * course measurements. The closure therefore tracks the maximum by
+   * Cost: every residual is a member whose path maximum needs many complete
+   * path measurements. The closure therefore tracks the maximum by
    * continuation between members and certifies only the final member with the
    * complete search (see `solve`), instead of scanning every member completely;
    * the public target, the 1e-8 mm allowance and every refusal are unchanged,
@@ -68,7 +68,7 @@ export namespace AutoMovieHumanHeadTape {
       );
     const allowance: number = 1e-8 * Math.max(1, plan.scale);
 
-    // A continued closure tracks the course maximum from member to member and
+    // A continued closure tracks the path maximum from member to member and
     // certifies the final member by the complete search. Should the complete
     // maximum differ from the tracked one (a different local maximum became
     // the largest), the closure is solved again with the complete search on
@@ -96,12 +96,12 @@ export namespace AutoMovieHumanHeadTape {
   }
 
   /**
-   * Numerically maximize regular front-higher/no-side-tilt cranial courses.
+   * Numerically maximize regular front-higher/no-side-tilt cranial paths.
    *
    * @evidence contracts/common.md#principled-implementation Actual plane anchors range above glabella and within the retained cranial region; both ear attachment inequalities are checked in world sagittal coordinates before original-source integration.
    * @evidence contracts/common.md#clear-and-simple-design The best admitted coarse start at each posterior-coordinate column receives simplex refinement under one shared evaluation budget, avoiding a single basin selected only by the longest coarse sample.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Only explicit range/anatomical exclusions and the original crown-pole endpoint are skipped. All producer, callback, getter, source/frame and quadrature errors propagate unchanged. An active artificial boundary or exhausted search resolution is refused; numerical search is not a global certificate.
-   * @evidence contracts/common.md#meaningful-documentation States region, protocol inequalities, regular-course restriction and explicit numerical resolution.
+   * @evidence contracts/common.md#meaningful-documentation States region, protocol inequalities, regular-path restriction and explicit numerical resolution.
    * @evidence contracts/performance.md#efficient-algorithms At most512 attempted plane measurements, each reusing the same admitted source and shared quadrature.
    * @evidence contracts/performance.md#reuse-equivalent-work Scalar closure can supply the previous optimum as an additional seed; all members borrow identical original scalar preparations.
    * @evidence contracts/performance.md#bound-retention-and-release-resources The call retains only its best witness, source reader and scalar counters; no evaluated-plane or geometry cache survives.
@@ -111,7 +111,7 @@ export namespace AutoMovieHumanHeadTape {
     region: IAutoMovieHumanHeadTape.MaximumRegion,
     attachments: readonly IAutoMovieHumanHeadTape.P2[],
     seed?: IAutoMovieHumanHeadTape.MaximumSeed,
-  ): IAutoMovieHumanHeadTape.ICourse {
+  ): IAutoMovieHumanHeadTape.IPath {
     const [first, brow, crown]: readonly [number, number, number] = region;
     if (
       reader.source.domain[0] > first || first >= brow || brow >= crown || crown !== reader.source.domain[1]
@@ -121,14 +121,14 @@ export namespace AutoMovieHumanHeadTape {
       );
     let evaluations: number = 0;
     let unavailable: number = 0;
-    let best: IAutoMovieHumanHeadTape.ICourse | null = null;
-    const coarse: IAutoMovieHumanHeadTape.ICourse[] = [];
-    const measuredPlanes: Map<string, IAutoMovieHumanHeadTape.ICourse | null> =
+    let best: IAutoMovieHumanHeadTape.IPath | null = null;
+    const coarse: IAutoMovieHumanHeadTape.IPath[] = [];
+    const measuredPlanes: Map<string, IAutoMovieHumanHeadTape.IPath | null> =
       new Map();
     function evaluate(
       u: number,
       v: number,
-    ): IAutoMovieHumanHeadTape.ICourse | null {
+    ): IAutoMovieHumanHeadTape.IPath | null {
       if (u < 0 || u > 1 || v < 0 || v > 1) return null;
       const key: string = `${u},${v}`;
       if (measuredPlanes.has(key)) return measuredPlanes.get(key)!;
@@ -154,7 +154,7 @@ export namespace AutoMovieHumanHeadTape {
         return null;
       const measured: ReturnType<typeof AutoMovieHumanHeadTapeSource.measure> =
         AutoMovieHumanHeadTapeSource.measure(reader, plane, 2);
-      const course: IAutoMovieHumanHeadTape.ICourse = {
+      const path: IAutoMovieHumanHeadTape.IPath = {
         plane,
         ...measured,
         coordinates: [u, v],
@@ -162,12 +162,12 @@ export namespace AutoMovieHumanHeadTape {
         evaluations,
         unavailable,
       };
-      measuredPlanes.set(key, course);
-      return course;
+      measuredPlanes.set(key, path);
+      return path;
     }
     for (const u of [0, 0.5, 1])
       for (const v of [0, 0.5, 1]) {
-        const candidate: IAutoMovieHumanHeadTape.ICourse | null = evaluate(
+        const candidate: IAutoMovieHumanHeadTape.IPath | null = evaluate(
           u,
           v,
         );
@@ -179,7 +179,7 @@ export namespace AutoMovieHumanHeadTape {
           best = candidate;
       }
     if (seed !== undefined) {
-      const candidate: IAutoMovieHumanHeadTape.ICourse | null = evaluate(
+      const candidate: IAutoMovieHumanHeadTape.IPath | null = evaluate(
         seed[0],
         seed[1],
       );
@@ -193,29 +193,29 @@ export namespace AutoMovieHumanHeadTape {
       throw new Error(
         "No admitted original head tape plane in the anatomical source region",
       );
-    const starts: IAutoMovieHumanHeadTape.ICourse[] = [best];
+    const starts: IAutoMovieHumanHeadTape.IPath[] = [best];
     for (const v of [0, 0.5, 1]) {
-      const column: IAutoMovieHumanHeadTape.ICourse | undefined = coarse
+      const column: IAutoMovieHumanHeadTape.IPath | undefined = coarse
         .filter(
-          (course: IAutoMovieHumanHeadTape.ICourse): boolean =>
-            course.coordinates[1] === v,
+          (path: IAutoMovieHumanHeadTape.IPath): boolean =>
+            path.coordinates[1] === v,
         )
         .sort(
           (
-            a: IAutoMovieHumanHeadTape.ICourse,
-            b: IAutoMovieHumanHeadTape.ICourse,
+            a: IAutoMovieHumanHeadTape.IPath,
+            b: IAutoMovieHumanHeadTape.IPath,
           ): number => b.lengthMm - a.lengthMm,
         )[0];
       if (column !== undefined && !starts.includes(column)) starts.push(column);
     }
-    const maxima: IAutoMovieHumanHeadTape.ICourse[] = starts.map(refine);
+    const maxima: IAutoMovieHumanHeadTape.IPath[] = starts.map(refine);
     maxima.sort(
       (
-        a: IAutoMovieHumanHeadTape.ICourse,
-        b: IAutoMovieHumanHeadTape.ICourse,
+        a: IAutoMovieHumanHeadTape.IPath,
+        b: IAutoMovieHumanHeadTape.IPath,
       ): number => b.lengthMm - a.lengthMm,
     );
-    const selected: IAutoMovieHumanHeadTape.ICourse = maxima[0]!;
+    const selected: IAutoMovieHumanHeadTape.IPath = maxima[0]!;
     const step: number = selected.resolution;
     const upperBoundary: boolean = selected.coordinates[0] >= 1 - 2 * step;
     const lowerBoundary: boolean = selected.coordinates[1] <= 2 * step;
@@ -230,11 +230,11 @@ export namespace AutoMovieHumanHeadTape {
      * unavailable candidate.
      */
     function refine(
-      initial: IAutoMovieHumanHeadTape.ICourse,
-    ): IAutoMovieHumanHeadTape.ICourse {
-      const simplex: IAutoMovieHumanHeadTape.ICourse[] = [initial];
+      initial: IAutoMovieHumanHeadTape.IPath,
+    ): IAutoMovieHumanHeadTape.IPath {
+      const simplex: IAutoMovieHumanHeadTape.IPath[] = [initial];
       for (const component of [0, 1] as const) {
-        let vertex: IAutoMovieHumanHeadTape.ICourse | null = null;
+        let vertex: IAutoMovieHumanHeadTape.IPath | null = null;
         for (const direction of [1, -1]) {
           const point: [number, number] = [...initial.coordinates];
           point[component] += direction / 8;
@@ -251,15 +251,15 @@ export namespace AutoMovieHumanHeadTape {
       while (evaluations < 512) {
         simplex.sort(
           (
-            a: IAutoMovieHumanHeadTape.ICourse,
-            b: IAutoMovieHumanHeadTape.ICourse,
+            a: IAutoMovieHumanHeadTape.IPath,
+            b: IAutoMovieHumanHeadTape.IPath,
           ): number => b.lengthMm - a.lengthMm,
         );
-        const leader: IAutoMovieHumanHeadTape.ICourse = simplex[0]!;
+        const leader: IAutoMovieHumanHeadTape.IPath = simplex[0]!;
         step = Math.max(
           ...simplex
             .slice(1)
-            .map((vertex: IAutoMovieHumanHeadTape.ICourse): number =>
+            .map((vertex: IAutoMovieHumanHeadTape.IPath): number =>
               Math.hypot(
                 vertex.coordinates[0] - leader.coordinates[0],
                 vertex.coordinates[1] - leader.coordinates[1],
@@ -267,20 +267,20 @@ export namespace AutoMovieHumanHeadTape {
             ),
         );
         if (step <= 1e-7) break;
-        const worst: IAutoMovieHumanHeadTape.ICourse = simplex[2]!;
+        const worst: IAutoMovieHumanHeadTape.IPath = simplex[2]!;
         const centre: [number, number] = leader.coordinates.map(
           (value: number, index: number): number =>
             (value + simplex[1]!.coordinates[index]!) / 2,
         ) as [number, number];
-        function moved(factor: number): IAutoMovieHumanHeadTape.ICourse | null {
+        function moved(factor: number): IAutoMovieHumanHeadTape.IPath | null {
           return evaluate(
             centre[0] + factor * (centre[0] - worst.coordinates[0]),
             centre[1] + factor * (centre[1] - worst.coordinates[1]),
           );
         }
-        const reflected: IAutoMovieHumanHeadTape.ICourse | null = moved(1);
+        const reflected: IAutoMovieHumanHeadTape.IPath | null = moved(1);
         if (reflected !== null && reflected.lengthMm > leader.lengthMm) {
-          const expanded: IAutoMovieHumanHeadTape.ICourse | null = moved(2);
+          const expanded: IAutoMovieHumanHeadTape.IPath | null = moved(2);
           simplex[2] =
             expanded !== null && expanded.lengthMm > reflected.lengthMm
               ? expanded
@@ -293,7 +293,7 @@ export namespace AutoMovieHumanHeadTape {
         else {
           const outside: boolean =
             reflected !== null && reflected.lengthMm > worst.lengthMm;
-          const contracted: IAutoMovieHumanHeadTape.ICourse | null = moved(
+          const contracted: IAutoMovieHumanHeadTape.IPath | null = moved(
             outside ? 0.5 : -0.5,
           );
           if (
@@ -304,8 +304,8 @@ export namespace AutoMovieHumanHeadTape {
             simplex[2] = contracted;
           else
             for (let index: number = 1; index < 3; index++) {
-              const vertex: IAutoMovieHumanHeadTape.ICourse = simplex[index]!;
-              const shrunk: IAutoMovieHumanHeadTape.ICourse | null = evaluate(
+              const vertex: IAutoMovieHumanHeadTape.IPath = simplex[index]!;
+              const shrunk: IAutoMovieHumanHeadTape.IPath | null = evaluate(
                 (leader.coordinates[0] + vertex.coordinates[0]) / 2,
                 (leader.coordinates[1] + vertex.coordinates[1]) / 2,
               );
@@ -319,11 +319,11 @@ export namespace AutoMovieHumanHeadTape {
       }
       simplex.sort(
         (
-          a: IAutoMovieHumanHeadTape.ICourse,
-          b: IAutoMovieHumanHeadTape.ICourse,
+          a: IAutoMovieHumanHeadTape.IPath,
+          b: IAutoMovieHumanHeadTape.IPath,
         ): number => b.lengthMm - a.lengthMm,
       );
-      const selected: IAutoMovieHumanHeadTape.ICourse = simplex[0]!;
+      const selected: IAutoMovieHumanHeadTape.IPath = simplex[0]!;
       const exhausted: boolean = step > 1e-7;
       if (exhausted)
         throw new Error(
@@ -336,14 +336,14 @@ export namespace AutoMovieHumanHeadTape {
   /*
    * One scalar closure of the family against the public tape.
    *
-   * The family's course length increases with the cranial power over the
+   * The family's path length increases with the cranial power over the
    * retained 1.6..6 range, so the residual `length - tape` changes sign across
    * it. Its root is found by the engine's Illinois regula falsi
    * (`AutoMovieEngineIllinois`; Dowell and Jarratt, BIT 11, 1971), which keeps the
    * sign bracket like the former safeguarded secant but replaces its forced
    * bisection on every fourth step by the Illinois halving of a stagnant end,
    * converging superlinearly at this simple root. Each residual is one member
-   * with its course maximum; members are memoised by power, and the previous
+   * with its path maximum; members are memoised by power, and the previous
    * best member's posterior coordinate seeds the next maximum. The final member
    * is re-maximized by the complete search, and the result is published only
    * when that certified length meets the unchanged 1e-8 mm allowance; otherwise
@@ -367,20 +367,20 @@ export namespace AutoMovieHumanHeadTape {
       const current: Trial = {
         ...member,
         power,
-        course: AutoMovieHumanHeadTapeBrow.maximum(
+        path: AutoMovieHumanHeadTapeBrow.maximum(
           reader,
           member.plan.menton,
           member.plan.landmarks.glabella[1],
           attachments,
-          best?.course.coordinates,
+          best?.path.coordinates,
           best === null ? "complete" : mode,
         ),
       };
       trials.set(power, current);
       if (
         best === null ||
-        Math.abs(current.course.lengthMm - plan.tape) <
-          Math.abs(best.course.lengthMm - plan.tape)
+        Math.abs(current.path.lengthMm - plan.tape) <
+          Math.abs(best.path.lengthMm - plan.tape)
       )
         best = current;
       return current;
@@ -388,36 +388,36 @@ export namespace AutoMovieHumanHeadTape {
     const low: Trial = trial(1.6);
     const high: Trial = trial(6);
     if (
-      (low.course.lengthMm - plan.tape) *
-          (high.course.lengthMm - plan.tape) > 0
+      (low.path.lengthMm - plan.tape) *
+          (high.path.lengthMm - plan.tape) > 0
     )
       throw new Error(
-        `Public head tape has no retained-family bracket: target=${plan.tape}, source lengths=${low.course.lengthMm},${high.course.lengthMm}`,
+        `Public head tape has no retained-family bracket: target=${plan.tape}, source lengths=${low.path.lengthMm},${high.path.lengthMm}`,
       );
     AutoMovieEngineIllinois.root(
-      (power: number): number => trial(power).course.lengthMm - plan.tape,
+      (power: number): number => trial(power).path.lengthMm - plan.tape,
       1.6,
       6,
       allowance,
       40,
     );
     const selected: Trial = (best as Trial | null) ?? low;
-    if (Math.abs(selected.course.lengthMm - plan.tape) > allowance)
+    if (Math.abs(selected.path.lengthMm - plan.tape) > allowance)
       throw new Error(
-        `Actual head tape scalar solve is unresolved: ${selected.course.lengthMm} versus ${plan.tape}`,
+        `Actual head tape scalar solve is unresolved: ${selected.path.lengthMm} versus ${plan.tape}`,
       );
 
-    // The published course is the complete search's maximum on the selected
+    // The published path is the complete search's maximum on the selected
     // member, whatever search tracked it during the closure.
-    const certified: IAutoMovieHumanHeadTape.ICourse =
+    const certified: IAutoMovieHumanHeadTape.IPath =
       mode === "complete"
-        ? selected.course
+        ? selected.path
         : AutoMovieHumanHeadTapeBrow.maximum(
             AutoMovieHumanHeadTapeSource.of(selected.part),
             selected.plan.menton,
             selected.plan.landmarks.glabella[1],
             attachments,
-            selected.course.coordinates,
+            selected.path.coordinates,
             "complete",
           );
     if (Math.abs(certified.lengthMm - plan.tape) > allowance) return null;
@@ -425,16 +425,16 @@ export namespace AutoMovieHumanHeadTape {
       plan: selected.plan,
       part: selected.part,
       power: selected.power,
-      course: certified,
+      path: certified,
       targetMm: plan.tape,
     };
   }
 }
 
 /*
- * One accepted trial and its numerical course maximum.
+ * One accepted trial and its numerical path maximum.
  */
 type Trial = IAutoMovieHumanHeadTape.IMember & {
   power: number;
-  course: IAutoMovieHumanHeadTape.ICourse;
+  path: IAutoMovieHumanHeadTape.IPath;
 };

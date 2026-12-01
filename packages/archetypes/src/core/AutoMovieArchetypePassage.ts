@@ -11,18 +11,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "./AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import { AutoMovieArchetypePassageSearch } from "./internal/AutoMovieArchetypePassageSearch";
 
 /**
- * Clearance between bodies that pass one another on planned courses: ridden or
- * driven supports, walkers given a timed course, and fixed set pieces.
+ * Clearance between bodies that pass one another on planned trajectories: ridden or
+ * driven supports, walkers given a timed trajectory, and fixed set pieces.
  *
  * Each body is a footprint on the floor: the convex hull of an outline, grown
  * by a radius, so a rest-extent box, a disc and a capsule are one form. A
- * participant's footprint is carried by its course plan's placement at every
+ * participant's footprint is carried by its trajectory plan's placement at every
  * second; an obstacle's stands in the world. Each body keeps its own margin
  * from any other, and a pair keeps the larger of its two.
  */
@@ -43,13 +43,13 @@ export namespace AutoMovieArchetypePassage {
     radius: number;
   }
 
-  /** A body that moves on a planned course. */
+  /** A body that moves on a planned trajectory. */
   export interface IParticipant {
     /** Its name, unique among the participants and obstacles; conflicts name it. */
     id: string;
 
-    /** Its course; the footprint rides the plan's placement. */
-    plan: AutoMovieArchetypeCourse.IPlan;
+    /** Its trajectory; the footprint rides the plan's placement. */
+    plan: AutoMovieArchetypeTrajectory.IPlan;
 
     /** Its footprint in its root's frame. */
     footprint: IFootprint;
@@ -370,7 +370,7 @@ export namespace AutoMovieArchetypePassage {
         participant.margin,
       ),
       motion: (seconds: number): IObstaclePlacement => {
-        const state: AutoMovieArchetypeCourse.IState =
+        const state: AutoMovieArchetypeTrajectory.IState =
           participant.plan.at(seconds);
         const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           state.placement.rotation,

@@ -70,7 +70,7 @@ const BEFORE: prepareHumanSegment.ISpan = { entryTime: 0, end: 2 };
 /**
  * `prepareHumanSegment.ridden` tells whether a hold or an overlay rides an
  * action, its fade (`HumanSegment.FADE`) included, so the action's record
- * carries an anchor course.
+ * carries an anchor trajectory.
  *
  * The action spans 2 to 3 s; holds and overlays sit around it.
  *

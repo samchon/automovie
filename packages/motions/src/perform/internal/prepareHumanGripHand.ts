@@ -11,13 +11,13 @@ import type {
 
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import type { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotCourse";
+import type { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 
 /*
- * A hand span's hand course: the holder's displayed grip socket frame over the
+ * A hand span's hand trajectory: the holder's displayed grip socket frame over the
  * span, solved once the performance's actions are prepared, so a read of the
- * held prop (`HumanPerformanceHoldKit`) reads this course and never the
+ * held prop (`HumanPerformanceHoldKit`) reads this trajectory and never the
  * holder's live posture.
  *
  * The frame is carried as three points a hand length apart: the socket, and the
@@ -28,12 +28,12 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
  * continuously so its spatial requirement decides the knot density. A read
  * takes the socket and the frame the two axes span, orthonormalized
  * (Gram-Schmidt). Action and overlay boundaries separate independently fitted
- * courses. They meet at the same sampled frame with zero fitted rates. When
+ * trajectories. They meet at the same sampled frame with zero fitted rates. When
  * the following action keeps the entry frame, its later frames cannot change
  * the earlier interpolation. Each custody instant inside the span (another
  * span of a prop it carries starts or ends: a handover's closing grip) is a
- * required knot, so the course is the displayed hand there exactly and a
- * prop handed on at that second does not step by the course's error (the
+ * required knot, so the trajectory is the displayed hand there exactly and a
+ * prop handed on at that second does not step by the trajectory's error (the
  * knots AutoKnots retains at event times).
  * Parameter self: The performance, its actions prepared.
  * Parameter grip: The hand span.
@@ -121,21 +121,21 @@ export function prepareHumanGripHand(
         tolerance,
         finest: FINEST,
         requiredTimes: handoffs,
-      }).course.position;
+      }).trajectory.position;
 
     const times: number[] = [
       from,
       ...[...breaks].sort((a: number, b: number): number => a - b),
       to,
     ];
-    const courses: prepareHumanKnotCourse.ICourse[] = [];
+    const trajectories: prepareHumanKnotTrajectory.ITrajectory[] = [];
     let opening: readonly number[] = coordinates(from);
     for (let i: number = 0; i + 1 < times.length; ++i) {
       const start: number = times[i]!;
       const end: number = times[i + 1]!;
       const first: readonly number[] = opening;
       const last: readonly number[] = coordinates(end);
-      courses.push(
+      trajectories.push(
         prepareHumanAdaptiveKnots({
           from: start,
           to: end,
@@ -144,19 +144,19 @@ export function prepareHumanGripHand(
           tolerance,
           finest: FINEST,
           requiredTimes: handoffs,
-        }).course,
+        }).trajectory,
       );
       opening = last;
     }
     return (at: number): readonly number[] => {
       let low: number = 0;
-      let high: number = courses.length - 1;
+      let high: number = trajectories.length - 1;
       while (low < high) {
         const mid: number = (low + high) >> 1;
         if (at < times[mid + 1]!) high = mid;
         else low = mid + 1;
       }
-      return courses[low]!.position(at);
+      return trajectories[low]!.position(at);
     };
   }
 
@@ -196,9 +196,9 @@ export function prepareHumanGripHand(
 }
 
 /*
- * The narrowest knot spacing a hand course refines to, seconds: half a frame
+ * The narrowest knot spacing a hand trajectory refines to, seconds: half a frame
  * at 60 frames a second. A solved arm that flips branch for an instant gives
- * the hand a millimetre jump no course meets, and AutoKnots would halve around
+ * the hand a millimetre jump no trajectory meets, and AutoKnots would halve around
  * it down to binary64's resolution of the second, one arm solve per knot; the
  * minimum-jerk spline through those crowded knots then rings by tenths of a
  * metre beside them. Bounded here, a span refines no finer than a frame

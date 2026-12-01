@@ -27,7 +27,7 @@ import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { support } from "../../compose/locomotion/support";
 import { supportContact } from "../../compose/locomotion/supportContact";
-import type { supportCourse } from "../../compose/locomotion/supportCourse";
+import type { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
@@ -111,7 +111,7 @@ export namespace HumanTravelCar {
    * 1.2 to 1.9 s that Komaris et al. (2020, International Biomechanics 7:9,
    * table 6) measured from the start of the descent to the buttocks' first
    * contact with the seat (the split between the two is provisional; the
-   * lowering takes the longer share, as it carries the foot's course over the
+   * lowering takes the longer share, as it carries the foot's trajectory over the
    * sill).
    */
   export const STEP: number = 0.4;
@@ -475,7 +475,7 @@ export namespace HumanTravelCar {
         function across(at: IAutoMovieVector3): number {
           return (at.x - through.at.x) * out.x + (at.z - through.at.z) * out.z;
         }
-        const course: supportCourse.ICourse = {
+        const trajectory: supportTrajectory.ITrajectory = {
           via: (
             previous: IAutoMovieMotionHumanSupport.IContact,
             next: IAutoMovieMotionHumanSupport.IContact,
@@ -500,7 +500,7 @@ export namespace HumanTravelCar {
         };
         const entered: IAutoMovieMotionHumanActionPlan = support.plan(
           { ...context, params: { stances } },
-          course,
+          trajectory,
         );
         const duration: number = entered.duration;
         const undocked: IAutoMovieMotionHumanActionPlan["posture"] =

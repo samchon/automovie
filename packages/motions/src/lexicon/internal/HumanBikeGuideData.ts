@@ -2,7 +2,7 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 export namespace HumanBikeGuideData {
   /*
-   * Path samples per second of the bicycle's course read at planning, Hz.
+   * Path samples per second of the bicycle's trajectory read at planning, Hz.
    */
   export const RATE: number = 60;
 

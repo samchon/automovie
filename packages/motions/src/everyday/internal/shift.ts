@@ -25,7 +25,7 @@ import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayb
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seated } from "./seated";
@@ -165,7 +165,7 @@ export namespace shift {
     const correction: ((seconds: number) => number[]) | undefined =
       named === undefined
         ? undefined
-        : prepareHumanSampledCourse({
+        : prepareHumanSampledTrajectory({
             from: 0,
             to: slide,
             marks: [lift, set],

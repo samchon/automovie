@@ -350,6 +350,6 @@ export namespace AutoMovieMotionHumanArmFollow {
 
 /*
  * The correction's grid, seconds: the frame grid the planner's hold is sampled
- * on (`AutoMovieMotionHumanArmCourse.STEP`).
+ * on (`AutoMovieMotionHumanArmTrajectory.STEP`).
  */
 const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;

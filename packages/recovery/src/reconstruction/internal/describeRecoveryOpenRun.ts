@@ -29,7 +29,7 @@ export function describeRecoveryOpenRun(
     if (estimate < 0) {
       unqualifiedFitMetadata++;
       diagnostics.push(
-        `Open course ${node.section}:${node.arc} fit qualification metadata is unavailable`,
+        `Open path ${node.section}:${node.arc} fit qualification metadata is unavailable`,
       );
     }
     fitPolylineUpperEstimateMaximumMm =

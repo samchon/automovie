@@ -13,19 +13,19 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { courseArmGoal } from "./courseArmGoal";
+import { trajectoryArmGoal } from "./trajectoryArmGoal";
 
 /*
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
  * planner itself: the posture's goals for the arm (and for a second arm on the
- * same implement) are laid as a one-instant course (`courseArmGoal`) whose hold
+ * same implement) are laid as a one-instant trajectory (`trajectoryArmGoal`) whose hold
  * is the goal, every term of the goal hard (its working point, its face, its
  * limits) and the planner's clearance against the body the judge. Either the
  * planner admits a pose, and its arms are the answer, or it refuses, and its
  * refusal, which names what holds the arm off, is the answer "no clear pose
  * here".
  *
- * The course holds the goal from the action's start (`ready` at `start`) for
+ * The trajectory holds the goal from the action's start (`ready` at `start`) for
  * one frame step (`STEP`), the shortest span the planner lays, so no reach is
  * searched or judged: only where the arm can be decides. The hold is seeded
  * from the arms the posture's own limb fit gives, which reach the goal but may
@@ -34,18 +34,18 @@ import { courseArmGoal } from "./courseArmGoal";
  * to it (`reach`) has the hold reached instead: from the arms of that pose,
  * over that time, held on its one instant and returned, paced as a minimum-jerk
  * movement over it, so the planner searches the hold's configurations from its
- * own starts as the action's course does, and a pose the limb fit cannot turn
- * into is still found. The answer is read from the coursed posture at the end
- * of the span, never from the request (`courseArmGoal.goals`).
+ * own starts as the action's trajectory does, and a pose the limb fit cannot turn
+ * into is still found. The answer is read from the traced posture at the end
+ * of the span, never from the request (`trajectoryArmGoal.goals`).
  *
  * A caller that places the body searches on this verdict (a stroke's address
  * moves the stance until its contact pose is clear); a law never catches the
  * refusal to carry on.
  * Parameter props: The body, the posture whose limbs write the arms' goals, the
  * arm, the second arm with its grasp, and the reach that comes to the hold.
- * Returns: The verdict: clear with the coursed posture, or refused with the
+ * Returns: The verdict: clear with the traced posture, or refused with the
  * planner's refusal.
- * When the posture writes no goal for a coursed arm, or a
+ * When the posture writes no goal for a traced arm, or a
  * failure other than the planner's refusal.
  */
 export function fitClearArmPose(
@@ -102,7 +102,7 @@ export function fitClearArmPose(
     );
   }
   try {
-    const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+    const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context: { body: props.body, entry: { pose: seed } },
       plan,
       side: props.side,
@@ -122,7 +122,7 @@ export function fitClearArmPose(
     });
     return {
       success: true,
-      posture: coursed.posture(relax),
+      posture: traced.posture(relax),
     };
   } catch (error) {
     if (error instanceof AutoMovieMotionHumanRefusal)
@@ -151,7 +151,7 @@ export namespace fitClearArmPose {
     body: IAutoMovieMotionHumanBody;
 
     /*
-     * The posture to judge, whose limbs write each coursed arm's goal: its
+     * The posture to judge, whose limbs write each traced arm's goal: its
      * working point, its face and its limits.
      */
     posture: IAutoMovieMotionHumanPosture;
@@ -162,7 +162,7 @@ export namespace fitClearArmPose {
     side: AutoMovieHumanSide;
 
     /*
-     * The other arm on the same implement, laid in the same course; none when
+     * The other arm on the same implement, laid in the same trajectory; none when
      * absent.
      */
     second?: AutoMovieHumanSide;
@@ -211,7 +211,7 @@ export namespace fitClearArmPose {
     success: true;
 
     /*
-     * The posture with the coursed arms at the hold.
+     * The posture with the traced arms at the hold.
      */
     posture: IAutoMovieMotionHumanPosture;
   }

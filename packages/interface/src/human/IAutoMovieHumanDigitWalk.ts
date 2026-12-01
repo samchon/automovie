@@ -5,7 +5,7 @@ import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
 import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 
 /**
- * Digit joint-course inputs, named site laws and original parent material
+ * Digit joint-path inputs, named site laws and original parent material
  * attachments. Runtime construction and admission remain with
  * AutoMovieHumanDigitWalk in Human.
  */

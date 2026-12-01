@@ -91,9 +91,9 @@ export interface IAutoMovieMotionHumanActionPlan {
 
   /**
    * The channels whose writer follows another performer live, each over its
-   * window (an arm course that tracks a partner's region a feedback delay
+   * window (an arm trajectory that tracks a partner's region a feedback delay
    * earlier), so a plan-level reading that needs no such arm there (the
-   * display's swivel course of the plan's own limb goals) reads the plan
+   * display's swivel trajectory of the plan's own limb goals) reads the plan
    * without it inside the window and never reads that partner. Absent, no
    * channel follows anyone.
    */
@@ -196,7 +196,7 @@ export interface IAutoMovieMotionHumanActionPlan {
 
   /**
    * The root's frame and its motion in closed form, for a plan that knows its
-   * root's derivatives (a course, a glide, a carried ride).
+   * root's derivatives (a trajectory, a glide, a carried ride).
    *
    * Its transform equals the posture's root and heading at the same second. An
    * action carried over this plan reads its carrier's motion here instead of a
@@ -221,7 +221,7 @@ export interface IAutoMovieMotionHumanActionPlan {
 
   /**
    * Verify participant body contacts after the placed body display records
-   * exist and before preparing grip hand courses, hits or soft props. The
+   * exist and before preparing grip hand trajectories, hits or soft props. The
    * reader takes film seconds and resolves the displayed bones for this role.
    * The interval is supplied when the performance places the plan and uses that
    * action's actual entry and end, including any cut.
@@ -381,7 +381,7 @@ export interface IAutoMovieMotionHumanActionPlan {
 
   /**
    * The plan whose posture still writes the arm goals this plan's posture
-   * replaced by the arm's angles (a coursed arm, `courseArmGoal`): a law-side
+   * replaced by the arm's angles (a traced arm, `trajectoryArmGoal`): a law-side
    * judgement of a goal (a strike's event on its target, a carried hold's
    * frame) reads it. Absent, the plan writes its own goals.
    */

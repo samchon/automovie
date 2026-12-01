@@ -407,7 +407,7 @@ function preparedWorkspace(
     ): IAutoMovieSeededChainFit => {
       // A prescribed seed, this call's or else the workspace's own, is
       // placed in closed form at every target (a contact's re-aims
-      // included): the course chose the swivel, so nothing is searched or
+      // included): the trajectory chose the swivel, so nothing is searched or
       // refined. This call's wins, so a re-aim pass keeps the swivel its
       // first pass settled on, even where that pass had to refine away
       // from the workspace's.
@@ -433,7 +433,7 @@ function preparedWorkspace(
         // The closed form stands only where it reaches the target within the
         // range of motion and keeps clear of the request's obstruction, the
         // one probe that confirms the swivel; elsewhere the fit continues
-        // from the course's seed.
+        // from the trajectory's seed.
         if (
           placed !== null &&
           placed.shortfall <= 0 &&
@@ -452,7 +452,7 @@ function preparedWorkspace(
         // Refine a refused placement but keep its prior distal twist as the
         // orientation reference (Tolani, Goswami and Badler 2000, section 3.2.4).
         // When a reachable, clear placement clamps, follow the proximal
-        // interval the course fitted to the same bend branch.
+        // interval the trajectory fitted to the same bend branch.
         const feasible: IAutoMovieSwivelNear["feasible"] =
           placed?.clamped === true &&
           placed.seed?.branch === prescribed.branch &&

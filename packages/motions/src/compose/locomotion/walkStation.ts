@@ -21,7 +21,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 
 /*
  * A stepping plan walked to keep station on a moving point: a formation's slot,
- * a steered course, or a person followed. While the point moves, the walker's
+ * a steered trajectory, or a person followed. While the point moves, the walker's
  * speed along its own way follows the point's, and once the point has stopped
  * it walks the rest of its way at its own pace.
  *

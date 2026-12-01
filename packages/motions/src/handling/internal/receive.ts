@@ -28,7 +28,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -56,7 +56,7 @@ import { handshake } from "./handshake";
  * upright and turned about the vertical as the arm keeps it so
  * (`HumanHandover.upright`). The rest of the body holds the posture it was
  * entered in, a seated receiver whose arm alone falls short of the grip leaning
- * its trunk forward over the seat with the arm's course (`HumanSeatedReach`,
+ * its trunk forward over the seat with the arm's trajectory (`HumanSeatedReach`,
  * the place read from the partners' one meeting, `HumanHandoverMeeting`).
  *
  * Outcomes: `transfer` as above; `withdraw`, the hand stops short by the
@@ -177,7 +177,7 @@ export namespace receive {
 
     // Seated, the trunk leans forward over the seat as far as the grasp
     // needs, the hand's target first (`HumanSeatedReach.need`), with the
-    // arm's own course in and out; standing, or declining, it leans none.
+    // arm's own trajectory in and out; standing, or declining, it leans none.
     const entered: ReturnType<typeof poseBones> = poseBones(
       body,
       context.entry.pose,
@@ -450,7 +450,7 @@ export namespace receive {
       side === "left" ? "leftHand" : "rightHand";
     // Custody, holds and events agree: only a hand that closes on the prop
     // signals the grip and the taking. A withdrawn offer's hand still turns
-    // back where it stops short, an instant the arm's course keeps a knot at.
+    // back where it stops short, an instant the arm's trajectory keeps a knot at.
     const reached: number = Math.min(1, shared.gripClosed / duration);
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
@@ -512,13 +512,13 @@ export namespace receive {
     // Prepare the arm once from the displayed entry through the shared grip
     // and carry. Independent fits could change elbow branches during the reach
     // and give custody preparation a different hand at the same instant. A
-    // withdrawn offer's reach is coursed the same way, so its hand leaves and
+    // withdrawn offer's reach is traced the same way, so its hand leaves and
     // regains the hang around the thigh it hangs against: fitted at each
     // second on the straight transport instead, the fingertips swept 19.7 mm
     // into the thigh leaving and 19.3 mm coming back. A declined offer makes
     // no reach.
     return shared.outcome !== "decline"
-      ? courseArmAtPace({ body, entry: context.entry }, plan, side, {
+      ? trajectoryArmAtPace({ body, entry: context.entry }, plan, side, {
           start: shared.reachStart,
           ready: shared.gripClosed,
           relax: leave,

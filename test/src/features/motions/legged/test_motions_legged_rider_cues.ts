@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
-import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
@@ -30,7 +30,7 @@ import { nclose } from "../../internal/nclose";
  *    striding faster than its canter.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the frequency bands, the diagonal and lead cues and the commanded formation change checked.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned courses and reads the strides, stances and cues the law returns.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned trajectories and reads the strides, stances and cues the law returns.
  * @evidence contracts/development/testing.md#independent-expectations The bands are the measured equine stride frequencies (walk 0.8-1.1 Hz, trot 1.36-2.0 Hz, canter about 1.9 Hz at 7 m/s); a trot's diagonal is named for its fore; a horse canters on the inside lead of a circle; the cavalry rates are the drill book's walk, trot, canter, gallop and charge speeds.
  */
 export function test_motions_legged_rider_cues(): void {
@@ -121,7 +121,7 @@ export function test_motions_legged_rider_cues(): void {
   );
 
   const circle: IAutoMovieMotionLegged.IPlan = plan(
-    course({
+    trajectory({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "turn", radius: 10, angle: -360 }],
       cruise: 5,
@@ -140,7 +140,7 @@ export function test_motions_legged_rider_cues(): void {
 
   for (const withers of [1.45, 1.5, 1.55, 1.6, 1.65, 1.7]) {
     const ridden: IAutoMovieMotionLegged.IPlan = plan(
-      course({
+      trajectory({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: 60 }],
         cruise: 3.6,
@@ -174,18 +174,18 @@ export function test_motions_legged_rider_cues(): void {
   }
 }
 
-function course(
-  props: IAutoMovieMotionCourse.ICourse,
-): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan(props);
+function trajectory(
+  props: IAutoMovieMotionTrajectory.ITrajectory,
+): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan(props);
   if (!result.success) throw new Error(result.reason);
   return result.plan;
 }
 
 /* A long straight at a constant speed. */
-function line(speed: number): IAutoMovieMotionCourse.IPlan {
-  return course({
+function line(speed: number): IAutoMovieMotionTrajectory.IPlan {
+  return trajectory({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: speed * 20 }],
     cruise: speed,
@@ -195,7 +195,7 @@ function line(speed: number): IAutoMovieMotionCourse.IPlan {
 }
 
 function plan(
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
   body: IAutoMovieMotionLegged.IBody,
   gait?: AutoMovieArchetypeEquineGait.Gait,
   cues?: IAutoMovieMotionLegged.ICue<AutoMovieArchetypeEquineGait.Gait>[],
@@ -205,7 +205,7 @@ function plan(
     | IAutoMovieMotionLegged.IFailure = AutoMovieMotionLegged.plan({
     table: AutoMovieArchetypeEquineGait.TABLE,
     body,
-    course,
+    trajectory,
     cues: cues ?? (gait === undefined ? [] : [{ from: -1, to: 1_000, gait }]),
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);

@@ -6,7 +6,7 @@ import type { IAutoMovieHumanConicRecentre } from "./IAutoMovieHumanConicRecentr
 import type { IAutoMovieHumanConicSection } from "./IAutoMovieHumanConicSection";
 
 /**
- * Conic-family courses, section fields, chart roll and terminal caps in
+ * Conic-family paths, section fields, chart roll and terminal caps in
  * millimetres and radians. Runtime construction and admission remain with
  * AutoMovieHumanConicLoft in Human.
  */
@@ -22,7 +22,7 @@ export namespace IAutoMovieHumanConicLoft {
     /** Chain name. */
     name: string;
 
-    /** Course centres: the first end, the joints and the last end, mm. */
+    /** Path centres: the first end, the joints and the last end, mm. */
     centres: AutoMovieVector3Tuple[];
 
     /** Half arclength of the turn at each interior centre, mm. */
@@ -30,30 +30,30 @@ export namespace IAutoMovieHumanConicLoft {
 
     /**
      * The chart's `u` direction at the first segment before it is squared to
-     * the course.
+     * the path.
      */
     up: AutoMovieVector3Tuple;
 
     /**
-     * The chart's roll about the course; absent, none. A part whose sections
-     * turn in their planes along the course (a sheet that curls along its
+     * The chart's roll about the path; absent, none. A part whose sections
+     * turn in their planes along the path (a sheet that curls along its
      * length, as the ear's plate does from the lobule up to the helix's top)
      * keeps its long axis on `u` only if the chart turns with it: read in a
-     * chart carried by the course alone, its extremes trade places as it turns,
+     * chart carried by the path alone, its extremes trade places as it turns,
      * and a field that follows one extreme jumps to the next.
      */
     roll?: IRoll;
 
     /**
-     * The line the sections are centred on, as its shift from the course at
+     * The line the sections are centred on, as its shift from the path at
      * each knot in the section chart (the rolled chart, where the family
-     * rolls); absent, the course itself. The course through `centres` is the
+     * rolls); absent, the path itself. The path through `centres` is the
      * line the frames and the poses are carried on; the sections' own centres
      * stand off it wherever the flesh is not centred on that line (the Human
      * skill's Centres Before Curves, step 2), and `values` are written about
-     * this origin line, on the course's own section planes
+     * this origin line, on the path's own section planes
      * (`AutoMovieHumanConicRecentre.axis`). A line whose every shift is zero is
-     * the course itself.
+     * the path itself.
      */
     origin?: IAutoMovieHumanConicRecentre.ILine;
 
@@ -108,13 +108,13 @@ export namespace IAutoMovieHumanConicLoft {
   }
 
   /**
-   * A roll of a part's chart about its course: at each station the chart
-   * carried by the course is turned by the angle, from `u` toward `v`, so the
+   * A roll of a part's chart about its path: at each station the chart
+   * carried by the path is turned by the angle, from `u` toward `v`, so the
    * frames stay C2.
    *
    * Without `eases` the angle is a natural cubic through its values at its own
    * knots (straight past the first and the last): a shape drawn through
-   * authored knots, such as a sheet that curls along its course. One cubic
+   * authored knots, such as a sheet that curls along its path. One cubic
    * through all its knots is not zero between knots of zero, so it is no law
    * for a twist that belongs to one stretch.
    *
@@ -186,16 +186,16 @@ export namespace IAutoMovieHumanConicLoft {
 
     /**
      * The point of the chart, `[u, v]` mm, the cap's sections gather about
-     * while it closes, when the end's top does not stand over the course. A
+     * while it closes, when the end's top does not stand over the path. A
      * coordinate `x` of the cap is `x g + 2 c g (1 - g)^2` for its centre's
      * coordinate `c`: at `from` it and its slope in `g` are the plain cap's, so
      * the cap leaves the wall as before; it bulges toward the centre over its
      * middle, by `8 c / 27` at most at `g = 1 / 3`; and it still closes on the
-     * course, where the pole is, since `x / g` tends to `x + 2 c`, which keeps
-     * the course inside every section while `|2 c|` is less than the section's
-     * extent on the far side. f1's crown: the course runs 16 mm behind the
+     * path, where the pole is, since `x / g` tends to `x + 2 c`, which keeps
+     * the path inside every section while `|2 c|` is less than the section's
+     * extent on the far side. f1's crown: the path runs 16 mm behind the
      * skull's top (the reference's top contour at 1,699 mm spans x -4 to 40),
-     * and the plain cap shrank the last section, 34 mm behind the course and 83
+     * and the plain cap shrank the last section, 34 mm behind the path and 83
      * mm in front, toward it, so the back of the crown stood 4 mm proud of the
      * reference at x -20 and the top was a flat lid with a corner behind.
      */
@@ -224,7 +224,7 @@ export namespace IAutoMovieHumanConicLoft {
 
   /**
    * Read the conic family's field vector at station s, measured in millimetres
-   * along its course. Field order and units follow the family's section
+   * along its path. Field order and units follow the family's section
    * layout.
    */
   export type ReaderResult = (s: number) => number[];

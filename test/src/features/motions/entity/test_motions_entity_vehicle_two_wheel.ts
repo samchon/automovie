@@ -3,7 +3,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionVehicle,
@@ -28,7 +28,7 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * 1. Cruising a left arc of radius `R` at `v`, the root's up leans toward its left
  *    by `φ = atan(v² / (g R))` (knife-edge tyre).
  * 2. The fork turns `atan(L κ cos φ / cos ε)`.
- * 3. The rear wheel, under the root, rolls the course's distance, and the front
+ * 3. The rear wheel, under the root, rolls the trajectory's distance, and the front
  *    wheel `hypot(1, L κ)` times it through the steady arc.
  * 4. The crank is `360 s / (2π r · 34 / 17)` degrees; each top dead centre instant
  *    falls where the crank reaches a multiple of 180 degrees, the left arm's at
@@ -57,10 +57,10 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * 11. Speeding up through a Bloss easement on a tyre of 3 cm crown, the fork
  *     follows the contact path whose roll acceleration is the central
  *     difference of the crown-corrected lean `atan(u) + asin(c sin atan(u))`
- *     read from the course, within 1e-5 degrees.
+ *     read from the trajectory, within 1e-5 degrees.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the single-track vehicle's lean, fork, wheels, crank, coasts, gears, cornering stop and countersteer, and the reverse and lean refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Rides real courses through `AutoMovieMotionVehicle.drive` and reads only the planned root, link values, cycles, instants and refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Rides real trajectories through `AutoMovieMotionVehicle.drive` and reads only the planned root, link values, cycles, instants and refusals.
  * @evidence contracts/development/testing.md#independent-expectations The lean `atan(v² / (g R))`, the fork angle, the gear's development, the cadence band and the countersteer's closed form come from single-track dynamics; a fork turning the wrong way at the easement's start or a crank jumping at a shift fails them.
  */
 export function test_motions_entity_vehicle_two_wheel(): void {
@@ -70,20 +70,20 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const R: number = 20;
   const v: number = 5;
   const kappa: number = 1 / R;
-  const course: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "turn", radius: R, angle: 180 }],
     cruise: v,
     acceleration: 2,
     deceleration: 2,
   });
-  const ride: IAutoMovieMotionEntityPlan = drive({ entity, vehicle, course });
+  const ride: IAutoMovieMotionEntityPlan = drive({ entity, vehicle, trajectory });
   const cruising: number[] = [0.35, 0.5, 0.65].map(
-    (share: number): number => course.knots[0]! + course.duration * share,
+    (share: number): number => trajectory.knots[0]! + trajectory.duration * share,
   );
   const phi: number = Math.atan((v * v) / (g * R));
   for (const seconds of cruising) {
-    const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+    const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
     TestValidator.equals(`cruising at ${seconds}`, state.speed, v);
     const root: IAutoMovieRigidTransform = ride.pose(seconds).root;
     const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -116,7 +116,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   // 3. The wheels' rolls.
   const r: number = vehicleEntities.RADIUS;
   const [early, late] = [cruising[0]!, cruising[2]!];
-  const run: number = course.at(late).distance - course.at(early).distance;
+  const run: number = trajectory.at(late).distance - trajectory.at(early).distance;
   function rolled(link: "frontSpin" | "rearSpin"): number {
     return (
       ((ride.pose(late).travels[link]! - ride.pose(early).travels[link]!) /
@@ -144,7 +144,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
       `crank at ${seconds}`,
       nclose(
         ride.pose(seconds).travels.crank!,
-        (360 * course.at(seconds).progress) / development,
+        (360 * trajectory.at(seconds).progress) / development,
         1e-9,
       ),
     );
@@ -158,7 +158,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   TestValidator.equals(
     "one top dead centre per half development",
     centres.length,
-    Math.floor((2 * course.length) / development),
+    Math.floor((2 * trajectory.length) / development),
   );
   centres.forEach(
     (instant: IAutoMovieMotionEntityPlan.IInstant, i: number): void => {
@@ -184,17 +184,17 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   );
 
   // 5. A coast.
-  const coastStart: number = course.when(20);
-  const coastEnd: number = course.when(30);
+  const coastStart: number = trajectory.when(20);
+  const coastEnd: number = trajectory.when(30);
   let boundaryReads: number = 0;
   const coasting: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: {
-      ...course,
-      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+    trajectory: {
+      ...trajectory,
+      at: (seconds: number): IAutoMovieMotionTrajectory.IState => {
         if (seconds === coastStart || seconds === coastEnd) ++boundaryReads;
-        return course.at(seconds);
+        return trajectory.at(seconds);
       },
     },
     coasts: [{ from: 20, to: 30 }],
@@ -204,12 +204,12 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   for (const metres of [21, 25, 29.9])
     TestValidator.predicate(
       `crank holds through the coast at ${metres} m`,
-      nclose(coasting.pose(course.when(metres)).travels.crank!, held, 1e-9),
+      nclose(coasting.pose(trajectory.when(metres)).travels.crank!, held, 1e-9),
     );
   TestValidator.predicate(
     "crank resumes from its parked angle after covering a metre",
     nclose(
-      coasting.pose(course.when(31)).travels.crank!,
+      coasting.pose(trajectory.when(31)).travels.crank!,
       held + 360 / development,
       1e-9,
     ),
@@ -225,7 +225,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     AutoMovieMotionVehicle.drive({
       entity,
       vehicle,
-      course: vehicleEntities.plan({
+      trajectory: vehicleEntities.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: 5, reverse: true }],
         cruise: 1,
@@ -235,7 +235,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     });
   TestValidator.predicate(
     "a reversed leg under a chain is refused",
-    !backward.success && backward.axis === "course.legs[0].reverse",
+    !backward.success && backward.axis === "trajectory.legs[0].reverse",
   );
 
   // 7. Too tight for the lean limit.
@@ -243,7 +243,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     AutoMovieMotionVehicle.drive({
       entity,
       vehicle,
-      course: vehicleEntities.plan({
+      trajectory: vehicleEntities.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "turn", radius: 3, angle: 90 }],
         cruise: 8,
@@ -254,7 +254,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   TestValidator.predicate(
     "a bend past the lean limit is refused with the least radius",
     !tight.success &&
-      tight.axis === "course.legs[0].radius" &&
+      tight.axis === "trajectory.legs[0].radius" &&
       tight.feasible !== null &&
       nclose(
         tight.feasible.minimum!,
@@ -273,7 +273,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   ];
   const geared: ReturnType<typeof vehicleEntities.bicycle> =
     vehicleEntities.bicycle(gears);
-  const road: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const road: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 120 }],
     cruise: 9,
@@ -286,9 +286,9 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const shifting: IAutoMovieMotionEntityPlan = drive({
     entity: geared.entity,
     vehicle: geared.vehicle,
-    course: {
+    trajectory: {
       ...road,
-      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+      at: (seconds: number): IAutoMovieMotionTrajectory.IState => {
         if (seconds === sharedKnot) ++sharedKnotReads;
         return road.at(seconds);
       },
@@ -313,7 +313,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const seamShift: IAutoMovieMotionEntityPlan = drive({
     entity: geared.entity,
     vehicle: geared.vehicle,
-    course: road,
+    trajectory: road,
     cadence: seamCadence,
   });
   TestValidator.equals(
@@ -373,7 +373,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   // 9. Freewheeling a leaned corner, outside pedal down.
   const cornering: ReturnType<typeof vehicleEntities.bicycle> =
     vehicleEntities.bicycle(undefined, 20);
-  const bend: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const bend: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [
       { kind: "straight", length: 30 },
@@ -388,7 +388,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const corner: IAutoMovieMotionEntityPlan = drive({
     entity: cornering.entity,
     vehicle: cornering.vehicle,
-    course: bend,
+    trajectory: bend,
   });
   const begins: IAutoMovieMotionEntityPlan.IInstant | undefined =
     corner.instants.find(
@@ -432,7 +432,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const arc: number = 15;
   const T: number = 8;
   const pace: number = 5;
-  const entering: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const entering: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [
       { kind: "straight", length: 30 },
@@ -448,17 +448,17 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const plain: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: entering,
+    trajectory: entering,
   });
   const leaning: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle: { ...vehicle, height: 1 },
-    course: entering,
+    trajectory: entering,
   });
   const entry: number = 30 - T / 2;
   for (const t of [0.05, 0.2, 0.35]) {
     const seconds: number = entering.when(entry + t * T);
-    const state: IAutoMovieMotionCourse.IState = entering.at(seconds);
+    const state: IAutoMovieMotionTrajectory.IState = entering.at(seconds);
     // Closed form at constant speed on the Bloss easement.
     const kappa: number = (t * t * (3 - 2 * t)) / arc;
     const rate: number = (6 * t * (1 - t)) / (arc * T);
@@ -499,7 +499,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
 
   // 11. Countersteer while speeding up, on a tyre.
   const tyre: IAutoMovieMotionVehicle.ITyre = { crown: 0.03, height: 1 };
-  const rising: IAutoMovieMotionCourse.IPlan = vehicleEntities.plan({
+  const rising: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [
       { kind: "straight", length: 12 },
@@ -514,11 +514,11 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const tyred: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle: { ...vehicle, height: 1, tyre },
-    course: rising,
+    trajectory: rising,
   });
-  // The lean with the tyre's crown correction, read from the course alone.
+  // The lean with the tyre's crown correction, read from the trajectory alone.
   function leanAt(seconds: number): number {
-    const state: IAutoMovieMotionCourse.IState = rising.at(seconds);
+    const state: IAutoMovieMotionTrajectory.IState = rising.at(seconds);
     const ideal: number = Math.atan(
       (state.speed * state.speed * state.curvature) / g,
     );
@@ -530,7 +530,7 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   const h: number = 1e-3;
   for (const t of [0.15, 0.5, 0.8]) {
     const seconds: number = rising.when(12 - T / 2 + t * T);
-    const state: IAutoMovieMotionCourse.IState = rising.at(seconds);
+    const state: IAutoMovieMotionTrajectory.IState = rising.at(seconds);
     const phi: number = leanAt(seconds);
     const roll: number =
       (leanAt(seconds + h) - 2 * phi + leanAt(seconds - h)) / (h * h);

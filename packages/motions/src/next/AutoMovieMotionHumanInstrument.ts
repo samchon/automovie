@@ -80,8 +80,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * fall on the shared beat clock (`prepareDanceBeats`): at `bpm`, or on a cue
    * track's beats when locked. The hand comes in over the lead before the first
    * beat and returns over one beat after the last. A beat is a delivered
-   * stroke, so the arm is coursed at its goal's own peak speed
-   * (`courseArmAtPace`), not a reach's pace. Events: `strokeStart` at the first
+   * stroke, so the arm is traced at its goal's own peak speed
+   * (`trajectoryArmAtPace`), not a reach's pace. Events: `strokeStart` at the first
    * ictus and `strokeEnd` at the last.
    */
   export const conduct: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanConduct.IParams> =

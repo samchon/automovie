@@ -7,7 +7,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * sitting back on the heels, held, then rising the way it went down.
  *
  * The goals are floor points, solved by {@link kneelKeys}. The kneeling leg
- * steps back onto its tucked toes while the hips run a course along the heading
+ * steps back onto its tucked toes while the hips run a trajectory along the heading
  * that keeps the extrapolated centre of mass between the feet
  * (Hof, Gazendam and Sinke 2005): it goes
  * from where it stands to the middle between the two feet as the foot travels,

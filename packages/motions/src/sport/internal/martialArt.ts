@@ -33,7 +33,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPerformanceTempo } from "../../perform/internal/HumanPerformanceTempo";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import type { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotCourse";
+import type { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
 import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
 
@@ -311,7 +311,7 @@ export namespace martialArt {
             (m.upperArm + m.forearm) +
           m.forearmRadius / 2,
       };
-      const path: prepareHumanKnotCourse.ICourse = prepareChokuZukiPath(
+      const path: prepareHumanKnotTrajectory.ITrajectory = prepareChokuZukiPath(
         body,
         chamber,
       );

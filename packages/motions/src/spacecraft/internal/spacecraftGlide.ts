@@ -138,7 +138,7 @@ function plan(
         "the staged push starts upright and at rest with the hand at the departure rail",
       fix: "place the performer upright beside the departure rail before the start of this clip",
     });
-  const course: spacecraftGlideClock.ICourse = clock.prepare(distance);
+  const trajectory: spacecraftGlideClock.ITrajectory = clock.prepare(distance);
   const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     context.body,
     p.hand,
@@ -161,7 +161,7 @@ function plan(
   );
   const rampShift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     direction,
-    course.rampDistance,
+    trajectory.rampDistance,
   );
   const reach: number = Math.max(
     AutoMovieEngineVector3.length(departureWrist),
@@ -277,7 +277,7 @@ function plan(
     ],
     base: { kind: "hanging" },
     posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const { time, coastShare, travel, open } = course.sample(seconds);
+      const { time, coastShare, travel, open } = trajectory.sample(seconds);
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         origin,
         AutoMovieEngineVector3.scale(direction, travel),

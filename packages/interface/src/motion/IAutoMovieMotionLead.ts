@@ -7,7 +7,7 @@ import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
  * walked on a slack line, a cart, a pram or a wheelbarrow pushed by rigid
  * handles.
  *
- * The holder is planned first, and the entity's course is derived from the
+ * The holder is planned first, and the entity's trajectory is derived from the
  * holder's planned path; a lead whose entity is also the holder's leader is
  * refused as a lead cycle.
  */

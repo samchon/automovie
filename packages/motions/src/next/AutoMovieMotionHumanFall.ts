@@ -139,19 +139,19 @@ export namespace AutoMovieMotionHumanFall {
    * stood over its own, under where the extrapolated centre of mass will be
    * when it lands, and the close holds only with the extrapolated centre of
    * mass then inside the two feet's base (Hof 2008). The extrapolated centre of
-   * mass then tracks a minimum-jerk course to where the body stood over its
+   * mass then tracks a minimum-jerk trajectory to where the body stood over its
    * feet, its centre of pressure placed by the divergent component's tracking
    * law inside the base (Englsberger, Ott and Albu-Schaffer 2015), and the
    * centre of mass follows it, `x' = omega0 (xi - x)`, until both rest within a
    * millimetre.
    *
-   * The body over its feet is read at each second from prepared courses
+   * The body over its feet is read at each second from prepared trajectories
    * (`StaggerFeet`): the trunk bends about the hips against the fall, the hip
    * strategy (Horak and Nashner 1986, J Neurophysiol 55:1369), by the
    * inclination of the extrapolated centre of mass's lead over the pendulum's
    * length, bounded by the hip's extension and eased in from the measured
    * reaction (`staggerLean`, the relation provisional); the pelvis carries the
-   * centre of mass's course less the shift that tilt makes of it, and is
+   * centre of mass's trajectory less the shift that tilt makes of it, and is
    * lowered to the height its planted legs allow, as the walk settles its
    * pelvis (`walkReach.ground`), each heel rising about its ball where the
    * ankle runs out of room. A stepping foot first rises clear of the floor by

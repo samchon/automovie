@@ -143,17 +143,17 @@ export namespace IAutoMovieSweep {
   }
 
   /**
-   * Radius target or signed offset along a course, fading across a compact band
+   * Radius target or signed offset along a path, fading across a compact band
    * before final sweep scale.
    *
-   * A centripetal cubic course in chord and angle coordinates uses compact
+   * A centripetal cubic path in chord and angle coordinates uses compact
    * falloff `(1 - (d / width)^2)^3` within the band. The local search is
    * approximate. Nearest-branch changes and overlapping bands can alter exact
    * guide passage or introduce a crease.
    */
   export interface IFeature {
     /**
-     * At least two authored course points. Choose absolute radius for every
+     * At least two authored path points. Choose absolute radius for every
      * point or signed offset for every point.
      */
     points: IAutoMovieSweep.IFeaturePoint[];
@@ -172,7 +172,7 @@ export namespace IAutoMovieSweep {
   export interface IFeaturePoint {
     /**
      * Finite normalized chord coordinate in [0, 1]. Feature order follows the
-     * authored course.
+     * authored path.
      */
     at: number;
 

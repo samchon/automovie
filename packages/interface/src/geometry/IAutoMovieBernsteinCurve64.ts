@@ -12,7 +12,7 @@ export interface IAutoMovieBernsteinCurve64 {
    */
   type: "bernstein";
 
-  /** Nonblank course identity used in source attribution and inspection. */
+  /** Nonblank path identity used in source attribution and inspection. */
   name: string;
 
   /**

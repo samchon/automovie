@@ -29,12 +29,12 @@ import { vehicleFront } from "./vehicleFront";
 
 /*
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the
- * car comes on its course, then dives to the side (`dive`), timed so that every
+ * car comes on its trajectory, then dives to the side (`dive`), timed so that every
  * collider of the body has left the car's width when the car's leading face
  * reaches where the legs stood (`vehicleFront.contact`), and stays out of it to
  * the dive's end. The side defaults to the one whose lateral points away from
  * the car's centre line, the nearer edge of its path.
- * Parameter context: The action's context, standing in the car's course.
+ * Parameter context: The action's context, standing in the car's trajectory.
  * Returns: The plan.
  * When the car never arrives within the horizon, the
  * dive never clears its width, or it arrives before the dive could clear it.
@@ -63,7 +63,7 @@ export function planVehicleDive(
   if (arrival === undefined)
     throw vehicleFront.refusal(
       p.vehicle,
-      `${p.vehicle}'s course does not reach the pedestrian within the horizon`,
+      `${p.vehicle}'s trajectory does not reach the pedestrian within the horizon`,
     );
   const frame: IAutoMovieRigidTransform = reader.frame(arrival);
   const at: IAutoMovieVector3 = vehicleFront.local(frame, hips);

@@ -3,9 +3,9 @@ import {
   AutoMovieArchetypeQuadrupedLocomotion,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
-import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
@@ -29,12 +29,12 @@ import { nclose } from "../../internal/nclose";
  *    refused on `table.backward`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the backed leg's gait, its diagonal footfalls, its lack of suspension and the table admission's refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over a planned course with a reversed leg, and admits a table through the real admission.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over a planned trajectory with a reversed leg, and admits a table through the real admission.
  * @evidence contracts/development/testing.md#independent-expectations The FEI Dressage Judging Manual (2024) defines the rein-back as a rearward diagonal movement in a two-beat rhythm without a moment of suspension.
  */
 export function test_motions_legged_rein_back(): void {
-  const course: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+  const trajectory: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [
         { kind: "straight", length: 6, pause: 1 },
@@ -45,7 +45,7 @@ export function test_motions_legged_rein_back(): void {
       deceleration: 0.5,
       speeds: [0, 0],
     });
-  if (!course.success) throw new Error(course.reason);
+  if (!trajectory.success) throw new Error(trajectory.reason);
   const planned:
     | IAutoMovieMotionLegged.ISuccess
     | IAutoMovieMotionLegged.IFailure = AutoMovieMotionLegged.plan({
@@ -55,13 +55,13 @@ export function test_motions_legged_rein_back(): void {
       hip: 0.85,
       mass: 400,
     },
-    course: course.plan,
+    trajectory: trajectory.plan,
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
   const plan: IAutoMovieMotionLegged.IPlan = planned.value;
   const backing: IAutoMovieMotionLegged.IStride[] = plan.strides.filter(
     (s: IAutoMovieMotionLegged.IStride): boolean =>
-      course.plan.at(s.start).reverse,
+      trajectory.plan.at(s.start).reverse,
   );
   TestValidator.predicate(
     "the backed leg takes the rein-back",
@@ -103,7 +103,7 @@ export function test_motions_legged_rein_back(): void {
   const from: number = backing[0]!.start;
   const to: number = Math.min(
     backing[backing.length - 1]!.end,
-    course.plan.duration,
+    trajectory.plan.duration,
   );
   let grounded: boolean = true;
   for (let t: number = from; t < to; t += 0.002) {

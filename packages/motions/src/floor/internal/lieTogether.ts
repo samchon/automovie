@@ -471,7 +471,7 @@ function planLieTogether(
               ),
               share(seconds, 0, folding),
             );
-      // The draping arm's goal throughout, which its course lays.
+      // The draping arm's goal throughout, which its trajectory lays.
       return carryHumanPosture(
         drape === undefined
           ? lain
@@ -486,7 +486,7 @@ function planLieTogether(
   };
   return drape === undefined
     ? plan
-    : lieTogetherDrape.course({
+    : lieTogetherDrape.trajectory({
         context,
         plan,
         drape,

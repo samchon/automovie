@@ -113,7 +113,7 @@ export namespace IAutoMovieMotionHumanFormation {
     | IAutoMovieMotionHumanFormation.IFixed
     | IAutoMovieMotionHumanFormation.IGuide
     | IAutoMovieMotionHumanFormation.IPath
-    | IAutoMovieMotionHumanFormation.ICourse;
+    | IAutoMovieMotionHumanFormation.ITrajectory;
 
   /** A frame that stands still. */
   export interface IFixed {
@@ -265,14 +265,14 @@ export namespace IAutoMovieMotionHumanFormation {
   }
 
   /**
-   * A frame that travels a planned course: samples of its origin at film
-   * seconds (a steered course, `HumanCrowd.steer`, or a wheel,
+   * A frame that travels a planned trajectory: samples of its origin at film
+   * seconds (a steered trajectory, `HumanCrowd.steer`, or a wheel,
    * `manoeuvreWheel`), read between them linearly, its heading the samples' own
    * when they carry one, else the direction it moves in, kept while it stands.
    */
-  export interface ICourse {
+  export interface ITrajectory {
     /** The discriminator. */
-    kind: "course";
+    kind: "trajectory";
 
     /**
      * The origin at film seconds, at least two, in time order; held at the
@@ -283,7 +283,7 @@ export namespace IAutoMovieMotionHumanFormation {
 
   /**
    * A sample of a slot's way: a floor point at a film second, the record a
-   * timed course reads.
+   * timed trajectory reads.
    */
   export interface ISample {
     /** The film second. */
@@ -299,7 +299,7 @@ export namespace IAutoMovieMotionHumanFormation {
     z: number;
 
     /**
-     * A course frame's heading here, degrees, unwrapped along the course, when
+     * A trajectory frame's heading here, degrees, unwrapped along the trajectory, when
      * it turns otherwise than it moves (a wheel about its pivot,
      * `manoeuvreWheel`); the way it moves when absent. Not read on a slot's
      * way.

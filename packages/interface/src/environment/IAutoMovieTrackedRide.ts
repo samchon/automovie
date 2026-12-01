@@ -1,10 +1,10 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieTrackCourse } from "./IAutoMovieTrackCourse";
+import type { IAutoMovieTrackPath } from "./IAutoMovieTrackPath";
 
-/** A course, carrier and show clock for a scoped scenic ride module. */
+/** A path, carrier and show clock for a scoped scenic ride module. */
 export interface IAutoMovieTrackedRide {
-  /** Spatial course in module-local metres, from the reusable course producer. */
-  course: IAutoMovieTrackCourse.IPrepared;
+  /** Spatial path in module-local metres, from the reusable path producer. */
+  path: IAutoMovieTrackPath.IPrepared;
   /**
    * Rigid generated model with a side-facing boarding support and a named seat
    * or grip.
@@ -17,7 +17,7 @@ export interface IAutoMovieTrackedRide {
   boarding: string;
   /**
    * Film-local clock starting at zero. Times strictly increase and distances
-   * stay on the course.
+   * stay on the path.
    */
   schedule: readonly IAutoMovieTrackedRide.IMark[];
   /** Named stations at held distances, on level boarding surfaces. */
@@ -32,7 +32,7 @@ export namespace IAutoMovieTrackedRide {
     /** Seconds on the shot clock, starting at zero. */
     seconds: number;
     /**
-     * Metres along the course. Equal successive distances pause, while a
+     * Metres along the path. Equal successive distances pause, while a
      * decrease moves backwards.
      */
     distance: number;

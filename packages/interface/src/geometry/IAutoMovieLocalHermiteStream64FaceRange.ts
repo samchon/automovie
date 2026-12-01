@@ -11,12 +11,12 @@ export interface IAutoMovieLocalHermiteStream64FaceRange {
    */
   patch: string;
   /**
-   * Lower normalized cross-course cell coordinate; dimensionless and within
+   * Lower normalized cross-path cell coordinate; dimensionless and within
    * [0,1].
    */
   u0: number;
   /**
-   * Upper normalized cross-course coordinate of the retained cell, greater than
+   * Upper normalized cross-path coordinate of the retained cell, greater than
    * u0.
    */
   u1: number;

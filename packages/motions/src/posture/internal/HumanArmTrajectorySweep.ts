@@ -21,12 +21,12 @@ import { HumanAuditModel } from "./HumanAuditModel";
 
 /*
  * The arm's collider probes swept between two read waypoints of its trajectory
- * (`HumanArmTrajectoryModel`): each part's course from one to the next is read
+ * (`HumanArmTrajectoryModel`): each part's trajectory from one to the next is read
  * through its place at every frame between, each frame step its chord, against
  * every shape near it (TrajOpt's continuous-time check, Schulman et al. 2013,
  * section V, its long steps subdivided into several casts as trajopt's
  * `longest_valid_segment_length` does), certified first by the parts' cast
- * hulls (`links`). The course is read with the waypoints' own collision model,
+ * hulls (`links`). The trajectory is read with the waypoints' own collision model,
  * the arm's colliders, as TrajOpt's continuous term casts the same active
  * links' geometry its discrete term reads (`CastCollisionEvaluator`,
  * tesseract-robotics/trajopt trajopt/src/collision_terms.cpp lines 976-1000
@@ -107,7 +107,7 @@ export namespace HumanArmTrajectorySweep {
 
   /*
    * An arm's audit collider probes swept over one interval between read
-   * waypoints: the course between the waypoints the pairs read
+   * waypoints: the trajectory between the waypoints the pairs read
    * (`HumanArmTrajectoryPairs.deepest`). Each audit part is read against each
    * shape near it first as one link pair over the whole interval, the cast hull
    * of its solids through every frame of the interval, TrajOpt's hull of the
@@ -119,7 +119,7 @@ export namespace HumanArmTrajectorySweep {
    * `HumanArmTrajectorySweepBound.solids`) left uncast; and only on a step
    * whose cast fails, probe by probe. A probe's step is its chord, carried into
    * the shape's frame at the interval's first waypoint, with no correction for
-   * the course between the two poses, as TrajOpt's cast has none. Each step a
+   * the trajectory between the two poses, as TrajOpt's cast has none. Each step a
    * part passes its allowance on is one sweep, its deepest probe's, as each of
    * trajopt's subdivided casts is one contact (Schulman et al. 2014, section
    * IV-C): the merit counts each and the convex model linearises each at both

@@ -4,11 +4,11 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionGround,
   IAutoMovieMotionVehicleDrive,
@@ -83,15 +83,15 @@ export function test_archetypes_vehicles_boat_sheet(): void {
 
   // 2. The catches and the sweep on still water.
   const v: number = 1.5;
-  const course: IAutoMovieMotionCourse.IPlan = planned({
+  const trajectory: IAutoMovieMotionTrajectory.IPlan = planned({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 12 }],
     cruise: v,
     startSpeed: v,
     endSpeed: v,
   });
-  const rowed: IAutoMovieMotionEntityPlan<string> = drive(boat, sheet, course);
-  const start: number = course.knots[0]!;
+  const rowed: IAutoMovieMotionEntityPlan<string> = drive(boat, sheet, trajectory);
+  const start: number = trajectory.knots[0]!;
   const drive0: number = AutoMovieArchetypeBoat.drive(
     AutoMovieArchetypeBoat.rate(v),
   );
@@ -130,7 +130,7 @@ export function test_archetypes_vehicles_boat_sheet(): void {
   const floated: IAutoMovieMotionEntityPlan<string> = drive(
     boat,
     sheet,
-    course,
+    trajectory,
     (): IAutoMovieMotionGround => plane,
   );
   const t: number = start + 2;
@@ -169,11 +169,11 @@ export function test_archetypes_vehicles_boat_sheet(): void {
   const swell: IAutoMovieMotionEntityPlan<string> = drive(
     boat,
     sheet,
-    course,
+    trajectory,
     (seconds: number): IAutoMovieMotionGround =>
       AutoMovieArchetypeSea.surface(sea, seconds),
   );
-  const still: number = course.at(t).placement.translation.y;
+  const still: number = trajectory.at(t).placement.translation.y;
   TestValidator.predicate(
     "the hull heaves on the sea",
     Math.abs(swell.pose(t).root.position.y - still) > 1e-4 &&
@@ -181,12 +181,12 @@ export function test_archetypes_vehicles_boat_sheet(): void {
   );
 }
 
-/* A course planned, or the test's failure. */
+/* A trajectory planned, or the test's failure. */
 function planned(
-  course: IAutoMovieMotionCourse.ICourse,
-): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan(course);
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
   if (!result.success) throw new Error(result.reason);
   return result.plan;
 }
@@ -195,14 +195,14 @@ function planned(
 function drive(
   boat: ReturnType<typeof AutoMovieArchetypeBoat.create>,
   vehicle: IAutoMovieVehicle,
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
   surface?: (seconds: number) => IAutoMovieMotionGround,
 ): IAutoMovieMotionEntityPlan<string> {
   const result: IAutoMovieMotionVehicleDrive.IResult<string> =
     AutoMovieMotionVehicle.drive({
       entity: AutoMovieEngineEntity.fromModel(boat),
       vehicle,
-      course,
+      trajectory,
       ...(surface === undefined ? {} : { surface }),
     });
   if (!result.success) throw new Error(result.reason);

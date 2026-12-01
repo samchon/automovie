@@ -362,7 +362,7 @@ function place(
     ),
     frame: basis(front, fingers),
     // The hand turned as the reaching command lays it on the frame
-    // (`motionHumanReachCourse`): a contact turns the frame half a turn
+    // (`motionHumanReachTrajectory`): a contact turns the frame half a turn
     // about +Z, so the palm's normal runs into the skin, against +Y, and the
     // fingers along +Z.
     hand: arm.align({

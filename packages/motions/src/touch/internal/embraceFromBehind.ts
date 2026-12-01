@@ -39,7 +39,7 @@ import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieM
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRise } from "../../compose/internal/AutoMovieMotionHumanRise";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -76,10 +76,10 @@ import { touchHoldRests } from "./touchHoldRests";
  * abdominal surface on its side of the midline (a ray from the abdomen's own
  * station). The flat fingertips turn toward the midline as far as their
  * actual geometry can go while staying a skin contact short of it. Both
- * arms are laid as one course (`courseArmGoal`) around every segment of the
+ * arms are laid as one trajectory (`trajectoryArmGoal`) around every segment of the
  * partner the audit reads, the palms lying on the abdomen's. The places are
  * read where the partner stands at the start, the partner's segments the arms
- * keep clear of at every second the course is planned on. Loaded windows: the
+ * keep clear of at every second the trajectory is planned on. Loaded windows: the
  * chest on the partner's torso bone it bears on (`LEAN`), the chin on the
  * shoulder, the palms on the abdomen.
  */
@@ -108,10 +108,10 @@ export const embraceFromBehind: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionH
  * abdominal surface on its side of the midline (a ray from the abdomen's own
  * station). The flat fingertips turn toward the midline as far as their
  * actual geometry can go while staying a skin contact short of it. Both
- * arms are laid as one course (`courseArmGoal`) around every segment of the
+ * arms are laid as one trajectory (`trajectoryArmGoal`) around every segment of the
  * partner the audit reads, the palms lying on the abdomen's. The places are
  * read where the partner stands at the start, the partner's segments the arms
- * keep clear of at every second the course is planned on. Loaded windows: the
+ * keep clear of at every second the trajectory is planned on. Loaded windows: the
  * chest on the partner's torso bone it bears on (`LEAN`), the chin on the
  * shoulder, the palms on the abdomen.
  */
@@ -423,7 +423,7 @@ function planEmbraceFromBehind(
   // at that second, the abdomen's segments and their neighbours as the
   // ones the palm lies on, the rest as ones the arm keeps clear of, as a
   // touch's do (`touchHold.others`). The partner is read at every second
-  // the course is planned on, so a partner who sways while held is kept
+  // the trajectory is planned on, so a partner who sways while held is kept
   // clear where the audit reads them, not where they stood at the start.
   // The arms keep clear of every segment of the partner the audit reads
   // (`HumanAuditModel.segments`), the abdomen's they rest on excepted.
@@ -479,7 +479,7 @@ function planEmbraceFromBehind(
       return { ...shown, limbs };
     },
   };
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan: encircled,
     side: "left",
@@ -498,9 +498,9 @@ function planEmbraceFromBehind(
   const from: number = clock.at("ready") / duration;
   const to: number = clock.at("relax") / duration;
   return {
-    ...coursed,
+    ...traced,
     contacts: [
-      ...coursed.contacts,
+      ...traced.contacts,
       {
         part: "chest",
         kind: "bear",

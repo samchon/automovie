@@ -14,7 +14,7 @@ import { AutoMovieHumanTrunkLandmarks } from "./AutoMovieHumanTrunkLandmarks";
 import { AutoMovieHumanTrunkShapes } from "./AutoMovieHumanTrunkShapes";
 
 /**
- * The column of a solve's state: the landmark heights the courses move, the
+ * The column of a solve's state: the landmark heights the paths move, the
  * keys at the landmark stations, the column through them and what the
  * features stand on. A function of the context and the state alone.
  */

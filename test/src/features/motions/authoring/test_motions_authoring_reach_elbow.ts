@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanReachCourse } from "../../../../../packages/motions/src/compose/internal/motionHumanReachCourse";
+import { motionHumanReachTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanReachTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -31,7 +31,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 4. A leg's knee given a rule is refused with `parameter` on `knee`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each rule and the knee's refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the limb goals the reach course builds for each rule.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the limb goals the reach trajectory builds for each rule.
  * @evidence contracts/development/testing.md#independent-expectations The level places are fixed by the circle's geometry for a wrist at the shoulder's height.
  */
 export async function test_motions_authoring_reach_elbow(): Promise<void> {
@@ -43,7 +43,7 @@ export async function test_motions_authoring_reach_elbow(): Promise<void> {
   function goal(
     bend?: IAutoMovieMotionHumanReach.Elbow,
   ): IAutoMovieHumanLimbGoal {
-    return motionHumanReachCourse.arm(context, {
+    return motionHumanReachTrajectory.arm(context, {
       side: "right",
       goal: {
         effector: { type: "hand", side: "right", surface: "wrist" },
@@ -82,7 +82,7 @@ export async function test_motions_authoring_reach_elbow(): Promise<void> {
   );
   let refused: boolean = false;
   try {
-    motionHumanReachCourse.leg(context, {
+    motionHumanReachTrajectory.leg(context, {
       side: "right",
       goal: {
         effector: { type: "foot", side: "right" },

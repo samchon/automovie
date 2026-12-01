@@ -1,10 +1,10 @@
 import { AutoMovieMotionHumanSupport } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareSupportLiftCourse } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftCourse";
+import { prepareSupportLiftTrajectory } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
 import { nclose } from "../../internal/nclose";
 
-namespace part_prepare_support_lift_course {
+namespace part_prepare_support_lift_trajectory {
   /** Rounding of a quintic's evaluation, metres. */
   const ROUNDING: number = 1e-12;
 
@@ -15,9 +15,9 @@ namespace part_prepare_support_lift_course {
   const TOLERANCE: number = 1e-3;
 
   /**
-   * `prepareSupportLiftCourse` fits a support interval's root lift exactly at
+   * `prepareSupportLiftTrajectory` fits a support interval's root lift exactly at
    * knots AutoKnots places over the share, no finer than one frame of the grid,
-   * and reads it between them from the shared knot course.
+   * and reads it between them from the shared knot trajectory.
    *
    * Scenarios, a grid of 64ths:
    *
@@ -35,7 +35,7 @@ namespace part_prepare_support_lift_course {
       fitted.push(s);
       return BUMP * Math.sin(2 * Math.PI * s) ** 2;
     }
-    const course: prepareSupportLiftCourse.ICourse = prepareSupportLiftCourse(
+    const trajectory: prepareSupportLiftTrajectory.ITrajectory = prepareSupportLiftTrajectory(
       1 / 64,
       exact,
     );
@@ -44,20 +44,20 @@ namespace part_prepare_support_lift_course {
     }
     TestValidator.predicate(
       "the bump at the quarter",
-      Math.abs(course.read(0.25) - BUMP) <= TOLERANCE,
+      Math.abs(trajectory.read(0.25) - BUMP) <= TOLERANCE,
     );
     TestValidator.predicate(
       "exact where fitted",
       fitted.includes(0) &&
         fitted.includes(1) &&
         fitted.every((s: number): boolean =>
-          nclose(course.read(s), lift(s), ROUNDING),
+          nclose(trajectory.read(s), lift(s), ROUNDING),
         ),
     );
     TestValidator.predicate(
       "held outside",
-      nclose(course.read(-1), 0, ROUNDING) &&
-        nclose(course.read(2), lift(1), ROUNDING),
+      nclose(trajectory.read(-1), 0, ROUNDING) &&
+        nclose(trajectory.read(2), lift(1), ROUNDING),
     );
   }
 }
@@ -137,22 +137,22 @@ namespace part_scramble {
   }
 }
 /**
- * `support`'s unit contract: its lifted foot course.
+ * `support`'s unit contract: its lifted foot trajectory.
  *
  * Its parts, each documented with its own scenarios:
  *
  * - `scramble`: the scramble row climbs onto a ledge in stages and ends on both
  *   feet.
- * - `prepare_support_lift_course`: `prepareSupportLiftCourse` fits a support
+ * - `prepare_support_lift_trajectory`: `prepareSupportLiftTrajectory` fits a support
  *   interval's root lift exactly at knots AutoKnots places over the share, no
  *   finer than one frame of the grid, and reads it between them from the shared
- *   knot course.
+ *   knot trajectory.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Support courses retain declared stances, reproduce prepared lift knots and finish at the existing standing cue.
+ * @evidence contracts/development/common.md#meaningful-documentation Support trajectories retain declared stances, reproduce prepared lift knots and finish at the existing standing cue.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the support lift reader over a fixed bump and reads the scramble's repeated knee and palm targets and final standing event.
  * @evidence contracts/development/testing.md#independent-expectations The authored lift at its quarter knot, its zero endpoints and the row's standing cue determine the expected path and timing.
  */
 export async function test_motions_actions_support(): Promise<void> {
-  part_prepare_support_lift_course.verify();
+  part_prepare_support_lift_trajectory.verify();
   part_scramble.verify();
 }

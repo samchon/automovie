@@ -24,7 +24,7 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -402,10 +402,10 @@ export namespace handshake {
     };
 
     // The hand's goal moves through the reach, the pump and the return, so
-    // the arm is planned as one admitted course (`courseArmGoal`) instead of
+    // the arm is planned as one admitted trajectory (`trajectoryArmGoal`) instead of
     // fitted afresh at each second, where two nearly tied arm solutions let
     // one instant take the other branch.
-    return courseArmGoal({
+    return trajectoryArmGoal({
       context,
       plan: goals,
       side,

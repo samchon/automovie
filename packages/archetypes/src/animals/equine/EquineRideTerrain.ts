@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeEquineBank } from "../AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -70,8 +70,8 @@ export namespace EquineRideTerrain {
    * Prepare a ride's techniques and terrain.
    * Parameter animal: The source animal in its neutral pose.
    * Parameter species: The animal's species.
-   * Parameter course: The ride's course.
-   * Parameter plan: The course plan.
+   * Parameter trajectory: The ride's trajectory.
+   * Parameter plan: The trajectory plan.
    * Parameter gait: The ride's fixed gait, if any.
    * Parameter rig: The animal's admitted joints.
    * Returns: The terrain.
@@ -81,14 +81,14 @@ export namespace EquineRideTerrain {
   export function prepare<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     species: AutoMovieArchetypeQuadruped.ISpecies,
-    course: AutoMovieArchetypeQuadruped.IRideCourse,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
     rig: ReturnType<typeof QuadrupedJoints.read>,
   ): ITerrain<Id, D> {
     const footwork: EquineFootwork.IPlan = EquineFootwork.prepare(
       species.archetype,
-      course,
+      trajectory,
       plan,
       gait,
       {
@@ -109,10 +109,10 @@ export namespace EquineRideTerrain {
     const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
       AutoMovieArchetypeQuadrupedFooting.prepare(
         species.archetype,
-        course.footing,
+        trajectory.footing,
         footwork.slide !== undefined,
       );
-    const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(course.footing);
+    const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(trajectory.footing);
     function mover(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
     ): (point: IAutoMovieVector3) => IAutoMovieVector3 {

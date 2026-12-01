@@ -20,7 +20,7 @@ import type {
   IAutoMovieHumanF1,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { AutoMovieHumanChainTopology } from "../../../packages/human/src/generation/internal/AutoMovieHumanChainTopology";
 
@@ -28,9 +28,9 @@ import { AutoMovieHumanChainTopology } from "../../../packages/human/src/generat
  * Readings of every joint of the f1 figure at once, for `packages/human/docs/techniques/joints-one-shot.md`: instruments only, nothing
  * here is read by the figure.
  *
- * `--starts`: where each family's course and face start and end. For every authored family and cutter: its course's centres, the turn
- * half lengths, its first and last knot (the face's stations), and the world points of its course at the first centre, the first knot
- * and the last knot. A joint's centre is one of the course's centres, so the first knot's station is how far past (or before) its first
+ * `--starts`: where each family's path and face start and end. For every authored family and cutter: its path's centres, the turn
+ * half lengths, its first and last knot (the face's stations), and the world points of its path at the first centre, the first knot
+ * and the last knot. A joint's centre is one of the path's centres, so the first knot's station is how far past (or before) its first
  * centre the family's face starts, and the row says whether a part's family starts inside its neighbour or at the joint.
  *
  * `--wedge --plane=<x|y|z> --at=<mm>,<mm>... --box=<u0>,<u1>,<v0>,<v1>`: a fold as a form on the reference. The reference's skin, body and head as one mesh, is
@@ -48,11 +48,11 @@ import { AutoMovieHumanChainTopology } from "../../../packages/human/src/generat
  *
  * `--end=<split node> --planes=<mm>,<mm>... [--within=<mm>]`: what the reference's skin is in a branch node's end plane. The plane is the
  * split's host end section's plane (normal out of the host) moved each given distance along its normal. Printed for each: where every
- * child's course pierces it; every chain of the reference's cut within `within` mm of the end's origin (closed or open, its points, its
+ * child's path pierces it; every chain of the reference's cut within `within` mm of the end's origin (closed or open, its points, its
  * extents in the plane and the children whose piercing points it holds); between neighbouring children that lie in different chains, the
  * least gap between their two chains and where; and for a chain that holds several children, whether it is star-shaped about each
  * child's piercing point (the count of rays of 360 that cross it more than once). It answers whether neighbouring children's skins
- * overlap, touch or stand apart there, and whether a ray's share of one envelope can be a section about that ray's course.
+ * overlap, touch or stand apart there, and whether a ray's share of one envelope can be a section about that ray's path.
  *
  * `--roll=<family>:<length field>:<ratio>`: what one changed segment length does to a family's chart far from it. The family is placed
  * for a person whose named length is the ratio times f1's, by the figure's own placement (`AutoMovieHumanF1Placement.repose` with the
@@ -73,7 +73,7 @@ namespace FamilyConicJoints {
   }
 
   function starts(): void {
-    const out: string[] = ["family | centres | halves | first knot | last knot | course at first centre | at first knot | at last knot | tips"];
+    const out: string[] = ["family | centres | halves | first knot | last knot | path at first centre | at first knot | at last knot | tips"];
     const families: IAutoMovieHumanConicLoft.IFamily[] = [...AutoMovieHumanF1.FAMILIES.map((m: IAutoMovieHumanF1.IMember): IAutoMovieHumanConicLoft.IFamily => m.family), ...AutoMovieHumanF1.CUTTERS.map((c: { family: IAutoMovieHumanConicLoft.IFamily }): IAutoMovieHumanConicLoft.IFamily => c.family)];
     for (const family of families) {
       const axis = H.axis(family);
@@ -118,7 +118,7 @@ namespace FamilyConicJoints {
     const at: number[] = (option("at") ?? "").split(",").filter((x: string): boolean => x !== "").map(Number);
     const box: number[] = (option("box") ?? "").split(",").map(Number);
     if (!["x", "y", "z"].includes(plane) || at.length === 0 || box.length !== 4 || box.some(Number.isNaN)) throw new Error("--wedge needs --plane=<x|y|z> --at=<mm,...> --box=<u0,u1,v0,v1>");
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     function frame(c: number): { origin: [number, number, number]; u: [number, number, number]; v: [number, number, number] } {
       return plane === "x" ? { origin: [c, 0, 0], u: [0, 0, 1], v: [0, 1, 0] } : plane === "y" ? { origin: [0, c, 0], u: [1, 0, 0], v: [0, 0, 1] } : { origin: [0, 0, c], u: [1, 0, 0], v: [0, 1, 0] };
     }
@@ -239,7 +239,7 @@ namespace FamilyConicJoints {
     const framed: number[] | undefined = option("frame")?.split(",").map(Number);
     if (framed !== undefined) {
       // `--end=plane --frame=<px>,<py>,<pz>,<nx>,<ny>,<nz> --children=<family>,<family>...`: a plane given by a point and a normal, for a
-      // branch node the tree does not declare as a split (the thumb's base): the families named are the children whose courses pierce it.
+      // branch node the tree does not declare as a split (the thumb's base): the families named are the children whose paths pierce it.
       if (framed.length !== 6 || framed.some(Number.isNaN)) throw new Error("--frame needs a point and a normal, six numbers");
       const l: number = Math.hypot(framed[3]!, framed[4]!, framed[5]!);
       normal = [framed[3]! / l, framed[4]! / l, framed[5]! / l];
@@ -248,7 +248,7 @@ namespace FamilyConicJoints {
       const raw: number[] = [0, 1, 2].map((k: number): number => seed[k]! - along * normal[k]!);
       const lu: number = Math.hypot(raw[0]!, raw[1]!, raw[2]!);
       const u: number[] = raw.map((x: number): number => x / lu);
-      // `v x u` is the normal, as a course frame's is its direction.
+      // `v x u` is the normal, as a path frame's is its direction.
       const v: number[] = [u[1]! * normal[2] - u[2]! * normal[1], u[2]! * normal[0] - u[0]! * normal[2], u[0]! * normal[1] - u[1]! * normal[0]];
       base = { origin: framed.slice(0, 3), u, v };
       names = (option("children") ?? "").split(",").filter((x: string): boolean => x !== "");
@@ -260,28 +260,28 @@ namespace FamilyConicJoints {
       const host: IAutoMovieHumanConicLoft.IFamily = families.get(node.hostFace)!;
       const frame = H.axis(host).at(node.hostEnd === "top" ? host.knots.at(-1)! : host.knots[0]!);
       const out0: [number, number, number] = [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]];
-      // The course's direction is `v x u`; out of the host it is that at a top end and its reverse at a bottom end.
+      // The path's direction is `v x u`; out of the host it is that at a top end and its reverse at a bottom end.
       normal = node.hostEnd === "top" ? out0 : [-out0[0], -out0[1], -out0[2]];
       base = frame;
       names = node.children.map((child: IAutoMovieConstructionSplit.IChild): string => child.partFace);
       title = `the end plane of ${name} (host ${node.hostFace}, ${node.hostEnd} end)`;
     }
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const out: string[] = [`== the reference in ${title}, chains within ${within} mm ==`];
     for (const d of planes) {
       const origin: [number, number, number] = [0, 1, 2].map((k: number): number => base.origin[k]! + d * normal[k]!) as [number, number, number];
       function chart(p: readonly number[]): [number, number] {
         return [0, 1].map((a: number): number => [0, 1, 2].reduce((sum: number, k: number): number => sum + (p[k]! - origin[k]!) * (a === 0 ? base.u : base.v)[k]!, 0)) as [number, number];
       }
-      // Where each child's course pierces the plane: the root of its signed distance along the course, carried back before its start.
+      // Where each child's path pierces the plane: the root of its signed distance along the path, carried back before its start.
       const pierced: { name: string; at: [number, number] | null }[] = names.map((face: string): { name: string; at: [number, number] | null } => {
         const child: { partFace: string } = { partFace: face };
         const family: IAutoMovieHumanConicLoft.IFamily | undefined = families.get(child.partFace.replace(/\.mirror$/, ""));
         if (family === undefined) return { name: child.partFace, at: null };
         const own: IAutoMovieHumanConicLoft.IFamily = child.partFace.endsWith(".mirror") ? H.mirror(family, child.partFace) : family;
-        const course = H.axis(own);
+        const path = H.axis(own);
         function off(s: number): number {
-          return [0, 1, 2].reduce((sum: number, k: number): number => sum + (course.at(s).origin[k]! - origin[k]!) * normal[k]!, 0);
+          return [0, 1, 2].reduce((sum: number, k: number): number => sum + (path.at(s).origin[k]! - origin[k]!) * normal[k]!, 0);
         }
         // The crossing nearest the family's own face: bracketed outward from its first knot.
         let [lo, hi]: [number, number] = [own.knots[0]!, own.knots[0]!];
@@ -292,7 +292,7 @@ namespace FamilyConicJoints {
           if (off(lo) * off(m) <= 0) hi = m;
           else lo = m;
         }
-        return { name: child.partFace, at: chart(course.at((lo + hi) / 2).origin) };
+        return { name: child.partFace, at: chart(path.at((lo + hi) / 2).origin) };
       });
       out.push("", `-- plane ${d} mm out of the host's end; origin [${origin.map((x: number): string => x.toFixed(1)).join(", ")}], normal [${normal.map((x: number): string => x.toFixed(3)).join(", ")}]`);
       out.push("children pierce at: " + pierced.map((p: { name: string; at: [number, number] | null }): string => `${p.name} ${p.at === null ? "never" : `(${p.at[0].toFixed(1)}, ${p.at[1].toFixed(1)})`}`).join("; "));
@@ -379,7 +379,7 @@ namespace FamilyConicJoints {
     const frame = AutoMovieHumanF1Placement.REFERENCE.get("ear");
     if (frame === undefined) throw new Error("f1 has no ear frame");
     const [X, Y, Z] = frame.axes;
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const out: string[] = [`== the reference auricle along its plane normal; ear frame origin ${fixed(frame.origin)}, long axis ${fixed(Y.map((x: number): number => x * 10))}/10, normal ${fixed(Z.map((x: number): number => x * 10))}/10 ==`];
     out.push("height along the long axis mm | crossings per line, front (+34 mm) to back (-34 mm), one digit a millimetre | overhangs: line mm: lateral sheet thickness / air behind it, mm");
     for (let y: number = -32; y <= 40; y += 4) {
@@ -409,7 +409,7 @@ namespace FamilyConicJoints {
 
   /** `--armscye-landmarks`: the armscye's four traced landmarks moved onto the reference's skin, in the world and in the thorax's frame, mm. */
   async function armscyeLandmarks(): Promise<void> {
-    const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(await R.load(path.resolve(process.cwd(), "..")));
+    const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(await R.load(nodePath.resolve(process.cwd(), "..")));
     const thorax = AutoMovieHumanF1Placement.REFERENCE.get("thorax")!;
     const out: string[] = ["landmark | traced | on the skin | in the thorax's frame"];
     loop.landmarks.forEach((p: number[], k: number): void => {
@@ -424,7 +424,7 @@ namespace FamilyConicJoints {
    * rules), in the world and in the thumb metacarpal's frame, mm.
    */
   async function thumbLandmarks(): Promise<void> {
-    const root: FamilyConicThumbRoot.IRoot = FamilyConicThumbRoot.read(await R.load(path.resolve(process.cwd(), "..")));
+    const root: FamilyConicThumbRoot.IRoot = FamilyConicThumbRoot.read(await R.load(nodePath.resolve(process.cwd(), "..")));
     const frame = AutoMovieHumanF1Placement.REFERENCE.get("thumb.metacarpal");
     if (frame === undefined) throw new Error("the placement has no frame thumb.metacarpal");
     const out: string[] = [`centre ${fixed(root.centre)}, toward ${fixed(root.toward)}, knuckles' midpoint ${fixed(root.middle)}`, "landmark | on the skin | from its ray's origin mm | in the thumb metacarpal's frame"];

@@ -38,14 +38,14 @@ export namespace HumanPopulationAnchors {
   export type Part = "earBreadth" | "thumbLength" | "vertexToNasion";
 
   /*
-   * A course the survey does not measure by its definition, carried by the
-   * surveyed measure nearest it: the course is that measure times the ratio the
-   * sex's reference people show between their course and the measure the survey
+   * A trajectory the survey does not measure by its definition, carried by the
+   * surveyed measure nearest it: the trajectory is that measure times the ratio the
+   * sex's reference people show between their trajectory and the measure the survey
    * expects of them given their own surveyed inputs.
    */
   export interface IAnchor {
     /*
-     * The surveyed measure that carries the course.
+     * The surveyed measure that carries the trajectory.
      */
     proxy: HumanPopulationSurvey.Variable;
 
@@ -55,7 +55,7 @@ export namespace HumanPopulationAnchors {
     given: HumanPopulationSurvey.Variable[];
 
     /*
-     * The course on a reference.
+     * The trajectory on a reference.
      */
     read: (p: IAutoMovieHumanParameters) => number;
   }
@@ -97,7 +97,7 @@ export namespace HumanPopulationAnchors {
     "inseam",
   ];
   /*
-   * Each anchored course and its carrier.
+   * Each anchored trajectory and its carrier.
    */
   export const ANCHORS: Record<ANCHORSEntry, IAnchor> = {
     // Neck to waist over the natural waist back length (cervicale to waist).
@@ -140,7 +140,7 @@ export namespace HumanPopulationAnchors {
         HumanPopulationAccess.measures(p).forearmCircumference,
     },
 
-    // Inseam course over crotch height.
+    // Inseam trajectory over crotch height.
     inseam: {
       proxy: "crotchHeight",
       given: ["stature"],
@@ -174,11 +174,11 @@ export namespace HumanPopulationAnchors {
   };
 
   /*
-   * The mean ratio of an anchored course to the survey's expectation of its
+   * The mean ratio of an anchored trajectory to the survey's expectation of its
    * carrier on the sex's references.
    * Parameter sex: The surveyed sex.
    * Parameter a: The anchor.
-   * Returns: The ratio the course takes over its carrier.
+   * Returns: The ratio the trajectory takes over its carrier.
    */
   export function ratio(sex: HumanPopulationSurvey.Sex, a: IAnchor): number {
     const refs: IAutoMovieHumanParameters[] =

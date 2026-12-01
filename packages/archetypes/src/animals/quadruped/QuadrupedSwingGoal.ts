@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
@@ -81,13 +81,13 @@ export namespace QuadrupedSwingGoal {
      */
     carried: boolean;
     /*
-     * The course state at a second with the body's displayed placement.
+     * The trajectory state at a second with the body's displayed placement.
      */
-    shown: (seconds: number) => AutoMovieArchetypeCourse.IState;
+    shown: (seconds: number) => AutoMovieArchetypeTrajectory.IState;
     /*
-     * The current course state with the body's displayed placement.
+     * The current trajectory state with the body's displayed placement.
      */
-    current: AutoMovieArchetypeCourse.IState;
+    current: AutoMovieArchetypeTrajectory.IState;
     /*
      * The swing's liftoff second.
      */
@@ -126,7 +126,7 @@ export namespace QuadrupedSwingGoal {
         ? gait.lift[end] * input.withers
         : QuadrupedHoofTrack.elevation(rest, gait.elevation, fore);
     function aim(
-      moment: AutoMovieArchetypeCourse.IState,
+      moment: AutoMovieArchetypeTrajectory.IState,
       amount: number,
     ): EquineFlightClock.IAim {
       return QuadrupedHoofTrack.target(

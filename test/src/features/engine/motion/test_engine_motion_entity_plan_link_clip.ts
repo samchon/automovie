@@ -4,7 +4,7 @@ import {
   AutoMovieEngineFilm,
   AutoMovieEngineMatrix4,
   AutoMovieEngineMotionClip,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineResolve,
 } from "@automovie/engine";
 import type {
@@ -30,18 +30,18 @@ import { vclose } from "../../internal/vclose";
 export function test_engine_motion_entity_plan_link_clip(): void {
   const car = AutoMovieArchetypeCar.create({ kind: "sedan" }, 3);
   const entity = AutoMovieEngineEntity.fromModel(car);
-  const course = AutoMovieEngineMotionCourse.plan({
+  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 12, z: -8, heading: 33 },
     legs: [{ kind: "turn", radius: 22, angle: 45 }],
     cruise: 3,
     acceleration: 2,
     deceleration: 2,
   });
-  if (!course.success) throw new Error(course.reason);
+  if (!trajectory.success) throw new Error(trajectory.reason);
   const driven = AutoMovieMotionVehicle.drive({
     entity,
     vehicle: AutoMovieArchetypeCar.vehicle(car),
-    course: course.plan,
+    trajectory: trajectory.plan,
   });
   if (!driven.success) throw new Error(driven.reason);
 

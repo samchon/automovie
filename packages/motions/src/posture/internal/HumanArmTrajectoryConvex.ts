@@ -347,7 +347,7 @@ export namespace HumanArmTrajectoryConvex {
         }
         // One row per segment and shape, its deepest probe's at the
         // waypoint (TrajOpt's per-link pair at a timestep, its distance at
-        // the closest points); the course between waypoints is the sweeps'
+        // the closest points); the trajectory between waypoints is the sweeps'
         // rows above, one per frame step.
         for (const pair of (
           at.pairs[a]?.[k]?.deepest ?? new Map<number, P.IPair>()

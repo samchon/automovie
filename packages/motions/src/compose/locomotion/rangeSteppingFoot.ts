@@ -88,12 +88,12 @@ export function rangeSteppingFoot(
 }
 
 /*
- * The heel-rise pitch a stepping foot's rule reaches, for a course of it.
+ * The heel-rise pitch a stepping foot's rule reaches, for a trajectory of it.
  */
 export namespace rangeSteppingFoot {
   /*
    * The pitch the stepping foot's heel rises to under its hip on a posture
-   * (`walkLeg.heelRise`, a search): what a course solved at knots keeps, so a
+   * (`walkLeg.heelRise`, a search): what a trajectory solved at knots keeps, so a
    * read passes it to `rangeSteppingFoot` and searches nothing.
    * Parameter body: The body.
    * Parameter posture: The posture whose leg goal is the stepping foot.

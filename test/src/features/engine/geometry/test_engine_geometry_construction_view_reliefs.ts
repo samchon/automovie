@@ -18,7 +18,7 @@ import { TestValidator } from "@nestia/e2e";
  * a source leaf: the realized chain is the view loft's chain with the part's
  * reliefs composed onto it (`{ ...loft.chain, reliefs }`).
  *
- * Fixture: a tube of radius 20 mm along a horizontal course from station 0 to
+ * Fixture: a tube of radius 20 mm along a horizontal path from station 0 to
  * 100 with one relief, a 7 by 7 height net over stations 30..70 and phases
  * -0.6..0.6 whose centre control rises 5 mm along +X.
  *

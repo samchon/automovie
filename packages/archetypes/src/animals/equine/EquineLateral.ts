@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
@@ -12,7 +12,7 @@ import type { QuadrupedHoofTrack } from "../quadruped/QuadrupedHoofTrack";
 
 /*
  * Lateral dressage figures: the body heading turned away from the travel
- * heading on one course leg, entered from and recovered to straight travel.
+ * heading on one trajectory leg, entered from and recovered to straight travel.
  *
  * The figures follow the USEF Dressage Rules DR111 and DR112 (2023,
  * https://www.usdf.org/EduDocs/Training/2023%20Work%20on%20Two%20Tracks,%20Lateral%20Movements.pdf),
@@ -88,7 +88,7 @@ export namespace EquineLateral {
     blend: number;
   }
 
-  /** A lateral figure on one course leg. */
+  /** A lateral figure on one trajectory leg. */
   export type Technique = IShoulderIn | ITwoTrack | IPirouette;
 
   /*
@@ -124,7 +124,7 @@ export namespace EquineLateral {
    * Parameter index: The leg's zero-based index.
    * Parameter leg: The leg.
    * Parameter technique: The figure.
-   * Parameter plan: The admitted course plan.
+   * Parameter plan: The admitted trajectory plan.
    * Parameter hooves: The neutral hoof endpoints in model metres.
    * Parameter centred: The stance centres of a moving limb: each neutral hoof
    * brought fore and aft under its attachment, in model metres.
@@ -139,7 +139,7 @@ export namespace EquineLateral {
     index: number,
     leg: AutoMovieArchetypeQuadruped.IRideLeg,
     technique: Technique,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     hooves: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
     >,
@@ -147,7 +147,7 @@ export namespace EquineLateral {
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
     >,
   ): IWindow {
-    const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+    const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
     const from: number = plan.when(span.from);
     const to: number = plan.when(span.from + span.span);
     if (leg.reverse === true || (leg.rise ?? 0) !== 0)

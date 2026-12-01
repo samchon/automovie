@@ -20,7 +20,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBo
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
-import { EquineHeadCourse } from "./equine/EquineHeadCourse";
+import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
 
 /**
@@ -166,9 +166,9 @@ export namespace AutoMovieArchetypeCanineAttention {
       const posed: AutoMovieArchetypeRide.IPose<Id, D> =
         EquineExpressionPose.pose(base, current, prepared, {
           head: {
-            turn: EquineHeadCourse.shown(
-              { direct: true, via: EquineHeadCourse.rest() },
-              EquineHeadCourse.rest(),
+            turn: EquineHeadTrajectory.shown(
+              { direct: true, via: EquineHeadTrajectory.rest() },
+              EquineHeadTrajectory.rest(),
               goal,
               share,
             ),
@@ -180,7 +180,7 @@ export namespace AutoMovieArchetypeCanineAttention {
           roll: 0,
           tail: { raise: 0, swing: 0 },
         });
-      return { ...posed, course: base.course };
+      return { ...posed, trajectory: base.trajectory };
     }
 
     // The neck and head bars of the current sample; the dog's muzzle length

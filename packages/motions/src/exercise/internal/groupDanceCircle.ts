@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanGroupDance,
@@ -55,19 +55,19 @@ export namespace groupDanceCircle {
   export const TRAVEL: number = 0.45;
 
   /*
-   * The circle dance's course.
+   * The circle dance's trajectory.
    * Parameter context: The member's context.
    * Parameter beats: The member's beat clock, its offset already in.
    * Parameter shared: The shared beat clock, without the member's offset.
-   * Returns: The course.
+   * Returns: The trajectory.
    * When the centre or the count is missing, or the
    * neighbours' hands cannot meet.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroupDance.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
     shared: IAutoMovieMotionHumanDanceBeats,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanGroupDance.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -252,7 +252,7 @@ export namespace groupDanceCircle {
         return (Math.atan2(-Math.sin(angle), -Math.cos(angle)) * 180) / Math.PI;
       },
       joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
-      hands: (t: number): IAutoMovieMotionHumanDanceCourse.IHands => ({
+      hands: (t: number): IAutoMovieMotionHumanDanceTrajectory.IHands => ({
         ...(p.left === undefined ? {} : { left: hand(t, "left") }),
         ...(p.right === undefined ? {} : { right: hand(t, "right") }),
       }),

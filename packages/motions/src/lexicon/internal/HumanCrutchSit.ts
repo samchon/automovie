@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { crutchSitDown } from "./crutchSitDown";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitUp } from "./crutchSitUp";
@@ -26,7 +26,7 @@ import { crutchSitUp } from "./crutchSitUp";
  * (`taken`), and both are planted in the tripod (`planted`). The injured leg is
  * held off the floor throughout.
  *
- * Both arms are laid as one course (`courseArmGoal`) from the second the hands
+ * Both arms are laid as one trajectory (`trajectoryArmGoal`) from the second the hands
  * hold the crutches. The crutches are held, never leaned on: the hands carry
  * them by grip windows, a wear and holds.
  */
@@ -51,7 +51,7 @@ export const HumanCrutchSit: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
  * (`taken`), and both are planted in the tripod (`planted`). The injured leg is
  * held off the floor throughout.
  *
- * Both arms are laid as one course (`courseArmGoal`) from the second the hands
+ * Both arms are laid as one trajectory (`trajectoryArmGoal`) from the second the hands
  * hold the crutches. The crutches are held, never leaned on: the hands carry
  * them by grip windows, a wear and holds.
  */
@@ -76,7 +76,7 @@ function planHumanCrutchSit(
     posture: (seconds: number): IAutoMovieMotionHumanPosture =>
       order.posture(seconds),
   };
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: goals,
     side: kit.injured,

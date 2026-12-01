@@ -25,10 +25,10 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
+import { motionHumanArmJointTrajectory } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -39,7 +39,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { pushSled } from "./pushSled";
@@ -373,15 +373,15 @@ export function pushSledPlan(
   // knots AutoKnots places over the settle (Vitenti et al. 2024,
   // arXiv:2412.13423) to the film's angular refinement
   // (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`) and read from their
-  // course (`prepareHumanSampledCourse`), so a read resolves no posture.
-  const settling: (seconds: number) => number[] = prepareHumanSampledCourse({
+  // trajectory (`prepareHumanSampledTrajectory`), so a read resolves no posture.
+  const settling: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: 0,
     to: pushSled.SETTLE,
     tolerance: {
       kind: "absolute",
       absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
     },
-    step: AutoMovieMotionHumanArmCourse.STEP,
+    step: AutoMovieMotionHumanArmTrajectory.STEP,
     sample: (t: number): number[] => {
       const walked: ReturnType<typeof resolveHumanPosture> =
         resolveHumanPosture.seeded(
@@ -404,8 +404,8 @@ export function pushSledPlan(
   });
   // The settle's joint-space carry, solved at its branch points once the
   // performance is prepared.
-  const carrier: motionHumanArmJointCourse.ICarrier =
-    motionHumanArmJointCourse.carrier(body);
+  const carrier: motionHumanArmJointTrajectory.ICarrier =
+    motionHumanArmJointTrajectory.carrier(body);
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: [

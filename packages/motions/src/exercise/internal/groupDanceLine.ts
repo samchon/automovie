@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -54,19 +54,19 @@ export namespace groupDanceLine {
   export const PIVOT: number = 10;
 
   /*
-   * The line dance's course.
+   * The line dance's trajectory.
    * Parameter body: The member's body.
    * Parameter entry: The member's entry state.
    * Parameter beats: The member's beat clock, its offset already in.
    * Parameter repeats: How many eight-count patterns.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
-  export function course(
+  export function trajectory(
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMovieMotionHumanEntryState,
     beats: IAutoMovieMotionHumanDanceBeats,
     repeats: number,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const posture: IAutoMovieMotionHumanPosture = entry.posture;
     const half: number =
       Math.hypot(

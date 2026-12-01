@@ -21,7 +21,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -382,13 +382,13 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       const t: number = Math.max(0, Math.min(duration, time));
       // The release instant is still the seat's: the body leaves it with the
       // seat's own pose (the flight starts from it), and the falling hand's
-      // course leaves from the arm shown there, which the course reads off
+      // trajectory leaves from the arm shown there, which the trajectory reads off
       // this plan at its span's start.
       if (t <= leave) return seatedAt(t);
-      // After the release the falling hand's goal is its place on the floor beside the shoulder, which the course reaches by the touch.
+      // After the release the falling hand's goal is its place on the floor beside the shoulder, which the trajectory reaches by the touch.
       if (standing) return flown(t);
       const reached: IAutoMovieMotionHumanPosture = reaching(t);
-      // The palm on the floor at its reachable heading, from the touch on; until then the goal is only where the course is bound.
+      // The palm on the floor at its reachable heading, from the touch on; until then the goal is only where the trajectory is bound.
       const rotation: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
@@ -417,12 +417,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     },
   };
   if (standing) return goals;
-  // The falling body flies free of any carrier, so the hand's way to the floor is laid as one planned course in the world: the reach from the release to the touch, clear of the trunk and the thighs, then the hold on the floor. Before the release the carried seat is shown as the law gives it, the course read only from the release on.
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
+  // The falling body flies free of any carrier, so the hand's way to the floor is laid as one planned trajectory in the world: the reach from the release to the touch, clear of the trunk and the thighs, then the hold on the floor. Before the release the carried seat is shown as the law gives it, the trajectory read only from the release on.
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan: goals,
     side,
-    // The course leaves from the arm shown at the release: the carried seat's, not the entry's.
+    // The trajectory leaves from the arm shown at the release: the carried seat's, not the entry's.
     rest: AutoMovieMotionHumanArm.angles(
       resolveHumanPosture(context.body, seatedAt(leave)),
       side,
@@ -430,10 +430,10 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     span: { start: leave, ready: touch, relax: duration, end: duration },
   });
   return {
-    ...coursed,
+    ...traced,
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ) => (args[0] < leave ? goals.posture(...args) : coursed.posture(...args)),
+    ) => (args[0] < leave ? goals.posture(...args) : traced.posture(...args)),
   };
 }
 

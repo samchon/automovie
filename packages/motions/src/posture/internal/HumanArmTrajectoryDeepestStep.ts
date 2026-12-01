@@ -22,7 +22,7 @@ import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
  * (`HumanArmTrajectorySweep.links`); none where no probe passes it. The step is
  * TrajOpt's: each probe's chord between the step's two poses, carried into the
  * shape's frame, as the hull of consecutive poses is (Schulman et al. 2014,
- * section IV-B and IV-C), with no correction for the course between them. Each
+ * section IV-B and IV-C), with no correction for the trajectory between them. Each
  * chord is bounded first by the shape's bounding sphere and, for a hull, by the
  * box of its points (`HumanArmShapeBox`), and read exactly only where those
  * bounds could pass its allowance and the deepest so far (branch and bound).

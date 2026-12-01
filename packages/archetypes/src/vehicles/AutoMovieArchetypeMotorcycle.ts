@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeMotorcycle {
    * floorboard.
    *
    * `AutoMovieArchetypeMotorcycle.vehicle` gives its running gear, which a
-   * vehicle law (`AutoMovieMotionVehicle.drive`) rides along a course, leaning
+   * vehicle law (`AutoMovieMotionVehicle.drive`) rides along a trajectory, leaning
    * into the turns.
    *
    * @param params The kind, its read model and any dimension the author fixes.

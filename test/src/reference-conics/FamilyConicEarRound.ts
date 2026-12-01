@@ -11,7 +11,7 @@ import type {
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
@@ -182,7 +182,7 @@ namespace FamilyConicEarRound {
 
   /**
    * `--crossing[=<plate family json>]`: where each tube merged on the plate (the helix, the antihelix) crosses it, before any realization.
-   * Along each tube's top line (phase 0, the line its merge's seed is sought on) and its course, every half millimetre of station, the
+   * Along each tube's top line (phase 0, the line its merge's seed is sought on) and its path, every half millimetre of station, the
    * signed distance to the plate (the stored module, or the family a fit wrote as `<part>.family.json`): to the nearest of the plate's
    * points sampled every quarter millimetre of station and every half degree of phase, positive outside along the plate's normal there.
    * A merge's seed needs the top line to leave the plate (negative to positive) within the seed's station range, and a ridge merged along
@@ -260,13 +260,13 @@ namespace FamilyConicEarRound {
       ?.slice("--host-dump=".length);
     if (hostDump !== undefined) {
       const pb: Buffer = await fs.readFile(
-        path.join(hostDump, "mesh.positions.f64"),
+        nodePath.join(hostDump, "mesh.positions.f64"),
       );
       const ib: Buffer = await fs.readFile(
-        path.join(hostDump, "mesh.indices.u32"),
+        nodePath.join(hostDump, "mesh.indices.u32"),
       );
       const ob: { names: string[]; triangle: number[] } = JSON.parse(
-        await fs.readFile(path.join(hostDump, "mesh.owners.json"), "utf8"),
+        await fs.readFile(nodePath.join(hostDump, "mesh.owners.json"), "utf8"),
       );
       const positions: Float64Array = new Float64Array(
         pb.buffer,
@@ -382,7 +382,7 @@ namespace FamilyConicEarRound {
         (candidates.length === 0
           ? "stored"
           : candidates.map((c) => c.name + " (candidate)").join(", ")),
-      "tube | station | top line point (phase 0), mm | signed distance of the top line (phase 0) to the plate | of the course | of the bottom line (phase pi) | least over the section's ring (every 10 degrees) @ its phase in degrees | greatest @ phase",
+      "tube | station | top line point (phase 0), mm | signed distance of the top line (phase 0) to the plate | of the path | of the bottom line (phase pi) | least over the section's ring (every 10 degrees) @ its phase in degrees | greatest @ phase",
     ];
     // `--seed-lines=<n>` (default 8): the merge's seed search walks n station lines round each tube, phase 0 first (the interface's
     // `phases`), between shares 0 and 0.5 of its stations, as the ear's merges declare it. For each line, the stations where its signed
@@ -644,13 +644,13 @@ namespace FamilyConicEarRound {
     let ownerAt: ((i: number, j: number) => string) | null = null;
     if (dumpDir !== undefined) {
       const pb: Buffer = await fs.readFile(
-        path.join(dumpDir, "mesh.positions.f64"),
+        nodePath.join(dumpDir, "mesh.positions.f64"),
       );
       const ib: Buffer = await fs.readFile(
-        path.join(dumpDir, "mesh.indices.u32"),
+        nodePath.join(dumpDir, "mesh.indices.u32"),
       );
       const ob: { names: string[]; triangle: number[] } = JSON.parse(
-        await fs.readFile(path.join(dumpDir, "mesh.owners.json"), "utf8"),
+        await fs.readFile(nodePath.join(dumpDir, "mesh.owners.json"), "utf8"),
       );
       const positions: Float64Array = new Float64Array(
         pb.buffer,
@@ -780,17 +780,17 @@ namespace FamilyConicEarRound {
 
   /** Realize, render and write the round. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const mapArgument: string | undefined = process.argv.find(
       (a: string): boolean => a.startsWith("--map="),
     );
     if (mapArgument !== undefined) {
-      const out: string = path.join(
+      const out: string = nodePath.join(
         root,
         "test/.shots/family-conic-ear-round",
         "map-" + new Date().toISOString().replaceAll(":", "-") + ".txt",
       );
-      await fs.mkdir(path.dirname(out), { recursive: true });
+      await fs.mkdir(nodePath.dirname(out), { recursive: true });
       await fs.writeFile(
         out,
         (
@@ -810,12 +810,12 @@ namespace FamilyConicEarRound {
       (a: string): boolean => a === "--crossing" || a.startsWith("--crossing="),
     );
     if (crossingArgument !== undefined) {
-      const out: string = path.join(
+      const out: string = nodePath.join(
         root,
         "test/.shots/family-conic-ear-round",
         "crossing-" + new Date().toISOString().replaceAll(":", "-") + ".txt",
       );
-      await fs.mkdir(path.dirname(out), { recursive: true });
+      await fs.mkdir(nodePath.dirname(out), { recursive: true });
       await fs.writeFile(
         out,
         (
@@ -829,7 +829,7 @@ namespace FamilyConicEarRound {
       process.stdout.write(JSON.stringify({ out }) + "\n");
       return;
     }
-    const out: string = path.join(
+    const out: string = nodePath.join(
       root,
       "test/.shots/family-conic-ear-round",
       new Date().toISOString().replaceAll(":", "-"),
@@ -870,15 +870,15 @@ namespace FamilyConicEarRound {
       triangle,
     };
     await fs.writeFile(
-      path.join(out, "mesh.positions.f64"),
+      nodePath.join(out, "mesh.positions.f64"),
       Buffer.from(dump.positions.buffer),
     );
     await fs.writeFile(
-      path.join(out, "mesh.indices.u32"),
+      nodePath.join(out, "mesh.indices.u32"),
       Buffer.from(dump.indices.buffer),
     );
     await fs.writeFile(
-      path.join(out, "mesh.owners.json"),
+      nodePath.join(out, "mesh.owners.json"),
       JSON.stringify({ names, triangle }),
     );
 
@@ -952,7 +952,7 @@ namespace FamilyConicEarRound {
         ] as [string, N.Mesh[]][]) {
           const file: string = zone + "." + view + "." + stage + ".png";
           await fs.writeFile(
-            path.join(out, file),
+            nodePath.join(out, file),
             NodeCanvasRaster.render(
               camera,
               shown,
@@ -982,13 +982,13 @@ namespace FamilyConicEarRound {
       | undefined;
     if (beforeDir !== undefined) {
       const pb: Buffer = await fs.readFile(
-        path.join(beforeDir, "mesh.positions.f64"),
+        nodePath.join(beforeDir, "mesh.positions.f64"),
       );
       const ib: Buffer = await fs.readFile(
-        path.join(beforeDir, "mesh.indices.u32"),
+        nodePath.join(beforeDir, "mesh.indices.u32"),
       );
       const ob: { names: string[]; triangle: number[] } = JSON.parse(
-        await fs.readFile(path.join(beforeDir, "mesh.owners.json"), "utf8"),
+        await fs.readFile(nodePath.join(beforeDir, "mesh.owners.json"), "utf8"),
       );
       const before: IDump = {
         positions: new Float64Array(pb.buffer, pb.byteOffset, pb.length / 8),
@@ -1049,7 +1049,7 @@ namespace FamilyConicEarRound {
       ...(beforeDir === undefined ? {} : { before: beforeDir, moved }),
     };
     await fs.writeFile(
-      path.join(out, "receipt.json"),
+      nodePath.join(out, "receipt.json"),
       JSON.stringify(receipt, null, 2),
     );
     process.stdout.write(

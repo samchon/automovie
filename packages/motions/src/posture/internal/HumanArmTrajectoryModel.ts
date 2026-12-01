@@ -136,7 +136,7 @@ export namespace HumanArmTrajectoryModel {
    * 20 controls (Alt Murphy, Sunnerhagen, Johnels and Willén 2006, J NeuroEng
    * Rehabil 3:18, table 2, the faster of its reaching and returning phases), at
    * its mean plus three standard deviations. A span fixed from outside (a
-   * weight, a meeting, a cue) cannot stretch for a detour, so there the course
+   * weight, a meeting, a cue) cannot stretch for a detour, so there the trajectory
    * may move as fast as this or the law's own pace, whichever is larger.
    */
   export const ENVELOPE: number = 0.56 + 3 * 0.0791;
@@ -156,7 +156,7 @@ export namespace HumanArmTrajectoryModel {
   }
 
   /*
-   * The authored self-support bones and native body for an arm course.
+   * The authored self-support bones and native body for an arm trajectory.
    */
   export interface IMaterialSource {
     /*
@@ -218,23 +218,23 @@ export namespace HumanArmTrajectoryModel {
     times: readonly number[];
     /*
      * The fastest any speed-bounded probe may move at a second, metres a
-     * second: the peak the law's own timing gives its straight course there
+     * second: the peak the law's own timing gives its straight trajectory there
      * (`UNIT` times the fastest probe's straight arc over the transport's
      * seconds, and on the hold the fastest of the hold's own motion and the
-     * transports'), so no course moves a point faster than the law's own timed
+     * transports'), so no trajectory moves a point faster than the law's own timed
      * arm, and a detour takes proportionally longer, the time scaling of a
      * fixed path (Hollerbach and Flash 1982, Biol Cybern 44:67); on a span
      * fixed from outside, which cannot stretch, no less than `ENVELOPE`, a
-     * daily reach's fastest hand. Set by the laid course
-     * (`HumanArmTrajectoryLaid`), kept by its refinements; a problem no course
+     * daily reach's fastest hand. Set by the laid trajectory
+     * (`HumanArmTrajectoryLaid`), kept by its refinements; a problem no trajectory
      * is laid for has no law's pace to read and none bounds it.
      */
     speed: (seconds: number) => number;
     /*
      * Each arm's coordinates one frame before the first waypoint and one after
      * the last, where the arm goes on moving there: a stretch cut from a laid
-     * course (`HumanArmTrajectory.solve`), whose ends' accelerations read the
-     * course beyond them; absent at an end, the arm is at rest beyond it, as at
+     * trajectory (`HumanArmTrajectory.solve`), whose ends' accelerations read the
+     * trajectory beyond them; absent at an end, the arm is at rest beyond it, as at
      * an action's own rest and return.
      */
     beyond?: IContextBeyond;

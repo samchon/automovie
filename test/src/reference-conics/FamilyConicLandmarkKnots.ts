@@ -1,7 +1,7 @@
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanConicSection as S,
-  AutoMovieHumanCourseRuns as Runs,
+  AutoMovieHumanPathRuns as Runs,
   AutoMovieHumanKnotRule as Rule,
 } from "@automovie/human";
 import type {
@@ -15,21 +15,21 @@ import type {
  *
  * The fit tool chooses a wall's knots today by seeding and pruning against the fit's residual, which puts them where one person's trace
  * needed them. This module gives the knots from the part itself, so a fit takes them as given: one call with the family as it stands
- * (its course, its layout and a wall whose outlines can be read: the stored wall, or a first fit on any knots) and the stations of its
+ * (its path, its layout and a wall whose outlines can be read: the stored wall, or a first fit on any knots) and the stations of its
  * sites.
  *
- * - Run ends: the family's first and last fitted station and every joint of its course between them (`AutoMovieHumanCourseRuns.joints`),
- *   or the stations given as `joints` where the course has none of its own (the trunk's segment origins on its straight course).
- * - Outlines: each extreme's own coordinate along the course, a `u` anchor's `u` and a `v` anchor's `v`, read through the wall's fields.
+ * - Run ends: the family's first and last fitted station and every joint of its path between them (`AutoMovieHumanPathRuns.joints`),
+ *   or the stations given as `joints` where the path has none of its own (the trunk's segment origins on its straight path).
+ * - Outlines: each extreme's own coordinate along the path, a `u` anchor's `u` and a `v` anchor's `v`, read through the wall's fields.
  * - Scale: the mean of those coordinates' sizes at a station, the section's mean reach.
  */
 export namespace FamilyConicLandmarkKnots {
   /** What places a family's knots besides the family. */
   export interface IOptions {
-    /** The measurement sites' stations on the family's course, mm; those outside its fitted stations are left out. */
+    /** The measurement sites' stations on the family's path, mm; those outside its fitted stations are left out. */
     sites: readonly number[];
 
-    /** Run ends that replace the course's own joints, mm; absent, the course's joints. */
+    /** Run ends that replace the path's own joints, mm; absent, the path's joints. */
     joints?: readonly number[];
 
     /** The last station knotted, mm; absent, the last station the fields own (the cap's start, or the last knot). */

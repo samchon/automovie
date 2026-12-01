@@ -26,7 +26,7 @@ import { interpolateSpline } from "./interpolateSpline";
  * metric of a noncircular section. The search seeds sixteen times the number of
  * segments uniformly over the knot span and refines the nearest seed by four
  * Newton steps. It keeps the seed if refinement moves further away; this local
- * search does not guarantee the global nearest point. Its smooth course removes
+ * search does not guarantee the global nearest point. Its smooth path removes
  * polyline corners, though a nearest-branch change inside a bend tighter than
  * the band can still crease the field. The radius moves by the residual there,
  * the declared radius less the surface's radius at the curve or the declared
@@ -35,7 +35,7 @@ import { interpolateSpline } from "./interpolateSpline";
  * Parameter feature: The feature, validated, only read.
  * Parameter scale: The spine's length and the sweep's mean radius, metres, which
  * set the knot spacing.
- * Returns: The shared course in domain coordinates and the displacement at `u`
+ * Returns: The shared path in domain coordinates and the displacement at `u`
  * and `angle`, given the local radius, spine length and pre-feature radius.
  */
 export function compileSweepFeature(

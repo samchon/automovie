@@ -159,7 +159,7 @@ export namespace AutoMovieMotionHumanGetDressed {
    * other handle there by `ready`, without carrying it. Both hands carry it
    * along the path over the stroke; at `strokeEnd` it is worn on the partner's
    * upper chest (the sternum region's bone) and both grips end, and the hands
-   * return. Both arms are laid in one course (`courseArmGoal` with `with`).
+   * return. Both arms are laid in one trajectory (`trajectoryArmGoal` with `with`).
    * Before any of it, the loop's inner half-breadth is checked against the
    * partner's head radius, and the hands' highest places, above the crown,
    * against the arm's reach from each shoulder: a loop too narrow for the head,

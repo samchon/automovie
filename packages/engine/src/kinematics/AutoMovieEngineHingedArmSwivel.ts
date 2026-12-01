@@ -64,7 +64,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
   /**
    * How far either way of its seed a continued fit may move the swivel,
    * degrees: `STEP` for each of the seed's `steps`
-   * (`IAutoMovieSwivelNear.steps`), exactly `STEP` where absent. A course
+   * (`IAutoMovieSwivelNear.steps`), exactly `STEP` where absent. A trajectory
    * continuing a fit across several frames passes one step a frame, so the
    * swivel's speed is bounded by a rate, one step a frame, rather than by one
    * step a fit.
@@ -186,7 +186,8 @@ export namespace AutoMovieEngineHingedArmSwivel {
     for (const arc of arcs) {
       // The desired swivel's alias nearest the arc's middle.
       const middle: number = (arc.from + arc.to) / 2;
-      const alias: number = desired - 360 * Math.round((desired - middle) / 360);
+      const alias: number =
+        desired - 360 * Math.round((desired - middle) / 360);
       if (arc.to - arc.from >= 360 || (alias >= arc.from && alias <= arc.to))
         return arc.to - arc.from >= 360 ? desired : alias;
       for (const end of [arc.from, arc.to]) {

@@ -2,7 +2,7 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
@@ -14,7 +14,7 @@ import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
  * ground-contact simulation; axle support lets its rigid body pitch to the
  * unchanged hook heights. The straight path makes both wheel travel distances
  * equal. The leader's wheels do not carry its pintle, so towing reads its
- * unchanged rest model along the course; each displayed leader receives its
+ * unchanged rest model along the trajectory; each displayed leader receives its
  * wheel pose only at the requested second.
  * Returns: Three supported towing branches: tandem limbers, a reverse field
  * gun and a four-wheel wagon with its drawbar hinge.
@@ -32,7 +32,7 @@ export function archetypeCaptureSupportProps(): Readonly<
       kind: "limber",
       id: "trailing-limber",
     });
-  const road: AutoMovieArchetypeCourse.ICourse = {
+  const road: AutoMovieArchetypeTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 12 }],
     cruise: 1,
@@ -49,7 +49,7 @@ export function archetypeCaptureSupportProps(): Readonly<
   > = AutoMovieArchetypeRide.towed(leader, "pintle", trailing, "coupling", {
     support: AutoMovieArchetypeCart.towing(trailing),
     pose: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
     ): ReturnType<typeof AutoMovieArchetypeCart.create> =>
       rolling(trailing, state.progress),
   });
@@ -77,7 +77,7 @@ export function archetypeCaptureSupportProps(): Readonly<
                 "Authored tandem limber tow",
                 {
                   leader: {
-                    archetype: rolling(front.archetype, front.course.progress),
+                    archetype: rolling(front.archetype, front.trajectory.progress),
                     placement: front.placement,
                   },
                   trailer: {
@@ -129,7 +129,7 @@ function limberedGun(
   > = AutoMovieArchetypeRide.towed(leader, "pintle", gun, "limber", {
     support: AutoMovieArchetypeCannon.towing(gun),
     pose: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
     ): ReturnType<typeof AutoMovieArchetypeCannon.create> => {
       const angle: number = AutoMovieEngineMath.positiveModulo(
         (-360 * state.progress) / (Math.PI * gun.dimensions.wheelDiameter!),
@@ -159,7 +159,7 @@ function limberedGun(
               "Actual field gun on its limber",
               {
                 limber: {
-                  archetype: rolling(front.archetype, front.course.progress),
+                  archetype: rolling(front.archetype, front.trajectory.progress),
                   placement: front.placement,
                 },
                 cannon: {
@@ -193,7 +193,7 @@ function limberedWagon(
   > = AutoMovieArchetypeRide.towed(leader, "pintle", wagon, "coupling", {
     support: AutoMovieArchetypeCart.towing(wagon),
     pose: (
-      state: AutoMovieArchetypeCourse.IState,
+      state: AutoMovieArchetypeTrajectory.IState,
     ): ReturnType<typeof AutoMovieArchetypeCart.create> => {
       const front: number = AutoMovieEngineMath.positiveModulo(
         (360 * state.progress) /
@@ -233,7 +233,7 @@ function limberedWagon(
               "Actual wagon drawbar on a limber",
               {
                 limber: {
-                  archetype: rolling(front.archetype, front.course.progress),
+                  archetype: rolling(front.archetype, front.trajectory.progress),
                   placement: front.placement,
                 },
                 wagon: { archetype: rear.archetype, placement: rear.placement },

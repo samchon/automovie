@@ -1,8 +1,8 @@
 import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
-import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
@@ -17,29 +17,29 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios:
  *
- * 1. Froude: a horse four times as tall on a course four times as long, at twice
+ * 1. Froude: a horse four times as tall on a trajectory four times as long, at twice
  *    the speed with the same rates, lands every foot at twice the seconds, its
  *    walk-to-trot change included.
- * 2. Mirror: a canter on a course that turns left takes the left lead, and on the
- *    mirrored course the right lead, each foot landing when its mirror did.
- * 3. Time shift: the same course begun later shifts every cue by as much.
+ * 2. Mirror: a canter on a trajectory that turns left takes the left lead, and on the
+ *    mirrored trajectory the right lead, each foot landing when its mirror did.
+ * 3. Time shift: the same trajectory begun later shifts every cue by as much.
  * 4. Determinism: two plans are equal, and the stride clock reads the same at
  *    shuffled seconds as in order.
  * 5. Individual tempo: two seeds give distinct cadences within the measured spread
  *    at the same canter speed, and an authored tempo takes precedence.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the four relations and the courses that exercise them.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned courses of legs and compares the returned cues, stances and stride clock.
- * @evidence contracts/development/testing.md#independent-expectations Dynamic similarity scales speeds by the square root of the height ratio and times by the same factor (2 for a fourfold height); a mirrored course swaps left and right limbs at equal seconds; a course delayed by 2.5 s delays every cue by 2.5 s.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the four relations and the trajectories that exercise them.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned trajectories of legs and compares the returned cues, stances and stride clock.
+ * @evidence contracts/development/testing.md#independent-expectations Dynamic similarity scales speeds by the square root of the height ratio and times by the same factor (2 for a fourfold height); a mirrored trajectory swaps left and right limbs at equal seconds; a trajectory delayed by 2.5 s delays every cue by 2.5 s.
  */
 export function test_motions_legged_metamorphic(): void {
   // 1. Froude scaling: 4x height, 4x length, 2x speed.
   const small: IAutoMovieMotionLegged.IPlan = plan(
-    course({ length: 40, cruise: 3, rate: 1 }),
+    trajectory({ length: 40, cruise: 3, rate: 1 }),
     1,
   );
   const tall: IAutoMovieMotionLegged.IPlan = plan(
-    course({ length: 160, cruise: 6, rate: 1 }),
+    trajectory({ length: 160, cruise: 6, rate: 1 }),
     4,
   );
   TestValidator.predicate(
@@ -103,11 +103,11 @@ export function test_motions_legged_metamorphic(): void {
 
   // 3. Time shift.
   const later: IAutoMovieMotionLegged.IPlan = plan(
-    course({ length: 40, cruise: 3, rate: 1, at: 2.5 }),
+    trajectory({ length: 40, cruise: 3, rate: 1, at: 2.5 }),
     1,
   );
   TestValidator.predicate(
-    "a later course gives every cue 2.5 s later",
+    "a later trajectory gives every cue 2.5 s later",
     later.instants.length === small.instants.length &&
       later.instants.every(
         (i: IAutoMovieMotionEntityPlan.IInstant, k: number): boolean =>
@@ -118,7 +118,7 @@ export function test_motions_legged_metamorphic(): void {
 
   // 4. Determinism.
   const again: IAutoMovieMotionLegged.IPlan = plan(
-    course({ length: 40, cruise: 3, rate: 1 }),
+    trajectory({ length: 40, cruise: 3, rate: 1 }),
     1,
   );
   TestValidator.equals(
@@ -148,7 +148,7 @@ export function test_motions_legged_metamorphic(): void {
     AutoMovieArchetypeEquineGait.TABLE.gaits.canter!.rows.find(
       (sample: IAutoMovieGaitTable.IRow): boolean => sample.speed === 5,
     )!;
-  const track: IAutoMovieMotionCourse.IPlan = curve(180);
+  const track: IAutoMovieMotionTrajectory.IPlan = curve(180);
   const at: number = track.knots[0]!;
   const first: IAutoMovieMotionLegged.IPlan = plan(track, 1, "canter", {
     seed: "rowan",
@@ -172,7 +172,7 @@ export function test_motions_legged_metamorphic(): void {
     seed: "rowan",
   });
   TestValidator.predicate(
-    "the same individual keeps its cadence on another course",
+    "the same individual keeps its cadence on another trajectory",
     nclose(replay.cycle.period(at), first.cycle.period(at), 1e-12),
   );
   const explicit: IAutoMovieMotionLegged.IPlan = plan(track, 1, "canter", {
@@ -186,14 +186,14 @@ export function test_motions_legged_metamorphic(): void {
 }
 
 /* A straight from a stand to a cruise and back to a stand. */
-function course(props: {
+function trajectory(props: {
   length: number;
   cruise: number;
   rate: number;
   at?: number;
-}): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+}): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: props.length }],
       cruise: props.cruise,
@@ -206,9 +206,9 @@ function course(props: {
 }
 
 /* A constant 5 m/s run: a straight, a half circle of 15 m and a straight. */
-function curve(angle: number): IAutoMovieMotionCourse.IPlan {
-  const result: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
+function curve(angle: number): IAutoMovieMotionTrajectory.IPlan {
+  const result: IAutoMovieMotionTrajectory.IResult =
+    AutoMovieEngineMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [
         { kind: "straight", length: 10 },
@@ -225,7 +225,7 @@ function curve(angle: number): IAutoMovieMotionCourse.IPlan {
 
 /* The horse at a multiple of its table's reference height. */
 function plan(
-  course: IAutoMovieMotionCourse.IPlan,
+  trajectory: IAutoMovieMotionTrajectory.IPlan,
   height: number,
   gait?: AutoMovieArchetypeEquineGait.Gait,
   individual?: { seed: string; tempo?: number },
@@ -240,7 +240,7 @@ function plan(
       mass: 400,
       tempo: individual?.tempo,
     },
-    course,
+    trajectory,
     seed: individual?.seed,
     ...(gait === undefined ? {} : { cues: [{ from: -1, to: 1_000, gait }] }),
   });

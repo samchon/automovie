@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
 import { motionHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
 import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
-import { motionHumanArmJointCourse } from "./motionHumanArmJointCourse";
+import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
 import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 
 /*
@@ -199,8 +199,8 @@ export namespace AutoMovieMotionHumanArmCarry {
     // What the arm reads of other performers, solved once the performance is
     // placed (`ready`): a followed arm's correction grid
     // (`AutoMovieMotionHumanArmFollow.follower`); an arm with no span's goal
-    // along the action's course (`AutoMovieMotionHumanArmChain`), each knot
-    // continuing the swivel the course chose before it, on the posture so
+    // along the action's trajectory (`AutoMovieMotionHumanArmChain`), each knot
+    // continuing the swivel the trajectory chose before it, on the posture so
     // far; and the arm's room as it entered the action (`entering`). Before,
     // a write reads each at its own second.
     let follow:
@@ -211,8 +211,8 @@ export namespace AutoMovieMotionHumanArmCarry {
       | undefined;
     let handed: HumanArmSwing.Entered | undefined;
     // The joint-space carry off the plan, solved at knots once the performance
-    // is placed (`motionHumanArmJointCourse`).
-    let course: motionHumanArmJointCourse.Course | undefined;
+    // is placed (`motionHumanArmJointTrajectory`).
+    let trajectory: motionHumanArmJointTrajectory.Trajectory | undefined;
     function goaled(
       at: IAutoMovieMotionHumanPosture,
       t: number,
@@ -228,13 +228,13 @@ export namespace AutoMovieMotionHumanArmCarry {
       };
     }
     // The carry's inputs at a second: the goaled posture so far, along the
-    // arm's course where it has no span, from its rest by its weight.
+    // arm's trajectory where it has no span, from its rest by its weight.
     function input(
       at: IAutoMovieMotionHumanPosture,
       t: number,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
       projector?: Parameters<typeof resolveHumanPosture.seeded>[6],
-    ): motionHumanArmJointCourse.IInput {
+    ): motionHumanArmJointTrajectory.IInput {
       const weight: number = props.weight(t);
       const aimed: IAutoMovieMotionHumanPosture = goaled(
         at,
@@ -306,13 +306,13 @@ export namespace AutoMovieMotionHumanArmCarry {
                   : [[Math.max(props.from, span.end), props.to] as const]),
               ]
         ).filter(([a, b]: readonly [number, number]): boolean => b > a);
-        course =
+        trajectory =
           stretches.length === 0
             ? undefined
-            : motionHumanArmJointCourse(
+            : motionHumanArmJointTrajectory(
                 props.body,
                 stretches,
-                (at: number): motionHumanArmJointCourse.IInput =>
+                (at: number): motionHumanArmJointTrajectory.IInput =>
                   input(before(at), at),
               );
       },
@@ -345,12 +345,12 @@ export namespace AutoMovieMotionHumanArmCarry {
             planned(so)(at).digits,
           );
         }
-        // The planned course holds through its span's last instant: a return
+        // The planned trajectory holds through its span's last instant: a return
         // ends on its `back` there, and the rest-to-goal blend outside the
         // span, whose weight has fallen to none at that instant, would show
         // the rest instead. It holds from its first instant too, its rest,
-        // the arm the display shows as the course takes over: the blend there
-        // would show the goal's own fit where the course starts on its hold,
+        // the arm the display shows as the trajectory takes over: the blend there
+        // would show the goal's own fit where the trajectory starts on its hold,
         // another elbow for the same hand.
         const onPlan: boolean =
           span !== undefined &&
@@ -358,14 +358,14 @@ export namespace AutoMovieMotionHumanArmCarry {
           (seconds <= span.end || span.relax >= span.end);
         if (onPlan) out = placed(seconds);
         else {
-          const carried: motionHumanArmJointCourse.IInput = input(
+          const carried: motionHumanArmJointTrajectory.IInput = input(
             posture,
             seconds,
             source,
             projection,
           );
           out =
-            course === undefined
+            trajectory === undefined
               ? carry(
                   props.body,
                   carried.posture,
@@ -375,7 +375,7 @@ export namespace AutoMovieMotionHumanArmCarry {
                   source,
                   projection,
                 )
-              : course(seconds, carried.posture, carried.share);
+              : trajectory(seconds, carried.posture, carried.share);
         }
         // Off its plan at weight 0 the arm hangs at its rest, which the legs
         // and trunk the action moves may come into: it is let out as any
@@ -398,7 +398,7 @@ export namespace AutoMovieMotionHumanArmCarry {
         // (`HumanHandAttitude`), between the hands its two ends show: weight 1
         // writes a planned arm's own hand, so its end is the plan's at the
         // hold's nearer edge, carried on the trunk now; the goal's fit else.
-        // A planned forearm keeps the twist its contact course admitted.
+        // A planned forearm keeps the twist its contact trajectory admitted.
         // Wrist attitude can then track only within the wrist's own range.
         const requested: ReadonlySet<AutoMovieHumanoidBone> =
           new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]);

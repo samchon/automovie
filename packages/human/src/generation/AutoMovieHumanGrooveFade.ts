@@ -1,7 +1,7 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 /**
- * How a groove on a section's median ends along the course: by narrowing, its depth and its inflection's turn going down with its
+ * How a groove on a section's median ends along the path: by narrowing, its depth and its inflection's turn going down with its
  * width, so that every section on the way is a chain of conics.
  *
  * A median groove is three anchors a side: the crest beside it, the inflection on its flank and the floor on the median line. The crest
@@ -15,7 +15,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
  * width is `half q`, its depth `depth q^2` and its turn
  * `turn q`. The condition then reads `depth q < half tan(turn q)`, and since `tan x >= x` it holds at every `q` in `(0, 1]` whenever
  * `depth <= half turn`. Conic lofting ends a feature the same way: a bump "grows smaller" along the body while its end points keep
- * their tangents (Raymer's account of the method, read in a course handout).
+ * their tangents (Raymer's account of the method, read in a path handout).
  *
  * Limit: the section model's share bound keeps a groove's anchors apart, so a groove narrows to a remainder and does not vanish on one
  * layout; `share` ends at a stated least width, and the remainder's depth is `depth least^2`.
@@ -105,7 +105,7 @@ export namespace AutoMovieHumanGrooveFade {
   }
 
   /**
-   * A back median groove's anchors on the `+v` side of a section whose crests reach `back` mm behind the course.
+   * A back median groove's anchors on the `+v` side of a section whose crests reach `back` mm behind the path.
    *
    * @param groove The groove.
    * @param back The crests' reach along `-u`, mm.

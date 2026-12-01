@@ -33,7 +33,7 @@ import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
  * - Front view: L, the head's front-view silhouette, one outline through
  *   the vertex, the eurion's level (half the head breadth), the tragion's
  *   (half the cranial base width t-t), the gonion's (half go-go) and the
- *   neck's original radius source, whose normal plane and named base course
+ *   neck's original radius source, whose normal plane and named base path
  *   have distinct measurement definitions.
  * - Axis: parallel level planes whose source origin drifts from the neck
  *   centre to the skull's centre. An axis leaning to the neck tilted
@@ -48,7 +48,7 @@ import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
  *
  * The vertex is a pole. The actual lower domain starts at the supplied
  * regular neck boundary. Original support controls below it preserve the
- * same scalar functions without exposing an overlap. Public head-tape closure on the actual oblique source course
+ * same scalar functions without exposing an overlap. Public head-tape closure on the actual oblique source path
  * remains distinct from the horizontal proxy and the final joined skin.
  *
  * @evidence contracts/common.md#principled-implementation Authors the four signed original scalar fields and level-plane axis; the lower actual neck source and upper head share a root-clock bridge with their available endpoint jets.

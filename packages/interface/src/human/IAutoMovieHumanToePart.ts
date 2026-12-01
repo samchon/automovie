@@ -15,10 +15,10 @@ import type { IAutoMovieHumanToeVertical } from "./IAutoMovieHumanToeVertical";
  */
 export namespace IAutoMovieHumanToePart {
   /**
-   * The toe's original point course and foot-axis section laws, calibration mm.
+   * The toe's original point path and foot-axis section laws, calibration mm.
    *
    * Keeps generating centres and apex separate from the fixed directions that
-   * own their measured across/depth chart. Point course, one foot direction and
+   * own their measured across/depth chart. Point path, one foot direction and
    * site laws are the complete source input. No point is labeled as an observed
    * MTP/PIP/DIP or recovered from a loft. Members state units, station meaning
    * and the distal apex's separate ownership. The input type declares no
@@ -30,7 +30,7 @@ export namespace IAutoMovieHumanToePart {
     name: string;
 
     /**
-     * Named generating points on the plan-affine hidden-start-to-apex course
+     * Named generating points on the plan-affine hidden-start-to-apex path
      * and the declared height source; not measured joints.
      */
     centres: AutoMovieVector3Tuple[];

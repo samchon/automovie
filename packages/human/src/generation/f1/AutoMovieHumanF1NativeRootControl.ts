@@ -9,18 +9,18 @@ import type {
 } from "@automovie/interface";
 
 /*
- * Original target arithmetic, affine course origins and qualified chart priors.
+ * Original target arithmetic, affine path origins and qualified chart priors.
  * Target compensation changes evaluation of the same P, never its geometry.
  * Coordinate priors remain distinct from full relieved-source inversion.
  */
 export namespace AutoMovieHumanF1NativeRootControl {
   /*
-   * Constant caliper course map with the original section directions and
+   * Constant caliper path map with the original section directions and
    * derivative law.
    */
   export interface IAffine {
     /*
-     * Transform only the course origin and its actual derivatives; keep
+     * Transform only the path origin and its actual derivatives; keep
      * original section bases.
      */
     axis(
@@ -107,7 +107,7 @@ export namespace AutoMovieHumanF1NativeRootControl {
   }
 
   /*
-   * Keep the existing constant affine candidate course policy and physical2.
+   * Keep the existing constant affine candidate path policy and physical2.
    * The caller admits its basis, anchor and positive scales before
    * acquiring the source. Translation is constant along each returned axis.
    * Point/vector arithmetic and parameter conversion retain their original
@@ -144,7 +144,7 @@ export namespace AutoMovieHumanF1NativeRootControl {
     }
 
     /*
-     * Preserve original u/v and their derivatives while transforming the course
+     * Preserve original u/v and their derivatives while transforming the path
      * origin.
      */
     function axis(
@@ -210,11 +210,11 @@ export namespace AutoMovieHumanF1NativeRootControl {
     const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet?.(0) ?? null;
     if (jet === null)
       throw new Error(
-        "parent raw-coordinate prior requires its actual course2",
+        "parent raw-coordinate prior requires its actual path2",
       );
     const speed: number = dot(normal, jet.first.origin);
     if (Math.abs(speed) === Infinity || speed <= 0)
-      throw new Error("parent course coordinate has no positive speed");
+      throw new Error("parent path coordinate has no positive speed");
     const q: V = subtract(point, frame.origin);
     return [
       dot(q, normal) / speed,
@@ -234,16 +234,16 @@ export namespace AutoMovieHumanF1NativeRootControl {
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet?.(station) ?? null;
     if (jet === null)
-      throw new Error("child coordinate prior requires its actual course2");
+      throw new Error("child coordinate prior requires its actual path2");
     const normal: V = cross(frame.v, frame.u);
     const speed: number = dot(normal, jet.first.origin);
     if (Math.abs(speed) === Infinity || speed <= 0)
-      throw new Error("child course coordinate has no positive speed");
+      throw new Error("child path coordinate has no positive speed");
     const q: V = subtract(point, frame.origin);
     const u: number = dot(q, frame.u);
     const v: number = dot(q, frame.v);
     if (u * u + v * v <= 0)
-      throw new Error("child polar coordinate is singular on the course");
+      throw new Error("child polar coordinate is singular on the path");
     return [station + dot(q, normal) / speed, Math.atan2(v, u)];
   }
 

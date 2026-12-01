@@ -3,11 +3,11 @@ import { HumanSequentialConvex as SCO } from "../../posture/internal/HumanSequen
 
 export namespace CrutchHeldLegData {
   /*
-   * Trajopt's sco settings for a joint-space course (`OptimizeProblem`,
+   * Trajopt's sco settings for a joint-space trajectory (`OptimizeProblem`,
    * src/trajopt/problem_description.cpp lines 244-257, github.com/joschu/trajopt
    * at commit 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause), the same
-   * the arm course is solved at (`HumanArmOptimiser`), its boxes read in this
-   * course's degrees.
+   * the arm trajectory is solved at (`HumanArmOptimiser`), its boxes read in this
+   * trajectory's degrees.
    */
   export const LEG: Readonly<IAutoMovieMotionHumanSequentialConvex.IParameters> = {
     ...SCO.DEFAULTS,
@@ -26,7 +26,7 @@ export namespace CrutchHeldLegData {
   export const WIDTH: number = 5;
 
   /*
-   * The leg's segments the held leg's course keeps clear, by bone suffix.
+   * The leg's segments the held leg's trajectory keeps clear, by bone suffix.
    */
   export const LEG_BONES: readonly string[] = ["UpperLeg", "LowerLeg", "Foot", "Toes"];
 }

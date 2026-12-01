@@ -83,9 +83,9 @@ export namespace HumanArmTrajectoryTerms {
   /*
    * How much deeper than its reference a probe may lie in a shape, metres: the
    * skin the tangle and partner audits allow (`BUILT`) less the solver's own
-   * `TOLERANCE`, which a course's reading admits past every bound, so the
-   * deepest probe a course is admitted with is the audit's bound itself. A
-   * narrower allowance refused courses the audit admits (a ring finger 6.6 mm
+   * `TOLERANCE`, which a trajectory's reading admits past every bound, so the
+   * deepest probe a trajectory is admitted with is the audit's bound itself. A
+   * narrower allowance refused traces the audit admits (a ring finger 6.6 mm
    * into the trunk).
    */
   export const DEPTH: number =
@@ -95,7 +95,7 @@ export namespace HumanArmTrajectoryTerms {
    * The slack a clearance miss has before the path is refused, millimetres,
    * over the solver's own `TOLERANCE`: none, so a probe is admitted and refused
    * against its allowance, `DEPTH`, read on every probe the audit reads at
-   * every frame of the course.
+   * every frame of the trajectory.
    */
   export const SKIN: number = 0;
 

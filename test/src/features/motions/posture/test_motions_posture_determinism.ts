@@ -4,8 +4,8 @@ import { HumanKnot } from "../../../../../packages/motions/src/posture/internal/
 import { HumanPathParameterization } from "../../../../../packages/motions/src/posture/internal/HumanPathParameterization";
 import { minimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
-import { prepareHumanKnotCourse } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotCourse";
-import { prepareHumanSampledCourse } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledCourse";
+import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
+import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 
 /** The instants read, in ascending order. */
 const ASCENDING: readonly number[] = Array.from(
@@ -19,8 +19,8 @@ const SCRAMBLED: readonly number[] = ASCENDING.map(
 );
 
 /** A curve through knots with a hold, timed optimally. */
-function course(): prepareHumanKnotCourse.ICourse {
-  return prepareHumanKnotCourse(
+function trajectory(): prepareHumanKnotTrajectory.ITrajectory {
+  return prepareHumanKnotTrajectory(
     [
       [0, 0],
       [1, 0.5],
@@ -43,9 +43,9 @@ function course(): prepareHumanKnotCourse.ICourse {
   );
 }
 
-/** A sampled course of a smooth value with a mark and a break. */
+/** A sampled trajectory of a smooth value with a mark and a break. */
 function sampled(): (seconds: number) => number[] {
-  return prepareHumanSampledCourse({
+  return prepareHumanSampledTrajectory({
     from: 0,
     to: 3,
     marks: [0.9],
@@ -80,30 +80,30 @@ function identical(
 
 /**
  * The primitives are deterministic and their readers pure: preparing the same
- * inputs twice gives bitwise-equal answers, and a prepared course read at the
+ * inputs twice gives bitwise-equal answers, and a prepared trajectory read at the
  * same instants in any order gives the same values, so a frame rendered alone,
  * out of order or again shows the same motion.
  *
  * Scenarios:
  *
- * 1. An optimally timed knot course with a hold, prepared twice: equal positions
+ * 1. An optimally timed knot trajectory with a hold, prepared twice: equal positions
  *    and velocities at every twentieth of a second over 3 s, read ascending in
  *    one and scrambled in the other.
- * 2. A sampled course with a mark and a break, prepared twice: equal values, read
+ * 2. A sampled trajectory with a mark and a break, prepared twice: equal values, read
  *    ascending and scrambled.
  * 3. AutoKnots, TOPP-RA and Brent's search run twice return equal knots, squared
  *    path velocities and minima.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines repeat and seek-order identity for timed and sampled posture curves and numerical primitives.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares each course twice, samples them at reordered times and repeats adaptive knots, path timing and Brent search.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares each trajectory twice, samples them at reordered times and repeats adaptive knots, path timing and Brent search.
  * @evidence contracts/development/testing.md#independent-expectations Identical input and time must return byte-equivalent numerical results. Explicit holds and breaks expose retained query history across the two read orders.
  */
 export function test_motions_posture_determinism(): void {
-  // 1. The knot course.
-  const first: prepareHumanKnotCourse.ICourse = course();
-  const again: prepareHumanKnotCourse.ICourse = course();
+  // 1. The knot trajectory.
+  const first: prepareHumanKnotTrajectory.ITrajectory = trajectory();
+  const again: prepareHumanKnotTrajectory.ITrajectory = trajectory();
   TestValidator.predicate(
-    "the knot course is pure and repeatable",
+    "the knot trajectory is pure and repeatable",
     identical(
       reads(first.position, ASCENDING),
       reads(again.position, SCRAMBLED),
@@ -115,9 +115,9 @@ export function test_motions_posture_determinism(): void {
       first.end === again.end,
   );
 
-  // 2. The sampled course.
+  // 2. The sampled trajectory.
   TestValidator.predicate(
-    "the sampled course is pure and repeatable",
+    "the sampled trajectory is pure and repeatable",
     identical(reads(sampled(), ASCENDING), reads(sampled(), SCRAMBLED)),
   );
 

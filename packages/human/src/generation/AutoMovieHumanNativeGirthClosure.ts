@@ -19,10 +19,10 @@ import type {
  *
  * The scalar moves every fullness share of the section together on its logit, `logit(share') = logit(share) + fullness`: a share stays
  * a share, two shares keep their order, and zero leaves the section as given. A conic's perimeter has no closed form, so the answer is
- * found by bisection on the tape, read as the perimeter of the convex hull of the section sampled round its course point.
+ * found by bisection on the tape, read as the perimeter of the convex hull of the section sampled round its path point.
  *
  * Limits: the tape is a hull, so a section with a groove is measured as a tape measures it, bridged; an inflection's share and a
- * feature's place are not fullness and stay; the section must contain its course point.
+ * feature's place are not fullness and stay; the section must contain its path point.
  */
 export namespace AutoMovieHumanNativeGirthClosure {
   /** A section closed on a girth. */
@@ -38,12 +38,12 @@ export namespace AutoMovieHumanNativeGirthClosure {
   }
 
   /**
-   * The taut tape of a section, mm: the perimeter of the convex hull of its outline about its course point.
+   * The taut tape of a section, mm: the perimeter of the convex hull of its outline about its path point.
    *
    * @param values The section's field vector.
    * @param layout Its layout.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation A tape drawn taut round a body lies on the section's convex hull (the published girths are tape lengths); the outline is read through the engine's own chain, so the tape measures the curve the loft draws. Premise: the course point lies inside the section, which the chain's radius needs.
+   * @evidence contracts/development/implementation.md#principled-implementation A tape drawn taut round a body lies on the section's convex hull (the published girths are tape lengths); the outline is read through the engine's own chain, so the tape measures the curve the loft draws. Premise: the path point lies inside the section, which the chain's radius needs.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One chain, one sampling, one monotone-chain hull.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A section the chain refuses is refused with the chain's fault; nothing is patched.
    * @evidence contracts/development/common.md#meaningful-documentation States the unit, the hull and the sampling's error.

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { IAutoMovieArchetypeRecord } from "../core/IAutoMovieArchetypeRecord";
 import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
@@ -319,14 +319,14 @@ export namespace AutoMovieArchetypeQuadruped {
   }
 
   /**
-   * A quadruped going along a course: its root on the path, its trunk rising
+   * A quadruped going along a trajectory: its root on the path, its trunk rising
    * and falling and its head nodding with the stride, its four limbs stepping
    * in the gait's order, and its gait and lead changing with the speed or as
-   * the course's legs name them. Every kind is ridden by this one function,
+   * the trajectory's legs name them. Every kind is ridden by this one function,
    * from its species' data (`species`).
    *
    * The stride's timing is the selected declared table's
-   * (`AutoMovieArchetypeQuadrupedGait.timing`) at the course's speed and the
+   * (`AutoMovieArchetypeQuadrupedGait.timing`) at the trajectory's speed and the
    * animal's withers height, shifted by its normalized `tempo`. The source
    * owner distinguishes observed, derived and authored clocks; absolute clocks
    * stay unscaled, otherwise the table's dynamic-similarity assumption is
@@ -346,7 +346,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * `frame("hitch", seconds)` the one a cart is drawn from; the species'
    * nodding parts turn with the head.
    *
-   * The gait of each stride is the one a course leg names, else the one `gait`
+   * The gait of each stride is the one a trajectory leg names, else the one `gait`
    * names, else the one the speed calls for at the species' change points,
    * going up above a change point by the species' hysteresis and coming down
    * below it by as much, so a speed hovering at the boundary does not flip the
@@ -366,7 +366,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * `jumpRecovery`; a baulk names `baulkStop` and `baulkSettle` at its halt.
    *
    * Requested gaits and speeds are admitted before timing is read. Virtual
-   * landing clocks use the course boundary's state while their spatial samples
+   * landing clocks use the trajectory boundary's state while their spatial samples
    * remain held by the original plan. An explicit standing departure starts
    * with all four neutral hoof anchors, each releasing for the first gait swing
    * without a virtual pre-roll touchdown. An optional authoring table is
@@ -375,14 +375,14 @@ export namespace AutoMovieArchetypeQuadruped {
    *
    * Limb roots remain fixed in their parent's local frame. Four unchanged foot
    * goals and cylinder/capsule soles constrain one body-root height; the gait's
-   * bob is its soft preference, while the horizontal course is kept. The shared
+   * bob is its soft preference, while the horizontal trajectory is kept. The shared
    * generic FK must reproduce every solved origin and endpoint.
    *
    * @param animal The animal, as `AutoMovieArchetypeQuadruped.create` or its
    *   kind's producer builds it.
-   * @param route The course its root follows, or a planned course such as a
-   *   timed one (`AutoMovieArchetypeCourse.timed`), ridden as one leg whose
-   *   strides take the gait its speed calls for, or a planned course with
+   * @param route The trajectory its root follows, or a planned trajectory such as a
+   *   timed one (`AutoMovieArchetypeTrajectory.timed`), ridden as one leg whose
+   *   strides take the gait its speed calls for, or a planned trajectory with
    *   named-gait cues (`AutoMovieArchetypeQuadruped.IRideCued`) whose cued
    *   intervals take the named gait; a leg may name the `gait`, the `lead` and
    *   an equine technique.
@@ -394,7 +394,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's, a
    *   supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait
    *   is not in the selected table, a requested speed is outside its domain,
-   *   the course is malformed, a technique is inadmissible, or its phase
+   *   the trajectory is malformed, a technique is inadmissible, or its phase
    *   advance exceeds representability/capacity before stride enumeration.
    * @throws {RangeError} For unsupported geometry/carriage or foot goals whose
    *   four fixed chains and body-floor constraint have no common root height.
@@ -405,8 +405,8 @@ export namespace AutoMovieArchetypeQuadruped {
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >,
     route:
-      | AutoMovieArchetypeQuadruped.IRideCourse
-      | AutoMovieArchetypeCourse.IPlan
+      | AutoMovieArchetypeQuadruped.IRideTrajectory
+      | AutoMovieArchetypeTrajectory.IPlan
       | AutoMovieArchetypeQuadruped.IRideCued,
     gait?: AutoMovieArchetypeQuadrupedGait.Gait,
     table?: AutoMovieArchetypeQuadrupedGait.ITable,
@@ -429,8 +429,8 @@ export namespace AutoMovieArchetypeQuadruped {
   /** One named-gait cue of a timed path. */
   export type IRideCue = QuadrupedTimedCues.ICue;
 
-  /** A course leg that may name its gait, its lead and an equine technique. */
-  export type IRideLeg = AutoMovieArchetypeCourse.Leg & {
+  /** A trajectory leg that may name its gait, its lead and an equine technique. */
+  export type IRideLeg = AutoMovieArchetypeTrajectory.Leg & {
     /**
      * The gait the leg is taken at, never the table's backward gait, which only
      * backing footwork takes; the speed chooses when absent.
@@ -445,12 +445,12 @@ export namespace AutoMovieArchetypeQuadruped {
     equineFootwork?: EquineFootwork.Technique;
   };
 
-  /** A quadruped's course: a course whose legs may name their gait and lead. */
-  export interface IRideCourse extends Omit<
-    AutoMovieArchetypeCourse.ICourse,
+  /** A quadruped's trajectory: a trajectory whose legs may name their gait and lead. */
+  export interface IRideTrajectory extends Omit<
+    AutoMovieArchetypeTrajectory.ITrajectory,
     "legs"
   > {
-    /** Begin a zero-speed course with all four neutral hoof anchors. */
+    /** Begin a zero-speed trajectory with all four neutral hoof anchors. */
     startFromStanding?: true;
     /**
      * Independently authored world landing surfaces and optional pole
@@ -471,7 +471,7 @@ export namespace AutoMovieArchetypeQuadruped {
     lean?: RideLean;
     /**
      * Lean the body into its bends by the steady-turn balance of speed and
-     * curvature (`AutoMovieArchetypeCourse.lean`), rolled about its long axis
+     * curvature (`AutoMovieArchetypeTrajectory.lean`), rolled about its long axis
      * on the floor with the hooves on their footprints, as a lunged horse does;
      * upright when absent.
      */

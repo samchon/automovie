@@ -14,12 +14,12 @@ import type {
 import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
 import type { stand } from "../../compose/locomotion/stand";
 import { walkLeg } from "../../compose/locomotion/walkLeg";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HumanBalance } from "./HumanBalance";
 import { HumanTrunk } from "./HumanTrunk";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
@@ -92,7 +92,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   }
 
   // The grounded balance, solved at its knots on that posture and read from
-  // their course (`prepareHumanPostureCorrection`): the step's lift and
+  // their trajectory (`prepareHumanPostureCorrection`): the step's lift and
   // landing and the set's end change its support.
   const corrected: (
     posture: IAutoMovieMotionHumanPosture,
@@ -112,7 +112,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
           {
             root: HumanBalance.TOLERANCE,
             angle: AutoMovieEngineRomTolerance,
-            step: AutoMovieMotionHumanArmCourse.STEP,
+            step: AutoMovieMotionHumanArmTrajectory.STEP,
           },
         );
   // The rear foot unloads over the preparatory shift and accepts weight
@@ -128,13 +128,13 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   // Its heel's rise, the one search of a read, solved at knots AutoKnots
   // places (Vitenti et al. 2024, arXiv:2412.13423) to the rise's angular
   // resolution (`AutoMovieEngineRomTolerance`), knots forced where the foot leaves and
-  // lands, and read from their course.
+  // lands, and read from their trajectory.
   const rise: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
-    return prepareHumanSampledCourse({
+    return prepareHumanSampledTrajectory({
       from: 0,
       to: swing[1] + transfer,
       marks: [swing[0], swing[1]],
@@ -148,7 +148,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
         ),
       ],
       tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      step: AutoMovieMotionHumanArmTrajectory.STEP,
     });
   })();
   function bodyAt(

@@ -19,7 +19,7 @@ export namespace SteerAutoMovieCrowdImplementation {
   /*
    * A crowd's ways planned once: every agent heads for its goals at its own
    * desired speed and avoids the others and the obstacles by anticipation, the
-   * whole crowd integrated together on a fixed step and each agent's course read
+   * whole crowd integrated together on a fixed step and each agent's trajectory read
    * back by time.
    *
    * Each agent's acceleration is the social force model's driving term toward its
@@ -49,7 +49,7 @@ export namespace SteerAutoMovieCrowdImplementation {
    * (`steerCrowdNeighbours`) whose cell is the largest reach any agent
    * has, `max(NEIGHBOURHOOD, 2 (r_max + v_max t0))`, then tests each candidate
    * exactly; candidates are visited in ascending order, the order of a full scan,
-   * so every sum is formed as before and the courses stay deterministic. That
+   * so every sum is formed as before and the trajectories stay deterministic. That
    * gradient is `k exp(-t / t0) t^-2 (2 / t + 1 / t0)` along the contact normal
    * `n` at the predicted collision, divided by the closing speed along it, `-(n .
    * u)`, so the push grows as a collision nears in time and is aimed away from
@@ -85,11 +85,11 @@ export namespace SteerAutoMovieCrowdImplementation {
    *
    * The state of the whole crowd is one vector handed to the engine's one
    * fixed-step integrator, `integrateMotionTrajectory` (#3424), so every agent
-   * sees every other at the same instant (a synchronous update) and the courses
+   * sees every other at the same instant (a synchronous update) and the trajectories
    * are read back by its Hermite interpolation. Agents with distinct sort keys
    * are integrated in a canonical order, so listing them in another order gives
-   * bit-identical courses. Interaction couples agents: adding one changes the
-   * others' courses. The pass is kinematic and reports a pair in `contacts` when
+   * bit-identical trajectories. Interaction couples agents: adding one changes the
+   * others' trajectories. The pass is kinematic and reports a pair in `contacts` when
    * the pair overlaps at two successive knots.
    *
    * The force scale `K` is the energy's normalisation, which the paper fixes only
@@ -99,7 +99,7 @@ export namespace SteerAutoMovieCrowdImplementation {
    * as is every other named constant marked so.
    * Parameter props: The agents, the obstacles, the interval, the step and the law's
    * two times.
-   * Returns: Each agent's course in the order given, and the contacts.
+   * Returns: Each agent's trajectory in the order given, and the contacts.
    * When an agent's radius or speed is not positive, a goal list is empty, or
    * the interval is not forward: a caller's defect.
    */
@@ -130,7 +130,7 @@ export namespace SteerAutoMovieCrowdImplementation {
     const obstacles: readonly IAutoMovieCrowdAgent.IObstacle[] =
       props.obstacles ?? [];
     const n: number = agents.length;
-    if (n === 0) return { courses: [], contacts: [] };
+    if (n === 0) return { trajectories: [], contacts: [] };
 
     // The canonical order: by each agent's own data, so the order given changes nothing.
     const order: number[] = agents
@@ -532,12 +532,15 @@ export namespace SteerAutoMovieCrowdImplementation {
         props.to,
       );
     // The integrator returns an owned copy of the stacked state. Keep just
-    // the latest one private to every agent's course, which projects fresh records.
+    // the latest one private to every agent's trajectory, which projects fresh records.
     let sampledSeconds: number | undefined;
     let sampledState: readonly number[] = [];
     return {
-      courses: agents.map(
-        (_: IAutoMovieCrowdAgent, i: number): IAutoMovieCrowdAgent.ICourse => ({
+      trajectories: agents.map(
+        (
+          _: IAutoMovieCrowdAgent,
+          i: number,
+        ): IAutoMovieCrowdAgent.ITrajectory => ({
           at: (seconds: number): ISteerCrowdAtResult => {
             if (!Object.is(seconds, sampledSeconds)) {
               sampledState = trajectory.at(seconds).x;

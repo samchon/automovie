@@ -160,9 +160,9 @@ export namespace AutoMovieMotionHumanSeat {
    * steps back onto its tucked toes while the hips travel along the heading
    * from where they stand to where the step key puts them as the foot travels,
    * so they trail the foot and arrive after it lands; with the balance option
-   * (`IAutoMovieMotionHumanBalance`) they run instead a course that keeps the
+   * (`IAutoMovieMotionHumanBalance`) they run instead a trajectory that keeps the
    * extrapolated centre of mass between the feet (the extrapolated-centre
-   * course; Hof, Gazendam and Sinke 2005), going to the middle between the two
+   * trajectory; Hof, Gazendam and Sinke 2005), going to the middle between the two
    * feet. Through the step the hips ride as high as the less extended leg
    * reaches its foot, the reach going from the standing leg's to `REACH` of its
    * length, a reverse lunge, and the pelvis tips forward by what keeps the leg

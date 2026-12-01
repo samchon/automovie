@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeDeck {
    * and the left side toward `+X`. `deck` is the walking surface between the
    * stanchions, where people stand and a gun or cargo is set; `leftRail` and
    * `rightRail` are the toprails along the sides, each a bar a hand grips. A
-   * deck floats on a seeded sea by riding a course
+   * deck floats on a seeded sea by riding a trajectory
    * (`AutoMovieArchetypeRide.along`) floated with
    * `AutoMovieArchetypeSea.float`, and carries guns or cargo as an
    * `AutoMovieArchetypeAssembly`.
@@ -200,7 +200,7 @@ export namespace AutoMovieArchetypeDeck {
    * - `rail`: a lower rail's round-bar diameter.
    * - `lowest`: the opening below the lowest rail, from the deck to the rail's
    *   underside, at most.
-   * - `opening`: the clear opening between two courses above it, at most.
+   * - `opening`: the clear opening between two trajectories above it, at most.
    * - `spacing`: between two stanchions, at most.
    * - `breadth`, `thickness`: a stanchion's flat bar, across the ship and along
    *   it.
@@ -298,12 +298,12 @@ export namespace AutoMovieArchetypeDeck {
     lowest: AutoMovieArchetypeBand.metres(
       0.23,
       0.23,
-      `${AutoMovieArchetypeDeckData.ISO_5480}: 5.1.2, the opening below the lowest course 230 mm maximum, to the rail's underside`,
+      `${AutoMovieArchetypeDeckData.ISO_5480}: 5.1.2, the opening below the lowest trajectory 230 mm maximum, to the rail's underside`,
     ),
     opening: AutoMovieArchetypeBand.metres(
       0.38,
       0.38,
-      `${AutoMovieArchetypeDeckData.ISO_5480}: 5.1.3, the opening between the upper courses 380 mm maximum`,
+      `${AutoMovieArchetypeDeckData.ISO_5480}: 5.1.3, the opening between the upper trajectories 380 mm maximum`,
     ),
     spacing: AutoMovieArchetypeBand.metres(
       1.5,

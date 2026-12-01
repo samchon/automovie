@@ -534,7 +534,7 @@ export namespace wardrobeFootPassage {
 
   /*
    * The presentations in the order an exchange tries them, the first whose
-   * hand course is laid taken: the seated reach's knee flexion for the foot
+   * hand trajectory is laid taken: the seated reach's knee flexion for the foot
    * at its mean, one standard deviation up and one down (77 plus or minus 9
    * degrees for the right foot, 78 for the left; Hyodo et al. 2017, tasks 6
    * and 7, Table 2), and within each the hip's abduction at the left foot's

@@ -15,7 +15,7 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
  * posture, the prop kept upright and turned about the vertical as the arm keeps
  * it so. The rest of the body holds the posture it was entered in, a seated
  * receiver whose arm alone falls short of the grip leaning its trunk forward
- * over the seat with the arm's course (`HumanSeatedReach`, the place read from
+ * over the seat with the arm's trajectory (`HumanSeatedReach`, the place read from
  * the partners' one meeting).
  *
  * Outcomes: `transfer` as above; `withdraw`, the hand stops short by the

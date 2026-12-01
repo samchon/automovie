@@ -42,7 +42,7 @@ import { humanHandrimStrokePhases } from "./humanHandrimStrokePhases";
  * Register the law and give the chair a circumferential contact reader, such as
  * a rim riding its wheel's spin. The hands approach, follow the rotating rim
  * points until release, and recover outward to the carried seated pose. Wheel
- * travel is supplied by the authored course.
+ * travel is supplied by the authored trajectory.
  *
  * The contact and recovery phases follow the arcing path documented in Slowik
  * et al. (2015), Figure 1 and Table 1,
@@ -72,7 +72,7 @@ export const HumanHandrimStroke: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
  * Register the law and give the chair a circumferential contact reader, such as
  * a rim riding its wheel's spin. The hands approach, follow the rotating rim
  * points until release, and recover outward to the carried seated pose. Wheel
- * travel is supplied by the authored course.
+ * travel is supplied by the authored trajectory.
  *
  * The contact and recovery phases follow the arcing path documented in Slowik
  * et al. (2015), Figure 1 and Table 1,
@@ -112,8 +112,8 @@ function planHumanHandrimStroke(
       axis: "on",
       value: on,
       feasible: null,
-      reason: "a handrim stroke follows a chair on a declared course",
-      fix: "bind the chair's course as the prop motion",
+      reason: "a handrim stroke follows a chair on a declared trajectory",
+      fix: "bind the chair's trajectory as the prop motion",
     });
   const { postureWithFrame, ...base }: WorkingSeatRidePlan.IPlan =
     HumanRide.ride.plan({

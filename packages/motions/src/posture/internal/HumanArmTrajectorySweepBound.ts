@@ -11,7 +11,7 @@ import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 
 /*
  * The motion bound the arm's sweeps (`HumanArmTrajectorySweep.links`) certify
- * frame steps by, prepared once per course: conservative advancement (Mirtich 1996,
+ * frame steps by, prepared once per trajectory: conservative advancement (Mirtich 1996,
  * "Impulse-based Dynamic Simulation of Rigid Body Systems", PhD thesis, UC
  * Berkeley, ch. 3) leaves a step unread while what the sweep reads there can
  * have moved less than the clearance a step already read showed, and these
@@ -30,7 +30,7 @@ export namespace HumanArmTrajectorySweepBound {
    * Parameter k: The interval's first waypoint.
    * Parameter part: The part, by its index in the body's tangle model.
    * Parameter steps: The arm's solids at each frame of the interval, from `k`, in
-   * course order (`HumanArmTrajectoryLinks.IStep`).
+   * trajectory order (`HumanArmTrajectoryLinks.IStep`).
    * Parameter shape: The shape, by its index in the frame at `k`.
    * Returns: The bound in metres over seconds from `k`, or none.
    */

@@ -17,7 +17,7 @@ import { TestValidator } from "@nestia/e2e";
 import { vclose } from "../../internal/vclose";
 
 /**
- * A ride course's `tailFollow` swings a horse's tail behind its hindquarters
+ * A ride trajectory's `tailFollow` swings a horse's tail behind its hindquarters
  * instead of carrying it rigidly with them.
  *
  * The tail is one segment hanging from its dock, a uniform rod whose natural
@@ -44,7 +44,7 @@ import { vclose } from "../../internal/vclose";
  *    from the placement would lie on the rigid one throughout.
  */
 export function test_archetype_quadruped_tail_follow(): void {
-  const course: AutoMovieArchetypeQuadruped.IRideCourse = {
+  const trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     cruise: 1.5,
     startSpeed: 0,
@@ -56,10 +56,10 @@ export function test_archetype_quadruped_tail_follow(): void {
   };
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({}, 1);
-  const rigid: Ride = AutoMovieArchetypeHorseRide.ride(horse, course, "walk");
+  const rigid: Ride = AutoMovieArchetypeHorseRide.ride(horse, trajectory, "walk");
   const following: Ride = AutoMovieArchetypeHorseRide.ride(
     horse,
-    { ...course, tailFollow: true },
+    { ...trajectory, tailFollow: true },
     "walk",
   );
   function instant(label: string): number {
@@ -129,7 +129,7 @@ export function test_archetype_quadruped_tail_follow(): void {
   // 5. Shuffled reads.
   const shuffled: Ride = AutoMovieArchetypeHorseRide.ride(
     horse,
-    { ...course, tailFollow: true },
+    { ...trajectory, tailFollow: true },
     "walk",
   );
   const order: readonly number[] = [stop, depart + 0.4, brake, depart + 0.4, 1];
@@ -138,7 +138,7 @@ export function test_archetype_quadruped_tail_follow(): void {
   );
   const fresh: Ride = AutoMovieArchetypeHorseRide.ride(
     horse,
-    { ...course, tailFollow: true },
+    { ...trajectory, tailFollow: true },
     "walk",
   );
   [...order]
@@ -158,7 +158,7 @@ export function test_archetype_quadruped_tail_follow(): void {
     });
 
   // 6. The trunk's bob and the pelvis's turn at a constant speed.
-  const steady: AutoMovieArchetypeQuadruped.IRideCourse = {
+  const steady: AutoMovieArchetypeQuadruped.IRideTrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     cruise: 3,
     startSpeed: 3,

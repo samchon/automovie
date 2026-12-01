@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
@@ -24,7 +24,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
 import { hangHands } from "../../compose/locomotion/hangHands";
@@ -74,7 +74,7 @@ export function seatLadderAccessGrips(
   // eases from or into: solved here at knots AutoKnots places over the window
   // (Vitenti et al. 2024, arXiv:2412.13423) to the limb solver's millimetre
   // (`HumanArmTrajectoryTerms.TOLERANCE`) and read between them from a knot
-  // course (`prepareHumanSampledCourse`), so a read resolves no posture. The
+  // trajectory (`prepareHumanSampledTrajectory`), so a read resolves no posture. The
   // wrist's rotation is taken in the hemisphere of its rotation at the
   // window's start, so its components stay continuous whatever order the
   // knots are solved in.
@@ -91,7 +91,7 @@ export function seatLadderAccessGrips(
     const start: IAutoMovieQuaternion = bonesAt(from).get(
       `${side}Hand`,
     )!.worldRotation;
-    return prepareHumanSampledCourse({
+    return prepareHumanSampledTrajectory({
       from,
       to,
       sample: (t: number): number[] => {
@@ -120,7 +120,7 @@ export function seatLadderAccessGrips(
         kind: "absolute",
         absolute: HumanArmTrajectoryTerms.TOLERANCE / 1000,
       },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      step: AutoMovieMotionHumanArmTrajectory.STEP,
     });
   }
   function schedule(side: AutoMovieHumanSide): ISeat[] {

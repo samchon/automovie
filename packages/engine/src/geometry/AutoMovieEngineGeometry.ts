@@ -1200,7 +1200,7 @@ export namespace AutoMovieEngineGeometry {
    * Texture coordinates are local metres in a frame the face's own normal
    * decides, anchored on the mesh origin before any later mesh transform. A
    * face that is not level takes world up projected into its plane as V, so
-   * courses run level and every upright face of one mesh reads the same V at
+   * paths run level and every upright face of one mesh reads the same V at
    * the same height: a wall return, a column wrap and a countertop edge
    * continue their coursing around a corner. U is the remaining in-plane axis
    * and does not continue around a corner, because continuing both axes across

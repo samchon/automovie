@@ -27,7 +27,7 @@ import { HumanAttribute } from "./HumanAttribute";
  * A crowd that keeps no formation, steered: each member (or each walking group,
  * as one agent) heads for its goals at its own drawn speed and avoids the
  * others and the obstacles, by one plan-time pass of the engine's
- * `AutoMovieEngineMotionCrowd`. The pass gives each member a course; the member's own
+ * `AutoMovieEngineMotionCrowd`. The pass gives each member a trajectory; the member's own
  * walk or run then keeps station on it (`walkStation`), so its feet are still
  * whole steps.
  *
@@ -39,7 +39,7 @@ import { HumanAttribute } from "./HumanAttribute";
  * Molnar 1995), by fatigue, and in flight by morale
  * (`HUMAN_ATTRIBUTE_EFFECTS`). Its start is the cue plus its latency
  * (`HumanResponse`), and in flight its herding share is morale's. Every draw is
- * keyed by the member; adding a member changes the others' courses (they avoid
+ * keyed by the member; adding a member changes the others' trajectories (they avoid
  * it) but never their draws.
  */
 export namespace HumanCrowd {
@@ -57,7 +57,7 @@ export namespace HumanCrowd {
   export const SLOWEST: number = 0.5;
 
   /*
-   * Seconds between two samples of a steered course, and between two checks of
+   * Seconds between two samples of a steered trajectory, and between two checks of
    * a manoeuvre's spacing: the 24 frames a second the motion's checks are read
    * at (provisional: no film's own rate is known to the laws).
    */
@@ -172,13 +172,13 @@ export namespace HumanCrowd {
   }
 
   /*
-   * Plan the crowd's routes and sample all leaders together on the 24 Hz course
+   * Plan the crowd's routes and sample all leaders together on the 24 Hz trajectory
    * grid. A group shares its leader's route and arrival. The combined breadth
    * disc is a steering proxy; placed members' clearances depend on their
-   * formation offsets and course heading.
+   * formation offsets and trajectory heading.
    * Parameter ensemble: The ensemble.
    * Parameter request: The goals, the gait, the cue and the obstacles.
-   * Returns: The course frames and arrivals.
+   * Returns: The trajectory frames and arrivals.
    * When two steering proxies, or a proxy and an
    * obstacle, overlap at two successive integration knots.
    */
@@ -264,7 +264,7 @@ export namespace HumanCrowd {
     }
 
     // Sample all agents at one film second before seeking to the next.
-    // Their course readers share that interpolation of the crowd state.
+    // Their trajectory readers share that interpolation of the crowd state.
     const step: number = STEP;
     const count: number = Math.ceil((request.until - request.start) / step);
     const samples: IAutoMovieMotionHumanFormation.ISample[][] = leaders.map(
@@ -272,16 +272,16 @@ export namespace HumanCrowd {
     );
     for (let k: number = 0; k <= count; ++k) {
       const seconds: number = Math.min(request.until, request.start + k * step);
-      for (const [a, course] of pass.courses.entries()) {
-        const p: IAutoMovieVector3 = course.at(seconds).position;
+      for (const [a, trajectory] of pass.trajectories.entries()) {
+        const p: IAutoMovieVector3 = trajectory.at(seconds).position;
         samples[a]!.push({ seconds, x: p.x, y: 0, z: p.z });
       }
     }
-    const frames: IAutoMovieMotionHumanFormation.ICourse[] = samples.map(
+    const frames: IAutoMovieMotionHumanFormation.ITrajectory[] = samples.map(
       (
         values: IAutoMovieMotionHumanFormation.ISample[],
-      ): IAutoMovieMotionHumanFormation.ICourse => ({
-        kind: "course",
+      ): IAutoMovieMotionHumanFormation.ITrajectory => ({
+        kind: "trajectory",
         samples: values,
       }),
     );
@@ -300,11 +300,11 @@ export namespace HumanCrowd {
       frames: members.map(
         (
           m: IAutoMovieMotionHumanEnsemble.IMember,
-        ): IAutoMovieMotionHumanFormation.ICourse => frames[agentOf(m)]!,
+        ): IAutoMovieMotionHumanFormation.ITrajectory => frames[agentOf(m)]!,
       ),
       arrivals: members.map(
         (m: IAutoMovieMotionHumanEnsemble.IMember): number | null =>
-          pass.courses[agentOf(m)]!.arrival,
+          pass.trajectories[agentOf(m)]!.arrival,
       ),
     };
   }

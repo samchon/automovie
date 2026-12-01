@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 /*
  * The crab walk's clock: whole stride cycles over the travel, the body settling
  * onto its supports first, the travel's progress in cycles following one
- * minimum-jerk course (Flash and Hogan 1985) so the crawl leaves and arrives at
+ * minimum-jerk trajectory (Flash and Hogan 1985) so the crawl leaves and arrives at
  * rest.
  * Parameter distance: The travel's length, metres.
  * Parameter stature: The body's stature, metres.
@@ -136,7 +136,7 @@ export namespace crabWalkClock {
   /*
    * Where an end stands along the travel at a progress, in strides, and how
    * high it lifts: it swings over the first half of each of its cycles, on a
-   * minimum-jerk course lifted on a half sine, and stands over the second.
+   * minimum-jerk trajectory lifted on a half sine, and stands over the second.
    * Parameter clock: The crawl's clock.
    * Parameter phase: The end's phase.
    * Parameter u: The progress, cycles.

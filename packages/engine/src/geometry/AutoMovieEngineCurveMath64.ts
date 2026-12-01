@@ -279,7 +279,7 @@ export namespace AutoMovieEngineCurveMath64 {
   }
 
   /**
-   * Build a periodic cubic course from supports and one-third angular
+   * Build a periodic cubic path from supports and one-third angular
    * derivatives. Each outgoing and next incoming handle uses that span's width;
    * array layouts must correspond.
    */

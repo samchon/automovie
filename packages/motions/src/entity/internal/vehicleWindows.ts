@@ -3,7 +3,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 /*
  * The stretches a chain drive's crank stands still and how it parks for them:
  * merging still stretches, finding where a function of time crosses a level on
- * a course grid, and the crank's correction toward a parked pedal.
+ * a trajectory grid, and the crank's correction toward a parked pedal.
  */
 export namespace vehicleWindows {
   /* A stretch the crank stands still, and the crank angle it parks at. */
@@ -68,7 +68,7 @@ export namespace vehicleWindows {
 
   /*
    * The seconds a function crosses zero, found on each grid piece whose ends
-   * differ in sign by bisection to binary64. Each piece of a course grid is
+   * differ in sign by bisection to binary64. Each piece of a trajectory grid is
    * smooth and short, so it crosses at most once.
    */
   export function crossings(

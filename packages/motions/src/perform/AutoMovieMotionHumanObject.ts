@@ -129,7 +129,7 @@ export namespace AutoMovieMotionHumanObject {
    * @param model The object.
    * @param placement Where it rests before any hand takes it.
    * @param motion Where it is at a film second, for an object that moves by
-   *   itself, such as a vehicle on its course; it stays at its placement when
+   *   itself, such as a vehicle on its trajectory; it stays at its placement when
    *   absent.
    * @param contact The world frame of one of its contacts at a film second, for
    *   an object whose parts move within it, such as a pedal on its crank (an

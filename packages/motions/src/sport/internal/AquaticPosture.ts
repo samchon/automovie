@@ -226,8 +226,8 @@ export namespace AquaticPosture {
 
   /*
    * The arm a posture shows from its own joints, without the arm goals it
-   * writes: where a coursed arm (`courseArmGoal`) starts when the law's own key
-   * holds it at the course's start.
+   * writes: where a traced arm (`trajectoryArmGoal`) starts when the law's own key
+   * holds it at the trajectory's start.
    */
   export function rest(
     body: Context["body"],

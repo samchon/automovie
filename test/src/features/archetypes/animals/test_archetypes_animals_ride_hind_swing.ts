@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeCourse,
+  AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeQuadruped,
   AutoMovieArchetypeQuadrupedGait,
@@ -38,7 +38,7 @@ export function test_archetypes_animals_ride_hind_swing(): void {
     horse.dimensions.withersHeight!;
   const ride = AutoMovieArchetypeQuadruped.ride(
     horse,
-    AutoMovieArchetypeCourse.timed("horse", [
+    AutoMovieArchetypeTrajectory.timed("horse", [
       { seconds: 0, x: 0, z: 0 },
       { seconds: 6, x: 0, z: 36 },
     ]),

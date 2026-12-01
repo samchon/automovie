@@ -155,7 +155,7 @@ export namespace AutoMovieMotionHumanStep {
    *
    * Use it for a cross step in place; pair it with `AutoMovieMotionHumanBase`
    * for a knee dip. For travel, use `toward`. The foot swings on a
-   * minimum-jerk course (Flash and Hogan 1985) clear of the other shank.
+   * minimum-jerk trajectory (Flash and Hogan 1985) clear of the other shank.
    * Skill and seed change nothing.
    *
    * Result: a part on the stepping leg; a plant on each foot outside the
@@ -219,7 +219,7 @@ export namespace AutoMovieMotionHumanStep {
    *
    * Use it for a fencing or firearm advance and a lunge stretch; for travel in
    * several steps, use `toward`. The swing and the pelvis follow minimum-jerk
-   * courses (Flash and Hogan 1985). Skill and seed change nothing.
+   * trajectories (Flash and Hogan 1985). Skill and seed change nothing.
    *
    * Result: a part on the legs and the root; plants on each foot outside its
    * swing; events at `from` and `at`.

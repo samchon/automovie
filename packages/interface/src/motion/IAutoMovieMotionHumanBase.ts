@@ -180,7 +180,7 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * Points the root passes through on the way, in order, each a frame target
      * whose origin is read at its own second; the seconds split the window
-     * evenly. A direct minimum-jerk course when absent.
+     * evenly. A direct minimum-jerk trajectory when absent.
      */
     via?: readonly IAutoMovieMotionFrameTarget[];
 

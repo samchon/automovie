@@ -117,13 +117,13 @@ function act(
   // so the surface coincides with it. Two moving hands meeting face to face
   // come in and go out along that shared normal, each over half a hand's
   // length: they face each other, aligned, while a hand's length still
-  // separates them, so neither curved course passes through the other hand
+  // separates them, so neither curved trajectory passes through the other hand
   // (the straight approach and retreat of a grasp, MoveIt's pre-grasp
   // approach and post-grasp retreat; the length is provisional). Only a hand
   // that strikes takes the stretch. In a low five the initiator holds a palm
   // up at hip height and the responder slaps down onto it (the meeting's
   // `lowFive` source): the held palm rises onto the contact over its own
-  // course, from below the striking hand, and a stretch half a hand below a
+  // trajectory, from below the striking hand, and a stretch half a hand below a
   // contact at the hip lies past a standing arm's reach (45.2 mm on m1).
   const along: number = context.body.measure.hand / 2;
   const strikes: boolean =

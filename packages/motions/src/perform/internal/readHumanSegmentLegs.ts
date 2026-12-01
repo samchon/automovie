@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { courseSwivelStrides } from "../../compose/internal/courseSwivelStrides";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
+import { trajectorySwivelStrides } from "../../compose/internal/trajectorySwivelStrides";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
 
@@ -85,7 +85,7 @@ export function readHumanSegmentLegs(
 export namespace readHumanSegmentLegs {
   /*
    * A plan's leg chain: the legs' seeds at knots on the plan's frame grid
-   * (`AutoMovieMotionHumanArmCourse.STEP`), the first knot fitted cold and each
+   * (`AutoMovieMotionHumanArmTrajectory.STEP`), the first knot fitted cold and each
    * later one continuing the knot before it, so each knot takes the closed-form
    * root on the branch the knot before chose and refines only where that root
    * is illegal (Tolani, Goswami and Badler 2000, section 3.2.4, the feasible
@@ -104,7 +104,7 @@ export namespace readHumanSegmentLegs {
    * A knot stands at every grid frame only where the swivel needs it. The
    * chain is a predictor-corrector continuation with step-size control
    * (Allgower and Georg 1990, "Numerical Continuation Methods", sections 6.1
-   * and 9.2), as the display's arm swivel course runs (`courseSwivelStrides`):
+   * and 9.2), as the display's arm swivel trajectory runs (`trajectorySwivelStrides`):
    * the knot a stride of m frames ahead is fitted continuing the last knot
    * across those m frames, refined within m steps of it
    * (`IAutoMovieSwivelNear.steps`, the swivel's speed of one step a frame held
@@ -113,7 +113,7 @@ export namespace readHumanSegmentLegs {
    * dense chain would rather than keeping an extrapolated swivel. It stands
    * where every leg keeps its branch, lands inside that bracket, and misses
    * the line through the last two knots by at most
-   * `courseSwivelStrides.ACCEPT`; a second between the stride's ends then
+   * `trajectorySwivelStrides.ACCEPT`; a second between the stride's ends then
    * reads the quintic through them.
    *
    * What the bound guarantees. The chain's knots are not shown: they seed the
@@ -126,12 +126,12 @@ export namespace readHumanSegmentLegs {
    * shown swivel's own: a seed read from a strided chain lies within the
    * engine's stated resolution of a swivel (`AutoMovieEngineRomTolerance`) of
    * the seed the dense chain gives there, where the swivel is locally quadratic
-   * over the stride (`courseSwivelStrides`: the chord misses by under a quarter
+   * over the stride (`trajectorySwivelStrides`: the chord misses by under a quarter
    * of the far miss), and the display's fit then lands within that of where
    * the dense seed takes it.
    *
    * The stride's length is the step-size controller's
-   * (`courseSwivelStrides.after`), a one-frame stride's miss coming free. What
+   * (`trajectorySwivelStrides.after`), a one-frame stride's miss coming free. What
    * the miss cannot see is read: every frame a stride passes has its posture
    * read, and the stride ends before the first whose legs hold other goals
    * than the last knot's. Knots also stand on the frames on either side of
@@ -149,7 +149,7 @@ export namespace readHumanSegmentLegs {
   ): (
     seconds: number,
   ) => ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
-    const step: number = AutoMovieMotionHumanArmCourse.STEP;
+    const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
     const count: number = Math.floor(plan.duration / step + 1e-9) + 1;
     function time(k: number): number {
       return Math.min(plan.duration, k * step);
@@ -207,16 +207,16 @@ export namespace readHumanSegmentLegs {
           postureAt(i),
           postureAt(j),
         );
-        if (m === 1 || error <= courseSwivelStrides.ACCEPT) {
+        if (m === 1 || error <= trajectorySwivelStrides.ACCEPT) {
           for (let f: number = i; f < j; ++f) read.delete(f);
           frames.push(j);
           knots.push(knot);
-          stride = courseSwivelStrides.after(m, error, refused);
+          stride = trajectorySwivelStrides.after(m, error, refused);
           refused = false;
           break;
         }
         refused = true;
-        m = courseSwivelStrides.after(m, error, true);
+        m = trajectorySwivelStrides.after(m, error, true);
       }
     }
     const seconds: number[] = frames.map(time);
@@ -355,9 +355,9 @@ export namespace readHumanSegmentLegs {
 
   /*
    * How far a knot's swivels lie from their prediction, in degrees of
-   * `courseSwivelStrides.ACCEPT`: each leg's miss scaled by that bound over
+   * `trajectorySwivelStrides.ACCEPT`: each leg's miss scaled by that bound over
    * its own (`ROOTED` for a leg whose goal turns the foot at both ends of the
-   * stride, `courseSwivelStrides.ACCEPT` otherwise), the largest of the legs';
+   * stride, `trajectorySwivelStrides.ACCEPT` otherwise), the largest of the legs';
    * infinite where a leg appears, vanishes or changes branch, or lands near
    * the edge of the bracket its fit, continued from the last knot across
    * `steps` frames, refines within (`AutoMovieEngineHingedArmSwivel.reach`),
@@ -389,11 +389,11 @@ export namespace readHumanSegmentLegs {
         from.limbs[limb]?.rotation !== undefined &&
         to.limbs[limb]?.rotation !== undefined
           ? ROOTED
-          : courseSwivelStrides.ACCEPT;
+          : trajectorySwivelStrides.ACCEPT;
       worst = Math.max(
         worst,
         (Math.abs(turn(seed.swivel - expected.swivel)) *
-          courseSwivelStrides.ACCEPT) /
+          trajectorySwivelStrides.ACCEPT) /
           bound,
       );
     }
@@ -410,7 +410,7 @@ export namespace readHumanSegmentLegs {
    * knots need only stay inside that bracket around the root, clear of its
    * edge by the refinement's resolution; under the locally quadratic swivel a
    * reading between a stride's ends misses the path by under a quarter of the
-   * far knot's miss (`courseSwivelStrides`), so the far miss may reach four
+   * far knot's miss (`trajectorySwivelStrides`), so the far miss may reach four
    * times that clearance. Where the roots' order is uncertain the fit
    * searches from its seed instead; the sail's measured poses bound that
    * case.

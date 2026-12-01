@@ -1,6 +1,6 @@
 import { AutoMovieHumanConicLoft as H } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanCourseRuns as Runs } from "./AutoMovieHumanCourseRuns";
+import { AutoMovieHumanPathRuns as Runs } from "./AutoMovieHumanPathRuns";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
@@ -34,12 +34,12 @@ import type {
 import { AutoMovieHumanF1NativeSitesData } from "./internal/AutoMovieHumanF1NativeSitesData";
 
 /**
- * The one owner of the native path's measurement sites: where each tissue field is read on its family's course, by the site's published
+ * The one owner of the native path's measurement sites: where each tissue field is read on its family's path, by the site's published
  * definition (ISO 8559-1:2017, ISO 7250-1:2017, ANSUR II), evaluated on f1's stored families, frames, datums and port loops.
  *
- * Every site is a course station, mm, with the run of its course that carries it to another person: the stretch between two course
- * centres (a limb's joints) or, on the trunk's one straight course, between the segment origins (the hip centres' midpoint, suprasternale,
- * the bitragion midpoint). A person's site keeps its run and its tau (`AutoMovieHumanCourseRuns.map`), so the site follows the person's
+ * Every site is a path station, mm, with the run of its path that carries it to another person: the stretch between two path
+ * centres (a limb's joints) or, on the trunk's one straight path, between the segment origins (the hip centres' midpoint, suprasternale,
+ * the bitragion midpoint). A person's site keeps its run and its tau (`AutoMovieHumanPathRuns.map`), so the site follows the person's
  * segment lengths and is the reference station exactly at f1's.
  *
  * A definition is evaluated on the reference, never on the person's generated wall: a site such as the widest calf read on a wall that its
@@ -56,27 +56,27 @@ import { AutoMovieHumanF1NativeSitesData } from "./internal/AutoMovieHumanF1Nati
  * A consumer that still anchors a profile or a tape at a former station reads another section than the calibration's caliper.
  */
 export namespace AutoMovieHumanF1NativeSites {
-  /** A course station's run: its course centres or segment origins, its index on the course and its normalized place. */
+  /** A path station's run: its path centres or segment origins, its index on the path and its normalized place. */
   export interface IRun {
-    /** The run's first end: a course centre or segment origin by name. */
+    /** The run's first end: a path centre or segment origin by name. */
     from: string;
 
     /** The run's last end. */
     to: string;
 
-    /** The run's index among the course's runs. */
+    /** The run's index among the path's runs. */
     index: number;
 
-    /** `(s - start) / (end - start)` on the reference course. */
+    /** `(s - start) / (end - start)` on the reference path. */
     tau: number;
   }
 
-  /** One measurement site on a family's course. */
+  /** One measurement site on a family's path. */
   export interface ISite {
-    /** The family whose course holds the site. */
+    /** The family whose path holds the site. */
     family: "trunk" | "arm" | "hand" | "leg";
 
-    /** The site's course station, mm, arclength from the course's first centre. */
+    /** The site's path station, mm, arclength from the path's first centre. */
     station: number;
 
     /** The written definition the station is read by, with its standard. */
@@ -92,12 +92,12 @@ export namespace AutoMovieHumanF1NativeSites {
     segment: string;
   }
 
-  /** A digit's measurement site on its own course. */
+  /** A digit's measurement site on its own path. */
   export interface IDigitSite {
-    /** The digit family whose course holds the site, by its name. */
+    /** The digit family whose path holds the site, by its name. */
     family: string;
 
-    /** The site's station on that course, mm, arclength from its first centre (the digit's first joint). */
+    /** The site's station on that path, mm, arclength from its first centre (the digit's first joint). */
     station: number;
 
     /** The written definition the station is read by. */
@@ -106,29 +106,29 @@ export namespace AutoMovieHumanF1NativeSites {
 
   /** Every site of the native path. */
   export interface ISites {
-    /** The trunk's wall sites, the trunk course's stations. */
+    /** The trunk's wall sites, the trunk path's stations. */
     wall: Record<"hip" | "omphalion" | "underbust" | "bust" | "neck" | "head", ISite>;
 
-    /** The arm's sites on its course; the wrist lies on the hand family's domain of the same course. */
+    /** The arm's sites on its path; the wrist lies on the hand family's domain of the same path. */
     arm: Record<"upperArm" | "elbow" | "forearm" | "wrist", ISite>;
 
-    /** The leg's sites on its course. */
+    /** The leg's sites on its path. */
     leg: Record<"thigh" | "knee" | "calf" | "ankle", ISite>;
 
     /** The hand's metacarpal site on the hand family and the foot's ball site on the leg family. */
     extremities: Record<"hand" | "foot", ISite>;
 
     /**
-     * The representative finger's and toe's caliper sites, each a station of that digit's own course, mm. A digit's girth has no field of
+     * The representative finger's and toe's caliper sites, each a station of that digit's own path, mm. A digit's girth has no field of
      * its own yet (one finger and one toe stand for theirs), so the site is the representative digit's; the station is a material
-     * station of the digit's course and is carried to a person by that course's own map.
+     * station of the digit's path and is carried to a person by that path's own map.
      */
     digits: Record<"finger" | "toe", IDigitSite>;
 
-    /** The run ends of each course, mm: trunk by segment origins, limbs by course centres. */
+    /** The run ends of each path, mm: trunk by segment origins, limbs by path centres. */
     runs: Record<"trunk" | "arm" | "hand" | "leg", number[]>;
 
-    /** The blend window's half length at each interior run end of each course, mm (`windows`); absent, every window is zero. */
+    /** The blend window's half length at each interior run end of each path, mm (`windows`); absent, every window is zero. */
     windows?: Record<"trunk" | "arm" | "hand" | "leg", number[]>;
   }
 
@@ -140,7 +140,7 @@ export namespace AutoMovieHumanF1NativeSites {
     /** A stored datum in the figure's frame, mm. */
     point: (name: string) => AutoMovieVector3Tuple;
 
-    /** The families whose courses hold sites. */
+    /** The families whose paths hold sites. */
     body: Record<"trunk" | "arm" | "hand" | "leg" | "breast", IAutoMovieHumanConicLoft.IFamily>;
 
     /** The breast's port loops on the trunk's chart (`AutoMovieHumanF1RootControls.breast`); the first is the stored side's. */
@@ -154,13 +154,13 @@ export namespace AutoMovieHumanF1NativeSites {
   export type IInputRoots = { breast: readonly IAutoMovieConstructionPortLoop[] };
 
   /**
-   * The run ends of a person's four courses, mm. The trunk's course is straight, so its run ends are the projections of the pelvis's, the
-   * thorax's and the head's frame origins on it, between 0 and its length; a limb's are its course's nearest approaches to its centres.
+   * The run ends of a person's four paths, mm. The trunk's path is straight, so its run ends are the projections of the pelvis's, the
+   * thorax's and the head's frame origins on it, between 0 and its length; a limb's are its path's nearest approaches to its centres.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation The trunk's runs end at the segment origins whose offsets are the trunk lengths; the limbs' at their course centres, the limb law's joints.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One projection per trunk origin and one `AutoMovieHumanCourseRuns.ends` per limb course.
+   * @evidence contracts/development/implementation.md#principled-implementation The trunk's runs end at the segment origins whose offsets are the trunk lengths; the limbs' at their path centres, the limb law's joints.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure One projection per trunk origin and one `AutoMovieHumanPathRuns.ends` per limb path.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An absent segment frame is refused; non-increasing run ends are refused by the limb reader and by the map that consumes them.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One millimetre scan of each limb course per interior centre.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One millimetre scan of each limb path per interior centre.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work `evaluate`, `carry` and `maps` all read their runs here.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns four fresh arrays.
    */
@@ -184,9 +184,9 @@ export namespace AutoMovieHumanF1NativeSites {
   }
 
   /**
-   * The half length of the blend window at every interior run end of a person's four courses, mm, for the smooth material map
-   * (`AutoMovieHumanCourseRuns.smooth`). A limb's are its turns' own half lengths: the stretch of course the joint already bends over.
-   * The trunk's course has no turn, so each of its windows is the wall's mean guide reach at that run end (a change of length at a
+   * The half length of the blend window at every interior run end of a person's four paths, mm, for the smooth material map
+   * (`AutoMovieHumanPathRuns.smooth`). A limb's are its turns' own half lengths: the stretch of path the joint already bends over.
+   * The trunk's path has no turn, so each of its windows is the wall's mean guide reach at that run end (a change of length at a
    * segment origin spreads over about the wall's own radius there), held to half of each neighbouring run so no two windows overlap.
    *
    * @evidence contracts/development/implementation.md#principled-implementation A limb's window is its joint's turn; the trunk's is the section's own size at the segment origin, bounded by the runs it lies between.
@@ -214,14 +214,14 @@ export namespace AutoMovieHumanF1NativeSites {
   }
 
   /**
-   * The material station map of each course from the reference to a person: every knot, tip, window and site of a family is carried by
+   * The material station map of each path from the reference to a person: every knot, tip, window and site of a family is carried by
    * its run, each run end going to its run end, with the two neighbouring runs' ratios blended over each run end's window
-   * (`AutoMovieHumanCourseRuns.smooth`, `windows`), so the map and its first two derivatives are continuous and a source function composed
+   * (`AutoMovieHumanPathRuns.smooth`, `windows`), so the map and its first two derivatives are continuous and a source function composed
    * with it keeps its own continuity. A station inside a window is carried by the blended map; outside the windows by its run's ratio. A
    * person whose run ends are the reference's numbers gets the shared identity, which returns its input bit for bit.
    *
    * @evidence contracts/development/implementation.md#principled-implementation The limb law's station law (a segment's length moves its run's far end, the run's stations follow and the next run translates), made twice differentiable across each joint's own turn.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One map per course from the two run tables.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure One map per path from the two run tables.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Mismatched or non-increasing runs are refused by the map; nothing is clamped.
    * @evidence contracts/development/implementation.md#efficient-algorithms One run evaluation of the person and four constant-size closures.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The reference's runs are read from its one evaluation.
@@ -229,8 +229,8 @@ export namespace AutoMovieHumanF1NativeSites {
    */
   export function maps(reference: ISites, person: IInput): Record<keyof ISites["runs"], Runs.IMap> {
     const own: ISites["runs"] = runs(person);
-    function map(course: keyof ISites["runs"]): Runs.IMap {
-      return Runs.smooth(reference.runs[course], own[course], reference.windows?.[course] ?? reference.runs[course].slice(2).map((): number => 0));
+    function map(path: keyof ISites["runs"]): Runs.IMap {
+      return Runs.smooth(reference.runs[path], own[path], reference.windows?.[path] ?? reference.runs[path].slice(2).map((): number => 0));
     }
     return { trunk: map("trunk"), arm: map("arm"), hand: map("hand"), leg: map("leg") };
   }
@@ -238,10 +238,10 @@ export namespace AutoMovieHumanF1NativeSites {
   /**
    * The ANSUR II and ISO 8559-1 sites of the native path read by their definitions on `input` itself.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation Each site is its standard's definition on the stored families, frames, datums and loops: course stations nearest joint centres and landmark midpoints, girth extrema in their runs, the lowest station of the mammary landmark loop, the breast's most anterior point and the navel net's pit on the median line.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One evaluation per site, all sharing one run table per course.
+   * @evidence contracts/development/implementation.md#principled-implementation Each site is its standard's definition on the stored families, frames, datums and loops: path stations nearest joint centres and landmark midpoints, girth extrema in their runs, the lowest station of the mammary landmark loop, the breast's most anterior point and the navel net's pit on the median line.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure One evaluation per site, all sharing one run table per path.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No station is a stored material address except the two provisional sites, named as such; an unreadable section is skipped, never zero-filled.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Course scans every millimetre, three girth scans over parts of two runs at 360 phases and one 65 by 128 breast scan; no loft or skin is built.
+   * @evidence contracts/development/implementation.md#efficient-algorithms Path scans every millimetre, three girth scans over parts of two runs at 360 phases and one 65 by 128 breast scan; no loft or skin is built.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The reference evaluation is done once at load (`REFERENCE`) and every person is carried from it.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain site records; readers and sources are released with the call.
    */
@@ -251,7 +251,7 @@ export namespace AutoMovieHumanF1NativeSites {
       return input.point(name);
     }
 
-    // The trunk course is straight: a point's station is its projection on the course from its first centre.
+    // The trunk path is straight: a point's station is its projection on the path from its first centre.
     const trunkAxis: IAutoMovieViewAxis.IAxis = H.axis(trunk);
     const trunkLength: number = Runs.length(trunk.centres);
     const foot0: AutoMovieVector3Tuple = [...trunkAxis.at(0).origin] as AutoMovieVector3Tuple;
@@ -259,15 +259,15 @@ export namespace AutoMovieHumanF1NativeSites {
     function trunkStation(p: AutoMovieVector3Tuple): number {
       return F.dot(F.sub(p, foot0), tangent);
     }
-    const courses: ISites["runs"] = runs(input);
-    const trunkRuns: number[] = courses.trunk;
-    const armRuns: number[] = courses.arm;
-    const legRuns: number[] = courses.leg;
+    const paths: ISites["runs"] = runs(input);
+    const trunkRuns: number[] = paths.trunk;
+    const armRuns: number[] = paths.arm;
+    const legRuns: number[] = paths.leg;
     const armAxis: IAutoMovieViewAxis.IAxis = H.axis(arm);
     const handAxis: IAutoMovieViewAxis.IAxis = H.axis(hand);
     const legAxis: IAutoMovieViewAxis.IAxis = H.axis(leg);
     function site(family: ISite["family"], station: number, definition: string, basis: ISite["basis"]): ISite {
-      const ends: number[] = courses[family];
+      const ends: number[] = paths[family];
       const names: readonly string[] = AutoMovieHumanF1NativeSitesData.ENDS[family];
       const { run, tau } = Runs.place(station, ends);
       return { family, station, definition, basis, run: { from: names[run]!, to: names[run + 1]!, index: run, tau }, segment: AutoMovieHumanF1NativeSitesData.SEGMENTS[family][run]! };
@@ -309,7 +309,7 @@ export namespace AutoMovieHumanF1NativeSites {
     );
 
     // ISO 8559-1 5.3.4 bust point level, the bust's most anterior point (on the bare breast, not in a bra): the breast source's
-    // farthest-forward point over 65 stations by 128 phases, on the trunk course.
+    // farthest-forward point over 65 stations by 128 phases, on the trunk path.
     const breastReader: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(H.source(breast));
     let apex: AutoMovieVector3Tuple | null = null;
     for (let i: number = 0; i <= 64; ++i) {
@@ -344,7 +344,7 @@ export namespace AutoMovieHumanF1NativeSites {
       };
     }
     const armLength: number = armRuns.at(-1)!;
-    const handLength: number = courses.hand.at(-1)!;
+    const handLength: number = paths.hand.at(-1)!;
     const legLength: number = legRuns.at(-1)!;
     const armGirth: (s: number) => number | null = girth(arm);
     const legGirth: (s: number) => number | null = girth(leg);
@@ -353,7 +353,7 @@ export namespace AutoMovieHumanF1NativeSites {
     while (thigh < legRuns[1]! && legAxis.at(thigh).origin[1]! > crotchHeight) thigh += 0.25;
 
     // A digit's site: ISO 7250-1 takes a finger's breadth at a named joint (the proximal one between the proximal and the middle
-    // phalanx), so the site is the station of the digit's course at its second centre, the first joint along it past its root. A digit's
+    // phalanx), so the site is the station of the digit's path at its second centre, the first joint along it past its root. A digit's
     // first knot, where the caliper stood before, is where its fitted skin begins: no joint, and inside the palm's or the foot's envelope
     // once a digit's family starts at its root joint.
     function digit(family: IAutoMovieHumanConicLoft.IFamily, what: string): IDigitSite {
@@ -365,11 +365,11 @@ export namespace AutoMovieHumanF1NativeSites {
     }
 
     return {
-      runs: courses,
+      runs: paths,
       windows: windows(input),
       digits: {
-        finger: digit(input.digits.finger, "ISO 7250-1 finger breadth, proximal: across the joint between the proximal and the middle phalanx, the station of the finger's course at that joint's centre"),
-        toe: digit(input.digits.toe, "toe breadth across its interphalangeal joint (no ISO or ANSUR II measure names a toe's breadth): the station of the toe's course at that joint's centre"),
+        finger: digit(input.digits.finger, "ISO 7250-1 finger breadth, proximal: across the joint between the proximal and the middle phalanx, the station of the finger's path at that joint's centre"),
+        toe: digit(input.digits.toe, "toe breadth across its interphalangeal joint (no ISO or ANSUR II measure names a toe's breadth): the station of the toe's path at that joint's centre"),
       },
       wall: {
         hip: site("trunk", hip, "ISO 8559-1 5.3.13 hip level: the buttocks' greatest posterior projection, the largest bare posterior reach of the trunk's side outline below midway from the hip centres' midpoint to suprasternale", "definition"),
@@ -399,13 +399,13 @@ export namespace AutoMovieHumanF1NativeSites {
   }
 
   /**
-   * The reference sites carried to a person by their runs: each keeps its run and tau on the person's course. A person whose run ends are
+   * The reference sites carried to a person by their runs: each keeps its run and tau on the person's path. A person whose run ends are
    * the reference's numbers keeps every station bit for bit.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation A site moves with its run (`AutoMovieHumanCourseRuns.map`), so a segment length moves its sites and the next run's sites translate.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One material map per course, applied to every site of that course.
+   * @evidence contracts/development/implementation.md#principled-implementation A site moves with its run (`AutoMovieHumanPathRuns.map`), so a segment length moves its sites and the next run's sites translate.
+   * @evidence contracts/development/implementation.md#clear-and-simple-structure One material map per path, applied to every site of that path.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Definitions are not re-read on the person's generated wall, which would be circular; mismatched run counts are refused by the map.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One run evaluation per course of the person and one map read per site.
+   * @evidence contracts/development/implementation.md#efficient-algorithms One run evaluation per path of the person and one map read per site.
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Reuses the reference evaluation and its definitions' text.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh site records only.
    */

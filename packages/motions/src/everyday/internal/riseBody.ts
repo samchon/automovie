@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
-import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
+import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import type { stand } from "../../compose/locomotion/stand";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -37,7 +37,7 @@ import type { seatedHandsThighs } from "./seatedHandsThighs";
  * once over the rise, the hands resting on the thighs or the armrests and
  * leaving them, the palms rolled as they bear and the bearing arm chain
  * continued until they are released. Read from the plan's context, body, seat
- * course, feet and timing.
+ * trajectory, feet and timing.
  * Parameter scope: What the plan's body is read from.
  * Returns: The risen posture at a second, and the hands that settle onto
  * their rests while the feet are drawn.
@@ -135,9 +135,9 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
     };
   }
   // The legs planned once over the rise from the legs it is entered with,
-  // on the lowered body the hands rest on (`courseHumanLegs`): every reader
+  // on the lowered body the hands rest on (`trajectoryHumanLegs`): every reader
   // places the thighs the hands lie on alike.
-  const legs: courseHumanLegs.Seeded = courseHumanLegs({
+  const legs: trajectoryHumanLegs.Seeded = trajectoryHumanLegs({
     body,
     posture: (t: number): IAutoMovieMotionHumanPosture =>
       lowerHumanPosture(body, bodyAt(t)),
@@ -291,12 +291,12 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
     );
   }
   // The hands bear on the thighs or the armrests and leave them on the
-  // fitted course (`AutoMovieMotionHumanArmChain.continued`), each instant
-  // continuing the swivel the one before chose, and the course planning any
-  // change of elbow path it meets. The course fits the hands' rest at its
+  // fitted trajectory (`AutoMovieMotionHumanArmChain.continued`), each instant
+  // continuing the swivel the one before chose, and the trajectory planning any
+  // change of elbow path it meets. The trajectory fits the hands' rest at its
   // instants once, as the plan is made, and writes the arms and digits it
   // fitted (`angles`), so a second reads only the rising body beneath them:
-  // the hands' rest on the moving thighs is solved at the course's instants,
+  // the hands' rest on the moving thighs is solved at the trajectory's instants,
   // never per read.
   const bearing: (
     seconds: number,
@@ -308,29 +308,29 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
     ["left", "right"],
     "angles",
   );
-  // The rising body at a second with no hands resting: the base the course's
+  // The rising body at a second with no hands resting: the base the trajectory's
   // arms are written on.
   function bare(seconds: number): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
     return riseRested(body, legs(bodyAt(t), t), rests, yaw, 0);
   }
-  // The release's last stretch hands each arm over from its fitted course to
+  // The release's last stretch hands each arm over from its fitted trajectory to
   // the hanging arm the rise stands with from `released` on (`risingPosture`):
   // its joints and its digits' eased onto the hanging ones by an IK weight
   // falling to nothing (ozz-animation `IKTwoBoneJob::weight`, which lerps the
   // IK correction toward identity, `ik_two_bone_job.cc`; Godot's modifier
   // `influence`, `Skeleton3D`), so a read meets the standing arm at `released`
-  // exactly instead of jumping to its twist. Over that stretch the course's
+  // exactly instead of jumping to its twist. Over that stretch the trajectory's
   // target is already by the hanging hand, so the easing turns the arm about
   // the hand rather than moving the hand onto the thigh.
   const hanging: IAutoMovieMotionHumanPosture["joints"] = bare(released).joints;
   const handover: number = released - HANDOVER * releasing;
-  // A hand the rise is entered with off the rest its course lays at the start
+  // A hand the rise is entered with off the rest its trajectory lays at the start
   // (farther than the skin the tangle audit allows) settles onto it while the
-  // feet are drawn: its arm eased from the entered one onto the course by an
+  // feet are drawn: its arm eased from the entered one onto the trajectory by an
   // IK weight rising from nothing, as the release hands it over at the end,
   // instead of snapping there in the entry's cut. A hand entered at its rest
-  // is read on the course from the start, as before.
+  // is read on the trajectory from the start, as before.
   const settling: easeHumanArms.ISettling =
     prepared > 0
       ? easeHumanArms.settling(body, bearing(0, bare(0)), context.entry.pose)
@@ -549,8 +549,8 @@ const SOFTEN: number = 0.97;
 
 /*
  * The share of a rise's release, at its end, over which each arm is handed
- * over from its fitted course to the hanging arm: the release's last 30%,
- * where the course's target has come to the hanging hand. Measured on the
+ * over from its fitted trajectory to the hanging arm: the release's last 30%,
+ * where the trajectory's target has come to the hanging hand. Measured on the
  * office take: handed over at 30% or 50% of the release, no hand comes nearer
  * either thigh than before, with the smaller frame-to-frame steps at 30%;
  * handed over across the whole release, the hanging arm (held in the trunk's

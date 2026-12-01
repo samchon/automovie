@@ -15,23 +15,23 @@ import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "./AutoMovieMotionHumanArmTrajectory";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
-import { courseHumanElbowPath } from "./courseHumanElbowPath";
+import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
 
 /*
- * A law's arm goals fitted along the action's course, each instant's fit
- * continuing the swivel and the branch the course chose before it.
+ * A law's arm goals fitted along the action's trajectory, each instant's fit
+ * continuing the swivel and the branch the trajectory chose before it.
  */
 export namespace AutoMovieMotionHumanArmChain {
   /*
-   * The posture at a second with its arm goals solved along the course and
+   * The posture at a second with its arm goals solved along the trajectory and
    * written as joints.
    *
    * A goal fitted alone at each second takes the best of the arm's swivels for
    * that second, and where two swivels trade places the arm jumps between two
    * seconds a frame apart (a bending free arm's elbow moved 0.2 m between the
-   * descent's shares 0.7475 and 0.7474). The course is therefore fitted on the
+   * descent's shares 0.7475 and 0.7474). The trajectory is therefore fitted on the
    * planner's frame grid from the action's start, each instant continuing the
    * swivel, the branch and the arms the instant before chose
    * (`IAutoMovieSwivelNear`), the per-frame coherence a game's IK keeps. A
@@ -40,16 +40,16 @@ export namespace AutoMovieMotionHumanArmChain {
    * its hint smoothly and never across a ridge of the room. Where the arc of
    * swivels that takes the hand's turn vanishes on that path while another
    * path takes it, the arm's change of path over the stretch about the instant
-   * is planned by the trajectory planner (`courseHumanElbowPath`) rather than
-   * jumped between two instants. The course is plan
-   * data: every instant is fitted once, in order, when the course is made, and
+   * is planned by the trajectory planner (`trajectoryHumanElbowPath`) rather than
+   * jumped between two instants. The trajectory is plan
+   * data: every instant is fitted once, in order, when the trajectory is made, and
    * a second reads its arms off the two instants about it, blended joint by
    * joint (`blendHumanJoint`), with no fit of its own; so a second's arms do
    * not depend on the order the seconds are read in.
    * Parameter body: The body.
    * Parameter duration: The action's duration, seconds.
    * Parameter posture: The law's posture at a second, its arms as goals.
-   * Parameter sides: The arms to fit along the course.
+   * Parameter sides: The arms to fit along the trajectory.
    * Parameter playback: Write the prepared arms and digits on a goal-free base
    * over the whole span when `angles`; otherwise write only active goals.
    * Parameter knots: Seconds whose goal must be met exactly, such as a key
@@ -70,12 +70,12 @@ export namespace AutoMovieMotionHumanArmChain {
     seconds: number,
     now?: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture {
-    const step: number = AutoMovieMotionHumanArmCourse.STEP;
+    const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
 
     // The grid's instants: the frames from the start, the knots and the
     // action's end. A knot between two frames would otherwise be met only by
     // the blend of their joints, which cuts a sharp goal short, as trajopt
-    // imposes a pose term at a timestep (`AutoMovieMotionHumanArmCourse.grid`).
+    // imposes a pose term at a timestep (`AutoMovieMotionHumanArmTrajectory.grid`).
     const times: number[] = [];
     for (let k: number = 0; k * step < duration - 1e-9; ++k)
       times.push(k * step);
@@ -99,8 +99,8 @@ export namespace AutoMovieMotionHumanArmChain {
       }
       return times[high]! <= t + 1e-9 ? high : low;
     }
-    const course: IInstant[] = [];
-    // One reader for the course's fits: the course is one operation on one body.
+    const trajectory: IInstant[] = [];
+    // One reader for the trajectory's fits: the trajectory is one operation on one body.
     const resolution: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
 
@@ -152,7 +152,7 @@ export namespace AutoMovieMotionHumanArmChain {
     // Where a continued arm's admitted arc vanishes while another elbow path
     // takes the hand's turn, its change of path is planned and the stretch's
     // instants take the planned arm, the other arms fitted on it
-    // (`courseHumanElbowPath.laid`). An instant whose posture, goals included,
+    // (`trajectoryHumanElbowPath.laid`). An instant whose posture, goals included,
     // is the one before it keeps that instant's fit.
     let previous: string | undefined;
     function next(at: IAutoMovieMotionHumanPosture, before?: IInstant): IInstant {
@@ -164,8 +164,8 @@ export namespace AutoMovieMotionHumanArmChain {
       previous = key;
       return made;
     }
-    course.push(
-      ...courseHumanElbowPath.laid<IInstant>({
+    trajectory.push(
+      ...trajectoryHumanElbowPath.laid<IInstant>({
         body,
         times,
         instants: new Set<number>(knots),
@@ -177,17 +177,17 @@ export namespace AutoMovieMotionHumanArmChain {
         arm: (
           knot: IInstant,
           _k: number,
-          limb: courseHumanElbowPath.Limb,
+          limb: trajectoryHumanElbowPath.Limb,
         ): IAutoMovieMotionHumanArmAngles.IAngles =>
-          knot.arms[courseHumanElbowPath.side(limb)]!,
+          knot.arms[trajectoryHumanElbowPath.side(limb)]!,
         seed: (
           knot: IInstant,
-          limb: courseHumanElbowPath.Limb,
+          limb: trajectoryHumanElbowPath.Limb,
         ): IAutoMovieSwivelSeed | undefined => knot.near[limb],
         planned: (
           k: number,
           before: IInstant,
-          limb: courseHumanElbowPath.Limb,
+          limb: trajectoryHumanElbowPath.Limb,
           arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
         ): IInstant => {
           previous = undefined;
@@ -195,13 +195,13 @@ export namespace AutoMovieMotionHumanArmChain {
           const instant: IInstant = fit(
             AutoMovieMotionHumanArmPlayed.written(
               goaled,
-              courseHumanElbowPath.side(limb),
+              trajectoryHumanElbowPath.side(limb),
               arm,
               arm.digits,
             ),
             before.near,
           );
-          const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
+          const seed: IAutoMovieSwivelSeed | null = trajectoryHumanElbowPath.seed(
             body,
             goaled,
             limb,
@@ -224,7 +224,7 @@ export namespace AutoMovieMotionHumanArmChain {
         },
       }),
     );    function instant(k: number): IInstant {
-      return course[k]!;
+      return trajectory[k]!;
     }
     const tracks =
       playback === undefined
@@ -338,7 +338,7 @@ export namespace AutoMovieMotionHumanArmChain {
   }
 
   /*
-   * A grid instant of the course: each goaled arm's fitted angles and the seeds
+   * A grid instant of the trajectory: each goaled arm's fitted angles and the seeds
    * that continue them.
    */
   interface IInstant {

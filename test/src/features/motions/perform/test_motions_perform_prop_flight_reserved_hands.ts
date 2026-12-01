@@ -42,7 +42,7 @@ const PAST: number = 0.3;
  *    the reading action declares no catch.
  * 2. The same approach read by an action that declares it takes the ball with
  *    the right hand (`IAutoMovieMotionHumanActionLaw.catches`) passes the hand
- *    and lies on its free course at the read, and so does its `sample` of the
+ *    and lies on its free trajectory at the read, and so does its `sample` of the
  *    same flight.
  * 3. Declaring only the left hand leaves the right one an obstacle: the ball
  *    has still not passed the hand at the read.
@@ -50,9 +50,9 @@ const PAST: number = 0.3;
  *    with the right hand declares that catch from its parameters, and its
  *    reader passes the hand as in scenario 2.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the undeclared deflection, the declared free course, the other hand's declaration and the law's own declaration.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the undeclared deflection, the declared free trajectory, the other hand's declaration and the law's own declaration.
  * @evidence contracts/development/testing.md#behavioral-verification Reads a typed launch's approach against a placed standing performer through the performance's own prop reader (`HumanPerformancePlaceProp`), given each declared catch, the last from `stageCatch.catches`, and reads the ball's frame there.
- * @evidence contracts/development/testing.md#independent-expectations The aim is the performer's right hand bone and its middle knuckle's midpoint, read from the placed bones; the free course is the launch's own projectile in closed form.
+ * @evidence contracts/development/testing.md#independent-expectations The aim is the performer's right hand bone and its middle knuckle's midpoint, read from the placed bones; the free trajectory is the launch's own projectile in closed form.
  */
 export async function test_motions_perform_prop_flight_reserved_hands(): Promise<void> {
   const ball = AutoMovieMotionHumanObject.prop(
@@ -139,7 +139,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
     at() !== undefined && !passed(at()),
   );
 
-  // The free course: the launch's own drag-free projectile in closed form.
+  // The free trajectory: the launch's own drag-free projectile in closed form.
   const gravity: IAutoMovieVector3 = HumanPropFlight.flights(self, "ball")[0]!
     .projectile.gravity;
   const elapsed: number = read - LAUNCH;
@@ -153,7 +153,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
   const taken: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
     at(hands(["right"]));
   TestValidator.predicate(
-    "the declared hand lets the ball keep its free course past the hand",
+    "the declared hand lets the ball keep its free trajectory past the hand",
     taken !== undefined &&
       vclose(taken.frame.position, free, 1e-9) &&
       vclose(taken.sample(read).position, free, 1e-9),

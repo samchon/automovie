@@ -9,7 +9,7 @@ import {
 } from "@automovie/archetypes";
 import type {
   IAutoMovieEnvironment,
-  IAutoMovieTrackCourse,
+  IAutoMovieTrackPath,
 } from "@automovie/interface";
 
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";
@@ -25,7 +25,7 @@ export function railShuttle(): compileEnvironmentExample.IInput {
   const carriage: ReturnType<typeof AutoMovieArchetypeRailCarriage.create> = AutoMovieArchetypeRailCarriage.create({
     id: "shuttle-car",
   });
-  const course: IAutoMovieTrackCourse.IPrepared = AutoMovieArchetypeEnvironmentRide.trackedCourse({
+  const path: IAutoMovieTrackPath.IPrepared = AutoMovieArchetypeEnvironmentRide.trackedPath({
     points: [
       { x: 0, y: railHeight, z: 0 },
       { x: 0, y: railHeight, z: 50 },
@@ -36,7 +36,7 @@ export function railShuttle(): compileEnvironmentExample.IInput {
     items: {
       shuttle: {
         use: AutoMovieArchetypeEnvironmentRide.trackedRide({
-          course,
+          path,
           car: carriage.articulate({
             door: carriage.affordance("door").travel!,
           }),

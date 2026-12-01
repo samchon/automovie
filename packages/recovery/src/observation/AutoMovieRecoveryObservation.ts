@@ -428,7 +428,7 @@ export namespace AutoMovieRecoveryObservation {
    * uniquely ordered persistent anchors. Supply finite millimetre points,
    * unitless periodic phase and the `ordinary-ordered` relation. Omitted
    * incoming phase uses normalized observed arclength. A conflict or unresolved
-   * seam returns diagnostics and leaves the caller's course intact. Malformed
+   * seam returns diagnostics and leaves the caller's path intact. Malformed
    * chart structure throws.
    */
   export function transportChart(

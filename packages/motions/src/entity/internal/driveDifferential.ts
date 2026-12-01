@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieVehicle,
@@ -10,7 +10,7 @@ import { vehicleRide } from "./vehicleRide";
 import { vehicleWheels } from "./vehicleWheels";
 
 /*
- * A wheelchair or a pram on a course: its root on the path and its wheels
+ * A wheelchair or a pram on a trajectory: its root on the path and its wheels
  * rolling their own paths about the driven axle's turn centre.
  */
 export function driveDifferential<Link extends string>(
@@ -18,17 +18,17 @@ export function driveDifferential<Link extends string>(
   vehicle: IAutoMovieVehicle.IDifferential<Link>,
 ): vehicleRide.IRide<Link> | IAutoMovieMotionVehicleDrive.IFailure {
   const refused: IAutoMovieMotionVehicleDrive.IFailure | null =
-    vehicleAdmission.radius(vehicle.rear, props.course);
+    vehicleAdmission.radius(vehicle.rear, props.trajectory);
   if (refused !== null) return refused;
   const wheels: vehicleWheels.IPrepared<Link> = vehicleWheels.prepare(
     props.entity,
     vehicle.wheels,
     vehicle.rear,
-    props.course,
+    props.trajectory,
   );
   return {
     pose: (
-      state: IAutoMovieMotionCourse.IState,
+      state: IAutoMovieMotionTrajectory.IState,
       seconds: number,
     ): IAutoMovieMotionPose<Link> => ({
       root: vehicleRide.rigid(state.placement),

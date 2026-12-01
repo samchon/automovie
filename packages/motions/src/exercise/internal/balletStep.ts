@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -193,22 +193,22 @@ export namespace balletStep {
           : 2,
       p.lock,
     );
-    const course: IAutoMovieMotionHumanDanceCourse =
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory =
       p.kind === "position"
-        ? balletPositions.course(context, beats, turnout)
+        ? balletPositions.trajectory(context, beats, turnout)
         : p.kind === "pirouette"
-          ? balletPirouette.course(context, beats, turnout)
-          : balletJete.course(context, beats);
+          ? balletPirouette.trajectory(context, beats, turnout)
+          : balletJete.trajectory(context, beats);
     for (let k: number = 1; k <= beats.count; k++)
-      if (beats.at(k) <= course.duration)
-        course.instants.push({ name: `beat${k}`, seconds: beats.at(k) });
+      if (beats.at(k) <= trajectory.duration)
+        trajectory.instants.push({ name: `beat${k}`, seconds: beats.at(k) });
     if (
-      !course.instants.some(
+      !trajectory.instants.some(
         (i: IAutoMovieMotionClockInstant): boolean => i.name === "relax",
       )
     )
-      course.instants.push({ name: "relax", seconds: beats.at(beats.count) });
-    return DanceFootwork.compose(context.body, context.entry.posture, course, {
+      trajectory.instants.push({ name: "relax", seconds: beats.at(beats.count) });
+    return DanceFootwork.compose(context.body, context.entry.posture, trajectory, {
       kind: "ground",
     });
   }

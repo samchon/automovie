@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { courseHumanElbowPath } from "../../compose/internal/courseHumanElbowPath";
+import { trajectoryHumanElbowPath } from "../../compose/internal/trajectoryHumanElbowPath";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
@@ -21,9 +21,9 @@ import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { readHumanSegmentLeaf } from "./readHumanSegmentLeaf";
 
 /*
- * The anchor course of a displayed second's arm fits: each fit's swivel and
+ * The anchor trajectory of a displayed second's arm fits: each fit's swivel and
  * branch, prescribed (`IAutoMovieSwivelNear.prescribed`), as
- * `courseLimbSwivels` gives the plan's own arms. Anchors lie on a fixed grid of
+ * `trajectoryLimbSwivels` gives the plan's own arms. Anchors lie on a fixed grid of
  * the plan's clock, `1 / AutoMovieMotionHumanArmPlanned.LEAST` seconds apart:
  * the least waypoint spacing of a planned arm, between which a goal at a daily
  * reach's peak speed travels at most that plan's spacing. The anchors are
@@ -141,7 +141,7 @@ export function readHumanSegmentAnchors(
 }
 
 /*
- * The anchor course's preparation.
+ * The anchor trajectory's preparation.
  */
 export namespace readHumanSegmentAnchors {
   /*
@@ -222,7 +222,7 @@ export namespace readHumanSegmentAnchors {
     }
     function fitsOf(
       fits: IAutoMovieMotionHumanSegment.IAnchorFits,
-      limb: courseHumanElbowPath.Limb,
+      limb: trajectoryHumanElbowPath.Limb,
     ): string[] {
       return [...fits.keys()].filter((name: string): boolean =>
         name.endsWith(`:${limb}`),
@@ -235,8 +235,8 @@ export namespace readHumanSegmentAnchors {
     // may take another solution of the same goal. Where an arm's admitted arc
     // vanishes between two anchors while another elbow path takes the hand's
     // turn, its change of path is planned and the stretch's anchors take the
-    // planned arm (`courseHumanElbowPath.laid`).
-    return courseHumanElbowPath
+    // planned arm (`trajectoryHumanElbowPath.laid`).
+    return trajectoryHumanElbowPath
       .laid<IAnchor>({
         body,
         times,
@@ -253,15 +253,15 @@ export namespace readHumanSegmentAnchors {
         arm: (
           knot: IAnchor,
           _k: number,
-          limb: courseHumanElbowPath.Limb,
+          limb: trajectoryHumanElbowPath.Limb,
         ): IAutoMovieMotionHumanArmAngles.IAngles =>
           AutoMovieMotionHumanArmAngles.angles(
             knot.pose,
-            courseHumanElbowPath.side(limb),
+            trajectoryHumanElbowPath.side(limb),
           ),
         seed: (
           knot: IAnchor,
-          limb: courseHumanElbowPath.Limb,
+          limb: trajectoryHumanElbowPath.Limb,
         ): IAutoMovieSwivelSeed | undefined =>
           fitsOf(knot.fits, limb)
             .map((name: string) => knot.fits.get(name))
@@ -272,11 +272,11 @@ export namespace readHumanSegmentAnchors {
         planned: (
           k: number,
           before: IAnchor,
-          limb: courseHumanElbowPath.Limb,
+          limb: trajectoryHumanElbowPath.Limb,
           arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
         ): IAnchor => {
           const shown: IAutoMovieMotionHumanPosture = goals(times[k]!);
-          const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
+          const seed: IAutoMovieSwivelSeed | null = trajectoryHumanElbowPath.seed(
             body,
             shown,
             limb,
@@ -305,7 +305,7 @@ export namespace readHumanSegmentAnchors {
   }
 
   /*
-   * One anchor of the course: its arm fits and the pose they were read on.
+   * One anchor of the trajectory: its arm fits and the pose they were read on.
    */
   interface IAnchor {
     /*

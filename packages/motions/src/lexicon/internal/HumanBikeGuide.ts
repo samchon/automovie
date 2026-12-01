@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanReach as HumanReachCheck } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { HumanTrunkReach } from "../../compose/internal/HumanTrunkReach";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -48,7 +48,7 @@ import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
- * transition lane. The scene's course rolls the bicycle, with any stop it
+ * transition lane. The scene's trajectory rolls the bicycle, with any stop it
  * makes. The athlete walks it as a bicycle is walked beside one (Modeo, "Bike
  * Tip: How to Walk Your Bike", 2014: "position yourself about halfway between
  * the seat and the handlebars", the hand nearer the bicycle on the bars to
@@ -86,8 +86,8 @@ export const HumanBikeGuide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
 
 /*
  * Plan `HumanBikeGuide`'s wheeling: the station beside the frame's middle read
- * off the body and the bicycle, the steps along the bicycle's course, and the
- * near arm coursed from the entered arm to its grip. A bicycle that names no
+ * off the body and the bicycle, the steps along the bicycle's trajectory, and the
+ * near arm traced from the entered arm to its grip. A bicycle that names no
  * seat, or a duration within the reach to the grip, is refused.
  */
 function planHumanBikeGuide(
@@ -141,7 +141,7 @@ function planHumanBikeGuide(
   // - Across: the body's inner side stands at the saddle's own half width
   //   from its middle, read on the entered body's pelvis and thighs.
   // - Along: the root stands halfway between the saddle and the grip.
-  // Whether the arm reaches is the arm course's to judge.
+  // Whether the arm reaches is the arm trajectory's to judge.
   const handle: IAutoMovieVector3 = (bicycle.prop.affordances ?? []).find(
     (a: IAutoMovieAffordance): boolean => a.id === grip,
   )!.frame.translation;
@@ -537,8 +537,8 @@ function planHumanBikeGuide(
   }
 
   // The near arm reaches from the entered arm to its grip by `REACH` and
-  // holds it as one admitted course (`courseArmGoal`).
-  return courseArmGoal({
+  // holds it as one admitted trajectory (`trajectoryArmGoal`).
+  return trajectoryArmGoal({
     context,
     plan,
     side: other,

@@ -33,7 +33,7 @@ import type { staggerRecover } from "./staggerRecover";
 /*
  * Whether a stagger's legs hold its recovery at the given instants
  * (`staggerRecover`): at each, the pelvis carried by the centre of mass's
- * course less the trunk's shift of it (`staggerLean`; the hips read upright,
+ * trajectory less the trunk's shift of it (`staggerLean`; the hips read upright,
  * the trunk's tilt about them left out of the legs' reading) and lowered to the
  * height its planted legs allow (`walkReachGround`, the walk's own closed-form
  * claim of each leg's reach with its knee `walkReach`'s least bend), and every
@@ -49,10 +49,10 @@ import type { staggerRecover } from "./staggerRecover";
  *
  * The admission decides every instant it reads: each test is a closed-form
  * reading of the legs under one pelvis, so no instant is left undecided and no
- * stance course is solved.
+ * stance trajectory is solved.
  * Parameter body: The body.
  * Parameter entry: The posture the push meets.
- * Parameter walk: The recovery's steps, the centre of mass's course from the
+ * Parameter walk: The recovery's steps, the centre of mass's trajectory from the
  * entry's, the extrapolated centre of mass and the entry's centre, at seconds
  * since the action's start.
  * Parameter bend: The centre of mass's shift per sine of the trunk's pitch and roll
@@ -241,7 +241,7 @@ export function staggerAdmission(
           },
         };
 
-    // The pelvis on the centre of mass's course less the trunk's shift of
+    // The pelvis on the centre of mass's trajectory less the trunk's shift of
     // it (`staggerLean`), lowered as the legs ask.
     const root: IAutoMovieVector3 = lean(t).root;
     const ground: walkReach.IGround = walkReachGround(
@@ -373,7 +373,7 @@ type StaggerAdmissionBendEntry = "pitch" | "roll";
  */
 type IStaggerAdmissionWalk = {
   steps: readonly staggerRecover.IStep[];
-  course: (seconds: number) => IAutoMovieVector3;
+  trajectory: (seconds: number) => IAutoMovieVector3;
   pressure: (seconds: number) => IAutoMovieVector3;
   extrapolated: (seconds: number) => IAutoMovieVector3;
   centre: IAutoMovieVector3;

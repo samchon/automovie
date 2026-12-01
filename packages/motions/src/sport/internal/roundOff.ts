@@ -284,7 +284,7 @@ export namespace roundOff {
         lay(carried(seconds), Math.min(duration, Math.max(0, seconds))),
     };
     // The laid hands are goals the displayed arms follow on one coherent
-    // course (the performance's arm course), so the law sets no arm path.
+    // trajectory (the performance's arm trajectory), so the law sets no arm path.
     const result: IAutoMovieMotionHumanActionPlan = goals;
     HumanPreparedPlayback.attach(result, body, {
       mode: "posture",

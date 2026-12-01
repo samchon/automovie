@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionLegged,
 } from "@automovie/interface";
 
@@ -8,7 +8,7 @@ import type {
  * the entity is in or comes to, as a horse canters on the inside lead on a
  * circle and is asked for the lead of the coming turn on a straight. Between
  * two turns of opposite sides the lead changes at the middle of the straight
- * that joins them, where a figure of eight changes rein. A course without a
+ * that joins them, where a figure of eight changes rein. A trajectory without a
  * turn takes the left lead.
  */
 export namespace leggedLead {
@@ -19,10 +19,10 @@ export namespace leggedLead {
     side: IAutoMovieMotionLegged.Lead;
   }
 
-  /* The lead at each distance along a planned course of legs. */
+  /* The lead at each distance along a planned trajectory of legs. */
   export type Reader = (distance: number) => IAutoMovieMotionLegged.Lead;
 
-  export function prepare(plan: IAutoMovieMotionCourse.IPlan): Reader {
+  export function prepare(plan: IAutoMovieMotionTrajectory.IPlan): Reader {
     const regions: IRegion[] = bends(plan);
     return (distance: number): IAutoMovieMotionLegged.Lead => {
       let before: IRegion | undefined;
@@ -42,19 +42,19 @@ export namespace leggedLead {
   }
 
   /*
-   * The course's bending stretches in path order, neighbours of one side
+   * The trajectory's bending stretches in path order, neighbours of one side
    * merged: a turn bends to the side of its angle, and a clothoid to the side
    * of the larger of its end curvature and the curvature it starts from.
    */
-  function bends(plan: IAutoMovieMotionCourse.IPlan): IRegion[] {
-    // A course of legs: the caller refuses a timed course before reading leads.
-    const legs: readonly IAutoMovieMotionCourse.Leg[] = (
-      plan.course as IAutoMovieMotionCourse.ICourse
+  function bends(plan: IAutoMovieMotionTrajectory.IPlan): IRegion[] {
+    // A trajectory of legs: the caller refuses a timed trajectory before reading leads.
+    const legs: readonly IAutoMovieMotionTrajectory.Leg[] = (
+      plan.trajectory as IAutoMovieMotionTrajectory.ITrajectory
     ).legs;
     const regions: IRegion[] = [];
     let curvature: number = 0;
-    legs.forEach((leg: IAutoMovieMotionCourse.Leg, index: number): void => {
-      const span: IAutoMovieMotionCourse.ILegSpan = plan.legSpans[index]!;
+    legs.forEach((leg: IAutoMovieMotionTrajectory.Leg, index: number): void => {
+      const span: IAutoMovieMotionTrajectory.ILegSpan = plan.legSpans[index]!;
       let bend: number = 0;
       if (leg.kind === "turn") {
         bend = Math.sign(leg.angle);

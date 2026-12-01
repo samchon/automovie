@@ -14,7 +14,7 @@ import { seated } from "../../everyday/internal/seated";
 import { HumanMount } from "./HumanMount";
 
 /*
- * The course's reader.
+ * The trajectory's reader.
  * Parameter c: The climb.
  * Returns: The frame at a second of the climb.
  */
@@ -109,7 +109,7 @@ export function HumanMountOnFrame(
 }
 
 /*
- * The pelvis's and the trunk's course in getting onto a high seat
+ * The pelvis's and the trunk's trajectory in getting onto a high seat
  * (`HumanMountOn`): the seat socket travels up from 10 % of the climb, passes
  * `HumanMount.HOP` above the seat and sets down on it at 80 %, the contact; it
  * crosses to a seat sat on with the legs ahead over the first 70 %, and to one
@@ -126,7 +126,7 @@ export namespace HumanMountOnFrame {
   export type Frame = Pick<IAutoMovieMotionHumanPosture, Frame2>;
 
   /*
-   * The climb the course is read over.
+   * The climb the trajectory is read over.
    */
   export interface IClimb {
     /*

@@ -3,7 +3,7 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionCourse,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionLegged,
   IAutoMovieSpeedProfile,
@@ -17,7 +17,7 @@ import { leggedTable } from "./leggedTable";
  * clock it runs on, and each foot's touchdown and duty in it.
  *
  * A stride runs on its gait's own clock (`AutoMovieEngineMotionCycle
- * .fromDistance` over the course's speed profile), from one turn of that clock
+ * .fromDistance` over the trajectory's speed profile), from one turn of that clock
  * to the next, so the cadence changes from one stride to the next as the gait
  * does. Touchdowns are turns of the stride's clock from its start: a foot at
  * touchdown `t` lands `t` of a stride in, the reference foot at 1.
@@ -65,23 +65,23 @@ export namespace leggedStrides {
 
   export interface IProps<Gait extends string, Effector extends string> {
     reading: leggedTable.IReading<Gait, Effector>;
-    course: IAutoMovieMotionCourse.IPlan;
+    trajectory: IAutoMovieMotionTrajectory.IPlan;
     profile: IAutoMovieSpeedProfile.IProfile;
     cues: readonly IAutoMovieMotionLegged.ICue<Gait>[];
     direct: number;
     dissociating: number;
     lead: leggedLead.Reader;
-    /* Whether the course departs from a stand, all four feet down. */
+    /* Whether the trajectory departs from a stand, all four feet down. */
     standing: boolean;
   }
 
-  /* A stride count no course reaches: a guard against a clock that never advances. */
+  /* A stride count no trajectory reaches: a guard against a clock that never advances. */
   export const LIMIT: number = 100_000;
 
   export function plan<Gait extends string, Effector extends string>(
     props: IProps<Gait, Effector>,
   ): IStride<Gait>[] | IAutoMovieMotionLegged.IFailure {
-    const { reading, course, profile } = props;
+    const { reading, trajectory, profile } = props;
     const order: readonly Gait[] = reading.table.order;
     const cueStarts: number[] = props.cues.map(
       (cue: IAutoMovieMotionLegged.ICue<Gait>): number => cue.from,
@@ -100,14 +100,14 @@ export namespace leggedStrides {
       return found;
     }
 
-    // The departures after the course's pauses, where a stride ends and the
+    // The departures after the trajectory's pauses, where a stride ends and the
     // next starts from a square stand.
-    const departures: number[] = course.instants
-      .filter((instant: IAutoMovieMotionCourse.IPlanInstant): boolean =>
+    const departures: number[] = trajectory.instants
+      .filter((instant: IAutoMovieMotionTrajectory.IPlanInstant): boolean =>
         /^depart\d+$/.test(instant.label),
       )
       .map(
-        (instant: IAutoMovieMotionCourse.IPlanInstant): number =>
+        (instant: IAutoMovieMotionTrajectory.IPlanInstant): number =>
           instant.seconds,
       );
     const strides: IStride<Gait>[] = [];
@@ -118,7 +118,7 @@ export namespace leggedStrides {
     let blend: IBlend | undefined;
     let t: number = profile.start;
     for (let n: number = 0; n < LIMIT; ++n) {
-      const state: IAutoMovieMotionCourse.IState = course.at(t);
+      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
       let nextCue: number = firstAfter(cueStarts, t);
       const window: IAutoMovieMotionLegged.ICue<Gait> | undefined =
         props.cues[nextCue - 1];
@@ -139,7 +139,7 @@ export namespace leggedStrides {
           axis: `cues[${cue}].gait`,
           value: props.cues[cue]!.gait,
           feasible: null,
-          reason: `the course backs here, where the table's backward gait, ${backward}, is taken`,
+          reason: `the trajectory backs here, where the table's backward gait, ${backward}, is taken`,
           fix: "end the cue before the backed leg, or command the backward gait there",
         };
       const gait: Gait =
@@ -195,11 +195,11 @@ export namespace leggedStrides {
         if (!cued && chosen.sigma !== 0) {
           previous.span = 1 + chosen.sigma;
           previous.end = previous.cycle.when(previous.base + previous.span);
-          // The course ends inside the lengthened stride: the change never comes.
+          // The trajectory ends inside the lengthened stride: the change never comes.
           if (previous.end === Infinity) return strides;
           t = previous.end;
           nextCue = firstAfter(cueStarts, t);
-          speed = course.at(t).speed;
+          speed = trajectory.at(t).speed;
           target = leggedTable.row(reading, gait, lead, speed);
         }
         blend = {
@@ -272,7 +272,7 @@ export namespace leggedStrides {
         command !== undefined &&
         command.gait !== gait &&
         end !== Infinity &&
-        course.at(command.from).speed > 0
+        trajectory.at(command.from).speed > 0
       ) {
         const at: number = cycle.turns(command.from) - base;
         if (at >= 0.5 && at < 1.5) {
@@ -281,7 +281,7 @@ export namespace leggedStrides {
           cued = true;
         }
       }
-      // A stride the course halts in ends where the course departs again.
+      // A stride the trajectory halts in ends where the trajectory departs again.
       const nextDeparture: number | undefined =
         departures[firstAfter(departures, t)];
       const pause: number | undefined =
@@ -313,11 +313,11 @@ export namespace leggedStrides {
     }
     return {
       success: false,
-      axis: "course",
-      value: course.duration,
+      axis: "trajectory",
+      value: trajectory.duration,
       feasible: null,
-      reason: `the course takes more than ${LIMIT} strides`,
-      fix: "plan a shorter course or a faster one",
+      reason: `the trajectory takes more than ${LIMIT} strides`,
+      fix: "plan a shorter trajectory or a faster one",
     };
   }
 
@@ -392,14 +392,14 @@ export namespace leggedStrides {
 
   /*
    * A gait the stride can take at its speed: a speed above the gait's rows is
-   * refused, and one below them only while the course speeds up from or slows
+   * refused, and one below them only while the trajectory speeds up from or slows
    * to a stop, or in the slowest ordered gait or the backward gait, whose
    * stride keeps its length at a slow walk or a slow rein-back.
    */
   function admit<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,
     gait: Gait,
-    state: IAutoMovieMotionCourse.IState,
+    state: IAutoMovieMotionTrajectory.IState,
     cue: number,
   ): IAutoMovieMotionLegged.IFailure | null {
     const range: IAutoMovieMotionLegged.IRange = leggedTable.range(
@@ -415,14 +415,14 @@ export namespace leggedStrides {
     if (!above && !below) return null;
     return {
       success: false,
-      axis: cue >= 0 ? `cues[${cue}].gait` : "course.speed",
+      axis: cue >= 0 ? `cues[${cue}].gait` : "trajectory.speed",
       value: cue >= 0 ? gait : state.speed,
       feasible: range,
-      reason: `the ${gait} covers ${range.minimum} to ${range.maximum} m/s at this body, and the course moves at ${state.speed} m/s`,
+      reason: `the ${gait} covers ${range.minimum} to ${range.maximum} m/s at this body, and the trajectory moves at ${state.speed} m/s`,
       fix:
         cue >= 0
-          ? "command a gait whose range holds the course's speed there, or change the course's speed"
-          : "slow the course to the table's fastest gait",
+          ? "command a gait whose range holds the trajectory's speed there, or change the trajectory's speed"
+          : "slow the trajectory to the table's fastest gait",
     };
   }
 

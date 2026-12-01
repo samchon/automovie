@@ -22,9 +22,9 @@ const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
 
 /**
  * `prepareHumanPostureCorrection` solves a balance correction only at the knots
- * AutoKnots places to the caller's requirement and courses what it changes:
+ * AutoKnots places to the caller's requirement and trajectories what it changes:
  * `marks`, the window's ramps' ends, its phase's bounds and each event inside
- * it, are forced knots; a read adds the course's change to the posture it is
+ * it, are forced knots; a read adds the trajectory's change to the posture it is
  * given inside the window and leaves it outside.
  *
  * Scenarios, a window from 1 to 3 s with 0.5 s ramps and an event at 2.2 s, on

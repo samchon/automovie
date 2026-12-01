@@ -31,11 +31,11 @@ import { HumanSwordTiming } from "./HumanSwordTiming";
  * `seconds`, 1 s by default
  * (`IAutoMovieMotionHumanSwordGuard.IParams.seconds`). The action ends in the
  * guard: what follows is entered from it. The arm is laid from its entry hold
- * to the guard as one admitted course (`StrikingBlade.coursed`), and the guard
+ * to the guard as one admitted trajectory (`StrikingBlade.traced`), and the guard
  * admits its hilt stood forward of the row as far as the arm reaches. The arm
- * planner chooses how far, the nearest the row whose course it admits, so a
+ * planner chooses how far, the nearest the row whose trajectory it admits, so a
  * deep trunk gets the hilt before it, and a guard no stand admits is refused
- * as its course is.
+ * as its trajectory is.
  */
 export namespace HumanSwordGuard {
   /*
@@ -146,9 +146,9 @@ export namespace HumanSwordGuard {
         const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           HumanSword.held(context, s.tool.side);
         // The arm sets from its entry hold to the guard over its own travel
-        // there, the hand's or the elbow's, as one admitted course
-        // (`StrikingBlade.coursed`).
-        return StrikingBlade.coursed(
+        // there, the hand's or the elbow's, as one admitted trajectory
+        // (`StrikingBlade.traced`).
+        return StrikingBlade.traced(
           context,
           {
             tool: s.tool,

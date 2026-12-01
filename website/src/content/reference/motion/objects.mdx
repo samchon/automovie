@@ -88,18 +88,18 @@ Each producer's JSDoc states how the thing stands in its own space, and its name
 
 A door's leaf, a drawer, a lever and a bicycle's crank are parts bound to an articulation affordance. `archetype.articulate({ id: travel })` returns the archetype with those parts, and every contact that rides them, moved. A travel outside the articulation's range is refused.
 
-A vehicle law drives a vehicle along a planned course of straight legs and turns, from rest to a cruising speed and back to rest. The archetype supplies the vehicle's entity and its sheet, the links that steer and spin and the dimensions the law reads:
+A vehicle law drives a vehicle along a planned trajectory of straight legs and turns, from rest to a cruising speed and back to rest. The archetype supplies the vehicle's entity and its sheet, the links that steer and spin and the dimensions the law reads:
 
 ```ts
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineMotionCourse,
+  AutoMovieEngineMotionTrajectoryPlanner,
 } from "@automovie/engine";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 
 const car = AutoMovieArchetypeCar.create({ kind: "sedan" }, 3);
-const course = AutoMovieEngineMotionCourse.plan({
+const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 30 }, { kind: "turn", radius: 12, angle: 90 }],
   cruise: 8,
@@ -107,11 +107,11 @@ const course = AutoMovieEngineMotionCourse.plan({
   deceleration: 3,
   transition: 6, // a clothoid at the join, so the steering wheel turns without a jump
 });
-if (!course.success) throw new Error(course.reason);
+if (!trajectory.success) throw new Error(trajectory.reason);
 const drive = AutoMovieMotionVehicle.drive({
   entity: AutoMovieEngineEntity.fromModel(car),
   vehicle: AutoMovieArchetypeCar.vehicle(car),
-  course: course.plan,
+  trajectory: trajectory.plan,
 });
 if (!drive.success) throw new Error(drive.reason);
 const pose = drive.plan.pose(6.5); // the root and each link's travel at 6.5 s

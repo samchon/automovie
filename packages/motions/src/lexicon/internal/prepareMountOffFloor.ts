@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -60,7 +60,7 @@ export function prepareMountOffFloor(
     body,
     new Set<AutoMovieHumanoidBone>([foot]),
   );
-  const step: number = AutoMovieMotionHumanArmCourse.STEP;
+  const step: number = AutoMovieMotionHumanArmTrajectory.STEP;
   const times: readonly number[] = AutoMovieEngineMotionSampling.windowSampleTimes(start, end, 1 / step);
   const knots: IKnot[] = [];
   for (const t of times) {

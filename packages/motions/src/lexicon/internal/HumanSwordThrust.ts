@@ -199,7 +199,7 @@ export namespace HumanSwordThrust {
         const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(a.target, a.reach),
         );
-        // The thrust laid from a landing: its chamber, timing and coursed plan.
+        // The thrust laid from a landing: its chamber, timing and traced plan.
         function lay(
           landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
         ): IAutoMovieMotionHumanActionPlan {
@@ -262,7 +262,7 @@ export namespace HumanSwordThrust {
           );
 
           // A one-handed thrust recovers along its line to the guard
-          // (`StrikingBlade.coursed`); a supported one back to the entry hold.
+          // (`StrikingBlade.traced`); a supported one back to the entry hold.
           const clock: IAutoMovieMotionClock = HumanSword.timed(
             context,
             AutoMovieEngineVector3.length(
@@ -307,7 +307,7 @@ export namespace HumanSwordThrust {
             };
           }
           const planned: IAutoMovieMotionHumanActionPlan =
-            StrikingBlade.coursed(
+            StrikingBlade.traced(
               context,
               {
                 tool: s.tool,
@@ -355,8 +355,8 @@ export namespace HumanSwordThrust {
         }
 
         // The arm lays the thrust from its chamber to its landing as one
-        // course, the blade's turn about the stroke's line the planner's to
-        // choose (the stroke's `family`); where no turn's course is admitted,
+        // trajectory, the blade's turn about the stroke's line the planner's to
+        // choose (the stroke's `family`); where no turn's trajectory is admitted,
         // the least-strained roll's refusal stands.
         return lay(least);
       },

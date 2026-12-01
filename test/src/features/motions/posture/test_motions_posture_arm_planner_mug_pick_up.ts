@@ -11,7 +11,7 @@ import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/pos
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
 
 /**
- * A contact course repaired at its far end keeps the hand's frame its earlier
+ * A contact trajectory repaired at its far end keeps the hand's frame its earlier
  * holds ask.
  *
  * The stored problem is the right arm of a standing m-average picking a mug up
@@ -21,28 +21,28 @@ import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
  *
  * Scenarios:
  *
- * 1. The laid course is refused at the carry place: its own reading names the
+ * 1. The laid trajectory is refused at the carry place: its own reading names the
  *    hand's miss of a site there.
  * 2. The continuation that repairs the carry end turns the hand at no held frame
- *    farther off its site's asked rotation than the laid course does there,
+ *    farther off its site's asked rotation than the laid trajectory does there,
  *    past the planner's turn tolerance: the lift is not swung round its contact
  *    point to meet the carry.
  */
 export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<void> {
   const loaded: armPlannerFixture.ILoaded =
     await armPlannerFixture.load("mugPickUp");
-  const course: armPlannerFixture.IStoredCourse = loaded.stored.course!;
+  const trajectory: armPlannerFixture.IStoredTrajectory = loaded.stored.trajectory!;
   const held: number[] = loaded.stored.grid
     .map((_: number, k: number): number => k)
     .filter((k: number): boolean =>
-      course.held.some(
+      trajectory.held.some(
         (arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[]): boolean =>
           arm[k] !== null,
       ),
     );
   const laid: HumanArmTrajectoryLaid.IAdmitted = HumanArmTrajectory.admitted(
     loaded.whole,
-    course.held.map(
+    trajectory.held.map(
       (
         arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[],
       ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
@@ -53,10 +53,10 @@ export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<vo
             h ?? undefined,
         ),
     ),
-    course.tempo ?? undefined,
+    trajectory.tempo ?? undefined,
   );
   TestValidator.equals(
-    "the laid course is refused at a site",
+    "the laid trajectory is refused at a site",
     [laid.admitted, laid.refused],
     [false, "site"],
   );
@@ -65,7 +65,7 @@ export async function test_motions_posture_arm_planner_mug_pick_up(): Promise<vo
     HumanArmTrajectoryContactContinuation(
       held,
       laid,
-      course.tempo ?? undefined,
+      trajectory.tempo ?? undefined,
     );
   const c: HumanArmTrajectoryModel.IContext = laid.read.context;
   function turned(a: number, k: number, q: readonly number[]): number {

@@ -12,7 +12,7 @@
  * - The philtral crests stand a quarter of the mouth's width apart: 0.245 to 0.26 in four groups (FaceBase 3D Facial Norms, white adults
  *   20 to 40, 13.3 over 50.9 in men and 11.8 over 48.1 in women; Jayaratne et al. 2013, Chinese adults, 12.80 over 49.70 and 11.14 over
  *   45.18). So the upper edge's crest stands an eighth of the width from the median.
- * - No source read gives the depth of cupid's bow, the edges' course between the crest and the corner, or the fall of the lips' line to
+ * - No source read gives the depth of cupid's bow, the edges' path between the crest and the corner, or the fall of the lips' line to
  *   the corner. They are inputs here (`bow`, `fall`) and shapes declared below, each the smooth curve of least degree through what is
  *   known; a person's own reading sets the two inputs, and neither is a published prior.
  * - A vermilion edge is a border of colour. A mesh without colour shows only each lip's most forward point, so a reference checks the

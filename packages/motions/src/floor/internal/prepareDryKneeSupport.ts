@@ -20,7 +20,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
@@ -112,7 +112,7 @@ export function prepareDryKneeSupport(
   );
   const approach: number = Math.min(0.1, first);
   const release: number = Math.min(0.1, plan.duration - last);
-  const height: (seconds: number) => number[] = prepareHumanSampledCourse({
+  const height: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: first - approach,
     to: last + release,
     marks: contacts.flatMap((contact: IContact): number[] => [

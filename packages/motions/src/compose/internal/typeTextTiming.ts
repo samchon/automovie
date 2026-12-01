@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/* Prepare the press instants before building the fingertip courses. */
+/* Prepare the press instants before building the fingertip trajectories. */
 export function typeTextTiming(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
   count: number,

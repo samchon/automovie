@@ -15,7 +15,7 @@ import { TestValidator } from "@nestia/e2e";
  *    midpoints, eleven knots, all equal widths so refinement resets none, and
  *    eleven evaluations, every one a knot.
  * 2. `sin` on [0, π] to an absolute 1e-4: every evaluation is a knot, the knots
- *    ascend, the course passes through them exactly, and more knots are placed
+ *    ascend, the trajectory passes through them exactly, and more knots are placed
  *    than for the constant.
  * 3. `max_nodes` caps the knots.
  * 4. A declared event is a knot even when the cap prevents any sweep.
@@ -59,10 +59,10 @@ export function test_motions_posture_adaptive_knots(): void {
   );
   const through: boolean = sine.times.every(
     (t: number, i: number): boolean =>
-      Math.abs(sine.course.position(t)[0]! - sine.values[i]![0]!) < 1e-12,
+      Math.abs(sine.trajectory.position(t)[0]! - sine.values[i]![0]!) < 1e-12,
   );
   TestValidator.predicate(
-    "every evaluation is a knot, ascending, on the course",
+    "every evaluation is a knot, ascending, on the trajectory",
     calls === sine.times.length &&
       ascending &&
       through &&
@@ -98,8 +98,8 @@ export function test_motions_posture_adaptive_knots(): void {
     [...branch.times],
   );
   TestValidator.predicate(
-    "the course passes through the event",
-    Math.abs(branch.course.position(event)[0]!) <= Number.EPSILON,
+    "the trajectory passes through the event",
+    Math.abs(branch.trajectory.position(event)[0]!) <= Number.EPSILON,
   );
 
   // 5. Binary64 has no representable second between 1 and its successor.
@@ -119,9 +119,9 @@ export function test_motions_posture_adaptive_knots(): void {
   TestValidator.equals(
     "the prepared endpoints stay distinct out of order",
     [
-      narrow.course.position(end)[0],
-      narrow.course.position(start)[0],
-      narrow.course.position(end)[0],
+      narrow.trajectory.position(end)[0],
+      narrow.trajectory.position(start)[0],
+      narrow.trajectory.position(end)[0],
     ],
     [1, 0, 1],
   );

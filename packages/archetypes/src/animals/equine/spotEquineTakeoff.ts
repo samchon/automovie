@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import type { QuadrupedStridePlan } from "../quadruped/QuadrupedStridePlan";
 import type { EquineJump } from "./EquineJump";
@@ -16,7 +16,7 @@ import { leastEquineFlight } from "./leastEquineFlight";
  * time at the speed (`AutoMovieArchetypeQuadrupedGait.ITiming.deviation`), so
  * every adjusted stride keeps a measured clock.
  * Parameter request: The admitted jump.
- * Parameter plan: The course plan.
+ * Parameter plan: The trajectory plan.
  * Parameter trial: Assemble the ride with moved landings, without a hold or with a
  * flight's.
  * Parameter candidate: The candidate's event phases.
@@ -26,7 +26,7 @@ import { leastEquineFlight } from "./leastEquineFlight";
  */
 export function spotEquineTakeoff(
   request: EquineJump.IRequest,
-  plan: AutoMovieArchetypeCourse.IPlan,
+  plan: AutoMovieArchetypeTrajectory.IPlan,
   trial: (
     moved: readonly QuadrupedStridePlan.IMoved[],
     flight: EquineJump.IFlight | undefined,

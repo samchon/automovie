@@ -362,7 +362,7 @@ export namespace HumanRide {
         ][])
           limbs[`${side}Arm`] = RideRestingHands.place(rest, out);
 
-        // A hand told to hold a point of the support goes to it on its own course within `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.hold`). Two hands on the same share of their courses start from one free posture (`HumanMountRider.taking`).
+        // A hand told to hold a point of the support goes to it on its own trajectory within `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.hold`). Two hands on the same share of their trajectories start from one free posture (`HumanMountRider.taking`).
         const grasp: IAutoMovieMotionHumanPosture["joints"] = {};
         const shares: Record<AutoMovieHumanSide, number> = {
           left: reach.share("left", at),

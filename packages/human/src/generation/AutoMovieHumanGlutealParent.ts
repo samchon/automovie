@@ -215,7 +215,7 @@ function trunkChord(
 }
 
 /*
- * Prepare the actual proximal course; an AP query changes station as well as
+ * Prepare the actual proximal path; an AP query changes station as well as
  * phase.
  */
 function legReader(
@@ -240,7 +240,7 @@ function legReader(
   if (!runsResult.success) return runsResult;
   const runs: typeof runsResult.value = runsResult.value;
   if (runs[1] === undefined || centres[2] === undefined)
-    return fail(`${field.part.name}: no actual proximal femur course.`);
+    return fail(`${field.part.name}: no actual proximal femur path.`);
   const domain: [number, number] = [
     field.source.domain[0],
     Math.min(field.source.domain[1], runs[1].end),
@@ -343,8 +343,8 @@ function legReader(
 }
 
 /*
- * Intersect a world point's normal plane with the original proximal course;
- * null when the plane misses the course domain.
+ * Intersect a world point's normal plane with the original proximal path;
+ * null when the plane misses the path domain.
  */
 function radial(
   field: Field,
@@ -362,7 +362,7 @@ function radial(
   const a: number = plane(domain[0]);
   const b: number = plane(domain[1]);
   if (Math.abs(a) === Infinity || Math.abs(b) === Infinity)
-    return fail(`${field.part.name}: overflowed original course projection.`);
+    return fail(`${field.part.name}: overflowed original path projection.`);
   if (a * b > 0) return { success: true, value: null };
   const station: number | null = AutoMovieEngineIllinois.root(
     plane,

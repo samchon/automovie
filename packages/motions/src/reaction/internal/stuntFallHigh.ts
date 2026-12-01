@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { stuntFallPose } from "./stuntFallPose";
 
 /*
@@ -186,7 +186,7 @@ export function stuntFallHigh(
   const fit: ((seconds: number) => number[]) | undefined =
     pad === undefined
       ? undefined
-      : prepareHumanSampledCourse({
+      : prepareHumanSampledTrajectory({
           from: 0,
           to: SETTLE,
           sample: (time: number): readonly number[] => {

@@ -293,7 +293,7 @@ export namespace AutoMovieHumanBodyLaw {
    * cervicale height), infrathyroid girth, base tape and three resolved neck
    * landmark heights, common ankle-relative C7 and the sex and fat sliders.
    * These direct inputs need no crotch/leg construction. Front neck X is a
-   * dependent point of the shared base-course family, not a supplied section
+   * dependent point of the shared base-path family, not a supplied section
    * maximum. Named heights do not assert a horizontal base section. The
    * standalone head and body consume this same generating input boundary.
    *

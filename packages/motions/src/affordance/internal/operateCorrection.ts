@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
@@ -25,7 +25,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  * (`HumanPhysics.supportOffset`), a trunk correction tilts the lumbar spine
  * over it (`prepareHumanTrunkBalance`). Either is solved at its knots, the
  * clock's instants within the window among them, on the posture it corrects
- * (the base under the lean) and read from their course
+ * (the base under the lean) and read from their trajectory
  * (`prepareHumanPostureCorrection`), so a read resolves no posture.
  * Parameter body: The body.
  * Parameter window: The balance window.
@@ -68,7 +68,7 @@ export function operateCorrection(
           ),
         };
   }
-  const course: ReturnType<typeof prepareHumanPostureCorrection> =
+  const trajectory: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(
       (seconds: number): IAutoMovieMotionHumanPosture => {
         const below: IAutoMovieMotionHumanPosture = base.posture(seconds);
@@ -83,7 +83,7 @@ export function operateCorrection(
       {
         root: HumanBalance.TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
-        step: AutoMovieMotionHumanArmCourse.STEP,
+        step: AutoMovieMotionHumanArmTrajectory.STEP,
       },
     );
   return {
@@ -98,7 +98,7 @@ export function operateCorrection(
       resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
       projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
     ): IAutoMovieMotionHumanPosture =>
-      course(
+      trajectory(
         reachLean?.write(posture, seconds, before, resolution, projection) ??
           posture,
         seconds,

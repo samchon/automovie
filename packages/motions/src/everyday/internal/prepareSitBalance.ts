@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmTrajectory } from "../../compose/internal/AutoMovieMotionHumanArmTrajectory";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HumanBalance } from "./HumanBalance";
 import type { prepareSitLowering } from "./prepareSitLowering";
 
@@ -28,7 +28,7 @@ import type { prepareSitLowering } from "./prepareSitLowering";
  * event bounds include the preliminary foot placements while the lowering's
  * evaluator reads descent-local seconds.
  */
-export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
+export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
   const {
     context,
     start,
@@ -49,9 +49,9 @@ export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
   // of mass where it stands over the feet, read in the world along the
   // heading so a change of the base under it does not move the mark,
   // solved by bisection at knots placed over that time and read between them
-  // on a knot course; over the last of it the socket comes back onto the seat, which
+  // on a knot trajectory; over the last of it the socket comes back onto the seat, which
   // it reaches at contact.
-  // The weight-over-the-feet course is the balance option's
+  // The weight-over-the-feet trajectory is the balance option's
   // (`IAutoMovieMotionHumanBalance`); without it the seat socket goes
   // back on its own minimum-jerk progress and no centre of mass is read.
   const clock: ReturnType<typeof motionClock> = motionClock(duration, [
@@ -102,7 +102,7 @@ export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
   );
   const held: number = contact - fall;
   if (held <= 0) return { clock, window, travel: freeTravel };
-  const course: (seconds: number) => number[] = ((): ((
+  const trajectory: (seconds: number) => number[] = ((): ((
     seconds: number,
   ) => number[]) => {
     const heading: IAutoMovieVector3 = {
@@ -150,18 +150,18 @@ export function prepareSitBalance(props: ISeatDescent): ISeatCourse {
     // of the held time (Vitenti et al. 2024, arXiv:2412.13423) to the
     // balance search's own resolution, the bisection's share
     // (`HumanBalance.TOLERANCE` over the way), and are read from their
-    // course (`prepareHumanSampledCourse`, Flash and Hogan's minimum-jerk
+    // trajectory (`prepareHumanSampledTrajectory`, Flash and Hogan's minimum-jerk
     // path through them), so a read evaluates one quintic.
-    return prepareHumanSampledCourse({
+    return prepareHumanSampledTrajectory({
       from: Math.min(held, Math.max(0, window.from - prefix)),
       to: Math.min(held, Math.max(0, window.to - prefix)),
       sample: (t: number): number[] => [balanced(t)],
       tolerance: { kind: "absolute", absolute: HumanBalance.TOLERANCE / way },
-      step: AutoMovieMotionHumanArmCourse.STEP,
+      step: AutoMovieMotionHumanArmTrajectory.STEP,
     });
   })();
   function kept(at: number): number {
-    return course(Math.max(0, Math.min(held, at)))[0]!;
+    return trajectory(Math.max(0, Math.min(held, at)))[0]!;
   }
   function travel(t: number): number {
     const free: number = AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -205,7 +205,7 @@ interface ISeatDescent {
 /*
  * Seat travel evaluated against the original action-local balance window.
  */
-interface ISeatCourse {
+interface ISeatTrajectory {
   clock: IAutoMovieMotionClock;
   window: IAutoMovieMotionHumanBalance.Window;
   travel: (seconds: number) => number;

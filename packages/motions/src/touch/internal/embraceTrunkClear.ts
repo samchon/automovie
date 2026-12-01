@@ -19,7 +19,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * (`AutoMovieMotionHumanAuditPartner`), the probes of each body in the other's
  * colliders both ways, of the embracer posed in a candidate posture against the
  * partner as the partner stands at each instant. The arms are left out, since
- * the embrace lays them by its own course afterwards.
+ * the embrace lays them by its own trajectory afterwards.
  *
  * A lean that lays the chest's region on the partner's back and a chin brought
  * to the shoulder's region meet the partner's surface, but the colliders the

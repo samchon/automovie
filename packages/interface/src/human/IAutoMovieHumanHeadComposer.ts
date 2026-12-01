@@ -64,7 +64,7 @@ export namespace IAutoMovieHumanHeadComposer {
     attachments: readonly IAutoMovieHumanHeadDome.IAttempt[];
 
     /**
-     * Same lower-head source/course used to author the mass; null only on a
+     * Same lower-head source/path used to author the mass; null only on a
      * retired layout without base context.
      */
     neck: IAutoMovieHumanHeadNeckCurves.IOutput | null;

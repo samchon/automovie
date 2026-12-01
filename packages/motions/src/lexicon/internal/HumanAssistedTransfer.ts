@@ -47,7 +47,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
  * frame where it lies at the action's start, so it moves with the trunk
  * through the stand, the pivot and the sit (`AutoMovieMotionHumanReach.arm`;
  * the palm-to-palm clasp at the front of the gait belt of an assisted
- * stand-pivot transfer, QCHF Restorative Nursing course), and the helper's
+ * stand-pivot transfer, QCHF Restorative Nursing trajectory), and the helper's
  * hand grips that palm where it is at every second, with the palms opposed
  * and the helper free to turn within the plane of the clasp
  * (`AutoMovieMotionHumanGrip.on`). The paired measurements of Riccoboni et
@@ -213,7 +213,7 @@ function act(
   // the body through the stand, the step and pivot and the sit, as the
   // caregiver grasps the resident's hand "palm to palm" with "the front of
   // the gait belt" and they "step/pivot toward the surface" (Quality Care
-  // Health Foundation, Restorative Nursing Program Certification Course,
+  // Health Foundation, Restorative Nursing Program Certification Trajectory,
   // Medicine LibreTexts 3.7.3.2 "Assist and Dependent Transfers", public
   // domain). The hand's goal is the clasp fixed in the chest's frame where
   // it lies at the action's start, read live as an attached body rides its
