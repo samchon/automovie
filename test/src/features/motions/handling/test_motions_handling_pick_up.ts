@@ -1,4 +1,8 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -36,6 +40,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    lifts nothing (`gripClosed` and `lifted` at one instant), leaves no hold
  *    of its own, and asking it a lift refuses on `lift`.
  * 5. A negative lift refuses on `lift`.
+ * 6. The carton is brought in upright: at `upright` its up axis lies within the
+ *    contact turn tolerance of the vertical it rested on.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the pick up's instants, its hold, the steadying hand and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the law on a stored body and a stock carton and reads the plan's events, grip windows and holds.
@@ -89,6 +95,25 @@ export async function test_motions_handling_pick_up(): Promise<void> {
     (plan.holds ?? []).some(
       (h) => h.prop === "carton" && h.side === "right" && h.from === shares[0],
     ),
+  );
+  // The carton rides the hand rigidly from `gripClosed`, so its up axis at
+  // `upright` is the hand's turn since the closure applied to the vertical it
+  // rested on.
+  const hand = (seconds: number) =>
+    motionActionContext
+      .display(body, plan.posture(seconds))
+      .bones.get("rightHand")!.worldRotation;
+  const up = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.multiply(
+      hand(plan.duration),
+      AutoMovieEngineQuaternion.inverse(hand(shares[0]! * plan.duration)),
+    ),
+    { x: 0, y: 1, z: 0 },
+  );
+  TestValidator.predicate(
+    "brought in upright",
+    (Math.acos(Math.min(1, up.y)) * 180) / Math.PI <=
+      AutoMovieEngineRomTolerance,
   );
   const samples = (p: IAutoMovieMotionHumanActionPlan): string =>
     JSON.stringify([0, 0.25, 0.5, 0.75, 1].map((s: number) => p.posture(s * p.duration)));

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -72,7 +75,10 @@ const authoredPickUp = AutoMovieMotionHumanAuthoring.law({
  * precedes lift-off (Johansson and Westling 1984, Exp. Brain Res. 56:550) the
  * prop rises `lift` metres straight up clear of its support, and is then
  * brought in to the carrying place at the side, the elbow flexed and the
- * forearm ahead (the `carry` place), where a walk or a run carries it.
+ * forearm ahead (the `carry` place), where a walk or a run carries it. It is
+ * carried upright: it keeps its up on the vertical as it was lifted, turning
+ * only about the vertical as the arm carries it most comfortably, so a cup
+ * carried to the side stays level.
  *
  * A second hand steadies a prop the other already carries: it takes the grip
  * without a lift and leaves the prop where the carrying hand holds it. A pick
@@ -152,12 +158,12 @@ function planPickUp(
     name: "carry",
     side,
   };
+  const carrying: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    { target: carry, seconds: 0 },
+  );
   const carried: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
-      AutoMovieMotionHumanFrame.at(context, { target: carry, seconds: 0 })
-        .position,
-      raised,
-    ),
+    AutoMovieEngineVector3.subtract(carrying.position, raised),
   );
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
@@ -179,13 +185,18 @@ function planPickUp(
         ...(!lifting
           ? []
           : [
+              // The held prop is carried onto a goal, the raised place and
+              // then the carrying place, so each move takes the performer's
+              // aimed time to a point (Fitts, `AutoMovieMotionHumanVariation
+              // .accuracy`), as its submovements are timed; a free hand's
+              // transport time gave a held 178 mm carry under half of it.
               {
                 name: "liftOff",
-                length: { type: "transport" as const, reach: lift },
+                length: { type: "aimed" as const, reach: lift, target: 0 },
               },
               {
                 name: "lifted",
-                length: { type: "transport" as const, reach: carried },
+                length: { type: "aimed" as const, reach: carried, target: 0 },
               },
             ]),
       ],
@@ -224,10 +235,30 @@ function planPickUp(
           type: "goal",
           goal: {
             effector: { type: "held", prop: params.prop, site: params.handle },
+            // Brought in upright: the prop keeps its up on the vertical as it
+            // was lifted, so an open container carried to the side spills
+            // nothing, and its turn about the vertical is free, a cylinder
+            // about its up in the held site's frame, which the arm takes as
+            // it carries most comfortably. The angle between the prop's up and
+            // the world's is held at zero, the turn about the vertical left
+            // free (Drake a09e193,
+            // `multibody/inverse_kinematics/angle_between_vectors_constraint.h`).
             target: carry,
-            // The carrying hand holds the prop as the hand turns, its own
-            // attitude the hand's.
-            align: "contact",
+            offset: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: AutoMovieEngineQuaternion.multiply(
+                AutoMovieEngineQuaternion.inverse(carrying.rotation),
+                taken.rotation,
+              ),
+            },
+            align: "frame",
+            freedom: {
+              type: "cylinder",
+              axis: AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieEngineQuaternion.inverse(taken.rotation),
+                { x: 0, y: 1, z: 0 },
+              ),
+            },
           },
           at: "end",
         },
