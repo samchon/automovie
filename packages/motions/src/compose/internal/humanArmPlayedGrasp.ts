@@ -12,6 +12,7 @@ import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
 import { HUMAN_ARM_PLAYED_HAND_DIGITS } from "./HUMAN_ARM_PLAYED_HAND_DIGITS";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A planned arm's hand fingers as the plan carries them: one finger state, in
@@ -81,14 +82,12 @@ function own(
  * joint for is absent.
  */
 function of(pose: IAutoMoviePose, side: AutoMovieHumanSide): IAutoMovieMotionHumanPosture["joints"] {
-  const wanted: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
+  const wanted: readonly AutoMovieHumanoidBone[] = HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
       readHumanDigitBones(side, name),
-    ),
-  );
+    );
   const out: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const joint of pose.joints)
-    if (wanted.has(joint.bone))
+    if (wanted.includes(joint.bone))
       out[joint.bone] = [
         joint.flexion ?? 0,
         joint.abduction ?? 0,
@@ -106,7 +105,7 @@ function armed(
   side: AutoMovieHumanSide,
   arm: IAutoMovieMotionHumanArmAngles.IAngles,
 ): IAutoMoviePose {
-  const set: ReadonlyMap<AutoMovieHumanoidBone, readonly [number, number, number]> = new Map<
+  const set: readonly (readonly [number, number, number] | undefined)[] = new Map<
     AutoMovieHumanoidBone,
     readonly [number, number, number]
   >([
@@ -114,12 +113,12 @@ function armed(
     [`${side}LowerArm`, arm.lower],
     [`${side}Hand`, arm.hand],
   ]);
-  const seen: Set<AutoMovieHumanoidBone> = new Set();
+  const seen: AutoMovieHumanoidBone[] = [];
   const joints: IAutoMovieJointPose[] = pose.joints.map(
     (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-      const angles: readonly [number, number, number] | undefined = set.get(joint.bone);
+      const angles: readonly [number, number, number] | undefined = set[AutoMovieEngineBoneIndex[joint.bone]];
       if (angles === undefined) return joint;
-      seen.add(joint.bone);
+      if (!seen.includes(joint.bone)) seen.push(joint.bone);
       return {
         ...joint,
         flexion: angles[0],
@@ -129,7 +128,7 @@ function armed(
     },
   );
   for (const [bone, angles] of set)
-    if (!seen.has(bone))
+    if (!seen.includes(bone))
       joints.push({
         bone,
         flexion: angles[0],

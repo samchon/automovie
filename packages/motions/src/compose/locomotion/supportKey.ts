@@ -418,10 +418,12 @@ export function prepareSupportKeyBlended(
   a: IAutoMovieMotionHumanPosture,
   b: IAutoMovieMotionHumanPosture,
 ): (w: number) => IAutoMovieMotionHumanPosture {
-  const bones: Set<AutoMovieHumanoidBone> = new Set([
+  const bones: AutoMovieHumanoidBone[] = [
     ...(Object.keys(a.joints) as AutoMovieHumanoidBone[]),
     ...(Object.keys(b.joints) as AutoMovieHumanoidBone[]),
-  ]);
+  ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   const pairs: ISupportKeyBlendPair[] = [...bones].map(
     (bone: AutoMovieHumanoidBone): ISupportKeyBlendPair => {
       const from: ISupportKeyBlendPair["from"] = a.joints[bone];
@@ -437,11 +439,11 @@ export function prepareSupportKeyBlended(
       };
     },
   );
-  const fallback: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    pairs.flatMap((pair: ISupportKeyBlendPair): AutoMovieHumanoidBone[] =>
+  const fallback: readonly AutoMovieHumanoidBone[] = pairs.flatMap((pair: ISupportKeyBlendPair): AutoMovieHumanoidBone[] =>
       pair.read === undefined ? [pair.bone] : [],
-    ),
-  );
+    ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   const blend: (
   bone: AutoMovieHumanoidBone,
   from: readonly [number, number, number],

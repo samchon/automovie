@@ -23,7 +23,7 @@ export function humanReachEntityOf(
     return target.entity ?? context.subject;
   // A place on the performer's own body is read on its posture so far, so it
   // rides that body as a site does.
-  if (target.type === "place" && HUMAN_REACH_BODY_PLACES.has(target.name))
+  if (target.type === "place" && HUMAN_REACH_BODY_PLACES.includes(target.name))
     return context.subject;
   return undefined;
 }

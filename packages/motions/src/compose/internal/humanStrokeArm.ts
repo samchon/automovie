@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -10,6 +14,7 @@ import type {
   IAutoMovieMotionHumanRepeat,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -449,15 +454,15 @@ function entry(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): HumanReachTrajectoryRead {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,
   );
-  const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const goal: IAutoMovieHumanLimbGoal = {
     point: hand.worldPosition,
     rotation: hand.worldRotation,
-    bend: bones.get(`${side}LowerArm`)!.worldPosition,
+    bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
   };
   return () => goal;
 }
@@ -603,7 +608,6 @@ function elbow(
     .posed(
       context.body,
       { ...posture, limbs: { ...posture.limbs, [`${side}Arm`]: goal } },
-      new Set([bone]),
-    )
-    .get(bone)!.worldPosition;
+      [bone],
+    )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
 }

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * What the crab walk's body can hold: the pelvis heights its bent arms and legs
@@ -39,10 +40,7 @@ export interface ICrabWalkBoundsBones {
   /*
    * The rig's bones by name.
    */
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieBone, "constraint">
-  >;
+  bones: readonly (Pick<IAutoMovieBone, "constraint"> | undefined)[];
 }
 
 /*
@@ -95,7 +93,7 @@ export function crabWalkBoundsArch(
   const rooms: readonly number[] = CRAB_WALK_BOUNDS_TRUNK.map(
     (bone: AutoMovieHumanoidBone): number => {
       const flexion: IAutoMovieAngleRange | null | undefined =
-        body.bones.get(bone)?.constraint?.flexion;
+        body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint?.flexion;
       return flexion === null || flexion === undefined
         ? 0
         : Math.max(0, -flexion.min);

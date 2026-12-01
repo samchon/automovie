@@ -1,6 +1,8 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieBodyMeasure,
   IAutoMovieVector3,
@@ -27,8 +29,8 @@ export function lieOnSurfaceFits(
   const tall: number = body.measure.stature + margin;
   const broad: number =
     AutoMovieEngineVector3.distance(
-      body.rest.get("leftUpperArm")!,
-      body.rest.get("rightUpperArm")!,
+      body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
+      body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
     ) +
     2 * body.measure.upperArmRadius +
     2 * margin;
@@ -68,5 +70,5 @@ export interface ILieOnSurfaceFitsBody {
   /*
    * The rest joints, the shoulders among them, world metres.
    */
-  rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>;
+  rest: readonly (IAutoMovieVector3 | undefined)[];
 }

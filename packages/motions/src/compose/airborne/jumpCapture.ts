@@ -53,8 +53,8 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
     endState,
   }: IJumpCaptureScope = scope;
   // Ballistics and free goals inherit these same achieved endpoint poses.
-  const massBones: Set<AutoMovieHumanoidBone> = new Set();
-  for (const segment of model.segments) massBones.add(segment.bone);
+  const massBones: AutoMovieHumanoidBone[] = [];
+  for (const segment of model.segments) if (!massBones.includes(segment.bone)) massBones.push(segment.bone);
   const readMassBones: IHumanPoseBones = preparePoseBones(
     body,
     massBones,

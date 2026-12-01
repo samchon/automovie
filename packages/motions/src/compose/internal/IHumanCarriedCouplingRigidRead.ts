@@ -1,7 +1,6 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanCarriedCouplingFit,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 /*
@@ -23,5 +22,5 @@ export interface IHumanCarriedCouplingRigidRead {
   /*
    * The borne key pose's resolved bones, at the origin before the placement.
    */
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 }

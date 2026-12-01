@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -34,17 +39,19 @@ export function prepareSupportPinFloor(
 ) => ISupportPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
     prepareSupportContactForm(body, false)(contact, at).target;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  const requested: readonly AutoMovieHumanoidBone[] = [
     ...humanColliderBones(body),
     target.bone,
-  ]);
+  ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   const posed: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  ) => IAutoMovieResolvedBones =
     StrikingBody.prepareTrunk(body, requested);
   const minima: (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ) => number[] =
     prepareHumanColliderMinima(body);
   const offset: IAutoMovieVector3 = target.point ?? { x: 0, y: 0, z: 0 };
@@ -52,7 +59,7 @@ export function prepareSupportPinFloor(
     posture: IAutoMovieMotionHumanPosture,
     projection: IAutoMovieMotionHumanPosture.Projection,
   ): ISupportPinFloor => {
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       posed(
         {
           ...posture,
@@ -60,7 +67,7 @@ export function prepareSupportPinFloor(
         },
         projection,
       );
-    const bone: IAutoMovieResolvedBone = bones.get(target.bone)!;
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, offset),

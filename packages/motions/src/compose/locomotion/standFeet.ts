@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -21,6 +21,7 @@ import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A quiet stance's feet from the displayed entry, flattened by rolling about the
@@ -36,16 +37,16 @@ export function standFeet(
   yaw: number,
 ): IHumanStandFeet {
   const sides: readonly ["left", "right"] = ["left", "right"];
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
+  const requested: AutoMovieHumanoidBone[] = [];
   for (const side of sides)
     if (entry.feet[side].planted)
       for (const socket of ["heel", "ball", "toe"] as const)
-        requested.add(
-          body.surfaces.sockets[
+        if (!requested.includes(body.surfaces.sockets[
             `${socket}${side === "left" ? "Left" : "Right"}`
-          ].bone,
-        );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+          ].bone)) requested.push(body.surfaces.sockets[
+            `${socket}${side === "left" ? "Left" : "Right"}`
+          ].bone);
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     entry.pose,
     requested,
@@ -75,7 +76,7 @@ export function standFeet(
         placement: {
           ankle: humanFramePoint(
             { origin: { ...entry.posture.root, y: floor }, yaw },
-            body.rest.get(`${side}Foot`)!,
+            body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
           ),
           rotation: HumanFootRotation(
             yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),

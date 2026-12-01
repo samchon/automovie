@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,7 +11,7 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -70,18 +71,18 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
     });
   }
   if (feet.length === 0) return [];
-  const names: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    feet.flatMap((foot: IHeel): AutoMovieHumanoidBone[] => [
+  const names: readonly AutoMovieHumanoidBone[] = feet.flatMap((foot: IHeel): AutoMovieHumanoidBone[] => [
       foot.frame.bone,
       foot.toes,
-    ]),
-  );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    ]).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, from).pose,
     names,
   );
-  const intended: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const intended: IAutoMovieResolvedBones =
     preferred === from
       ? bones
       : poseBones(body, resolveHumanPosture(body, preferred).pose, names);
@@ -89,9 +90,9 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
     const heel: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
         foot.frame,
-        bones.get(foot.frame.bone)!,
+        bones[AutoMovieEngineBoneIndex[foot.frame.bone]]!,
       );
-    const toes: IAutoMovieVector3 = bones.get(foot.toes)!.worldPosition;
+    const toes: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[foot.toes]]!.worldPosition;
     const current: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       bones,
@@ -123,9 +124,9 @@ import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
         : AutoMovieEngineVector3.subtract(
             AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
               foot.frame,
-              intended.get(foot.frame.bone)!,
+              intended[AutoMovieEngineBoneIndex[foot.frame.bone]]!,
             ),
-            intended.get(foot.toes)!.worldPosition,
+            intended[AutoMovieEngineBoneIndex[foot.toes]]!.worldPosition,
           );
     const lowest: (typeof sole)[number] = sole.reduce(
       (

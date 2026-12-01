@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A run of a body's bones as the engine's chain solver reads it
@@ -34,7 +35,7 @@ export function humanChainBetween(
   while (bone !== null) {
     out.unshift(bone);
     if (bone === root) return out;
-    bone = body.bones.get(bone)?.parent ?? null;
+    bone = body.bones[AutoMovieEngineBoneIndex[bone]]?.parent ?? null;
   }
   return null;
 }

@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPutDown,
   IAutoMoviePose,
@@ -40,8 +40,8 @@ export function putDownTarget(
         poseBones(
           context.body,
           pose(),
-          new Set<AutoMovieHumanoidBone>([on.bone]),
-        ).get(on.bone)!,
+          [on.bone],
+        )[AutoMovieEngineBoneIndex[on.bone]]!,
       ),
       on.offset,
     );

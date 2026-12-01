@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
 import type { IFloorEntryStart } from "./floorEntry";
 
 /*
@@ -20,14 +20,14 @@ export function lieDownShift(
   index: number,
   posed: IAutoMovieMotionHumanPosture,
   project: IAutoMovieMotionHumanPosture.Projection,
-  current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  current?: IAutoMovieResolvedBones,
 ) => IAutoMovieVector3 {
   const { entered, pelvisOf, landed, stood }: ILieDownShiftPrepared = prepared;
   return (
     index: number,
     posed: IAutoMovieMotionHumanPosture,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    current?: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 => {
     if (entered !== null) return { x: 0, y: 0, z: 0 };
     const now: IAutoMovieVector3 =
@@ -55,7 +55,7 @@ export interface ILieDownShiftPrepared {
   pelvisOf: (
     posed: IAutoMovieMotionHumanPosture,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    current?: IAutoMovieResolvedBones,
   ) => IAutoMovieVector3;
 
   /*

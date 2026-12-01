@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -9,6 +13,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -35,11 +40,11 @@ export function prepareSupportSeed(
   targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
 ): Seed {
   const effectors: IEffector[] = [];
-  const names: Set<AutoMovieHumanoidBone> = new Set();
+  const names: AutoMovieHumanoidBone[] = [];
   for (const [index, contact] of contacts.entries()) {
     const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = targets[index]!;
     if (target.on !== undefined || target.axes?.length === 0) continue;
-    names.add(target.bone);
+    if (!names.includes(target.bone)) names.push(target.bone);
     const side: AutoMovieHumanSide = contact.part.startsWith("left")
       ? "left"
       : "right";
@@ -61,9 +66,9 @@ export function prepareSupportSeed(
             floor: target.goal.y === 0 && target.axes?.includes("y") === false,
           }
         : { target };
-    if (effector.end !== undefined) names.add(effector.end);
-    if (effector.middle !== undefined) names.add(effector.middle);
-    if (effector.start !== undefined) names.add(effector.start);
+    if (effector.end !== undefined && !names.includes(effector.end)) names.push(effector.end);
+    if (effector.middle !== undefined && !names.includes(effector.middle)) names.push(effector.middle);
+    if (effector.start !== undefined && !names.includes(effector.start)) names.push(effector.start);
     effectors.push(effector);
   }
   if (
@@ -82,10 +87,10 @@ export function prepareSupportSeed(
     ? "left"
     : "right";
   if (knee !== undefined) {
-    names.add(`${near}UpperLeg`);
-    names.add(`${near}Foot`);
+    if (!names.includes(`${near}UpperLeg`)) names.push(`${near}UpperLeg`);
+    if (!names.includes(`${near}Foot`)) names.push(`${near}Foot`);
   }
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, from, undefined, undefined, names)
       .pose,
@@ -94,7 +99,7 @@ export function prepareSupportSeed(
   const correction: IAutoMovieVector3[] = effectors.map(
     (effector: IEffector): IAutoMovieVector3 => {
       const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = effector.target;
-      const frame: IAutoMovieResolvedBone = bones.get(target.bone)!;
+      const frame: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
       const current: IAutoMovieVector3 =
         target.point === undefined
           ? frame.worldPosition
@@ -113,7 +118,7 @@ export function prepareSupportSeed(
                 body,
                 new Map([
                   [target.bone, frame],
-                  [effector.end!, bones.get(effector.end!)!],
+                  [effector.end!, bones[AutoMovieEngineBoneIndex[effector.end!]]!],
                 ]),
               )
             : axes.includes("y")
@@ -141,7 +146,7 @@ export function prepareSupportSeed(
     knee === undefined
       ? undefined
       : AutoMovieEngineVector3.add(
-          bones.get(knee.target.bone)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[knee.target.bone]]!.worldPosition,
           correction[effectors.indexOf(knee)]!,
         );
   const move: IAutoMovieVector3 =
@@ -152,8 +157,8 @@ export function prepareSupportSeed(
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
   for (const [index, effector] of effectors.entries()) {
     if (effector.limb === undefined) continue;
-    const end: IAutoMovieResolvedBone = bones.get(effector.end!)!;
-    const middle: IAutoMovieResolvedBone = bones.get(effector.middle!)!;
+    const end: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[effector.end!]]!;
+    const middle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[effector.middle!]]!;
     limbs[effector.limb] = {
       point: AutoMovieEngineVector3.add(end.worldPosition, correction[index]!),
       rotation: end.worldRotation,
@@ -162,8 +167,8 @@ export function prepareSupportSeed(
     };
   }
   if (nextKnee !== undefined && limbs[`${near}Leg`] === undefined) {
-    const shin: IAutoMovieVector3 = bones.get(`${near}LowerLeg`)!.worldPosition;
-    const ankle: IAutoMovieResolvedBone = bones.get(`${near}Foot`)!;
+    const shin: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${near}LowerLeg`]]!.worldPosition;
+    const ankle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${near}Foot`]]!;
     limbs[`${near}Leg`] = {
       point: AutoMovieEngineVector3.add(nextKnee, AutoMovieEngineVector3.subtract(ankle.worldPosition, shin)),
       bend: nextKnee,
@@ -272,16 +277,16 @@ const SPHERE_ROUNDOFF: number = 8 * Number.EPSILON;
  * of two such circles.
  */
 function kneePlacement(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
   knee: IAutoMovieVector3,
   effectors: readonly IEffector[],
   corrections: readonly IAutoMovieVector3[],
 ): SeedPoint {
-  const hip: IAutoMovieVector3 = bones.get(`${side}UpperLeg`)!.worldPosition;
+  const hip: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
   const radius: number = AutoMovieEngineVector3.distance(
     hip,
-    bones.get(`${side}LowerLeg`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
   );
   if (radius <= 0) return undefined;
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -291,9 +296,9 @@ function kneePlacement(
   for (const [index, effector] of effectors.entries()) {
     if (effector.start === undefined || effector.limb === `${side}Leg`)
       continue;
-    const from: IAutoMovieVector3 = bones.get(effector.start)!.worldPosition;
-    const mid: IAutoMovieVector3 = bones.get(effector.middle!)!.worldPosition;
-    const end: IAutoMovieVector3 = bones.get(effector.end!)!.worldPosition;
+    const from: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[effector.start]]!.worldPosition;
+    const mid: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[effector.middle!]]!.worldPosition;
+    const end: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[effector.end!]]!.worldPosition;
     const fixed: IAutoMovieVector3 = AutoMovieEngineVector3.add(end, corrections[index]!);
     const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.add(knee, AutoMovieEngineVector3.subtract(from, hip)),

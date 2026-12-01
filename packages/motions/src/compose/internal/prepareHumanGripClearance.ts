@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -56,8 +57,8 @@ export function prepareHumanGripClearance(
   const rest: IAutoMovieResolvedBone = poseBones(
     body,
     { skeleton: body.skeleton.id, root: null, joints: [] },
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  ).get(`${side}Hand`)!;
+    [`${side}Hand`],
+  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   return (joints, hand, colliders, stop = -Infinity, pressed?): number => {
     const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       rest.worldRotation,
@@ -85,13 +86,13 @@ export function prepareHumanGripClearance(
             [
               names.filter(
                 (name: AutoMovieHumanoidBone): boolean =>
-                  !pressed.bones.has(name),
+                  !pressed.bones.includes(name),
               ),
               0,
             ],
             [
               names.filter((name: AutoMovieHumanoidBone): boolean =>
-                pressed.bones.has(name),
+                pressed.bones.includes(name),
               ),
               pressed.by,
             ],

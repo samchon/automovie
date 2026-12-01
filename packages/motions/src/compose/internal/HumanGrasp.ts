@@ -1,7 +1,6 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -205,10 +204,7 @@ export const HUMAN_GRASP_TURNS: readonly number[] = Array.from(
  */
 export function humanGraspStanding(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, StandingBonesEntry>
-  >,
+  bones: readonly (Pick<IAutoMovieResolvedBone, StandingBonesEntry> | undefined)[],
 ): IAutoMovieMotionHumanPosture {
   return humanGraspReachStanding(body, bones);
 }

@@ -11,6 +11,7 @@ import { standRoot } from "./standRoot";
 import { standingLegs } from "./standingLegs";
 import { readUpright } from "./standUpright";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 export function standStance(
   body: IAutoMovieMotionHumanBody,
@@ -22,7 +23,7 @@ export function standStance(
 ): IAutoMovieMotionHumanPosture {
   const frame: IAutoMovieMotionHumanFrame = { origin: at, yaw };
   function foot(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    const rest: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return humanFramePoint(frame, {
       x: rest.x,
       y: body.measure.ankleHeight,

@@ -1,10 +1,9 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -35,7 +34,7 @@ export function humanForceExchangeEntry(
   const reader: IAutoMovieMotionHumanPerformerReader = context.performer(
     props.partner,
   );
-  const theirs: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const theirs: IAutoMovieResolvedBones =
     reader.bones(props.seconds);
   const region: IAutoMovieVector3 = humanForceExchangeSite(reader.body, theirs, {
     type: "region",

@@ -1,8 +1,7 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -19,6 +18,6 @@ import { humanCarriedCouplingPoseStance } from "./humanCarriedCouplingPoseStance
 export function humanCarriedCouplingPoseStood(
   body: IAutoMovieMotionHumanBody,
   bent: IAutoMovieMotionHumanCarriedCouplingPose.IStoodBent,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+): IAutoMovieResolvedBones {
   return poseBones(body, resolveHumanPosture(body, humanCarriedCouplingPoseStance(body, bent)).pose);
 }

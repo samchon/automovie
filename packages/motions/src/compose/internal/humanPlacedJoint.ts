@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { resolveHumanTrunk } from "./resolveHumanTrunk";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Where a joint of the trunk stands on a posture, world metres.
@@ -24,6 +25,6 @@ export function humanPlacedJoint(
     body,
     posture,
     undefined,
-    new Set<AutoMovieHumanoidBone>([bone]),
-  ).get(bone)!.worldPosition;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
 }

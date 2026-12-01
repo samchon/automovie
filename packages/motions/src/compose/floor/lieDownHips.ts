@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -21,7 +25,7 @@ export function lieDownHips(
   const { from, body }: ILieDownHipsPrepared = prepared;
   return AutoMovieEngineVector3.add(
     from.root,
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(from), body.rest.get("hips")!),
+    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(from), body.rest[AutoMovieEngineBoneIndex.hips]!),
   );
 }
 

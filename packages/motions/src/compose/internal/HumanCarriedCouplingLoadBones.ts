@@ -1,6 +1,6 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
 /*
  * The attachment and mass-placement frames from the actual bearer key.
  */
-export type HumanCarriedCouplingLoadBones = ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+export type HumanCarriedCouplingLoadBones = IAutoMovieResolvedBones;

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The most the pelvis may tilt forward before a planted leg's hip flexion
@@ -34,7 +35,7 @@ export function humanTrunkPosePelvisLimit(
   const forwardZ: number = Math.cos(turn);
   let thighs: number = 0;
   for (const side of ["left", "right"] as const) {
-    const rest: IAutoMovieVector3 = body.rest.get(`${side}UpperLeg`)!;
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
     const hipX: number = root.x + rest.x * forwardZ + rest.z * forwardX;
     const hipY: number = root.y + rest.y;
     const hipZ: number = root.z - rest.x * forwardX + rest.z * forwardZ;

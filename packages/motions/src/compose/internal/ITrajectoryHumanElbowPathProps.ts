@@ -30,7 +30,7 @@ export interface ITrajectoryHumanElbowPathProps {
    * The plan's instants, seconds; a waypoint among them is a knot the hand
    * meets its goal at exactly.
    */
-  instants: ReadonlySet<number>;
+  instants: readonly number[];
 
   /*
    * The plan's posture, with the arm's goal, at a second since its start.

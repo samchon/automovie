@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -306,13 +311,13 @@ export function prepareSupportContactPoints(
     (item: ISupportContactPoint): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
       form(item.contact, item.at).target,
   );
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    targets.map(
+  const requested: readonly AutoMovieHumanoidBone[] = targets.map(
       (
         target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
       ): AutoMovieHumanoidBone => target.bone,
-    ),
-  );
+    ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   const frames: IHumanPoseBones = preparePoseBones(
     body,
     requested,
@@ -321,14 +326,14 @@ export function prepareSupportContactPoints(
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieVector3[] => {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
+    const bones: IAutoMovieResolvedBones = frames(
       resolveHumanPosture(body, posture, undefined, undefined, requested).pose,
     );
     return targets.map(
       (
         target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
       ): IAutoMovieVector3 => {
-        const bone: IAutoMovieResolvedBone = bones.get(target.bone)!;
+        const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
         return AutoMovieEngineVector3.add(
           bone.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -365,8 +370,10 @@ function pinnedMany(
             : "hips";
     },
   );
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(names);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const requested: readonly AutoMovieHumanoidBone[] = names.filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(
       body,
@@ -379,6 +386,6 @@ function pinnedMany(
   );
   return names.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-      bones.get(bone)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
   );
 }

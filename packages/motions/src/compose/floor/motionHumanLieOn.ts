@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -140,10 +140,10 @@ export function motionHumanLieOn<Instant extends string>(
   function offset(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
-      body.rest.get("hips")!,
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
     );
   }
-  const reach: number = body.measure.stature - body.rest.get("hips")!.y;
+  const reach: number = body.measure.stature - body.rest[AutoMovieEngineBoneIndex.hips]!.y;
   const lyingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     bed.position,
     AutoMovieEngineVector3.scale(head, surface.depth! / 2 - MARGIN - reach),
@@ -271,7 +271,7 @@ export function motionHumanLieOn<Instant extends string>(
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     humanMaterialContactPreparePosture(
       body,
-      new Set<AutoMovieHumanoidBone>(["hips", "spine", "chest"]),
+      ["hips", "spine", "chest"],
     );
   const headContact: (
     posture: IAutoMovieMotionHumanPosture,
@@ -279,7 +279,7 @@ export function motionHumanLieOn<Instant extends string>(
   ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     humanMaterialContactPreparePosture(
       body,
-      new Set<AutoMovieHumanoidBone>(["head"]),
+      ["head"],
     );
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     bed.rotation,

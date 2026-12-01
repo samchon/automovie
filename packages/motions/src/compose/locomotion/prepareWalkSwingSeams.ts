@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -9,11 +10,11 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
-  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -51,7 +52,7 @@ export function prepareWalkSwingSeams(
       const foot: AutoMovieHumanoidBone = `${side}Foot`;
       const knee: AutoMovieHumanoidBone = `${side}LowerLeg`;
       const toe: AutoMovieHumanoidBone = `${side}Toes`;
-      const demand: ReadonlySet<AutoMovieHumanoidBone> = new Set([foot]);
+      const demand: readonly AutoMovieHumanoidBone[] = [foot];
       const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolveHumanPosture(
           body,
@@ -60,15 +61,15 @@ export function prepareWalkSwingSeams(
           {},
           demand,
         );
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      const bones: IAutoMovieResolvedBones = poseBones(
         body,
         pose,
-        new Set([foot, knee]),
+        [foot, knee],
       );
       return {
-        ankle: bones.get(foot)!.worldPosition,
-        knee: bones.get(knee)!.worldPosition,
-        rotation: bones.get(foot)!.worldRotation,
+        ankle: bones[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+        knee: bones[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
+        rotation: bones[AutoMovieEngineBoneIndex[foot]]!.worldRotation,
         toes: pose.joints.find((joint) => joint.bone === toe)?.flexion ?? 0,
       };
     }

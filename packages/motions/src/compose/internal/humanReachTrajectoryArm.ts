@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -309,8 +313,8 @@ function held(
   const shown: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([bone]),
-  ).get(bone)!;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!;
   const hand: IAutoMovieRigidTransform = {
     position: shown.worldPosition,
     rotation: shown.worldRotation,

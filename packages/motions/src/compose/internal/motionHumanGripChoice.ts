@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -6,8 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -289,7 +291,7 @@ export function motionHumanGripChoice(
         context.body,
         ARM[props.side],
       );
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = readArm(
+      const bones: IAutoMovieResolvedBones = readArm(
         resolveHumanPosture(
           context.body,
           {
@@ -309,9 +311,9 @@ export function motionHumanGripChoice(
           ARM[props.side],
         ).pose,
       );
-      const lower: IAutoMovieResolvedBone = bones.get(`${props.side}LowerArm`)!;
+      const lower: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${props.side}LowerArm`]]!;
       sum += strain(
-        bones.get(`${props.side}UpperArm`)!.localRotation,
+        bones[AutoMovieEngineBoneIndex[`${props.side}UpperArm`]]!.localRotation,
         lower.localRotation,
         lower.worldRotation,
       );
@@ -418,8 +420,8 @@ export function motionHumanGripChoice(
  * The arm's segments its strain is read from, by side.
  */
 const ARM: Readonly<
-  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+  Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
 > = {
-  left: new Set<AutoMovieHumanoidBone>(["leftUpperArm", "leftLowerArm"]),
-  right: new Set<AutoMovieHumanoidBone>(["rightUpperArm", "rightLowerArm"]),
+  left: ["leftUpperArm", "leftLowerArm"],
+  right: ["rightUpperArm", "rightLowerArm"],
 };

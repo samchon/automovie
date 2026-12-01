@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -127,7 +130,7 @@ export function motionHumanCrawl(
   const pitch: number = solved.pitch;
   const bones: ReturnType<typeof crawlPitch>["bones"] = solved.bones;
   function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return humanFrameLocal(measured, bones.get(bone)!.worldPosition);
+    return humanFrameLocal(measured, bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
   }
 
   // Nominal limb places relative to the hips' travel, floor frame: each

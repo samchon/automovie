@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -207,11 +208,11 @@ export function planHumanCrabWalk<Instant extends string>(
   // The four ends' stances: the feet ahead of the hips, the hands behind
   // the shoulders, each a little wider than its girdle.
   const ankle: number =
-    body.rest.get("leftFoot")?.y ?? 0.08 * (stature / 1.75);
+    body.rest[AutoMovieEngineBoneIndex.leftFoot]?.y ?? 0.08 * (stature / 1.75);
   const palm: number = HUMAN_CRAB_WALK_SKIN;
   const trunk: number =
-    (body.rest.get("leftUpperArm")?.y ?? hip + 0.3 * stature) -
-    (body.rest.get("hips")?.y ?? hip);
+    (body.rest[AutoMovieEngineBoneIndex.leftUpperArm]?.y ?? hip + 0.3 * stature) -
+    (body.rest[AutoMovieEngineBoneIndex.hips]?.y ?? hip);
   // The hands sit well behind the shoulders, so the forearms incline and
   // the wrists extend within their range to lay the palms flat.
   const shoulderBack: number = trunk * Math.sin(-radians) + 0.15 * stature;

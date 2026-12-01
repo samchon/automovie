@@ -25,6 +25,7 @@ import type {
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -155,7 +156,7 @@ export function motionHumanBendSweep(
   // clear from the parts' bounding spheres and reads the probes only of a
   // pair it cannot (`AutoMovieMotionHumanAuditTangle.arm`).
   const among: IAutoMovieMotionHumanAuditTangle.IAmong = {
-    segments: new Set<AutoMovieHumanoidBone>([upperBone, lowerBone]),
+    segments: [upperBone, lowerBone],
     obstacles: readHumanArmObstacleBones(),
     allowance: HUMAN_ARM_TRAJECTORY_DEPTH,
   };
@@ -164,11 +165,11 @@ export function motionHumanBendSweep(
   const moved: number[] = [];
   profile.forEach(
     (part: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
-      if (among.segments.has(part.bone)) moved.push(i);
+      if (among.segments.includes(part.bone)) moved.push(i);
     },
   );
   const place: ((
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ) => IHumanColliderPlacementPlaced[]) =
     prepareHumanCollidersPlaced(body, among.segments);
   // The trunk's prepared depths are kept from candidate to candidate; the
@@ -191,7 +192,7 @@ export function motionHumanBendSweep(
   const m: IAutoMovieMotionHumanBody["tangle"] = body.tangle;
   const upperOnly: IAutoMovieMotionHumanAuditTangle.IAmong = {
     ...among,
-    segments: new Set<AutoMovieHumanoidBone>([upperBone]),
+    segments: [upperBone],
   };
   const fores: number[] = moved.filter(
     (index: number): boolean => profile[index]!.bone === lowerBone,
@@ -204,7 +205,7 @@ export function motionHumanBendSweep(
     walls = [];
     profile.forEach(
       (part: IAutoMovieMotionHumanColliders.IPlaced, j: number): void => {
-        if (!among.obstacles.has(part.bone)) return;
+        if (!among.obstacles.includes(part.bone)) return;
         walls!.push({
           index: j,
           centre: AutoMovieMotionHumanAuditTangleModel.centre(
@@ -222,10 +223,10 @@ export function motionHumanBendSweep(
     upperWorld: IAutoMovieQuaternion,
     lowerWorld: IAutoMovieQuaternion,
   ): {
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
     placed: IAutoMovieMotionHumanColliders.IPlaced[];
   } {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
+    const bones: (IAutoMovieResolvedBone | undefined)[] = new Map([
       [
         upperBone,
         {
@@ -294,7 +295,7 @@ export function motionHumanBendSweep(
     twisted: () => IAutoMovieQuaternion,
   ): number {
     const at: {
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
     placed: IAutoMovieMotionHumanColliders.IPlaced[];
   } = placedAt(elbow, upperWorld, hinged);
     if (!distal || twistFree(elbow, hinged, at.placed))
@@ -308,7 +309,7 @@ export function motionHumanBendSweep(
         distal ? upperOnly : among,
       );
     const exact: {
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
     placed: IAutoMovieMotionHumanColliders.IPlaced[];
   } = placedAt(
       elbow,
@@ -338,7 +339,7 @@ export function motionHumanBendSweep(
     const excess: (degrees: number) => boolean = (degrees: number): boolean =>
       degrees > 0;
     const at: {
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
     placed: IAutoMovieMotionHumanColliders.IPlaced[];
   } = placedAt(elbow, upperWorld, hinged);
     if (!distal)
@@ -367,7 +368,7 @@ export function motionHumanBendSweep(
       return true;
     if (twistFree(elbow, hinged, at.placed)) return false;
     const exact: {
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
     placed: IAutoMovieMotionHumanColliders.IPlaced[];
   } = placedAt(
       elbow,

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
@@ -22,17 +22,17 @@ import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
  */
 export function prepareHumanTrunkResolve(
   body: IAutoMovieMotionHumanBody,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
 ): (
   posture: IAutoMovieMotionHumanPosture,
   joints?: IAutoMovieMotionHumanPosture["joints"],
-) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+) => IAutoMovieResolvedBones {
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(requested);
   return (
     posture: IAutoMovieMotionHumanPosture,
     joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+  ): IAutoMovieResolvedBones => {
     const staged: IAutoMovieSkeletonPoseResolution.ITupleRead = read(joints);
     const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
       turnHumanPosture({ ...posture, limbs: {} });

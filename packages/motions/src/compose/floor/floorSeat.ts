@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -115,24 +117,26 @@ export interface IFloorSeatTableEntryItem { ankle: IFloorSeatPlace; knee: IFloor
 /*
  * Joint-space origins needed by both folded-leg placements.
  */
-export const FLOOR_SEAT_LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+export const FLOOR_SEAT_LEG_BONES: readonly AutoMovieHumanoidBone[] = [
   "leftUpperLeg",
   "rightUpperLeg",
   "leftLowerLeg",
   "rightLowerLeg",
   "leftFoot",
   "rightFoot",
-]);
+];
 
 /*
  * Side sitting also measures its supporting shoulder, elbow and wrist.
  */
-export const FLOOR_SEAT_SIDE_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+export const FLOOR_SEAT_SIDE_BONES: readonly AutoMovieHumanoidBone[] = [
   ...FLOOR_SEAT_LEG_BONES,
   "leftUpperArm",
   "leftLowerArm",
   "leftHand",
-]);
+].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
 
 interface IPrepareTargetsEntry {
   ankle: IAutoMovieVector3;
@@ -209,11 +213,11 @@ export function prepareFloorSeat(
   ): IAutoMovieMotionHumanPosture => {
     if (share <= 0) return posture;
     const s: number = Math.min(1, share);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
+    const bones: IAutoMovieResolvedBones = frames(
       resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
     );
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      return bones.get(bone)!.worldPosition;
+      return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     }
     const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: at("leftUpperLeg"),
@@ -244,7 +248,7 @@ export function prepareFloorSeat(
         ),
       };
     if (kind === "side") {
-      const hand: IAutoMovieResolvedBone = bones.get("leftHand")!;
+      const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.leftHand]!;
       // The hand goes down beside the body where the arm, `REACH` of its length out, meets the floor from the shoulder; straight under the shoulder when even that is short.
       const shoulder: IAutoMovieVector3 = at("leftUpperArm");
       const arm: number =

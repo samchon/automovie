@@ -1,9 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,15 +22,15 @@ export function humanPlacedShoulders(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieVector3 {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = resolveHumanTrunk(
+  const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
     body,
     posture,
     undefined,
     HUMAN_BONES_SHOULDERS,
   );
   return AutoMovieEngineVector3.lerp(
-    bones.get("leftUpperArm")!.worldPosition,
-    bones.get("rightUpperArm")!.worldPosition,
+    bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     0.5,
   );
 }

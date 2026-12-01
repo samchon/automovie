@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
 } from "@automovie/engine";
@@ -115,7 +116,7 @@ export const WALK_STEPS_WIDTH: number = 0.1;
 export interface IWalkStepsPlanResult {
   opening: IWalkStepsOpening;
   rockers: Record<AutoMovieHumanSide, number[]>;
-  walked: ReadonlySet<number>;
+  walked: readonly number[];
 }
 
 /*
@@ -165,7 +166,7 @@ export function planWalkSteps(
       input.entry.posture.limbs[`${side}Leg`]?.point ?? start[side].ankle;
     const offset: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: 0, y: 0, z: 0 }, yaw: yaw0 },
-      body.rest.get(`${side}Foot`)!,
+      body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
     );
     return { x: goal.x - offset.x, y: 0, z: goal.z - offset.z };
   }
@@ -285,12 +286,12 @@ export function planWalkSteps(
   }
   const half: number = ((input.gait?.width ?? WALK_STEPS_WIDTH) / 2) * l;
   const restWidth: Record<AutoMovieHumanSide, number> = {
-    left: Math.abs(body.rest.get("leftFoot")!.x),
-    right: Math.abs(body.rest.get("rightFoot")!.x),
+    left: Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x),
+    right: Math.abs(body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x),
   };
   const hipWidth: Record<AutoMovieHumanSide, number> = {
-    left: Math.abs(body.rest.get("leftUpperLeg")!.x),
-    right: Math.abs(body.rest.get("rightUpperLeg")!.x),
+    left: Math.abs(body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.x),
+    right: Math.abs(body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!.x),
   };
   function rest(side: AutoMovieHumanSide): number {
     return restWidth[side];
@@ -539,7 +540,7 @@ export function planWalkSteps(
       (
         s: IAutoMovieMotionHumanWalkSteps.IStance,
       ): IAutoMovieMotionHumanWalkSteps.IStance =>
-        turnedAt.has(s.from) ? { ...s, inPlace: true } : s,
+        turnedAt.includes(s.from) ? { ...s, inPlace: true } : s,
     ),
     root,
     yaw: yawAt,

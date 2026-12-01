@@ -1,9 +1,13 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,10 +21,10 @@ import type {
  */
 export function humanWeaponPosed(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IAutoMovieVector3[] {
-  const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const knuckles: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"],
@@ -33,8 +37,8 @@ export function humanWeaponPosed(
   const length: number = AutoMovieEngineVector3.length(reach);
   const r: number = body.measure.forearmRadius;
   return [
-    bones.get(`${side}UpperArm`)!.worldPosition,
-    bones.get(`${side}LowerArm`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     hand.worldPosition,
     AutoMovieEngineVector3.add(
       hand.worldPosition,

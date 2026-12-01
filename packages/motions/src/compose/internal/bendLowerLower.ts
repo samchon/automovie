@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -56,7 +60,7 @@ export function bendLowerLower(
   ) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0 && pitch === 0 && back === 0) return posture;
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const drop: number = (fixed?.drop ?? bendLowerHipDrop(body, strategy)) * share;
   // The same two links that set the hip height also set its sagittal
   // position over the planted ankle. Without the horizontal component

@@ -38,10 +38,10 @@ export function supportWindows(
   const open: Map<string, IAutoMovieMotionHumanContactWindow> = new Map();
   for (const key of keys) {
     const share: number = key.seconds / duration;
-    const held: Set<string> = new Set();
+    const held: string[] = [];
     for (const contact of key.contacts) {
       const id: string = supportContactId(contact);
-      held.add(id);
+      if (!held.includes(id)) held.push(id);
       const existing: IAutoMovieMotionHumanContactWindow | undefined =
         open.get(id);
       if (existing !== undefined) {
@@ -62,7 +62,7 @@ export function supportWindows(
       open.set(id, window);
       observe?.(window, contact);
     }
-    for (const id of open.keys()) if (!held.has(id)) open.delete(id);
+    for (const id of open.keys()) if (!held.includes(id)) open.delete(id);
   }
   return contacts;
 }

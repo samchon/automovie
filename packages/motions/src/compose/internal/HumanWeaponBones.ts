@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -39,14 +39,14 @@ export function HumanWeaponBones(
   body: IAutoMovieMotionHumanBody,
   trajectory: HumanWeaponTrajectory,
   seconds: number,
-  requested: ReadonlySet<AutoMovieHumanoidBone>,
+  requested: readonly AutoMovieHumanoidBone[],
   channels?: readonly AutoMovieMotionHumanChannel[],
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
   kept?: (
     seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
   ) => void,
   prepared?: IHumanPoseBones,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+): IAutoMovieResolvedBones {
   const frames: IHumanPoseBones =
     prepared ?? preparePoseBones(body, requested);
   const projector: IAutoMovieMotionHumanPosture.Projection =

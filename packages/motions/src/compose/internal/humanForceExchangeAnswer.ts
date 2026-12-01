@@ -5,13 +5,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSustainedForce,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -96,7 +95,7 @@ export function humanForceExchangeAnswer(
 
   // The centre, the planted base and the pivot at the ankles, on the entry.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     context.entry.pose,
   );

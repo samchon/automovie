@@ -1,11 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,7 +51,7 @@ export function supportPreferredPosture(
     joints: { ...base.joints, ...body.relaxed, ...preferred.joints },
     limbs: {},
   };
-  const frames: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const frames: IAutoMovieResolvedBones =
     poseBones(body, resolveHumanPosture(body, shape).pose);
   const lowest: number = humanCollidersLowest(body, frames);
   const form: (
@@ -62,7 +66,7 @@ export function supportPreferredPosture(
   }
   const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const target of anchors) {
-    const bone: IAutoMovieResolvedBone = frames.get(target.bone)!;
+    const bone: IAutoMovieResolvedBone = frames[AutoMovieEngineBoneIndex[target.bone]]!;
     const relative: IAutoMovieVector3 =
       target.point === undefined
         ? bone.worldPosition

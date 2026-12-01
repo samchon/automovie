@@ -1,18 +1,18 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingFit,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,7 +40,7 @@ import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigi
  */
 export function readHumanCarriedCouplingRigid(
   bearer: IAutoMovieMotionHumanBody,
-  theirs: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  theirs: IAutoMovieResolvedBones,
   borne: IAutoMovieMotionHumanBody,
   row: IAutoMovieMotionHumanCarried.IRow,
   held: readonly [
@@ -53,13 +53,13 @@ export function readHumanCarriedCouplingRigid(
   keyBones?: ((
   posture: IAutoMovieMotionHumanPosture,
   joints?: IAutoMovieMotionHumanPosture["joints"],
-) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>),
+) => IAutoMovieResolvedBones),
 ): IHumanCarriedCouplingRigidRead {
   const keyed: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
     row,
     legs,
   );
-  const mine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const mine: IAutoMovieResolvedBones =
     keyBones === undefined
       ? resolveHumanTrunk(borne, keyed)
       : keyBones(keyed);
@@ -140,7 +140,7 @@ export function readHumanCarriedCouplingRigid(
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.fromAxisAngle(
               AutoMovieEngineQuaternion.rotateVector(
-                theirs.get(support.bone)!.worldRotation,
+                theirs[AutoMovieEngineBoneIndex[support.bone]]!.worldRotation,
                 support.normal,
               ),
               swivel,

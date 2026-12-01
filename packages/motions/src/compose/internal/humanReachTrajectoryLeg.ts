@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
@@ -148,10 +152,8 @@ function footLocal(
 ): IAutoMovieVector3 {
   const foot: AutoMovieHumanoidBone = `${side}Foot`;
   if (socket.bone === foot) return socket.point;
-  const ankle: IAutoMovieVector3 | undefined = context.body.rest.get(foot);
-  const joint: IAutoMovieVector3 | undefined = context.body.rest.get(
-    socket.bone,
-  );
+  const ankle: IAutoMovieVector3 | undefined = context.body.rest[AutoMovieEngineBoneIndex[foot]];
+  const joint: IAutoMovieVector3 | undefined = context.body.rest[AutoMovieEngineBoneIndex[socket.bone]];
   if (ankle === undefined || joint === undefined) return socket.point;
   return AutoMovieEngineVector3.add(
     socket.point,

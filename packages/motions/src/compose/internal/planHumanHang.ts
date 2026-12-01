@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -15,7 +16,7 @@ import type {
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -417,13 +418,13 @@ function frictional(
       IAutoMovieMotionHumanBase.IHoldEffector,
       IAutoMovieMotionHumanEffectorPelvis
     > = own.hold.effector;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       resolveHumanPosture(context.body, plan.posture(middle)).pose,
     );
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bones.get("hips")!.worldPosition,
-      bones.get(FRICTION_BONES[effector.type][effector.side])!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[FRICTION_BONES[effector.type][effector.side]]]!.worldPosition,
     );
     const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
       context,

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -57,7 +58,7 @@ export function walkReachHeldTilt(
   );
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     root,
-    AutoMovieEngineQuaternion.rotateVector(upright, body.rest.get("hips")!),
+    AutoMovieEngineQuaternion.rotateVector(upright, body.rest[AutoMovieEngineBoneIndex.hips]!),
   );
   function at(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(

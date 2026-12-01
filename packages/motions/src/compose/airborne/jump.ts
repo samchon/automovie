@@ -36,6 +36,7 @@ import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { JUMP_BLEND } from "./JUMP_BLEND";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A jump's content is a take-off, a flight and a landing, so its balance is
@@ -232,7 +233,7 @@ export function planJump(
   const tuck: IAutoMovieVector3 = {
     x:
       (reaching === "left" ? 1 : -1) *
-      Math.abs(body.rest.get(`${reaching}Foot`)!.x),
+      Math.abs(body.rest[AutoMovieEngineBoneIndex[`${reaching}Foot`]]!.x),
     y: TUCK_HEIGHT * l,
     z: TUCK_AHEAD * l,
   };

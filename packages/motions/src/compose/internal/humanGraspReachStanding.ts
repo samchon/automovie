@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
@@ -8,6 +7,7 @@ import type {
 import { standPosture } from "../locomotion/stand";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Where another person's arm is predicted from and how a grip turns about its
@@ -27,16 +27,13 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  */
 export function humanGraspReachStanding(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, StandingBonesEntry>
-  >,
+  bones: readonly (Pick<IAutoMovieResolvedBone, StandingBonesEntry> | undefined)[],
 ): IAutoMovieMotionHumanPosture {
-  const yaw: number = humanFrameHeading(bones.get("hips")!.worldRotation);
-  const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;
-  const r: IAutoMovieVector3 = bones.get("rightFoot")!.worldPosition;
-  const restL: IAutoMovieVector3 = body.rest.get("leftFoot")!;
-  const restR: IAutoMovieVector3 = body.rest.get("rightFoot")!;
+  const yaw: number = humanFrameHeading(bones[AutoMovieEngineBoneIndex.hips]!.worldRotation);
+  const l: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+  const r: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+  const restL: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const restR: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
   const centre: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: (restL.x + restR.x) / 2, y: 0, z: (restL.z + restR.z) / 2 },

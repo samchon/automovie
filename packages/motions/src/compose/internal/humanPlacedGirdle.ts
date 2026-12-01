@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 /*
@@ -11,8 +14,8 @@ export function humanPlacedGirdle(
   body: Pick<IAutoMovieMotionHumanBody, "rest">,
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.lerp(
-    body.rest.get("leftUpperArm")!,
-    body.rest.get("rightUpperArm")!,
+    body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
+    body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
     0.5,
   );
 }

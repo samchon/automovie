@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -249,7 +250,7 @@ export function floorEntryBetween(
         hipsAt(weight),
         AutoMovieEngineQuaternion.rotateVector(
           humanPostureHeading(heading),
-          body.rest.get("hips")!,
+          body.rest[AutoMovieEngineBoneIndex.hips]!,
         ),
       ),
       joints: interpolate(weight),
@@ -370,7 +371,7 @@ function hips(
     posture.root,
     AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
-      body.rest.get("hips")!,
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
     ),
   );
 }

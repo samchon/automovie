@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -33,8 +36,8 @@ export function motionHumanElbowPlace(
   const shoulder: IAutoMovieVector3 = poseBones(
     body,
     resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
-    new Set<AutoMovieHumanoidBone>([bone]),
-  ).get(bone)!.worldPosition;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   const upper: number = body.measure.upperArm;
   const fore: number = body.measure.forearm;
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal.point, shoulder);

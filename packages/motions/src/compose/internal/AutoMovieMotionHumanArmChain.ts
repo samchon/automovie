@@ -167,7 +167,9 @@ export function humanArmChainContinued(
     ...trajectoryHumanElbowPathLaid<IInstant>({
       body,
       times,
-      instants: new Set<number>(knots),
+      instants: knots.filter(
+(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
+),
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         posture(seconds),
       first: (): IInstant => next(posture(times[0]!)),

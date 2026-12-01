@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
@@ -15,7 +15,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -320,10 +320,10 @@ export function planHangBraced(
     };
   }
   // The hands leave from where the entry pose holds them.
-  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, context.entry.pose);
+  const shown: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
   const handEntry: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: shown.get("leftHand")!.worldPosition,
-    right: shown.get("rightHand")!.worldPosition,
+    left: shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    right: shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
   };
   function grip(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
     const limb: HangBracedLimb = `${side}Hand`;

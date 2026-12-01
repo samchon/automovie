@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -163,7 +164,7 @@ function ankleAt(
     point,
     AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-      context.body.rest.get(`${side}Foot`)!,
+      context.body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
     ),
   );
 }

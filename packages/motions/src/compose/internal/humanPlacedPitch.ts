@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanPlacedGirdle } from "./humanPlacedGirdle";
@@ -19,7 +22,7 @@ export function humanPlacedPitch(
 ): number {
   const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     humanPlacedGirdle(body),
-    body.rest.get("hips")!,
+    body.rest[AutoMovieEngineBoneIndex.hips]!,
   );
   const length: number = Math.hypot(d.y, d.z);
   return (

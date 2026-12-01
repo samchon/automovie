@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineText,
   AutoMovieEngineVector3,
@@ -102,13 +103,13 @@ export function motionHumanMeetingKind(
     );
     if (contact.type === "hand")
       return {
-        point: role.bones.get(`${side(role.name)}UpperArm`)!.worldPosition,
+        point: role.bones[AutoMovieEngineBoneIndex[`${side(role.name)}UpperArm`]]!.worldPosition,
         radius:
           role.body.measure.upperArm +
           role.body.measure.forearm +
           role.body.measure.hand / 2,
       };
-    const hips: IAutoMovieVector3 = role.bones.get("hips")!.worldPosition;
+    const hips: IAutoMovieVector3 = role.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     return {
       point: hips,
       radius: AutoMovieEngineVector3.distance(hips, site(role, contact)),
@@ -246,7 +247,7 @@ export function motionHumanMeetingKind(
     );
     return contact.type === "site"
       ? site(role, contact)
-      : role.bones.get(`${side(role.name)}Hand`)!.worldPosition;
+      : role.bones[AutoMovieEngineBoneIndex[`${side(role.name)}Hand`]]!.worldPosition;
   }
 
   const contacts: Record<string, IAutoMovieMotionHumanTarget.IDefault> =
@@ -347,6 +348,6 @@ function site(
     role.body.surfaces.regions[contact.region];
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
     region,
-    role.bones.get(region.bone)!,
+    role.bones[AutoMovieEngineBoneIndex[region.bone]]!,
   );
 }

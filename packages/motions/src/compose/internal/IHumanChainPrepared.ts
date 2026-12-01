@@ -31,5 +31,5 @@ export interface IHumanChainPrepared {
   /*
    * The bones each posture reads: the chain and its parent.
    */
-  requested: ReadonlySet<AutoMovieHumanoidBone>;
+  requested: readonly AutoMovieHumanoidBone[];
 }

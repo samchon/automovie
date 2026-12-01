@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -86,7 +87,7 @@ function placedPosture(
   }
   const anchored: IAutoMovieResolvedBone | undefined = of(
     coupling.bearer,
-  ).bones.get(coupling.anchor);
+  ).bones[AutoMovieEngineBoneIndex[coupling.anchor]];
   if (anchored === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
@@ -123,7 +124,7 @@ function placedPosture(
       );
       const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
         bearer.body.surfaces.regions[contact.on.region];
-      const bone: IAutoMovieResolvedBone = bearer.bones.get(surface.bone)!;
+      const bone: IAutoMovieResolvedBone = bearer.bones[AutoMovieEngineBoneIndex[surface.bone]]!;
       const at: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
           surface,

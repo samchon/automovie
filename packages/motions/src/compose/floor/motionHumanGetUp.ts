@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -238,8 +239,8 @@ function symmetricFeet(
       HUMAN_BONES_TOES,
     );
     return {
-      left: read.get("leftToes")!.worldPosition,
-      right: read.get("rightToes")!.worldPosition,
+      left: read[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
+      right: read[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
     };
   }
   const sitting = feet(GET_UP_POSES_POSES.sit);

@@ -1,11 +1,14 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,7 +35,7 @@ export function humanWeaponLeg(
   kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
   prepared?: IHumanPoseBones,
 ): IAutoMovieVector3[] {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     HumanWeaponBones(
       body,
       trajectory,
@@ -43,10 +46,10 @@ export function humanWeaponLeg(
       kept,
       prepared,
     );
-  const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+  const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
   return [
-    bones.get(`${side}UpperLeg`)!.worldPosition,
-    bones.get(`${side}LowerLeg`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
     foot.worldPosition,
     AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"],

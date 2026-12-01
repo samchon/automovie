@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -21,8 +22,8 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 export function walkRoot(
   props: IProps,
 ): Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> {
-  const a: IAutoMovieVector3 = props.body.rest.get("leftFoot")!;
-  const b: IAutoMovieVector3 = props.body.rest.get("rightFoot")!;
+  const a: IAutoMovieVector3 = props.body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const b: IAutoMovieVector3 = props.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
   const rest: IAutoMovieVector3 = {
     x: (a.x + b.x) / 2,
     y: 0,

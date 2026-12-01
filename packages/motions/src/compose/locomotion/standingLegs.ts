@@ -9,6 +9,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Write the standing law's planted leg goals, either directly for one query or
@@ -43,7 +44,7 @@ export function standingLegs(
               {
                 origin: humanFramePoint(
                   { origin: root, yaw },
-                  body.rest.get(`${side}LowerLeg`)!,
+                  body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
                 ),
                 yaw: heading,
               },

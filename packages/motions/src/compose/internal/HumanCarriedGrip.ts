@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
@@ -18,6 +19,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -59,9 +61,9 @@ export function humanCarriedGrip(
     ? [side === "left" ? "right" : "left"]
     : [];
   const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const anchors: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, source, new Set([anchor, shoulder]));
-  const frame: IAutoMovieResolvedBone = anchors.get(anchor)!;
+  const anchors: IAutoMovieResolvedBones =
+    poseBones(body, source, [anchor, shoulder]);
+  const frame: IAutoMovieResolvedBone = anchors[AutoMovieEngineBoneIndex[anchor]]!;
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.worldRotation,
   );
@@ -119,10 +121,10 @@ export function humanCarriedGrip(
       ),
   );
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const digits: Set<AutoMovieHumanoidBone> = new Set(
-    Object.keys(joints) as AutoMovieHumanoidBone[],
-  );
-  digits.add(hand);
+  const digits: AutoMovieHumanoidBone[] = (Object.keys(joints) as AutoMovieHumanoidBone[]).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
+  if (!digits.includes(hand)) digits.push(hand);
   const read: IHumanPoseBones = preparePoseBones(
     body,
     digits,
@@ -144,9 +146,9 @@ export function humanCarriedGrip(
       clear,
       rests,
     };
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       read(fitHumanLimb(body, source, `${side}Arm`, goal, placed).pose);
-    const wrist: IAutoMovieResolvedBone = bones.get(hand)!;
+    const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[hand]]!;
     const met: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
         surface,
@@ -201,7 +203,7 @@ export function humanCarriedGrip(
       place,
     );
     const shoulderPoint: IAutoMovieVector3 =
-      anchors.get(shoulder)!.worldPosition;
+      anchors[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition;
     if (
       AutoMovieEngineVector3.distance(wrist.point, shoulderPoint) >
       body.measure.upperArm + body.measure.forearm

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,16 +40,14 @@ export function prepareBilateralSupport(
     "rightFoot",
   ];
   if (contacts.length !== required.length) return undefined;
-  const partners: ReadonlySet<IAutoMovieMotionHumanSupport.Part> = new Set(
-    contacts.map(
+  const partners: readonly IAutoMovieMotionHumanSupport.Part[] = contacts.map(
       (
         contact: IAutoMovieMotionHumanSupport.IContact,
       ): IAutoMovieMotionHumanSupport.Part => contact.part,
-    ),
-  );
+    );
   if (
     !required.every((part: IAutoMovieMotionHumanSupport.Part): boolean =>
-      partners.has(part),
+      partners.includes(part),
     ) ||
     targets.some(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
@@ -104,12 +104,12 @@ export function prepareBilateralSupport(
     )
       return undefined;
   }
-  const names: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    targets.map(
+  const names: readonly AutoMovieHumanoidBone[] = targets.map(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): AutoMovieHumanoidBone =>
         t.bone,
-    ),
-  );
+    ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   const prior: IAutoMoviePose = resolveHumanPosture(body, from).pose;
   const frames: Frames = poseBones(body, prior, names);
   const errors: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
@@ -164,7 +164,7 @@ export function prepareBilateralSupport(
   };
 }
 type Seed = IAutoMovieMotionHumanPosture | undefined;
-type Frames = ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+type Frames = IAutoMovieResolvedBones;
 type TargetAt = (part: IAutoMovieMotionHumanSupport.Part) => IAutoMovieVector3;
 
 type Angles = NonNullable<IAutoMovieMotionHumanPosture["joints"]["hips"]>;
@@ -176,7 +176,7 @@ function error(
   bones: Frames,
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
 ): IAutoMovieVector3 {
-  const bone: IAutoMovieResolvedBone = bones.get(target.bone)!;
+  const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[target.bone]]!;
   const point: IAutoMovieVector3 =
     target.point === undefined
       ? bone.worldPosition

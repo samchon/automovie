@@ -1,14 +1,15 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanForceSite,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,11 +18,11 @@ import type {
  */
 export function humanForceExchangeSite(
   body: Pick<IAutoMovieMotionHumanBody, "surfaces">,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   at: IAutoMovieHumanForceSite,
 ): IAutoMovieVector3 {
   if (at.type === "bone") {
-    const bone: IAutoMovieResolvedBone = bones.get(at.bone)!;
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[at.bone]]!;
     return AutoMovieEngineVector3.add(
       bone.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, at.point),
@@ -31,6 +32,6 @@ export function humanForceExchangeSite(
     body.surfaces.regions[at.region];
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
     frame,
-    bones.get(frame.bone)!,
+    bones[AutoMovieEngineBoneIndex[frame.bone]]!,
   );
 }

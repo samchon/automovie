@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -7,13 +8,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
 
 /*
  * The pelvis's place that keeps a standing entry's bearing sockets where they
@@ -29,18 +30,18 @@ export function lieDownPelvis(
 ): (
   posed: IAutoMovieMotionHumanPosture,
   project: IAutoMovieMotionHumanPosture.Projection,
-  current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  current?: IAutoMovieResolvedBones,
 ) => IAutoMovieVector3 {
   const { bearing, readFeet, body }: ILieDownPelvisPrepared = prepared;
   return (
     posed: IAutoMovieMotionHumanPosture,
     project: IAutoMovieMotionHumanPosture.Projection,
-    current?: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    current?: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 => {
     // Read only for a standing entry, which prepared `bearing`.
     const bearer: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.Socket> =
       bearing!;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = current ?? readFeet(posed, project);
+    const bones: IAutoMovieResolvedBones = current ?? readFeet(posed, project);
     function socket(side: AutoMovieHumanSide): IAutoMovieVector3 {
       return humanFootSockets(body, bones, side).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean =>
@@ -56,7 +57,7 @@ export function lieDownPelvis(
       contact,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading(posed),
-        body.rest.get("hips")!,
+        body.rest[AutoMovieEngineBoneIndex.hips]!,
       ),
     );
   };
@@ -83,7 +84,7 @@ export interface ILieDownPelvisPrepared {
   readFeet: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  ) => IAutoMovieResolvedBones;
 
   /*
    * The `body` `lieDown.plan` prepared.

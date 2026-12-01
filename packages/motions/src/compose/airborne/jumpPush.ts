@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -131,9 +132,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
   ];
   const listed: readonly [number, number, number] =
     entry.posture.joints.hips ?? level;
-  const listing: readonly [number, number, number] = entry.velocity.joints.get(
-    "hips",
-  ) ?? [0, 0, 0];
+  const listing: readonly [number, number, number] = entry.velocity.joints[AutoMovieEngineBoneIndex.hips] ?? [0, 0, 0];
   const pelvisDelta: readonly [number, number, number] = [
     level[0] - listed[0],
     level[1] - listed[1],

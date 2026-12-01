@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -98,9 +99,9 @@ export function planRunStance(
   body: IAutoMovieMotionHumanBody,
   props: IPlanProps,
 ): IRunStanceStance {
-  const hip: IAutoMovieVector3 = body.rest.get("leftUpperLeg")!;
-  const knee: IAutoMovieVector3 = body.rest.get("leftLowerLeg")!;
-  const ankle: IAutoMovieVector3 = body.rest.get("leftFoot")!;
+  const hip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+  const knee: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!;
+  const ankle: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
   const thigh: number = distance(hip, knee);
   const shank: number = distance(knee, ankle);
   const thighSquared: number = thigh * thigh;

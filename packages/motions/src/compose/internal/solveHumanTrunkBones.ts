@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { poseBones } from "../../posture/internal/poseBones";
 import type { IHumanTrunkBonesInput } from "./IHumanTrunkBonesInput";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The trunk and head of a posture placed in the world without solving its
@@ -26,14 +28,16 @@ import type { IHumanTrunkBonesInput } from "./IHumanTrunkBonesInput";
 export function solveHumanTrunkBones(
   input: IHumanTrunkBonesInput,
 ): readonly IAutoMovieResolvedBone[] {
-  const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const resolved: IAutoMovieResolvedBones =
     poseBones(
       input.body,
       authoredHumanTrunkPose(input.body, input.posture, input.posture.joints),
-      new Set(input.bones),
+      input.bones.filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
     );
   return input.bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
-      resolved.get(bone)!,
+      resolved[AutoMovieEngineBoneIndex[bone]]!,
   );
 }

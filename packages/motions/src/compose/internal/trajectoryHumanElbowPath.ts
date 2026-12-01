@@ -50,7 +50,7 @@ export function trajectoryHumanElbowPath(
       relax: to,
       end: to,
       knots: times.filter(
-        (t: number): boolean => t > from && t < to && instants.has(t),
+        (t: number): boolean => t > from && t < to && instants.includes(t),
       ),
     },
     [

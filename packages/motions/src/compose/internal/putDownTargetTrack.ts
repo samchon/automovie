@@ -17,11 +17,11 @@ export function putDownTargetTrack(
   context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   subject: string,
 ): IPutDownTargetTrack | undefined {
-  const visited: Set<string> = new Set();
+  const visited: string[] = [];
   const mounts: ITrackMountsItem[] = [];
   let reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  while (!visited.has(reader.prop.subject)) {
-    visited.add(reader.prop.subject);
+  while (!visited.includes(reader.prop.subject)) {
+    if (!visited.includes(reader.prop.subject)) visited.push(reader.prop.subject);
     if (reader.prop.motion !== undefined) return { reader, mounts };
     const mount: IAutoMovieMotionHumanProp.IMounted | undefined =
       reader.prop.mounted;

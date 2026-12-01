@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { resolveHumanTrunk } from "./resolveHumanTrunk";
@@ -46,8 +46,8 @@ export function humanCarriedCouplingPoseBones(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   anchor: AutoMovieHumanoidBone,
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  requested?: readonly AutoMovieHumanoidBone[],
+): IAutoMovieResolvedBones {
   if (HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor))
     return resolveHumanTrunk(
       body,

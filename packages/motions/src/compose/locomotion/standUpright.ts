@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -8,7 +9,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStandUpright,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -81,21 +82,21 @@ export const STAND_UPRIGHT_HEAD_RANGE: number = 40;
 /*
  * Joint centres of the neutral hip and ankle midpoints.
  */
-export const STAND_UPRIGHT_BASE: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+export const STAND_UPRIGHT_BASE: readonly AutoMovieHumanoidBone[] = [
   "leftUpperLeg",
   "rightUpperLeg",
   "leftFoot",
   "rightFoot",
-]);
+];
 
 /*
  * The plumb-line cost needs the shoulders and the head together.
  */
-export const STAND_UPRIGHT_COLUMN: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+export const STAND_UPRIGHT_COLUMN: readonly AutoMovieHumanoidBone[] = [
   "leftUpperArm",
   "rightUpperArm",
   "head",
-]);
+];
 
 /*
  * How near its low the trunk's angle is found, degrees: half of a 0.01-degree
@@ -116,13 +117,13 @@ export function standUprightAlign(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanStandUpright.IAlignment {
   const readers: Map<
-    ReadonlySet<AutoMovieHumanoidBone>,
+    readonly AutoMovieHumanoidBone[],
     IHumanPoseBones
   > = new Map();
   function bones(
     joints: Partial<Record<AutoMovieHumanoidBone, number>>,
-    requested: ReadonlySet<AutoMovieHumanoidBone>,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    requested: readonly AutoMovieHumanoidBone[],
+  ): IAutoMovieResolvedBones {
     const pose: IAutoMoviePose = {
       skeleton: body.skeleton.id,
       root: null,
@@ -147,15 +148,15 @@ export function standUprightAlign(
     return read(pose);
   }
   function mid(
-    map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    map: IAutoMovieResolvedBones,
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    const p: IAutoMovieVector3 = map.get(a)!.worldPosition;
-    const q: IAutoMovieVector3 = map.get(b)!.worldPosition;
+    const p: IAutoMovieVector3 = map[AutoMovieEngineBoneIndex[a]]!.worldPosition;
+    const q: IAutoMovieVector3 = map[AutoMovieEngineBoneIndex[b]]!.worldPosition;
     return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 };
   }
-  const base: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
+  const base: IAutoMovieResolvedBones = bones(
     {},
     STAND_UPRIGHT_BASE,
   );
@@ -174,7 +175,7 @@ export function standUprightAlign(
     }
     const n: number = bisect(off, STAND_UPRIGHT_NECK);
     necks.set(f, n);
-    const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
+    const map: IAutoMovieResolvedBones = bones(
       { spine: f, chest: f, neck: n },
       STAND_UPRIGHT_COLUMN,
     );
@@ -191,7 +192,7 @@ export function standUprightAlign(
         bones(
           { spine: trunk, chest: trunk, neck, head: h },
           HUMAN_BONES_HEAD,
-        ).get("head")!.worldRotation,
+        )[AutoMovieEngineBoneIndex.head]!.worldRotation,
         { x: 0, y: 0, z: 1 },
       ).y,
     STAND_UPRIGHT_HEAD_RANGE,
@@ -216,9 +217,9 @@ export function standUprightAlign(
  * standing for the ear.
  */
 function ear(
-  map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  map: IAutoMovieResolvedBones,
 ): number {
-  return map.get("head")!.worldPosition.z;
+  return map[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
 }
 
 /*

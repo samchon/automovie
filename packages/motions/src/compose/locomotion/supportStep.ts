@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -13,7 +14,7 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -262,14 +263,14 @@ export function supportStep(props: ISupportStepProps): number {
       crossing.contact.part === "leftFoot" ? "left" : "right";
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[side === "left" ? "heelLeft" : "heelRight"];
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, l === 0 ? start : landed!).pose,
     );
     const heel: IAutoMovieVector3 =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
         socket,
-        bones.get(socket.bone)!,
+        bones[AutoMovieEngineBoneIndex[socket.bone]]!,
       );
     let rise: number = CrawlData.LIFT;
     if (l === 0) {
@@ -281,8 +282,8 @@ export function supportStep(props: ISupportStepProps): number {
       });
       const lean: number = shankTilt(
         body,
-        bones.get(`${side}UpperLeg`)!.worldPosition,
-        bones.get(`${side}Foot`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
         facing,
       );
       const excess: number = Math.max(

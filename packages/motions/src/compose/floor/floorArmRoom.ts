@@ -91,7 +91,7 @@ const ZERO: readonly [0, 0, 0] = [0, 0, 0];
 /*
  * The colliders the arm room reads: the trunk, the thighs and both arms.
  */
-const READ: ReadonlySet<string> = new Set<string>([
+const READ: readonly string[] = [
   ...HUMAN_ARM_OBSTACLE_BONES_TRUNK,
   "leftUpperLeg",
   "rightUpperLeg",
@@ -101,7 +101,9 @@ const READ: ReadonlySet<string> = new Set<string>([
   "rightUpperArm",
   "rightLowerArm",
   "rightHand",
-]);
+].filter(
+(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
+);
 
 /*
  * Read a body's joint reaches from its profile at rest: for each joint that
@@ -153,7 +155,7 @@ function reaches(
   function reach(bone: string): number {
     const cached: number | undefined = memo.get(bone);
     if (cached !== undefined) return cached;
-    let out: number = READ.has(bone) ? extent(bone) : 0;
+    let out: number = READ.includes(bone) ? extent(bone) : 0;
     for (const joint of profile.joints) {
       if (joint.parent !== bone) continue;
       const below: number = reach(joint.child);
@@ -181,7 +183,7 @@ function reaches(
   const out: IJointReach[] = [];
   for (const joint of profile.joints) {
     const count: number = carried(joint.child);
-    if (count === 0 || count === READ.size) continue;
+    if (count === 0 || count === READ.length) continue;
     out.push({
       bone: joint.child,
       reach: reach(joint.child),

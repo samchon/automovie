@@ -6,12 +6,12 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
+  IAutoMovieClampPose,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieClampPose,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -150,7 +150,7 @@ function sinking(
     };
   }
   return (side: AutoMovieHumanSide, abduction: number): boolean => {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       posed(side, abduction),
     );

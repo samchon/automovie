@@ -1,7 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -27,22 +29,17 @@ import type {
  * Returns: The flexion and the abduction, degrees, unsigned.
  */
 export function measureDrinkingShoulder(
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, "worldPosition">
-  >,
+  bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition"> | undefined)[],
   side: AutoMovieHumanSide,
   yaw: number,
 ): IAutoMovieMotionHumanDrinkingArm.IMeasuredResult {
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    bones.get(`${side}LowerArm`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     shoulder,
   );
   const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    bones.get(`${side}UpperLeg`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
     shoulder,
   );
   const heading: number = (yaw * Math.PI) / 180;

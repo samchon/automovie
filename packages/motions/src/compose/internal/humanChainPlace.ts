@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -8,6 +11,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -39,12 +43,12 @@ export function humanChainPlace(
         chain.requested,
       ).pose
     : authoredHumanTrunkPose(body, posture, posture.joints);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     pose,
     chain.requested,
   );
-  const records: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> = new Map(
+  const records: (IAutoMovieJointPose | undefined)[] = new Map(
     pose.joints.map(
       (
         joint: IAutoMovieJointPose,
@@ -52,12 +56,12 @@ export function humanChainPlace(
     ),
   );
   const root: IAutoMovieResolvedBone | undefined =
-    chain.parent === null ? undefined : bones.get(chain.parent);
+    chain.parent === null ? undefined : bones[AutoMovieEngineBoneIndex[chain.parent]];
   return {
     base: chain.bones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
         AutoMovieEngineKinematics.jointToQuaternion(
-          records.get(bone) ?? REST_JOINT,
+          records[AutoMovieEngineBoneIndex[bone]] ?? REST_JOINT,
           humanChainAxesOf(body, bone),
           humanChainFrameOf(bone),
         ),
@@ -71,7 +75,7 @@ export function humanChainPlace(
         : { position: root.worldPosition, rotation: root.worldRotation },
     frames: chain.bones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieRigidTransform => {
-        const read: IAutoMovieResolvedBone = bones.get(bone)!;
+        const read: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[bone]]!;
         return { position: read.worldPosition, rotation: read.worldRotation };
       },
     ),

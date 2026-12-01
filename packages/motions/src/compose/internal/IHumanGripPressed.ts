@@ -5,6 +5,6 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * much deeper, metres.
  */
 export interface IHumanGripPressed {
-  bones: ReadonlySet<AutoMovieHumanoidBone>;
+  bones: readonly AutoMovieHumanoidBone[];
   by: number;
 }

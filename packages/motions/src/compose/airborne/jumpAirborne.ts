@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -157,8 +158,8 @@ export function jumpAirborneKnee(
     AutoMovieHumanSide,
     (origin: IAutoMovieVector3) => IAutoMovieVector3
   > = {
-    left: humanFramePreparePoint(heading, body.rest.get("leftLowerLeg")!),
-    right: humanFramePreparePoint(heading, body.rest.get("rightLowerLeg")!),
+    left: humanFramePreparePoint(heading, body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!),
+    right: humanFramePreparePoint(heading, body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!),
   };
   const poles: (readonly [
     number,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -11,6 +14,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,12 +47,12 @@ export function HumanGraspSearch(
   fixedPosture: boolean = false,
 ): IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const chain: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
+  const chain: readonly AutoMovieHumanoidBone[] =
+    [
       `${side}UpperArm`,
       `${side}LowerArm`,
       `${side}Hand`,
-    ]);
+    ];
   const readArm: IHumanPoseBones = preparePoseBones(
     body,
     chain,
@@ -105,10 +109,10 @@ export function HumanGraspSearch(
         partial ? chain : undefined,
       );
     const pose: IAutoMoviePose = resolved.pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = partial
+    const bones: IAutoMovieResolvedBones = partial
       ? readArm(pose)
       : poseBones(body, pose);
-    const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+    const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
 
     // The reports: the elbow's departure from the hint and the hand's
     // rotation error where the solver reports none.
@@ -407,14 +411,12 @@ interface IFitted {
  * degrees; 0 when either side is degenerate.
  */
 function departureOf(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
   key: Pick<IAutoMovieMotionHumanGrasp.IKey, "bend">,
 ): number {
-  const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
+  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     hand.worldPosition,
     shoulder,
@@ -436,7 +438,7 @@ function departureOf(
       : from;
   }
   const shownSide: IAutoMovieVector3 = radial(
-    bones.get(`${side}LowerArm`)!.worldPosition,
+    bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
   );
   const hintSide: IAutoMovieVector3 = radial(key.bend);
   const sides: number =

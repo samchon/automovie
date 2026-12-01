@@ -1,12 +1,14 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
@@ -36,13 +38,13 @@ export function touchRegionFrame(
   if (target.kind === "self") {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       context.body.surfaces.regions[target.region];
-    if (!HUMAN_TARGET_TRUNK.has(frame.bone)) {
+    if (!HUMAN_TARGET_TRUNK.includes(frame.bone)) {
       // The bones are read only here, so a region on the trunk never calls
       // the supplier.
       const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          entry().get(frame.bone)!,
+          entry()[AutoMovieEngineBoneIndex[frame.bone]]!,
         );
       return { point: placed.point, normal: placed.normal };
     }
@@ -59,7 +61,4 @@ export function touchRegionFrame(
 /*
  * The supplier of the bones a region off the trunk is read on.
  */
-type TouchRegionFrameEntry = () => ReadonlyMap<
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone
->;
+type TouchRegionFrameEntry = () => IAutoMovieResolvedBones;

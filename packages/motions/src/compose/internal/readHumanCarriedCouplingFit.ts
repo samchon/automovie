@@ -1,15 +1,15 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMovieMotionHumanSequentialConvex,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -96,7 +96,7 @@ export function readHumanCarriedCouplingFit(
     keyBones?: ((
   posture: IAutoMovieMotionHumanPosture,
   joints?: IAutoMovieMotionHumanPosture["joints"],
-) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>),
+) => IAutoMovieResolvedBones),
   ): IHumanCarriedCouplingFitRead {
     const theirs: HumanCarriedCouplingFitBones =
       sameStance ??
@@ -134,21 +134,20 @@ export function readHumanCarriedCouplingFit(
   )
     return keyed;
 
-  const observed: Set<AutoMovieHumanoidBone> = new Set([
+  const observed: AutoMovieHumanoidBone[] = [
     borne.surfaces.regions[row.mine].bone,
-  ]);
+  ];
   for (const region of [...held, ...grips])
-    if (region !== null) observed.add(borne.surfaces.regions[region].bone);
-  if (planted !== undefined)
-    observed.add(borne.surfaces.regions[planted.region].bone);
+    if (region !== null && !observed.includes(borne.surfaces.regions[region].bone)) observed.push(borne.surfaces.regions[region].bone);
+  if (planted !== undefined && !observed.includes(borne.surfaces.regions[planted.region].bone)) observed.push(borne.surfaces.regions[planted.region].bone);
   if (row.straddles === true) {
-    observed.add("leftLowerLeg");
-    observed.add("rightLowerLeg");
+    if (!observed.includes("leftLowerLeg")) observed.push("leftLowerLeg");
+    if (!observed.includes("rightLowerLeg")) observed.push("rightLowerLeg");
   }
   const keyBones: ((
   posture: IAutoMovieMotionHumanPosture,
   joints?: IAutoMovieMotionHumanPosture["joints"],
-) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>) =
+) => IAutoMovieResolvedBones) =
     prepareHumanTrunkResolve(borne, observed);
   // Only an inadmissible key needs to vary the legs or the bearer's stance.
   const spans: number[] = [

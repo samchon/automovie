@@ -10,6 +10,7 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare a standing body's two toe-out headings and metatarsophalangeal
@@ -32,7 +33,7 @@ export function prepareStandingLegs(
   function foot(side: AutoMovieHumanSide): IFootResult {
     const heading: number = yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT);
     const rest: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-      humanFramePreparePoint(yaw, body.rest.get(`${side}LowerLeg`)!);
+      humanFramePreparePoint(yaw, body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!);
     const ahead: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
       humanFramePreparePoint(heading, { x: 0, y: 0, z: 1 });
     return {

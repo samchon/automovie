@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
@@ -13,9 +14,9 @@ import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
-  IAutoMovieResolvedBone,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
@@ -55,12 +56,14 @@ export function prepareSupportCorrection(
   );
   const frames: IHumanPoseBones = preparePoseBones(
     body,
-    new Set([
+    [
       ...humanFootBones(body),
       ...pins,
       ...body.massModel.segments.map((s) => s.bone),
       ...relevant.map((c) => humanSupportPatchFrame(body, c).bone),
-    ]),
+    ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
   );
   return (posture, seconds, _before, projection) => {
     const weight: number = HumanPhysics.weightAt(window, seconds);
@@ -78,7 +81,7 @@ export function prepareSupportCorrection(
     const model: IAutoMovieMotionHumanBody["massModel"] = body.massModel;
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolveHumanPosture(body, posture);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(solved.pose);
+    const bones: IAutoMovieResolvedBones = frames(solved.pose);
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       bearing.flatMap((c) => HumanSupportPatch(body, bones, c)),
     );
@@ -91,9 +94,7 @@ export function prepareSupportCorrection(
       AutoMovieEngineMath.nearestHullEdge(centre, hull);
     const target: IAutoMovieVector3 =
       AutoMovieEngineMath.closestPointOnSegmentXZ(centre, edge.start, edge.end);
-    const allowed: Set<AutoMovieHumanoidBone> = new Set(
-      window.by === "trunk" ? ["spine"] : [],
-    );
+    const allowed: AutoMovieHumanoidBone[] = [...window.by === "trunk" ? ["spine"] : []];
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = active.map(
       (contact) => {
         const frame: IAutoMovieHumanoidSurfaces.IFrame =
@@ -101,14 +102,14 @@ export function prepareSupportCorrection(
         for (const side of ["left", "right"] as const) {
           if (!contact.part.startsWith(side)) continue;
           if (contact.part.endsWith("Hand") || contact.part.endsWith("Arm")) {
-            allowed.add(`${side}UpperArm`);
-            allowed.add(`${side}LowerArm`);
-            allowed.add(`${side}Hand`);
+            if (!allowed.includes(`${side}UpperArm`)) allowed.push(`${side}UpperArm`);
+            if (!allowed.includes(`${side}LowerArm`)) allowed.push(`${side}LowerArm`);
+            if (!allowed.includes(`${side}Hand`)) allowed.push(`${side}Hand`);
           } else if (window.by === "hips") {
-            allowed.add(`${side}UpperLeg`);
-            allowed.add(`${side}LowerLeg`);
-            allowed.add(`${side}Foot`);
-            allowed.add(`${side}Toes`);
+            if (!allowed.includes(`${side}UpperLeg`)) allowed.push(`${side}UpperLeg`);
+            if (!allowed.includes(`${side}LowerLeg`)) allowed.push(`${side}LowerLeg`);
+            if (!allowed.includes(`${side}Foot`)) allowed.push(`${side}Foot`);
+            if (!allowed.includes(`${side}Toes`)) allowed.push(`${side}Toes`);
           }
         }
         return {
@@ -116,7 +117,7 @@ export function prepareSupportCorrection(
           point: frame.point,
           goal: humanSupportPatchPoint(body, bones, contact),
           ...(contact.part.endsWith("Foot") || contact.part.endsWith("Hand")
-            ? { rotation: bones.get(frame.bone)!.worldRotation }
+            ? { rotation: bones[AutoMovieEngineBoneIndex[frame.bone]]!.worldRotation }
             : {}),
         };
       },
@@ -124,15 +125,15 @@ export function prepareSupportCorrection(
     for (const bone of pins) {
       for (const side of ["left", "right"] as const)
         if (bone === `${side}LowerLeg`) {
-          allowed.add(`${side}UpperLeg`);
-          allowed.add(bone);
+          if (!allowed.includes(`${side}UpperLeg`)) allowed.push(`${side}UpperLeg`);
+          if (!allowed.includes(bone)) allowed.push(bone);
         }
-      targets.push({ bone, goal: bones.get(bone)!.worldPosition });
+      targets.push({ bone, goal: bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition });
     }
     const variables: IAutoMovieMotionHumanJacobian.IVariable[] =
       HUMAN_FIT_VARIABLES_BODY.filter((v) =>
         v.kind === "angle"
-          ? allowed.has(v.bone)
+          ? allowed.includes(v.bone)
           : v.kind === "place" && window.by === "hips",
       );
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};

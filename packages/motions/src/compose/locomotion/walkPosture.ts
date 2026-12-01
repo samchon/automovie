@@ -23,6 +23,7 @@ import type { IWalkFootEnd } from "./walkFoot";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -68,8 +69,8 @@ export function walkPosture(
     right: HumanHandShape("right", "relaxed"),
   };
   const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: body.rest.get("leftLowerLeg")!,
-    right: body.rest.get("rightLowerLeg")!,
+    left: body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+    right: body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
   };
   function read(
     seconds: number,

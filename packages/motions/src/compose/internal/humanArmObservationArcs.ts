@@ -1,11 +1,15 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
@@ -36,7 +40,9 @@ export function humanArmObservationArcs(
   // Keep the rig's output indices and ancestor demand fixed across the chords.
   const read: IHumanPoseBones = preparePoseBones(
     body,
-    new Set(probes),
+    probes.filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
   );
   const upper: (share: number) => readonly [number, number, number] =
     blendHumanJointBetween(body, `${side}UpperArm`, from.upper, to.upper);
@@ -50,12 +56,12 @@ export function humanArmObservationArcs(
       lower: lower(w),
       hand: hand(w),
     };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
+    const bones: IAutoMovieResolvedBones = read(
       HumanArmClearance.posed(base, side, arm),
     );
     return probes.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        bones.get(bone)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
     );
   }
   const length: number[] = [0, 0, 0];

@@ -1,11 +1,14 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSwivelBound,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,14 +33,14 @@ export function humanDrinkingSwivelRanged(
   posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
 ): IHumanDrinkingSwivelRanged {
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
+  const requested: readonly AutoMovieHumanoidBone[] =
+    [
       `${side}UpperArm`,
       `${side}LowerArm`,
       `${side}Hand`,
       `${side}UpperLeg`,
-    ]);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    ];
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(
       body,
@@ -49,7 +52,7 @@ export function humanDrinkingSwivelRanged(
     requested,
   );
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return bones.get(bone)!.worldPosition;
+    return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
   const shoulder: IAutoMovieVector3 = at(`${side}UpperArm`);
   const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

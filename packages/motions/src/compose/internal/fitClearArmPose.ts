@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,7 +9,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -82,14 +85,14 @@ export function fitClearArmPose(
   const pace: number | undefined =
     reach === undefined ? undefined : paceOf(reach);
   function paceOf(stated: IFitClearArmPoseReach): number {
-    const wrists: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const wrists: IAutoMovieResolvedBones = poseBones(
       props.body,
       stated.entry,
-      new Set<AutoMovieHumanoidBone>(
-        sides.map(
+      sides.map(
           (side: AutoMovieHumanSide): AutoMovieHumanoidBone => `${side}Hand`,
-        ),
-      ),
+        ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
     );
     return Math.max(
       ...sides.map(
@@ -97,7 +100,7 @@ export function fitClearArmPose(
           ((15 / 8) *
             AutoMovieEngineVector3.distance(
               goal(side).point,
-              wrists.get(`${side}Hand`)!.worldPosition,
+              wrists[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
             )) /
           Math.min(stated.seconds, stated.back),
       ),

@@ -14,13 +14,13 @@ import type { ITrajectoryHumanElbowPathStretch } from "./ITrajectoryHumanElbowPa
 export function trajectoryHumanElbowPathStretch(
   times: readonly number[],
   at: number,
-  instants: ReadonlySet<number>,
+  instants: readonly number[],
   held: (index: number) => boolean,
 ): ITrajectoryHumanElbowPathStretch {
   let from: number = at - 1;
-  while (from > 0 && !instants.has(times[from]!) && held(from - 1)) --from;
+  while (from > 0 && !instants.includes(times[from]!) && held(from - 1)) --from;
   let to: number = at;
-  while (to < times.length - 1 && !instants.has(times[to]!) && held(to + 1))
+  while (to < times.length - 1 && !instants.includes(times[to]!) && held(to + 1))
     ++to;
   return { from, to };
 }

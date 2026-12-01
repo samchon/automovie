@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -8,9 +9,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
@@ -43,16 +43,16 @@ export function prepareSupportContactForm(
   // may omit a toe bone, which then has no normal.
   const feet: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
   if (normals) {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, standPosture(body, { x: 0, y: 0, z: 0 }, 0)).pose,
       HUMAN_BONES_TOES,
     );
     for (const side of ["left", "right"] as const)
-      if (bones.has(`${side}Toes`))
+      if (bones[AutoMovieEngineBoneIndex[`${side}Toes`]] !== undefined)
         feet[side] = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(
-            bones.get(`${side}Toes`)!.worldRotation,
+            bones[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldRotation,
           ),
           { x: 0, y: -1, z: 0 },
         );

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -46,7 +47,7 @@ export function putDownTargetCheckContact(
   const time: number = context.start + seconds;
   putDownTargetRequireRigid(offset, context.params.prop, context.start);
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    poseBones(body, resolveHumanPosture(body, posture).pose).get(`${side}Hand`)!,
+    poseBones(body, resolveHumanPosture(body, posture).pose)[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
   );
   const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
     wrist,

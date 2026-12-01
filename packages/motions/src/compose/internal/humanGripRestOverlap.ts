@@ -1,8 +1,12 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -10,23 +14,19 @@ import type {
  * the two first phalanges may overlap at their measured depth and extent.
  */
 export function humanGripRestOverlap(
-  neutral: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  neutral: IAutoMovieResolvedBones,
   moving: IAutoMovieCurlChainUntilContact.IChain,
   neighbour: IAutoMovieCurlChainUntilContact.IChain,
 ): IAutoMovieCurlChainUntilContact.IRestOverlap | undefined {
   const bone: AutoMovieHumanoidBone = moving.bones[0]!;
-  const start: IAutoMovieVector3 = neutral.get(bone)!.worldPosition;
-  const otherStart: IAutoMovieVector3 = neutral.get(
-    neighbour.bones[0]!,
-  )!.worldPosition;
+  const start: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  const otherStart: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[neighbour.bones[0]!]]!.worldPosition;
   const sum: number = moving.radii[0]! + neighbour.radii[0]!;
   if (AutoMovieEngineVector3.distance(start, otherStart) >= sum)
     return undefined;
 
-  const end: IAutoMovieVector3 = neutral.get(moving.bones[1]!)!.worldPosition;
-  const otherEnd: IAutoMovieVector3 = neutral.get(
-    neighbour.bones[1]!,
-  )!.worldPosition;
+  const end: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[moving.bones[1]!]]!.worldPosition;
+  const otherEnd: IAutoMovieVector3 = neutral[AutoMovieEngineBoneIndex[neighbour.bones[1]!]]!.worldPosition;
   return {
     bone,
     depth:

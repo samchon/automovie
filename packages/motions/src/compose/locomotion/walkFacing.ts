@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * How much of its speed and step a walk keeps when the body does not face the
@@ -59,8 +60,8 @@ export function walkFacingShare(
   const off: number = goes - faces;
   const across: number = Math.min(
     1,
-    (Math.abs(body.rest.get("leftFoot")!.x) +
-      Math.abs(body.rest.get("rightFoot")!.x)) /
+    (Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x) +
+      Math.abs(body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x)) /
       longest,
   );
   return (

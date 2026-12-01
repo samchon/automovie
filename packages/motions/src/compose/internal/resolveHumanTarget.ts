@@ -38,7 +38,7 @@ export function resolveHumanTarget(
     case "self": {
       const bone: AutoMovieHumanoidBone =
         context.body.surfaces.regions[target.region].bone;
-      if (!HUMAN_TARGET_TRUNK.has(bone))
+      if (!HUMAN_TARGET_TRUNK.includes(bone))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "target",

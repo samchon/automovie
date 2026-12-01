@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -13,7 +14,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -60,13 +61,12 @@ export function resolveCarriedHoldGeometry(
     return { anchor, places: [null, null] };
 
   const keyed: IAutoMovieMotionHumanPosture = key(row, coupling.key.legs);
-  const wanted: Set<AutoMovieHumanoidBone> = new Set(
-    humanColliderBones(borne),
-  );
-  if (left !== undefined) wanted.add(borne.surfaces.regions[left.region].bone);
-  if (right !== undefined)
-    wanted.add(borne.surfaces.regions[right.region].bone);
-  const mine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const wanted: AutoMovieHumanoidBone[] = humanColliderBones(borne).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
+  if (left !== undefined && !wanted.includes(borne.surfaces.regions[left.region].bone)) wanted.push(borne.surfaces.regions[left.region].bone);
+  if (right !== undefined && !wanted.includes(borne.surfaces.regions[right.region].bone)) wanted.push(borne.surfaces.regions[right.region].bone);
+  const mine: IAutoMovieResolvedBones =
     resolveHumanTrunk(borne, keyed, undefined, wanted);
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(keyed),
@@ -123,7 +123,7 @@ export function resolveCarriedHoldGeometry(
     const placed: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
         surface,
-        mine.get(surface.bone)!,
+        mine[AutoMovieEngineBoneIndex[surface.bone]]!,
       );
     const point: IAutoMovieVector3 =
       contact.at ??
@@ -157,7 +157,7 @@ export function resolveCarriedHoldGeometry(
             forward: AutoMovieEngineQuaternion.rotateVector(
               ownTurn,
               AutoMovieEngineQuaternion.rotateVector(
-                mine.get(surface.bone)!.worldRotation,
+                mine[AutoMovieEngineBoneIndex[surface.bone]]!.worldRotation,
                 fingers,
               ),
             ),

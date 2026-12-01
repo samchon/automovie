@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -29,13 +32,13 @@ export function standRoot(
 ): IAutoMovieVector3 {
   const placed: IAutoMovieVector3 = level(body, feet, yaw);
   const quiet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: { ...body.rest.get("leftFoot")!, y: body.measure.ankleHeight },
-    right: { ...body.rest.get("rightFoot")!, y: body.measure.ankleHeight },
+    left: { ...body.rest[AutoMovieEngineBoneIndex.leftFoot]!, y: body.measure.ankleHeight },
+    right: { ...body.rest[AutoMovieEngineBoneIndex.rightFoot]!, y: body.measure.ankleHeight },
   };
   const rested: IAutoMovieVector3 = level(body, quiet, 0);
   let y: number = placed.y;
   for (const side of ["left", "right"] as const) {
-    const hip: IAutoMovieVector3 = body.rest.get(`${side}UpperLeg`)!;
+    const hip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!;
     const span: number = AutoMovieEngineVector3.distance(
       AutoMovieEngineVector3.add(rested, hip),
       quiet[side],
@@ -67,8 +70,8 @@ function level(
   feet: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   yaw: number,
 ): IAutoMovieVector3 {
-  const l: IAutoMovieVector3 = body.rest.get("leftFoot")!;
-  const r: IAutoMovieVector3 = body.rest.get("rightFoot")!;
+  const l: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const r: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
   const mid: IAutoMovieVector3 = humanFramePoint(
     { origin: { x: 0, y: 0, z: 0 }, yaw },
     { x: (l.x + r.x) / 2, y: 0, z: (l.z + r.z) / 2 },

@@ -36,8 +36,8 @@ export function prepareJumpFlight(
   shape: IJumpAirborneShape,
   duration: number,
 ): IPrepareJumpFlightReader {
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
-  for (const segment of model.segments) requested.add(segment.bone);
+  const requested: AutoMovieHumanoidBone[] = [];
+  for (const segment of model.segments) if (!requested.includes(segment.bone)) requested.push(segment.bone);
   const shapeAt: IJumpAirbornePrepared =
     prepareJumpAirborne(shape);
   const root: IAutoMovieVector3 = { ...shape.start.root };

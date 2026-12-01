@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -30,7 +34,7 @@ export function humanPlacedGrid(
   grid: IAutoMovieMotionHumanTargetGridGrid,
   nudge?: IAutoMovieMotionHumanTargetGrid.INudge,
 ): IAutoMovieVector3 {
-  const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     posture.root,
     AutoMovieEngineQuaternion.rotateVector(

@@ -254,12 +254,12 @@ function joints(
   keys: readonly IKey[],
   duration: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    keys.flatMap(
+  const bones: readonly AutoMovieHumanoidBone[] = keys.flatMap(
       (key: IKey): AutoMovieHumanoidBone[] =>
         Object.keys(key.posture.joints) as AutoMovieHumanoidBone[],
-    ),
-  );
+    ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   return [...bones].map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
       prepareHumanJointTrack({

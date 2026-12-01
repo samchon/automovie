@@ -1,9 +1,12 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,12 +23,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function humanCarriedCouplingPoseRegion(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   name: AutoMovieHumanoidRegion,
 ): IAutoMovieVector3 {
   const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
     body.surfaces.regions[name];
-  const bone: IAutoMovieResolvedBone | undefined = bones.get(frame.bone);
+  const bone: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[frame.bone]];
   if (bone === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

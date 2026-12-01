@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -14,7 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -61,13 +62,13 @@ export function readHumanDrinkingArm(
   select?: HumanDrinkingArmSelectReference,
 ): IHumanDrinkingArmObservation {
   const limb: "leftArm" | "rightArm" = `${side}Arm`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
+  const requested: readonly AutoMovieHumanoidBone[] =
+    [
       `${side}UpperArm`,
       `${side}LowerArm`,
       `${side}Hand`,
       `${side}UpperLeg`,
-    ]);
+    ];
   // The posture's limbs are fitted legs first and this arm last when the
   // other arm has no goal and no other limb's goal rides this arm; the
   // rest of the body is then the same for every goal tried on one
@@ -113,7 +114,7 @@ export function readHumanDrinkingArm(
             ...posture,
             limbs: { ...posture.limbs, [limb]: attached },
           }, undefined, undefined, requested).pose;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     pose,
     requested,
@@ -135,12 +136,12 @@ export function readHumanDrinkingArm(
   const arm: IHumanDrinkingArmObservation = {
     tilt:
       axis === undefined
-        ? angle(bones.get(`${side}Hand`)!.worldRotation, goal)
+        ? angle(bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation, goal)
         : degrees(
             AutoMovieEngineVector3.dot(
               AutoMovieEngineVector3.normalize(
                 AutoMovieEngineQuaternion.rotateVector(
-                  bones.get(`${side}Hand`)!.worldRotation,
+                  bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
                   axis,
                 ),
               ),

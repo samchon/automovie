@@ -6,9 +6,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalSegment,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The line of the bar a power grip wraps: of the object's capsule colliders,
@@ -34,7 +36,7 @@ export function humanGripPhalanges(
   neighbour?: AutoMovieHumanoidBone,
   overlap?: IAutoMovieCurlChainUntilContact.IRestOverlap,
 ): IAutoMovieCurlChainUntilContact.ICollider[] {
-  const resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const resolved: IAutoMovieResolvedBones =
     poseBones(
       body,
       {
@@ -47,11 +49,13 @@ export function humanGripPhalanges(
           },
         ),
       },
-      new Set<AutoMovieHumanoidBone>(names),
+      names.filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
     );
   const out: IAutoMovieCurlChainUntilContact.ICollider[] = [];
   for (const name of names) {
-    const placed: IAutoMovieResolvedBone | undefined = resolved.get(name);
+    const placed: IAutoMovieResolvedBone | undefined = resolved[AutoMovieEngineBoneIndex[name]];
     const segment: IAutoMoviePhysicalSegment | undefined =
       body.profile.segments.find(
         (s: IAutoMoviePhysicalSegment): boolean => s.bone === name,

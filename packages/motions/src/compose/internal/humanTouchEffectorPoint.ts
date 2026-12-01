@@ -1,7 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieResolvedBone,
@@ -20,14 +23,11 @@ import { humanTouchEffectorLocal } from "./humanTouchEffectorLocal";
  */
 export function humanTouchEffectorPoint(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-  >,
+  bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation"> | undefined)[],
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
 ): IAutoMovieVector3 {
-  const hand = bones.get(`${side}Hand`)!;
+  const hand = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   return AutoMovieEngineVector3.add(
     hand.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(

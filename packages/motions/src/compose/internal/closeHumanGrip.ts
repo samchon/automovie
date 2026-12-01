@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
@@ -20,6 +21,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -76,7 +78,7 @@ export function closeHumanGrip(
   others: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [],
 ): IAutoMovieMotionHumanGrip.ICloseResult {
   // Carry the object into the rest hand's frame: rest = R0 R^-1 (world - W) + P0.
-  const neutral: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const neutral: IAutoMovieResolvedBones =
     poseBones(
       body,
       {
@@ -84,12 +86,14 @@ export function closeHumanGrip(
         root: null,
         joints: [],
       },
-      new Set<AutoMovieHumanoidBone>([
+      [
         `${side}Hand`,
         ...WRAPPING.flatMap((digit) => humanGripBones(side, digit).slice(0, 2)),
-      ]),
+      ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
     );
-  const rest: IAutoMovieResolvedBone = neutral.get(`${side}Hand`)!;
+  const rest: IAutoMovieResolvedBone = neutral[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     rest.worldRotation,
     AutoMovieEngineQuaternion.inverse(hand.rotation),
@@ -150,7 +154,7 @@ export function closeHumanGrip(
   // pinch or a hook takes a plate between digits on both its faces, so its
   // far face is where a digit closes (a shoe's heel counter pinched across
   // its wall).
-  const stops: IAutoMovieCurlChainUntilContact.ICollider[] = PALMED.has(kind)
+  const stops: IAutoMovieCurlChainUntilContact.ICollider[] = PALMED.includes(kind)
     ? farFaces(
         moved,
         rest.worldPosition,
@@ -393,7 +397,7 @@ function spreadHook(
   const range =
     AutoMovieEngineKinematics.getConstraint(
       bone,
-      body.bones.get(bone)?.constraint ?? null,
+      body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
     )?.abduction ?? null;
   if (range === null) return original;
   const [flexion, abduction, twist] = joints[bone] ?? [0, 0, 0];
@@ -515,7 +519,7 @@ function wrapped(
     );
     const at: readonly [number, number, number] = out[proximal!] ?? [0, 0, 0];
     function direction(abduction: number): IAutoMovieVector3 {
-      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const bones: IAutoMovieResolvedBones =
         poseBones(
           body,
           {
@@ -530,12 +534,12 @@ function wrapped(
               },
             ],
           },
-          new Set<AutoMovieHumanoidBone>([proximal!, intermediate!]),
+          [proximal!, intermediate!],
         );
       return onPalm(
         AutoMovieEngineVector3.subtract(
-          bones.get(intermediate!)!.worldPosition,
-          bones.get(proximal!)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[intermediate!]]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[proximal!]]!.worldPosition,
         ),
       );
     }
@@ -549,7 +553,7 @@ function wrapped(
     const range: { min: number; max: number } | null | undefined =
       AutoMovieEngineKinematics.getConstraint(
         proximal!,
-        body.bones.get(proximal!)?.constraint ?? null,
+        body.bones[AutoMovieEngineBoneIndex[proximal!]]?.constraint ?? null,
       )?.abduction;
     const asked: number = at[1] + sense * turn(finger, toward);
     out[proximal!] = [
@@ -583,7 +587,7 @@ function clearThumb(
   const flexion: { min: number; max: number } | null | undefined =
     AutoMovieEngineKinematics.getConstraint(
       base,
-      body.bones.get(base)?.constraint ?? null,
+      body.bones[AutoMovieEngineBoneIndex[base]]?.constraint ?? null,
     )?.flexion;
   return {
     ...from,
@@ -596,10 +600,10 @@ function clearThumb(
  * two-hand hold grips as a power grip), whose digits stay behind a slab's
  * far face (`farFaces`).
  */
-const PALMED: ReadonlySet<AutoMovieGripKind> = new Set<AutoMovieGripKind>([
+const PALMED: readonly AutoMovieGripKind[] = [
   "power",
   "two-hand",
-]);
+];
 
 /*
  * The fingers a power grip wraps a bar with, whose knuckles `wrapped` turns.

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -12,6 +13,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -150,19 +152,21 @@ function humanGraspHandPhalanges(
       AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
   );
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const rest: IAutoMovieResolvedBones =
     poseBones(
       body,
       { skeleton: body.skeleton.id, root: null, joints: [] },
-      new Set<AutoMovieHumanoidBone>([wrist, ...bones]),
+      [wrist, ...bones].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
     );
-  const origin: IAutoMovieVector3 = rest.get(wrist)!.worldPosition;
+  const origin: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[wrist]]!.worldPosition;
   const out: IHumanGraspHandPhalanx[] = [];
   for (const bone of bones) {
     const shape: IAutoMoviePhysicalShape | undefined = body.profile.segments
       .find((s: IAutoMoviePhysicalSegment): boolean => s.bone === bone)
       ?.shapes.find((s: IAutoMoviePhysicalShape): boolean => s.kind === "capsule");
-    const placed: IAutoMovieResolvedBone | undefined = rest.get(bone);
+    const placed: IAutoMovieResolvedBone | undefined = rest[AutoMovieEngineBoneIndex[bone]];
     if (shape === undefined || shape.kind !== "capsule" || placed === undefined)
       continue;
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(

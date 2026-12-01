@@ -1,4 +1,8 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -48,7 +52,7 @@ export function humanChainWrite(
     }
   }
   chain.bones.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
-    const record: IAutoMovieBone = body.bones.get(bone)!;
+    const record: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
     const angles: IAutoMovieResolvedJointAngles =
       AutoMovieEngineKinematics.decomposeJointRotation(
       AutoMovieEngineQuaternion.normalize(rotations[i]!),

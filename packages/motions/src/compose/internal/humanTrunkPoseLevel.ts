@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -16,7 +20,7 @@ export function humanTrunkPoseLevel(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
 ): IAutoMovieVector3 {
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   return AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.add(
       posture.root,

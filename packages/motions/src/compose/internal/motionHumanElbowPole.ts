@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -41,8 +44,8 @@ export function motionHumanElbowPole(
         [lower]: [joint[0] + HUMAN_ELBOW_POLE_FLEX, joint[1], joint[2]],
       },
     }).pose,
-    new Set<AutoMovieHumanoidBone>([hand]),
-  ).get(hand)!.worldPosition;
+    [hand],
+  )[AutoMovieEngineBoneIndex[hand]]!.worldPosition;
   const swing: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(flexed, at);
   if (AutoMovieEngineVector3.length(swing) <= 1e-9) return elbow;
   return AutoMovieEngineVector3.add(

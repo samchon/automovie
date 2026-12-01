@@ -1,10 +1,13 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGait,
@@ -12,6 +15,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -195,7 +199,7 @@ function stood(
   const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   const pose: IAutoMovieMotionHumanActionContext["entry"]["pose"] =
     resolveHumanPosture(context.body, posture).pose;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     context.body,
     pose,
     FEET,
@@ -204,7 +208,7 @@ function stood(
   function foot(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
-    const bone: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+    const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return {
       ...entry.feet[side],
       ankle: bone.worldPosition,
@@ -426,9 +430,7 @@ function passing<Instant extends string>(
 /*
  * The feet a stated stance plants.
  */
-const FEET: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
-  ["leftFoot", "rightFoot"],
-);
+const FEET: readonly AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
 
 /*
  * The entry a travel's walk leaves at its arrival, for the stand that follows

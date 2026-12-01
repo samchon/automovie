@@ -1,7 +1,10 @@
-import { AutoMovieEngineHingedArmSwivel, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -99,8 +102,8 @@ export function humanTouchLaidSettled(
         ...posture,
         limbs: { ...posture.limbs, [`${side}Arm`]: { ...goal, bend: next } },
       }).pose,
-      new Set<AutoMovieHumanoidBone>([`${side}LowerArm`]),
-    ).get(`${side}LowerArm`)!.worldPosition;
+      [`${side}LowerArm`],
+    )[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
     moved = Math.max(
       AutoMovieEngineVector3.distance(next, hint),
       AutoMovieEngineVector3.distance(taken, from ?? hint),

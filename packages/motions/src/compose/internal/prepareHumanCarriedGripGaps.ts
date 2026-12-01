@@ -1,10 +1,15 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,13 +31,13 @@ export function prepareHumanCarriedGripGaps(
   planted?: IHumanCarriedGripGapsPlantedContact,
 ): Gaps {
   const reach: ((
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
   ) => number)[] = sides.map(
     (
       side: AutoMovieHumanSide,
     ): ((
-      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      bones: IAutoMovieResolvedBones,
       place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
     ) => number) =>
       humanCarriedGripGapsPrepareGap(
@@ -52,7 +57,7 @@ export function prepareHumanCarriedGripGaps(
         const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             surface,
-            mine.get(surface.bone)!,
+            mine[AutoMovieEngineBoneIndex[surface.bone]]!,
           );
         const fingers: IAutoMovieVector3 | undefined = row.holds[k]?.fingers;
         return reach[index]!(theirs, {
@@ -67,7 +72,7 @@ export function prepareHumanCarriedGripGaps(
                 forward: AutoMovieEngineQuaternion.rotateVector(
                   fit.turn,
                   AutoMovieEngineQuaternion.rotateVector(
-                    mine.get(surface.bone)!.worldRotation,
+                    mine[AutoMovieEngineBoneIndex[surface.bone]]!.worldRotation,
                     fingers,
                   ),
                 ),

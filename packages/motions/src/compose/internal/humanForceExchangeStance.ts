@@ -1,9 +1,13 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,7 +20,7 @@ import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
  */
 export function humanForceExchangeStance(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IHumanForceExchangeStance {
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   const frequency: number =
@@ -28,11 +32,11 @@ export function humanForceExchangeStance(
   const centre: IAutoMovieVector3 =
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
       model,
-      bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      bones as IAutoMovieResolvedBones,
     );
-  const base: IAutoMovieVector3[] = readHumanFoot(body, bones as Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>).base();
-  const left: IAutoMovieResolvedBone | undefined = bones.get("leftFoot");
-  const right: IAutoMovieResolvedBone | undefined = bones.get("rightFoot");
+  const base: IAutoMovieVector3[] = readHumanFoot(body, bones as IAutoMovieResolvedBones).base();
+  const left: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex.leftFoot];
+  const right: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex.rightFoot];
   const pivot: IAutoMovieVector3 =
     left === undefined || right === undefined
       ? { x: centre.x, y: 0, z: centre.z }

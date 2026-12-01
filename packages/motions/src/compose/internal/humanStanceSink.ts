@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 const HUMAN_STANCE_KNEE: number = 32;
 
@@ -32,7 +33,7 @@ export function humanStanceSink(
   for (const side of ["left", "right"] as const) {
     const hip: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: root.x, y: 0, z: root.z }, yaw },
-      body.rest.get(`${side}UpperLeg`)!,
+      body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
     );
     const dx: number = hip.x - ankles[side].x;
     const dz: number = hip.z - ankles[side].z;

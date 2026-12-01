@@ -1,13 +1,16 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -65,14 +68,12 @@ export function motionHumanHeld(
     throw handless();
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const world: IAutoMovieRigidTransform = read.frame(context.entry.seconds);
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     context.body,
     context.entry.pose,
     HumanHand.frameBones(context.body, side, "grip"),
   );
-  const rotation: IAutoMovieQuaternion | undefined = bones.get(
-    `${side}Hand`,
-  )?.worldRotation;
+  const rotation: IAutoMovieQuaternion | undefined = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]?.worldRotation;
   if (rotation === undefined) throw handless();
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(rotation);

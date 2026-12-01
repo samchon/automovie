@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -15,7 +15,7 @@ import type {
   IAutoMovieMotionHumanLongTool,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
@@ -73,19 +73,19 @@ export function motionHumanLongTool(
     prepareHumanHandAlignment({ normal: line, forward: face.direction });
 
   // The body where it stands.
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     entry.pose,
-    new Set<AutoMovieHumanoidBone>([
+    [
       "hips",
       "chest",
       "leftUpperArm",
       "rightUpperArm",
-    ]),
+    ],
   );
-  const hips: IAutoMovieVector3 = bones.get("hips")!.worldPosition;
+  const hips: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
   function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return bones.get(`${side}UpperArm`)!.worldPosition;
+    return bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   }
   const stroke: LongToolStroke.IStroke = LongToolStroke({
     stroke: params.stroke,
@@ -94,7 +94,7 @@ export function motionHumanLongTool(
     length,
     forward: axes({ x: 0, y: 0, z: 1 }),
     leadward: axes({ x: lead === "left" ? 1 : -1, y: 0, z: 0 }),
-    chest: bones.get("chest")!.worldPosition,
+    chest: bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
     hips,
     trail: shoulder(trail),
     lead: shoulder(lead),

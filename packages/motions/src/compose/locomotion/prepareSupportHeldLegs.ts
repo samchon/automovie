@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -14,7 +15,6 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
-import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
 /*
  * A reader of the lowest collider of a support interval's held legs as their
@@ -30,22 +30,22 @@ export function prepareSupportHeldLegs(
   body: IAutoMovieMotionHumanBody,
   frames: readonly IPrepareSupportHeldFramesHeldFrames[],
 ): IPrepareSupportHeldLegsReader | null {
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
+  const requested: AutoMovieHumanoidBone[] = [];
   for (const frame of frames) {
     if (!frame.limb.endsWith("Leg")) continue;
     const side: AutoMovieHumanSide = frame.limb.startsWith("left")
       ? "left"
       : "right";
     for (const bone of ["UpperLeg", "LowerLeg", "Foot", "Toes"] as const)
-      requested.add(`${side}${bone}`);
+      if (!requested.includes(`${side}${bone}`)) requested.push(`${side}${bone}`);
   }
-  if (requested.size === 0) return null;
+  if (requested.length === 0) return null;
   const placed: IHumanPoseBones = preparePoseBones(
     body,
     requested,
   );
   const minimum: (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ) => number[] =
     prepareHumanColliderMinima(body, [requested]);
   const held: PrepareSupportHeldLegsHeldLeg[] = frames.flatMap(

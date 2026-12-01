@@ -6,13 +6,13 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
+  IAutoMovieClampPose,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieClampPose,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -101,7 +101,7 @@ export function standRelaxedSolve(
       );
       if (status !== undefined) return status;
     }
-    const moved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const moved: IAutoMovieResolvedBones =
       poseBones(body, turned, parts.carried);
     return testHumanDigitPenetration(body, moved, [
       ...parts.still,
@@ -179,14 +179,14 @@ function hangingResolved(
  */
 function hangingParts(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IHangingParts {
-  const carried: ReadonlySet<AutoMovieHumanoidBone> = below(body, [
+  const carried: readonly AutoMovieHumanoidBone[] = below(body, [
     "leftUpperArm",
     "rightUpperArm",
   ]);
   const placeCarried: (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
     body,
     carried,
@@ -194,11 +194,11 @@ function hangingParts(
   const still: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(
       body,
-      new Set(
-        [...humanColliderBones(body)].filter(
-          (bone: AutoMovieHumanoidBone): boolean => !carried.has(bone),
-        ),
-      ),
+      [...humanColliderBones(body)].filter(
+          (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
+        ).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
     )(bones);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] = [
     ...still,
@@ -225,7 +225,7 @@ function hangingParts(
 function below(
   body: IAutoMovieMotionHumanBody,
   roots: readonly AutoMovieHumanoidBone[],
-): ReadonlySet<AutoMovieHumanoidBone> {
+): readonly AutoMovieHumanoidBone[] {
   const out: AutoMovieHumanoidBone[] = [];
   for (const bone of body.skeleton.bones)
     for (
@@ -237,7 +237,9 @@ function below(
         out.push(bone.bone);
         break;
       }
-  return new Set(out);
+  return out.filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
 }
 
 /*
@@ -271,7 +273,7 @@ interface IHangingResolve {
  */
 interface IHangingResolved {
   pose: IAutoMoviePose;
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 }
 
 /*
@@ -281,14 +283,14 @@ interface IHangingParts {
   /*
    * The upper arms and every bone below them.
    */
-  carried: ReadonlySet<AutoMovieHumanoidBone>;
+  carried: readonly AutoMovieHumanoidBone[];
 
   /*
    * The colliders the upper arms do not carry, placed once.
    */
   still: readonly IAutoMovieMotionHumanColliders.IPlaced[];
   placeCarried: (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced[];
 
   /*
@@ -297,7 +299,7 @@ interface IHangingParts {
   placed: IAutoMovieMotionHumanColliders.IPlaced[];
   clearance:
     | ((
-        shoulders: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+        shoulders: IAutoMovieResolvedBones,
       ) => boolean | undefined)
     | undefined;
 }

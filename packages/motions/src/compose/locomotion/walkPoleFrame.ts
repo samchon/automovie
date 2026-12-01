@@ -1,10 +1,10 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -50,16 +51,16 @@ export function walkPoleFrame(
     if (found === undefined) return undefined;
     at = found.frame.translation;
     // The grip socket in the hand, holding the prop as it entered.
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const entered: IAutoMovieResolvedBones =
       poseBones(
         context.body,
         context.entry.pose,
         HumanHand.frameBones(context.body, side, "grip"),
       );
-    const bone: IAutoMovieResolvedBone = entered.get(`${side}Hand`)!;
+    const bone: IAutoMovieResolvedBone = entered[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     // The forearm's way in the hand at the wrist's neutral: the arm at
     // clinical zero.
-    const hung: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const hung: IAutoMovieResolvedBones =
       resolveHumanTrunk(
         context.body,
         context.entry.posture,
@@ -69,9 +70,9 @@ export function walkPoleFrame(
           [`${side}LowerArm`]: [0, 0, 0],
           [`${side}Hand`]: [0, 0, 0],
         },
-        new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
+        [`${side}LowerArm`, `${side}Hand`],
       );
-    const hand: IAutoMovieResolvedBone = hung.get(`${side}Hand`)!;
+    const hand: IAutoMovieResolvedBone = hung[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       held.frame.rotation,
     );
@@ -89,7 +90,7 @@ export function walkPoleFrame(
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(hand.worldRotation),
           AutoMovieEngineVector3.subtract(
-            hung.get(`${side}LowerArm`)!.worldPosition,
+            hung[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
             hand.worldPosition,
           ),
         ),
@@ -443,7 +444,7 @@ export function walkPoleFramePower(
     joints: {},
     limbs: {},
   };
-  const hung: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const hung: IAutoMovieResolvedBones =
     resolveHumanTrunk(
       body,
       posture,
@@ -452,15 +453,15 @@ export function walkPoleFramePower(
         [`${side}LowerArm`]: [0, 0, 0],
         [`${side}Hand`]: [0, 0, 0],
       },
-      new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]),
+      [`${side}LowerArm`, `${side}Hand`],
     );
-  const hand: IAutoMovieResolvedBone = hung.get(`${side}Hand`)!;
+  const hand: IAutoMovieResolvedBone = hung[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const fore: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(hand.worldRotation),
       AutoMovieEngineVector3.subtract(
         hand.worldPosition,
-        hung.get(`${side}LowerArm`)!.worldPosition,
+        hung[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
       ),
     ),
   );

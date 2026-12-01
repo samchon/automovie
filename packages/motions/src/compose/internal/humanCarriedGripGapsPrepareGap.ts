@@ -1,11 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,7 +23,7 @@ export function humanCarriedGripGapsPrepareGap(
   side: AutoMovieHumanSide,
   shape?: IAutoMovieMotionHumanCarried.IHold["shape"],
 ): (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
 ) => number {
   const palm: ReturnType<typeof prepareHumanHandMovingTarget>["wrist"] =
@@ -32,7 +34,7 @@ export function humanCarriedGripGapsPrepareGap(
     ).wrist;
   const arm: number = bearer.measure.upperArm + bearer.measure.forearm;
   return (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
   ): number => {
     const wrist: IAutoMovieVector3 = palm(
@@ -40,9 +42,7 @@ export function humanCarriedGripGapsPrepareGap(
       place,
       place.forward,
     ).point;
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     if (place.forward !== undefined)
       return AutoMovieEngineVector3.distance(wrist, shoulder) - arm;
     return (

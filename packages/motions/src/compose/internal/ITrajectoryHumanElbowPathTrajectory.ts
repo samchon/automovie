@@ -26,7 +26,7 @@ export interface ITrajectoryHumanElbowPathTrajectory<Knot> {
   /*
    * The plan's instants, seconds.
    */
-  instants: ReadonlySet<number>;
+  instants: readonly number[];
 
   /*
    * The plan's posture, with the arms' goals, at a second.

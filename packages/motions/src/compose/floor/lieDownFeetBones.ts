@@ -14,9 +14,9 @@ import type {
  */
 export function lieDownFeetBones(
   prepared: ILieDownFeetBonesPrepared,
-): ReadonlySet<AutoMovieHumanoidBone> {
+): readonly AutoMovieHumanoidBone[] {
   const { body }: ILieDownFeetBonesPrepared = prepared;
-  return new Set<AutoMovieHumanoidBone>([
+  return [
     "leftFoot",
     "rightFoot",
     "leftLowerLeg",
@@ -27,7 +27,9 @@ export function lieDownFeetBones(
         body.surfaces.sockets[`${socket}Right`].bone,
       ],
     ),
-  ]);
+  ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
 }
 
 /*

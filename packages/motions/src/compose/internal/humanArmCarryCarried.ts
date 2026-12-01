@@ -28,6 +28,7 @@ import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryIn
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
 import { humanArmCarryPace } from "./humanArmCarryPace";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * An arm carried toward a goal: the joint-space carry between held angles
@@ -391,14 +392,14 @@ export function humanArmCarryCarried(
       // hold's nearer edge, carried on the trunk now; the goal's fit else.
       // A planned forearm keeps the twist its contact trajectory admitted.
       // Wrist attitude can then track only within the wrist's own range.
-      const requested: ReadonlySet<AutoMovieHumanoidBone> =
-        new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]);
+      const requested: readonly AutoMovieHumanoidBone[] =
+        [`${props.side}Hand`];
       function hand(at: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
         return poseBones(
           props.body,
           resolveHumanPosture(props.body, at, undefined, undefined, requested).pose,
           requested,
-        ).get(`${props.side}Hand`)!.worldRotation;
+        )[AutoMovieEngineBoneIndex[`${props.side}Hand`]]!.worldRotation;
       }
       const ended: IAutoMovieMotionHumanPosture = onPlan
         ? placed(seconds <= span!.ready ? span!.ready : span!.relax)

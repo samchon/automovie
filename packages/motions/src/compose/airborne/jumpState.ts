@@ -6,6 +6,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,6 +14,7 @@ import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Read a jump phase's achieved canonical endpoint, including its ordinary final
@@ -58,15 +60,15 @@ export function jumpState(
       joint.abduction ?? 0,
       joint.twist ?? 0,
     ];
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = legs(
+  const bones: IAutoMovieResolvedBones = legs(
     { ...pose, root: null },
   );
   function leg(side: AutoMovieHumanSide): IJumpStateLeg {
-    const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+    const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return {
       point: foot.worldPosition,
       rotation: foot.worldRotation,
-      bend: bones.get(`${side}LowerLeg`)!.worldPosition,
+      bend: bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
     };
   }
   return {
@@ -125,12 +127,12 @@ export interface IJumpStateState {
  * Only achieved ankles and knees are consumed after full canonical endpoint
  * resolution.
  */
-export const JUMP_STATE_LEG_BONES: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+export const JUMP_STATE_LEG_BONES: readonly AutoMovieHumanoidBone[] = [
   "leftFoot",
   "rightFoot",
   "leftLowerLeg",
   "rightLowerLeg",
-]);
+];
 
 /*
  * Prepare the knee and ankle FK reader `of` reads endpoint legs with, once

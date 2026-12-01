@@ -44,13 +44,13 @@ export function prepareSupportFloor(
     posture: IAutoMovieMotionHumanPosture,
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
   ): void {
-    const pending: Set<string> = new Set();
+    const pending: string[] = [];
     const added: IFloorDatum[] = [];
     for (const contact of contacts) {
       if (contact.target !== undefined) continue;
       const id: string = supportContactId(contact);
-      if (laid.has(id) || pending.has(id)) continue;
-      pending.add(id);
+      if (laid.has(id) || pending.includes(id)) continue;
+      pending.push(id);
       added.push({ id, part: contact.part });
     }
     const points: IAutoMovieVector3[] = supportContactOnFloors(
@@ -75,7 +75,7 @@ export function prepareSupportFloor(
           z: 1,
         }).y
       : 0;
-  const matched: Set<IAutoMovieMotionHumanSupport.IContact> = new Set();
+  const matched: IAutoMovieMotionHumanSupport.IContact[] = [];
   const named: IPrepareSupportFloorNamedItem[] = [];
   for (const contact of contacts) {
     if (
@@ -99,7 +99,7 @@ export function prepareSupportFloor(
     const target: Point = at(contact);
     const ground: boolean = identity.support.kind === "ground";
     if (target === null) {
-      if (ground) matched.add(contact);
+      if (ground && !matched.includes(contact)) matched.push(contact);
     } else if (!ground || supportContactOnFloor(target))
       named.push({ contact, at: target, ground });
   }
@@ -107,18 +107,15 @@ export function prepareSupportFloor(
   named.forEach((observation: IPrepareSupportFloorNamedItem, index: number): void => {
     const achieved: IAutoMovieVector3 = datum[index]!;
     const target: IAutoMovieVector3 = observation.at;
-    if (
-      Math.hypot(
+    if ((Math.hypot(
         target.x - achieved.x,
         observation.ground ? 0 : target.y - achieved.y,
         target.z - achieved.z,
-      ) <= SAME_PLACE
-    )
-      matched.add(observation.contact);
+      ) <= SAME_PLACE) && !matched.includes(observation.contact)) matched.push(observation.contact);
   });
   const inherited: IAutoMovieMotionHumanSupport.IContact[] = contacts.filter(
     (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
-      matched.has(contact),
+      matched.includes(contact),
   );
   recordFloors(entry, inherited);
   return { inherited, laid, recordFloors };

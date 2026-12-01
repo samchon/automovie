@@ -59,7 +59,9 @@ export function motionMeeting(
         kind: "participant",
         axis: "role",
         value: role.name,
-        feasible: { kind: "alternatives", values: [...new Set(kind.roles)] },
+        feasible: { kind: "alternatives", values: [...kind.roles.filter(
+(value: string, at: number, list: readonly string[]): boolean => list.indexOf(value) === at,
+)] },
         reason: `a ${kind.name} has no role "${role.name}"; its roles are ${kind.roles.join(", ")}`,
         fix: "name one of the kind's roles",
       });

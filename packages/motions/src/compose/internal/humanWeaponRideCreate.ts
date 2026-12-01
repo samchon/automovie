@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -7,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -63,13 +68,12 @@ export function humanWeaponRideCreate(props: IHumanWeaponRideProps): IHumanWeapo
   if (met === null) return { carry: unchanged };
   // Bound after narrowing: the hoisted `frame` below reads it.
   const bone: AutoMovieHumanoidBone = met.bone;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([bone]);
+  const requested: readonly AutoMovieHumanoidBone[] =
+    [bone];
   function frame(seconds: number): IHumanWeaponRideFrame {
     const resolved: IAutoMovieResolvedBone = props
       .other()
-      .bones(seconds, requested)
-      .get(bone)!;
+      .bones(seconds, requested)[AutoMovieEngineBoneIndex[bone]]!;
     return {
       position: resolved.worldPosition,
       rotation: resolved.worldRotation,
@@ -174,7 +178,7 @@ const AXIS_SAMPLES: number = 8;
  */
 function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
   const other: IAutoMovieMotionHumanPerformerReader = props.other();
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     other.bones(props.stop, humanColliderBones(other.body));
   const geometry: ReturnType<typeof humanCollidersReading> =
     humanCollidersReading(other.body, bones);

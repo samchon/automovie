@@ -68,7 +68,7 @@ export function prepareHumanPostureCorrection(
       if (!bones.includes(bone)) bones.push(bone);
 
   // The joints some knot changes, gathered as the knots are solved.
-  const changed: Set<AutoMovieHumanoidBone> = new Set();
+  const changed: AutoMovieHumanoidBone[] = [];
   const trajectory: (seconds: number) => number[] = prepareHumanSampledTrajectory({
     from: window.from,
     to: window.to,
@@ -87,7 +87,7 @@ export function prepareHumanPostureCorrection(
         const a: readonly [number, number, number] =
           before.joints[bone] ?? ZERO;
         const b: readonly [number, number, number] = after.joints[bone] ?? a;
-        if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2]) changed.add(bone);
+        if ((a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2]) && !changed.includes(bone)) changed.push(bone);
         value.push(
           (b[0] - a[0]) / requirement.angle,
           (b[1] - a[1]) / requirement.angle,
@@ -107,7 +107,7 @@ export function prepareHumanPostureCorrection(
       ): [AutoMovieHumanoidBone, number] => [bone, 6 + 3 * i],
     )
     .filter(([bone]: [AutoMovieHumanoidBone, number]): boolean =>
-      changed.has(bone),
+      changed.includes(bone),
     );
   return (
     posture: IAutoMovieMotionHumanPosture,

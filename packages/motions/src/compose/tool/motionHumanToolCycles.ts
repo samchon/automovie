@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
@@ -204,7 +203,7 @@ export function motionHumanToolCycles(
       poseBones(
         body,
         context.entry.pose,
-        new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
+        [`${side}Hand`],
       ),
       { origin: context.entry.posture.root, yaw },
       side,

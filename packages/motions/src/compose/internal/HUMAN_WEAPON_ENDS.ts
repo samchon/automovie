@@ -5,26 +5,26 @@ import type { AutoMovieHumanLimb, AutoMovieHumanoidBone } from "@automovie/inter
  * required ancestor.
  */
 export const HUMAN_WEAPON_ENDS: Readonly<
-  Record<AutoMovieHumanLimb, ReadonlySet<AutoMovieHumanoidBone>>
+  Record<AutoMovieHumanLimb, readonly AutoMovieHumanoidBone[]>
 > = {
-  leftArm: new Set<AutoMovieHumanoidBone>([
+  leftArm: [
     "leftUpperArm",
     "leftLowerArm",
     "leftHand",
-  ]),
-  rightArm: new Set<AutoMovieHumanoidBone>([
+  ],
+  rightArm: [
     "rightUpperArm",
     "rightLowerArm",
     "rightHand",
-  ]),
-  leftLeg: new Set<AutoMovieHumanoidBone>([
+  ],
+  leftLeg: [
     "leftUpperLeg",
     "leftLowerLeg",
     "leftFoot",
-  ]),
-  rightLeg: new Set<AutoMovieHumanoidBone>([
+  ],
+  rightLeg: [
     "rightUpperLeg",
     "rightLowerLeg",
     "rightFoot",
-  ]),
+  ],
 };

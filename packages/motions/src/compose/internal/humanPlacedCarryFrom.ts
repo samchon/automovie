@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -29,7 +33,7 @@ export function humanPlacedCarryFrom(
     standing,
     undefined,
     HUMAN_BONES_CHEST,
-  ).get("chest")!;
+  )[AutoMovieEngineBoneIndex.chest]!;
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(from.worldRotation);
   return (
@@ -40,7 +44,7 @@ export function humanPlacedCarryFrom(
       posture,
       undefined,
       HUMAN_BONES_CHEST,
-    ).get("chest")!;
+    )[AutoMovieEngineBoneIndex.chest]!;
     const rotation: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.multiply(to.worldRotation, inverse);
     return (point: IAutoMovieVector3): IAutoMovieVector3 =>

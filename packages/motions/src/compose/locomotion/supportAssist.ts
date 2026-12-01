@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineCompositionPose,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
@@ -110,7 +111,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
         (r: IAutoMovieMotionMeetingRole): boolean => r.name === "helper",
       )!;
       const entry: IAutoMovieMotionHumanPosture = posture(helped);
-      const hip: IAutoMovieVector3 = helped.bones.get("hips")!.worldPosition;
+      const hip: IAutoMovieVector3 = helped.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
       const seat: IAutoMovieVector3 = { x: hip.x, y: 0, z: hip.z };
       const sitting: IAutoMovieMotionHumanPosture = supportKeyPreferred(
         helped.body,
@@ -136,7 +137,7 @@ function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
       return {
         take: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
           frame,
-          helped.bones.get(frame.bone)!,
+          helped.bones[AutoMovieEngineBoneIndex[frame.bone]]!,
         ),
         seat: AutoMovieEngineCompositionPose.mutualGoal({
           a: shoulder(helped, side, sitting),
@@ -216,8 +217,8 @@ function shoulder(
   const position: IAutoMovieVector3 = poseBones(
     role.body,
     resolveHumanPosture(role.body, at).pose,
-    new Set<AutoMovieHumanoidBone>([bone]),
-  ).get(bone)!.worldPosition;
+    [bone],
+  )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   const { upperArm, forearm }: IAutoMovieMotionMeetingRole["body"]["measure"] =
     role.body.measure;
   return {

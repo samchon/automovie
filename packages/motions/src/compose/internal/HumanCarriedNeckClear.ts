@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,14 +40,14 @@ export function humanCarriedNeckClear(
   borne: IAutoMovieMotionHumanBody,
   read: IHumanCarriedCouplingFitRead,
 ): IHumanCarriedCouplingFitRead {
-  const pelvis: IAutoMovieResolvedBone | undefined = read.mine.get("hips");
-  const neck: IAutoMovieResolvedBone | undefined = read.theirs.get("neck");
-  const chest: IAutoMovieResolvedBone | undefined = read.theirs.get("chest");
+  const pelvis: IAutoMovieResolvedBone | undefined = read.mine[AutoMovieEngineBoneIndex.hips];
+  const neck: IAutoMovieResolvedBone | undefined = read.theirs[AutoMovieEngineBoneIndex.neck];
+  const chest: IAutoMovieResolvedBone | undefined = read.theirs[AutoMovieEngineBoneIndex.chest];
   if (pelvis === undefined || neck === undefined || chest === undefined)
     return read;
 
   // The borne pelvis where the fit puts it, and the bearer's neck.
-  const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
+  const placed: (IAutoMovieResolvedBone | undefined)[] = new Map(
     [...read.mine].map(
       ([bone, resolved]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
         AutoMovieHumanoidBone,
@@ -65,7 +67,7 @@ export function humanCarriedNeckClear(
   );
   function shapes(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
     return HumanColliderPlacement(body, bones).filter(

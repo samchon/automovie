@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -21,16 +24,16 @@ export function humanCarriedStraddleClear(
   bearer: IAutoMovieMotionHumanBody,
   reading: IHumanCarriedCouplingFitRead,
 ): boolean {
-  const shapes: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
-    ["hips", reading.theirs.get("hips")!],
-    ["leftUpperLeg", reading.theirs.get("leftUpperLeg")!],
-    ["rightUpperLeg", reading.theirs.get("rightUpperLeg")!],
+  const shapes: (IAutoMovieResolvedBone | undefined)[] = new Map([
+    ["hips", reading.theirs[AutoMovieEngineBoneIndex.hips]!],
+    ["leftUpperLeg", reading.theirs[AutoMovieEngineBoneIndex.leftUpperLeg]!],
+    ["rightUpperLeg", reading.theirs[AutoMovieEngineBoneIndex.rightUpperLeg]!],
   ]);
   const distance: ReturnType<typeof humanCollidersReading>["segment"] =
     humanCollidersReading(bearer, shapes).segment;
   return HUMAN_CARRIED_STRADDLE_KNEES.every((knee: AutoMovieHumanoidBone): boolean => {
     const point: IAutoMovieVector3 = reading.fit.place(
-      reading.mine.get(knee)!.worldPosition,
+      reading.mine[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
     );
     return distance(point, point).distance >= -AutoMovieEngineFilmTolerance.SELF;
   });

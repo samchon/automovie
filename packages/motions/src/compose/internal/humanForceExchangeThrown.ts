@@ -7,7 +7,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
@@ -18,6 +17,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -86,7 +86,7 @@ export function humanForceExchangeThrown(
   // vertical toward the pull.
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, direction);
-  const shape: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const shape: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, frozen).pose,
   );
@@ -173,7 +173,7 @@ export function humanForceExchangeThrown(
   const heading: IAutoMovieQuaternion = humanPostureHeading(frozen);
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(heading);
-  const local: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const local: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, { ...frozen, root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0 }).pose,
   );

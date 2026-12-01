@@ -212,11 +212,11 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
       props.context.body,
       read((arm.span ?? props.span).end),
     ).pose;
-    const chain: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>(trajectoryArmGoalBones(arm.side));
+    const chain: readonly AutoMovieHumanoidBone[] =
+      trajectoryArmGoalBones(arm.side);
     const angles: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of back.joints)
-      if (chain.has(joint.bone))
+      if (chain.includes(joint.bone))
         angles[joint.bone] = [
           joint.flexion ?? 0,
           joint.abduction ?? 0,
@@ -249,11 +249,11 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
   }
   const rests: Map<TrajectoryArmGoalLimb, IAutoMovieMotionHumanArmAngles.IAngles> =
     new Map();
-  const starts: Set<number> = new Set<number>(
-    arms.map(
+  const starts: number[] = arms.map(
       (arm: ITrajectoryArmGoalArm): number => (arm.span ?? props.span).start,
-    ),
-  );
+    ).filter(
+(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
+);
   for (const start of starts)
     if (start > 1e-9)
       for (const [limb, rest] of trajectoryArmGoalShownRests(

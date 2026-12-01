@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
@@ -52,7 +55,7 @@ export function humanResolveSwivel(
     place: IAutoMovieMotionHumanTargetGrid.Place,
   ): string {
     const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
-    const shoulder: IAutoMovieVector3 = body.rest.get("leftUpperArm")!;
+    const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
     const props: IAutoMovieMotionHumanBend.ISolve = {
       body,
       posture,

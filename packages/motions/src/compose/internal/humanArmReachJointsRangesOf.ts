@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
@@ -16,7 +19,7 @@ import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
  */
 export function humanArmReachJointsRangesOf(body: IAutoMovieMotionHumanBody): IHumanArmReachJointsRanges {
   function of(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint | null {
-    return AutoMovieEngineKinematics.getConstraint(bone, body.bones.get(bone)?.constraint ?? null);
+    return AutoMovieEngineKinematics.getConstraint(bone, body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null);
   }
   return { upper: of(HUMAN_ARM_REACH_JOINTS_UPPER), lower: of(HUMAN_ARM_REACH_JOINTS_LOWER), hand: of(HUMAN_ARM_REACH_JOINTS_HAND) };
 }

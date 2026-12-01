@@ -1,17 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 /*
  * Keep both soles fixed while a standing body lowers before it lies down. Each
@@ -47,7 +52,7 @@ export function prepareLieDownFootPins(
         socket === "toe"
           ? (AutoMovieEngineKinematics.getConstraint(
               `${side}Toes`,
-              body.bones.get(`${side}Toes`)?.constraint ?? null,
+              body.bones[AutoMovieEngineBoneIndex[`${side}Toes`]]?.constraint ?? null,
             )?.flexion?.max ?? 0)
           : 0,
       point: humanFootSockets(body, standing, side).find(
@@ -64,8 +69,8 @@ export function prepareLieDownFootPins(
       ...posture.joints,
     };
     for (const { side, socket, point, extension } of feet) {
-      const ankle: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
-      const knee: IAutoMovieResolvedBone = bones.get(`${side}LowerLeg`)!;
+      const ankle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+      const knee: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
       if (socket === "toe") {
         // The front of the forefoot stays level on its entry point while
         // the heel rises, up to the toe hinge's admitted extension. The
@@ -116,7 +121,7 @@ export function prepareLieDownFootPins(
 /*
  * Posed bones of the ankles, knees and actual sole sockets.
  */
-type Bones = Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+type Bones = IAutoMovieResolvedBones;
 
 /*
  * One retained point of a sole, selected by the posture it bears on.

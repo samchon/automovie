@@ -1,10 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { humanCarriedGripGapsPrepareGap } from "./humanCarriedGripGapsPrepareGap";
@@ -15,7 +14,7 @@ import { humanCarriedGripGapsPrepareGap } from "./humanCarriedGripGapsPrepareGap
  */
 export function humanCarriedGripGapsGap(
   bearer: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
   place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
   shape?: IAutoMovieMotionHumanCarried.IHold["shape"],

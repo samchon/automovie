@@ -20,6 +20,7 @@ import { supportContactSame } from "./supportContact";
 import type { SupportWindowsObserve } from "./supportWindows";
 import type { PrepareSupportIntervalMaterial } from "./prepareSupportInterval";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The fixed-geometry requirements a staged route hands the support law: world
@@ -427,8 +428,8 @@ export function supportTrajectoryFootHeading(
     poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
-      new Set<AutoMovieHumanoidBone>([bone]),
-    ).get(bone)!.worldRotation,
+      [bone],
+    )[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
   );
 }
 

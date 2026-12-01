@@ -3,9 +3,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -35,7 +34,7 @@ export function humanBalanceReadingPlacement(
 ): IHumanBalanceReadingPlaced {
   const pose: IAutoMoviePose =
     resolveHumanPosture(body, posture).pose;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     frames === undefined
       ? poseBones(body, pose)
       : frames(pose);

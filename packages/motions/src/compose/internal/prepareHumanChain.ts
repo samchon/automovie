@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -25,7 +28,7 @@ export function prepareHumanChain(
 ): IHumanChainPrepared {
   const links: IAutoMovieMotionChain.ILink[] = bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionChain.ILink => {
-      const record: IAutoMovieBone = body.bones.get(bone)!;
+      const record: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[bone]]!;
       const axes: IAutoMovieJointAxes | undefined = humanChainAxesOf(body, bone);
       return {
         link: bone,
@@ -39,7 +42,7 @@ export function prepareHumanChain(
     },
   );
   const parent: AutoMovieHumanoidBone | null =
-    body.bones.get(bones[0]!)?.parent ?? null;
+    body.bones[AutoMovieEngineBoneIndex[bones[0]!]]?.parent ?? null;
   return {
     bones,
     links,
@@ -49,10 +52,12 @@ export function prepareHumanChain(
         descends(body, bone, HUMAN_CHAIN_LIMB_BONES[limb][0]),
       ),
     ),
-    requested: new Set<AutoMovieHumanoidBone>([
+    requested: [
       ...bones,
       ...(parent === null ? [] : [parent]),
-    ]),
+    ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+),
   };
 }
 
@@ -77,7 +82,7 @@ function descends(
   let at: AutoMovieHumanoidBone | null = bone;
   while (at !== null) {
     if (at === ancestor) return true;
-    at = body.bones.get(at)?.parent ?? null;
+    at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent ?? null;
   }
   return false;
 }

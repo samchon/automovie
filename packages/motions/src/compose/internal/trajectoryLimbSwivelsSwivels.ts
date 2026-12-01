@@ -406,7 +406,7 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
     if (readAt(k).text === texts.get(last.knot)) return undefined;
     const prior: IFitted | undefined = fitted.at(-2);
     let limit: number = k;
-    while (limit < times.length - 1 && !instantSet.has(times[limit]!))
+    while (limit < times.length - 1 && !instantSet.includes(times[limit]!))
       ++limit;
     let m: number = Math.min(stride, limit - last.index);
     for (let i: number = k; i <= last.index + m; ++i)
@@ -459,9 +459,9 @@ export function trajectoryLimbSwivelsSwivels(props: ITrajectoryLimbSwivelsPrepar
     stride = 1;
     return undefined;
   }
-  const instantSet: ReadonlySet<number> = new Set<number>(
-    props.instants ?? [],
-  );
+  const instantSet: readonly number[] = (props.instants ?? []).filter(
+(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
+);
   // Every knot is fitted here, in order, and the minimum-jerk path through
   // them (`trajectoryLimbSwivelKnotsRates`, Flash and Hogan 1985) is prepared
   // over all of them: the trajectory returned only evaluates them.

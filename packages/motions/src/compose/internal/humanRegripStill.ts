@@ -1,6 +1,8 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -35,8 +37,8 @@ export function humanRegripStill(
   const placed: IAutoMovieResolvedBone = poseBones(
     context.body,
     context.entry.pose,
-    new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-  ).get(`${side}Hand`)!;
+    [`${side}Hand`],
+  )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const hand: IAutoMovieRigidTransform = {
     position: placed.worldPosition,
     rotation: placed.worldRotation,

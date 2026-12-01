@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLean,
@@ -24,7 +28,7 @@ export function humanTrunkPosePivot(
   posture: IAutoMovieMotionHumanPosture,
   more: IAutoMovieMotionHumanLean.IAngles,
 ): IAutoMovieMotionHumanPosture {
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     posture.root,
     AutoMovieEngineQuaternion.rotateVector(

@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -18,6 +18,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { floorEntryBothFeet } from "./floorEntry";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A forward or backward roll on the floor: the body crouches into a tuck over
@@ -120,7 +121,7 @@ function heightsOf(
   for (let k: number = 0; k <= samples; k++) {
     const posture: IAutoMovieMotionHumanPosture = posed((360 * k) / samples);
     const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       pose,
     );
@@ -207,15 +208,15 @@ export function planHumanRoll<Instant extends string>(
     posture: IAutoMovieMotionHumanPosture,
     observe: (
       pose: IAutoMoviePose,
-    ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = rawAnkles,
+    ) => IAutoMovieResolvedBones = rawAnkles,
   ): IAutoMovieVector3 {
     const pose: IAutoMoviePose = resolveHumanPosture(
       body,
       posture,
     ).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = observe(pose);
-    const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;
-    const r: IAutoMovieVector3 = bones.get("rightFoot")!.worldPosition;
+    const bones: IAutoMovieResolvedBones = observe(pose);
+    const l: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const r: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
     return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
   }
 
@@ -330,7 +331,7 @@ export function planHumanRoll<Instant extends string>(
    */
   function rawAnkles(
     pose: IAutoMoviePose,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     return poseBones(body, pose, HUMAN_BONES_FEET);
   }
 }

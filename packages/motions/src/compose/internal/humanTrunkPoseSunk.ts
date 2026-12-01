@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -34,7 +38,7 @@ export function humanTrunkPoseSunk(
   inclination: number,
   back: number,
 ): IAutoMovieMotionHumanPosture {
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   // The hips where the posture's own heading puts them, then lowered and
   // moved back along the yaw.
   const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(

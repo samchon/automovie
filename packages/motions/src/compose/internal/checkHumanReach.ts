@@ -5,12 +5,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { resolveHumanTrunk } from "./resolveHumanTrunk";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { measureHumanReach } from "./measureHumanReach";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * A limb's reach toward a point on a posture.
@@ -39,11 +41,9 @@ export function checkHumanReach(
       body.measure.thigh + body.measure.shank,
       point,
     );
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     resolveHumanTrunk(body, posture, undefined, SHOULDERS[side]);
-  const shoulder: IAutoMovieResolvedBone | undefined = bones.get(
-    `${side}UpperArm`,
-  );
+  const shoulder: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]];
   if (shoulder === undefined)
     throw new Error(`The rig lacks ${side}UpperArm, so it has no shoulder`);
   return measureHumanReach(
@@ -57,8 +57,8 @@ export function checkHumanReach(
  * Actual goal-independent arm roots, with canonical FK owning their ancestry.
  */
 const SHOULDERS: Readonly<
-  Record<AutoMovieHumanSide, ReadonlySet<AutoMovieHumanoidBone>>
+  Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
 > = {
-  left: new Set<AutoMovieHumanoidBone>(["leftUpperArm"]),
-  right: new Set<AutoMovieHumanoidBone>(["rightUpperArm"]),
+  left: ["leftUpperArm"],
+  right: ["rightUpperArm"],
 };

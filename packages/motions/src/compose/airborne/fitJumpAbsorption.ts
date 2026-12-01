@@ -59,7 +59,7 @@ export function fitJumpAbsorption(
     prepareJumpStateLegs(body);
   const bones: IHumanPoseBones = preparePoseBones(
     body,
-    new Set(["leftFoot", "leftToes", "rightFoot", "rightToes"]),
+    ["leftFoot", "leftToes", "rightFoot", "rightToes"],
   );
   const targets: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {
     left: HUMAN_FOOT_SOCKETS.map(

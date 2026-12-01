@@ -63,7 +63,9 @@ export function humanBalanceShift(
       if (frames === undefined)
         frames = preparePoseBones(
           body,
-          new Set([...humanColliderBones(body), ...humanFootBones(body)]),
+          [...humanColliderBones(body), ...humanFootBones(body)].filter(
+(value, at, list): boolean => list.indexOf(value) === at,
+),
         );
       read0.set(back, r);
     }

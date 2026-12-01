@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
@@ -28,7 +28,7 @@ export function readHumanGazeBones(
   posture: IAutoMovieMotionHumanPosture,
   mode: Mode,
   joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+): IAutoMovieResolvedBones {
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(NAMES[mode]);
   const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
@@ -49,8 +49,8 @@ type Mode = "direction" | "head" | "eyes";
 /*
  * Original eye-midpoint, cervical-rest and final-eye frame demands.
  */
-const NAMES: Readonly<Record<Mode, ReadonlySet<AutoMovieHumanoidBone>>> = {
-  direction: new Set<AutoMovieHumanoidBone>(["hips", "leftEye", "rightEye"]),
-  head: new Set<AutoMovieHumanoidBone>(["hips", "head"]),
-  eyes: new Set<AutoMovieHumanoidBone>(["head", "leftEye", "rightEye"]),
+const NAMES: Readonly<Record<Mode, readonly AutoMovieHumanoidBone[]>> = {
+  direction: ["hips", "leftEye", "rightEye"],
+  head: ["hips", "head"],
+  eyes: ["head", "leftEye", "rightEye"],
 };

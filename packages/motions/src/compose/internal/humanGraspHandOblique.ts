@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -6,6 +10,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -35,9 +40,9 @@ export function humanGraspHandOblique(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const rest: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const rest: IAutoMovieResolvedBones =
     poseBones(body, { skeleton: body.skeleton.id, root: null, joints: [] });
-  const hand: IAutoMovieResolvedBone = rest.get(`${side}Hand`)!;
+  const hand: IAutoMovieResolvedBone = rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.worldRotation,
   );
@@ -45,7 +50,7 @@ export function humanGraspHandOblique(
     return AutoMovieEngineQuaternion.rotateVector(
       unturn,
       AutoMovieEngineVector3.subtract(
-        rest.get(bone)!.worldPosition,
+        rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
         hand.worldPosition,
       ),
     );

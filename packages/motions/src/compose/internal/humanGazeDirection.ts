@@ -1,11 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readHumanGazeBones } from "./readHumanGazeBones";
@@ -23,16 +26,16 @@ export function humanGazeDirection(
   posture: IAutoMovieMotionHumanPosture,
   point: IAutoMovieVector3,
 ): IAutoMovieMotionHumanGaze.IDirectionResult {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     readHumanGazeBones(body, posture, "direction", undefined);
   const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.add(
-      bones.get("leftEye")!.worldPosition,
-      bones.get("rightEye")!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+      bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
     ),
     0.5,
   );
-  const hips: IAutoMovieQuaternion = bones.get("hips")!.worldRotation;
+  const hips: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex.hips]!.worldRotation;
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(hips),
     AutoMovieEngineVector3.subtract(point, eyes),

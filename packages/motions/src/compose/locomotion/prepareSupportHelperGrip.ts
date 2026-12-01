@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import type { SupportHelperFollow } from "./SupportHelperFollow";
 
@@ -32,7 +37,7 @@ export function prepareSupportHelperGrip(
   const other: IAutoMovieHumanoidSurfaces.IFrame =
     partner.body.surfaces.regions[region];
   const limb: AutoMovieHumanLimb = `${assist.hand}Arm`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([other.bone]);
+  const requested: readonly AutoMovieHumanoidBone[] = [other.bone];
   const from: number = grip.from * duration;
   const to: number = grip.to * duration;
   return (
@@ -49,8 +54,7 @@ export function prepareSupportHelperGrip(
     )
       return posture;
     const bone: IAutoMovieResolvedBone = partner
-      .bones(context.start + seconds, requested)
-      .get(other.bone)!;
+      .bones(context.start + seconds, requested)[AutoMovieEngineBoneIndex[other.bone]]!;
     const point: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
       other,
       bone,

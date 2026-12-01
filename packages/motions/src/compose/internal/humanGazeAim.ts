@@ -1,8 +1,9 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -12,7 +13,7 @@ import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { blendGazeJoint } from "./blendGazeJoint";
@@ -75,7 +76,7 @@ export function humanGazeAim(
   // does (a carried head is pitched at rest and its standing posture
   // levels it). So the aim is given less what the head faces at zero, and
   // the head ends on its share of the target whatever the body's rest.
-  const zeroed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const zeroed: IAutoMovieResolvedBones =
     readHumanGazeBones(
       body,
       posture,
@@ -90,8 +91,8 @@ export function humanGazeAim(
   // Read the cervical share in the frame the head has at zero angles.
   const headFrame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(zeroed.get("hips")!.worldRotation),
-      zeroed.get("head")!.worldRotation,
+      AutoMovieEngineQuaternion.inverse(zeroed[AutoMovieEngineBoneIndex.hips]!.worldRotation),
+      zeroed[AutoMovieEngineBoneIndex.head]!.worldRotation,
     ),
   );
   const headPitch: number = (parts.head.pitch * Math.PI) / 180;
@@ -132,16 +133,16 @@ export function humanGazeAim(
   // Eyes: each solved exactly in its head's frame, clamped to its range in
   // the range table (`AutoMovieEngineDefaultHumanoidRom`: its twist is the yaw, its
   // flexion the pitch).
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     readHumanGazeBones(body, posture, "eyes", joints);
   const headRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    bones.get("head")!.worldRotation,
+    bones[AutoMovieEngineBoneIndex.head]!.worldRotation,
   );
   for (const eye of ["leftEye", "rightEye"] as const) {
     const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
         headRotation,
-        AutoMovieEngineVector3.subtract(point, bones.get(eye)!.worldPosition),
+        AutoMovieEngineVector3.subtract(point, bones[AutoMovieEngineBoneIndex[eye]]!.worldPosition),
       ),
     );
     const range: IAutoMovieJointConstraint = AutoMovieEngineDefaultHumanoidRom[eye]!;

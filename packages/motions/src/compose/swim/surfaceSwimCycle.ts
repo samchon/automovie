@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -147,7 +148,7 @@ export function planSurfaceSwimCycle(
     return u - Math.floor(u);
   }
   const hipsRest: IAutoMovieVector3 | undefined = prone
-    ? body.rest.get("hips")!
+    ? body.rest[AutoMovieEngineBoneIndex.hips]!
     : undefined;
   const forward: IAutoMovieVector3 | undefined = prone
     ? humanFramePoint(

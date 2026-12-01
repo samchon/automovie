@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { poseBones } from "../../posture/internal/poseBones";
@@ -39,8 +39,8 @@ export function resolveHumanTrunk(
   body: IAutoMovieMotionHumanBody,
   posture: IAutoMovieMotionHumanPosture,
   joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints,
-  requested?: ReadonlySet<AutoMovieHumanoidBone>,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  requested?: readonly AutoMovieHumanoidBone[],
+): IAutoMovieResolvedBones {
   return poseBones(
     body,
     authoredHumanTrunkPose(body, posture, joints),

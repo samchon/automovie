@@ -1,7 +1,9 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
@@ -31,10 +33,7 @@ import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
  */
 export function humanArmTargetOrigin(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<
-    AutoMovieHumanoidBone,
-    Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-  >,
+  bones: readonly (Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation"> | undefined)[],
   frame: IAutoMovieMotionHumanFrame,
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
@@ -46,7 +45,7 @@ export function humanArmTargetOrigin(
     ),
     rotation: AutoMovieEngineQuaternion.multiply(
       humanFrameTurn(-frame.yaw),
-      bones.get(`${side}Hand`)!.worldRotation,
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
     ),
   };
 }

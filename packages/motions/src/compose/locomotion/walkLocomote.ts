@@ -170,7 +170,7 @@ export function walkLocomote(
   const stepped: NonNullable<Parameters<typeof walkSwing>[5]> = (
     _side: AutoMovieHumanSide,
     on: number,
-  ): boolean => steps.walked.has(on);
+  ): boolean => steps.walked.includes(on);
   const scheduledAt: ReturnType<typeof walkSwing> = walkSwing(
     body,
     gait,

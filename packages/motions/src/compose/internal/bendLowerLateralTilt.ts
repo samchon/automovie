@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The frontal inclination that directs the upper trunk toward a target beside
@@ -23,8 +24,8 @@ export function bendLowerLateralTilt(
   target: IAutoMovieVector3,
   side: AutoMovieHumanSide,
 ): number {
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
-  const shoulder: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
   const local: IAutoMovieVector3 = humanFrameLocal(
     { origin: upright.root, yaw: upright.yaw },
     target,

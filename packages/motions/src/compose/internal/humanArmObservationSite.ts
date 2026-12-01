@@ -4,12 +4,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -34,11 +33,11 @@ export function humanArmObservationSite(
     goal,
     goal.on === undefined
       ? undefined
-      : (): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+      : (): IAutoMovieResolvedBones =>
           poseBones(
             body,
             pose,
-            new Set<AutoMovieHumanoidBone>([goal.on!]),
+            [goal.on!],
           ),
   );
   return {

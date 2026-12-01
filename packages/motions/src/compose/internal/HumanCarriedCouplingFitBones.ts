@@ -1,6 +1,6 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
 /*
  * A complete kinematic reading before carrying either body.
  */
-export type HumanCarriedCouplingFitBones = ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+export type HumanCarriedCouplingFitBones = IAutoMovieResolvedBones;

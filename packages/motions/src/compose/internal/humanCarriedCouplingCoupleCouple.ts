@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -149,7 +150,7 @@ export function humanCarriedCouplingCoupleCouple(
     bearer,
     seated ? SEAT_ANCHOR : row.theirs,
   );
-  const anchored: IAutoMovieResolvedBone = theirs.get(anchor)!;
+  const anchored: IAutoMovieResolvedBone = theirs[AutoMovieEngineBoneIndex[anchor]]!;
   const keyPosture: IAutoMovieMotionHumanPosture =
     humanCarriedCouplingPoseKey(row, fit.legs);
   const keyHeading: IAutoMovieQuaternion = humanPostureHeading(keyPosture);
@@ -209,7 +210,7 @@ export function humanCarriedCouplingCoupleCouple(
       second.body,
       SEAT_ANCHOR,
     );
-    const at: IAutoMovieResolvedBone = secondBones!.get(bone)!;
+    const at: IAutoMovieResolvedBone = secondBones![AutoMovieEngineBoneIndex[bone]]!;
     bearers[roles.SECOND] = {
       position: local(
         AutoMovieEngineVector3.add(
@@ -264,7 +265,7 @@ export function humanCarriedCouplingCoupleCouple(
       second.body,
       second.keyed.row.theirs,
     );
-    const bone: IAutoMovieResolvedBone = still.get(own)!;
+    const bone: IAutoMovieResolvedBone = still[AutoMovieEngineBoneIndex[own]]!;
     bearers[roles.SECOND] = {
       position: local(AutoMovieEngineVector3.add(bone.worldPosition, shift)),
       rotation: AutoMovieEngineQuaternion.normalize(
@@ -290,7 +291,7 @@ export function humanCarriedCouplingCoupleCouple(
           const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
             AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
               surface,
-              mine.get(surface.bone)!,
+              mine[AutoMovieEngineBoneIndex[surface.bone]]!,
             );
           const fingers: IAutoMovieVector3 | undefined =
             helper.keyed.row.holds[index]?.fingers;
@@ -314,7 +315,7 @@ export function humanCarriedCouplingCoupleCouple(
                       forward: AutoMovieEngineQuaternion.rotateVector(
                         fit.turn,
                         AutoMovieEngineQuaternion.rotateVector(
-                          mine.get(surface.bone)!.worldRotation,
+                          mine[AutoMovieEngineBoneIndex[surface.bone]]!.worldRotation,
                           fingers,
                         ),
                       ),

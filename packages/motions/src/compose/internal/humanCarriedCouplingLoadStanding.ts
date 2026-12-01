@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -81,9 +82,7 @@ export function humanCarriedCouplingLoadStanding(
       bearer,
       frame === undefined ? coupling.key.stance : { incline: 0, depth: 0 },
     );
-  const anchor: IAutoMovieResolvedBone = bones.get(
-    frame?.anchor ?? coupling.anchor,
-  )!;
+  const anchor: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[frame?.anchor ?? coupling.anchor]]!;
   return {
     mass: model.mass,
     own: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
@@ -98,8 +97,8 @@ export function humanCarriedCouplingLoadStanding(
     get pivot(): IAutoMovieVector3 {
       return AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          bones.get("leftFoot")!.worldPosition,
-          bones.get("rightFoot")!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
         ),
         0.5,
       );

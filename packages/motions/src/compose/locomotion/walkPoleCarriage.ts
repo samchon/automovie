@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionPropHold,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -127,11 +128,11 @@ export function prepareWalkPoleCarriage(
   duration: number,
 ): IWalkPoleCarriageHold[] {
   const out: IWalkPoleCarriageHold[] = [];
-  const seen: Set<string> = new Set();
+  const seen: string[] = [];
   for (const side of ["right", "left"] as const) {
     const prop: string | undefined = context.entry.holds[side];
-    if (prop === undefined || seen.has(prop)) continue;
-    seen.add(prop);
+    if (prop === undefined || seen.includes(prop)) continue;
+    seen.push(prop);
     const plant: IAutoMovieMotionHumanActionContext.ICut["plant"] =
       context.cut?.plant?.prop === prop ? context.cut.plant : undefined;
     const pole: IWalkPoleFramePole | undefined = walkPoleFrame(
@@ -144,8 +145,8 @@ export function prepareWalkPoleCarriage(
     // The carrying hand's height above the floor hanging at rest, where
     // the walk's swing carries it.
     const hanging: number =
-      context.body.rest.get(`${carrying}Hand`)!.y -
-      context.body.rest.get(`${carrying}Foot`)!.y +
+      context.body.rest[AutoMovieEngineBoneIndex[`${carrying}Hand`]]!.y -
+      context.body.rest[AutoMovieEngineBoneIndex[`${carrying}Foot`]]!.y +
       context.body.measure.ankleHeight;
     if (pole.length <= hanging) continue;
 
@@ -164,7 +165,7 @@ export function prepareWalkPoleCarriage(
         AutoMovieEngineVector3.subtract(point, root),
       );
     }
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       resolveHumanTrunk(
         context.body,
         context.entry.posture,
@@ -174,13 +175,13 @@ export function prepareWalkPoleCarriage(
           [`${carrying}LowerArm`]: [RIGHT, 0, 0],
           [`${carrying}Hand`]: [0, 0, 0],
         },
-        new Set<AutoMovieHumanoidBone>([
+        [
           "leftUpperArm",
           "rightUpperArm",
           `${carrying}Hand`,
-        ]),
+        ],
       );
-    const hand: IAutoMovieResolvedBone = bones.get(`${carrying}Hand`)!;
+    const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${carrying}Hand`]]!;
     const grip: IAutoMovieVector3 = local(
       AutoMovieEngineVector3.add(
         hand.worldPosition,
@@ -194,7 +195,7 @@ export function prepareWalkPoleCarriage(
       {};
     for (const held of pole.hands)
       shoulders[held.side] = local(
-        bones.get(`${held.side}UpperArm`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${held.side}UpperArm`]]!.worldPosition,
       );
 
     // The lower hand ahead of the trunk's middle, as far across as its

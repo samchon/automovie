@@ -77,11 +77,11 @@ export function walkStepsFootprints(
   const lastOf: Partial<Record<AutoMovieHumanSide, IWalkHeadingSeparated>> =
     {};
   // The heel strikes of the footfalls taken in place at the arrival.
-  const turnedAt: Set<number> = new Set();
+  const turnedAt: number[] = [];
   // The heel strikes of a flight gait's footfalls taken in place, the opening
   // turn's and the arrival's: stepped as a walk steps them, with a walking
   // swing, so the body never flies over a foot it is turning on.
-  const walked: Set<number> = new Set();
+  const walked: number[] = [];
   for (let j: number = 1; j <= n + 1; j++) {
     const side: AutoMovieHumanSide =
       j % 2 === 1 ? lead : lead === "left" ? "right" : "left";
@@ -136,14 +136,14 @@ export function walkStepsFootprints(
       (facing === undefined || j > n) && !arriving
         ? laid
         : walkHeadingSeparated(laid, other, toward, side, lateral);
-    if (arriving) turnedAt.add(heelStrike);
+    if (arriving && !turnedAt.includes(heelStrike)) turnedAt.push(heelStrike);
     const walking: boolean =
       swing > T &&
       !inPlace &&
       !doubleFlight &&
       !(j === 1 && side === airborne) &&
       (opens || arriving);
-    if (walking) walked.add(heelStrike);
+    if (walking && !walked.includes(heelStrike)) walked.push(heelStrike);
     // It swings as a walk does, with double support, once the stance it
     // leaves no longer runs: the opening's own, the braking footfall that
     // reached the arrival, or a step in place; a foot leaving a stance the
@@ -390,13 +390,13 @@ export interface IWalkStepsFootprintsFootprints {
   /*
    * The heel strikes of the footfalls taken in place at the arrival.
    */
-  turnedAt: Set<number>;
+  turnedAt: number[];
 
   /*
    * The heel strikes of a flight gait's footfalls taken in place, stepped
    * with a walking swing.
    */
-  walked: Set<number>;
+  walked: number[];
 }
 /*
  * Heading knots of the turn, in action seconds and unwrapped degrees.
