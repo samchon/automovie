@@ -1,0 +1,31 @@
+import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
+import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
+
+/**
+ * A hand's or foot's place in a live frame, with its limb's swivel and twist.
+ * The evaluator closes the limb on it in closed form.
+ */
+export interface IAutoMovieMotionHumanPreparedLimb
+  extends IAutoMovieMotionHumanPreparedTrack.IBase {
+  /** The variant's tag. */
+  type: "limb";
+
+  /** The limb. */
+  limb: AutoMovieHumanLimb;
+
+  /** The live input whose frame it is expressed in; the world when absent. */
+  input?: string;
+
+  /** The wrist's or ankle's place, metres, width 3. */
+  position: IAutoMovieMotionHumanPreparedCurve;
+
+  /** The hand's or foot's rotation, width 4. */
+  rotation: IAutoMovieMotionHumanPreparedCurve;
+
+  /** The elbow's or knee's angle about the limb's line, radians, width 1. */
+  swivel: IAutoMovieMotionHumanPreparedCurve;
+
+  /** The forearm's or shank's twist, radians, width 1. */
+  twist: IAutoMovieMotionHumanPreparedCurve;
+}

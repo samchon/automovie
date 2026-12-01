@@ -25,6 +25,7 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
@@ -252,7 +253,7 @@ export namespace AutoMovieMotionHumanBase {
   export function sitDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.sitDown",
       "human-primitives",
@@ -311,7 +312,7 @@ export namespace AutoMovieMotionHumanBase {
   export function standUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.standUp",
       "human-primitives",
@@ -372,7 +373,7 @@ export namespace AutoMovieMotionHumanBase {
   export function kneelDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IKneelDown<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.kneelDown",
       "human-primitives",
@@ -431,7 +432,7 @@ export namespace AutoMovieMotionHumanBase {
   export function scoot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IScoot<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.scoot",
       "human-primitives",
@@ -463,7 +464,7 @@ export namespace AutoMovieMotionHumanBase {
   export function brace<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IBrace<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.brace",
       "human-primitives",
@@ -496,7 +497,7 @@ export namespace AutoMovieMotionHumanBase {
   export function lower<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILower<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.lower",
       "human-primitives",
@@ -525,7 +526,7 @@ export namespace AutoMovieMotionHumanBase {
   export function dip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IDip<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.dip",
       "human-primitives",
@@ -561,7 +562,7 @@ export namespace AutoMovieMotionHumanBase {
   export function footwork<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.footwork",
       "human-primitives",
@@ -595,7 +596,7 @@ export namespace AutoMovieMotionHumanBase {
   export function fly<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFly<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.fly",
       "human-primitives",
@@ -626,7 +627,7 @@ export namespace AutoMovieMotionHumanBase {
   export function lap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILap<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.lap",
       "human-primitives",
@@ -660,7 +661,7 @@ export namespace AutoMovieMotionHumanBase {
   export function nestle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.INestle<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.nestle",
       "human-primitives",
@@ -1930,7 +1931,7 @@ export namespace AutoMovieMotionHumanBase {
   export function support<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls the support fit, AutoMovieEngineMotionKeyCurve and AutoMovieEnginePhysicalSupportFit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.support",
@@ -1952,7 +1953,7 @@ export namespace AutoMovieMotionHumanBase {
   export function crawlDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls the crawl kernel over AutoMovieEngineMotionKeyCurve.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.crawlDown",
@@ -1974,7 +1975,7 @@ export namespace AutoMovieMotionHumanBase {
   export function tumble<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITumble<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionKeyCurve and the rolling contact of AutoMovieEngineMotionAirborneRotation.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.tumble",
@@ -1996,7 +1997,7 @@ export namespace AutoMovieMotionHumanBase {
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISlide<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls the engine's sliding friction stop.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.slide",
@@ -2018,7 +2019,7 @@ export namespace AutoMovieMotionHumanBase {
   export function glide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGlide<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionTrajectory and AutoMovieEngineMotionRide.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.glide",
@@ -2040,7 +2041,7 @@ export namespace AutoMovieMotionHumanBase {
   export function coast<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICoast<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionBallistic with zero gravity and the support fit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.coast",
@@ -2062,7 +2063,7 @@ export namespace AutoMovieMotionHumanBase {
   export function pump<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IPump<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionOscillator.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.pump",
@@ -2084,7 +2085,7 @@ export namespace AutoMovieMotionHumanBase {
   export function swing<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwing<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls the engine's pendulum profile and the hang fit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.swing",
@@ -2128,7 +2129,7 @@ export namespace AutoMovieMotionHumanBase {
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IClimb<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls the hang fit and the engine's hand-over-hand travel.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.climb",
@@ -2172,7 +2173,7 @@ export namespace AutoMovieMotionHumanBase {
   export function swim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwim<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionHydrodynamics and the swim cycle.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.swim",

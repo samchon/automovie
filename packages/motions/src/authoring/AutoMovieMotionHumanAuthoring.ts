@@ -1,5 +1,8 @@
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanRegistration,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -43,6 +46,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { HumanPreparedPlayback } from "../perform/internal/HumanPreparedPlayback";
 import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * The entry for writing a human action law: declare the law, and compose the
@@ -613,6 +617,70 @@ export namespace AutoMovieMotionHumanAuthoring {
     )
       HumanPreparedPlayback.attach(result, playback.body, playback.source);
     return result;
+  }
+
+  /**
+   * Compose the base and the parts into the prepared motion a template returns.
+   *
+   * Modeled on ozz-animation `744eb9d`, `runtime/animation.h`: tracks baked to data once.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the base and the parts.
+   * @returns The prepared motion.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function prepare(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanAuthoring.IPrepare,
+  ): IAutoMovieMotionHumanPrepared {
+    // Calls AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEngineMotionStack.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanAuthoring.prepare",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Bind a context over parts already prepared, so the next command reads the body they carry.
+   *
+   * Modeled on ozz-animation `744eb9d`, `runtime/blending_job.h`: layers evaluated bottom first.
+   *
+   * @param context The occurrence's context.
+   * @param beneath The parts beneath, bottom first.
+   * @returns The context to pass to the next command.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function over(
+    context: IAutoMovieMotionHumanActionContext,
+    beneath: readonly IAutoMovieMotionHumanPreparedPart[],
+  ): IAutoMovieMotionHumanActionContext {
+    // Calls nothing in the engine.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanAuthoring.over",
+      "human-primitives",
+      [context, beneath],
+    );
+  }
+
+  /**
+   * Declare one row of a domain's table, its descriptor checked against its template's parameters.
+   *
+   * Modeled on three.js `AnimationMixer.clipAction`, which binds a clip to what plays it.
+   *
+   * @param props The template and its descriptor.
+   * @returns The row.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function register<P extends object>(
+    props: IAutoMovieMotionHumanRegistration<P>,
+  ): IAutoMovieMotionHumanRegistration<P> {
+    // Calls nothing in the engine.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanAuthoring.register",
+      "human-primitives",
+      [props],
+    );
   }
 }
 

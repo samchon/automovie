@@ -1,0 +1,70 @@
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
+import type { IAutoMovieMotionHumanPreparedContact } from "./IAutoMovieMotionHumanPreparedContact";
+import type { IAutoMovieMotionHumanPreparedDrive } from "./IAutoMovieMotionHumanPreparedDrive";
+import type { IAutoMovieMotionHumanPreparedHold } from "./IAutoMovieMotionHumanPreparedHold";
+import type { IAutoMovieMotionHumanPreparedInput } from "./IAutoMovieMotionHumanPreparedInput";
+import type { IAutoMovieMotionHumanPreparedTrack } from "./IAutoMovieMotionHumanPreparedTrack";
+import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
+import type { IAutoMovieMotionPropMount } from "./IAutoMovieMotionPropMount";
+import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
+import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
+
+/**
+ * What a command returns: its share of a prepared motion, as data. Pass it to
+ * `AutoMovieMotionHumanAuthoring.prepare`; never edit or sample it.
+ */
+export interface IAutoMovieMotionHumanPreparedPart {
+  /** Its tracks, later ones over earlier ones. */
+  tracks: readonly IAutoMovieMotionHumanPreparedTrack[];
+
+  /** The inputs its tracks read live. */
+  inputs: readonly IAutoMovieMotionHumanPreparedInput[];
+
+  /** Its named instants. */
+  events: readonly IAutoMovieMotionEvent[];
+
+  /** Its contact windows. */
+  contacts: readonly IAutoMovieMotionHumanPreparedContact[];
+
+  /** Its claims on props' sites. */
+  claims: readonly IAutoMovieMotionSlot.IClaim[];
+
+  /** The defaults it read. */
+  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
+
+  /** The measured quantities it drew. */
+  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
+
+  /** Props taken in hand. */
+  holds: readonly IAutoMovieMotionHumanPreparedHold[];
+
+  /** Props worn. */
+  wears: readonly IAutoMovieMotionPropWear[];
+
+  /** Props set onto others. */
+  mounts: readonly IAutoMovieMotionPropMount[];
+
+  /** Articulations moved. */
+  drives: readonly IAutoMovieMotionHumanPreparedDrive[];
+
+  /** Props let go into flight. */
+  launches: readonly IAutoMovieMotionPropLaunch[];
+
+  /** Cues sent to other entities. */
+  cues: readonly IAutoMovieMotionHumanAuthoring.ICue[];
+
+  /** Capsules that strike. */
+  weapons: readonly IAutoMovieMotionHumanPreparedWeapon[];
+
+  /** Forces put on other performers. */
+  forces: readonly IAutoMovieMotionHumanForceSustainedInput[];
+
+  /** The base the body ends on; unchanged when absent. */
+  ends?: IAutoMovieMotionHumanBase;
+}

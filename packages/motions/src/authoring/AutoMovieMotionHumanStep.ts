@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanVariation,
@@ -113,7 +114,7 @@ export namespace AutoMovieMotionHumanStep {
   export function over<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IOver<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.over",
       "human-primitives",
@@ -172,7 +173,7 @@ export namespace AutoMovieMotionHumanStep {
   export function cross<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICross<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.cross",
       "human-primitives",
@@ -204,7 +205,7 @@ export namespace AutoMovieMotionHumanStep {
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IFollowPartner<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.follow",
       "human-primitives",
@@ -234,7 +235,7 @@ export namespace AutoMovieMotionHumanStep {
   export function lunge<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILunge<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.lunge",
       "human-primitives",
@@ -826,7 +827,7 @@ export namespace AutoMovieMotionHumanStep {
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionStride, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionHydrodynamics, and the engine's spring-mass hop, footholds and wind field.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.locomote",
@@ -870,7 +871,7 @@ export namespace AutoMovieMotionHumanStep {
   export function board<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IBoard<Instant>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart {
     // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionKeyCurve.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanStep.board",

@@ -1,3 +1,4 @@
+export * from "./AutoMovieMotionHumanEvaluator";
 export * from "./AutoMovieMotionHumanCue";
 export * from "./AutoMovieMotionHumanObject";
 export * from "./AutoMovieMotionHumanPerformance";

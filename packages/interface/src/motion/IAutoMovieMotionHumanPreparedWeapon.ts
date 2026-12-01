@@ -1,0 +1,32 @@
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+
+/** A capsule that strikes, carried by a bone or by a prop it holds. */
+export interface IAutoMovieMotionHumanPreparedWeapon {
+  /** Its name, unique in the motion. */
+  id: string;
+
+  /** The bone that carries it. */
+  bone: AutoMovieHumanoidBone;
+
+  /** The held prop it belongs to; the bone's own flesh when absent. */
+  prop?: string;
+
+  /** Its tip in the bone's or prop's frame, metres. */
+  tip: IAutoMovieVector3;
+
+  /** Its tail in the same frame, metres. */
+  tail: IAutoMovieVector3;
+
+  /** Its radius, metres. */
+  radius: number;
+
+  /** The action second it can first strike. */
+  from: number;
+
+  /** The action second it stops striking. */
+  to: number;
+
+  /** Its greatest speed over the window, metres per second, never exceeded. */
+  speed: number;
+}

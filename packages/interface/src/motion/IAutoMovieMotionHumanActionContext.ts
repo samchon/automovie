@@ -9,6 +9,9 @@ import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample"
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
+import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
@@ -336,6 +339,22 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @returns The stream and this instance's index.
    */
   series(channel: string): IAutoMovieMotionHumanActionContext.ISeries;
+
+  /**
+   * The parts already prepared beneath, bottom first, which a command reads the
+   * body from; the entry state alone when absent
+   * (`AutoMovieMotionHumanAuthoring.over`).
+   */
+  beneath?: readonly IAutoMovieMotionHumanPreparedPart[];
+
+  /** Contacts that stop this motion's strikes; none when absent. */
+  stops?: readonly IAutoMovieMotionWeaponContact[];
+
+  /**
+   * Told of each solve, fit or search a command makes while it prepares, so a
+   * test can count them; untold when absent.
+   */
+  work?: (work: IAutoMovieMotionHumanWork) => void;
 }
 
 /** Contracts used by jump.plan, run.plan, stand.plan, support.plan. */

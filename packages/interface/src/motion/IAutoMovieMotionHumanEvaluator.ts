@@ -1,0 +1,29 @@
+import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
+
+/** Contracts of the shared evaluator (`AutoMovieMotionHumanEvaluator`). */
+export namespace IAutoMovieMotionHumanEvaluator {
+  /** One read of a prepared motion. */
+  export interface ISample {
+    /** The motion. */
+    motion: IAutoMovieMotionHumanPrepared;
+
+    /** The body it was prepared for. */
+    body: IAutoMovieMotionHumanBody;
+
+    /** The action second read, in [0, duration]. */
+    seconds: number;
+
+    /** The channels read; all when absent. */
+    channels?: readonly AutoMovieMotionHumanChannel[];
+
+    /** Each live input's frame at this second, by name. */
+    inputs: Readonly<Record<string, IAutoMovieMotionFrameSample>>;
+
+    /** Told of each solve, fit or search, for a test; none is ever made. */
+    work?: (work: IAutoMovieMotionHumanWork) => void;
+  }
+}

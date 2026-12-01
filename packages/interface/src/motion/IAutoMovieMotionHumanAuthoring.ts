@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
@@ -255,6 +257,24 @@ export namespace IAutoMovieMotionHumanAuthoring {
 
     /** The second the lean is back at 0. */
     to: number;
+  }
+
+  /** What a prepared motion is composed of. */
+  export interface IPrepare {
+    /** The motion's phases. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** What carries the body, as long as the phases. */
+    base: IAutoMovieMotionHumanPreparedPart;
+
+    /** The parts over the base, later ones over earlier ones. */
+    parts: readonly IAutoMovieMotionHumanPreparedPart[];
+
+    /** The decisive instant, one of the events; none when absent. */
+    decisive?: string;
+
+    /** Channels an overlay may take; the descriptor's when absent. */
+    yields?: IAutoMovieMotionHumanPrepared["yields"];
   }
 
   /** What an authored action is made of. */

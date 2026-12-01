@@ -1,0 +1,24 @@
+/**
+ * A prepared curve as data: polynomial segments on shared key times. It holds
+ * no function, so reading it cannot prepare anything.
+ */
+export interface IAutoMovieMotionHumanPreparedCurve {
+  /** Key times, action seconds, increasing, one more than the segments. */
+  times: readonly number[];
+
+  /** Values per key: 1 for a number, 3 for a vector, 4 for a quaternion. */
+  width: 1 | 3 | 4;
+
+  /** Degree of every segment: a held, linear, cubic or quintic one. */
+  degree: 0 | 1 | 3 | 5;
+
+  /**
+   * Coefficients by segment, then by value, then by ascending power of the
+   * segment's own seconds. A quaternion segment holds a rotation vector from
+   * its first key, whose quaternion is in `origins`.
+   */
+  coefficients: readonly number[];
+
+  /** Each rotation segment's first quaternion, `x, y, z, w`; absent otherwise. */
+  origins?: readonly number[];
+}
