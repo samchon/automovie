@@ -58,8 +58,7 @@ export function walkLocomote(
   const l: number = m.hipHeight;
   const froude: number = gait.froude;
   const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
-  const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
-    p.facing;
+  const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined = p.facing;
   // The manner's gait factors: its step and swing scale the authored step
   // and arm swing, and its tempo divides the speed at that step, so a weary
   // walk is slower in cadence as well as shorter in step.

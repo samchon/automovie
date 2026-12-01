@@ -129,7 +129,11 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         }),
         // Far enough back that the cloth's crossing to the port clears every
         // stock body's chest; a shorter arm stoops to the drum floor.
-        act("walk", { to: to(0.02, -0.08), facing: { type: "yaw", yaw: 0 }, pace: "slow" }),
+        act("walk", {
+          to: to(0.02, -0.08),
+          facing: { type: "yaw", yaw: 0 },
+          pace: "slow",
+        }),
         act("stand", { hold: 0.2 }),
         act("putDownAperture", {
           prop: "cloth",
@@ -140,7 +144,11 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
             insertion: ["drumEntry"],
           },
         }),
-        act("walk", { to: to(0.12, -0.13), facing: { type: "yaw", yaw: 0 }, pace: "slow" }),
+        act("walk", {
+          to: to(0.12, -0.13),
+          facing: { type: "yaw", yaw: 0 },
+          pace: "slow",
+        }),
         act("stand", { hold: 0.2 }),
         washerDoor("right", -94),
         act("stand", { hold: 0.3 }),
