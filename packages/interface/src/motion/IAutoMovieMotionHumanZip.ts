@@ -1,31 +1,36 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 
 /**
- * Open or close a straight closed-end zipper on a supported stationary pouch.
+ * Open or close a straight zipper on a fixed pouch.
  *
- * The pouch binds two opposing tab contacts to one independent slider and
- * stationary bracing to its casing. Its lip articulations follow the slider.
- * Positive travel opens the pouch. The shift is in metres from the current
- * travel, so the same action can reverse a partially opened zipper.
+ * The working hand pinches the pull's two opposed faces, thumb on `thumb` and
+ * index on `index`, and draws the slider along its articulation; the other
+ * index braces the pouch's casing at `brace` through the stroke.
  */
 export interface IAutoMovieMotionHumanZip {
   /** Subject of the fixed pouch prop. */
   pouch: string;
 
-  /** Contact on the tab face taken by the working thumb. */
+  /** The pull's face taken by the working thumb. */
   thumb: string;
 
-  /** Contact on the opposite tab face taken by that hand's index finger. */
+  /** The pull's opposite face taken by that hand's index finger. */
   index: string;
 
-  /** Stationary casing contact for the opposite index finger. */
+  /** The pouch's stationary casing site the other hand's index braces. */
   brace: string;
 
+  /** The slider's articulation on the pouch. */
+  slider: string;
+
+  /** Closing the zipper or opening it; `close` when absent. */
+  direction?: "close" | "open";
+
   /**
-   * Nonzero signed displacement of the tab relative to its current position,
-   * metres.
+   * The slider's travel at the stroke's end, metres along its articulation;
+   * its full travel when absent.
    */
-  travel: number;
+  travel?: number;
 
   /**
    * Positive stroke duration at unit tempo, seconds. Required: no natural value

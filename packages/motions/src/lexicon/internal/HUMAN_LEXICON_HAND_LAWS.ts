@@ -21,7 +21,6 @@ import { putDownAperture } from "../../handling/internal/putDownAperture";
 import { throwPottery } from "../../handling/internal/throwPottery";
 import { workHeld } from "../../handling/internal/workHeld";
 import { write } from "../../handling/internal/write";
-import { zip } from "../../handling/internal/zip";
 import { bowViolin } from "../../music/internal/bowViolin";
 import { conduct } from "../../music/internal/conduct";
 import { collapse } from "../../reaction/internal/collapse";
@@ -385,7 +384,6 @@ export const HUMAN_LEXICON_HAND_LAWS: Pick<
     dressGlasses: HumanDressRows.dressGlasses,
     tipHat,
     button,
-    zip,
     wardrobe,
   },
   upperTool: {
