@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMovieBodyCollisionResult,
   IAutoMovieCollisionActor,
@@ -72,7 +72,7 @@ export function test_engine_validation_detect_body_collision(): void {
 
   // 1.
   const hit: IAutoMovieBodyCollisionResult =
-    AutoMovieEngineValidation.detectBodyCollision({
+    AutoMovieEngineCollision.detectBodyCollision({
       a: A({ mass: 2, centerOfMass: null, friction: 0.5, restitution: 0 }),
       b: B(0.1, { mass: 3, centerOfMass: null, restitution: 0 }),
       sampleRate: 1,
@@ -96,7 +96,7 @@ export function test_engine_validation_detect_body_collision(): void {
       vclose(hit.response.impact.impulse, { x: 0, y: 0, z: 0 }),
   );
   const apart: IAutoMovieBodyCollisionResult =
-    AutoMovieEngineValidation.detectBodyCollision({
+    AutoMovieEngineCollision.detectBodyCollision({
       a: A(),
       b: B(5),
     });
@@ -109,7 +109,7 @@ export function test_engine_validation_detect_body_collision(): void {
 
   // 2.
   const intended: IAutoMovieBodyCollisionResult =
-    AutoMovieEngineValidation.detectBodyCollision({
+    AutoMovieEngineCollision.detectBodyCollision({
       a: A({ mass: 2, centerOfMass: null, friction: 0.5, restitution: 0 }),
       b: B(0.1),
       sampleRate: 1,
@@ -129,7 +129,7 @@ export function test_engine_validation_detect_body_collision(): void {
     restitution: 0,
   };
   const shared: IAutoMovieBodyCollisionResult =
-    AutoMovieEngineValidation.detectBodyCollision({
+    AutoMovieEngineCollision.detectBodyCollision({
       a: A(unit),
       b: staticActor({
         node: "B",
@@ -148,7 +148,7 @@ export function test_engine_validation_detect_body_collision(): void {
 
   // 4.
   const zero: IAutoMovieBodyCollisionResult =
-    AutoMovieEngineValidation.detectBodyCollision({
+    AutoMovieEngineCollision.detectBodyCollision({
       a: A(),
       b: B(5),
       sampleRate: 0,
@@ -185,7 +185,7 @@ export function test_engine_validation_detect_body_collision(): void {
       ],
     };
     const result: IAutoMovieBodyCollisionResult =
-      AutoMovieEngineValidation.detectBodyCollision({
+      AutoMovieEngineCollision.detectBodyCollision({
         a: moving,
         b: staticActor({
           node: "B",

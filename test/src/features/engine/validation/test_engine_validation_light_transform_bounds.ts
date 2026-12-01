@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type {
   AutoMovieChannelValueType,
   AutoMovieInterpolation,
@@ -115,7 +115,7 @@ function track(
 
 /** The artifact gate's verdict on a shot carrying only `one`. */
 function verdict(one: IAutoMovieTrack): IAutoMovieValidation {
-  return AutoMovieEngineValidation.validateShotArtifact(
+  return AutoMovieEngineProductionValidation.validateShotArtifact(
     shot(one),
     scene(),
     null,

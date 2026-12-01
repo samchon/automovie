@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeProjectile } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieBody } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -110,7 +110,7 @@ export function test_archetype_projectile_flight_data(): void {
           : { kind, model }) as AutoMovieArchetypeProjectile.IParams,
       );
     const body: IAutoMovieBody = made.body;
-    if (!AutoMovieEngineValidation.validateModel({ model: made }).success)
+    if (!AutoMovieEngineModelValidation.validateModel({ model: made }).success)
       findings.push(`${kind}: not admitted`);
 
     // 3. Restitution where it bounces or rolls, a depth where it sticks.

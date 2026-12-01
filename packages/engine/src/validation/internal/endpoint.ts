@@ -1,5 +1,5 @@
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
-import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineAffordanceValidation } from "../AutoMovieEngineAffordanceValidation";
 import type { IEndpointDomain } from "./IEndpointDomain";
 
 /*
@@ -17,7 +17,7 @@ export function endpoint(
     [domain.maximum, 1],
   ] as const) {
     if (bound === null) continue;
-    const image: number = AutoMovieEngineValidation.affordanceFollowedTravel(follows, bound);
+    const image: number = AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(follows, bound);
     // A bound whose forward image overflowed binary64 cannot bracket a request.
     if (Math.abs(image) === Infinity) return null;
     if (direction * sign * (follower - image) > 0) return null;

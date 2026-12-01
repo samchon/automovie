@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEngineProductionValidation,
   AutoMovieEngineProp,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSubjects,
   AutoMovieEngineTransform,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
@@ -272,7 +272,7 @@ export function createEnvironment(
         )
       : undefined;
   if (space !== undefined)
-    requireValid(AutoMovieEngineValidation.validateSpace({ space }));
+    requireValid(AutoMovieEngineProductionValidation.validateSpace({ space }));
 
   const worldIds: ReadonlyArray<
     readonly [string, readonly { readonly id: string }[] | undefined]

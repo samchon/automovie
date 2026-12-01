@@ -32,7 +32,7 @@ import type {
   IAutoMovieHeightSurface,
 } from "@automovie/interface";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { AutoMovieEngineSpace } from "../space";
@@ -127,7 +127,7 @@ export namespace AutoMovieEngineProp {
         spec.model.skeleton.id,
       );
 
-    const validated: IAutoMovieValidation = AutoMovieEngineValidation.validateModel({
+    const validated: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel({
       model: spec.model,
     });
     if (validated.success === false)

@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineModelValidation,
   AutoMovieEngineSupportedMaterialExtensions,
   AutoMovieEngineText,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import {
   unsupportedMaterialExtensions
@@ -100,7 +100,7 @@ export function test_engine_validation_material_extensions(): void {
       "KHR_draco_mesh_compression",
       "KHR_lights_punctual",
       "KHR_immaterialism",
-    ].map(AutoMovieEngineValidation.isAutoMovieMaterialExtension),
+    ].map(AutoMovieEngineModelValidation.isAutoMovieMaterialExtension),
     [true, true, true, true, true, false, false, false],
   );
 }

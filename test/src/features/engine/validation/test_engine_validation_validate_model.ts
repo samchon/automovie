@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieViolationKind,
@@ -58,7 +58,7 @@ export function test_engine_validation_validate_model(): void {
   const base: IAutoMovieModel = createModel();
   const skeleton: IAutoMovieSkeleton = base.skeleton!;
   function validate(model: IAutoMovieModel): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateModel({ model });
+    return AutoMovieEngineModelValidation.validateModel({ model });
   }
   // Every rule is read before one verdict, so one run names every miss.
   const misses: string[] = [];

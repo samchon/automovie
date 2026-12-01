@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   AutoMovieTextureBinding,
   IAutoMovieMaterial,
@@ -107,8 +107,8 @@ export function test_render_scene_build_material_detail_normal(): void {
   const model: ReturnType<typeof createModel> = createModel();
   function validate(
     patch: Partial<IAutoMovieMaterial>,
-  ): ReturnType<typeof AutoMovieEngineValidation.validateModel> {
-    return AutoMovieEngineValidation.validateModel({
+  ): ReturnType<typeof AutoMovieEngineModelValidation.validateModel> {
+    return AutoMovieEngineModelValidation.validateModel({
       model: {
         ...model,
         materials: [{ ...model.materials[0]!, ...patch } as IAutoMovieMaterial],

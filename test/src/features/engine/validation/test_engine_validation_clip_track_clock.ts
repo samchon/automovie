@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineMotionValidation } from "@automovie/engine";
 import type {
   IAutoMovieClipShapeFault,
   IAutoMovieClipTrackShapeFaults,
@@ -34,7 +34,7 @@ export function test_engine_validation_clip_track_clock(): void {
   };
   TestValidator.equals(
     "both clock boundaries are accepted",
-    AutoMovieEngineValidation.clipTrackShapeFaults(track, 2),
+    AutoMovieEngineMotionValidation.clipTrackShapeFaults(track, 2),
     [],
   );
 
@@ -44,7 +44,7 @@ export function test_engine_validation_clip_track_clock(): void {
   TestValidator.equals(
     "clock bounds precede ordering and value-width faults",
     locations(
-      AutoMovieEngineValidation.clipTrackShapeFaults(
+      AutoMovieEngineMotionValidation.clipTrackShapeFaults(
         {
           ...track,
           times: [-1, 3, 2, 2],
@@ -64,7 +64,7 @@ export function test_engine_validation_clip_track_clock(): void {
   TestValidator.equals(
     "each empty input is reported without trying to divide by it",
     locations(
-      AutoMovieEngineValidation.clipTrackShapeFaults(
+      AutoMovieEngineMotionValidation.clipTrackShapeFaults(
         { ...track, times: [], values: [] },
         2,
       ),
@@ -77,7 +77,7 @@ export function test_engine_validation_clip_track_clock(): void {
   TestValidator.equals(
     "a nonpositive clip duration applies no upper bound to the track",
     locations(
-      AutoMovieEngineValidation.clipTrackShapeFaults(
+      AutoMovieEngineMotionValidation.clipTrackShapeFaults(
         { ...track, times: [-1, 2] },
         0,
       ),

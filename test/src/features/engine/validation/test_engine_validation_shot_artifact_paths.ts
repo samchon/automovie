@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import {
   type IAutoMovieCamera,
   type IAutoMovieCameraIntent,
@@ -201,7 +201,7 @@ interface IShotCase {
 export function test_engine_validation_shot_artifact_paths(): void {
   TestValidator.predicate(
     "dense empty performance and motion arrays remain valid",
-    AutoMovieEngineValidation.validateShotArtifact(
+    AutoMovieEngineProductionValidation.validateShotArtifact(
       shot({ lightMotions: [] }),
       scene(),
       new Set<string>(["walk"]),
@@ -209,7 +209,7 @@ export function test_engine_validation_shot_artifact_paths(): void {
   );
   TestValidator.predicate(
     "dense event, intent and coverage metadata remain valid",
-    AutoMovieEngineValidation.validateShotArtifact(
+    AutoMovieEngineProductionValidation.validateShotArtifact(
       shot({
         lightMotions: [],
         events: [event()],
@@ -238,7 +238,7 @@ export function test_engine_validation_shot_artifact_paths(): void {
   };
   TestValidator.predicate(
     "dense endpoint-inclusive clearance metadata remain valid",
-    AutoMovieEngineValidation.validateShotArtifact(
+    AutoMovieEngineProductionValidation.validateShotArtifact(
       shot({
         lightMotions: [],
         cameraClearance: [
@@ -414,7 +414,7 @@ export function test_engine_validation_shot_artifact_paths(): void {
         entry.title,
         (): boolean => {
           const reported: string[] = pathsOf(
-            AutoMovieEngineValidation.validateShotArtifact(
+            AutoMovieEngineProductionValidation.validateShotArtifact(
               entry.shot,
               scene(),
               new Set(["walk"]),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { hasViolation } from "../../internal/predicates";
@@ -27,10 +27,10 @@ export function test_engine_validation_validate_space(): void {
     validationSpaceFixtures();
 
   // 1.
-  TestValidator.equals("valid", AutoMovieEngineValidation.validateSpace({ space: valid }).success, true);
+  TestValidator.equals("valid", AutoMovieEngineProductionValidation.validateSpace({ space: valid }).success, true);
   TestValidator.equals(
     "concave",
-    AutoMovieEngineValidation.validateSpace({
+    AutoMovieEngineProductionValidation.validateSpace({
       space: withSurface({
         polygon: [v(0, 0), v(4, 0), v(4, 2), v(2, 2), v(2, 4), v(0, 4)],
       }),
@@ -39,7 +39,7 @@ export function test_engine_validation_validate_space(): void {
   );
   TestValidator.equals(
     "edge point",
-    AutoMovieEngineValidation.validateSpace({
+    AutoMovieEngineProductionValidation.validateSpace({
       space: withSurface({
         polygon: [v(0, 0), v(2, 0), v(4, 0), v(4, 4), v(0, 4)],
       }),
@@ -51,7 +51,7 @@ export function test_engine_validation_validate_space(): void {
   TestValidator.predicate(
     "duplicate id",
     hasViolation(
-      AutoMovieEngineValidation.validateSpace({ space: withSurface({ id: "floor" }) }),
+      AutoMovieEngineProductionValidation.validateSpace({ space: withSurface({ id: "floor" }) }),
       "type",
       "surfaces[1].id",
     ),
@@ -63,7 +63,7 @@ export function test_engine_validation_validate_space(): void {
     TestValidator.predicate(
       label,
       hasViolation(
-        AutoMovieEngineValidation.validateSpace({ space: withSurface({ polygon }) }),
+        AutoMovieEngineProductionValidation.validateSpace({ space: withSurface({ polygon }) }),
         "type",
         ".polygon",
       ),

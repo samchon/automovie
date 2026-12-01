@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineGravity,
-  AutoMovieEngineValidation,
+  AutoMovieEngineSupportValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieBody,
@@ -17,8 +17,8 @@ import {
   validationHasWarningCount,
 } from "../../internal/predicates";
 
-type Input = Parameters<typeof AutoMovieEngineValidation.detectFreeFall>[0];
-type Result = ReturnType<typeof AutoMovieEngineValidation.detectFreeFall>;
+type Input = Parameters<typeof AutoMovieEngineSupportValidation.detectFreeFall>[0];
+type Result = ReturnType<typeof AutoMovieEngineSupportValidation.detectFreeFall>;
 
 /**
  * `detectFreeFall` warns about an unsupported, unattached declared body, emits
@@ -56,7 +56,7 @@ export function test_engine_validation_detect_free_fall(): void {
     { x: -1, y: 0, z: 1 },
   ];
   function fall(over: Partial<Input>): Result {
-    return AutoMovieEngineValidation.detectFreeFall({
+    return AutoMovieEngineSupportValidation.detectFreeFall({
       node: "crate",
       body,
       centerOfMass: { x: 0, y: 5, z: 0 },
@@ -92,7 +92,7 @@ export function test_engine_validation_detect_free_fall(): void {
   );
 
   // 2.
-  const outside: Result = AutoMovieEngineValidation.detectFreeFall({
+  const outside: Result = AutoMovieEngineSupportValidation.detectFreeFall({
     body,
     centerOfMass: { x: 5, y: 5, z: 5 },
     support: footprint,

@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineMath,
-  AutoMovieEngineValidation,
+  AutoMovieEngineShapeValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
@@ -89,7 +89,7 @@ export function test_engine_geometry_physical_vertices_refusals(): void {
   for (const [label, mesh] of cases) {
     TestValidator.predicate(`${label} refused`, refused(mesh));
     const result: IAutoMovieValidation =
-      AutoMovieEngineValidation.validateMeshTopology({
+      AutoMovieEngineShapeValidation.validateMeshTopology({
         mesh,
         path: "$model.parts[0].mesh",
       });
@@ -107,7 +107,7 @@ export function test_engine_geometry_physical_vertices_refusals(): void {
   TestValidator.equals("valid resolves", refused(valid()), false);
   TestValidator.equals(
     "valid validates",
-    AutoMovieEngineValidation.validateMeshTopology({ mesh: valid() }),
+    AutoMovieEngineShapeValidation.validateMeshTopology({ mesh: valid() }),
     { success: true },
   );
 
@@ -116,7 +116,7 @@ export function test_engine_geometry_physical_vertices_refusals(): void {
   empty.physicalVertices!.vertices.push(0);
   TestValidator.equals(
     "empty with a reference",
-    AutoMovieEngineValidation.validateMeshTopology({ mesh: empty }).success,
+    AutoMovieEngineShapeValidation.validateMeshTopology({ mesh: empty }).success,
     false,
   );
 

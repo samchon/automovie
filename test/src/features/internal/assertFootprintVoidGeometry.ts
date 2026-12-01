@@ -2,9 +2,9 @@ import {
   AutoMovieEngineBuiltEnvironment,
   AutoMovieEngineDrawing,
   AutoMovieEngineGeometry,
+  AutoMovieEngineProductionValidation,
   AutoMovieEngineProp,
   AutoMovieEngineSpace,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import {
   AutoMovieSurfaceKind,
@@ -136,7 +136,7 @@ export function assertFootprintVoidGeometry(
       [
         "theHoledPlateValidates",
         (): boolean =>
-          AutoMovieEngineValidation.validateSpace({ space: holedSpace })
+          AutoMovieEngineProductionValidation.validateSpace({ space: holedSpace })
             .success,
       ],
     ]),
@@ -421,7 +421,7 @@ export function assertFootprintVoidGeometry(
       [
         "validationRefusesIt",
         (): boolean =>
-          AutoMovieEngineValidation.validateSpace({ space: spaceOf(crossing) })
+          AutoMovieEngineProductionValidation.validateSpace({ space: spaceOf(crossing) })
             .success === false,
       ],
     ]),

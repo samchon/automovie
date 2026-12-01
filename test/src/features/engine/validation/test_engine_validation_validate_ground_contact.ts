@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineSupportValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieKeyframe,
@@ -88,7 +88,7 @@ export function test_engine_validation_validate_ground_contact(): void {
 
   // 1.
   const dipped: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateGroundContact({
+    AutoMovieEngineSupportValidation.validateGroundContact({
       motion: dipping,
       skeleton,
       sampleRate: 4,
@@ -119,7 +119,7 @@ export function test_engine_validation_validate_ground_contact(): void {
     "intent",
     validationHasNoWarnings(
       "intent",
-      AutoMovieEngineValidation.validateGroundContact({
+      AutoMovieEngineSupportValidation.validateGroundContact({
         motion: dipping,
         skeleton,
         sampleRate: 4,
@@ -131,7 +131,7 @@ export function test_engine_validation_validate_ground_contact(): void {
   // 2.
   TestValidator.equals(
     "graze",
-    AutoMovieEngineValidation.validateGroundContact({
+    AutoMovieEngineSupportValidation.validateGroundContact({
       motion: makeMotion([key(0, 0), key(0.5, -0.02), key(1, 0)], 1),
       skeleton,
       footBones: ["leftFoot"],
@@ -142,7 +142,7 @@ export function test_engine_validation_validate_ground_contact(): void {
 
   // 3.
   const raised: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateGroundContact({
+    AutoMovieEngineSupportValidation.validateGroundContact({
       motion: makeMotion([key(0, 0), key(1, 0)], 1),
       skeleton,
       footBones: ["leftFoot"],
@@ -162,7 +162,7 @@ export function test_engine_validation_validate_ground_contact(): void {
 
   // 4.
   const zero: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateGroundContact({
+    AutoMovieEngineSupportValidation.validateGroundContact({
       motion: dipping,
       skeleton,
       sampleRate: 0,
@@ -173,7 +173,7 @@ export function test_engine_validation_validate_ground_contact(): void {
   );
 
   const unbounded: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateGroundContact({
+    AutoMovieEngineSupportValidation.validateGroundContact({
       motion: dipping,
       skeleton,
       sampleRate: Infinity,

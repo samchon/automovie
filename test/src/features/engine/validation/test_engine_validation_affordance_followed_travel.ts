@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
 import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -39,9 +39,9 @@ export function test_engine_validation_affordance_followed_travel(): void {
   TestValidator.equals(
     "the followed travel",
     [
-      AutoMovieEngineValidation.affordanceFollowedTravel(ratio, 4),
+      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(ratio, 4),
       ...[-1, 1, 2, 5].map((leader: number): number =>
-        AutoMovieEngineValidation.affordanceFollowedTravel(table, leader),
+        AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(table, leader),
       ),
     ],
     [2, 0, 10, 15, 20],
@@ -52,7 +52,7 @@ export function test_engine_validation_affordance_followed_travel(): void {
   TestValidator.predicate(
     "the half-travel identity survives a product below the least subnormal",
     nclose(
-      AutoMovieEngineValidation.affordanceFollowedTravel(
+      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(
         {
           type: "table",
           id: "small",
@@ -70,7 +70,7 @@ export function test_engine_validation_affordance_followed_travel(): void {
   TestValidator.predicate(
     "a slope of 2^20 amplifies one least subnormal before it rounds away",
     nclose(
-      AutoMovieEngineValidation.affordanceFollowedTravel(
+      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(
         {
           type: "table",
           id: "steep",
@@ -89,7 +89,7 @@ export function test_engine_validation_affordance_followed_travel(): void {
     "opposing extremes interpolate at the midpoint and third quarter",
     [0, high / 2].every((leading: number): boolean =>
       nclose(
-        AutoMovieEngineValidation.affordanceFollowedTravel(
+        AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(
           {
             type: "table",
             id: "wide",

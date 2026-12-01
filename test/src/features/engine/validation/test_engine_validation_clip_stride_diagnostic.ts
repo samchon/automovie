@@ -1,6 +1,6 @@
 import {
+  AutoMovieEngineMotionValidation,
   AutoMovieEngineSequence,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   AutoMovieInterpolation,
@@ -39,7 +39,7 @@ function NODE(path: IAutoMovieNodeChannel["path"]): IAutoMovieChannel {
 
 function faultOn(value: IAutoMovieClip): IAutoMovieConstraintViolation {
   const violations: IAutoMovieConstraintViolation[] = [];
-  AutoMovieEngineValidation.validateClipArtifact(
+  AutoMovieEngineMotionValidation.validateClipArtifact(
     value,
     "$input.clip",
     violations,

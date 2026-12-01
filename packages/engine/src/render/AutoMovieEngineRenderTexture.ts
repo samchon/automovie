@@ -14,7 +14,7 @@ import type {
   AutoMovieBuiltinTexturePurpose,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineRenderTarget } from "./AutoMovieEngineRenderTarget";
 import { AutoMovieEngineRenderMaterial } from "./AutoMovieEngineRenderMaterial";
 
@@ -77,7 +77,7 @@ export namespace AutoMovieEngineRenderTexture {
         } => {
           const assets: Set<string> = new Set(
             resident.materials.flatMap((material: IAutoMovieMaterial): string[] =>
-              AutoMovieEngineValidation.materialTextureSlots(material).map(
+              AutoMovieEngineModelValidation.materialTextureSlots(material).map(
                 (
                   slot: IAutoMovieMaterialTextureSlotsMaterialTextureSlot[][number],
                 ): string => slot.reference.asset,
@@ -538,7 +538,7 @@ export namespace AutoMovieEngineRenderTexture {
         if (material !== undefined) entry.materials.add(material);
       }
       for (const material of scope.materials)
-        for (const slot of AutoMovieEngineValidation.materialTextureSlots(material)) {
+        for (const slot of AutoMovieEngineModelValidation.materialTextureSlots(material)) {
           const asset: string = slot.reference.asset;
           const source: IAutoMovieRenderTextureSource | undefined =
             sources.get(asset);

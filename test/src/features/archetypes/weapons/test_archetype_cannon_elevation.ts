@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -136,7 +136,7 @@ export function test_archetype_cannon_elevation(): void {
     if (!(rise.y > last))
       findings.push(`at ${degrees} the muzzle does not rise with the screw`);
     last = rise.y;
-    if (!AutoMovieEngineValidation.validateModel({ model: posed }).success)
+    if (!AutoMovieEngineModelValidation.validateModel({ model: posed }).success)
       findings.push(`the pose at ${degrees} degrees is refused`);
   }
   const handle: ReturnType<typeof gun.affordance> = gun.affordance("screw");

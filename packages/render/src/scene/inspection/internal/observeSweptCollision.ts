@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -106,7 +106,7 @@ export function observeSweptCollision(
       continue;
     }
     const sweep: IAutoMovieSweptCapsuleCollision.IResult =
-      AutoMovieEngineValidation.measureSweptCapsuleCollision({
+      AutoMovieEngineCollision.measureSweptCapsuleCollision({
         ...interval.props,
         maxPenetration: allowance,
         maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),

@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineGeometry,
   AutoMovieEngineMath,
-  AutoMovieEngineValidation,
+  AutoMovieEngineShapeValidation,
 } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -57,7 +57,7 @@ export function test_engine_geometry_physical_vertices_merge(): void {
   TestValidator.equals("shared edge", vertices(combined), [0, 1, 2, 1, 0, 3]);
   TestValidator.equals(
     "manifold",
-    AutoMovieEngineValidation.validateMeshTopology({ mesh: combined }),
+    AutoMovieEngineShapeValidation.validateMeshTopology({ mesh: combined }),
     { success: true },
   );
   const remerged: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes([

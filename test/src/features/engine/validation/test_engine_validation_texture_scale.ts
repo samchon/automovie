@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import {
   IAutoMovieMaterial,
   IAutoMovieModel,
@@ -100,7 +100,7 @@ function run(
   parts: IAutoMovieModelPart[],
   materials: IAutoMovieMaterial[],
 ): IAutoMovieValidation {
-  return AutoMovieEngineValidation.validateTextureScale({
+  return AutoMovieEngineModelValidation.validateTextureScale({
     models: [model(parts, materials)],
   });
 }
@@ -398,7 +398,7 @@ export function test_engine_validation_texture_scale(): void {
       run([meshPart("edge", "oak", rect(9, 0))], [bound]),
       run([meshPart("unbound", null, rect(9, 9))], [bound]),
       run([meshPart("missing", "walnut", rect(9, 9))], [bound]),
-      AutoMovieEngineValidation.validateTextureScale({ models: [] }),
+      AutoMovieEngineModelValidation.validateTextureScale({ models: [] }),
     ].map(
       (validation: IAutoMovieValidation, index: number): [string, boolean] => [
         unmeasurable[index]!,

@@ -6,9 +6,9 @@ import {
   AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
 import {
+  AutoMovieEngineAffordanceValidation,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineValidation,
   AutoMovieEngineVector3,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
@@ -151,7 +151,7 @@ export function test_archetypes_sport_basketball_hoop_opening(): void {
   for (const radius of [opening.radius, undefined, 0, -1]) {
     const out: AutoMovieEngineViolationCollector =
       new AutoMovieEngineViolationCollector();
-    AutoMovieEngineValidation.validateAffordance(
+    AutoMovieEngineAffordanceValidation.validateAffordance(
       { ...opening, radius },
       "rimOpening",
       out,

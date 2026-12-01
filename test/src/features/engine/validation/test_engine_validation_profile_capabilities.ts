@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieProfile,
@@ -41,7 +41,7 @@ function failsAt(
   fragment: string,
 ): boolean {
   return violations(
-    AutoMovieEngineValidation.validateProfileCapabilities({ profiles }),
+    AutoMovieEngineModelValidation.validateProfileCapabilities({ profiles }),
   ).some((violation: IAutoMovieConstraintViolation): boolean =>
     violation.path.includes(fragment),
   );
@@ -74,14 +74,14 @@ export function test_engine_validation_profile_capabilities(): void {
       [
         "validateProfileCapabilitiesProfilesValid",
         (): boolean =>
-          AutoMovieEngineValidation.validateProfileCapabilities({
+          AutoMovieEngineModelValidation.validateProfileCapabilities({
             profiles: [valid],
           }).success,
       ],
       [
         "validateModelModelCreateModel",
         (): boolean =>
-          AutoMovieEngineValidation.validateModel({
+          AutoMovieEngineModelValidation.validateModel({
             model: { ...createModel(), profiles: [valid] },
           }).success,
       ],

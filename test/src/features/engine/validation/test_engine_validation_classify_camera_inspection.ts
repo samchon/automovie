@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -39,7 +39,7 @@ export function test_engine_validation_classify_camera_inspection(): void {
       (
         framing: IAutoMovieCameraInspection.Framing,
       ): IAutoMovieCameraInspection.IResult =>
-        AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+        AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
           framing,
           pixels,
           witnesses,
@@ -56,7 +56,7 @@ export function test_engine_validation_classify_camera_inspection(): void {
   );
   TestValidator.equals(
     "valid pixels take precedence over witnesses without an admitted limit",
-    AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+    AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
       framing: "crosses-side",
       pixels,
       witnesses,
@@ -69,17 +69,17 @@ export function test_engine_validation_classify_camera_inspection(): void {
   TestValidator.equals(
     "a blocked-only and a clear-only witness can each describe sparse evidence",
     [
-      AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
         framing: "possible",
         pixels: { isolated: 8, visible: -1 },
         witnesses,
       }),
-      AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
         framing: "possible",
         pixels: { isolated: 8, visible: 9 },
         witnesses: { blocked: 1, clear: 0 },
       }),
-      AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
         framing: "possible",
         witnesses: { blocked: 0, clear: 0 },
       }),
@@ -94,7 +94,7 @@ export function test_engine_validation_classify_camera_inspection(): void {
       { status: "unmeasured" },
     ],
   );
-  const classify = AutoMovieEngineValidation.classifyAutoMovieCameraInspection;
+  const classify = AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection;
   TestValidator.equals(
     "negative ray counts establish no grade",
     classify({ framing: "possible", witnesses: { blocked: -1, clear: 2 } })

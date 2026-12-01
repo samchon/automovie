@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineSpace,
-  AutoMovieEngineValidation,
+  AutoMovieEngineSupportValidation,
 } from "@automovie/engine";
 import { IAutoMovieSpace, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -93,8 +93,8 @@ export function test_space_support_contacts(): void {
   );
 
   const stable: ReturnType<
-    typeof AutoMovieEngineValidation.detectSupportToppling
-  > = AutoMovieEngineValidation.detectSupportToppling({
+    typeof AutoMovieEngineSupportValidation.detectSupportToppling
+  > = AutoMovieEngineSupportValidation.detectSupportToppling({
     node: "crate",
     centerOfMass: { x: 1, y: 1.2, z: 1 },
     support: centered,
@@ -108,8 +108,8 @@ export function test_space_support_contacts(): void {
   );
   TestValidator.equals("overhanging corners skipped", halfOff.length, 2);
   const toppling: ReturnType<
-    typeof AutoMovieEngineValidation.detectSupportToppling
-  > = AutoMovieEngineValidation.detectSupportToppling({
+    typeof AutoMovieEngineSupportValidation.detectSupportToppling
+  > = AutoMovieEngineSupportValidation.detectSupportToppling({
     node: "crate",
     centerOfMass: { x: 2, y: 1.2, z: 1 },
     support: halfOff,
@@ -135,7 +135,7 @@ export function test_space_support_contacts(): void {
   TestValidator.predicate(
     "empty support rejected by the topple judge",
     hasViolation(
-      AutoMovieEngineValidation.detectSupportToppling({
+      AutoMovieEngineSupportValidation.detectSupportToppling({
         centerOfMass: { x: 50, y: 1, z: 50 },
         support: overVoid,
       }).validation,

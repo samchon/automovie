@@ -38,7 +38,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
 import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
@@ -447,7 +447,7 @@ export namespace AutoMovieEngineShot {
       duration: performance.duration,
     };
 
-    const assembled: IAutoMovieValidation = AutoMovieEngineValidation.validateShotArtifact(
+    const assembled: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateShotArtifact(
       shot,
       staged.scene,
       new Set(

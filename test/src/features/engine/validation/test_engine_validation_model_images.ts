@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieImage,
@@ -46,12 +46,12 @@ function carrying(
 function refusedAt(images: IAutoMovieImage[], path: string): boolean {
   return (
     hasViolation(
-      AutoMovieEngineValidation.validateModel({ model: carrying(images) }),
+      AutoMovieEngineModelValidation.validateModel({ model: carrying(images) }),
       "type",
       path,
     ) ||
     hasViolation(
-      AutoMovieEngineValidation.validateModel({ model: carrying(images) }),
+      AutoMovieEngineModelValidation.validateModel({ model: carrying(images) }),
       "range",
       path,
     )
@@ -87,7 +87,7 @@ export function test_engine_validation_model_images(): void {
     return undefined;
   }
   function closure(models: IAutoMovieModel[]): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateTextureAssets({
+    return AutoMovieEngineModelValidation.validateTextureAssets({
       production: "studio",
       models,
       scenes: [],
@@ -105,7 +105,7 @@ export function test_engine_validation_model_images(): void {
       [
         "admitted",
         (): boolean =>
-          AutoMovieEngineValidation.validateModel({
+          AutoMovieEngineModelValidation.validateModel({
             model: carrying([image()]),
           }).success,
       ],
@@ -167,7 +167,7 @@ export function test_engine_validation_model_images(): void {
     });
   }
   function admitted(images: IAutoMovieImage[]): boolean {
-    return AutoMovieEngineValidation.validateModel({ model: carrying(images) })
+    return AutoMovieEngineModelValidation.validateModel({ model: carrying(images) })
       .success;
   }
   TestValidator.equals(

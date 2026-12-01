@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   AutoMovieViolationKind,
   IAutoMovieColor,
@@ -58,7 +58,7 @@ export function test_engine_validation_validate_model_material(): void {
     path: string,
   ): void {
     const result: IAutoMovieValidation =
-      AutoMovieEngineValidation.validateModel({ model });
+      AutoMovieEngineModelValidation.validateModel({ model });
     if (
       !kinds.some((kind: AutoMovieViolationKind): boolean =>
         hasViolation(result, kind, path),
@@ -99,7 +99,7 @@ export function test_engine_validation_validate_model_material(): void {
   // 1.
   TestValidator.equals(
     "lobes",
-    AutoMovieEngineValidation.validateModel({ model: material(lobes, sheet) })
+    AutoMovieEngineModelValidation.validateModel({ model: material(lobes, sheet) })
       .success,
     true,
   );

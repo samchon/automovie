@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeTransitBus,
 } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -156,7 +156,7 @@ export function test_archetype_transit_bus(): void {
       TestValidator.predicate(
         name + " opens symmetrically at " + travel,
         () =>
-          AutoMovieEngineValidation.validateModel({ model: pose }).success &&
+          AutoMovieEngineModelValidation.validateModel({ model: pose }).success &&
           nclose(leader.z - leader.depth / 2, z + travel) &&
           nclose(follower.z + follower.depth / 2, z - travel) &&
           nclose(parkedLeader.z - parkedLeader.depth / 2, otherZ) &&
@@ -248,7 +248,7 @@ function checkSeatingFits(
     );
     TestValidator.predicate(
       "the configured bus admits both open doors",
-      () => AutoMovieEngineValidation.validateModel({ model: opened }).success,
+      () => AutoMovieEngineModelValidation.validateModel({ model: opened }).success,
     );
     for (const name of ["front", "rear"] as const) {
       const z: number = neutral.affordance(`${name}Doorway`).frame.translation

@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "../../internal/predicates";
@@ -159,17 +159,17 @@ export function test_engine_validation_image_facts(): void {
   TestValidator.equals(
     "every accepted container reports its own media type and size",
     [
-      AutoMovieEngineValidation.readAutoMovieImageFacts(png(1024, 512)),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(png(1024, 512)),
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         jpeg({ width: 640, height: 480 }),
       ),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(webpLossy(300, 200)),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(webpLossless(300, 200)),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(webpLossy(300, 200)),
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(webpLossless(300, 200)),
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         webpExtended(4000, 3000),
       ),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(hdr({})),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(hdr({})),
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         hdr({ signature: "#?RGBE", resolution: "-Y 16 +X 32" }),
       ),
     ],
@@ -187,23 +187,23 @@ export function test_engine_validation_image_facts(): void {
   TestValidator.equals(
     "a JPEG frame header is found through fill bytes and declared standalone markers",
     [
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         jpeg({ width: 8, height: 4, lead: [0xff, 0xff, 0x01] }),
       ),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         jpeg({
           width: 8,
           height: 4,
           lead: [0xff, 0xdd, 0x00, 0x04, 0x00, 0x01, 0xff, 0xd0],
         }),
       ),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         jpeg({ width: 8, height: 4, lead: [0xff, 0xd8] }),
       ),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         jpeg({ width: 8, height: 4, marker: 0xc2 }),
       ),
-      AutoMovieEngineValidation.readAutoMovieImageFacts(
+      AutoMovieEngineModelValidation.readAutoMovieImageFacts(
         jpeg({ width: 8, height: 4, marker: 0xcf }),
       ),
     ],
@@ -216,22 +216,22 @@ export function test_engine_validation_image_facts(): void {
       [
         "nullBytes",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(null) === null,
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(null) === null,
       ],
       [
         "undefinedBytes",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(undefined) === null,
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(undefined) === null,
       ],
       [
         "empty",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(bytes()) === null,
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(bytes()) === null,
       ],
       [
         "pngShort",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             png(4, 4).subarray(0, 23),
           ) === null,
       ],
@@ -241,7 +241,7 @@ export function test_engine_validation_image_facts(): void {
           const broken: Uint8Array = png(4, 4);
           broken[1] = 0x00;
           return (
-            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+            AutoMovieEngineModelValidation.readAutoMovieImageFacts(broken) === null
           );
         },
       ],
@@ -251,63 +251,63 @@ export function test_engine_validation_image_facts(): void {
           const broken: Uint8Array = png(4, 4);
           broken[12] = 0x49 + 1;
           return (
-            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+            AutoMovieEngineModelValidation.readAutoMovieImageFacts(broken) === null
           );
         },
       ],
       [
         "jpegSoiOnly",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(0xff, 0xd8, 0x00, 0x00),
           ) === null,
       ],
       [
         "jpegUnterminatedFill",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(0xff, 0xd8, 0xff, 0xff),
           ) === null,
       ],
       [
         "jpegNoLengthWord",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(0xff, 0xd8, 0xff, 0xe0),
           ) === null,
       ],
       [
         "jpegShortLength",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x01),
           ) === null,
       ],
       [
         "jpegTruncatedFrame",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00),
           ) === null,
       ],
       [
         "jpegHuffmanIsNotAFrame",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(0xff, 0xd8, 0xff, 0xc4, 0x00, 0x04, 0x00, 0x00),
           ) === null,
       ],
       [
         "jpegRestartWithoutDri",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             jpeg({ width: 8, height: 4, lead: [0xff, 0xd0] }),
           ) === null,
       ],
       [
         "jpegRestartWithZeroDri",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             jpeg({
               width: 8,
               height: 4,
@@ -318,7 +318,7 @@ export function test_engine_validation_image_facts(): void {
       [
         "jpegMalformedDri",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             jpeg({
               width: 8,
               height: 4,
@@ -329,14 +329,14 @@ export function test_engine_validation_image_facts(): void {
       [
         "jpegEndOfImage",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(0xff, 0xd8, 0xff, 0xd9),
           ) === null,
       ],
       [
         "webpShort",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             webpLossy(4, 4).subarray(0, 29),
           ) === null,
       ],
@@ -346,7 +346,7 @@ export function test_engine_validation_image_facts(): void {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[0] = 0x00;
           return (
-            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+            AutoMovieEngineModelValidation.readAutoMovieImageFacts(broken) === null
           );
         },
       ],
@@ -356,7 +356,7 @@ export function test_engine_validation_image_facts(): void {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[8] = 0x00;
           return (
-            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+            AutoMovieEngineModelValidation.readAutoMovieImageFacts(broken) === null
           );
         },
       ],
@@ -366,7 +366,7 @@ export function test_engine_validation_image_facts(): void {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[12] = chars("X")[0]!;
           return (
-            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+            AutoMovieEngineModelValidation.readAutoMovieImageFacts(broken) === null
           );
         },
       ],
@@ -376,7 +376,7 @@ export function test_engine_validation_image_facts(): void {
           const broken: Uint8Array = webpLossy(4, 4);
           broken[23] = 0x00;
           return (
-            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+            AutoMovieEngineModelValidation.readAutoMovieImageFacts(broken) === null
           );
         },
       ],
@@ -386,42 +386,42 @@ export function test_engine_validation_image_facts(): void {
           const broken: Uint8Array = webpLossless(4, 4);
           broken[20] = 0x00;
           return (
-            AutoMovieEngineValidation.readAutoMovieImageFacts(broken) === null
+            AutoMovieEngineModelValidation.readAutoMovieImageFacts(broken) === null
           );
         },
       ],
       [
         "hdrSignature",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             hdr({ signature: "#?HDR" }),
           ) === null,
       ],
       [
         "hdrNoBlankLine",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(...chars("#?RADIANCE\nFORMAT=32-bit_rle_rgbe")),
           ) === null,
       ],
       [
         "hdrTruncatedAtBlankLine",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(...chars("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n")),
           ) === null,
       ],
       [
         "hdrEmptyResolutionLine",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             bytes(...chars("#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n")),
           ) === null,
       ],
       [
         "hdrFlippedScanlines",
         (): boolean =>
-          AutoMovieEngineValidation.readAutoMovieImageFacts(
+          AutoMovieEngineModelValidation.readAutoMovieImageFacts(
             hdr({ resolution: "+Y 512 +X 1024" }),
           ) === null,
       ],

@@ -1,6 +1,6 @@
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineSupportedMaterialExtensions } from "../AutoMovieEngineSupportedMaterialExtensions";
-import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineModelValidation } from "../AutoMovieEngineModelValidation";
 
 /*
  * Select material/texture-category names absent from
@@ -14,7 +14,7 @@ export function unsupportedMaterialExtensions(
     ...new Set(
       extensions.filter(
         (name: string): boolean =>
-          AutoMovieEngineValidation.isAutoMovieMaterialExtension(name) &&
+          AutoMovieEngineModelValidation.isAutoMovieMaterialExtension(name) &&
           !AutoMovieEngineSupportedMaterialExtensions.has(name),
       ),
     ),

@@ -1,6 +1,6 @@
 import {
+  AutoMovieEngineMotionValidation,
   AutoMovieEngineSequence,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieClip,
@@ -51,7 +51,7 @@ export function test_engine_validation_motion_track_shape(): void {
   }
   function issues(value: IAutoMovieClip): IAutoMovieConstraintViolation[] {
     const errors: IAutoMovieConstraintViolation[] = [];
-    AutoMovieEngineValidation.validateClipArtifact(
+    AutoMovieEngineMotionValidation.validateClipArtifact(
       value,
       "$input.clip",
       errors,

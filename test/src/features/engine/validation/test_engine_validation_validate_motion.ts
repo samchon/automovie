@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineMotionValidation } from "@automovie/engine";
 import type {
   AutoMovieViolationKind,
   IAutoMovieKeyframe,
@@ -44,7 +44,7 @@ export function test_engine_validation_validate_motion(): void {
   const motion: IAutoMovieMotion = createValidMotion();
   const skeleton = createSkeleton();
   function validate(change: Partial<IAutoMovieMotion>): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateMotion({
+    return AutoMovieEngineMotionValidation.validateMotion({
       skeleton,
       motion: { ...motion, ...change },
     });

@@ -5,7 +5,7 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
-  AutoMovieEngineValidation,
+  AutoMovieEngineModelValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
@@ -99,7 +99,7 @@ export function test_archetype_cannon_recoil(): void {
       if (!(Math.abs(moved - run) <= 1e-6))
         findings.push(`@${seed}: the ${part} runs back ${moved} m, not ${run}`);
     }
-    if (!AutoMovieEngineValidation.validateModel({ model: back }).success)
+    if (!AutoMovieEngineModelValidation.validateModel({ model: back }).success)
       findings.push(`@${seed}: the recoiled pose is refused`);
   }
   let refused: unknown = null;

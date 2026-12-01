@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineProductionValidation,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieHeightRule,
@@ -25,7 +28,7 @@ export function placeEnvironmentSpace(
   local: IAutoMovieSpace,
   frame: IAutoMovieTransform,
 ): IAutoMovieSpace {
-  const report: IAutoMovieValidation = AutoMovieEngineValidation.validateSpace({ space: local });
+  const report: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace({ space: local });
   if (!report.success) {
     const first: IAutoMovieConstraintViolation | undefined =
       report.violations.find(

@@ -5,7 +5,7 @@ import type {
 
 import { appendCameraIntentArtifact } from "./appendCameraIntentArtifact";
 import { pushViolation } from "./pushViolation";
-import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineMotionValidation } from "../AutoMovieEngineMotionValidation";
 
 /*
  * Inspect alternate-camera takes, their clips and camera intent metadata.
@@ -51,7 +51,7 @@ export function appendShotCoverageArtifact(
       );
     else seen.set(take.camera, i);
     if (take.cameraMotion !== null)
-      AutoMovieEngineValidation.validateClipArtifact(
+      AutoMovieEngineMotionValidation.validateClipArtifact(
         take.cameraMotion,
         `${takePath}.cameraMotion`,
         violations,

@@ -1,6 +1,6 @@
 import {
+  AutoMovieEngineProductionValidation,
   AutoMovieEngineSpace,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import {
   IAutoMovieSpace,
@@ -205,7 +205,7 @@ export function test_space_height_queries(): void {
   );
   TestValidator.equals(
     "and validation refuses it rather than leaving it to the query",
-    AutoMovieEngineValidation.validateSpace({
+    AutoMovieEngineProductionValidation.validateSpace({
       space: { ...space, surfaces: [bowtie] },
     }).success,
     false,
@@ -258,7 +258,7 @@ export function test_space_height_queries(): void {
       [
         "andTheValidatorRefusesIt",
         (): boolean =>
-          AutoMovieEngineValidation.validateSpace({
+          AutoMovieEngineProductionValidation.validateSpace({
             space: { ...space, surfaces: [short] },
           }).success === false,
       ],

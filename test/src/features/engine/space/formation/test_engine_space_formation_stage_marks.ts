@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionValidation,
   AutoMovieEnginePopulationFormation,
   AutoMovieEngineTransform,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieFormationDesign,
@@ -183,7 +183,7 @@ export function test_engine_space_formation_stage_marks(): void {
       ),
   );
 
-  const admit = AutoMovieEngineValidation.validateAutoMovieFormationSlotMotions;
+  const admit = AutoMovieEngineMotionValidation.validateAutoMovieFormationSlotMotions;
   const shot: Parameters<typeof admit>[0] = {
     id: "field",
     durationSeconds: 8,

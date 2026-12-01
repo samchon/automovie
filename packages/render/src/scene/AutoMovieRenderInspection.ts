@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineCollision,
   AutoMovieEngineGeometry,
   AutoMovieEnginePlayback,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   AutoMovieInspectionShade,
@@ -599,7 +599,7 @@ export namespace AutoMovieRenderInspection {
       for (const [body, segments] of Object.entries(physicalFrame.bodies))
         for (const [bone, segment] of Object.entries(segments)) {
           const result: IAutoMoviePlacedContinuity.IResult =
-            AutoMovieEngineValidation.measurePlacedContinuity({
+            AutoMovieEngineCollision.measurePlacedContinuity({
               kind: "transform",
               path: `physical.bodies[${JSON.stringify(body)}][${JSON.stringify(bone)}]`,
               observation: {
@@ -1960,7 +1960,7 @@ function admitted(
 ): IAutoMovieTransform | undefined {
   if (observation?.kind !== "present") return undefined;
   const result: IAutoMoviePlacedContinuity.IResult =
-    AutoMovieEngineValidation.measurePlacedContinuity({
+    AutoMovieEngineCollision.measurePlacedContinuity({
       kind: "transform",
       path,
       observation,
@@ -2163,7 +2163,7 @@ function observeLayer(
     ]),
   );
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieEngineValidation.measureSceneCollision({
+    AutoMovieEngineCollision.measureSceneCollision({
       parts: collected.parts,
       geometry: props.geometry,
       seconds: layer.localSeconds,
@@ -2548,7 +2548,7 @@ function witnessAt(
   if (first === undefined || second === undefined || state.collected.truncated)
     return { kind: "limit", reason: "motion-part-unavailable" };
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieEngineValidation.measureSceneCollision({
+    AutoMovieEngineCollision.measureSceneCollision({
       parts: [first, second],
       geometry: state.geometry,
       seconds: state.localSeconds,

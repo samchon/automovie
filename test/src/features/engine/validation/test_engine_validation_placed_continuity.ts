@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type { IAutoMoviePlacedContinuity } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -33,7 +33,7 @@ export function test_engine_validation_placed_continuity(): void {
     kind: "transform",
     path: "props.lantern.world",
   };
-  const raw = AutoMovieEngineValidation.measurePlacedContinuity({
+  const raw = AutoMovieEngineCollision.measurePlacedContinuity({
     ...transform,
     observation: {
       kind: "present",
@@ -55,7 +55,7 @@ export function test_engine_validation_placed_continuity(): void {
       ) &&
       raw.violations.some(({ path }) => path === "props.lantern.world.scale.y"),
   );
-  const missing = AutoMovieEngineValidation.measurePlacedContinuity({
+  const missing = AutoMovieEngineCollision.measurePlacedContinuity({
     ...transform,
     observation: { kind: "missing" },
   });
@@ -63,7 +63,7 @@ export function test_engine_validation_placed_continuity(): void {
     "confirmed missing transform fails and unavailable evidence does not claim coverage",
     () =>
       failureType(
-        AutoMovieEngineValidation.measurePlacedContinuity(transform),
+        AutoMovieEngineCollision.measurePlacedContinuity(transform),
       ) === "unsupported" &&
       missing.success &&
       missing.violations.length === 1 &&
@@ -88,7 +88,7 @@ export function test_engine_validation_placed_continuity(): void {
       },
     },
   };
-  const jump = AutoMovieEngineValidation.measurePlacedContinuity({
+  const jump = AutoMovieEngineCollision.measurePlacedContinuity({
     ...edge,
     maxDistance: 0.25,
     maxAngle: 0.01,
@@ -103,7 +103,7 @@ export function test_engine_validation_placed_continuity(): void {
       jump.violations.length === 1 &&
       jump.violations[0]?.path === "actors.rook.root.distance",
   );
-  const unbounded = AutoMovieEngineValidation.measurePlacedContinuity(edge);
+  const unbounded = AutoMovieEngineCollision.measurePlacedContinuity(edge);
   TestValidator.predicate(
     "declared pair without a limit exposes its measurements",
     () =>
@@ -114,7 +114,7 @@ export function test_engine_validation_placed_continuity(): void {
       unbounded.violations.length === 0,
   );
 
-  const seam = AutoMovieEngineValidation.measurePlacedContinuity({
+  const seam = AutoMovieEngineCollision.measurePlacedContinuity({
     ...edge,
     after: {
       seconds: before.seconds,
@@ -136,7 +136,7 @@ export function test_engine_validation_placed_continuity(): void {
       seam.violations[0]?.path === "actors.rook.root.angle",
   );
 
-  const reverse = AutoMovieEngineValidation.measurePlacedContinuity({
+  const reverse = AutoMovieEngineCollision.measurePlacedContinuity({
     ...edge,
     before: edge.after,
     after: edge.before,
@@ -145,25 +145,25 @@ export function test_engine_validation_placed_continuity(): void {
     "intentional boundaries exclude pairs while unavailable or unordered pairs remain explicit",
     () =>
       failureType(
-        AutoMovieEngineValidation.measurePlacedContinuity({
+        AutoMovieEngineCollision.measurePlacedContinuity({
           ...edge,
           boundary: "cut",
         }),
       ) === "excluded" &&
       failureType(
-        AutoMovieEngineValidation.measurePlacedContinuity({
+        AutoMovieEngineCollision.measurePlacedContinuity({
           ...edge,
           boundary: "discontinuity",
         }),
       ) === "excluded" &&
       failureType(
-        AutoMovieEngineValidation.measurePlacedContinuity({
+        AutoMovieEngineCollision.measurePlacedContinuity({
           ...edge,
           boundary: "unavailable",
         }),
       ) === "unsupported" &&
       failureType(
-        AutoMovieEngineValidation.measurePlacedContinuity({
+        AutoMovieEngineCollision.measurePlacedContinuity({
           kind: "step",
           path: edge.path,
           boundary: "continuous",
@@ -180,27 +180,27 @@ export function test_engine_validation_placed_continuity(): void {
     kind: "custody",
     path: "props.lantern.custody",
   };
-  const after = AutoMovieEngineValidation.measurePlacedContinuity({
+  const after = AutoMovieEngineCollision.measurePlacedContinuity({
     ...custody,
     allowed: ["receiver.hand"],
     holder: "receiver.hand",
   });
-  const closure = AutoMovieEngineValidation.measurePlacedContinuity({
+  const closure = AutoMovieEngineCollision.measurePlacedContinuity({
     ...custody,
     allowed: ["giver.hand"],
     holder: "giver.hand",
   });
-  const early = AutoMovieEngineValidation.measurePlacedContinuity({
+  const early = AutoMovieEngineCollision.measurePlacedContinuity({
     ...custody,
     allowed: ["giver.hand"],
     holder: "receiver.hand",
   });
-  const dropped = AutoMovieEngineValidation.measurePlacedContinuity({
+  const dropped = AutoMovieEngineCollision.measurePlacedContinuity({
     ...custody,
     allowed: ["receiver.hand"],
     holder: null,
   });
-  const released = AutoMovieEngineValidation.measurePlacedContinuity({
+  const released = AutoMovieEngineCollision.measurePlacedContinuity({
     ...custody,
     allowed: [null],
     holder: null,
@@ -218,7 +218,7 @@ export function test_engine_validation_placed_continuity(): void {
           result.violations[0]?.path === "props.lantern.custody.holder",
       ) &&
       failureType(
-        AutoMovieEngineValidation.measurePlacedContinuity({
+        AutoMovieEngineCollision.measurePlacedContinuity({
           ...custody,
           allowed: ["receiver.hand"],
         }),

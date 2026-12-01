@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMoviePlacedContact,
   IAutoMovieQuaternion,
@@ -58,7 +58,7 @@ export function test_engine_validation_placed_contact(): void {
     frame: CARRIER,
     anchor: { x: 2, y: 0, z: 1 },
   };
-  const resting = AutoMovieEngineValidation.measurePlacedContact({
+  const resting = AutoMovieEngineCollision.measurePlacedContact({
     ...support,
     sample: {
       point: supportSample.anchor,
@@ -66,11 +66,11 @@ export function test_engine_validation_placed_contact(): void {
       anchor: supportSample.anchor,
     },
   });
-  const carried = AutoMovieEngineValidation.measurePlacedContact({
+  const carried = AutoMovieEngineCollision.measurePlacedContact({
     ...support,
     sample: supportSample,
   });
-  const rolling = AutoMovieEngineValidation.measurePlacedContact({
+  const rolling = AutoMovieEngineCollision.measurePlacedContact({
     ...support,
     sample: {
       ...supportSample,
@@ -91,7 +91,7 @@ export function test_engine_validation_placed_contact(): void {
       ),
   );
 
-  const drifting = AutoMovieEngineValidation.measurePlacedContact({
+  const drifting = AutoMovieEngineCollision.measurePlacedContact({
     ...support,
     sample: { ...supportSample, point: { x: 9.875, y: 4.25, z: 5 } },
   });
@@ -111,7 +111,7 @@ export function test_engine_validation_placed_contact(): void {
       ),
   );
 
-  const penetrating = AutoMovieEngineValidation.measurePlacedContact({
+  const penetrating = AutoMovieEngineCollision.measurePlacedContact({
     ...support,
     sample: { ...supportSample, point: { x: 10.125, y: 4, z: 5 } },
   });
@@ -137,11 +137,11 @@ export function test_engine_validation_placed_contact(): void {
     prop: { position: { x: 10, y: 2.25, z: 4 }, rotation: QUARTER_TURN },
     expected: { position: { x: 0.25, y: 0, z: 0 }, rotation: IDENTITY },
   };
-  const firm = AutoMovieEngineValidation.measurePlacedContact({
+  const firm = AutoMovieEngineCollision.measurePlacedContact({
     ...grip,
     sample: gripSample,
   });
-  const intentionalTurn = AutoMovieEngineValidation.measurePlacedContact({
+  const intentionalTurn = AutoMovieEngineCollision.measurePlacedContact({
     ...grip,
     sample: {
       ...gripSample,
@@ -165,7 +165,7 @@ export function test_engine_validation_placed_contact(): void {
       ),
   );
 
-  const loose = AutoMovieEngineValidation.measurePlacedContact({
+  const loose = AutoMovieEngineCollision.measurePlacedContact({
     ...grip,
     sample: {
       ...gripSample,
@@ -186,7 +186,7 @@ export function test_engine_validation_placed_contact(): void {
       loose.violations.some(({ path }) => path === "props.lantern.grip.angle"),
   );
 
-  const malformed = AutoMovieEngineValidation.measurePlacedContact({
+  const malformed = AutoMovieEngineCollision.measurePlacedContact({
     ...support,
     maxGap: -1,
     sample: {
@@ -197,7 +197,7 @@ export function test_engine_validation_placed_contact(): void {
   TestValidator.predicate(
     "missing sample and malformed support have different outcomes",
     () =>
-      failureType(AutoMovieEngineValidation.measurePlacedContact(support)) ===
+      failureType(AutoMovieEngineCollision.measurePlacedContact(support)) ===
         "unsupported" &&
       !malformed.success &&
       malformed.type === "invalid" &&

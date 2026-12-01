@@ -9,7 +9,7 @@ import {
   IAutoMovieCapsuleProxy,
 } from "@automovie/interface";
 import { AutoMovieEngineKinematics } from "../../kinematics";
-import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
+import { AutoMovieEngineShapeValidation } from "../AutoMovieEngineShapeValidation";
 
 /*
  * Validate every capsule of one actor against its own rig, one violation per
@@ -35,7 +35,7 @@ export function validateActorCapsules(
   actor.capsules.forEach(
     (capsule: IAutoMovieCapsuleProxy, index: number): void => {
       if (
-        !AutoMovieEngineValidation.validateCapsule(
+        !AutoMovieEngineShapeValidation.validateCapsule(
           capsule,
           `${path}.capsules[${index}]`,
           bones,

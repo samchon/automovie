@@ -2,7 +2,7 @@ import {
   AutoMovieEngineMotionPlanting,
   AutoMovieEngineMotionTrajectory,
   AutoMovieEngineSpace,
-  AutoMovieEngineValidation,
+  AutoMovieEngineSupportValidation,
 } from "@automovie/engine";
 import {
   IAutoMovieKeyframe,
@@ -156,7 +156,7 @@ export function test_motion_ground_stance_projection(): void {
       restFrames: REST_FRAMES,
     });
     function skate(motion: IAutoMovieMotion) {
-      return AutoMovieEngineValidation.validateFootSkate({
+      return AutoMovieEngineSupportValidation.validateFootSkate({
         motion,
         skeleton: legSkeleton,
         contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
@@ -175,7 +175,7 @@ export function test_motion_ground_stance_projection(): void {
       "planted foot clears measured ground",
       validationHasNoWarnings(
         "planted ground contact",
-        AutoMovieEngineValidation.validateGroundContact({
+        AutoMovieEngineSupportValidation.validateGroundContact({
           motion: planted.motion,
           skeleton: legSkeleton,
           footBones: ["leftFoot"],

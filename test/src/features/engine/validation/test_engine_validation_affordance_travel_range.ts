@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
@@ -43,20 +43,20 @@ export function test_engine_validation_affordance_travel_range(): void {
   TestValidator.equals(
     "each kind's travel range",
     [
-      AutoMovieEngineValidation.affordanceTravelRange(affordance("crank")),
-      AutoMovieEngineValidation.affordanceTravelRange(
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance("crank")),
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(
         affordance("wheel", { travel: 3 }),
       ),
-      AutoMovieEngineValidation.affordanceTravelRange(
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(
         affordance("hinge", { travel: 90, reverse: 30 }),
       ),
-      AutoMovieEngineValidation.affordanceTravelRange(
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(
         affordance("slider", { travel: 0.25 }),
       ),
-      AutoMovieEngineValidation.affordanceTravelRange(
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(
         affordance("button", { travel: 0.01, reverse: 1 }),
       ),
-      AutoMovieEngineValidation.affordanceTravelRange(affordance("pedal")),
+      AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance("pedal")),
     ],
     [
       { minimum: null, maximum: null },

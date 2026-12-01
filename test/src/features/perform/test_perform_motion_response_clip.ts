@@ -1,8 +1,8 @@
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineMotionValidation,
   AutoMovieEnginePerformance,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieActorContext,
@@ -90,7 +90,7 @@ export function test_perform_motion_response_clip(): void {
   for (const motion of [soft, strong])
     TestValidator.equals(
       "rig-valid response",
-      AutoMovieEngineValidation.validateMotion({ motion, skeleton: rig })
+      AutoMovieEngineMotionValidation.validateMotion({ motion, skeleton: rig })
         .success,
       true,
     );

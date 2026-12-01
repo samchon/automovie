@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineSupportValidation } from "@automovie/engine";
 import type {
   IAutoMovieMotion,
   IAutoMovieSkeleton,
@@ -18,7 +18,7 @@ export function assertBalanceSupportInputRefusals(
   motion: (target: IAutoMovieSkeleton) => IAutoMovieMotion,
 ): void {
   const invalid: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: [
@@ -80,7 +80,7 @@ export function assertBalanceSupportInputRefusals(
   TestValidator.equals("invalid balance count", violationCount(invalid), 7);
 
   const invalidCenterOnly: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: [
@@ -110,7 +110,7 @@ export function assertBalanceSupportInputRefusals(
   );
 
   const invalidEmptySupportOnly: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: [
@@ -140,7 +140,7 @@ export function assertBalanceSupportInputRefusals(
   );
 
   const invalidSupportOnly: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: [
@@ -170,7 +170,7 @@ export function assertBalanceSupportInputRefusals(
   );
 
   const invalidMarginOnly: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: [
@@ -197,7 +197,7 @@ export function assertBalanceSupportInputRefusals(
 
   for (const rate of [0, Infinity, -Infinity]) {
     const invalidRate: IAutoMovieValidation =
-      AutoMovieEngineValidation.validateBalanceSupport({
+      AutoMovieEngineSupportValidation.validateBalanceSupport({
         motion: motion(defaultCenter),
         skeleton: defaultCenter,
         supports: [{ supportBones: ["leftFoot"], start: 0, end: 1 }],

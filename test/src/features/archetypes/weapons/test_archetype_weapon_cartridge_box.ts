@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeHolster,
   AutoMovieArchetypeRefusal,
 } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -120,7 +120,7 @@ export function test_archetype_weapon_cartridge_box(): void {
     AutoMovieArchetypeHolster.Dimension
   > = box.articulate({ lid: lid.travel! });
   for (const posed of [box, open])
-    if (!AutoMovieEngineValidation.validateModel({ model: posed }).success)
+    if (!AutoMovieEngineModelValidation.validateModel({ model: posed }).success)
       findings.push("a lid pose is refused");
   if (
     !(

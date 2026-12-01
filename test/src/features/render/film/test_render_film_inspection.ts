@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineMotionValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieInspectionDiagnostics,
@@ -61,7 +61,7 @@ export async function test_render_film_inspection(): Promise<void> {
   scene.add(deck, foot);
 
   const track: IAutoMovieConstraintViolation[] = [];
-  AutoMovieEngineValidation.validateClipArtifact(
+  AutoMovieEngineMotionValidation.validateClipArtifact(
     {
       id: "lantern-motion",
       name: null,

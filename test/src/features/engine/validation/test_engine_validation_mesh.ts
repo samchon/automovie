@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineValidation,
+  AutoMovieEngineShapeValidation,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
@@ -38,7 +38,7 @@ export function test_engine_validation_mesh(): void {
   function paths(mesh: IAutoMovieMesh): string[] {
     const collector: AutoMovieEngineViolationCollector =
       new AutoMovieEngineViolationCollector();
-    AutoMovieEngineValidation.validateMesh(
+    AutoMovieEngineShapeValidation.validateMesh(
       mesh,
       "m",
       new Set<string>(),

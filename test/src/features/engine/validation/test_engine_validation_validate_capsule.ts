@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineValidation,
+  AutoMovieEngineShapeValidation,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import type {
@@ -43,7 +43,7 @@ export function test_engine_validation_validate_capsule(): void {
   } {
     const collector: AutoMovieEngineViolationCollector =
       new AutoMovieEngineViolationCollector();
-    const valid: boolean = AutoMovieEngineValidation.validateCapsule(
+    const valid: boolean = AutoMovieEngineShapeValidation.validateCapsule(
       capsule,
       "$c",
       skeleton,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
@@ -116,8 +116,8 @@ const CLEAN_ASSETS: IAutoMovieAssetProvenance[] = [
 
 function closure(
   props: ITextureAssetClosureOverrides,
-): ReturnType<typeof AutoMovieEngineValidation.validateTextureAssets> {
-  return AutoMovieEngineValidation.validateTextureAssets({
+): ReturnType<typeof AutoMovieEngineModelValidation.validateTextureAssets> {
+  return AutoMovieEngineModelValidation.validateTextureAssets({
     production: PRODUCTION,
     models: props.models ?? [TILED_FLOOR],
     scenes: props.scenes ?? [{ shot: "opening", environment: ENVIRONMENT }],

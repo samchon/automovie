@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieColor,
   IAutoMovieMaterial,
@@ -37,7 +37,7 @@ export function test_material_procedural_admission(): void {
     procedural: unknown,
     extra: Partial<IAutoMovieMaterial> = {},
   ): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateModel({
+    return AutoMovieEngineModelValidation.validateModel({
       model: boxModel({
         id: "card",
         materials: [
@@ -142,7 +142,7 @@ export function test_material_procedural_admission(): void {
   TestValidator.predicate(
     "a piece material on a primitive without UV0 is refused at the part",
     hasViolation(
-      AutoMovieEngineValidation.validateModel({ model }),
+      AutoMovieEngineModelValidation.validateModel({ model }),
       "type",
       "$input.parts[0].geometry",
     ),

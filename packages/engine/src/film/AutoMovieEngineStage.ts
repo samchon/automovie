@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { prepareStageNodeClaim } from "./staging/internal/prepareStageNodeClaim";
@@ -163,7 +163,7 @@ export namespace AutoMovieEngineStage {
 
     let supportSpace: IAutoMovieSpace | undefined;
     if (staging.space !== undefined) {
-      const validated: IAutoMovieValidation = AutoMovieEngineValidation.validateSpace({
+      const validated: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSpace({
         space: staging.space,
       });
       if (validated.success === false)
@@ -183,7 +183,7 @@ export namespace AutoMovieEngineStage {
       out,
     );
     if (staging.environment !== undefined) {
-      const validated: IAutoMovieValidation = AutoMovieEngineValidation.validateSceneEnvironment({
+      const validated: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSceneEnvironment({
         environment: staging.environment,
         lights: staging.lights.map(
           (

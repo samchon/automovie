@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieScriptNode,
@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { createScriptTreeFixture } from "../../internal/createScriptTreeFixture";
 
-type Input = Parameters<typeof AutoMovieEngineValidation.validateScriptTree>[0];
+type Input = Parameters<typeof AutoMovieEngineProductionValidation.validateScriptTree>[0];
 
 /**
  * `validateScriptTree` admits a screenplay refinement tree joined one-to-one to
@@ -53,7 +53,7 @@ export function test_engine_validation_validate_script_tree(): void {
       (node: IAutoMovieScriptNode) => IAutoMovieScriptNode
     >,
   ): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateScriptTree({
+    return AutoMovieEngineProductionValidation.validateScriptTree({
       ...fixture,
       tree: fixture.tree.map(
         (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
@@ -71,14 +71,14 @@ export function test_engine_validation_validate_script_tree(): void {
   // 1.
   TestValidator.equals(
     "five kinds",
-    AutoMovieEngineValidation.validateScriptTree(fixture).success,
+    AutoMovieEngineProductionValidation.validateScriptTree(fixture).success,
     true,
   );
   const root: IAutoMovieScriptNode = fixture.tree[0]!;
   const minimal: Input = { ...fixture, tree: [root], beats: [] };
   TestValidator.equals(
     "intent only",
-    AutoMovieEngineValidation.validateScriptTree(minimal).success,
+    AutoMovieEngineProductionValidation.validateScriptTree(minimal).success,
     true,
   );
   const deep: IAutoMovieScriptNode[] = [root];
@@ -109,7 +109,7 @@ export function test_engine_validation_validate_script_tree(): void {
     );
   TestValidator.equals(
     "deep chain",
-    AutoMovieEngineValidation.validateScriptTree({ ...minimal, tree: deep })
+    AutoMovieEngineProductionValidation.validateScriptTree({ ...minimal, tree: deep })
       .success,
     true,
   );

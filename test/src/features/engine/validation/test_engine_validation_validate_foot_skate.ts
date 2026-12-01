@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineSupportValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieFootContactWindow,
@@ -87,7 +87,7 @@ export function test_engine_validation_validate_foot_skate(): void {
     1,
   );
   function skate(limit: number, physicsIntent?: string): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateFootSkate({
+    return AutoMovieEngineSupportValidation.validateFootSkate({
       motion,
       skeleton,
       contacts: [
@@ -134,7 +134,7 @@ export function test_engine_validation_validate_foot_skate(): void {
   TestValidator.predicate(
     "undeclared bone",
     hasViolation(
-      AutoMovieEngineValidation.validateFootSkate({
+      AutoMovieEngineSupportValidation.validateFootSkate({
         motion,
         skeleton,
         contacts: [
@@ -149,7 +149,7 @@ export function test_engine_validation_validate_foot_skate(): void {
   );
   for (const rate of [Infinity, -Infinity]) {
     const invalid: IAutoMovieValidation =
-      AutoMovieEngineValidation.validateFootSkate({
+      AutoMovieEngineSupportValidation.validateFootSkate({
         motion,
         skeleton,
         contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
@@ -166,7 +166,7 @@ export function test_engine_validation_validate_foot_skate(): void {
     [1, 1],
   ];
   const invalidWindows: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateFootSkate({
+    AutoMovieEngineSupportValidation.validateFootSkate({
       motion,
       skeleton,
       contacts: windows.map(

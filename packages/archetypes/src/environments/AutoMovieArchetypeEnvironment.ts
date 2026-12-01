@@ -25,7 +25,7 @@ import type { IAutoMovieSurface } from "@automovie/interface";
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieSpace } from "@automovie/interface";
 import type { IAutoMovieValidation } from "@automovie/interface";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type { IAutoMovieValidationFailure } from "@automovie/interface";
 import type { IAutoMovieFootprint } from "@automovie/interface";
 import { AutoMovieEngineSpace } from "@automovie/engine";
@@ -699,7 +699,7 @@ export namespace AutoMovieArchetypeEnvironment {
         ],
       };
       const validation: IAutoMovieValidation =
-        AutoMovieEngineValidation.validateSpace({ space });
+        AutoMovieEngineProductionValidation.validateSpace({ space });
       if (validation.success === false) {
         const failure: IAutoMovieValidationFailure["violations"][number] =
           validation.violations[0]!;

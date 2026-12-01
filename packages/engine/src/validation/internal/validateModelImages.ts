@@ -4,6 +4,7 @@ import type {
   IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 import { AutoMovieEngineMaxTextureEdge } from "../AutoMovieEngineMaxTextureEdge";
+import { AutoMovieEngineModelValidation } from "../AutoMovieEngineModelValidation";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { BASE64 } from "./BASE64";
 import { COLOUR_TYPES } from "./COLOUR_TYPES";
@@ -46,7 +47,7 @@ export function validateModelImages(
       (character: string): number => character.charCodeAt(0),
     );
     const facts: IAutoMovieTextureImageFacts | null =
-      bytes.length < 29 ? null : AutoMovieEngineValidation.readAutoMovieImageFacts(bytes);
+      bytes.length < 29 ? null : AutoMovieEngineModelValidation.readAutoMovieImageFacts(bytes);
     if (facts === null || facts.mediaType !== "image/png") {
       collector.push(
         "type",

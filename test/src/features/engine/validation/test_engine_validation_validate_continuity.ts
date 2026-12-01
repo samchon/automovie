@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineMotionValidation } from "@automovie/engine";
 import type {
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
@@ -72,7 +72,7 @@ export function test_engine_validation_validate_continuity(): void {
     opening: IAutoMovieBeatEndActorState,
     options: { positionTolerance?: number; facingToleranceDeg?: number } = {},
   ): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateContinuity({
+    return AutoMovieEngineMotionValidation.validateContinuity({
       previous: state(previous),
       opening: state(opening),
       ...options,

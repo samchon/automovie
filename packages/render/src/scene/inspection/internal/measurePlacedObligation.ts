@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieInspectionDiagnostics,
@@ -155,7 +155,7 @@ function measureContact(
   input: IAutoMoviePlacedContact.IProps,
 ): IAutoMoviePlacedObligation {
   const result: IAutoMoviePlacedContact.IResult =
-    AutoMovieEngineValidation.measurePlacedContact(input);
+    AutoMovieEngineCollision.measurePlacedContact(input);
   if (!result.success && result.type === "unsupported")
     return {
       success: false,
@@ -211,7 +211,7 @@ function measureContinuity(
   input: IAutoMoviePlacedContinuity.IProps,
 ): IAutoMoviePlacedObligation {
   const result: IAutoMoviePlacedContinuity.IResult =
-    AutoMovieEngineValidation.measurePlacedContinuity(input);
+    AutoMovieEngineCollision.measurePlacedContinuity(input);
   if (!result.success && result.type === "excluded")
     return {
       success: false,

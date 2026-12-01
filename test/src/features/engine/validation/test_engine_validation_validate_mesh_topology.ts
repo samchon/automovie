@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineGeometry,
-  AutoMovieEngineValidation,
+  AutoMovieEngineShapeValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
@@ -55,7 +55,7 @@ export function test_engine_validation_validate_mesh_topology(): void {
     m: IAutoMovieMesh,
     expectClosed: boolean = false,
   ): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateMeshTopology({
+    return AutoMovieEngineShapeValidation.validateMeshTopology({
       mesh: m,
       expectClosed,
     });
@@ -90,7 +90,7 @@ export function test_engine_validation_validate_mesh_topology(): void {
   TestValidator.predicate(
     "explicit path",
     hasViolation(
-      AutoMovieEngineValidation.validateMeshTopology({
+      AutoMovieEngineShapeValidation.validateMeshTopology({
         mesh: fin,
         path: "$mesh",
       }),
@@ -107,7 +107,7 @@ export function test_engine_validation_validate_mesh_topology(): void {
   pass("degenerate", topo(mesh(P, [0, 1, 2, 3, 3, 4])));
   pass(
     "soup",
-    AutoMovieEngineValidation.validateMeshTopology({
+    AutoMovieEngineShapeValidation.validateMeshTopology({
       mesh: mesh(P.slice(0, 9), null),
     }),
   );

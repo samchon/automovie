@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineSupportValidation } from "@automovie/engine";
 import {
   IAutoMovieBalanceSupportWindow,
   IAutoMovieConstraintViolation,
@@ -132,7 +132,7 @@ function motion(target: IAutoMovieSkeleton): IAutoMovieMotion {
 export function test_engine_validation_balance_support(): void {
   const outsideLine: IAutoMovieSkeleton = skeleton(0.5, 0);
   const rejected: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(outsideLine),
       skeleton: outsideLine,
       supports: [
@@ -177,7 +177,7 @@ export function test_engine_validation_balance_support(): void {
 
   // physicsIntent (wire-fu / a deliberately off-balance pose) suppresses it.
   const acknowledged: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(outsideLine),
       skeleton: outsideLine,
       supports: [
@@ -199,7 +199,7 @@ export function test_engine_validation_balance_support(): void {
 
   TestValidator.equals(
     "margin accepts line support",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(outsideLine),
       skeleton: outsideLine,
       supports: [
@@ -219,7 +219,7 @@ export function test_engine_validation_balance_support(): void {
   const oneFoot: IAutoMovieSkeleton = skeleton(-0.2, 0);
   TestValidator.equals(
     "one-foot support succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(oneFoot),
       skeleton: oneFoot,
       supports: [
@@ -239,7 +239,7 @@ export function test_engine_validation_balance_support(): void {
   const defaultCenter: IAutoMovieSkeleton = skeleton(0, 0);
   TestValidator.equals(
     "whole-body COM over an upright rig stays within the foot segment",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: [{ supportBones: ["leftFoot", "rightFoot"], start: 0, end: 1 }],
@@ -275,7 +275,7 @@ export function test_engine_validation_balance_support(): void {
     ],
   };
   const leanDefault: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(leaningTrunk),
       skeleton: leaningTrunk,
       supports: [
@@ -298,7 +298,7 @@ export function test_engine_validation_balance_support(): void {
     ),
   );
   const leanHips: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(leaningTrunk),
       skeleton: leaningTrunk,
       supports: [
@@ -320,7 +320,7 @@ export function test_engine_validation_balance_support(): void {
   const insidePolygon: IAutoMovieSkeleton = skeleton(0, 0.2);
   TestValidator.equals(
     "polygon support succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(insidePolygon),
       skeleton: insidePolygon,
       supports: [
@@ -340,7 +340,7 @@ export function test_engine_validation_balance_support(): void {
   const edgePolygon: IAutoMovieSkeleton = skeleton(0, 0);
   TestValidator.equals(
     "polygon edge support succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(edgePolygon),
       skeleton: edgePolygon,
       supports: [
@@ -359,7 +359,7 @@ export function test_engine_validation_balance_support(): void {
 
   TestValidator.equals(
     "fractional sample window succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(insidePolygon),
       skeleton: insidePolygon,
       supports: [
@@ -378,7 +378,7 @@ export function test_engine_validation_balance_support(): void {
 
   const outsidePolygon: IAutoMovieSkeleton = skeleton(0.5, 0.2);
   const polygonRejected: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(outsidePolygon),
       skeleton: outsidePolygon,
       supports: [
@@ -410,7 +410,7 @@ export function test_engine_validation_balance_support(): void {
     [1, 1],
   ];
   const invalidWindows: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: windows.map(

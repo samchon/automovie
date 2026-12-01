@@ -11,7 +11,7 @@ import { AutoMovieEngineValidation } from "@automovie/engine";
 import type { IAutoMovieModel } from "@automovie/interface";
 
 export function checkModel(model: IAutoMovieModel): void {
-  const result = AutoMovieEngineValidation.validateModel({ model });
+  const result = AutoMovieEngineModelValidation.validateModel({ model });
   if (result.success === false)
     for (const violation of result.violations)
       console.error(violation.path, violation.expected);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieColor,
   IAutoMovieMaterial,
@@ -28,7 +28,7 @@ import { hasViolation } from "../internal/hasViolation";
  */
 export function test_material_wear_admission(): void {
   function check(wear: unknown): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateModel({
+    return AutoMovieEngineModelValidation.validateModel({
       model: boxModel({
         id: "chair",
         materials: [{ ...material(), wear: wear as IAutoMovieMaterialWear }],

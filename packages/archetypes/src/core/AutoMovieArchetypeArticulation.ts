@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineAffordanceArticulation,
-  AutoMovieEngineValidation,
+  AutoMovieEngineAffordanceValidation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -209,7 +209,7 @@ export namespace AutoMovieArchetypeArticulation {
         fix: string,
       ): AutoMovieArchetypeRefusal {
         const { minimum, maximum } =
-          AutoMovieEngineValidation.affordanceTravelRange(affordance);
+          AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance);
         return new AutoMovieArchetypeRefusal({
           kind: "articulation",
           archetype,
@@ -230,7 +230,7 @@ export namespace AutoMovieArchetypeArticulation {
         travel: number,
       ): boolean {
         const { minimum, maximum } =
-          AutoMovieEngineValidation.affordanceTravelRange(affordance);
+          AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance);
         return (
           (minimum === null || travel >= minimum) &&
           (maximum === null || travel <= maximum)
@@ -283,7 +283,7 @@ export namespace AutoMovieArchetypeArticulation {
         const lead: number = travelOf(leader);
         visiting.delete(a.id);
         const followed: number =
-          AutoMovieEngineValidation.affordanceFollowedTravel(a.follows, lead);
+          AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(a.follows, lead);
         if (!within(a, followed))
           throw outside(
             a,

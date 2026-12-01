@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineShapeValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieKeyframe,
@@ -98,7 +98,7 @@ export function test_engine_validation_validate_self_intersection(): void {
         bezier: null,
       };
     }
-    return AutoMovieEngineValidation.validateSelfIntersection({
+    return AutoMovieEngineShapeValidation.validateSelfIntersection({
       motion: makeMotion([key(0), key(1)], 1),
       skeleton: target,
       pairs: [

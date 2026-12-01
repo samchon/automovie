@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type {
   IAutoMovieSceneEnvironment,
   IAutoMovieValidation,
@@ -32,10 +32,10 @@ export function test_engine_validation_scene_environment(): void {
   };
   TestValidator.equals(
     "valid lower boundaries are admitted",
-    AutoMovieEngineValidation.validateSceneEnvironment({ environment: base }),
+    AutoMovieEngineProductionValidation.validateSceneEnvironment({ environment: base }),
     { success: true },
   );
-  const failed: IAutoMovieValidation = AutoMovieEngineValidation.validateSceneEnvironment({
+  const failed: IAutoMovieValidation = AutoMovieEngineProductionValidation.validateSceneEnvironment({
     environment: {
       ...base,
       image: "studio.hdr",

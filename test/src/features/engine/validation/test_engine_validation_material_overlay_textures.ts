@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import {
   IAutoMovieAssetProvenance,
   IAutoMovieMaterial,
@@ -110,7 +110,7 @@ function model(material: IAutoMovieMaterial): IAutoMovieModel {
  */
 export function test_engine_validation_material_overlay_textures(): void {
   function closure(assets: IAutoMovieAssetProvenance[]): IAutoMovieValidation {
-    return AutoMovieEngineValidation.validateTextureAssets({
+    return AutoMovieEngineModelValidation.validateTextureAssets({
       production: PRODUCTION,
       models: [model(skin("source-uv"))],
       scenes: [{ shot: "opening" }],
@@ -133,7 +133,7 @@ export function test_engine_validation_material_overlay_textures(): void {
   );
 
   const measured: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateTextureScale({
+    AutoMovieEngineModelValidation.validateTextureScale({
       models: [model(skin("normalized"))],
     });
   TestValidator.predicate(
@@ -150,7 +150,7 @@ export function test_engine_validation_material_overlay_textures(): void {
   );
   TestValidator.equals(
     "a source-uv overlay makes no claim to measure",
-    AutoMovieEngineValidation.validateTextureScale({
+    AutoMovieEngineModelValidation.validateTextureScale({
       models: [model(skin("source-uv"))],
     }).success,
     true,
@@ -160,7 +160,7 @@ export function test_engine_validation_material_overlay_textures(): void {
     overlays: IAutoMovieMaterialOverlay[],
   ): IAutoMovieValidation {
     const base: IAutoMovieModel = createModel();
-    return AutoMovieEngineValidation.validateModel({
+    return AutoMovieEngineModelValidation.validateModel({
       model: {
         ...base,
         materials: [{ ...base.materials[0]!, overlays }],

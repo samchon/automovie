@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineAffordanceValidation } from "@automovie/engine";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieAffordanceTravelRange,
@@ -41,13 +41,13 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "the inverse of -2 times the leader holds only on the legal image",
     [-1, -2, -5, -8, -9].map((follower: number): number | null =>
-      AutoMovieEngineValidation.affordanceLeadingTravel(gear, follower, domain),
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(gear, follower, domain),
     ),
     [null, 1, 2.5, 4, null],
   );
   TestValidator.equals(
     "a constant ratio has no unique inverse",
-    AutoMovieEngineValidation.affordanceLeadingTravel({ ...gear, ratio: 0 }, 0),
+    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel({ ...gear, ratio: 0 }, 0),
     null,
   );
 
@@ -72,14 +72,14 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "the rising cam inverts both unequal slopes and admits the table endpoints",
     [-1, 0, 1, 2, 5, 8, 9].map((follower: number): number | null =>
-      AutoMovieEngineValidation.affordanceLeadingTravel(rising, follower),
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(rising, follower),
     ),
     [null, 0, 1, 2, 4, 6, null],
   );
   TestValidator.equals(
     "the falling cam intersects its image with the allowed leader range",
     [8, 7, 6, 4.5, 3, 2].map((follower: number): number | null =>
-      AutoMovieEngineValidation.affordanceLeadingTravel(
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
         falling,
         follower,
         domain,
@@ -101,7 +101,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
     "a finite output span returns its exact endpoints and interior quarters",
     [-maximum, -maximum / 2, 0, maximum / 2, maximum].map(
       (follower: number): number | null =>
-        AutoMovieEngineValidation.affordanceLeadingTravel(wideOutput, follower),
+        AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(wideOutput, follower),
     ),
     [0, 0.25, 0.5, 0.75, 1],
   );
@@ -116,14 +116,14 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "a decreasing map returns the exact endpoints of a wide input span",
     [1, 0, -1].map((follower: number): number | null =>
-      AutoMovieEngineValidation.affordanceLeadingTravel(wideInput, follower),
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(wideInput, follower),
     ),
     [-maximum, 0, maximum],
   );
   const power: number = 2 ** 800;
   TestValidator.equals(
     "a finite midpoint survives an overflowing interpolation product",
-    AutoMovieEngineValidation.affordanceLeadingTravel(
+    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
       {
         type: "table",
         id: "wide-product",
@@ -141,7 +141,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
   const subnormalProductSpan: number = 2 ** -530;
   const subnormalProductQuery: number = 3 * 2 ** -545;
   const smallLeader: number | null =
-    AutoMovieEngineValidation.affordanceLeadingTravel(
+    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
       {
         type: "table",
         id: "small-product",
@@ -153,7 +153,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
       small / 2,
     );
   const roundedLeader: number | null =
-    AutoMovieEngineValidation.affordanceLeadingTravel(
+    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
       {
         type: "table",
         id: "subnormal-product",
@@ -165,7 +165,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
       subnormalProductQuery,
     );
   const steepLeader: number | null =
-    AutoMovieEngineValidation.affordanceLeadingTravel(
+    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
       {
         type: "table",
         id: "small-fraction",
@@ -199,7 +199,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
     "finite forward images bound a wide output segment's legal interior domain",
     [-halfWidth, -halfWidth / 2, 0, halfWidth / 2, halfWidth].map(
       (follower: number): number | null =>
-        AutoMovieEngineValidation.affordanceLeadingTravel(
+        AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
           wideBounds,
           follower,
           {
@@ -221,7 +221,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "wide leader coordinates recover the exact interior domain ends",
     [0, 0.25, 0.5, 0.75, 1].map((follower: number): number | null =>
-      AutoMovieEngineValidation.affordanceLeadingTravel(
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
         wideLeaderBounds,
         follower,
         {
@@ -259,7 +259,7 @@ export function test_engine_validation_affordance_leading_travel(): void {
   TestValidator.equals(
     "non-invertible tables refuse even a request inside their overall range",
     invalid.map((table: (typeof invalid)[number]): number | null =>
-      AutoMovieEngineValidation.affordanceLeadingTravel(
+      AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
         { type: "table", id: "cam", table },
         2,
       ),

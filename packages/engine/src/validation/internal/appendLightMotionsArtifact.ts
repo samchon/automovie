@@ -14,6 +14,7 @@ import { channelValueWidth } from "./channelValueWidth";
 import { lightClipChannelGate } from "./lightClipChannelGate";
 import { pushViolation } from "./pushViolation";
 import { validateUniqueIds } from "./validateUniqueIds";
+import { AutoMovieEngineMotionValidation } from "../AutoMovieEngineMotionValidation";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 
@@ -36,7 +37,7 @@ export function appendLightMotionsArtifact(
   const addressed: IAppendLightMotionsArtifactAddressedItem[] = [];
   lightMotions.forEach((clip: IAutoMovieClip, i: number): void => {
     const clipPath: string = `${path}[${i}]`;
-    AutoMovieEngineValidation.validateClipArtifact(clip, clipPath, violations, gate);
+    AutoMovieEngineMotionValidation.validateClipArtifact(clip, clipPath, violations, gate);
     clip.tracks.forEach((track: IAutoMovieTrack, j: number): void => {
       const trackPath: string = `${clipPath}.tracks[${j}]`;
       const target: IAutoMovieLightPointer | null =

@@ -26,7 +26,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
 import { pushViolation } from "../validation/internal/pushViolation";
 import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
@@ -171,7 +171,7 @@ export namespace AutoMovieEngineGate {
     const times: number[] = [0];
     gate.clips.forEach((clip: IAutoMovieClip, index: number): void => {
       const path: string = `${gate.path}[${index}]`;
-      AutoMovieEngineValidation.validateClipArtifact(clip, path, out.items, channelGate);
+      AutoMovieEngineMotionValidation.validateClipArtifact(clip, path, out.items, channelGate);
       const first: number | undefined = ids.get(clip.id);
       if (first !== undefined)
         out.push(

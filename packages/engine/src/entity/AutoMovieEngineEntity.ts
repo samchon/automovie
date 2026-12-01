@@ -43,7 +43,7 @@ import { physicalShapeBoundsImplementation } from "../physics/internal/physicalS
 import { physicalShapeQueryImplementation } from "../physics/internal/physicalShapeQueryImplementation";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineAffordanceArticulation } from "../validation/AutoMovieEngineAffordanceArticulation";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineAffordanceValidation } from "../validation/AutoMovieEngineAffordanceValidation";
 
 /**
  * Entities of any kind: admission of their rig, bodies, sites, slots and
@@ -283,7 +283,7 @@ export namespace AutoMovieEngineEntity {
    *   `crank` the same, or continuous when it has no `travel`;
    * - `slider` a prismatic joint along `+X`; `button`, `pedal` and `trigger` a
    *   prismatic joint along `-Y`;
-   * - The range is `AutoMovieEngineValidation.affordanceTravelRange`'s, an open
+   * - The range is `AutoMovieEngineAffordanceValidation.affordanceTravelRange`'s, an open
    *   end infinite, and `follows` becomes the joint's coupling. A `pedal`
    *   riding a `crank` keeps its orientation, as on its spindle: a continuous
    *   link `<pedal>#level` between them turns against the crank (ratio -1). The
@@ -866,7 +866,7 @@ function articulationJoint(affordance: IAutoMovieAffordance): IAutoMovieJoint {
   const extra: { coupling?: IAutoMovieJointCoupling } =
     coupling === undefined ? {} : { coupling };
   const travel: IAutoMovieAffordanceTravelRange.IResult =
-    AutoMovieEngineValidation.affordanceTravelRange(affordance);
+    AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance);
   const limit: IAutoMovieJointRevolute["limit"] = {
     type: "range",
     min: travel.minimum ?? -Infinity,

@@ -3,8 +3,8 @@ import {
   AutoMovieArchetypeSpacecraft,
 } from "@automovie/archetypes";
 import {
+  AutoMovieEngineModelValidation,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -85,7 +85,7 @@ export function test_archetype_spacecraft(): void {
 
   expect(
     "fixed set is admitted",
-    AutoMovieEngineValidation.validateModel({ model: set }).success,
+    AutoMovieEngineModelValidation.validateModel({ model: set }).success,
   );
   expect("set keeps its authored id", set.id === "civilian-transport");
   try {
@@ -305,7 +305,7 @@ export function test_archetype_spacecraft(): void {
   const consoleTop: IAutoMovieAffordance = tight.affordance("controlConsole");
   expect(
     "tight cabin is admitted",
-    AutoMovieEngineValidation.validateModel({ model: tight }).success,
+    AutoMovieEngineModelValidation.validateModel({ model: tight }).success,
   );
   expect(
     "crew station is a seat facing its console surface",

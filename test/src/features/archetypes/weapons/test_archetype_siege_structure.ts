@@ -3,8 +3,8 @@ import {
   AutoMovieArchetypeSiegeEngine,
 } from "@automovie/archetypes";
 import {
+  AutoMovieEngineModelValidation,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineValidation,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -107,7 +107,7 @@ export function test_archetype_siege_structure(): void {
           snapshots.set(angle, JSON.stringify(posed));
           truth(
             `${label}/${angle} complete model admitted`,
-            AutoMovieEngineValidation.validateModel({ model: posed }).success,
+            AutoMovieEngineModelValidation.validateModel({ model: posed }).success,
           );
           const radians: number = (angle * Math.PI) / 180;
           const pivot: IAutoMovieVector3 = { x: 0, y: height, z: 0 };

@@ -2,9 +2,9 @@ import {
   AutoMovieEngineBuiltEnvironment,
   AutoMovieEngineFraming,
   AutoMovieEngineMatrix4,
+  AutoMovieEngineProductionValidation,
   AutoMovieEngineStaging,
   AutoMovieEngineText,
-  AutoMovieEngineValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieBuiltElement,
@@ -581,7 +581,7 @@ export namespace AutoMovieRenderInspectionCamera {
   ): IAutoMovieCameraInspection.IResult {
     const { camera, scene, target, maxOcclusionRatio, pixels } = props;
     function unavailable(): IAutoMovieCameraInspection.IResult {
-      return AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
         framing: "unavailable",
         maxOcclusionRatio,
         pixels,
@@ -647,7 +647,7 @@ export namespace AutoMovieRenderInspectionCamera {
             triangleBudget,
           })
         : undefined;
-    return AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
       framing,
       maxOcclusionRatio,
       pixels,
@@ -1830,7 +1830,7 @@ function reportPixels(
   grade: IAutoMovieCameraInspection.Framing,
 ): void {
   const result: IAutoMovieCameraInspection.IOcclusion =
-    AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+    AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
       framing: grade,
       pixels: attempt.pixels,
       maxOcclusionRatio,

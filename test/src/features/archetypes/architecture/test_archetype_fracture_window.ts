@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeRefusal,
   AutoMovieArchetypeWindow,
 } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -188,7 +188,7 @@ export function test_archetype_fracture_window(): void {
         openedFrame,
         shards.archetype,
       ])
-        if (!AutoMovieEngineValidation.validateModel({ model: piece }).success)
+        if (!AutoMovieEngineModelValidation.validateModel({ model: piece }).success)
           findings.push(`${label}: ${piece.id} is not admitted`);
     }
     for (const fractureEnergy of [0, -1]) {

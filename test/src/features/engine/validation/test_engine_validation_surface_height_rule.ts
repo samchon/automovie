@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineValidation,
+  AutoMovieEngineProductionValidation,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
@@ -53,7 +53,7 @@ export function test_engine_validation_surface_height_rule(): void {
   const actual = cases.map(([name, rule]) => {
     const collector: AutoMovieEngineViolationCollector =
       new AutoMovieEngineViolationCollector();
-    AutoMovieEngineValidation.validateSurfaceHeightRule(
+    AutoMovieEngineProductionValidation.validateSurfaceHeightRule(
       rule,
       "$height",
       collector,

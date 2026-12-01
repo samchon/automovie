@@ -16,7 +16,7 @@ import { lerpChannelValues } from "./internal/lerpChannelValues";
 import { cubicHermiteValue } from "../math/internal/cubicHermiteValue";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { clipDurationFault } from "../validation/internal/clipDurationFault";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
 
 /** Public operations for Auto Movie Engine Sequence. */
 export namespace AutoMovieEngineSequence {
@@ -212,7 +212,7 @@ export namespace AutoMovieEngineSequence {
     key: string,
     duration: number,
   ): void {
-    const fault: IAutoMovieClipShapeFault = AutoMovieEngineValidation.clipTrackShapeFaults(
+    const fault: IAutoMovieClipShapeFault = AutoMovieEngineMotionValidation.clipTrackShapeFaults(
       track,
       duration,
     )[0];

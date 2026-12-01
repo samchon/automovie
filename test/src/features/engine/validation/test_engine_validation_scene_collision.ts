@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysicalGeometry, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineCollision,
+  AutoMovieEnginePhysicalGeometry,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieSceneCollision as Collision,
   IAutoMoviePhysicalShape,
@@ -77,20 +81,20 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
       )
         expected.push([a, b].sort(compareText).join("|"));
 
-  const simple: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const simple: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts,
     geometry,
     seconds: 0,
     maxComparisons: 200,
   });
-  const refined: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const refined: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts,
     geometry,
     seconds: 0,
     maxComparisons: 200,
     refinement: "region",
   });
-  const reordered: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const reordered: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: parts.slice().reverse(),
     geometry,
     seconds: 0,
@@ -136,7 +140,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
   );
 
   const box: IAutoMovieVector3 = { x: 0.5, y: 0.5, z: 0.5 };
-  const inside: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const inside: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: [
       shapePart("box", 0, { kind: "box", halfExtents: box }),
       shapePart("contents", 0.125, { kind: "sphere", radius: 0.125 }),
@@ -198,7 +202,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     [0.5, "confirmed"],
   ];
   for (const [seconds, status] of instants) {
-    const actual: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+    const actual: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
       parts: held,
       geometry,
       seconds,
@@ -214,7 +218,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     );
   }
 
-  const scoped: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const scoped: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: held,
     geometry,
     seconds: 0.125,
@@ -246,7 +250,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
       bounds: { min: { x: 4.5, y: -1, z: -1 }, max: { x: 5.5, y: 1, z: 1 } },
     },
   };
-  const candidate: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const candidate: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: [
       proxy,
       proxyTarget,
@@ -287,7 +291,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     ["unsupported"],
   );
 
-  const proxyMiss: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const proxyMiss: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: [proxy, shapePart("remote", -2, { kind: "sphere", radius: 0.5 })],
     geometry,
     seconds: 0,
@@ -311,7 +315,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
       group: cord,
     }),
   );
-  const enclosedMiss: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const enclosedMiss: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: [
       ...segments,
       shapePart("post", 12, { kind: "sphere", radius: 0.5 }),
@@ -329,7 +333,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     },
     { findings: [], proxies: [], groups: [cord] },
   );
-  const enclosedHit: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const enclosedHit: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: [
       ...segments,
       shapePart("post", 10.75, { kind: "sphere", radius: 0.5 }),
@@ -362,7 +366,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
     ],
   );
 
-  const budget: Collision.IResult = AutoMovieEngineValidation.measureSceneCollision({
+  const budget: Collision.IResult = AutoMovieEngineCollision.measureSceneCollision({
     parts: [proxy, proxyTarget],
     geometry,
     seconds: 0,
@@ -379,7 +383,7 @@ export async function test_engine_validation_scene_collision(): Promise<void> {
   );
   assert.throws(
     (): Collision.IResult =>
-      AutoMovieEngineValidation.measureSceneCollision({
+      AutoMovieEngineCollision.measureSceneCollision({
         parts: [proxy, proxy],
         geometry,
         seconds: 0,

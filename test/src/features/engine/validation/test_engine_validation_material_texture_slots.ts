@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieMaterial } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -40,7 +40,7 @@ export function test_engine_validation_material_texture_slots(): void {
   };
   TestValidator.equals(
     "every bound slot and its color space",
-    AutoMovieEngineValidation.materialTextureSlots(material),
+    AutoMovieEngineModelValidation.materialTextureSlots(material),
     [
       {
         path: ".baseColorTexture",

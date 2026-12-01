@@ -2,7 +2,7 @@ import {
   type AutoMovieArchetype,
   AutoMovieArchetypeCannon,
 } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -106,7 +106,7 @@ export function test_archetype_cannon_kinds(): void {
     for (const id of ["muzzle", "vent"] as const)
       if (mortar.affordance(id).kind !== "socket")
         findings.push(`${model}: ${id} is not a socket`);
-    if (!AutoMovieEngineValidation.validateModel({ model: mortar }).success)
+    if (!AutoMovieEngineModelValidation.validateModel({ model: mortar }).success)
       findings.push(`${model} is refused`);
   }
 
@@ -126,7 +126,7 @@ export function test_archetype_cannon_kinds(): void {
   if (!(lowered.affordance("muzzle").frame.translation.y < level))
     findings.push("the naval muzzle does not fall");
   for (const posed of [naval, raised, lowered])
-    if (!AutoMovieEngineValidation.validateModel({ model: posed }).success)
+    if (!AutoMovieEngineModelValidation.validateModel({ model: posed }).success)
       findings.push("a naval pose is refused");
   for (const id of ["muzzle", "vent"] as const)
     if (naval.affordance(id).kind !== "socket")
@@ -172,7 +172,7 @@ export function test_archetype_cannon_kinds(): void {
     { traverse: -180 },
   ])
     if (
-      !AutoMovieEngineValidation.validateModel({
+      !AutoMovieEngineModelValidation.validateModel({
         model: swivel.articulate(state),
       }).success
     )

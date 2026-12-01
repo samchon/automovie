@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import {
   IAutoMovieMotion,
   IAutoMovieScene,
@@ -55,7 +55,7 @@ function beatProps(
   stagedX: number,
   duration: number,
 ): Parameters<
-  typeof AutoMovieEngineValidation.validateFilmContinuity
+  typeof AutoMovieEngineProductionValidation.validateFilmContinuity
 >[0]["beats"][number] {
   const scene: IAutoMovieScene = {
     id: "scene",
@@ -113,20 +113,20 @@ function beatProps(
 export function test_engine_film_continuity_walk(): void {
   TestValidator.equals(
     "an empty film passes",
-    AutoMovieEngineValidation.validateFilmContinuity({ beats: [] }),
+    AutoMovieEngineProductionValidation.validateFilmContinuity({ beats: [] }),
     { success: true },
   );
   TestValidator.equals(
     "a single-beat film has no cut",
-    AutoMovieEngineValidation.validateFilmContinuity({
+    AutoMovieEngineProductionValidation.validateFilmContinuity({
       beats: [beatProps("b1", 0, 0.5)],
     }),
     { success: true },
   );
 
   const resumed: ReturnType<
-    typeof AutoMovieEngineValidation.validateFilmContinuity
-  > = AutoMovieEngineValidation.validateFilmContinuity({
+    typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+  > = AutoMovieEngineProductionValidation.validateFilmContinuity({
     beats: [beatProps("b1", 0, 0.5), beatProps("b2", 1, 0.5)],
   });
   TestValidator.predicate(
@@ -135,8 +135,8 @@ export function test_engine_film_continuity_walk(): void {
   );
 
   const drifted: ReturnType<
-    typeof AutoMovieEngineValidation.validateFilmContinuity
-  > = AutoMovieEngineValidation.validateFilmContinuity({
+    typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+  > = AutoMovieEngineProductionValidation.validateFilmContinuity({
     beats: [beatProps("b1", 0, 0.5), beatProps("b2", 0, 0.5)],
   });
   TestValidator.predicate(

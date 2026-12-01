@@ -2,7 +2,7 @@ import {
   type AutoMovieArchetype,
   AutoMovieArchetypeSiegeEngine,
 } from "@automovie/archetypes";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -87,7 +87,7 @@ export function test_archetype_siege_trebuchet(): void {
           AutoMovieArchetypeSiegeEngine.Affordance,
           AutoMovieArchetypeSiegeEngine.Dimension
         > = engine.articulate({ arm });
-        if (!AutoMovieEngineValidation.validateModel({ model: posed }).success)
+        if (!AutoMovieEngineModelValidation.validateModel({ model: posed }).success)
           findings.push(`${label}: the arm at ${arm} is refused`);
         if (kind === "trebuchet") {
           const tilt: number =

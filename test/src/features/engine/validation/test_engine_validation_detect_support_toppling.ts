@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineSpace,
-  AutoMovieEngineValidation,
+  AutoMovieEngineSupportValidation,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -61,7 +61,7 @@ export function test_engine_validation_detect_support_toppling(): void {
   // 1.
   quiet(
     "centred",
-    AutoMovieEngineValidation.detectSupportToppling({
+    AutoMovieEngineSupportValidation.detectSupportToppling({
       node: "crate",
       centerOfMass: v(1, 1),
       support: square,
@@ -69,7 +69,7 @@ export function test_engine_validation_detect_support_toppling(): void {
   );
   quiet(
     "on the edge",
-    AutoMovieEngineValidation.detectSupportToppling({
+    AutoMovieEngineSupportValidation.detectSupportToppling({
       centerOfMass: v(2, 1),
       support: square,
     }),
@@ -77,7 +77,7 @@ export function test_engine_validation_detect_support_toppling(): void {
 
   // 2.
   const topple: IAutoMovieSupportResult =
-    AutoMovieEngineValidation.detectSupportToppling({
+    AutoMovieEngineSupportValidation.detectSupportToppling({
       node: "crate",
       centerOfMass: v(3, 1),
       support: square,
@@ -99,7 +99,7 @@ export function test_engine_validation_detect_support_toppling(): void {
 
   // 3.
   const intended: IAutoMovieSupportResult =
-    AutoMovieEngineValidation.detectSupportToppling({
+    AutoMovieEngineSupportValidation.detectSupportToppling({
       centerOfMass: v(3, 1),
       support: square,
       physicsIntent: "levitates",
@@ -116,7 +116,7 @@ export function test_engine_validation_detect_support_toppling(): void {
   const crossed: IAutoMovieVector3[] = [v(0, 0), v(2, 2), v(2, 0), v(0, 2)];
   quiet(
     "crossed centred",
-    AutoMovieEngineValidation.detectSupportToppling({
+    AutoMovieEngineSupportValidation.detectSupportToppling({
       centerOfMass: v(1, 1),
       support: crossed,
     }),
@@ -125,7 +125,7 @@ export function test_engine_validation_detect_support_toppling(): void {
     "crossed overhang",
     validationHasWarningCount(
       "crossed overhang",
-      AutoMovieEngineValidation.detectSupportToppling({
+      AutoMovieEngineSupportValidation.detectSupportToppling({
         centerOfMass: v(5, 1),
         support: crossed,
       }).validation,
@@ -137,7 +137,7 @@ export function test_engine_validation_detect_support_toppling(): void {
   TestValidator.predicate(
     "empty support",
     hasViolation(
-      AutoMovieEngineValidation.detectSupportToppling({
+      AutoMovieEngineSupportValidation.detectSupportToppling({
         centerOfMass: v(0, 0),
         support: [],
       }).validation,
@@ -148,7 +148,7 @@ export function test_engine_validation_detect_support_toppling(): void {
   TestValidator.predicate(
     "negative margin",
     hasViolation(
-      AutoMovieEngineValidation.detectSupportToppling({
+      AutoMovieEngineSupportValidation.detectSupportToppling({
         centerOfMass: v(0, 0),
         support: square,
         margin: -1,
@@ -187,14 +187,14 @@ export function test_engine_validation_detect_support_toppling(): void {
     });
   quiet(
     "stacked",
-    AutoMovieEngineValidation.detectSupportToppling({
+    AutoMovieEngineSupportValidation.detectSupportToppling({
       node: "crateB",
       centerOfMass: { x: 3, y: 1, z: 2 },
       support,
     }),
   );
   const overhung: IAutoMovieSupportResult =
-    AutoMovieEngineValidation.detectSupportToppling({
+    AutoMovieEngineSupportValidation.detectSupportToppling({
       node: "crateB",
       centerOfMass: { x: 3.7, y: 1, z: 2 },
       support,

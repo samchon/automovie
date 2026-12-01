@@ -2,7 +2,7 @@ import {
   AutoMovieEngineAffordanceArticulation,
   AutoMovieEngineGravity,
   AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineValidation,
+  AutoMovieEngineShapeValidation,
   AutoMovieEngineVector3,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
@@ -152,7 +152,7 @@ export namespace HumanPropDynamics {
       );
     const violations: AutoMovieEngineViolationCollector =
       new AutoMovieEngineViolationCollector();
-    AutoMovieEngineValidation.validateBody(
+    AutoMovieEngineShapeValidation.validateBody(
       body,
       `${prop.subject}.body`,
       violations,

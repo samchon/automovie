@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
 
 /*
  * The FORGE consumer: accept the stand-in rigs the forge stage built for the
@@ -105,7 +105,7 @@ export function admitForgedCastEntries(
         entry.model.skeleton,
       );
 
-    const validated: IAutoMovieValidation = AutoMovieEngineValidation.validateModel({
+    const validated: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel({
       model: entry.model,
     });
     if (validated.success === false)

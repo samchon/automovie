@@ -26,6 +26,7 @@ import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHuman
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { preserveRetargetContacts } from "./preserveRetargetContacts";
+import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineMotionRetargeting } from "../AutoMovieEngineMotionRetargeting";
 
@@ -45,7 +46,7 @@ export function retargetHumanoidMotion(
     new AutoMovieEngineViolationCollector();
   const requiredBones: AutoMovieHumanoidBone[] = collectRequiredBones(props);
 
-  const sourceValidation: IAutoMovieValidation = AutoMovieEngineValidation.validateMotion({
+  const sourceValidation: IAutoMovieValidation = AutoMovieEngineMotionValidation.validateMotion({
     motion: props.motion,
     skeleton: props.source,
   });
@@ -209,7 +210,7 @@ export function retargetHumanoidMotion(
       })
     : scaled;
 
-  const targetValidation: IAutoMovieValidation = AutoMovieEngineValidation.validateMotion({
+  const targetValidation: IAutoMovieValidation = AutoMovieEngineMotionValidation.validateMotion({
     motion,
     skeleton: props.target,
   });

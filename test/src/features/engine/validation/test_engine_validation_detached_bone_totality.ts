@@ -1,4 +1,8 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineCollision,
+  AutoMovieEngineShapeValidation,
+  AutoMovieEngineSupportValidation,
+} from "@automovie/engine";
 import {
   type IAutoMovieBodyCollisionResult,
   type IAutoMovieCollisionActor,
@@ -94,7 +98,7 @@ const MOTION: IAutoMovieMotion = {
 export function test_engine_validation_detached_bone_totality(): void {
   // footskate: a contact on the detached bone reports, does not crash.
   const foot: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateFootSkate({
+    AutoMovieEngineSupportValidation.validateFootSkate({
       motion: MOTION,
       skeleton: DETACHED_SKELETON,
       contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
@@ -121,7 +125,7 @@ export function test_engine_validation_detached_bone_totality(): void {
 
   // balance: a detached centerBone reports, does not crash.
   const center: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: MOTION,
       skeleton: DETACHED_SKELETON,
       supports: [
@@ -154,7 +158,7 @@ export function test_engine_validation_detached_bone_totality(): void {
 
   // balance: a detached support bone reports, does not crash.
   const support: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: MOTION,
       skeleton: DETACHED_SKELETON,
       supports: [
@@ -189,7 +193,7 @@ export function test_engine_validation_detached_bone_totality(): void {
   // self-intersection: a capsule endpoint on the detached bone reports at the
   // endpoint's own path, does not crash (#1056).
   const capsule: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateSelfIntersection({
+    AutoMovieEngineShapeValidation.validateSelfIntersection({
       motion: MOTION,
       skeleton: DETACHED_SKELETON,
       pairs: [
@@ -240,7 +244,7 @@ export function test_engine_validation_detached_bone_totality(): void {
     };
   }
   const collision: IAutoMovieBodyCollisionResult =
-    AutoMovieEngineValidation.detectBodyCollision({
+    AutoMovieEngineCollision.detectBodyCollision({
       a: actor("a"),
       b: actor("b"),
     });
@@ -276,7 +280,7 @@ export function test_engine_validation_detached_bone_totality(): void {
   // A bone entirely absent from the skeleton still reports "must exist", NOT
   // the reachability message: the two failures stay distinct.
   const absent: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateFootSkate({
+    AutoMovieEngineSupportValidation.validateFootSkate({
       motion: MOTION,
       skeleton: DETACHED_SKELETON,
       contacts: [{ bone: "rightFoot", start: 0, end: 1 }],
@@ -320,7 +324,7 @@ export function test_engine_validation_detached_bone_totality(): void {
     ],
   };
   const wellFormed: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateFootSkate({
+    AutoMovieEngineSupportValidation.validateFootSkate({
       motion: { ...MOTION, skeleton: reachableSkeleton.id },
       skeleton: reachableSkeleton,
       contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
@@ -331,7 +335,7 @@ export function test_engine_validation_detached_bone_totality(): void {
     true,
   );
   const wellFormedBalance: IAutoMovieValidation =
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: { ...MOTION, skeleton: reachableSkeleton.id },
       skeleton: reachableSkeleton,
       supports: [

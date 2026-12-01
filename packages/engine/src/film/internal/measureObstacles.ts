@@ -4,7 +4,7 @@ import {
   IAutoMovieScene,
   IAutoMovieValidation,
 } from "@automovie/interface";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
 import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
@@ -44,7 +44,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       let extent: IAutoMovieSubjectBox | null;
       let radius: number = 0;
       try {
-        const validation: IAutoMovieValidation = AutoMovieEngineValidation.validateModel({
+        const validation: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel({
           model,
         });
         if (validation.success === false) {

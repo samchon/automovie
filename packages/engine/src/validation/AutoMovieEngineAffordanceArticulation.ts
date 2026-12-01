@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
+import { AutoMovieEngineAffordanceValidation } from "./AutoMovieEngineAffordanceValidation";
 
 /**
  * Coordinates of coupled articulations: one independent degree of freedom,
@@ -100,7 +100,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
     let travel: number = value;
     for (let k: number = 0; k < path.length; k++) {
       const at: IAutoMovieAffordance = path[k]!;
-      const { minimum, maximum } = AutoMovieEngineValidation.affordanceTravelRange(at);
+      const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(at);
       if (
         (minimum !== null && travel < minimum) ||
         (maximum !== null && travel > maximum)
@@ -115,10 +115,10 @@ export namespace AutoMovieEngineAffordanceArticulation {
           travel,
           leader: at.follows.id,
         };
-      const leading: number | null = AutoMovieEngineValidation.affordanceLeadingTravel(
+      const leading: number | null = AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
         at.follows,
         travel,
-        AutoMovieEngineValidation.affordanceTravelRange(path[k + 1]!),
+        AutoMovieEngineAffordanceValidation.affordanceTravelRange(path[k + 1]!),
       );
       if (leading === null)
         return {
@@ -162,7 +162,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
       value = resolved.travel;
     }
     for (let k: number = path.length - 2; k >= 0; k--)
-      value = AutoMovieEngineValidation.affordanceFollowedTravel(path[k]!.follows!, value);
+      value = AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(path[k]!.follows!, value);
     return value;
   }
 
