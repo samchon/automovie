@@ -55,6 +55,7 @@ import {
   type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
+import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { actionRegion as actionRegionImplementation } from "../perform/internal/actionRegion";
 import { bodyRegionBones as bodyRegionBonesImplementation } from "../perform/internal/bodyRegionBones";
 import { resolveActorWorldFrame as resolveActorWorldFrameImplementation } from "../perform/internal/resolveActorWorldFrame";
@@ -891,9 +892,10 @@ export namespace AutoMovieEngineKinematics {
    * other, as soft tissue presses; deeper, one passes through the other. It is
    * the motion tangle audit's limit (`AutoMovieMotionHumanAuditSkin.BUILT`) and
    * the placed-scene collision check's give between a jointed body's own parts,
-   * so a contact and an error are one boundary in both.
+   * so a contact and an error are one boundary in both: the film's tolerance
+   * of the body against itself (`AutoMovieEngineFilmTolerance.SELF`).
    */
-  export const HUMANOID_SKIN_GIVE: number = 0.01;
+  export const HUMANOID_SKIN_GIVE: number = AutoMovieEngineFilmTolerance.SELF;
 
   /**
    * The three bones of a handed digit, from the hand outward.
