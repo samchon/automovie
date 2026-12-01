@@ -109,8 +109,6 @@ export function jumpAirborneTurning(
     from,
     to,
     declared,
-    // The touchdown offset is solved as the rotation is handed over.
-    prepareLanding: (): void => {},
     turned: (
       placed: HumanPosturePreparation.IPlaced,
       t: number,
@@ -179,12 +177,6 @@ export namespace jumpAirborneTurning {
      * The plan's flight members, none for a flight with no turns.
      */
     declared: Pick<IAutoMovieMotionHumanActionPlan, FlightMember>;
-
-    /*
-     * Prepare the handed-back touchdown offset after the native flight pass
-     * when landing has a nonempty absorption interval.
-     */
-    prepareLanding(): void;
 
     /*
      * A posture in flight with the rotation handed back, unchanged before it

@@ -31,7 +31,6 @@ import { humanSteppingCapture, humanSteppingToward } from "../compose/internal/m
 import { walk } from "../compose/locomotion/walk";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
-import { walkPlayback } from "../compose/locomotion/walkPlayback";
 import type { IHumanWalkPlan } from "../compose/locomotion/IHumanWalkPlan";
 import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
@@ -334,10 +333,7 @@ export namespace AutoMovieMotionHumanStep {
           context.body.measure.hipHeight,
       ),
     );
-    return walkPlayback(
-      HumanSupportCarry.on(context, planned, support),
-      context.body,
-    );
+    return HumanSupportCarry.on(context, planned, support);
   }
 
   /**

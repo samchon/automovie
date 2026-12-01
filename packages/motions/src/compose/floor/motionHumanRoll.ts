@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -332,59 +331,6 @@ export function planHumanRoll<Instant extends string>(
       return crouched(1 - riseShare(t), end);
     },
   };
-  const observe: IHumanPoseBones = preparePoseBones(
-    body,
-    HumanBoneGroups.FEET,
-  );
-  let blend: typeof joints;
-  HumanPreparedPlayback.attach(planned, body, {
-    mode: "posture",
-    prepare: (): void => {
-      blend = prepareHumanShapeBlend(entry.joints, {
-        ...entry.joints,
-        ...motionHumanRoll.TUCK,
-      });
-    },
-    phases: [
-      {
-        from: 0,
-        to: tuckAt,
-        sample: (seconds) =>
-          entry.digits === undefined
-            ? {
-                posture: crouched(
-                  crouchShare(seconds),
-                  ankles,
-                  blend,
-                  observe,
-                ),
-              }
-            : undefined,
-      },
-      {
-        from: tuckAt,
-        to: rollAt,
-        sample: (seconds) => ({
-          posture: rolled(360 * turnShare(seconds), blend),
-        }),
-      },
-      {
-        from: rollAt,
-        to: duration,
-        sample: (seconds) =>
-          entry.digits === undefined
-            ? {
-                posture: crouched(
-                  1 - riseShare(seconds),
-                  end,
-                  blend,
-                  observe,
-                ),
-              }
-            : undefined,
-      },
-    ],
-  });
   return planned;
 
   /*

@@ -62,8 +62,7 @@ import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeigh
  * Parameter bind: The exact reader of a shared contact's named material, when
  * given.
  * Parameter floor: The unchanged body's prepared floor bound, shared by the plan.
- * Returns: The interior writer and refresh of its target observations at plan
- * settlement.
+ * Returns: The interior writer.
  */
 export function prepareSupportInterval(
   body: IAutoMovieMotionHumanBody,
@@ -101,7 +100,6 @@ export function prepareSupportInterval(
     HUMAN_ARM_TRAJECTORY_STEP /
     Math.max(span, HUMAN_ARM_TRAJECTORY_STEP);
   const posed: IPosed = { body, blend, floor };
-  // Observe again at settlement so scheduling records reads on a cache hit.
   // A material binder can change the path between keys with equal targets.
   function observe(): Targets | undefined {
     if (bind !== undefined || pin === undefined) return undefined;
@@ -305,14 +303,10 @@ export function prepareSupportInterval(
       ? write(prepared, 0, a.seconds)
       : undefined;
   }
-  let targets: Targets | undefined = observe();
-  let prepared: IPrepared = prepare(targets);
-  let stationary: IAutoMovieMotionHumanPosture | undefined = still(prepared);
-  let revision: number = 0;
+  const prepared: IPrepared = prepare(observe());
+  const stationary: IAutoMovieMotionHumanPosture | undefined =
+    still(prepared);
   return {
-    get revision(): number {
-      return revision;
-    },
     write: (
       w: number,
       seconds: number,
@@ -320,21 +314,6 @@ export function prepareSupportInterval(
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
       stationary ?? write(prepared, w, seconds, resolution, projection),
-    prepare: (): void => {
-      if (pin === undefined) return;
-      const next: Targets | undefined = observe();
-      if (
-        next !== undefined &&
-        targets !== undefined &&
-        sameTargets(targets, next)
-      )
-        return;
-      const rebuilt: IPrepared = prepare(next);
-      stationary = still(rebuilt);
-      prepared = rebuilt;
-      targets = next;
-      ++revision;
-    },
   };
 }
 
@@ -588,8 +567,6 @@ interface IKey {
  * One interval's writer and standard scheduling invalidation boundary.
  */
 interface IInterval {
-  /* The current prepared state of the interval and any dependent curves. */
-  readonly revision: number;
 
   /*
    * Read the interior progress and the material at the action's actual second.
@@ -601,10 +578,6 @@ interface IInterval {
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture;
 
-  /*
-   * Prepare the target-dependent constants again from the placed observations.
-   */
-  prepare(): void;
 }
 
 /*
@@ -616,17 +589,6 @@ type Pin = IAutoMovieMotionHumanSupport.IContact | undefined;
 type Point = IAutoMovieVector3 | null;
 type Targets = readonly [Point, ...Point[]];
 
-/* The interval's body, keys and sockets are unchanged; compare its target values. */
-function sameTargets(a: Targets, b: Targets): boolean {
-  return a.every((left: Point, index: number): boolean => {
-    const right: Point = b[index]!;
-    return left === null || right === null
-      ? left === right
-      : Object.is(left.x, right.x) &&
-          Object.is(left.y, right.y) &&
-          Object.is(left.z, right.z);
-  });
-}
 /*
  * What a share's bounded posture reads of its interval.
  */

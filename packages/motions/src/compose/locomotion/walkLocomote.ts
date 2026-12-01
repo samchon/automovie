@@ -24,7 +24,6 @@ import { walkFoot } from "./walkFoot";
 import { walkHorizontalRoot } from "./walkHorizontalRoot";
 import { walkLocomoteGround } from "./walkLocomoteGround";
 import { walkLocomoteSwings } from "./walkLocomoteSwings";
-import { walkPlayback } from "./walkPlayback";
 import { walkPoleCarriage } from "./walkPoleCarriage";
 import { walkPosture } from "./walkPosture";
 import { walkReach } from "./walkReach";
@@ -287,5 +286,5 @@ export function walkLocomote(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  return walkPlayback(walkClock(context, planned, gait, clock), body);
+  return walkClock(context, planned, gait, clock);
 }

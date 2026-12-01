@@ -7,14 +7,12 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -199,7 +197,6 @@ export function supportPlan(
         ),
       ),
   );
-  const armTrajectory: Array<IArmTrajectory | undefined> = [];
 
   /*
    * Carry a support interval, its hanging arms let out of the legs and trunk
@@ -234,7 +231,7 @@ export function supportPlan(
           projection,
           undefined,
           undefined,
-          armTrajectory[index]?.read(seconds),
+          armTrajectory[index]?.(seconds),
         );
   }
 
@@ -293,6 +290,32 @@ export function supportPlan(
     );
     return follow?.(supported, seconds, channels) ?? supported;
   }
+  // Each interval's hanging arms, cleared of the keys' legs and trunk once.
+  const armTrajectory: readonly (
+    | ReturnType<typeof swingHumanArmTrajectory>
+    | undefined
+  )[] = free.map(
+    (
+      sides: AutoMovieHumanSide[],
+      index: number,
+    ): ReturnType<typeof swingHumanArmTrajectory> | undefined => {
+      const from: number = keys[index]!.seconds;
+      const to: number = keys[index + 1]?.seconds ?? duration;
+      return follow === undefined &&
+        trajectory?.material === undefined &&
+        sides.length !== 0 &&
+        from < to
+        ? swingHumanArmTrajectory(
+            body,
+            from,
+            to,
+            (second: number): IAutoMovieMotionHumanPosture =>
+              interval(index, second),
+            sides,
+          )
+        : undefined;
+    },
+  );
   const unbalanced: IAutoMovieMotionHumanActionPlan = {
     duration,
     events: keys.slice(1).map(
@@ -303,33 +326,6 @@ export function supportPlan(
     ),
     contacts,
     yields,
-    prepare: (): void => {
-      for (const interval of intervals) interval.prepare();
-      if (follow === undefined && trajectory?.material === undefined)
-        free.forEach((sides: AutoMovieHumanSide[], index: number): void => {
-          const from: number = keys[index]!.seconds;
-          const to: number = keys[index + 1]?.seconds ?? duration;
-          // The body's fixed keys and foot writers can change this curve
-          // only through the interval's prepared observations.
-          const revision: number = intervals[index]!.revision;
-          if (
-            sides.length !== 0 &&
-            from < to &&
-            armTrajectory[index]?.revision !== revision
-          )
-            armTrajectory[index] = {
-              revision,
-              read: swingHumanArmTrajectory(
-                body,
-                from,
-                to,
-                (second: number): IAutoMovieMotionHumanPosture =>
-                  interval(index, second),
-                sides,
-              ),
-            };
-        });
-    },
     posture: (
       t: number,
       _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
@@ -347,41 +343,7 @@ export function supportPlan(
       return transfer(k, s, _channels, resolution, projection);
     },
   };
-  const planned: IAutoMovieMotionHumanActionPlan = supportBalance(
-    context,
-    unbalanced,
-  );
-  if (
-    planned.posture === unbalanced.posture &&
-    follow === undefined &&
-    keys.every(
-      (key: supportPlan.IKey, i: number): boolean =>
-        i === 0 || key.seconds > keys[i - 1]!.seconds,
-    )
-  )
-    HumanPreparedPlayback.attach(planned, body, {
-      mode: "posture",
-      phases: keys.slice(0, -1).map(
-        (
-          key: supportPlan.IKey,
-          i: number,
-        ): IAutoMovieMotionHumanPlayback.IPhase => ({
-          from: key.seconds,
-          to: keys[i + 1]!.seconds,
-          sample: (
-            ...[seconds, channels, resolution, projection]: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >
-          ): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture:
-              seconds === keys[i + 1]!.seconds
-                ? planned.posture(seconds, channels, resolution, projection)
-                : transfer(i, seconds, channels, resolution, projection),
-          }),
-        }),
-      ),
-    });
-  return planned;
+  return supportBalance(context, unbalanced);
 }
 
 /*
@@ -423,12 +385,6 @@ export namespace supportPlan {
 }
 
 interface IOfUnbalancedResult { name: string; share: number }
-
-/* A free arm curve on one prepared state of its support interval. */
-interface IArmTrajectory {
-  revision: number;
-  read: ReturnType<typeof swingHumanArmTrajectory>;
-}
 
 /*
  * A leg a step swings.
