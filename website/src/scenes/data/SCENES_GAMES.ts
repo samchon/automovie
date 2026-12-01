@@ -236,18 +236,21 @@ export const SCENES_GAMES: readonly IScene[] = [
     },
     "volleyball",
     [
+      // Volleyball's own ready stance, hands apart and open (`ballSport`
+      // `ready`), each held as long as the racket's ready position it
+      // replaces took in all, so the digs and sets keep their timing.
       person("v1", "f1", -1, -1, 0, [
-        act("readyPosition", { hold: 0.3 }),
+        act("ballSport", { kind: "ready", hold: 0.8 }),
         act("volleyDig", {}, { anchor: "vb-dig1" }),
-        act("readyPosition", { hold: 0.35 }),
+        act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig2" }),
-        act("readyPosition", { hold: 0.35 }),
+        act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig3" }),
-        act("readyPosition", { hold: 0.9 }),
+        act("ballSport", { kind: "ready", hold: 1.4 }),
         act("fistPump", { count: 2 }),
       ]),
       person("v2", "f2", 0, 0, 0, [
-        act("readyPosition", { hold: 0.3 }),
+        act("ballSport", { kind: "ready", hold: 0.8 }),
         act("stand", { hold: 1.5 }),
         act(
           "volleySet",
@@ -278,7 +281,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("stand", { hold: 0.3 }),
-        act("readyPosition", { hold: 0.2 }),
+        act("ballSport", { kind: "ready", hold: 0.7 }),
         act("victory"),
       ]),
       person("v3", "m1", 1, 0.2, 0, [
