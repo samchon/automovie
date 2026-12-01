@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { positiveModulo } from "../../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { orbitAnomaly } from "./orbitAnomaly";
 
 /*
@@ -138,14 +138,14 @@ export namespace orbitConic {
     let nu: number;
     if (equatorial && !circular) {
       raan = 0;
-      argp = positiveModulo(Math.atan2(e.y, e.x), turn);
+      argp = AutoMovieEngineMath.positiveModulo(Math.atan2(e.y, e.x), turn);
       nu = Math.atan2(
         AutoMovieEngineVector3.dot(h, AutoMovieEngineVector3.cross(e, r)) /
           hNorm,
         AutoMovieEngineVector3.dot(r, e),
       );
     } else if (!equatorial && circular) {
-      raan = positiveModulo(Math.atan2(n.y, n.x), turn);
+      raan = AutoMovieEngineMath.positiveModulo(Math.atan2(n.y, n.x), turn);
       argp = 0;
       nu = Math.atan2(
         AutoMovieEngineVector3.dot(r, AutoMovieEngineVector3.cross(h, n)) /
@@ -155,7 +155,7 @@ export namespace orbitConic {
     } else if (equatorial && circular) {
       raan = 0;
       argp = 0;
-      nu = positiveModulo(Math.atan2(r.y, r.x), turn);
+      nu = AutoMovieEngineMath.positiveModulo(Math.atan2(r.y, r.x), turn);
     } else {
       const a: number = p / (1 - ecc * ecc);
       const ka: number = mu * a;
@@ -171,12 +171,12 @@ export namespace orbitConic {
           ecc,
         );
       }
-      raan = positiveModulo(Math.atan2(n.y, n.x), turn);
+      raan = AutoMovieEngineMath.positiveModulo(Math.atan2(n.y, n.x), turn);
       const px: number = AutoMovieEngineVector3.dot(r, n);
       const py: number =
         AutoMovieEngineVector3.dot(r, AutoMovieEngineVector3.cross(h, n)) /
         hNorm;
-      argp = positiveModulo(Math.atan2(py, px) - nu, turn);
+      argp = AutoMovieEngineMath.positiveModulo(Math.atan2(py, px) - nu, turn);
     }
     return {
       p,
@@ -184,7 +184,7 @@ export namespace orbitConic {
       inc,
       raan,
       argp,
-      nu: positiveModulo(nu + Math.PI, turn) - Math.PI,
+      nu: AutoMovieEngineMath.positiveModulo(nu + Math.PI, turn) - Math.PI,
     };
   }
 }

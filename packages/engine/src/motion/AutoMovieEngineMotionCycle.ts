@@ -6,7 +6,7 @@ import type {
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { bracketedBisection } from "../math/internal/bracketedBisection";
-import { positiveModulo } from "../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { motionCycleDistance } from "./internal/motionCycleDistance";
 import { refuseKernel } from "./internal/refuseKernel";
 
@@ -242,7 +242,10 @@ export namespace AutoMovieEngineMotionCycle {
     props.pairs.forEach((pair: IMetachronalPair, index: number): void => {
       // Wilson's wave runs from the hind pair forward: pair `index` lands
       // (count - 1 - index) lags after the hind pair.
-      const left: number = positiveModulo((count - 1 - index) * props.lag, 1);
+      const left: number = AutoMovieEngineMath.positiveModulo(
+        (count - 1 - index) * props.lag,
+        1,
+      );
       if (pair.left !== undefined)
         footfalls.push({
           effector: pair.left,
@@ -252,7 +255,7 @@ export namespace AutoMovieEngineMotionCycle {
       if (pair.right !== undefined)
         footfalls.push({
           effector: pair.right,
-          touchdown: positiveModulo(left + opposition, 1),
+          touchdown: AutoMovieEngineMath.positiveModulo(left + opposition, 1),
           duty: props.duty,
         });
     });

@@ -18,7 +18,6 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { nearestAngleAlias } from "../math/internal/nearestAngleAlias";
-import { positiveModulo } from "../math/internal/positiveModulo";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
@@ -381,7 +380,9 @@ export namespace AutoMovieEngineSwingTwistRange {
    */
   export function radius(joint: IAutoMoviePreparedJointRotationFrame, azimuth: number): number {
     const table: Float64Array = joint.region.table;
-    const at: number = positiveModulo(azimuth, 360) / (360 / AutoMovieEngineSwingTwistBasis.RAYS);
+    const at: number =
+      AutoMovieEngineMath.positiveModulo(azimuth, 360) /
+      (360 / AutoMovieEngineSwingTwistBasis.RAYS);
     const before: number = Math.floor(at) % AutoMovieEngineSwingTwistBasis.RAYS;
     const after: number = (before + 1) % AutoMovieEngineSwingTwistBasis.RAYS;
     const share: number = at - Math.floor(at);

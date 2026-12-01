@@ -1,6 +1,6 @@
 import { IAutoMovieGaitLimb } from "@automovie/interface";
 
-import { positiveModulo } from "../../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { cubicBezierEasing } from "./cubicBezierEasing";
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 
@@ -42,7 +42,7 @@ export function gaitLimbFlexion(
  * Wrap a cycle position into `[0, 1)`.
  */
 function wrap01(x: number): number {
-  return positiveModulo(x, 1);
+  return AutoMovieEngineMath.positiveModulo(x, 1);
 }
 
 function gaitPhaseEase(

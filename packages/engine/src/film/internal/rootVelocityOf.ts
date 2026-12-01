@@ -3,7 +3,7 @@ import {
   IAutoMovieSceneNode,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { positiveModulo } from "../../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVelocityDt } from "../AutoMovieEngineVelocityDt";
 import { velocityOver } from "./velocityOver";
 
@@ -37,7 +37,10 @@ export function rootVelocityOf(
   localTime: number,
 ): IAutoMovieVector3 {
   if (clip.loop && clip.duration > 0) {
-    const phase: number = positiveModulo(localTime, clip.duration);
+    const phase: number = AutoMovieEngineMath.positiveModulo(
+      localTime,
+      clip.duration,
+    );
     if (phase >= AutoMovieEngineVelocityDt)
       return velocityOver(node, clip, phase - AutoMovieEngineVelocityDt, phase);
     if (phase > 0) return velocityOver(node, clip, 0, phase);

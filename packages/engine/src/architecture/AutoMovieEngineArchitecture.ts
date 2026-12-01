@@ -87,7 +87,7 @@ import {
   type IAutoMovieDesignScaleCandidate,
   type IAutoMovieGeneratedAcquisition,
 } from "@automovie/interface";
-import { positiveModulo } from "../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { positive } from "../geometry/internal/positive";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -95,6 +95,8 @@ import { quaternionFromBasis } from "../math/internal/quaternionFromBasis";
 import { convexHull2D } from "../math/internal/convexHull2D";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { collectDeclaredIds } from "../validation/internal/collectDeclaredIds";
+import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
+import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { appendGraphCycles } from "../validation/internal/appendGraphCycles";
@@ -1634,7 +1636,7 @@ export namespace AutoMovieEngineArchitecture {
       collector,
     );
     environment.models.forEach((model: IAutoMovieModel, index: number): void =>
-      appendNested(collector, AutoMovieEngineValidation.validateModel({ model }), (path: string): string =>
+      appendNested(collector, AutoMovieEngineModelValidation.validateModel({ model }), (path: string): string =>
         path.replace("$input", `${root}.models[${index}]`),
       ),
     );
@@ -1844,7 +1846,7 @@ export namespace AutoMovieEngineArchitecture {
     // `surface` field of the building's surface entry at the same index.
     appendNested(
       collector,
-      AutoMovieEngineValidation.validateSpace({
+      AutoMovieEngineProductionValidation.validateSpace({
         space: {
           id: `${environment.id}-support`,
           surfaces: environment.surfaces.map(
@@ -4053,7 +4055,7 @@ function bucketKey(
  * Smallest in-plane angle between two 180-periodic grain directions.
  */
 function grainDeviation(left: number, right: number): number {
-  const delta: number = positiveModulo(left - right, 180);
+  const delta: number = AutoMovieEngineMath.positiveModulo(left - right, 180);
   return Math.min(delta, 180 - delta);
 }
 

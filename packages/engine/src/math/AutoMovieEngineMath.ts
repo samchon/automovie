@@ -52,7 +52,6 @@ import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
 import { shortestArcBetween } from "./internal/shortestArcBetween";
 import { splitSwingTwist } from "./internal/splitSwingTwist";
 import { swingTwistProjection } from "./internal/swingTwistProjection";
-import { addPositiveModulo as addPositiveModuloImplementation } from "./internal/addPositiveModulo";
 import { addQuadraticProduct as addQuadraticProductImplementation } from "./internal/addQuadraticProduct";
 import { adjacentFloat64 as adjacentFloat64Implementation } from "./internal/adjacentFloat64";
 import { admitQuadraticProgram as admitQuadraticProgramImplementation } from "./internal/admitQuadraticProgram";
@@ -100,7 +99,6 @@ import { pointSegmentDistance as pointSegmentDistanceImplementation } from "./in
 import { pointSegmentDistanceSquared as pointSegmentDistanceSquaredImplementation } from "./internal/pointSegmentDistanceSquared";
 import { polishQuadraticProgram as polishQuadraticProgramImplementation } from "./internal/polishQuadraticProgram";
 import { polynomialUnitRoots as polynomialUnitRootsImplementation } from "./internal/polynomialUnitRoots";
-import { positiveModulo as positiveModuloImplementation } from "./internal/positiveModulo";
 import { quaternionFromBasis as quaternionFromBasisImplementation } from "./internal/quaternionFromBasis";
 import { quaternionInterpolationCriticalRatios as quaternionInterpolationCriticalRatiosImplementation } from "./internal/quaternionInterpolationCriticalRatios";
 import { reduceQrDesign as reduceQrDesignImplementation } from "./internal/reduceQrDesign";
@@ -182,7 +180,14 @@ export namespace AutoMovieEngineMath {
     offset: number,
     period: number,
   ): number {
-    return addPositiveModuloImplementation(value, offset, period);
+    const left: number = positiveModulo(value, period);
+    const right: number = positiveModulo(offset, period);
+    // The sum overflows exactly when right exceeds the room above left.
+    const overflows: boolean = right > Number.MAX_VALUE - left;
+    return positiveModulo(
+      overflows ? left - (period - right) : left + right,
+      period,
+    );
   }
 
   /**
@@ -1152,7 +1157,9 @@ export namespace AutoMovieEngineMath {
    * serialized continuity phase.
    */
   export function positiveModulo(value: number, period: number): number {
-    return positiveModuloImplementation(value, period);
+    const remainder: number = value % period;
+    const normalized: number = remainder + period * Number(remainder < 0);
+    return normalized === period ? 0 : normalized;
   }
 
   /**

@@ -9,8 +9,7 @@ import {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
-import { addPositiveModulo } from "../../math/internal/addPositiveModulo";
-import { positiveModulo } from "../../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { gaitLimbFlexion } from "./gaitLimbFlexion";
 
 /*
@@ -29,11 +28,18 @@ export function gaitMotion(
   if (samples < 1) throw new Error("gait samples must be a positive integer");
   if (gait.period <= 0) throw new Error("gait period must be positive");
   assertUniqueGaitAxes(gait.limbs);
-  const phaseAt: number = positiveModulo(phase, gait.period);
+  const phaseAt: number = AutoMovieEngineMath.positiveModulo(
+    phase,
+    gait.period,
+  );
   const keyframes: IAutoMovieKeyframe[] = [];
   for (let i: number = 0; i <= samples; ++i) {
     const time: number = (i / samples) * gait.period;
-    const sampleTime: number = addPositiveModulo(phaseAt, time, gait.period);
+    const sampleTime: number = AutoMovieEngineMath.addPositiveModulo(
+      phaseAt,
+      time,
+      gait.period,
+    );
     keyframes.push({
       time,
       pose: {
@@ -66,7 +72,7 @@ export function gaitMotion(
  * Wrap a cycle position into `[0, 1)`.
  */
 function wrap01(x: number): number {
-  return positiveModulo(x, 1);
+  return AutoMovieEngineMath.positiveModulo(x, 1);
 }
 
 function gaitRoot(

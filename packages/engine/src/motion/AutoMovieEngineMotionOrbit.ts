@@ -7,7 +7,7 @@ import type {
 
 import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { positiveModulo } from "../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { quaternionFromBasis } from "../math/internal/quaternionFromBasis";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
@@ -294,12 +294,17 @@ export namespace AutoMovieEngineMotionOrbit {
     if (ecc < 1) {
       instants.push(
         {
-          seconds: epoch + positiveModulo(-mean0, 2 * Math.PI) / motion,
+          seconds:
+            epoch +
+              AutoMovieEngineMath.positiveModulo(-mean0, 2 * Math.PI) /
+                motion,
           label: "periapsis1",
         },
         {
           seconds:
-            epoch + positiveModulo(Math.PI - mean0, 2 * Math.PI) / motion,
+            epoch +
+              AutoMovieEngineMath.positiveModulo(Math.PI - mean0, 2 * Math.PI) /
+                motion,
           label: "apoapsis1",
         },
       );

@@ -12,7 +12,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { nearestAngleAlias } from "../math/internal/nearestAngleAlias";
-import { positiveModulo } from "../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineClinicalAngle } from "../rom/internal/AutoMovieEngineClinicalAngle";
 import { AutoMovieEngineRigAngle } from "../rom/internal/AutoMovieEngineRigAngle";
 import { swingConeAngle } from "../rom/internal/swingConeAngle";
@@ -436,7 +436,7 @@ function widen(
       shift <= high + 1e-9 && count <= AutoMovieEngineSwingTwistBasis.RAYS;
       shift += width, ++count
     ) {
-      const from: number = positiveModulo(
+      const from: number = AutoMovieEngineMath.positiveModulo(
         Math.round(ray - shift / width),
         AutoMovieEngineSwingTwistBasis.RAYS,
       );

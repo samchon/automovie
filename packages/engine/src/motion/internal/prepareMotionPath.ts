@@ -8,7 +8,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { lerp } from "../../math/internal/lerp";
 import { polynomialUnitRoots } from "../../math/internal/polynomialUnitRoots";
-import { positiveModulo } from "../../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineMotionPath } from "../AutoMovieEngineMotionPath";
 import type { IAutoMovieEnginePrepared } from "../IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
@@ -137,7 +137,7 @@ function neighbour(
   index: number,
 ): IAutoMovieVector3 {
   const count: number = points.length;
-  if (closed) return points[positiveModulo(index, count)]!;
+  if (closed) return points[AutoMovieEngineMath.positiveModulo(index, count)]!;
   if (index < 0)
     return AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.scale(points[0]!, 2),
@@ -180,7 +180,10 @@ function sampleAt(
 ): AutoMovieEngineMotionPath.ISample {
   const bake: IPathBake = route.bake;
   if (route.closed) {
-    const wrapped: number = positiveModulo(distance, bake.length);
+    const wrapped: number = AutoMovieEngineMath.positiveModulo(
+      distance,
+      bake.length,
+    );
     return sampleLeaf(route, leafAt(bake, wrapped), wrapped);
   }
   if (distance < 0)

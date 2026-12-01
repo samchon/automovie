@@ -1,4 +1,4 @@
-import { positiveModulo } from "../../math/internal/positiveModulo";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /*
  * Kepler's equation between the true and the mean anomaly of an ellipse or a
@@ -61,7 +61,8 @@ export namespace orbitAnomaly {
  * anomaly first brought into [−π, π).
  */
 function markley(mean: number, ecc: number): number {
-  const m: number = positiveModulo(mean + Math.PI, 2 * Math.PI) - Math.PI;
+  const m: number =
+    AutoMovieEngineMath.positiveModulo(mean + Math.PI, 2 * Math.PI) - Math.PI;
   // Equation (20) as the paper prints it, with its factor π: the starter
   // then leaves a residual at the double's precision at every eccentricity.
   const alpha: number =

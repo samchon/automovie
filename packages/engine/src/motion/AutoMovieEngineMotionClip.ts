@@ -36,7 +36,7 @@ import { gaitMotion as gaitMotionImplementation } from "./internal/gaitMotion";
 import { gestureMotion as gestureMotionImplementation } from "./internal/gestureMotion";
 import { importedNodeClipToMotion as importedNodeClipToMotionImplementation } from "./internal/importedNodeClipToMotion";
 import { motionToClip as motionToClipImplementation } from "./internal/motionToClip";
-import { addPositiveModulo } from "../math/internal/addPositiveModulo";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 
 /** Public operations for Auto Movie Engine Motion Clip. */
@@ -309,7 +309,7 @@ export namespace AutoMovieEngineMotionClip {
         ? null
         : {
             period: lastCycle.period,
-            phaseAt: addPositiveModulo(
+            phaseAt: AutoMovieEngineMath.addPositiveModulo(
               lastCycle.phaseAt,
               -last!.start,
               lastCycle.period,
