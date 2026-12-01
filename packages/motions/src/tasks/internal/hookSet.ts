@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Set the hook: the angler lifts the rod's tip sharply by the authored angle in
@@ -75,8 +75,19 @@ function planHookSet(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHookSet>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanHookSet = context.params;
-  HumanBound.within("angle", params.angle, 0, LIFT, "deg");
-  HumanBound.least("duration", params.duration, 1e-3, "s");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "angle",
+    params.angle,
+    0,
+    LIFT,
+    "deg",
+  );
+  AutoMovieMotionHumanRefusal.Bound.least(
+    "duration",
+    params.duration,
+    1e-3,
+    "s",
+  );
   const hand: AutoMovieHumanSide =
     params.hand ??
     (context.entry.holds.right === params.rod ? "right" : "left");

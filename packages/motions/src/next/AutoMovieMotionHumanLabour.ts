@@ -21,9 +21,9 @@ import { HUMAN_LABOUR_SCRUB } from "../lexicon/presets/HUMAN_LABOUR_SCRUB";
  *   the most a carry accepts, at the `slow` walk (about 0.82 m/s); labour,
  *   strain.
  * - `HAMMER`: The hammer preset: a hammer swung 4 times, which at 2 Hz take 2 s
- *   (`useTool.PERIODS`); building, repair.
+ *   (the tool cycle's stock periods); building, repair.
  * - `SCRUB`: The scrub preset: six passes of the cloth, circles at the
- *   tool-stroke hand speed (`useTool.STROKE_SPEED`); cleaning a table, a
+ *   tool-stroke hand speed (the stock tool-stroke speed); cleaning a table, a
  *   window, a floor.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
@@ -54,16 +54,17 @@ export namespace AutoMovieMotionHumanLabour {
 
   /**
    * The hammer preset: a hammer swung 4 times, which at 2 Hz take 2 s
-   * (`useTool.PERIODS`); building, repair. Spread into `useTool`'s parameters;
-   * the `hammer` row of `HumanLabour` fixes these values.
+   * (the tool cycle's stock periods); building, repair. Spread into
+   * `useTool`'s parameters; the `hammer` row of `HumanLabour` fixes these
+   * values.
    */
   export const HAMMER: typeof HUMAN_LABOUR_HAMMER = HUMAN_LABOUR_HAMMER;
 
   /**
    * The scrub preset: six passes of the cloth, circles at the tool-stroke hand
-   * speed (`useTool.STROKE_SPEED`); cleaning a table, a window, a floor. Spread
-   * into `wipe`'s parameters; the `scrub` row of `HumanLabour` fixes this
-   * value.
+   * speed (the stock tool-stroke speed); cleaning a table, a window, a floor.
+   * Spread into `wipe`'s parameters; the `scrub` row of `HumanLabour` fixes
+   * this value.
    */
   export const SCRUB: typeof HUMAN_LABOUR_SCRUB = HUMAN_LABOUR_SCRUB;
 }

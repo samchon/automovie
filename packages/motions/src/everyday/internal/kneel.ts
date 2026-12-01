@@ -24,7 +24,6 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { stand } from "../../compose/locomotion/stand";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { kneelContacts } from "./kneelContacts";
 import { kneelHands } from "./kneelHands";
@@ -161,7 +160,7 @@ export namespace kneel {
     const k: AutoMovieHumanSide = context.params.knee ?? "right";
     const hold: number = context.params.hold ?? 1.5;
     const rise: boolean = context.params.rise ?? true;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       context.params.manner,

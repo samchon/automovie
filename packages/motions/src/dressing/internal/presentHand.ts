@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Present a hand to a partner, as a hand is offered for a ring or a glove: the
@@ -61,7 +61,7 @@ function planPresentHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanPresentHand = context.params;
-  HumanBound.above("hold", params.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
   const side: AutoMovieHumanSide = params.side ?? "left";
   const measure: IAutoMovieMotionHumanBody["measure"] = context.body.measure;
   // In the entry's root frame: +X the performer's left, +Y up, +Z ahead; the

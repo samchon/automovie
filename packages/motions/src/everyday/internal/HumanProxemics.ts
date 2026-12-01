@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Interpersonal distance: the gaps people keep, by relationship and purpose, as
@@ -111,7 +110,7 @@ export namespace HumanProxemics {
     other: Pick<IAutoMovieBodyMeasure, GapMeasure> = self,
   ): number {
     if (typeof request === "number") {
-      HumanBound.above("at", request, 0, "m");
+      AutoMovieMotionHumanRefusal.Bound.above("at", request, 0, "m");
       return request;
     }
     if (request !== "handing") return GAPS[request];

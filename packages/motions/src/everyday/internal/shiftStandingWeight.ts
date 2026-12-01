@@ -14,7 +14,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * An intentional lateral weight shift with both feet planted: the hips travel
@@ -78,13 +77,19 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const { by, duration, hold = 0, returnSeconds } = context.params;
-  HumanBound.above("by", Math.abs(by), 0, "m");
-  if (duration !== undefined) HumanBound.above("duration", duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("by", Math.abs(by), 0, "m");
+  if (duration !== undefined)
+    AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
   const transfer: IAutoMovieMotionHumanPhases.Length =
     duration ?? { type: "range", range: TRANSFER };
-  HumanBound.least("hold", hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
   if (returnSeconds !== undefined)
-    HumanBound.above("returnSeconds", returnSeconds, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "returnSeconds",
+      returnSeconds,
+      0,
+      "s",
+    );
   if (context.entry.base.kind !== "standing")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

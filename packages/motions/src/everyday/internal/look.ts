@@ -17,7 +17,6 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Standing and turning the eyes, head and trunk to a target, either at once or,
@@ -151,7 +150,7 @@ function act(
     duration = delay + settle + held.value;
     variations.push(held.use);
   }
-  HumanBound.above("duration", duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
   const react: number = Math.min(delay, duration);
   const turn: number = Math.min(settle, duration - react);
   const phases: IAutoMovieMotionHumanPhases<LookInstant> =

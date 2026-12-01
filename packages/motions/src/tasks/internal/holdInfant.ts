@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionH
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -79,7 +78,7 @@ export namespace holdInfant {
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, params } = context;
     const seconds: number = params.hold ?? 4;
-    HumanBound.within("hold", seconds, 0.5, 600);
+    AutoMovieMotionHumanRefusal.Bound.within("hold", seconds, 0.5, 600);
     const side: AutoMovieHumanSide =
       params.hand ??
       (entry.holds.left === params.prop && entry.holds.right !== params.prop

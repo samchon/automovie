@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanGestureStroke,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { gesture } from "./gesture";
 import { gestureStrokeTables } from "./gestureStrokeTables";
@@ -24,12 +23,15 @@ export function gestureAdmit(
   p: IAutoMovieMotionHumanGesture.IParams,
   rhythm: (typeof gestureStrokeTables.RHYTHM)[IAutoMovieMotionHumanGestureStroke.Kind],
 ): gestureAdmit.IAdmitted {
-  const cycles: number = HumanBound.whole("count", p.count ?? rhythm.cycles);
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    p.count ?? rhythm.cycles,
+  );
   const hold: number = p.hold ?? 0;
-  HumanBound.least("hold", hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
   const depth: number = p.depth ?? gesture.BOW;
   if (p.kind === "bow")
-    HumanBound.within(
+    AutoMovieMotionHumanRefusal.Bound.within(
       "depth",
       depth,
       0,

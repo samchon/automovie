@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanProxemics } from "./HumanProxemics";
 
 /*
@@ -192,7 +191,14 @@ function planGlances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
   const sequential: GlanceSample = () => random.float(draw++);
   for (const turn of turns) {
     // A span must end: its glances are drawn until its end.
-    HumanBound.within("turns.to", turn.to, turn.from, Infinity, "s", "both");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "turns.to",
+      turn.to,
+      turn.from,
+      Infinity,
+      "s",
+      "both",
+    );
     const anchor: string | undefined = turn.anchor;
     let sample: GlanceSample = sequential;
     if (anchor !== undefined) {

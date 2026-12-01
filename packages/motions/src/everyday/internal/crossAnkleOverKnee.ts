@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { CrossAnkleOverKneeData } from "./CrossAnkleOverKneeData";
 import { crossAnkleEntry } from "./crossAnkleEntry";
 import { fitSeatedAnkleCross } from "./fitSeatedAnkleCross";
@@ -99,7 +98,7 @@ function planCrossAnkleOverKnee(
   const ground: readonly IAutoMovieMotionHumanEntryState.ISupport[] =
     crossAnkleEntry(context, side);
 
-  const hold: number = HumanBound.least(
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
     "seconds",
     context.params.hold ?? 1,
     0,

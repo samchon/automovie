@@ -29,7 +29,6 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
@@ -208,7 +207,7 @@ export namespace sit {
     const contact: number = CONTACT * descent;
     const across: number = ACROSS * descent;
     const hold: number = context.params.hold ?? 1;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const duration: number = descent + hold;
     const yaw0: number = context.entry.posture.yaw;
     const start: IAutoMovieVector3 = seated.socket(
@@ -218,7 +217,8 @@ export namespace sit {
 
     // Crossed at the ankles: once seated the left foot lifts and is set down ahead of the right ankle and across it, by shares of the feet's own spacing at rest (provisional).
     const crossed: boolean = context.params.legs === "crossed";
-    if (crossed) HumanBound.least("hold", hold, CROSS, "s");
+    if (crossed)
+      AutoMovieMotionHumanRefusal.Bound.least("hold", hold, CROSS, "s");
     const apart: number = Math.abs(
       body.rest.get("leftFoot")!.x - body.rest.get("rightFoot")!.x,
     );

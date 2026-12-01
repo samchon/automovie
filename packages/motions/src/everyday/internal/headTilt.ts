@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Tilt toward one shoulder, hold, then return over the entry posture or a
@@ -49,7 +49,7 @@ function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const { duration, manner } = context.params;
-  const degrees: number = HumanBound.within(
+  const degrees: number = AutoMovieMotionHumanRefusal.Bound.within(
     "degrees",
     context.params.degrees,
     -20,
@@ -57,7 +57,12 @@ function act(
     "degrees",
   );
   const third: number =
-    HumanBound.least("seconds", duration ?? 0.9, 0.6, "s") / 3;
+    AutoMovieMotionHumanRefusal.Bound.least(
+      "seconds",
+      duration ?? 0.9,
+      0.6,
+      "s",
+    ) / 3;
   const phases: IAutoMovieMotionHumanPhases<TiltInstant | "ready" | "relax"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(duration === undefined && manner !== undefined ? { manner } : {}),

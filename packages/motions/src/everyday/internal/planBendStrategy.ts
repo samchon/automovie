@@ -28,7 +28,6 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -66,7 +65,7 @@ export function planBendStrategy(
   const body: IAutoMovieMotionHumanBody = context.body;
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const hold: number = context.params.hold ?? bend.HOLD;
-  HumanBound.least("hold", hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
   const probe: IAutoMovieMotionHumanActionPlan = stand.plan(
     { ...context, params: { hold: 1 } },
     side,

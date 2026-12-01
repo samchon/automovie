@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Tossing food in a held sauté pan, standing at the stove (America's Test
@@ -124,7 +124,10 @@ function planPanToss(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanPanToss.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
-  const tosses: number = HumanBound.whole("tosses", params.tosses ?? 2);
+  const tosses: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "tosses",
+    params.tosses ?? 2,
+  );
   // The performer's own frame: +X its left, +Y up, +Z ahead.
   const frame: IAutoMovieMotionFrameTarget = { type: "root" };
   // Where the pan is held as the action enters, in that frame.

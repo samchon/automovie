@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotion
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -83,7 +82,7 @@ function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCurtsy>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params } = context;
-  const depth: number = HumanBound.within(
+  const depth: number = AutoMovieMotionHumanRefusal.Bound.within(
     "depth",
     params.depth ?? 0.045,
     0,
@@ -91,7 +90,7 @@ function plan(
     "hip heights",
     "minimum",
   );
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration ?? 1.8 * Math.sqrt(body.measure.hipHeight / 0.93),
     0,

@@ -43,7 +43,6 @@ import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
 import { HumanHeldUse } from "../../handling/internal/HumanHeldUse";
 import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { poseBones } from "../../posture/internal/poseBones";
 import { handToFaceArm } from "./handToFaceArm";
@@ -184,13 +183,13 @@ export namespace handToFace {
     );
     let hold: number;
     if (duration.type === "range") {
-      const lower: number = HumanBound.least(
+      const lower: number = AutoMovieMotionHumanRefusal.Bound.least(
         "seconds.between[0]",
         duration.between.minimumSeconds,
         0,
         "s",
       );
-      const upper: number = HumanBound.least(
+      const upper: number = AutoMovieMotionHumanRefusal.Bound.least(
         "seconds.between[1]",
         duration.between.maximumSeconds,
         lower,
@@ -203,7 +202,13 @@ export namespace handToFace {
             context.series("seconds"),
             1,
           )[0]!;
-    } else hold = HumanBound.least("hold", duration.seconds, 0, "s");
+    } else
+      hold = AutoMovieMotionHumanRefusal.Bound.least(
+        "hold",
+        duration.seconds,
+        0,
+        "s",
+      );
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
