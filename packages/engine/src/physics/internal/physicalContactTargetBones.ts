@@ -20,14 +20,12 @@ export function physicalContactTargetBones(
         (joint: IAutoMoviePhysicalJoint): string => joint.child,
       )
     : [
-        ...new Set([
-          ...input.bindings.flatMap(
+        ...input.bindings.flatMap(
             (binding: IAutoMoviePhysicalContactBinding): string[] =>
               binding.weight > 0 ? binding.chain : [],
           ),
           ...(input.pointBounds ?? []).flatMap(
             (bound: IAutoMoviePhysicalPointBound): string[] => bound.chain,
-          ),
-        ]),
-      ];
+        ),
+      ].filter((bone, index, list) => list.indexOf(bone) === index);
 }

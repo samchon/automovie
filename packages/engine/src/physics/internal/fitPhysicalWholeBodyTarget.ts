@@ -46,14 +46,12 @@ export function fitPhysicalWholeBodyTarget(
     input.profile,
     input.support.bone,
   );
-  const inverted: Set<string> = new Set(
-    rerooted.joints
-      .filter(
-        (joint: IAutoMoviePhysicalJoint, k: number): boolean =>
-          joint !== input.profile.joints[k],
-      )
-      .map((joint: IAutoMoviePhysicalJoint): string => joint.id),
-  );
+  const inverted: string[] = rerooted.joints
+    .filter(
+      (joint: IAutoMoviePhysicalJoint, k: number): boolean =>
+        joint !== input.profile.joints[k],
+    )
+    .map((joint: IAutoMoviePhysicalJoint): string => joint.id);
 
   // A virtual base hinged onto the support at its contact, about its normal.
   const profile: IAutoMoviePhysicalProfile = {
@@ -114,7 +112,7 @@ export function fitPhysicalWholeBodyTarget(
         input.bones.includes(joint.child),
       )
       .map((joint: IAutoMoviePhysicalJoint): string =>
-        inverted.has(joint.id) ? joint.parent : joint.child,
+        inverted.includes(joint.id) ? joint.parent : joint.child,
       ),
   ];
   function measure(
@@ -149,7 +147,7 @@ export function fitPhysicalWholeBodyTarget(
   const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
     AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
       profile,
-      bones: [...new Set(moving)],
+      bones: moving.filter((bone, at) => moving.indexOf(bone) === at),
       targets: {
         ...input.targets,
         [pivot]: { position: { ...input.support.point }, rotation: frame },

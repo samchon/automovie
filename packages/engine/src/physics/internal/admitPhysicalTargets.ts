@@ -25,8 +25,10 @@ export function admitPhysicalTargets(
     if (
       target.dynamicSegments !== undefined &&
       (target.dynamicSegments.length > body.profile.segments.length ||
-        new Set(target.dynamicSegments).size !==
-          target.dynamicSegments.length ||
+        target.dynamicSegments.some(
+          (bone: string, index: number): boolean =>
+            target.dynamicSegments!.indexOf(bone) !== index,
+        ) ||
         target.dynamicSegments.some(
           (bone: string): boolean =>
             !body.profile.segments.some(
@@ -47,18 +49,16 @@ export function admitPhysicalTargets(
       target.bindings,
       target.pointBounds,
     );
-    const joints: Set<string> = new Set(
-      body.profile.joints.map(
-        (joint: IAutoMoviePhysicalJoint): string => joint.id,
-      ),
+    const joints: string[] = body.profile.joints.map(
+      (joint: IAutoMoviePhysicalJoint): string => joint.id,
     );
     function strengths(
       values: Record<string, number>,
-      names: ReadonlySet<string>,
+      names: readonly string[],
     ): boolean {
       return Object.entries(values).every(
         ([name, value]: [string, number]): boolean =>
-          names.has(name) && value >= 0 && value <= 1,
+          names.includes(name) && value >= 0 && value <= 1,
       );
     }
     if (
@@ -78,14 +78,12 @@ export function admitPhysicalTargets(
       target.supportStrength !== undefined &&
       !strengths(
         target.supportStrength,
-        new Set(
-          body.supportTracking?.pattern.limbs.map(
-            (
-              limb: NonNullable<
-                IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
-              >["pattern"]["limbs"][number],
-            ): string => limb.bone,
-          ),
+        (body.supportTracking?.pattern.limbs ?? []).map(
+          (
+            limb: NonNullable<
+              IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
+            >["pattern"]["limbs"][number],
+          ): string => limb.bone,
         ),
       )
     )
@@ -94,8 +92,10 @@ export function admitPhysicalTargets(
       );
     if (
       target.unavailableSupports !== undefined &&
-      (new Set(target.unavailableSupports).size !==
-        target.unavailableSupports.length ||
+      (target.unavailableSupports.some(
+        (bone: string, index: number): boolean =>
+          target.unavailableSupports!.indexOf(bone) !== index,
+      ) ||
         target.unavailableSupports.some(
           (bone: string): boolean =>
             !body.balance?.pattern.limbs.some(

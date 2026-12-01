@@ -19,15 +19,13 @@ export function fitPhysicalCoupledTargetGroup(
     group: interval.group,
     members: interval.members,
   };
-  const active: Set<string> = new Set(
-    input.members.map(
-      (member: (typeof input.members)[number]): string => member.body,
-    ),
+  const active: string[] = input.members.map(
+    (member: (typeof input.members)[number]): string => member.body,
   );
   if (
-    active.size !== interval.members.length ||
-    active.size !== input.members.length ||
-    interval.members.some((body: string): boolean => !active.has(body))
+    active.length !== interval.members.length ||
+    active.some((body, index) => active.indexOf(body) !== index) ||
+    interval.members.some((body: string): boolean => !active.includes(body))
   )
     throw new AutoMovieEnginePhysicalCoupledTargetError({
       ...frame,

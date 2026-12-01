@@ -31,20 +31,24 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
  * geometric rows share one bounded solve. Only convergence supplies goals.
  */
 export function planPhysicalCoupledTargets(input: IInput): IResult {
-  const bodyById: Map<string, Body> = new Map(
-    input.scene.bodies.map((body: Body): [string, Body] => [body.id, body]),
-  );
+
   const members: Member[] = [...input.members].sort(
     (a: Member, b: Member): number =>
       AutoMovieEngineText.compareCodeUnits(a.body, b.body),
   );
-  const participating: Set<string> = new Set(
-    members.map((member: Member): string => member.body),
+  const participating: string[] = members.map(
+    (member: Member): string => member.body,
   );
   if (
     members.length < 2 ||
-    participating.size !== members.length ||
-    bodyById.size !== input.scene.bodies.length
+    participating.some(
+      (body, index) => participating.indexOf(body) !== index,
+    ) ||
+    input.scene.bodies.some((body: Body, index: number): boolean =>
+      input.scene.bodies
+        .slice(0, index)
+        .some((earlier: Body): boolean => earlier.id === body.id),
+    )
   )
     return {
       kind: "refused",
@@ -65,7 +69,9 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
   const plans: PreparedMember[] = [];
   let relationships: number = 0;
   for (const member of members) {
-    const body: Body | undefined = bodyById.get(member.body);
+    const body: Body | undefined = input.scene.bodies.find(
+      (candidate: Body): boolean => candidate.id === member.body,
+    );
     if (
       body === undefined ||
       (body.mode.kind !== "kinematic" && member.target.strength === 0)
@@ -182,10 +188,10 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
         }),
       ),
   );
-  const selected: Set<string> = new Set(bones);
+
   const coordinates: number = joints.reduce(
     (sum: number, joint: IAutoMoviePhysicalJoint): number =>
-      sum + (selected.has(joint.child) ? freeCoordinates(joint) : 0),
+      sum + (bones.includes(joint.child) ? freeCoordinates(joint) : 0),
     0,
   );
   if (coordinates > PHYSICAL_TARGET_LIMITS.coordinates)
@@ -196,24 +202,21 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
     };
 
   const initial: Record<string, IAutoMovieRigidTransform> = {};
-  const localReaders: Record<
-    string,
-    ReturnType<typeof localView>
-  > = {};
+  const localReaders: ReturnType<typeof localView>[] = [];
   const prepared: ReturnType<typeof preparePhysicalContactTargetRows>[] = [];
   let scalarRows: number = 0;
   try {
     for (const member of plans) {
       const seed: IAutoMoviePoses = initialPhysicalContactTargets(member.plan);
-      localReaders[member.body] = localView(member.body, Object.keys(seed));
+      localReaders.push(localView(member.body, Object.keys(seed)));
       for (const [bone, pose] of Object.entries(seed))
         initial[qualify(member.body, bone)] = pose;
     }
-    for (const member of plans) {
+    for (const [index, member] of plans.entries()) {
       const rows: ReturnType<typeof preparePhysicalContactTargetRows> =
         preparePhysicalContactTargetRows(member.plan, initial, {
           key: (bone: string): string => qualify(member.body, bone),
-          local: localReaders[member.body]!,
+          local: localReaders[index]!,
           resolve,
         });
       scalarRows += rows.coupledScalarRows;
@@ -300,10 +303,12 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
     ...report,
     kind: "converged",
     targets: Object.fromEntries(
-      plans.map((member: PreparedMember): [string, IAutoMoviePoses] => [
-        member.body,
-        localReaders[member.body]!(solved.targets),
-      ]),
+      plans.map(
+        (member: PreparedMember, index: number): [string, IAutoMoviePoses] => [
+          member.body,
+          localReaders[index]!(solved.targets),
+        ],
+      ),
     ),
   };
 
@@ -311,7 +316,7 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
    * Outside bodies retain their original actual placements for the full fit.
    */
   function resolve(body: string, bone: string): IPhysicalContactPoseReference {
-    if (!participating.has(body))
+    if (!participating.includes(body))
       return {
         read: (): IAutoMovieRigidTransform => input.actual[body]![bone]!,
       };

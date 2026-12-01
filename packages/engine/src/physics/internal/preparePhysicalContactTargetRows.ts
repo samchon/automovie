@@ -41,10 +41,8 @@ export function preparePhysicalContactTargetRows(
     input.profiles,
     input.body,
     bounds,
-    new Set(
-      input.bindings.map(
-        (binding: IAutoMoviePhysicalContactBinding): string => binding.id,
-      ),
+    input.bindings.map(
+      (binding: IAutoMoviePhysicalContactBinding): string => binding.id,
     ),
   );
   const seed: Record<string, IAutoMovieRigidTransform> =
@@ -95,9 +93,11 @@ export function preparePhysicalContactTargetRows(
       const peer: IPhysicalContactPoseReference | undefined = sameBody
         ? undefined
         : scope?.resolve(bound.reference.body, bound.reference.bone);
-      const names: Set<string> = new Set([key(bound.source.bone)]);
-      if (sameBody) names.add(key(bound.reference.bone));
-      else if (peer?.key !== undefined) names.add(peer.key);
+      const names: string[] = [key(bound.source.bone)];
+      const other: string | undefined = sameBody
+        ? key(bound.reference.bone)
+        : peer?.key;
+      if (other !== undefined && !names.includes(other)) names.push(other);
       const project: PoseRead<number> = (poses: IAutoMoviePoses): number =>
         AutoMovieEnginePhysics.physicalPointProjection(
           input.body,
@@ -156,7 +156,10 @@ export function preparePhysicalContactTargetRows(
         0,
       );
     return {
-      bones: new Set([pair.a.key, pair.b.key]),
+      bones:
+        pair.a.key === pair.b.key
+          ? [pair.a.key]
+          : [pair.a.key, pair.b.key],
       rigidInvariant: true,
       measure: (poses: IAutoMoviePoses): number[] => [
         Math.min(0, contact(poses)?.separation ?? 0),
@@ -182,7 +185,7 @@ export function preparePhysicalContactTargetRows(
       ? supportRows
       : supportRows.map(
           (row: Rows): Rows => ({
-            bones: new Set([...row.bones].map(key)),
+            bones: row.bones.map(key),
             rigidInvariant: row.rigidInvariant,
             measure: (poses: IAutoMoviePoses): number[] =>
               row.measure(scope.local(poses)),
