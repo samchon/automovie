@@ -91,17 +91,28 @@ export namespace IAutoMovieMotionHumanBend {
     forward: number;
   }
 
-  /** A named elbow hint; `ARM` states each one. */
-  export type Arm = (readonly [
-    "hang",
-    "tucked",
-    "behind",
-    "front",
-    "folded",
-    "forward",
-    "akimbo",
-    "raised",
-  ])[number];
+  /**
+   * A named elbow place:
+   *
+   * - `hang`: down, a little out and behind, as an unloaded arm hangs; the
+   *   default of every reach;
+   * - `tucked`: down and close to the flank, a hand in a pocket;
+   * - `behind`: down and back, the hands met behind the body;
+   * - `front`: down and slightly forward, the hands met in front;
+   * - `folded`: down and forward, a forearm laid across the body;
+   * - `forward`: ahead of the shoulder and down, a hand at the chin;
+   * - `akimbo`: out wide at waist height, a hand on the hip;
+   * - `raised`: out wide above the shoulder, a hand behind the head.
+   */
+  export type Arm =
+    | "hang"
+    | "tucked"
+    | "behind"
+    | "front"
+    | "folded"
+    | "forward"
+    | "akimbo"
+    | "raised";
 
   /** A request for the elbow place of a hand goal. */
   export interface ISolve {
