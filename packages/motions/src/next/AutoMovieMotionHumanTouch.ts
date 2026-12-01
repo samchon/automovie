@@ -215,45 +215,6 @@ export namespace AutoMovieMotionHumanTouch {
   export import legTouch = AutoMovieMotionHumanTouchLaws.legTouch;
 
   /**
-   * A target's region as a frame: the point touched and its outward normal, for
-   * a person's region, a prop's point or one of the performer's own regions at
-   * a given film second.
-   */
-  export import region = AutoMovieMotionHumanTouchLaws.region;
-
-  /**
-   * A touch planned as one arm trajectory with the fingers on the same clock:
-   * the reach from the entry pose, the hold on the region from `ready` to
-   * `relax`, and the return, clear of the body all the way. Between
-   * `strokeStart` and `strokeEnd` the hand lifts off the surface and travels
-   * along it as the touch's kind asks.
-   */
-  export import touchPrimitive = AutoMovieMotionHumanTouchLaws.touchPrimitive;
-
-  /**
-   * How far a touch's arm has come from its entry pose to its goal at a given
-   * second, as a share in [0, 1]: it rises from `start` to `ready` and falls
-   * from `relax` to `end`.
-   */
-  export import share = AutoMovieMotionHumanTouchLaws.share;
-
-  /**
-   * The share of a carry's progress over which a vessel leaned toward the face
-   * tips toward it at the end, and over which it is righted at the start of the
-   * way back, as a drinker tips a glass at the lips.
-   */
-  export import TIP = AutoMovieMotionHumanTouchLaws.TIP;
-
-  /**
-   * The goal a touch's arm is carried toward at each second: the effector laid
-   * on the region, lifted off it and moved along it by the stroke between
-   * `strokeStart` and `strokeEnd`, and held off it by the share of the carry
-   * still to go. A second hand on the same held tool reads the same goal. A
-   * `count` that is not a positive whole number is refused.
-   */
-  export import goal = AutoMovieMotionHumanTouchLaws.goal;
-
-  /**
    * Rest the head on a partner: the temple on the partner's side (or a named
    * region of the head) is brought to the partner's region by a lean from the
    * hips, a neck flexion and a side bend. The aim is solved at the start and

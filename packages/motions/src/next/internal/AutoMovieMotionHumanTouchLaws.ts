@@ -6,11 +6,6 @@ import type {
   IAutoMovieMotionHumanSitOnLap,
 } from "@automovie/interface";
 
-import { TOUCH_TIP } from "../../compose/internal/TOUCH_TIP";
-import { touchEnvelope as touchEnvelopeLaw } from "../../compose/internal/touchEnvelope";
-import { touchGoal as touchGoalLaw } from "../../compose/internal/touchGoal";
-import { touchPrimitive as touchPrimitiveLaw } from "../../compose/internal/touchPrimitive";
-import { touchRegionFrame as touchRegionFrameLaw } from "../../compose/internal/touchRegionFrame";
 import { hug as hugLaw } from "../../lexicon/internal/hug";
 import { shoulderClasp as shoulderClaspLaw } from "../../lexicon/internal/shoulderClasp";
 import { backToBack as backToBackLaw } from "../../touch/internal/backToBack";
@@ -143,73 +138,6 @@ export namespace AutoMovieMotionHumanTouchLaws {
    * one, not checked through the lift.
    */
   export import legTouch = legTouchLaw;
-
-  /*
-   * A region of a target as a frame: a person's region or a prop's point
-   * through the context's aim, a trunk or head region of the performer on the
-   * posture, and a limb region of the performer on the entry pose, which a
-   * touch that does not move that limb leaves where it was.
-   * Parameter context: The action's context.
-   * Parameter target: The target.
-   * Parameter seconds: Film seconds.
-   * Parameter posture: The posture so far.
-   * Parameter entry: The entry pose's resolved bones, or a supplier of the bones to
-   * read a region off the trunk on, called only for such a region.
-   * Returns: The point and the outward normal.
-   */
-  export const region: typeof touchRegionFrameLaw = touchRegionFrameLaw;
-
-  /*
-   * A touch: the arm and the fingers on one clock. The arm's whole touch is
-   * planned as one trajectory (`AutoMovieMotionHumanArmPlanned`): its reach
-   * from its entry angles, its hold on the goal laid on the region from `ready`
-   * to `relax` and its return, clear of the body all the way; a hand path
-   * solved second by second would let the elbow change sides between them.
-   * Between `strokeStart` and `strokeEnd` the goal is lifted along the region's
-   * normal by `lift sin^2(pi n u)`, which touches down at every repetition's
-   * end, and moved along its tangent by the clock's windowed wave of `n`
-   * cycles. A held vessel keeps its attitude on the way
-   * (`AutoMovieMotionHumanDrinkingArm.carried`).
-   * Parameter props: The touch.
-   * Returns: The arm's and the hand's primitives, the arm's alone when the
-   * fingers are kept; the arm carries the contact window from `ready` to
-   * `relax` when a support is given and the hand, not a held tool, is what
-   * touches it, and one `lie` window over the same span for each of its
-   * segments declared resting (`ITouch.rests`).
-   * When the count is not a positive whole number.
-   */
-  export const touchPrimitive: typeof touchPrimitiveLaw = touchPrimitiveLaw;
-
-  /*
-   * How far a touch's arm is from its entry angles to its goal at a second: the
-   * clock's envelope, rising from `start` to `ready` and falling from `relax`
-   * to `end`.
-   * Parameter clock: The touch's clock.
-   * Parameter seconds: Seconds since the action's start.
-   * Returns: A share in [0, 1].
-   */
-  export const share: typeof touchEnvelopeLaw = touchEnvelopeLaw;
-
-  /*
-   * The last share of a carry's progress (`touchEnvelope`) over which a vessel
-   * leaned at the face (`ITouch.lean`) tips toward it, and the first share of
-   * the way back over which it is righted, by the hand's attitude (provisional:
-   * a drinker tips the glass at the lips).
-   */
-  export const TIP: typeof TOUCH_TIP = TOUCH_TIP;
-
-  /*
-   * The goal a touch's arm is carried toward at each second: the effector laid
-   * on the region, lifted along its normal by `lift sin^2(pi n u)` and moved
-   * along its tangent by the clock's windowed wave of `n` cycles between
-   * `strokeStart` and `strokeEnd`, and stood off along the normal by the share
-   * of the carry still to go. Another arm that works with the same hand (a
-   * second hand on a held tool) reads the same goal.
-   * Parameter props: The touch.
-   * Returns: The goal at a posture and a second since the action's start.
-   * When the count is not a positive whole number.
-   */
-  export const goal: typeof touchGoalLaw = touchGoalLaw;
 
   /*
    * Rest the head on a partner. The resting head's own region, the temple on
