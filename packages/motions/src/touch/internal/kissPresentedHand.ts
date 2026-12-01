@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
-  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
@@ -176,9 +175,16 @@ export function kissPresentedHand(
         roll,
         flexion: 0,
       };
-      const base: IAutoMovieVector3 = solveHumanTrunkRegion({ body, posture: postureAt(c), region: "mouth" }).normal;
+      const base: IAutoMovieVector3 = solveHumanTrunkRegion({
+        body,
+        posture: postureAt(c),
+        region: "mouth",
+      }).normal;
       const delta: number = Math.cbrt(Number.EPSILON);
-      const changed: IAutoMovieVector3 = solveHumanTrunkRegion({ body, posture: postureAt({ ...c, flexion: delta }), region: "mouth" }).normal;
+      const changed: IAutoMovieVector3 = solveHumanTrunkRegion({
+        body,
+        posture: postureAt({ ...c, flexion: delta,
+      }), region: "mouth" }).normal;
       const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(changed, base),
         1 / delta,

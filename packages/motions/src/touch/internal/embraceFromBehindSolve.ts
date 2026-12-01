@@ -333,7 +333,11 @@ export namespace embraceFromBehindSolve {
           {
             f: (x: readonly number[]): number => {
               const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                solveHumanTrunkRegion({ body, posture: posed(solved(x)), region: "chin" }).point,
+                solveHumanTrunkRegion({
+                  body,
+                  posture: posed(solved(x)),
+                  region: "chin",
+                }).point,
                 surfaces.rest,
               );
               return AutoMovieEngineVector3.dot(d, d);
@@ -348,7 +352,11 @@ export namespace embraceFromBehindSolve {
             ): readonly number[] => {
               const posture: IAutoMovieMotionHumanPosture = posed(solved(x));
               return [
-                surfaces.top(solveHumanTrunkRegion({ body, posture, region: "chin" }).point).distance,
+                surfaces.top(solveHumanTrunkRegion({
+                  body,
+                  posture,
+                  region: "chin",
+                }).point).distance,
                 contact(body, posture, TORSO, surfaces.back).distance,
               ];
             },

@@ -131,7 +131,11 @@ function planBackToBack(
   ).point;
   // Both backs on the displayed bodies at the start, the same reading for
   // both; the lean's own model gives only how far the back moves.
-  const upright: IAutoMovieVector3 = solveHumanTrunkRegion({ body, posture: entry, region: "upperBack" }).point;
+  const upright: IAutoMovieVector3 = solveHumanTrunkRegion({
+    body,
+    posture: entry,
+    region: "upperBack",
+  }).point;
   const mine: IAutoMovieVector3 = StrikingBody.region(
     body,
     context.performer(context.subject).bones(context.start),
@@ -160,7 +164,11 @@ function planBackToBack(
         AutoMovieEngineVector3.add(
           mine,
           AutoMovieEngineVector3.subtract(
-            solveHumanTrunkRegion({ body, posture: leaned(pitch), region: "upperBack" }).point,
+            solveHumanTrunkRegion({
+              body,
+              posture: leaned(pitch),
+              region: "upperBack",
+            }).point,
             upright,
           ),
         ),

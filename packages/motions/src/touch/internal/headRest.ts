@@ -395,7 +395,11 @@ function side(
     ),
     { x: 1, y: 0, z: 0 },
   );
-  const head: IAutoMovieVector3 = solveHumanTrunkRegion({ body: context.body, posture: context.entry.posture, region: "crown" }).point;
+  const head: IAutoMovieVector3 = solveHumanTrunkRegion({
+    body: context.body,
+    posture: context.entry.posture,
+    region: "crown",
+  }).point;
   return AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(at, head),
     left,

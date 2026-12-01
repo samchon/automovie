@@ -335,12 +335,7 @@ export namespace gesture {
     for (const side of sides) {
       begin[side] = humanArmAnglesAngles(context.entry.pose, side);
       rest[side] = humanArmAnglesAngles(restPose!, side);
-      geometry[side] = gestureTouch.prepare(
-        body,
-        side,
-        p.kind,
-        p.region ?? "forehead",
-      );
+      geometry[side] = gestureTouch.prepare(body, side, p.kind);
       if (p.aim !== undefined && p.shape !== undefined)
         digits[side] = humanHandDigit(
           body,

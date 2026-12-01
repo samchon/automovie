@@ -127,7 +127,11 @@ export namespace headRestAim {
       };
     }
     function region(s: ISolved): IAutoMovieVector3 {
-      return solveHumanTrunkRegion({ body, posture: posed(s), region: own }).point;
+      return solveHumanTrunkRegion({
+        body,
+        posture: posed(s),
+        region: own,
+      }).point;
     }
     const side: number = seated ? SEATED : kiss.ROLL;
     return {

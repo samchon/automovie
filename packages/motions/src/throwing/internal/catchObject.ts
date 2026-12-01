@@ -485,7 +485,11 @@ export namespace catchObject {
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieVector3 {
-      const sternum: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({ body, posture, region: "sternum" });
+      const sternum: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
+        body,
+        posture,
+        region: "sternum",
+      });
       const palms: number = m.forearm + m.hand / 2 - m.chestDepth / 2;
       const one: boolean = sides.length === 1;
       return AutoMovieEngineVector3.add(

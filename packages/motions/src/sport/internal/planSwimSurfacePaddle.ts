@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -126,7 +125,11 @@ export function planSwimSurfacePaddle(
       ...posed,
       root: {
         ...posed.root,
-        y: posed.root.y + water + clearance - solveHumanTrunkRegion({ body, posture: posed, region: "mouth" }).point.y,
+        y: posed.root.y + water + clearance - solveHumanTrunkRegion({
+          body,
+          posture: posed,
+          region: "mouth",
+        }).point.y,
       },
     };
   }

@@ -19,7 +19,6 @@ import type {
   IAutoMovieMotionMeetingTiming,
   IAutoMovieVector3,
   IAutoMoviePoseResolution,
-  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";

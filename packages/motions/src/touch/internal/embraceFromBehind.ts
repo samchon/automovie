@@ -305,7 +305,11 @@ function planEmbraceFromBehind(
   }
 
   function chin(): IAutoMovieVector3 {
-    return solveHumanTrunkRegion({ body, posture: entry, region: "chin" }).point;
+    return solveHumanTrunkRegion({
+      body,
+      posture: entry,
+      region: "chin",
+    }).point;
   }
   const approach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(chin(), rest),

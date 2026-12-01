@@ -73,7 +73,11 @@ export function prepareSurfaceSwimTransfer(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
   );
-  const level: number = solveHumanTrunkRegion({ body, posture: start, region: "mouth" }).point.y;
+  const level: number = solveHumanTrunkRegion({
+    body,
+    posture: start,
+    region: "mouth",
+  }).point.y;
   const reversing: boolean = PITCH[mode] * PITCH[params.kind] < 0;
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   // Opposite horizontal headings turn on the surface and roll into the next stroke.
@@ -138,10 +142,18 @@ export function prepareSurfaceSwimTransfer(
         if (seconds <= 0) return projected;
         // Carry the actual breathing line through the turn to the new stroke.
         const height: number =
-          level + (solveHumanTrunkRegion({ body, posture: target, region: "mouth" }).point.y - level) * share;
+          level + (solveHumanTrunkRegion({
+            body,
+            posture: target,
+            region: "mouth",
+          }).point.y - level) * share;
         const lifted: IAutoMovieVector3 = {
           ...root,
-          y: root.y + height - solveHumanTrunkRegion({ body, posture: projected, region: "mouth" }).point.y,
+          y: root.y + height - solveHumanTrunkRegion({
+            body,
+            posture: projected,
+            region: "mouth",
+          }).point.y,
         };
         return {
           ...projected,
