@@ -16,7 +16,7 @@ export function projectileFlight(
   kind: Exclude<AutoMovieArchetypeProjectile.Kind, "cartridge">,
   model: AutoMovieArchetypeProjectile.Model | undefined,
   radius: number,
-): IProjectileFlightResult {
+): AutoMovieArchetypeProjectile.IFlightResult {
   const flight: typeof AutoMovieArchetypeProjectile.FLIGHT =
     ProjectileRecipe.FLIGHT;
   const area: number = Math.PI * radius * radius;
@@ -42,19 +42,4 @@ export function projectileFlight(
       : { restitution: flight.ground }),
     ...(embed === undefined ? {} : { outcome: { embed } }),
   };
-}
-
-interface IProjectileFlightResultDrag {
-  coefficient: number;
-  area: number;
-}
-
-interface IProjectileFlightResultOutcome {
-  embed?: number;
-}
-
-interface IProjectileFlightResult {
-  drag?: IProjectileFlightResultDrag;
-  restitution?: number;
-  outcome?: IProjectileFlightResultOutcome;
 }

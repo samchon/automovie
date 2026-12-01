@@ -287,8 +287,41 @@ export namespace AutoMovieArchetypeProjectile {
     kind: Exclude<Kind, "cartridge">,
     model: Model | undefined,
     radius: number,
-  ): IProjectileFlightResult {
+  ): IFlightResult {
     return projectileFlight(kind, model, radius);
+  }
+
+  /**
+   * A launched body's flight data, each part present only where `FLIGHT` reads
+   * it for the kind.
+   */
+  export interface IFlightResult {
+    /** Its air drag; absent for a bolt. */
+    drag?: IFlightDrag;
+
+    /** Its restitution on the ground; absent for a kind that sticks. */
+    restitution?: number;
+
+    /** How it sticks where it strikes; absent for a kind with no depth. */
+    outcome?: IFlightOutcome;
+  }
+
+  /** A launched body's air drag. */
+  export interface IFlightDrag {
+    /** The dimensionless drag coefficient. */
+    coefficient: number;
+
+    /**
+     * The reference area, square metres: the cross-section of the sphere or
+     * the shaft.
+     */
+    area: number;
+  }
+
+  /** How a launched body sticks where it strikes. */
+  export interface IFlightOutcome {
+    /** The depth it embeds, metres. */
+    embed?: number;
   }
 
   /**
