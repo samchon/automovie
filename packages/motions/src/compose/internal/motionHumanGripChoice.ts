@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
@@ -45,9 +50,8 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
  * (`HumanGraspUse.prepare`); a straight bar (a declared `length`) from its
  * declared end, and end for end only where none of that end's grasps is
  * admitted or, carried on to later placements, where the carry leaves the
- * hand's turn unmade (Li and Sastry 1988). An affordance its shape takes one
- * way alone (no symmetry, no tilt, no length) is taken as declared, with no
- * fit.
+ * hand's turn unmade (Li and Sastry 1988). A grasp the arm holds only
+ * nearly is taken by the hand the arm shows for it.
  *
  * Refuses with `affordance` (axis `use`) when no grasp holds the use.
  */
@@ -118,15 +122,6 @@ export function motionHumanGripChoice(
           }),
     };
   }
-  // One grasp only: nothing to rank.
-  if (
-    props.use === undefined &&
-    turns.length === 1 &&
-    tilts.length === 1 &&
-    family.other.length === 0
-  )
-    return chosen(turns[0]!, wristAt(turns[0]!, tilts[0]!));
-
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
@@ -393,7 +388,30 @@ export function motionHumanGripChoice(
       reason: `no grasp of ${props.prop}'s ${props.site} the arm reaches also holds it presented for its use`,
       fix: "grip another affordance, name another use line, or grip without use",
     });
-  return chosen(reached.turn, reached.wrist);
+  return chosen(reached.turn, taken(reached));
+
+  // The hand a grasp closes on: the asked one where the arm holds it, else the
+  // one the arm shows for it, when its closure ends clear and it lies within
+  // what a camera tells from the asked one (`AutoMovieEngineFilmTolerance.SITE`
+  // and `SITE_ATTITUDE`). The prop is then held exactly as that hand takes it,
+  // as GraspIt closes the fingers on the part from the pose the hand reached
+  // (83a6d4c, `src/EGPlanner/energy/autoGraspQualityEnergy.cpp`) and MoveIt
+  // accepts an approximate IK solution for a grasp (5399d299,
+  // `KinematicsQueryOptions::return_approximate_solution`,
+  // `kinematics_base.hpp`). A hand farther off is the planner's to refuse.
+  function taken(
+    reach: IAutoMovieMotionHumanGrasp.IReach,
+  ): IAutoMovieMotionHumanHand.IWrist {
+    const { wrist, shown } = reach;
+    return reach.keys[0]! > tolerance &&
+      AutoMovieEngineVector3.distance(shown.point, wrist.point) <=
+        AutoMovieEngineFilmTolerance.SITE &&
+      AutoMovieEngineQuaternion.angle(shown.rotation, wrist.rotation) <=
+        (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180 &&
+      family.closed(shown) !== null
+      ? shown
+      : wrist;
+  }
 }
 
 /*

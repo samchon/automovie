@@ -19,11 +19,11 @@ export interface IAutoMovieMotionContactFreedomSlab {
   normal: IAutoMovieVector3;
 
   /**
-   * A frame whose axis `normal` names instead, read at the contact: a held
-   * prop's face as it sits in the hand. `normal` is in the hand's or foot's
-   * rest frame when absent.
-   *
-   * @todo Not implemented: a contact that gives it is read as if absent.
+   * A frame whose direction `normal` names instead, read at each second the
+   * goal is held: a surface's normal, or the world's up for a held prop that
+   * may only turn about the vertical. The goal's rotation lays the hand, so the
+   * turn it frees is about that direction as the goal holds it. `normal` is in
+   * the hand's or foot's rest frame when absent.
    */
   of?: IAutoMovieMotionFrameTarget;
 

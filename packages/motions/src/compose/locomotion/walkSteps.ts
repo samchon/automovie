@@ -1,4 +1,7 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -162,6 +165,13 @@ export namespace walkSteps {
       facing === undefined &&
       (input.via?.length ?? 0) === 0 &&
       ((input.to.x === placement.x && input.to.z === placement.z) ||
+        // Feet whose middle already stands on the destination, to the film's
+        // site bound, only turn: a path of a few millimetres has no way to
+        // face. Navigation's goal checker latches the arrival within a
+        // tolerance the same way and then turns in place (ros-navigation
+        // navigation2, nav2_controller/plugins/simple_goal_checker.cpp).
+        Math.hypot(input.to.x - S.x, input.to.z - S.z) <=
+          AutoMovieEngineFilmTolerance.SITE ||
         // The scene places a standing body by its footprint datum; the
         // quiet alignment can translate the pelvis relative to that datum.
         Math.hypot(

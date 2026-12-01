@@ -1005,6 +1005,7 @@ export namespace AutoMovieMotionHumanTrunk {
       seconds: number,
       before: IAutoMovieMotionHumanPrimitive.Reader | undefined,
       weight: number,
+      from: readonly IAutoMovieQuaternion[] | undefined,
     ): ISolvedHead {
       const goalPoint: IAutoMovieVector3 = point(seconds, before);
       const start: IAutoMovieMotionHumanPosture = staged(
@@ -1022,14 +1023,16 @@ export namespace AutoMovieMotionHumanTrunk {
         placed,
         result: AutoMovieEngineMotionChain.reach({
           chain: chain.links,
-          base: placed.base,
+          base: from ?? placed.base,
           parent: placed.parent,
           point: region.point,
           target: goalPoint,
-          solver: HEAD_SOLVER,
+          solver: from === undefined ? HEAD_KEY : HEAD_READ,
         }),
       };
     }
+    // The chain solved at the arrival, where every read starts.
+    let arrived: readonly IAutoMovieQuaternion[] | undefined;
     return part({
       primitives: [
         {
@@ -1038,9 +1041,17 @@ export namespace AutoMovieMotionHumanTrunk {
           from: influence.from,
           to: influence.to,
           prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
+            arrived = undefined;
             for (const seconds of until > at ? [at, until] : [at]) {
-              const miss: number = solve(before(seconds), seconds, before, 1)
-                .result.residual;
+              const result: IAutoMovieMotionChain.IReachResult = solve(
+                before(seconds),
+                seconds,
+                before,
+                1,
+                undefined,
+              ).result;
+              const miss: number = result.residual;
+              if (seconds === at) arrived = result.rotations;
               if (miss > tolerance.value)
                 throw new AutoMovieMotionHumanRefusal({
                   kind: "reach",
@@ -1061,7 +1072,13 @@ export namespace AutoMovieMotionHumanTrunk {
               seconds,
             );
             if (weight === 0) return posture;
-            const solved: ISolvedHead = solve(posture, seconds, before, weight);
+            const solved: ISolvedHead = solve(
+              posture,
+              seconds,
+              before,
+              weight,
+              arrived,
+            );
             return motionHumanChain.write(
               body,
               chain,
@@ -1273,16 +1290,25 @@ const HEAD_REGIONS: Readonly<
 };
 
 /*
- * The head's chain reach: FABRIK, which spreads the bend along a spine, read
- * at every sample of its window from the posture so far, so on a read's
- * budget: four passes from that posture, stopping once the head point lies
- * within the film's refinement of its goal
- * (`AutoMovieEngineFilmTolerance.REFINEMENT`, a millimetre). Godot's
- * per-frame iterative IK runs the same budget, four iterations from the
- * animated pose to a millimetre (Godot 7c97c297793ce4711679491d34693a5719a79ebe,
- * `doc/classes/IterateIK3D.xml`, lines 173-180).
+ * The head's chain reach at a key: FABRIK, which spreads the bend along a
+ * spine, until the head point lies within the film's refinement of its goal
+ * (`AutoMovieEngineFilmTolerance.REFINEMENT`, a millimetre).
  */
-const HEAD_SOLVER: IAutoMovieMotionChainFabrik = {
+const HEAD_KEY: IAutoMovieMotionChainFabrik = {
+  type: "fabrik",
+  iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
+  tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+};
+
+/*
+ * The same reach at a sample, on a read's budget, starting from the arrival's
+ * solution: Godot's per-frame iterative IK runs four iterations to a millimetre
+ * and, unless `deterministic`, keeps the last solved pose as its start (Godot
+ * 7c97c297793ce4711679491d34693a5719a79ebe, `doc/classes/IterateIK3D.xml`,
+ * lines 173-180). The arrival's solution is a key's, so a sample stays a
+ * function of its own second.
+ */
+const HEAD_READ: IAutoMovieMotionChainFabrik = {
   type: "fabrik",
   iterations: 4,
   tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,

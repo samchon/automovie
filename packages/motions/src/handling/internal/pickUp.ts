@@ -237,9 +237,8 @@ function planPickUp(
             effector: { type: "held", prop: params.prop, site: params.handle },
             // Brought in upright: the prop keeps its up on the vertical as it
             // was lifted, so an open container carried to the side spills
-            // nothing, and its turn about the vertical is free, a cylinder
-            // about its up in the held site's frame, which the arm takes as
-            // it carries most comfortably. The angle between the prop's up and
+            // nothing, and its turn about the vertical is free, which the arm
+            // takes as it carries most comfortably. The angle between the prop's up and
             // the world's is held at zero, the turn about the vertical left
             // free (Drake a09e193,
             // `multibody/inverse_kinematics/angle_between_vectors_constraint.h`).
@@ -253,11 +252,15 @@ function planPickUp(
             },
             align: "frame",
             freedom: {
-              type: "cylinder",
-              axis: AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.inverse(taken.rotation),
-                { x: 0, y: 1, z: 0 },
-              ),
+              type: "slab",
+              normal: { x: 0, y: 1, z: 0 },
+              of: {
+                type: "world",
+                transform: {
+                  position: { x: 0, y: 0, z: 0 },
+                  rotation: AutoMovieEngineQuaternion.identity(),
+                },
+              },
             },
           },
           at: "end",
