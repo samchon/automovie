@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
+import { motionHumanChannel } from "../internal/motionHumanChannel";
 import { travelHumanCurve } from "./travelHumanCurve";
 
 /*
@@ -17,6 +18,11 @@ export function travelHumanJoint(
   let turn: number = 0;
   for (const track of span.tracks) {
     if (track.to < span.from || span.to < track.from) continue;
+    if (
+      track.type === "posture" &&
+      track.channels.includes(motionHumanChannel(bone))
+    )
+      return Infinity;
     if (track.type === "aim" && track.bones.includes(bone)) return Infinity;
     if (track.type === "level" && track.bone === bone) return Infinity;
     if (track.type !== "joint" || track.bone !== bone) continue;

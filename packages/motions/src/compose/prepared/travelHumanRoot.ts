@@ -8,13 +8,20 @@ import { travelHumanInput } from "./travelHumanInput";
 
 /*
  * How far the root can move over a span: the sum of what each root track moves
- * it, an input's turn carrying the place it holds. A weighted root track is not
- * bounded, so its travel is infinite.
+ * it, an input's turn carrying the place it holds. A weighted root track and a posture
+ * read by the second are not bounded, so their travel is infinite.
  */
 export function travelHumanRoot(span: IHumanTravelSpan): IHumanTravel {
   let place: number = 0;
   let turn: number = 0;
   for (const track of span.tracks) {
+    if (
+      track.type === "posture" &&
+      track.channels.includes("root") &&
+      track.from <= span.to &&
+      span.from <= track.to
+    )
+      return { place: Infinity, turn: Infinity };
     if (track.type !== "root" || track.to < span.from || span.to < track.from)
       continue;
     if (track.weight !== undefined || track.mask !== undefined)

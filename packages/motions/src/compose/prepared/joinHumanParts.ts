@@ -100,6 +100,11 @@ export function joinHumanParts(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["forces"] =>
         part.forces,
     ),
+    flights: parts.reduce(
+      (sum: number, part: IAutoMovieMotionHumanPreparedPart): number =>
+        sum + part.flights,
+      0,
+    ),
     ...(wields === undefined ? {} : { wields }),
     ...(ends === undefined ? {} : { ends }),
   };

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -28,6 +29,7 @@ export function prepareHumanPlants(
   return SIDES.filter(
     (side: AutoMovieHumanSide): boolean =>
       context.entry.feet[side].planted &&
+      !writesLeg(context, side, from) &&
       humanLimbBeneath(context, `${side}Leg`, from) === undefined,
   ).reduce(
     (
@@ -79,6 +81,26 @@ export function prepareHumanPlants(
       };
     },
     prepareHumanPart({}),
+  );
+}
+
+/*
+ * Whether a posture beneath writes a leg at a second.
+ */
+function writesLeg(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  seconds: number,
+): boolean {
+  return (context.beneath ?? []).some(
+    (part: IAutoMovieMotionHumanPreparedPart): boolean =>
+      part.tracks.some(
+        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+          track.type === "posture" &&
+          track.channels.includes(`${side}Leg`) &&
+          track.from <= seconds &&
+          seconds <= track.to,
+      ),
   );
 }
 

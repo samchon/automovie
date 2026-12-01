@@ -16,7 +16,7 @@ export function humanMotionChannels(
 }
 
 /*
- * The channels one track writes; none for a prop's.
+ * The channels one track writes, or a posture drives; none for a prop's.
  */
 function written(
   track: IAutoMovieMotionHumanPreparedTrack,
@@ -28,6 +28,8 @@ function written(
       return [];
     case "limb":
       return [track.limb];
+    case "posture":
+      return [...track.driven];
     case "compression":
       return ["trunk"];
     case "joint":

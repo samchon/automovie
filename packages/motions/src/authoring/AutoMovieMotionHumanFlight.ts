@@ -263,6 +263,7 @@ export namespace AutoMovieMotionHumanFlight {
       ],
       events:
         props.land === undefined ? [] : [{ name: "land", share: to / duration }],
+      flights: props.momentum === undefined ? 0 : 1,
     });
   }
 

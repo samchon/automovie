@@ -6,6 +6,7 @@ import type {
 
 import { admitHumanBases } from "./admitHumanBases";
 import { admitHumanClaims } from "./admitHumanClaims";
+import { admitHumanFlights } from "./admitHumanFlights";
 import { admitHumanForces } from "./admitHumanForces";
 import { admitHumanInputs } from "./admitHumanInputs";
 import { admitHumanLimits } from "./admitHumanLimits";
@@ -17,7 +18,7 @@ import { admitHumanWeapons } from "./admitHumanWeapons";
  * (`AutoMovieMotionHumanAuthoring.prepare`): an input's name read as two
  * frames, a weapon's name repeated, a slot claimed by two parts at once, a
  * force outside the motion or on the performer, limits that leave a joint no
- * range, two tools wielded and two bases to end on.
+ * range, two tools wielded, two flights planned and two bases to end on.
  */
 export function admitHumanParts(
   context: IAutoMovieMotionHumanActionContext,
@@ -29,6 +30,7 @@ export function admitHumanParts(
   ];
   admitHumanBases(props.parts);
   admitHumanTools(parts);
+  admitHumanFlights(props.base, props.parts);
   admitHumanLimits(parts);
   parts.forEach((part: IAutoMovieMotionHumanPreparedPart, i: number): void => {
     const name: string = i === 0 ? "base" : `parts[${i - 1}]`;

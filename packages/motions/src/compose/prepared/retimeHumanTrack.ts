@@ -1,11 +1,15 @@
-import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+} from "@automovie/interface";
 
 import type { IHumanRetiming } from "./IHumanRetiming";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 import { retimeHumanTrackBase } from "./retimeHumanTrackBase";
 
 /*
- * A track moved in time, each of its curves by the chain rule.
+ * A track moved in time, each of its curves by the chain rule and a posture
+ * read at the second it stands for.
  */
 export function retimeHumanTrack(
   track: IAutoMovieMotionHumanPreparedTrack,
@@ -41,6 +45,15 @@ export function retimeHumanTrack(
         ...track,
         ...retimeHumanTrackBase(track, retiming),
         depth: retimeHumanCurve(track.depth, offset, scale),
+      };
+    case "posture":
+      return {
+        ...track,
+        ...retimeHumanTrackBase(track, retiming),
+        read: (
+          seconds: number,
+        ): IAutoMovieMotionHumanPreparedPosture.IRead =>
+          track.read((seconds - offset) / scale),
       };
     case "aim":
     case "level":

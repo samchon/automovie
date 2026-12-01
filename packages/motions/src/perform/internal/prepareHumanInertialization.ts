@@ -1,13 +1,16 @@
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 
 /*
@@ -31,11 +34,14 @@ export function prepareHumanInertialization(
       (
         track: IAutoMovieMotionHumanPreparedTrack,
       ): AutoMovieMotionHumanChannel[] =>
-        track.type === "limb" &&
-        track.from <= props.cut - props.start &&
-        track.to > props.cut - props.start
-          ? [track.limb]
-          : [],
+        track.from > props.cut - props.start ||
+        track.to <= props.cut - props.start
+          ? []
+          : track.type === "limb"
+            ? [track.limb]
+            : track.type === "posture"
+              ? planted(track, props.cut - props.start)
+              : [],
     )).filter(
 (item: AutoMovieMotionHumanChannel, index: number, list: readonly AutoMovieMotionHumanChannel[]): boolean => list.indexOf(item) === index,
 );
@@ -59,6 +65,21 @@ export function prepareHumanInertialization(
         angles: decay(props, bone),
       }),
     );
+}
+
+/*
+ * The limbs a posture plants at a second, which its evaluation places last.
+ */
+function planted(
+  track: IAutoMovieMotionHumanPreparedPosture,
+  seconds: number,
+): AutoMovieHumanLimb[] {
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] =
+    track.read(seconds).posture.limbs;
+  return HUMAN_POSTURE_LIMBS.filter(
+    (limb: AutoMovieHumanLimb): boolean =>
+      track.channels.includes(limb) && limbs[limb]?.planted === true,
+  );
 }
 
 export namespace prepareHumanInertialization {

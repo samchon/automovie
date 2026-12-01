@@ -6,13 +6,13 @@ import type {
 import { motionHumanChannel } from "../internal/motionHumanChannel";
 
 /*
- * When a track is read: the root's first, then the trunk's and the head's, then
+ * When a track is read: the root's and a whole posture's first, then the trunk's and the head's, then
  * the limbs' and what hangs from them.
  */
 export function rankHumanTrack(
   track: IAutoMovieMotionHumanPreparedTrack,
 ): 0 | 1 | 2 {
-  if (track.type === "root") return 0;
+  if (track.type === "root" || track.type === "posture") return 0;
   if (track.type === "compression") return 1;
   if (track.type === "limb" || track.type === "prop") return 2;
   const channel: AutoMovieMotionHumanChannel = motionHumanChannel(

@@ -25,6 +25,7 @@ export function prepareHumanPart(
     weapons: props.weapons ?? [],
     limits: props.limits ?? [],
     forces: props.forces ?? [],
+    flights: props.flights ?? 0,
     ...(props.wields === undefined ? {} : { wields: props.wields }),
     ...(props.ends === undefined ? {} : { ends: props.ends }),
   };

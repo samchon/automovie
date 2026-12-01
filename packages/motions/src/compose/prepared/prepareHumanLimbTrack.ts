@@ -6,6 +6,7 @@ import type {
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
+import { admitHumanLimbSpeed } from "./admitHumanLimbSpeed";
 import { fitHumanLimbKey } from "./fitHumanLimbKey";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
 import { prepareHumanCurve } from "./prepareHumanCurve";
@@ -30,6 +31,9 @@ import { radiansHumanCurve } from "./radiansHumanCurve";
  * curves are, so the limb turns through the smaller arc between keys. A
  * velocity key declares the place's rate; the rotation, the swivel and the
  * twist pass through it.
+ *
+ * A law with a pace of its own has the track refused where the hand moves
+ * faster (`admitHumanLimbSpeed`).
  */
 export function prepareHumanLimbTrack(
   props: IHumanLimbTrackKeys,
@@ -38,7 +42,7 @@ export function prepareHumanLimbTrack(
     (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed =>
       fitHumanLimbKey(props, key, index),
   );
-  return {
+  const track: IAutoMovieMotionHumanPreparedLimb = {
     type: "limb",
     ...prepareHumanTrackBase(props),
     limb: props.limb,
@@ -89,4 +93,6 @@ export function prepareHumanLimbTrack(
       }),
     ),
   };
+  if (props.pace !== undefined) admitHumanLimbSpeed(track, props.pace);
+  return track;
 }

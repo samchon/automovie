@@ -23,6 +23,11 @@ export interface IHumanLimbTrackKeys extends IHumanTrackKeys {
   /* The keys, their times strictly increasing. */
   keys: readonly IHumanLimbKey[];
 
+  /*
+   * The law's own pace for the hand, metres per second; unbounded when absent.
+   */
+  pace?: number;
+
   /* Told of each fit, for a test. */
   work?: (work: IAutoMovieMotionHumanWork) => void;
 

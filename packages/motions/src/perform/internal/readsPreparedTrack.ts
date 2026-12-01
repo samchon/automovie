@@ -18,7 +18,12 @@ export function readsPreparedTrack(
 ): boolean {
   if (props.seconds < track.from || track.to < props.seconds) return false;
   if (track.type === "prop") return false;
-  if (props.channels === undefined || track.type === "root") return true;
+  if (
+    props.channels === undefined ||
+    track.type === "root" ||
+    track.type === "posture"
+  )
+    return true;
   const written: AutoMovieMotionHumanChannel =
     track.type === "limb"
       ? track.limb

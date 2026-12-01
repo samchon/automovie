@@ -44,6 +44,7 @@ export function test_motions_compose_prepared_join(): void {
     cues: [],
     weapons: [],
     forces: [],
+    flights: 0,
   });
 
   // 2. and 3. Two parts in order.
