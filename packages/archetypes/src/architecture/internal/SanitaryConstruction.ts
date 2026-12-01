@@ -47,6 +47,15 @@ export namespace SanitaryConstruction {
   };
 
   /*
+   * A shower valve handle's turn from closed to full hot, degrees: the
+   * pressure-balance cartridge stem "will rotate approx. 150 degrees
+   * counterclockwise from CLOSED to full HOT position" (Newport Brass
+   * installation instructions NWP-1-684,
+   * https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf).
+   */
+  export const VALVE: number = 150;
+
+  /*
    * A pedestal washbasin: the basin block at its rim height, a pedestal under
    * its middle, and a single-lever mixer on the deck behind the opening, built
    * as `createTap` builds one.
@@ -341,8 +350,8 @@ export namespace SanitaryConstruction {
    * wall from the back wall to the 75 mm (3 in) short of the entry ADA 610.3
    * allows, and the valve on the `-X` wall across from the seat's middle.
    *
-   * The valve is a place to touch, a `knob` without travel, because no source
-   * read gives its turn.
+   * The valve is a `knob` the hand turns from closed toward hot by the
+   * pressure-balance cartridge's `VALVE` degrees.
    * Parameter builder: The builder to fill.
    * Parameter d: The drawn dimensions.
    */
@@ -445,6 +454,7 @@ export namespace SanitaryConstruction {
       ),
       extent: null,
       grip: "power",
+      travel: VALVE,
     });
   }
 

@@ -45,8 +45,8 @@ export namespace AutoMovieArchetypeShower {
    *   with `+Y` up.
    * - `control`: the valve on the `-X` wall across from the seat's middle, at the
    *   `control` height, a knob a hand grips in a power grip, its `+Y` out of
-   *   the wall along `+X`. It states no travel, since no source gives its
-   *   turn.
+   *   the wall along `+X`. It turns 150 degrees from closed to full hot, a
+   *   pressure-balance valve's turn (Newport Brass NWP-1-684).
    */
   export type Affordance = "control" | "entry" | "seat" | "threshold" | "tray";
 
