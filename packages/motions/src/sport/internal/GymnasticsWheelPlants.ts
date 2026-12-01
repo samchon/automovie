@@ -281,7 +281,9 @@ export function GymnasticsWheelPlants(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    for (const { laid: l, weight: w } of heaviest.values()) {
+    for (const heavy of heaviest) {
+      if (heavy === undefined) continue;
+      const { laid: l, weight: w }: IWeighted = heavy;
       // The two keys around the second and the share between them.
       const [a, b, u] = l.at(seconds);
       if (!l.hand) {
@@ -351,13 +353,12 @@ export function GymnasticsWheelPlants(
       // its rotation between the two keys, and at the ends from the
       // carried angle toward it, so no later fit of a goal chooses another
       // turn of the arm.
-      for (const bone of [...a.joints.keys(), ...b.joints.keys()].filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      )) {
+      for (const { bone } of body.skeleton.bones) {
+        if (
+          a.joints[AutoMovieEngineBoneIndex[bone]] === undefined &&
+          b.joints[AutoMovieEngineBoneIndex[bone]] === undefined
+        )
+          continue;
         const carriedAngle: readonly [number, number, number] = posture.joints[
           bone
         ] ?? [0, 0, 0];

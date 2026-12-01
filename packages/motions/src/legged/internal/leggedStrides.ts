@@ -86,18 +86,12 @@ export namespace leggedStrides {
     const cueStarts: number[] = props.cues.map(
       (cue: IAutoMovieMotionLegged.ICue<Gait>): number => cue.from,
     );
-    const cycles: Map<Gait, IAutoMovieMotionCycle.IPlanned> = new Map();
     function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
-      let found: IAutoMovieMotionCycle.IPlanned | undefined = cycles.get(gait);
-      if (found === undefined) {
-        found = AutoMovieEngineMotionCycle.fromDistance({
+      return AutoMovieEngineMotionCycle.fromDistance({
           name: gait,
           profile,
           strides: leggedTable.strides(reading, gait),
         });
-        cycles.set(gait, found);
-      }
-      return found;
     }
 
     // The departures after the trajectory's pauses, where a stride ends and the

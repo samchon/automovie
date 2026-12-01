@@ -298,16 +298,22 @@ export namespace leggedStances {
           seconds: entry.end,
         });
     }
-    const counts: Map<string, number> = new Map();
+    const counts = {
+      left: { Diagonal: 0, Lateral: 0 },
+      right: { Diagonal: 0, Lateral: 0 },
+    };
     for (const stride of strides) {
       for (const pair of leggedTable.pairs(reading, stride.slots)) {
         const second: number =
           landed[stride.index]![limbIndex(limbs, pair.fore)]!;
         if (Number.isNaN(second) || second <= start) continue;
-        const name: string = `${pair.side}${pair.type === "diagonal" ? "Diagonal" : "Lateral"}On`;
-        const count: number = (counts.get(name) ?? 0) + 1;
-        counts.set(name, count);
-        instants.push({ name: `${name}${count}`, seconds: second });
+        const type: "Diagonal" | "Lateral" =
+          pair.type === "diagonal" ? "Diagonal" : "Lateral";
+        const count: number = ++counts[pair.side][type];
+        instants.push({
+          name: `${pair.side}${type}On${count}`,
+          seconds: second,
+        });
       }
       const before: leggedStrides.IStride<Gait> | undefined =
         strides[stride.index - 1];

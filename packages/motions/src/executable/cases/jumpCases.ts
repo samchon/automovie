@@ -3,14 +3,7 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMoviePose,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPerformance, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
@@ -159,7 +152,10 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
           to: Math.min(seg.end, seg.start + c.to * seg.plan.duration),
         })),
     );
-    const touched: Map<string, IAutoMovieVector3> = new Map();
+    const touched: Record<AutoMovieHumanSide, FootSlip.Anchors[]> = {
+      left: [],
+      right: [],
+    };
     for (
       let n: number = Math.floor((at - 0.3) * 120);
       n <= Math.ceil(end * 120);
@@ -186,7 +182,9 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
         const planted: IAutoMovieMotionHumanFoot.ISocket =
           FootSlip.contact(sole);
         if (w < 0 || planted.point.y > 0.01) continue;
-        const d: number = FootSlip.drift(touched, `${side}${w}`, planted);
+        const anchors: FootSlip.Anchors = touched[side][w] ?? {};
+        touched[side][w] = anchors;
+        const d: number = FootSlip.drift(anchors, planted);
         if (d > slip.value)
           slip = {
             value: d,

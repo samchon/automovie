@@ -140,7 +140,6 @@ export namespace HumanPerformanceSchedule {
               target +
                 HumanPerformanceSchedule.latency(self, intent, context, where),
               context,
-              where,
             ),
           );
         },
@@ -187,7 +186,6 @@ export namespace HumanPerformanceSchedule {
     instant: string,
     target: number,
     context: IAutoMovieScheduleAlignment,
-    where: IAutoMovieMotionHumanRefusal.IWhere,
   ): number {
     const entries: readonly IAutoMovieScheduleEntry[] = context.entries;
     const person: IAutoMovieMotionHumanSegment.IPerson =

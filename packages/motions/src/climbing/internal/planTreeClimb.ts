@@ -120,7 +120,10 @@ export function planTreeClimb(
   ) => {
     const hold: treeClimbRoute.IHold | undefined =
       reference.kind === "prop" && reference.subject === tree.subject
-        ? route.staged.get(reference.point)
+        ? route.staged.find(
+            (one: treeClimbRoute.IHold): boolean =>
+              one.key === reference.point,
+          )
         : undefined;
     return hold === undefined
       ? context.aim(reference, seconds)

@@ -101,13 +101,6 @@ export namespace AutoMovieMotionFixture {
       };
     const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
     const root: IAutoMovieRigidTransform = props.placement;
-    const rails: ReadonlyMap<string, IAutoMovieMotionFixture.IRail> = new Map(
-      (props.rails ?? []).map(
-        (
-          rail: IAutoMovieMotionFixture.IRail,
-        ): [string, IAutoMovieMotionFixture.IRail] => [rail.name, rail],
-      ),
-    );
     function tread(station: number, seconds: number): IAutoMovieRigidTransform {
       const local: IAutoMovieTransform = prepared.frame(station, seconds);
       return {
@@ -148,7 +141,9 @@ export namespace AutoMovieMotionFixture {
         seconds: number,
       ): IAutoMovieRigidTransform => {
         const rail: IAutoMovieMotionFixture.IRail | undefined =
-          rails.get(name);
+          props.rails?.find(
+            (one: IAutoMovieMotionFixture.IRail): boolean => one.name === name,
+          );
         if (rail === undefined)
           throw new Error(
             `AutoMovieMotionFixture: the conveyor has no rail ${name}`,

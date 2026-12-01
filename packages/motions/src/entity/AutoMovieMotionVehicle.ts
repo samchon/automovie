@@ -234,13 +234,15 @@ export namespace AutoMovieMotionVehicle {
     const radius: number = Math.hypot(lever.y, lever.z);
     const rest: number = Math.atan2(lever.y, lever.z);
     const free: boolean = front === undefined || front.pitch !== undefined;
-    const joints: ReadonlyMap<string, IAutoMovieJoint> = new Map(
-      props.entity.rig.bones.map(
-        (
-          bone: IAutoMovieEntity<Link>["rig"]["bones"][number],
-        ): [string, IAutoMovieJoint] => [bone.bone, bone.joint],
-      ),
-    );
+    function place(link: Link): number {
+      return props.entity.rig.bones.findIndex(
+        (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): boolean =>
+          bone.bone === link,
+      );
+    }
+    function jointOf(link: Link): IAutoMovieJoint {
+      return props.entity.rig.bones[place(link)]!.joint;
+    }
 
     // The leader's site, its ground (the root's origin) and their velocities.
     const scope: IAutoMovieMotionEntityReader.IScope = {
@@ -268,18 +270,18 @@ export namespace AutoMovieMotionVehicle {
     }
 
     // The wheels' lateral offsets from their axle's centre, in the root's frame.
-    const frames: ReadonlyMap<Link, IAutoMovieTransform> =
+    const frames: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig).read();
     const rear: readonly IWheelOffset<Link>[] = sheet.wheels.map(
       (wheel: IAutoMovieVehicle.IWheel<Link>): IWheelOffset<Link> => ({
         wheel,
-        offset: frames.get(wheel.spin)!.translation.x - sheet.axle.x,
+        offset: frames[place(wheel.spin)]!.translation.x - sheet.axle.x,
       }),
     );
     const fore: readonly IWheelOffset<Link>[] = (front?.wheels ?? []).map(
       (wheel: IAutoMovieVehicle.IWheel<Link>): IWheelOffset<Link> => ({
         wheel,
-        offset: frames.get(wheel.spin)!.translation.x - pivot.x,
+        offset: frames[place(wheel.spin)]!.translation.x - pivot.x,
       }),
     );
     const headings: number = front === undefined ? 1 : 2;
@@ -290,8 +292,8 @@ export namespace AutoMovieMotionVehicle {
         ? 1
         : Math.sign(
             AutoMovieEngineQuaternion.rotateVector(
-              frames.get(front.pitch)!.rotation,
-              axis(joints.get(front.pitch)!),
+              frames[place(front.pitch)]!.rotation,
+              axis(jointOf(front.pitch)),
             ).x,
           );
     if (hinge === 0)
@@ -408,7 +410,7 @@ export namespace AutoMovieMotionVehicle {
       const rolls: readonly number[] = x.slice(headings);
       [...rear, ...fore].forEach((each: IWheelOffset<Link>, i: number): void => {
         travels[each.wheel.spin] = vehicleWheels.travel(
-          joints.get(each.wheel.spin)!,
+          jointOf(each.wheel.spin),
           (rolls[i]! / each.wheel.radius) * DEGREES,
         );
       });

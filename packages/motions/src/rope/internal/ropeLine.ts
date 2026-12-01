@@ -21,6 +21,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export namespace ropeLine {
   /*
+   * A staged point of a rope, world metres.
+   */
+  export interface IPoint {
+    name: string;
+    point: IAutoMovieVector3;
+  }
+
+  /*
    * The placement reader and film start a rope line uses.
    */
   export type IRead = Pick<
@@ -175,7 +183,7 @@ export namespace ropeLine {
   export function aim(
     context: IAim,
     rope: string,
-    staged: ReadonlyMap<string, IAutoMovieVector3>,
+    staged: readonly IPoint[],
     line: ILine,
   ): IAutoMovieMotionHumanActionContext["aim"] {
     // A hand closes round the rope from the climber's side of it: its grip
@@ -201,7 +209,7 @@ export namespace ropeLine {
     return (reference: IAutoMovieMotionTarget, seconds: number) => {
       const point: IAutoMovieVector3 | undefined =
         reference.kind === "prop" && reference.subject === rope
-          ? staged.get(reference.point)
+          ? staged.find(({ name }: IPoint): boolean => name === reference.point)?.point
           : undefined;
       if (point === undefined) return context.aim(reference, seconds);
       return {

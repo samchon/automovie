@@ -1341,6 +1341,18 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "end the move at an instant after it starts",
       });
     const move: IAutoMovieMotionHumanCustody.IRegripMove = props.move;
+    if (
+      (move.type === "shift" || move.type === "roll") &&
+      (move.site.entity ?? props.prop) !== props.prop
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "move.site",
+        value: move.site.entity,
+        feasible: { kind: "alternatives", values: [props.prop] },
+        reason: "a regrip moves the hand to a site of the prop it holds",
+        fix: "name a site of the held prop",
+      });
     if (move.type !== "pass" || move.turn !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanCustody.regrip twist, shift, roll or turned pass",

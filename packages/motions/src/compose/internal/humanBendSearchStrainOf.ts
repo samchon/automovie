@@ -1,3 +1,4 @@
+import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
 import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,

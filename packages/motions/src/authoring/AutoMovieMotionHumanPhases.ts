@@ -133,9 +133,8 @@ export namespace AutoMovieMotionHumanPhases {
     const clock: IAutoMovieMotionClock = timed(
       context,
       lengths,
-      (seconds: ReadonlyMap<string, number>): IAutoMovieMotionClock => {
-        const approach: number = seconds.get("strokeStart")!;
-        const release: number = seconds.get("relax")!;
+      (seconds: readonly number[]): IAutoMovieMotionClock => {
+        const [approach, release] = seconds as readonly [number, number];
         if (wait + approach + hold + release === 0)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
@@ -242,11 +241,11 @@ export namespace AutoMovieMotionHumanPhases {
     const clock: IAutoMovieMotionClock = timed(
       context,
       lengths,
-      (seconds: ReadonlyMap<string, number>): IAutoMovieMotionClock => {
+      (seconds: readonly number[]): IAutoMovieMotionClock => {
         const phases: IAutoMovieMotionClockPhase[] = lengths.map(
-          (axis: IAxis): IAutoMovieMotionClockPhase => ({
+          (axis: IAxis, i: number): IAutoMovieMotionClockPhase => ({
             name: axis.opening,
-            seconds: seconds.get(axis.opening)!,
+            seconds: seconds[i]!,
           }),
         );
         if (
@@ -778,7 +777,7 @@ interface IAnchored {
 function timed(
   context: IAutoMovieMotionHumanActionContext,
   lengths: readonly IAxis[],
-  build: (seconds: ReadonlyMap<string, number>) => IAutoMovieMotionClock,
+  build: (seconds: readonly number[]) => IAutoMovieMotionClock,
   uses: IAutoMovieMotionHumanVariation.IUse[],
 ): IAutoMovieMotionClock {
   const anchors: IAnchored[] = lengths.flatMap(
@@ -823,36 +822,46 @@ function timed(
       return [];
     },
   );
-  const seconds: Map<string, number> = new Map<string, number>(
-    lengths.map((axis: IAxis): [string, number] => {
-      const length: IAutoMovieMotionHumanPhases.Length = axis.length;
-      return [
-        axis.opening,
-        typeof length === "object" &&
-        (length.type === "cycle" || length.type === "at")
-          ? 0
-          : measured(context, axis.axis, length, uses),
-      ];
-    }),
-  );
   // The first build opens every anchored phase at the action's start.
-  for (const anchor of anchors)
-    seconds.set(anchor.axis.opening, anchor.measure(0));
+  let seconds: readonly number[] = lengths.map((axis: IAxis): number => {
+    const length: IAutoMovieMotionHumanPhases.Length = axis.length;
+    return typeof length === "object" &&
+      (length.type === "cycle" || length.type === "at")
+      ? anchors.find((anchor: IAnchored): boolean => anchor.axis === axis)!
+          .measure(0)
+      : measured(context, axis.axis, length, uses);
+  });
   let clock: IAutoMovieMotionClock = build(seconds);
   for (let pass: number = 0; pass < anchors.length; ++pass) {
-    let changed: boolean = false;
-    for (const anchor of anchors) {
-      const opening: string = anchor.axis.opening;
-      const next: number = anchor.measure(clock.at(opening));
-      if (next !== seconds.get(opening)) changed = true;
-      seconds.set(opening, next);
-    }
+    const next: readonly number[] = reopened(anchors, lengths, seconds, clock);
+    const changed: boolean = next.some(
+      (value: number, i: number): boolean => value !== seconds[i],
+    );
+    seconds = next;
     if (!changed) break;
     clock = build(seconds);
   }
   for (const anchor of anchors) anchor.check(clock.at(anchor.axis.opening));
   return clock;
 }
+
+/*
+ * The phases' seconds with each anchored one measured where the clock opens it.
+ */
+function reopened(
+  anchors: readonly IAnchored[],
+  lengths: readonly IAxis[],
+  seconds: readonly number[],
+  clock: IAutoMovieMotionClock,
+): readonly number[] {
+  return lengths.map(
+    (axis: IAxis, i: number): number =>
+      anchors
+        .find((anchor: IAnchored): boolean => anchor.axis === axis)
+        ?.measure(clock.at(axis.opening)) ?? seconds[i]!,
+  );
+}
+
 /*
  * The phases the manner leaves as they are: a cycle span or a pinned phase,
  * since the cycle or the pin fixes its end. A ranged phase is the performer's

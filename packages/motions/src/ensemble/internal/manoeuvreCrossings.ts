@@ -35,21 +35,15 @@ export function manoeuvreCrossings(
     },
   );
 
-  // Each station's formation, prepared once for every part that keeps it.
-  const stations: Map<
-    IAutoMovieMotionHumanFormation,
-    HumanFormation.IPrepared
-  > = new Map();
-  for (const p of parts)
-    if (p.station !== undefined && !stations.has(p.station.formation))
-      stations.set(
-        p.station.formation,
-        HumanFormation.prepare(p.station.formation),
-      );
+  // Each part's station formation, in the parts' order.
+  const stations: (HumanFormation.IPrepared | undefined)[] = parts.map(
+    (p: IAutoMovieMotionHumanManoeuvre.IPart) =>
+      p.station && HumanFormation.prepare(p.station.formation),
+  );
   function where(i: number, t: number): IAutoMovieVector3 {
     const p: IAutoMovieMotionHumanManoeuvre.IPart = parts[i]!;
     if (p.station !== undefined)
-      return stations.get(p.station.formation)!.slot(p.station.slot, at + t).at;
+      return stations[i]!.slot(p.station.slot, at + t).at;
     const s: number = Math.max(0, (t - p.delay) * speeds[i]!);
     const arcs: number[] = lengths[i]!;
     let k: number = 0;
@@ -69,7 +63,7 @@ export function manoeuvreCrossings(
       (p: IAutoMovieMotionHumanManoeuvre.IPart, i: number): number =>
         p.station === undefined
           ? p.delay + lengths[i]![lengths[i]!.length - 1]! / speeds[i]!
-          : (stations.get(p.station.formation)!.end ?? at) - at,
+          : (stations[i]!.end ?? at) - at,
     ),
   );
   const n: number = parts.length;

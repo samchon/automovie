@@ -225,12 +225,13 @@ export namespace juggle {
     const dropped: string[] = [];
     // Each ball's holder and from when it is held: at the start, one in each
     // hand and any third on the first.
-    const since: Map<string, number> = new Map(
-      p.balls.map((b: string): [string, number] => [b, 0]),
-    );
-    const queue: Record<AutoMovieHumanSide, string[]> = {
-      right: p.balls.filter((_: string, i: number): boolean => i % 2 === 0),
-      left: p.balls.filter((_: string, i: number): boolean => i % 2 === 1),
+    const queue: Record<AutoMovieHumanSide, IHeldBall[]> = {
+      right: p.balls
+        .filter((_: string, i: number): boolean => i % 2 === 0)
+        .map((ball: string): IHeldBall => ({ ball, from: 0 })),
+      left: p.balls
+        .filter((_: string, i: number): boolean => i % 2 === 1)
+        .map((ball: string): IHeldBall => ({ ball, from: 0 })),
     };
     let last: number = 0;
     for (let j: number = 0; j < throws; j++) {
@@ -244,8 +245,9 @@ export namespace juggle {
             : "left";
       const to: AutoMovieHumanSide = from === "right" ? "left" : "right";
       const t: number = 0.3 + j * half;
-      const which: string | undefined = queue[from].shift();
-      if (which === undefined) continue;
+      const taken: IHeldBall | undefined = queue[from].shift();
+      if (taken === undefined) continue;
+      const which: string = taken.ball;
       const air: number =
         p.pattern === "shower" && from === "left" ? flight / 3 : flight;
       const caught: number = t + air;
@@ -265,7 +267,7 @@ export namespace juggle {
           z: 0,
         },
       );
-      held[from].push({ ball: which, from: since.get(which)!, to: t });
+      held[from].push({ ball: which, from: taken.from, to: t });
       launches.push({
         prop: which,
         seconds: t,
@@ -295,15 +297,14 @@ export namespace juggle {
         continue;
       }
       instants.push({ name: `catch${j + 1}`, seconds: caught });
-      since.set(which, caught);
-      queue[to].push(which);
+      queue[to].push({ ball: which, from: caught });
       last = Math.max(last, caught);
     }
     // Balls still held at the end stay in their hands.
     const end: number = last + 0.6;
     for (const side of ["left", "right"] as const)
-      for (const b of queue[side])
-        held[side].push({ ball: b, from: since.get(b)!, to: end });
+      for (const { ball, from } of queue[side])
+        held[side].push({ ball, from, to: end });
     instants.push({ name: "relax", seconds: last });
 
     // Each hand: at its throw point when throwing, its catch point when
@@ -478,4 +479,12 @@ export namespace juggle {
       { x, y: HANDS.y * s, z: HANDS.z * s },
     );
   }
+}
+
+/*
+ * A ball in a hand and the second it is held from.
+ */
+interface IHeldBall {
+  ball: string;
+  from: number;
 }

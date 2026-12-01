@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLayer,
@@ -21,6 +22,7 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
 import { standPosture } from "../../compose/locomotion/stand";
+import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * A performer's person as a performance starts resolving it
@@ -91,14 +93,14 @@ export function createHumanPerformancePerson(
               }),
             ),
           ),
-          limbs: ((): IAutoMovieMotionHumanPosture["limbs"] => {
-            // The holding arm is written by its joints, not by a goal.
-            const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-              ...standing.limbs,
-            };
-            for (const h of held) delete limbs[`${h.side}Arm`];
-            return limbs;
-          })(),
+          // The holding arm is written by its joints, not by a goal.
+          limbs: omitHumanLimbs(
+            standing.limbs,
+            held.map(
+              (h: prepareInitialPropHolds.IHeld): AutoMovieHumanLimb =>
+                `${h.side}Arm`,
+            ),
+          ),
         };
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
     performer.proficiency,

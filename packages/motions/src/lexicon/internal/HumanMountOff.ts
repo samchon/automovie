@@ -622,16 +622,8 @@ export namespace HumanMountOff {
       ...flight.left,
       ...flight.right,
     ];
-    // A second on both stance clocks starts from one lower posture. The
-    // stance readers retain only their fitted knots.
-    const samples: Map<number, IAutoMovieMotionHumanPosture> = new Map();
     function ground(t: number): IAutoMovieMotionHumanPosture {
-      let at: IAutoMovieMotionHumanPosture | undefined = samples.get(t);
-      if (at === undefined) {
-        at = lower(t);
-        samples.set(t, at);
-      }
-      return at;
+      return lower(t);
     }
     const plants: Readonly<
       Record<AutoMovieHumanSide, prepareMountOffFloor.Read>
@@ -651,7 +643,6 @@ export namespace HumanMountOff {
         ground,
       ),
     };
-    samples.clear();
     function flying(t: number): IAutoMovieMotionHumanPosture {
       const at: IAutoMovieMotionHumanPosture = lower(t, plants);
       for (const side of ["left", "right"] as const) {

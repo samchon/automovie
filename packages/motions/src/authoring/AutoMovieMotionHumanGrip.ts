@@ -8,9 +8,9 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanLimbGoal,
@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -75,6 +74,8 @@ import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { humanOperatePlan } from "../compose/internal/humanOperatePlan";
 import { prepareHumanHandAlignment } from "../posture/internal/alignHumanHandSurface";
 import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
@@ -1201,7 +1202,8 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence's entering body and placed entities.
    * @param props The mechanism, hand and manner, with optional balance.
-   * @returns The complete action plan, ready to return from a law's `plan`.
+   * @returns The part: the body's motion read by time, its events and contacts, and
+   *   the driven articulation's travel.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `kind` for a swing
    *   without a hinge. Name its hinge point or a handle that rides a hinge.
    *   `reach` on `target` when the mechanism exceeds the arm's supported lean,
@@ -1213,8 +1215,10 @@ export namespace AutoMovieMotionHumanGrip {
   export function operate(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanOperate.IParams,
-  ): IAutoMovieMotionHumanActionPlan {
-    return humanOperatePlan({ ...context, params: props });
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(
+      planHumanAction(humanOperatePlan({ ...context, params: props })),
+    );
   }
 
   /**

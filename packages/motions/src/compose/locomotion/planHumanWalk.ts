@@ -1,3 +1,4 @@
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,

@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanLongTool,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTool } from "../../authoring/AutoMovieMotionHumanTool";
+import { motionHumanLongTool } from "../../compose/tool/motionHumanLongTool";
 
 /* Register the two-handed tool cycles and keep the stock cut table. */
 export namespace longTool {
@@ -27,6 +27,6 @@ export namespace longTool {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanTool.twoHanded(context, context.params);
+    return motionHumanLongTool(context);
   }
 }

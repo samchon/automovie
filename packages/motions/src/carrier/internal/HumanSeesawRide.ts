@@ -57,19 +57,9 @@ export function HumanSeesawRide(
   });
   const posed: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(SOLES);
-  // Both feet share each preparation observation. The table does not survive
-  // the planning call; playback retains only true plant intervals.
-  const seen: Map<
-    number,
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
-  > = new Map();
   function soles(
     time: number,
   ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket> {
-    const kept:
-      | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket>
-      | undefined = seen.get(time);
-    if (kept !== undefined) return kept;
     const bones: IAutoMovieResolvedBones = posed.map(
       resolveHumanPosture(body, ride.posture(time)).pose,
     );
@@ -80,15 +70,10 @@ export function HumanSeesawRide(
         a.point.y <= b.point.y ? a : b,
       );
     }
-    const result: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanFoot.ISocket
-    > = {
+    return {
       left: lower("left"),
       right: lower("right"),
     };
-    seen.set(time, result);
-    return result;
   }
   function low(side: AutoMovieHumanSide): ILow[] {
     return humanMaterialContactIntervals(

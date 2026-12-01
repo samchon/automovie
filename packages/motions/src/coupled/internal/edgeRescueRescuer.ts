@@ -50,7 +50,7 @@ export function edgeRescueRescuer(
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const staged: Map<string, IStaged> = new Map();
+  const staged: IStaged[] = [];
   function back(behind: number, aside: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
@@ -65,7 +65,7 @@ export function edgeRescueRescuer(
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3 = up,
   ): IAutoMovieMotionTarget {
-    staged.set(key, { point, normal });
+    staged.push({ key, point, normal });
     return { kind: "prop", subject: p.ledge, point: key };
   }
   function bear(
@@ -256,13 +256,18 @@ export function edgeRescueRescuer(
       },
     );
   }
+  function latest(key: string | undefined): IStaged | undefined {
+    let found: IStaged | undefined;
+    for (const one of staged) if (one.key === key) found = one;
+    return found;
+  }
   const aim: IAutoMovieMotionHumanActionContext["aim"] = (
     reference: IAutoMovieMotionTarget,
     seconds: number,
   ) => {
     const known: IStaged | undefined =
       reference.kind === "prop" && reference.subject === p.ledge
-        ? staged.get(reference.point)
+        ? latest(reference.point)
         : undefined;
     return known === undefined ? context.aim(reference, seconds) : known;
   };
@@ -338,6 +343,7 @@ export function edgeRescueRescuer(
  * A staged point on the ledge's top: its world point and its normal.
  */
 interface IStaged {
+  key: string;
   /*
    * World metres.
    */

@@ -81,9 +81,9 @@ export namespace treeClimbRoute {
     stances: IAutoMovieMotionHumanSupport.IStance[];
 
     /*
-     * Every staged hold by its key.
+     * Every staged hold, in the order the stances stage them.
      */
-    staged: Map<string, IHold>;
+    staged: readonly IHold[];
   }
 
   /*

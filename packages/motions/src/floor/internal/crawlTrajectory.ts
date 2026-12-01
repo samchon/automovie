@@ -14,7 +14,9 @@ export function crawlTrajectory(
   limb: IAutoMovieMotionHumanCrawl.Limb,
   seconds: number,
 ) => IAutoMovieVector3 {
-  const trajectories: Map<IAutoMovieMotionHumanCrawl.Limb, ITrajectory> = new Map();
+  const trajectories: Partial<
+    Record<IAutoMovieMotionHumanCrawl.Limb, ITrajectory>
+  > = {};
   for (const limb of props.limbs) {
     const points: IAutoMovieVector3[] = [];
     const intervals: IInterval[] = [];
@@ -24,18 +26,18 @@ export function crawlTrajectory(
       const from: number = props.lift(limb, k);
       intervals.push({ from, to: from + props.swing });
     }
-    trajectories.set(limb, {
+    trajectories[limb] = {
       points,
       intervals,
       height: limb.endsWith("Hand") ? props.handLift : props.kneeLift,
-    });
+    };
   }
   const swing: number = props.swing;
   return (
     limb: IAutoMovieMotionHumanCrawl.Limb,
     seconds: number,
   ): IAutoMovieVector3 => {
-    const trajectory: ITrajectory = trajectories.get(limb)!;
+    const trajectory: ITrajectory = trajectories[limb]!;
     let lo: number = 0;
     let hi: number = trajectory.intervals.length;
     while (lo < hi) {

@@ -6,7 +6,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionEntityReader,
@@ -43,6 +42,7 @@ import { rayHumanBehindHead } from "./rayHumanBehindHead";
 import { readHumanCarrier } from "./readHumanCarrier";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
+import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * A frame target prepared for a context: the places it names solved once and a
@@ -477,10 +477,10 @@ function limbPlace(
         : 0;
   // The limb hangs by its joints alone: its goal, if the posture holds one,
   // is dropped.
-  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = { ...posture.limbs };
-  const dropped: AutoMovieHumanLimb =
-    limb === "arm" ? `${side}Arm` : `${side}Leg`;
-  delete limbs[dropped];
+  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = omitHumanLimbs(
+    posture.limbs,
+    [limb === "arm" ? `${side}Arm` : `${side}Leg`],
+  );
   // A straight hanging arm is abducted just enough that its hand clears the
   // thigh: the wrist's line, half the closed hand's depth (taken as half the
   // hand's breadth, the thumb curled over the fingers toward the thigh) in

@@ -1,3 +1,4 @@
+import { humanTouchArmReference } from "./humanTouchArmReference";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -48,7 +49,7 @@ export function humanTouchLaidLaid(
   from?: IAutoMovieVector3,
   lean?: number,
 ): NonNullable<IAutoMovieHumanLimbGoal["reference"]> {
-  return reference(
+  return humanTouchArmReference(
     body,
     posture,
     side,

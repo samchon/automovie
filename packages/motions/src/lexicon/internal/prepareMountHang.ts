@@ -169,7 +169,7 @@ export namespace prepareMountHang {
   ): IAutoMovieAffordance | undefined {
     let found: IAutoMovieAffordance | undefined = articulation(
       affordances,
-      affordances.findLast((a: IAutoMovieAffordance): boolean => a.id === tread)?.rides,
+      affordances.find((a: IAutoMovieAffordance): boolean => a.id === tread)?.rides,
     );
     while (
       found !== undefined &&
@@ -226,6 +226,6 @@ function articulation(
   id: string | undefined,
 ): IAutoMovieAffordance | undefined {
   const found: IAutoMovieAffordance | undefined =
-    id === undefined ? undefined : affordances.findLast((a: IAutoMovieAffordance): boolean => a.id === id);
+    id === undefined ? undefined : affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
   return found?.kind === "hinge" ? found : undefined;
 }

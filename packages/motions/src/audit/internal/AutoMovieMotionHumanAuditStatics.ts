@@ -78,20 +78,12 @@ export namespace AutoMovieMotionHumanAuditStatics {
       rate,
     );
 
-    // Each grid instant's centre placed once within this measure:
-    // consecutive held instants share their neighbours' centres.
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
-    const centres: Map<number, IAutoMovieVector3> = new Map();
     function centre(i: number): IAutoMovieVector3 {
-      let found: IAutoMovieVector3 | undefined = centres.get(i);
-      if (found === undefined) {
-        found = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
           model,
           motion.bones(subject, times[i]!),
         );
-        centres.set(i, found);
-      }
-      return found;
     }
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,

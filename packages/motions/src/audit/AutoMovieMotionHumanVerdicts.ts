@@ -138,28 +138,14 @@ export namespace AutoMovieMotionHumanVerdicts {
       from,
       to,
     );
-    // Range and unloaded read the canonical pose; each instant is resolved
-    // once and shared by both, on the same rounded key as the bones.
-    const poses: Map<
-      string,
-      ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]>
-    > = new Map();
+    // Range and unloaded read the canonical pose.
     const posed: IAutoMovieMotionHumanAuditRange.IPosed = {
       duration: to - from,
       pose: (
         subject: string,
         seconds: number,
-      ): ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]> => {
-        const key: string = instant(subject, from + seconds);
-        let pose:
-          | ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]>
-          | undefined = poses.get(key);
-        if (pose === undefined) {
-          pose = performance.pose(subject, from + seconds);
-          poses.set(key, pose);
-        }
-        return pose;
-      },
+      ): ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]> =>
+        performance.pose(subject, from + seconds),
     };
     const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
       performance.performers;
@@ -431,39 +417,18 @@ interface IWatered {
  * The two shipped ways an action names its water.
  */
 type WaterParam = number | Partial<IAutoMovieMotionHumanWater>;
-/*
- * The key of one person's instant: the second rounded to a microsecond, so
- * grids that reach the same instant by different float arithmetic (i / rate
- * against i * (1 / rate)) share one resolution.
- */
-function instant(subject: string, seconds: number): string {
-  return `${subject}@${Math.round(seconds * 1e6)}`;
-}
 
 /*
- * The performance as a motion that resolves each person's instant once, for the
- * span of one report.
+ * The performance as the motion the audits read.
  */
 function remember(
   performance: IAutoMovieMotionHumanVerdicts.IPerformance,
 ): IAutoMovieMotionHumanAuditMotion {
-  const known: Map<
-    string,
-    ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>
-  > = new Map();
   function bones(
     subject: string,
     seconds: number,
   ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> {
-    const key: string = instant(subject, seconds);
-    let found:
-      | ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>
-      | undefined = known.get(key);
-    if (found === undefined) {
-      found = performance.bones(subject, seconds);
-      known.set(key, found);
-    }
-    return found;
+    return performance.bones(subject, seconds);
   }
   const simulations: readonly IAutoMovieMotionHumanSimulation[] =
     performance.simulations?.() ?? [];

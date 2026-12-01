@@ -249,12 +249,12 @@ export function planHumanRoute(
     { ...props, target: props.pass },
     seconds,
   );
+  const { via: _via, pass: _pass, ...rest }: IAutoMovieMotionHumanBase.IRouteMeasure =
+    props;
   const onward: IAutoMovieMotionHumanBase.IRouteMeasure = {
-    ...props,
+    ...rest,
     stance: first.posture(first.duration),
   };
-  delete onward.via;
-  delete onward.pass;
   return [first, routed(context, onward, seconds + on(first.duration))];
 }
 

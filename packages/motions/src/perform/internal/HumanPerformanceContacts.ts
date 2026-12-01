@@ -107,8 +107,8 @@ export namespace HumanPerformanceContacts {
       if (held.source?.entry === entry && held.from > end + 1e-9) continue;
       if (held.until > end + 1e-9 && held.takenBy === entry) {
         held.until = Infinity;
-        delete held.riding;
-        delete held.takenBy;
+        held.riding = undefined;
+        held.takenBy = undefined;
       }
       person.holds[next++] = held;
     }

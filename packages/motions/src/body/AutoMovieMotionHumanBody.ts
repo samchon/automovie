@@ -1,12 +1,4 @@
-import {
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionPlanting,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineSkeletonPose,
-} from "@automovie/engine";
+import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineMotionPlanting, AutoMovieEnginePhysics, AutoMovieEngineSkeletonPose, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -54,19 +46,19 @@ export namespace AutoMovieMotionHumanBody {
     profile: IAutoMoviePhysicalProfile,
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
   ): IAutoMovieMotionHumanBody {
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
+    const rest: (IAutoMovieVector3 | undefined)[] = [];
     for (const bone of skeleton.bones)
-      rest.set(bone.bone, {
+      rest[AutoMovieEngineBoneIndex[bone.bone]] = {
         x:
-          (bone.parent === null ? 0 : rest.get(bone.parent)!.x) +
+          (bone.parent === null ? 0 : rest[AutoMovieEngineBoneIndex[bone.parent]]!.x) +
           bone.rest.translation.x,
         y:
-          (bone.parent === null ? 0 : rest.get(bone.parent)!.y) +
+          (bone.parent === null ? 0 : rest[AutoMovieEngineBoneIndex[bone.parent]]!.y) +
           bone.rest.translation.y,
         z:
-          (bone.parent === null ? 0 : rest.get(bone.parent)!.z) +
+          (bone.parent === null ? 0 : rest[AutoMovieEngineBoneIndex[bone.parent]]!.z) +
           bone.rest.translation.z,
-      });
+      };
     const {
       measure,
       surfaces,
@@ -102,9 +94,9 @@ export namespace AutoMovieMotionHumanBody {
       placeNeutralHumanColliders({ skeleton, profile: hulled, rest });
     const colliderBones: IAutoMovieMotionHumanBody["colliderBones"] =
       poseResolution.prepareBones(colliders.bones);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();
+    const bones: (IAutoMovieBone | undefined)[] = [];
     for (const record of skeleton.bones)
-      if (!bones.has(record.bone)) bones.set(record.bone, record);
+      bones[AutoMovieEngineBoneIndex[record.bone]] = record;
     const projection: IAutoMovieMotionHumanBody["projection"] =
       AutoMovieEngineKinematics.prepareClampPose(skeleton);
     const settled: IAutoMovieMotionHumanBody["settled"] =
@@ -256,9 +248,9 @@ export namespace AutoMovieMotionHumanBody {
           : { ...bone, constraint: narrowed(own, joint) };
       }),
     };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();
+    const bones: (IAutoMovieBone | undefined)[] = [];
     for (const record of skeleton.bones)
-      if (!bones.has(record.bone)) bones.set(record.bone, record);
+      bones[AutoMovieEngineBoneIndex[record.bone]] = record;
     const chains: IAutoMovieMotionHumanBody["chains"] = chainsOf(
       skeleton,
       source.poseResolution,

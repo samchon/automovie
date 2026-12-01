@@ -1,3 +1,4 @@
+import type { HumanMountedMembers } from "./HumanMountedMembers";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -99,47 +100,71 @@ export class HumanMountedTimeline {
 
   /*
    * The contact windows of every support, as shares of the duration.
-   * Parameter members: Each figure's supports, keyed by an identity that tells two
-   * contacts of one part apart, with the window each holds.
-   * Parameter entry: The supports the entry holds, keyed the same way.
+   * Parameter members: Each figure's supports, with the window each holds.
+   * Parameter entry: The supports the entry holds.
    * Returns: The windows.
    */
   public windows(
-    members: readonly ReadonlyMap<string, IAutoMovieMotionHumanContactWindow>[],
-    entry: readonly string[],
+    members: readonly (readonly HumanMountedMembers.ISupport[])[],
+    entry: readonly HumanMountedMembers.ISupport[],
   ): IAutoMovieMotionHumanContactWindow[] {
     const out: IAutoMovieMotionHumanContactWindow[] = [];
-    const open: Map<string, number> = new Map();
+    // The supports held by the figure before, and from what share each is.
+    let open: IOpen[] = [];
     members.forEach(
       (
-        figure: ReadonlyMap<string, IAutoMovieMotionHumanContactWindow>,
+        figure: readonly HumanMountedMembers.ISupport[],
         i: number,
       ): void => {
-        const before:
-          | ReadonlyMap<string, IAutoMovieMotionHumanContactWindow>
-          | undefined = members[i - 1];
-        if (before !== undefined)
-          for (const [key, window] of before)
-            if (!figure.has(key)) {
-              out.push({
-                ...window,
-                from: open.get(key)!,
-                to: this.starts[i]! / this.duration,
-              });
-              open.delete(key);
-            }
-        for (const key of figure.keys())
-          if (!open.has(key))
-            open.set(
-              key,
-              i === 0 && entry.includes(key)
-                ? 0
-                : this.arrivals[i]! / this.duration,
-            );
+        const holds = (one: HumanMountedMembers.ISupport): boolean =>
+          figure.some(
+            (other: HumanMountedMembers.ISupport): boolean =>
+              HumanMountedMembers.same(one, other),
+          );
+        for (const { support, from } of open)
+          if (!holds(support))
+            out.push({
+              ...support.window,
+              from,
+              to: this.starts[i]! / this.duration,
+            });
+        open = open.filter(({ support }: IOpen): boolean => holds(support));
+        for (const support of figure)
+          if (
+            !open.some((one: IOpen): boolean =>
+              HumanMountedMembers.same(one.support, support),
+            )
+          )
+            open.push({
+              support,
+              from:
+                i === 0 &&
+                entry.some(
+                  (held: HumanMountedMembers.ISupport): boolean =>
+                    HumanMountedMembers.same(held, support),
+                )
+                  ? 0
+                  : this.arrivals[i]! / this.duration,
+            });
       },
     );
-    for (const [key, from] of open)
-      out.push({ ...members[members.length - 1]!.get(key)!, from, to: 1 });
+    for (const { support, from } of open)
+      out.push({
+        ...members[members.length - 1]!.find(
+          (one: HumanMountedMembers.ISupport): boolean =>
+            HumanMountedMembers.same(one, support),
+        )!.window,
+        from,
+        to: 1,
+      });
     return out;
   }
+}
+
+/*
+ * A support a figure holds and the share it is held from.
+ */
+interface IOpen {
+  support: HumanMountedMembers.ISupport;
+  from: number;
 }

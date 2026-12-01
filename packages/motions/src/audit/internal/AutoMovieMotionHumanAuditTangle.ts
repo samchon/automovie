@@ -109,8 +109,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
       subject,
       body,
     );
-    const deepest: Map<string, IAutoMovieMotionHumanAuditTangle.IPair> =
-      new Map();
+    const pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
       0,
       motion.duration,
@@ -137,19 +136,13 @@ export namespace AutoMovieMotionHumanAuditTangle {
     );
     for (let k: number = 0; k < times.length; k++) {
       const t: number = times[k]!;
-      const skip: string[] = [];
-      const pressed: Map<string, number> = new Map();
-      for (const e of exempt)
-        if (t >= e.from && t <= e.to)
-          for (const key of e.pairs)
-            if (e.depth === undefined)
-              if (!skip.includes(key)) skip.push(key);
-              else pressed.set(key, Math.max(pressed.get(key) ?? 0, e.depth));
       for (const pair of AutoMovieMotionHumanAuditTangleMargin.within(
         m,
         frames[k]!,
-        skip,
-        pressed,
+        exempt.filter(
+          (e: IAutoMovieMotionHumanAuditExemption): boolean =>
+            t >= e.from && t <= e.to,
+        ),
         unordered,
         {
           due: (index: number): boolean => k >= due[index]!,
@@ -182,15 +175,16 @@ export namespace AutoMovieMotionHumanAuditTangle {
         },
       )) {
         const key: string = unordered(pair.a, pair.b);
-        const known: IAutoMovieMotionHumanAuditTangle.IPair | undefined =
-          deepest.get(key);
-        if (known === undefined || pair.depth > known.depth)
-          deepest.set(key, { ...pair, seconds: t });
+        const at: number = pairs.findIndex(
+          (known: IAutoMovieMotionHumanAuditTangle.IPair): boolean =>
+            unordered(known.a, known.b) === key,
+        );
+        if (at < 0) pairs.push({ ...pair, seconds: t });
+        else if (pair.depth > pairs[at]!.depth)
+          pairs[at] = { ...pair, seconds: t };
       }
     }
-    const pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [
-      ...deepest.values(),
-    ].sort(
+    pairs.sort(
       (
         x: IAutoMovieMotionHumanAuditTangle.IPair,
         y: IAutoMovieMotionHumanAuditTangle.IPair,
@@ -213,22 +207,19 @@ export namespace AutoMovieMotionHumanAuditTangle {
    * Every pair of segments that pass into each other in one pose.
    * Parameter body: The body.
    * Parameter bones: Its displayed bones.
-   * Parameter skip: Unordered pair keys (`unordered`) not to read.
-   * Parameter pressed: Unordered pair keys read only beyond a depth, metres: a
-   * declared rest's give.
+   * Parameter exempt: The declared contacts not to read, or to read only beyond a
+   * depth.
    * Returns: The pairs, each once, with the deeper direction.
    */
   export function pose(
     body: IAutoMovieMotionHumanBody,
     bones: IAutoMovieResolvedBones,
-    skip: readonly string[] = [],
-    pressed: ReadonlyMap<string, number> = new Map(),
+    exempt: readonly IAutoMovieMotionHumanAuditExemption[] = [],
   ): IAutoMovieMotionHumanAuditTangle.IPair[] {
     return AutoMovieMotionHumanAuditTangleMargin.within(
       body.tangle,
       HumanColliderPlacement(body, bones),
-      skip,
-      pressed,
+      exempt,
       unordered,
     );
   }

@@ -123,23 +123,15 @@ function held(
     (hold: IAutoMovieMotionHumanSegment.IHeld): boolean =>
       hold.from <= seconds && seconds < hold.until,
   );
-  return {
-    holds: Object.fromEntries(
-      live.map(
-        (
-          hold: IAutoMovieMotionHumanSegment.IHeld,
-        ): [AutoMovieHumanSide, string] => [hold.side, hold.prop],
-      ),
-    ),
-    uses: Object.fromEntries(
-      live.flatMap(
-        (
-          hold: IAutoMovieMotionHumanSegment.IHeld,
-        ): [AutoMovieHumanSide, IAutoMovieMotionHumanGraspUse.IUse][] =>
-          hold.use === undefined ? [] : [[hold.side, hold.use]],
-      ),
-    ),
-  };
+  const taken: Partial<Record<AutoMovieHumanSide, string>> = {};
+  const uses: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanGraspUse.IUse>
+  > = {};
+  for (const hold of live) {
+    taken[hold.side] = hold.prop;
+    if (hold.use !== undefined) uses[hold.side] = hold.use;
+  }
+  return { holds: taken, uses };
 }
 
 /*

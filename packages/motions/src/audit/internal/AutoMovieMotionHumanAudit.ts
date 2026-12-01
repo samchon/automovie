@@ -172,13 +172,13 @@ function prepareFrames(
   subject: string,
   rate: number,
 ): IAutoMovieMotionHumanAuditMotion {
-  const frames: Map<number, IAutoMovieResolvedBones> = new Map(
-    AutoMovieMotionHumanAuditMotion.grid(0, source.duration, rate).map(
-      (seconds: number): [number, IAutoMovieResolvedBones] => [
-        seconds,
-        source.bones(subject, seconds),
-      ],
-    ),
+  const times: readonly number[] = AutoMovieMotionHumanAuditMotion.grid(
+    0,
+    source.duration,
+    rate,
+  );
+  const frames: readonly IAutoMovieResolvedBones[] = times.map(
+    (seconds: number): IAutoMovieResolvedBones => source.bones(subject, seconds),
   );
   return {
     duration: source.duration,
@@ -187,8 +187,12 @@ function prepareFrames(
       ? {}
       : { support: source.support.bind(source) }),
     ...(source.water === undefined ? {} : { water: source.water.bind(source) }),
-    bones: (who: string, seconds: number): IAutoMovieResolvedBones =>
-      (who === subject ? frames.get(seconds) : undefined) ??
-      source.bones(who, seconds),
+    bones: (who: string, seconds: number): IAutoMovieResolvedBones => {
+      // An instant of the grid is its place in it.
+      const at: number = Math.round(seconds * rate);
+      return who === subject && times[at] === seconds
+        ? frames[at]!
+        : source.bones(who, seconds);
+    },
   };
 }

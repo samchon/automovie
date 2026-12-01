@@ -194,7 +194,7 @@ export function planLadderAccess(
   const sideRails: ladderAccessRails.IPair = readRails;
 
   type Points = Record<AutoMovieHumanSide, IAutoMovieVector3>;
-  const staged: Map<string, IAutoMovieVector3> = new Map();
+  const staged: ILadderPoint[] = [];
   const rung: ReturnType<typeof HumanLadder.prepareRung> =
     HumanLadder.prepareRung(ladder);
   const dip: number = Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x);
@@ -215,12 +215,21 @@ export function planLadderAccess(
   )
     return refuse("the rung or landing does not leave room for both soles");
 
+  function placed(
+    subject: string,
+    key: string | undefined,
+  ): IAutoMovieVector3 | undefined {
+    let point: IAutoMovieVector3 | undefined;
+    for (const one of staged)
+      if (one.subject === subject && one.key === key) point = one.point;
+    return point;
+  }
   function target(
     subject: string,
     key: string,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionTarget {
-    staged.set(subject + "/" + key, point);
+    staged.push({ subject, key, point });
     return { kind: "prop", subject, point: key };
   }
   const floor: IAutoMovieMotionHumanPosture = standPosture(
@@ -460,7 +469,7 @@ export function planLadderAccess(
       aim: (reference: IAutoMovieMotionTarget, seconds: number) => {
         const point: IAutoMovieVector3 | undefined =
           reference.kind === "prop"
-            ? staged.get(reference.subject + "/" + reference.point)
+            ? placed(reference.subject, reference.point)
             : undefined;
         return point === undefined
           ? context.aim(reference, seconds)
@@ -509,9 +518,7 @@ export function planLadderAccess(
           reference.subject !== context.params.ladder
         )
           return;
-        const point: IAutoMovieVector3 | undefined = staged.get(
-          reference.subject + "/" + reference.point,
-        );
+        const point: IAutoMovieVector3 | undefined = placed(reference.subject, reference.point);
         if (point === undefined) return;
         const ordinal: number = Number(
           /^rung(\d+):/.exec(reference.point)?.[1],
@@ -555,4 +562,13 @@ export function planLadderAccess(
     base: { kind: "standing" },
   };
   return HumanPreparedPlayback.rebindPosture(access, plan, body);
+}
+
+/*
+ * A point the route stages on a prop.
+ */
+interface ILadderPoint {
+  subject: string;
+  key: string;
+  point: IAutoMovieVector3;
 }

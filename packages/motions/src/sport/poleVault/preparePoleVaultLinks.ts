@@ -63,8 +63,8 @@ export function preparePoleVaultLinks(
     state: Readonly<Record<string, number>>,
   ): IAutoMovieRigidTransform[] => {
     let posed: readonly IAutoMovieAffordance[] | undefined;
-    const frames: Map<string, IAutoMovieRigidTransform> = new Map();
-    for (const id of ids) {
+    const frames: IAutoMovieRigidTransform[] = ids.map(
+      (id: string): IAutoMovieRigidTransform => {
       const narrow: IAutoMovieAffordance | undefined = site?.call(
         prop,
         id,
@@ -83,14 +83,15 @@ export function preparePoleVaultLinks(
           reason: `${prop.subject} does not expose the posed material frame of ${id}`,
           fix: "stage a pole with readable articulated links",
         });
-      frames.set(id, frame(found));
-    }
+        return frame(found);
+      },
+    );
     return prepared.map(
       (grip: IGrip): IAutoMovieRigidTransform =>
         grip.owner === undefined
           ? grip.rest
           : AutoMovieEngineRigidTransform.compose(
-              frames.get(grip.owner)!,
+              frames[ids.indexOf(grip.owner)]!,
               grip.at!,
             ),
     );

@@ -18,8 +18,11 @@ export interface IAutoMovieMotionHumanPreparedWeapon {
   /** Its tail in the same frame, metres. */
   tail: IAutoMovieVector3;
 
-  /** Its radius, metres. */
+  /** Its radius, metres; at its tip where `tailRadius` is given. */
   radius: number;
+
+  /** Its radius at its tail, metres; `radius` when absent. */
+  tailRadius?: number;
 
   /** The action second it can first strike. */
   from: number;

@@ -51,8 +51,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
     other: IAutoMovieMotionHumanAuditPartner.IPerson,
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditPartner.IResult {
-    const deepest: Map<string, IAutoMovieMotionHumanAuditPartner.IPair> =
-      new Map();
+    const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [];
     const times: number[] = AutoMovieMotionHumanAuditMotion.grid(0, motion.duration, rate);
 
     // Each person's placed segments at every instant and each segment's
@@ -142,22 +141,24 @@ export namespace AutoMovieMotionHumanAuditPartner {
       depth: number,
       seconds: number,
     ): void {
-      const key: string = `${from.person.subject}|${a}|${b}`;
-      const known: IAutoMovieMotionHumanAuditPartner.IPair | undefined =
-        deepest.get(key);
-      if (known === undefined || depth > known.depth)
-        deepest.set(key, {
+      const at: number = pairs.findIndex(
+        (known: IAutoMovieMotionHumanAuditPartner.IPair): boolean =>
+          known.subject === from.person.subject &&
+          known.part === a &&
+          known.into === b,
+      );
+      const pair: IAutoMovieMotionHumanAuditPartner.IPair = {
           subject: from.person.subject,
           part: a,
           other: to.person.subject,
           into: b,
           depth,
           seconds,
-        });
+        };
+      if (at < 0) pairs.push(pair);
+      else if (depth > pairs[at]!.depth) pairs[at] = pair;
     }
-    const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [
-      ...deepest.values(),
-    ].sort(
+    pairs.sort(
       (
         x: IAutoMovieMotionHumanAuditPartner.IPair,
         y: IAutoMovieMotionHumanAuditPartner.IPair,

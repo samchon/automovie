@@ -413,20 +413,6 @@ export function HumanSupportStep(
           ...(plant.site === undefined ? {} : { point: plant.site }),
         };
   }
-  const byWindow: Map<
-    IAutoMovieMotionHumanContactWindow,
-    HumanSupportStepPlants.IPlant
-  > = new Map(
-    HumanSupportStepData.SIDES.flatMap(
-      (side: AutoMovieHumanSide): WindowPlant[] =>
-        plants[side].map(
-          (plant: HumanSupportStepPlants.IPlant): WindowPlant => [
-            plant.window,
-            plant,
-          ],
-        ),
-    ),
-  );
   return {
     ...walked,
     contacts: walked.contacts.map(
@@ -434,7 +420,13 @@ export function HumanSupportStep(
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => {
         const plant: HumanSupportStepPlants.IPlant | undefined =
-          byWindow.get(window);
+          HumanSupportStepData.SIDES.flatMap(
+            (side: AutoMovieHumanSide): HumanSupportStepPlants.IPlant[] =>
+              plants[side],
+          ).find(
+            (one: HumanSupportStepPlants.IPlant): boolean =>
+              one.window === window,
+          );
         return plant === undefined
           ? window
           : { ...window, support: supportOf(plant) };

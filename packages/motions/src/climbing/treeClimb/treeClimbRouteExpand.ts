@@ -25,7 +25,7 @@ export function treeClimbRouteExpand(
   stances: readonly treeClimbRoute.IStance[],
 ): treeClimbRoute.IRoute {
   const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
-  const staged: Map<string, treeClimbRoute.IHold> = new Map();
+  const staged: treeClimbRoute.IHold[] = [];
   const out: IAutoMovieMotionHumanSupport.IStance[] = [];
   function emit(
     holds: readonly treeClimbRoute.IHold[],
@@ -34,7 +34,7 @@ export function treeClimbRouteExpand(
   ): void {
     const share: number = weight / Math.max(1, holds.length);
     for (const hold of holds) {
-      staged.set(hold.key, hold);
+      staged.push(hold);
       if (hold.branch === undefined) continue;
       const branch: treeLimbs.IBranch = tree.branches[hold.branch.index]!;
       const bound: number = treeLimbs.limit(branch, hold.branch.out);

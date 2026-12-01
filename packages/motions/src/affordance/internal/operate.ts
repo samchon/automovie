@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { humanOperatePlan } from "../../compose/internal/humanOperatePlan";
 import { operateState } from "./operateState";
 import { HUMAN_OPERATE_PACE } from "../../compose/internal/HUMAN_OPERATE_PACE";
 import { HUMAN_OPERATE_REACH } from "../../compose/internal/HUMAN_OPERATE_REACH";
@@ -55,6 +55,6 @@ export namespace operate {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanGrip.operate(context, context.params);
+    return humanOperatePlan(context);
   }
 }

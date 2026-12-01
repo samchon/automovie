@@ -4,8 +4,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropHold,
+  IAutoMovieMotionWieldedTool,
 } from "@automovie/interface";
 
 /*
@@ -37,6 +39,12 @@ export interface IHumanPlan {
 
   /* Props it takes in hand; none when absent. */
   holds?: readonly IAutoMovieMotionPropHold[];
+
+  /* The tool it works with; none when absent. */
+  wields?: IAutoMovieMotionWieldedTool;
+
+  /* The props it drives; none when absent. */
+  driven?: readonly IAutoMovieMotionHumanPreparedDrive[];
 
   /* The defaults it read; none when absent. */
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];

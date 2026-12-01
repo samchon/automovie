@@ -108,20 +108,15 @@ export namespace AutoMovieMotionHumanAuditBalance {
           body.measure.hipHeight,
         ),
       );
-    const samples: Map<number, IStencilSample> = new Map();
     function sampleAt(seconds: number, bones?: Bones): IStencilSample {
-      const known: IStencilSample | undefined = samples.get(seconds);
-      if (known !== undefined) return known;
       const read: Bones = bones ?? motion.bones(subject, seconds);
-      const sample: IStencilSample = {
+      return {
         bones: read,
         centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
           model,
           read,
         ),
       };
-      samples.set(seconds, sample);
-      return sample;
     }
     function centreAt(seconds: number, bones?: Bones): IAutoMovieVector3 {
       return sampleAt(seconds, bones).centre;
@@ -153,10 +148,6 @@ export namespace AutoMovieMotionHumanAuditBalance {
       const before: number = times.at(Math.max(0, i - 1));
       const after: number = times.at(Math.min(times.length - 1, i + 1));
 
-      // The three-point stencil advances monotonically. A mass centre can
-      // serve later stencils only while its time remains in this span.
-      for (const known of samples.keys())
-        if (known < before) samples.delete(known);
       const value: number = -marginAt(
         body,
         windows,

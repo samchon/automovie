@@ -86,8 +86,7 @@ export namespace AutoMovieMotionEntityVerdicts {
     const from: number = props.from ?? plan.from;
     const to: number = props.to ?? plan.to;
     const step: number = 1 / (props.rate ?? 24);
-    const worst: Map<string, IAutoMovieMotionHumanVerdicts.IFinding> =
-      new Map();
+    const worst: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
     function note(
       check: string,
       where: string,
@@ -96,11 +95,11 @@ export namespace AutoMovieMotionEntityVerdicts {
       seconds: number,
     ): void {
       if (!(value > limit)) return;
-      const key: string = `${check}|${where}`;
-      const known: IAutoMovieMotionHumanVerdicts.IFinding | undefined =
-        worst.get(key);
-      if (known === undefined || value > known.value)
-        worst.set(key, {
+      const at: number = worst.findIndex(
+        (known: IAutoMovieMotionHumanVerdicts.IFinding): boolean =>
+          known.check === check && known.where === where,
+      );
+      const finding: IAutoMovieMotionHumanVerdicts.IFinding = {
           check,
           subject,
           act: "",
@@ -109,14 +108,10 @@ export namespace AutoMovieMotionEntityVerdicts {
           limit,
           seconds,
           where,
-        });
+        };
+      if (at < 0) worst.push(finding);
+      else if (value > worst[at]!.value) worst[at] = finding;
     }
-    const rests: Map<string, IAutoMovieModelPart> = new Map(
-      model.parts.map((part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
-        part.id,
-        part,
-      ]),
-    );
     function posed(seconds: number): IAutoMovieEntity.IPosed<Link, string> {
       return prepared.pose(plan.pose(seconds));
     }
@@ -136,7 +131,9 @@ export namespace AutoMovieMotionEntityVerdicts {
       );
       for (const shape of props.shapes) {
         const point: IAutoMovieVector3 | null = lowest(
-          rests.get(shape.id),
+          model.parts.find(
+            (part: IAutoMovieModelPart): boolean => part.id === shape.id,
+          ),
           drawn.parts.find(
             (part: IAutoMovieModelPart): boolean => part.id === shape.id,
           ),
@@ -268,7 +265,7 @@ export namespace AutoMovieMotionEntityVerdicts {
       }
     }
     const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [
-      ...worst.values(),
+      ...worst,
     ].sort(
       (
         a: IAutoMovieMotionHumanVerdicts.IFinding,

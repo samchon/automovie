@@ -75,15 +75,14 @@ export function prepareRopeSkip(
   );
   const anchored: IAutoMovieMotionHumanSegment | undefined =
     matches.length === 1 ? matches[0] : undefined;
-  const phases: ReadonlyMap<string, number> = new Map(
-    anchored?.plan.events.map((event): [string, number] => [
-      event.name,
-      event.share,
-    ]),
-  );
-  const lift: number | undefined = phases.get("takeoff");
-  const pass: number | undefined = phases.get("ropeUnder");
-  const land: number | undefined = phases.get("landed");
+  function share(name: string): number | undefined {
+    return anchored?.plan.events.find(
+      (event): boolean => event.name === name,
+    )?.share;
+  }
+  const lift: number | undefined = share("takeoff");
+  const pass: number | undefined = share("ropeUnder");
+  const land: number | undefined = share("landed");
   if (
     anchored === undefined ||
     lift === undefined ||

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanTool } from "../../authoring/AutoMovieMotionHumanTool";
+import { motionHumanToolCycles } from "../../compose/tool/motionHumanToolCycles";
 
 /* Register the one-handed tool cycles and keep the stock cut table. */
 export namespace useTool {
@@ -46,6 +46,6 @@ export namespace useTool {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
   ): IAutoMovieMotionHumanUseTool.IPlan {
-    return AutoMovieMotionHumanTool.cycles(context, context.params);
+    return motionHumanToolCycles(context);
   }
 }

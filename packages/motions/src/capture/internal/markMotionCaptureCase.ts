@@ -27,22 +27,25 @@ export function markMotionCaptureCase(
   props: IAutoMovieMotionHumanMotionCaptureOverlays,
 ): IAutoMovieMark[] {
   // A kind per colour, labelled by the overlays drawn in it.
-  const uses: Map<number, Set<string>> = new Map();
-  function use(color: number, what: string): void {
-    const known: Set<string> | undefined = uses.get(color);
-    if (known === undefined) uses.set(color, new Set([what]));
-    else known.add(what);
+  function uses(color: number): string {
+    return [
+      ...(props.trails.some(
+        (trail): boolean => trail.points.length !== 0 && trail.color === color,
+      )
+        ? ["trail"]
+        : []),
+      ...(props.targets.some((target): boolean => target.color === color)
+        ? ["target"]
+        : []),
+    ].join(" and ");
   }
-  for (const trail of props.trails)
-    if (trail.points.length !== 0) use(trail.color, "trail");
-  for (const target of props.targets) use(target.color, "target");
   function kind(
     color: number,
   ): Pick<IAutoMovieMark, MarkMotionCaptureCaseKind> {
     const hex: string = color.toString(16).padStart(6, "0");
     return {
       kind: `case/${hex}`,
-      label: `${[...uses.get(color)!].join(" and ")} ${hex}`,
+      label: `${uses(color)} ${hex}`,
       color,
     };
   }

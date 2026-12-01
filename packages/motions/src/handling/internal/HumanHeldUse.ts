@@ -191,9 +191,12 @@ export namespace HumanHeldUse {
     const holding: RegExp = new RegExp(
       `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
     );
-    const apart: (IAutoMovieResolvedBone | undefined)[] = [];
-    for (const [bone, frame] of bones)
-      if (!holding.test(bone)) apart[AutoMovieEngineBoneIndex[bone]] = frame;
+    const apart: IAutoMovieResolvedBones = bones.map(
+      (
+        frame: IAutoMovieResolvedBone | undefined,
+      ): IAutoMovieResolvedBone | undefined =>
+        frame !== undefined && holding.test(frame.bone) ? undefined : frame,
+    );
     const geometry: ReturnType<typeof humanCollidersReading> =
       humanCollidersReading(body, apart);
     function clear(wrist: IAutoMovieMotionHumanHand.IWrist): number {

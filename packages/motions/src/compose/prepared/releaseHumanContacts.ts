@@ -35,7 +35,11 @@ export function releaseHumanContacts(
         tracks
           .filter(
             (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-              track.type === "limb" && track.limb === limb,
+              track.type === "limb"
+                ? track.limb === limb
+                : track.type === "posture" &&
+                  track.over &&
+                  track.driven.includes(limb),
           )
           .map(
             (

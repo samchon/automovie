@@ -1,10 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanLongTool,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanUseTool,
 } from "@automovie/interface";
 
+import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { motionHumanLongTool } from "../compose/tool/motionHumanLongTool";
 import { motionHumanToolCycles } from "../compose/tool/motionHumanToolCycles";
 
@@ -26,26 +28,26 @@ export namespace AutoMovieMotionHumanTool {
    * contact site, event times and stir radius. Timing uses Starke and Baber
    * (2017) for sawing and Petrič et al. (2017) for hammering.
    *
-   * Return this complete plan directly from an action law's `plan`. It keeps
+   * The part is the act's base. It keeps
    * the grip and declares `ready`, `contact<n>` and `recover` on its clock.
    *
    * @param context The occurrence with the pose and grip shown on entry.
    * @param props The held tool, work target, count and manner.
-   * @returns The complete plan, including the tool's held working point.
+   * @returns The part, including the tool's held working point.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` when it rounds
    *   below one. Give at least one stroke. `affordance` on `prop` or `point`
    *   when the hand cannot work with the named prop or tool site, or the face
    *   lies within the grip. Take a tool with both sites first. A stir refuses a
    *   missing or unreachable vessel interior. Place a vessel with inside and
    *   rim sites that the spoon reaches into.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function cycles(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanUseTool.IParams,
-  ): IAutoMovieMotionHumanUseTool.IPlan {
-    return motionHumanToolCycles({ ...context, params: props });
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(
+      planHumanAction(motionHumanToolCycles({ ...context, params: props })),
+    );
   }
 
   /**
@@ -59,24 +61,24 @@ export namespace AutoMovieMotionHumanTool {
    * the rigid grip. Both feet stay planted where they entered. Skill and seed
    * preserve the given path and timing.
    *
-   * Return this complete plan directly from an action law's `plan`. It names
+   * The part is the act's base. It names
    * `ready`, `recover` and `contact<n>` for every stroke. Digs also name
    * `drive<n>`, `lever<n>` and `throw<n>`, and rakes name `pull<n>`.
    *
    * @param context The occurrence with the pose and grip shown on entry.
    * @param props The kind of stroke, held tool and work point.
-   * @returns The complete plan with the planted feet and leading grip window.
+   * @returns The part with the planted feet and leading grip window.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` when it rounds
    *   below one, or `affordance` on `prop` or `point` for a missing grip or
    *   face. Take a long tool with a face first. `reach` on `at` if the trailing
    *   arm cannot reach the contact. Stand closer to the work.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function twoHanded(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLongTool.IParams,
-  ): IAutoMovieMotionHumanActionPlan {
-    return motionHumanLongTool({ ...context, params: props });
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareHumanPlan(
+      planHumanAction(motionHumanLongTool({ ...context, params: props })),
+    );
   }
 }

@@ -113,9 +113,12 @@ export namespace KnockdownFloor {
     folded: IFold,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IMeasure {
-    const requested: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
-    if (!requested.add("hips").add("leftFoot").includes("rightFoot"))
-      requested.add("hips").add("leftFoot").push("rightFoot");
+    const requested: readonly AutoMovieHumanoidBone[] = [
+      ...humanColliderBones(body),
+      "hips",
+      "leftFoot",
+      "rightFoot",
+    ];
     const read: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, requested);
     const minimum: ReturnType<typeof prepareHumanColliderMinima> =

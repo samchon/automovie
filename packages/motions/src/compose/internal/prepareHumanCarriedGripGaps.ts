@@ -1,3 +1,4 @@
+import { humanCarriedStraddleGaps } from "./humanCarriedStraddleGaps";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -90,7 +91,7 @@ export function prepareHumanCarriedGripGaps(
       gaps.push(height, -height);
     }
     return row.straddles === true
-      ? [...gaps, ...HumanCarriedStraddle(bearer, borne, reading)]
+      ? [...gaps, ...humanCarriedStraddleGaps(bearer, borne, reading)]
       : gaps;
   };
 }

@@ -322,7 +322,7 @@ export namespace defendGeometry {
             0.6,
           );
     const movement: IAutoMovieVector3 = AutoMovieEngineVector3.add(shift, over);
-    const shownBones: AutoMovieHumanoidBone[] = StrikingGuardBones(body);
+    const shownBones: AutoMovieHumanoidBone[] = [...StrikingGuardBones(body)];
     if (!shownBones.includes(frame.bone)) shownBones.push(frame.bone);
 
     if (

@@ -76,6 +76,8 @@ export function prepareHumanPlan(
         ...(capture === undefined ? {} : { caught: capture.launch }),
       }),
     ),
+    drives: plan.driven ?? [],
+    ...(plan.wields === undefined ? {} : { wields: plan.wields }),
     defaults: plan.defaults ?? [],
     variations: plan.variations ?? [],
     ...(plan.base === undefined ? {} : { ends: plan.base }),

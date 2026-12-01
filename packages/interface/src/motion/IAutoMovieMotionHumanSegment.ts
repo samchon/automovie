@@ -203,7 +203,7 @@ export namespace IAutoMovieMotionHumanSegment {
      * The order, within the person's actions, of the action that took the hand
      * over at `until`; absent while none has.
      */
-    takenBy?: number;
+    takenBy?: number | undefined;
 
     /**
      * Whether the action that took the hand over rides a carrier. The carrier
@@ -211,7 +211,7 @@ export namespace IAutoMovieMotionHumanSegment {
      * hold taken over by the next action still rides every action entered
      * before the takeover.
      */
-    riding?: boolean;
+    riding?: boolean | undefined;
 
     /**
      * The holding arm and hand as the action that took hold left them,

@@ -283,15 +283,8 @@ export namespace humanTravelLeafHolds {
     // The fit at the knots, and between two knots at the interval's middle
     // wherever the miss there is farther than `HOLD` from the line between
     // its ends (AutoKnots, Vitenti et al. 2024), down to one reading apart.
-    const read: Map<number, { error: number; lost: boolean }> = new Map([
-      [props.take, miss(first)],
-    ]);
     function at(seconds: number): { error: number; lost: boolean } {
-      const known = read.get(seconds);
-      if (known !== undefined) return known;
-      const value = miss(fit(seconds));
-      read.set(seconds, value);
-      return value;
+      return miss(seconds === props.take ? first : fit(seconds));
     }
     function refine(a: number, b: number): number | undefined {
       if (b - a <= props.tick) return undefined;

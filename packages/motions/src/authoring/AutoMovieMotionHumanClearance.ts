@@ -325,14 +325,18 @@ export namespace AutoMovieMotionHumanClearance {
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const bones: AutoMovieHumanoidBone[] = [
-      ...new Set<AutoMovieHumanoidBone>(
-        chains.flatMap(
-          (chain: IKeptChain): readonly AutoMovieHumanoidBone[] =>
-            chain.prepared.bones,
-        ),
-      ),
-    ];
+    const bones: AutoMovieHumanoidBone[] = chains
+      .flatMap(
+        (chain: IKeptChain): readonly AutoMovieHumanoidBone[] =>
+          chain.prepared.bones,
+      )
+      .filter(
+        (
+          bone: AutoMovieHumanoidBone,
+          i: number,
+          all: readonly AutoMovieHumanoidBone[],
+        ): boolean => all.indexOf(bone) === i,
+      );
     // The kept joints at a second, in units of the angle refinement, so one
     // absolute tolerance is each angle's own: the restoration runs only at
     // the knots AutoKnots places.

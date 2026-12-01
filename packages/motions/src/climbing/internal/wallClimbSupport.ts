@@ -34,15 +34,17 @@ export function wallClimbSupport(
     move?: IAutoMovieMotionHumanWallClimb.IMove,
   ): IAutoMovieMotionHumanSupport.IStance {
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
-    const occupied: Map<string, IAutoMovieMotionHumanClimbLadder.Limb> =
-      new Map();
     for (const limb of LIMBS) {
       const target: IAutoMovieMotionHumanWallClimb.IHold | undefined =
         holds[limb];
       if (target === undefined) continue;
       const id: string = holdIdentity(target);
       const other: IAutoMovieMotionHumanClimbLadder.Limb | undefined =
-        occupied.get(id);
+        LIMBS.slice(0, LIMBS.indexOf(limb)).find(
+          (earlier: IAutoMovieMotionHumanClimbLadder.Limb): boolean =>
+            holds[earlier] !== undefined &&
+            holdIdentity(holds[earlier]) === id,
+        );
       if (other !== undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -51,7 +53,6 @@ export function wallClimbSupport(
           reason: `${limb} and ${other} cannot occupy the same wall hold`,
           fix: "release the occupied hold before assigning it to another limb",
         });
-      occupied.set(id, limb);
       contacts.push({
         part: limb,
         kind: limb.endsWith("Hand") ? "grip" : "bear",

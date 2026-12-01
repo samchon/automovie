@@ -460,7 +460,11 @@ export namespace AutoMovieMotionHumanVariation {
       part.cues.length !== 0 ||
       part.weapons.length !== 0 ||
       part.forces.length !== 0 ||
-      part.ends !== undefined
+      part.ends !== undefined ||
+      part.tracks.some(
+        ({ type }: IAutoMovieMotionHumanPreparedTrack): boolean =>
+          type === "limb" || type === "prop" || type === "aim",
+      )
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

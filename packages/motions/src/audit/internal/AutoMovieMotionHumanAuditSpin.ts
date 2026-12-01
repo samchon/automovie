@@ -82,19 +82,9 @@ export namespace AutoMovieMotionHumanAuditSpin {
       return between(frames[i]!, frames[i + 1]!, bone);
     }
     for (let i: number = 0; i + 1 < times.length; i++) {
-      const inner: Map<number, IBones> = new Map([
-        [times[i]!, frames[i]!],
-        [times[i + 1]!, frames[i + 1]!],
-      ]);
-      function at(seconds: number): IBones {
-        let bones: IBones | undefined = inner.get(seconds);
-        if (bones === undefined) {
-          bones = motion.bones(subject, seconds);
-          inner.set(seconds, bones);
-        }
-        return bones;
-      }
-      for (const bone of frames[i]!.keys()) {
+      for (const posed of frames[i]!) {
+        if (posed === undefined) continue;
+        const bone: AutoMovieHumanoidBone = posed.bone;
         const now: number = turned(i, bone);
         const spin: number = now / (times[i + 1]! - times[i]!);
         if (spin > result.spin.value)
@@ -110,6 +100,8 @@ export namespace AutoMovieMotionHumanAuditSpin {
         if (now - usual <= limit) continue;
         let from: number = times[i]!;
         let to: number = times[i + 1]!;
+        let first: IBones = frames[i]!;
+        let last: IBones = frames[i + 1]!;
 
         // The larger half's excess over half the interval's turn: a smooth
         // turn's is its angular acceleration's, which falls fourfold a
@@ -123,11 +115,17 @@ export namespace AutoMovieMotionHumanAuditSpin {
         let smooth: boolean = false;
         for (let level: number = 0; level < LEVELS; level++) {
           const middle: number = (from + to) / 2;
-          const early: number = between(at(from), at(middle), bone);
-          const late: number = between(at(middle), at(to), bone);
+          const halfway: IBones = motion.bones(subject, middle);
+          const early: number = between(first, halfway, bone);
+          const late: number = between(halfway, last, bone);
           const larger: number = Math.max(early, late);
-          if (early >= late) to = middle;
-          else from = middle;
+          if (early >= late) {
+            to = middle;
+            last = halfway;
+          } else {
+            from = middle;
+            first = halfway;
+          }
           const surplus: number = larger - whole / 2;
           if (
             excess !== undefined &&
@@ -141,7 +139,7 @@ export namespace AutoMovieMotionHumanAuditSpin {
           whole = larger;
         }
         if (smooth) continue;
-        const left: number = between(at(from), at(to), bone);
+        const left: number = between(first, last, bone);
         if (left > limit && left > result.turn.value)
           result.turn = { value: left, seconds: from, where: bone };
       }

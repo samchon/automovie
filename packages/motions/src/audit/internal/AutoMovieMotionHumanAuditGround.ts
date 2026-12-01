@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanAuditGround {
     /*
      * The socket's name, or `contact` for a declared rest-frame point.
      */
-    key: string;
+    key: "contact" | IAutoMovieMotionHumanContactWindow.Socket;
 
     /*
      * Where it is, world metres.
@@ -258,9 +258,9 @@ function plants(
     const elevation: number =
       surface.kind === "ground" ? (surface.height ?? 0) : 0;
     // Slip is read in the support's frame: each anchor is kept in it.
-    const anchors: Map<string, IAutoMovieVector3> | undefined = height
-      ? undefined
-      : new Map();
+    const anchors: Partial<
+      Record<AutoMovieMotionHumanAuditGround.IHeld["key"], IAutoMovieVector3>
+    > = {};
     const declared: IAutoMovieMotionHumanContactWindow.Socket | undefined =
       window.contact.socket;
     const side: AutoMovieHumanSide = part === "leftFoot" ? "left" : "right";
@@ -281,7 +281,7 @@ function plants(
       const contact: AutoMovieMotionHumanAuditGround.IHeld =
         AutoMovieMotionHumanAuditGround.held(body, bones, side, declared);
       let value: number = Math.abs(contact.point.y - elevation);
-      if (anchors !== undefined) {
+      if (!height) {
         const carrier: IAutoMovieRigidTransform | null = frame(t);
         const local: IAutoMovieVector3 =
           carrier === null
@@ -293,8 +293,8 @@ function plants(
                   carrier.position,
                 ),
               );
-        const anchor: IAutoMovieVector3 = anchors.get(contact.key) ?? local;
-        anchors.set(contact.key, anchor);
+        const anchor: IAutoMovieVector3 = anchors[contact.key] ?? local;
+        anchors[contact.key] = anchor;
         const held: IAutoMovieVector3 =
           carrier === null
             ? anchor

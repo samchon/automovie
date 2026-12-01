@@ -216,26 +216,28 @@ function borne(
     if (r === coupling.bearer && !set.includes(coupling.anchor)) set.push(coupling.anchor);
     for (const contact of coupling.contacts)
       if (contact.kind === "grip" && contact.on.role === r)
-        set.add(bodyOf(r).surfaces.regions[contact.on.region].bone);
-    return set;
+        set.push(bodyOf(r).surfaces.regions[contact.on.region].bone);
+    return set.filter(
+      (bone: AutoMovieHumanoidBone, i: number): boolean =>
+        set.indexOf(bone) === i,
+    );
   }
   const bearers: readonly CastRole[] = (["bearer", "second"] as const).filter(
     (r: CastRole): boolean => readers[r] !== undefined,
   );
-  const sets: Partial<Record<CastRole, readonly AutoMovieHumanoidBone[]>> =
-    Object.fromEntries(bearers.map((r: CastRole) => [r, demanded(r)]));
+  const sets: Partial<Record<CastRole, readonly AutoMovieHumanoidBone[]>> = {};
+  for (const r of bearers) sets[r] = demanded(r);
   // The ride at a second: the key pose on the bearers' displayed bones.
-  function ridden(seconds: number): IAutoMovieMotionHumanPosture { return carried(
-      Object.fromEntries(
-        bearers.map((r: CastRole) => [
-          r,
-          {
-            body: readers[r]!.body,
-            bones: readers[r]!.bones(context.start + seconds, sets[r]),
-          },
-        ]),
-      ),
-    ); }
+  function ridden(seconds: number): IAutoMovieMotionHumanPosture {
+    const shown: Record<string, IAutoMovieMotionHumanCarriedCouplingPose.IBearer> =
+      {};
+    for (const r of bearers)
+      shown[r] = {
+        body: readers[r]!.body,
+        bones: readers[r]!.bones(context.start + seconds, sets[r]),
+      };
+    return carried(shown);
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = coupling.contacts.map(
     (
       contact: IAutoMovieMotionCoupling.IContact,
@@ -509,8 +511,7 @@ function footloose(
   for (const leg of ["leftLeg", "rightLeg"] as const) {
     const goal: IAutoMovieHumanLimbGoal | undefined = limbs[leg];
     if (goal === undefined || goal.on !== undefined) continue;
-    const kept: IAutoMovieHumanLimbGoal = { ...goal };
-    delete kept.planted;
+    const { planted: _planted, ...kept }: IAutoMovieHumanLimbGoal = goal;
     limbs[leg] = {
       ...kept,
       on: "hips",

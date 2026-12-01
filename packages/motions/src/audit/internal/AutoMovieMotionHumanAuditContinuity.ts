@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieMotionHumanAuditContinuity,
-  IAutoMovieMotionHumanAuditMeasure,
-  IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanAuditContinuity, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieVector3, AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -108,18 +103,11 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         (_: unknown, k: number): number => times[i]! + (span * k) / count,
       );
     }
-    const fined: Map<number, IPoints[]> = new Map();
     function finer(i: number): IPoints[] {
-      let found: IPoints[] | undefined = fined.get(i);
-      if (found === undefined) {
-        const at: number[] = finerTimes(i);
-        found =
-          at.length === 3
+      const at: number[] = finerTimes(i);
+      return at.length === 3
             ? [frames[i]!, frames[i + 1]!, frames[i + 2]!]
             : at.map((t: number): IPoints => points(motion, subject, t));
-        fined.set(i, found);
-      }
-      return found;
     }
     for (let i: number = 0; i + 1 < times.length; i++) {
       let departs: boolean = false;
@@ -140,7 +128,8 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         hipsHere === undefined || hipsNext === undefined
           ? 0
           : hipsNext.z - hipsHere.z;
-      for (const bone of frames[i]!.keys()) {
+      for (const bone of BONES) {
+        if (frames[i]![AutoMovieEngineBoneIndex[bone]] === undefined) continue;
         // This interval's displacement, the one before and the one after (this
         // one's at either end of the motion), a component each: the numbers
         // the vector forms gave, without a record per displacement.
@@ -361,7 +350,10 @@ function quarter(
     where: "none",
   };
   if (level === AutoMovieMotionHumanAuditContinuity.LEVELS) {
-    for (const [bone, point] of first) {
+    for (const bone of BONES) {
+      const point: IAutoMovieVector3 | undefined =
+        first[AutoMovieEngineBoneIndex[bone]];
+      if (point === undefined) continue;
       const value: number = length(
         subtract(last[AutoMovieEngineBoneIndex[bone]]!, point),
       );
@@ -388,7 +380,11 @@ function quarter(
   const dx: number[] = [0, 0, 0, 0];
   const dy: number[] = [0, 0, 0, 0];
   const dz: number[] = [0, 0, 0, 0];
-  for (const bone of parent === undefined ? first.keys() : parent.keys()) {
+  for (const bone of BONES) {
+    if (
+      (parent ?? first)[AutoMovieEngineBoneIndex[bone]] === undefined
+    )
+      continue;
     let earlier: IAutoMovieVector3 =
       frames[0]![AutoMovieEngineBoneIndex[bone]]!;
     for (let k: number = 0; k < 4; k++) {
@@ -437,7 +433,7 @@ function quarter(
       );
     }
   }
-  if (stepping.size === 0) return worst;
+  if (stepping.length === 0) return worst;
   const largest: number = Math.max(...departures);
   for (let k: number = 0; k < 4; k++) {
     if (departures[k]! < limit || departures[k]! < largest / 2) continue;
@@ -466,8 +462,9 @@ function points(
   seconds: number,
 ): IPoints {
   const out: IPoints = [];
-  for (const [bone, resolved] of motion.bones(subject, seconds))
-    out[AutoMovieEngineBoneIndex[bone]] = resolved.worldPosition;
+  for (const resolved of motion.bones(subject, seconds))
+    if (resolved !== undefined)
+      out[AutoMovieEngineBoneIndex[resolved.bone]] = resolved.worldPosition;
   return out;
 }
 
@@ -485,3 +482,10 @@ function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
 function length(a: IAutoMovieVector3): number {
   return Math.hypot(a.x, a.y, a.z);
 }
+
+/*
+ * Every humanoid bone, in the order of its index.
+ */
+const BONES: readonly AutoMovieHumanoidBone[] = Object.keys(
+  AutoMovieEngineBoneIndex,
+) as AutoMovieHumanoidBone[];

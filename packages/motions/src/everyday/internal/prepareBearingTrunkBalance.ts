@@ -63,7 +63,7 @@ export function prepareBearingTrunkBalance(
   return (
     ...args: Parameters<IAutoMovieMotionHumanPrimitive["write"]>
   ): ReturnType<IAutoMovieMotionHumanPrimitive["write"]> => {
-    const [posture, seconds, , , projection] = args;
+    const [posture, seconds, , projection] = args;
     const weight: number = HumanPhysics.weightAt(window, seconds);
     if (weight === 0) return posture;
     return trunk(posture, weight, projection, undefined, seconds / duration);

@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
@@ -84,8 +85,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
   export function within(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    skip: readonly string[],
-    pressed: ReadonlyMap<string, number>,
+    exempt: readonly IAutoMovieMotionHumanAuditExemption[],
     key: (a: AutoMovieHumanoidBone, b: AutoMovieHumanoidBone) => string,
     read?: IWithinRead,
   ): IAutoMovieMotionHumanAuditTangle.IPair[] {
@@ -122,10 +122,18 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           continue;
         }
 
-        // A pair's key is built only where some pair is skipped or pressed.
+        // A pair's key is built only where some contact is declared.
+        const contacts: readonly IAutoMovieMotionHumanAuditExemption[] =
+          exempt.length === 0
+            ? exempt
+            : exempt.filter((e: IAutoMovieMotionHumanAuditExemption): boolean =>
+                e.pairs.includes(key(placed[i]!.bone, placed[j]!.bone)),
+              );
         if (
-          skip.length !== 0 &&
-          skip.includes(key(placed[i]!.bone, placed[j]!.bone))
+          contacts.some(
+            (e: IAutoMovieMotionHumanAuditExemption): boolean =>
+              e.depth === undefined,
+          )
         )
           continue;
 
@@ -151,9 +159,12 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
         const whole: IOwnResult = exact(m, placed, i, j);
         const depth: number =
           Math.max(forward.excess, backward.excess, whole.excess) -
-          (pressed.size === 0
-            ? 0
-            : (pressed.get(key(placed[i]!.bone, placed[j]!.bone)) ?? 0));
+          Math.max(
+            0,
+            ...contacts.map(
+              (e: IAutoMovieMotionHumanAuditExemption): number => e.depth ?? 0,
+            ),
+          );
         read?.heard(
           index,
           Math.min(forward.base, backward.base, whole.base),

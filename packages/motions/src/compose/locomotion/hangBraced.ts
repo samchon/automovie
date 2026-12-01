@@ -1,3 +1,4 @@
+import { humanBaseStill } from "../internal/humanBaseStill";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
@@ -467,7 +468,7 @@ export function planHangBraced(
   // Every second's posture is whole: the entry's trunk and digits with the
   // root and the four limbs placed, so it is the plan's posture outright.
   return {
-    ...HeldBase.still(duration, entry, windows(stances, duration)),
+    ...humanBaseStill(duration, entry, windows(stances, duration)),
     posture: (
       seconds: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],

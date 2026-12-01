@@ -19,6 +19,7 @@ import { standPosture } from "../../compose/locomotion/stand";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * The least shoulder abduction that keeps a carrying arm's forearm clear of
@@ -59,8 +60,10 @@ export function solveHumanCarryAbduction(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = { ...posture.limbs };
-  delete limbs[`${side}Arm`];
+  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = omitHumanLimbs(
+    posture.limbs,
+    [`${side}Arm`],
+  );
   const forearm: AutoMovieHumanoidBone = `${side}LowerArm`;
   // The forearm's least signed distance to the trunk less the skin at an
   // abduction, metres: negative where it sinks within the skin.

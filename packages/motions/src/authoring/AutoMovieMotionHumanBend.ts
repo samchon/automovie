@@ -652,6 +652,8 @@ export namespace AutoMovieMotionHumanBend {
       prepareHumanBendTrunk(body, {
         root: { x: 0, y: 0, z: 0 },
         yaw: 0,
+        pitch: 0,
+        roll: 0,
         joints: {},
         limbs: {},
       }),
@@ -776,9 +778,9 @@ function crossedArm(
   bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IArm {
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
+  const shoulder: IAutoMovieVector3 = bones[
+    AutoMovieEngineBoneIndex[`${side}UpperArm`]
+  ]!.worldPosition;
   const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
   const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     body,

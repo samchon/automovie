@@ -175,7 +175,7 @@ function plan(
         "use different keys for overlapping notes and leave time to transfer a key",
       );
 
-    const key: IAutoMovieAffordance | undefined = sites.findLast(
+    const key: IAutoMovieAffordance | undefined = sites.find(
         (site: IAutoMovieAffordance): boolean => site.id === score.key,
       );
     if (

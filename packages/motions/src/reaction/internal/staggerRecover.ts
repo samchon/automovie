@@ -302,34 +302,24 @@ export namespace staggerRecover {
             crossing,
           )
       : undefined;
-    const taken: Map<string, IPrefix> = new Map();
     for (const order of orders) {
       if (order.length < fewest) continue;
       pendulum.reset();
       let caught: boolean = false;
       for (let k: number = 0; k < order.length; k++) {
-        // Orders that begin alike share their first steps: each sequence of
-        // feet is stepped once, and an order that repeats it takes up its
-        // state.
-        const key: string = order.slice(0, k + 1).join(",");
-        let known: IPrefix | undefined = taken.get(key);
-        if (known === undefined) {
-          const result: staggerStep.IResult = staggerStep.take(
+        const result: staggerStep.IResult = staggerStep.take(
             pendulum,
             order[k]!,
             k === 0 ? humanTimingSeconds(REACTION) : 0,
             k === 0 && sideways && order[0] === first,
             admit,
           );
-          known = { done: result.done, state: pendulum.snapshot() };
-          taken.set(key, known);
-        } else pendulum.restore(known.state);
-        if (known.done === null) break;
+        if (result.done === null) break;
 
         // A step that catches the body may end the order, or another may
         // follow it: the weight still has to reach the landed foot, and a
         // catch the close cannot hold is held by a further step.
-        if (known.done && k === order.length - 1) caught = true;
+        if (result.done && k === order.length - 1) caught = true;
       }
       if (!caught) continue;
       const recovery: IRecovery | null = staggerClose(

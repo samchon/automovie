@@ -1,3 +1,4 @@
+import { measureDrinkingShoulder } from "./measureDrinkingShoulder";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,

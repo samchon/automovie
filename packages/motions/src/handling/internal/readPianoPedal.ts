@@ -49,7 +49,7 @@ export function readPianoPedal(
     hinge.rides !== undefined ||
     hinge.follows !== undefined ||
     AutoMovieEngineAffordanceArticulation.travel(
-      byId,
+      prop.affordances ?? [],
       source.state?.(context.start) ?? {},
       hinge.id,
     ) !== 0

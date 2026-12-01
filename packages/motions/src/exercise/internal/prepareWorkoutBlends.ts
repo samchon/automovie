@@ -12,33 +12,9 @@ import { ExerciseKey } from "./ExerciseKey";
 export function prepareWorkoutBlends(
   spans: readonly IPair[],
 ): ReturnType<typeof ExerciseKey.prepareBlend>[] {
-  const pairs: Map<
-    IAutoMovieMotionHumanExerciseKey.IKey,
-    Map<
-      IAutoMovieMotionHumanExerciseKey.IKey,
-      ReturnType<typeof ExerciseKey.prepareBlend>
-    >
-  > = new Map();
   return spans.map(
-    (span: IPair): ReturnType<typeof ExerciseKey.prepareBlend> => {
-      let destinations:
-        | Map<
-            IAutoMovieMotionHumanExerciseKey.IKey,
-            ReturnType<typeof ExerciseKey.prepareBlend>
-          >
-        | undefined = pairs.get(span.a);
-      if (destinations === undefined) {
-        destinations = new Map();
-        pairs.set(span.a, destinations);
-      }
-      let blend: ReturnType<typeof ExerciseKey.prepareBlend> | undefined =
-        destinations.get(span.b);
-      if (blend === undefined) {
-        blend = ExerciseKey.prepareBlend(span.a, span.b);
-        destinations.set(span.b, blend);
-      }
-      return blend;
-    },
+    (span: IPair): ReturnType<typeof ExerciseKey.prepareBlend> =>
+      ExerciseKey.prepareBlend(span.a, span.b),
   );
 }
 

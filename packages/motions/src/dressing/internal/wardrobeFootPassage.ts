@@ -243,13 +243,8 @@ export function wardrobeFootPassage(
     };
   }
 
-  // Each knee flexion and hip side angle's footing, read once whichever lean
-  // a presentation takes on it.
-  const footings: Map<string, IFooting> = new Map();
+  // A knee flexion and hip side angle's footing.
   function footing(flexion: number, abduction: number): IFooting {
-    const key: string = `${flexion}/${abduction}`;
-    const known: IFooting | undefined = footings.get(key);
-    if (known !== undefined) return known;
     // The foot flat where it wears the footwear: the knee at its flexion and
     // the hip at its side angle set the ankle forward, the foot keeps its
     // turn, and a bare foot rises by the heel seat onto the footwear's sole.
@@ -353,7 +348,6 @@ export function wardrobeFootPassage(
           held,
         ),
     };
-    footings.set(key, found);
     return found;
   }
 

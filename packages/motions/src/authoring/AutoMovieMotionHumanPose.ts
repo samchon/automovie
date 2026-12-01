@@ -7,12 +7,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFitGoals,
@@ -1030,19 +1029,17 @@ export namespace AutoMovieMotionHumanPose {
     );
     const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
     const resolved: IAutoMoviePose = resolveHumanPosture(body, seed).pose;
+    const angles: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of resolved.joints)
+      angles[joint.bone] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
     const posture: IAutoMovieMotionHumanPosture = {
       ...seed,
       joints: {
-        ...Object.fromEntries(
-          resolved.joints.map(
-            (
-              joint: IAutoMovieJointPose,
-            ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
-              joint.bone,
-              [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-            ],
-          ),
-        ),
+        ...angles,
         ...(props.hands?.left === undefined
           ? {}
           : HumanHandShape("left", props.hands.left)),

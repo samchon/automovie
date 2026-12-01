@@ -150,14 +150,18 @@ export namespace GymnasticsWheel {
   ): IAutoMovieMotionHumanContactWindow[] {
     const runs: IContactRun[] = [];
 
-    // Each joint's running window and the last row it bore at.
-    const open: Map<string, IContactRun> = new Map();
+    // A joint's running window is its last run, and the last row it bore at.
+    function lastRun(bone: string): IContactRun | undefined {
+      let last: IContactRun | undefined;
+      for (const run of runs) if (run.part === bone) last = run;
+      return last;
+    }
     wheel.rows.forEach(
       (row: IAutoMovieMotionHumanGymnasticsWheel.IRow, index: number): void => {
         const spoke: IAutoMovieMotionHumanGymnasticsWheel.ISpoke =
           spokes[row.bears]!;
         for (const bone of spoke.bones) {
-          const running: IContactRun | undefined = open.get(bone);
+          const running: IContactRun | undefined = lastRun(bone);
           if (running !== undefined && running.row === index - 1) {
             running.to = row.angle;
             running.row = index;
@@ -170,26 +174,16 @@ export namespace GymnasticsWheel {
               support: spoke.support,
             };
             runs.push(run);
-            open.set(bone, run);
           }
         }
       },
     );
-    const times: Map<ContactsTimesEntry, number> = new Map();
-    function at(angle: number): number {
-      const key: ContactsAtKey = Object.is(angle, -0) ? "-0" : angle;
-      const kept: number | undefined = times.get(key);
-      if (kept !== undefined) return kept;
-      const value: number = share(angle);
-      times.set(key, value);
-      return value;
-    }
     return runs.map(
       (run: IContactRun): IAutoMovieMotionHumanContactWindow => ({
         part: run.part,
         kind: "plant",
-        from: at(run.from),
-        to: at(run.to),
+        from: share(run.from),
+        to: share(run.to),
         support: run.support,
       }),
     );
@@ -244,16 +238,6 @@ export namespace GymnasticsWheel {
    */
   const LEVEL: number = 1e-3;
 }
-
-/*
- * The alternatives of `ContactsAtKey`'s site.
- */
-type ContactsAtKey = number | "-0";
-
-/*
- * The alternatives of `ContactsTimesEntry`'s site.
- */
-type ContactsTimesEntry = number | "-0";
 
 /*
  * One ordered contact run before its fixed geometric endpoint angles become

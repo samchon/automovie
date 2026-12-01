@@ -48,7 +48,14 @@ export function driveAckermann<Link extends string>(
     vehicle.rear,
     trajectory,
   );
-  const rest: ReadonlyMap<Link, IAutoMovieTransform> = wheels.frames;
+  function rest(link: Link): IAutoMovieTransform {
+    return wheels.frames[
+      props.entity.rig.bones.findIndex(
+        (bone: (typeof props.entity.rig.bones)[number]): boolean =>
+          bone.bone === link,
+      )
+    ]!;
+  }
   const coupled: string[] = props.entity.rig.bones
       .filter(
         (bone: (typeof props.entity.rig.bones)[number]): boolean =>
@@ -71,9 +78,7 @@ export function driveAckermann<Link extends string>(
           trajectory,
           vehicle.wheels.map(
             (wheel: IAutoMovieVehicle.IWheel<Link>): IAutoMovieVector3 => {
-              const centre: IAutoMovieVector3 = rest.get(
-                wheel.spin,
-              )!.translation;
+              const centre: IAutoMovieVector3 = rest(wheel.spin).translation;
               return { x: centre.x, y: centre.y - wheel.radius, z: centre.z };
             },
           ),
@@ -127,7 +132,7 @@ export function driveAckermann<Link extends string>(
       for (const wheel of vehicle.wheels)
         if (wheel.steer !== undefined && !coupled.includes(wheel.steer))
           travels[wheel.steer] =
-            rest.get(wheel.spin)!.translation.x > 0 ? steer.left : steer.right;
+            rest(wheel.spin).translation.x > 0 ? steer.left : steer.right;
       if (supported !== undefined) {
         const residuals: number[] = supported.residuals;
         vehicle.wheels.forEach(

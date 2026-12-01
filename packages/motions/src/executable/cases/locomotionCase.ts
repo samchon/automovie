@@ -113,7 +113,10 @@ export function locomotionCase(
       left: [],
       right: [],
     };
-    const touched: Map<string, IAutoMovieVector3> = new Map();
+    const touched: Record<AutoMovieHumanSide, FootSlip.Anchors[]> = {
+      left: [],
+      right: [],
+    };
     for (let k: number = 0; k <= Math.ceil(end * 24); k++) {
       const t: number = Math.min(end, k / 24);
       const bones: IAutoMovieResolvedBones = performance.bones(subject, t);
@@ -250,7 +253,9 @@ export function locomotionCase(
         const planted: IAutoMovieMotionHumanFoot.ISocket =
           FootSlip.contact(sole);
         if (n >= 0 && planted.point.y <= 0.01) {
-          const d: number = FootSlip.drift(touched, `${side}${n}`, planted);
+          const anchors: FootSlip.Anchors = touched[side][n] ?? {};
+          touched[side][n] = anchors;
+          const d: number = FootSlip.drift(anchors, planted);
           if (d > slip.value)
             slip = {
               value: d,

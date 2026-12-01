@@ -443,24 +443,9 @@ export namespace AquaticScull {
         },
       ),
     };
-    // The coupled planner asks each arm for its goal at the same instants.
-    // Share the completed posture during that preparation. The displayed
-    // curve reads only the channels it needs from the law afterwards.
-    let reads: Map<number, IAutoMovieMotionHumanPosture> | undefined =
-      new Map();
     const prepared: IAutoMovieMotionHumanActionPlan = {
       ...once,
-      posture(seconds, channels) {
-        if (reads === undefined || channels !== undefined)
-          return laid.posture(seconds, channels);
-        let posture: IAutoMovieMotionHumanPosture | undefined =
-          reads.get(seconds);
-        if (posture === undefined) {
-          posture = laid.posture(seconds);
-          reads.set(seconds, posture);
-        }
-        return posture;
-      },
+      posture: (seconds, channels) => laid.posture(seconds, channels),
     };
     function pace(): number {
       return fastest;
@@ -487,7 +472,6 @@ export namespace AquaticScull {
         },
       ],
     });
-    reads = undefined;
     // The body is the law's own at the second; the arms, which the law then
     // leaves unread, are the traced period's at the wrapped second.
     const body: readonly AutoMovieMotionHumanChannel[] =
@@ -500,12 +484,7 @@ export namespace AquaticScull {
       ...(traced.follows === undefined ? {} : { follows: traced.follows }),
       goals: laid,
       prepare(): void {
-        reads = new Map();
-        try {
-          traced.prepare?.();
-        } finally {
-          reads = undefined;
-        }
+        traced.prepare?.();
       },
       posture(
         seconds: number,

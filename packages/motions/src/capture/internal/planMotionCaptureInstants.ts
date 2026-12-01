@@ -15,17 +15,17 @@ import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/
 export function planMotionCaptureInstants(
   times: IAutoMovieMotionHumanPlanMotionCaptureInstants.ITimes,
 ): IAutoMovieMotionHumanPlanMotionCaptureInstants.IResult {
-  const instants: Map<string, IPlanMotionCaptureInstantsInstantsEntry> =
-    new Map();
+  const instants: IPlanMotionCaptureInstantsInstant[] = [];
   for (const time of times) {
-    const key: string = time.seconds.toFixed(3);
-    const known: IPlanMotionCaptureInstantsKnown | undefined =
-      instants.get(key);
+    const known: IPlanMotionCaptureInstantsInstant | undefined = instants.find(
+      (instant: IPlanMotionCaptureInstantsInstant): boolean =>
+        instant.seconds.toFixed(3) === time.seconds.toFixed(3),
+    );
     if (known === undefined)
-      instants.set(key, { seconds: time.seconds, labels: [time.label] });
+      instants.push({ seconds: time.seconds, labels: [time.label] });
     else if (!known.labels.includes(time.label)) known.labels.push(time.label);
   }
-  return [...instants.values()].map(
+  return instants.map(
     (
       instant: IPlanMotionCaptureInstantsInstant,
     ): IPlanMotionCaptureInstantsResult => ({
@@ -48,15 +48,3 @@ type IPlanMotionCaptureInstantsInstant = {
   labels: string[];
 };
 
-/*
- * The record of `IPlanMotionCaptureInstantsKnown`'s site.
- */
-type IPlanMotionCaptureInstantsKnown = { seconds: number; labels: string[] };
-
-/*
- * The record of `IPlanMotionCaptureInstantsInstantsEntry`'s site.
- */
-type IPlanMotionCaptureInstantsInstantsEntry = {
-  seconds: number;
-  labels: string[];
-};

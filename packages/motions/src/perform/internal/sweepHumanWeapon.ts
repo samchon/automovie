@@ -57,6 +57,9 @@ export function sweepHumanWeapon(
     // stop together as one part.
     group: `${subject}|${segment.index}:${motionHumanChannel(weapon.bone)}`,
     radius: weapon.radius,
+    ...(weapon.tailRadius === undefined
+      ? {}
+      : { tailRadius: weapon.tailRadius }),
     from,
     to,
     position: (seconds: number): IAutoMovieVector3 => axis(seconds).position,

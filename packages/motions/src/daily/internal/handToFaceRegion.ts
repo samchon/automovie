@@ -60,9 +60,6 @@ export function handToFaceRegion(
 ) => ReadPlace {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const moving: boolean = context.carrier !== undefined;
-  // With no carrier the region is read on the entry's bones at every
-  // instant, so its seat is read once per region.
-  const still: Map<AutoMovieHumanoidRegion, IAutoMovieVector3> = new Map();
   return (
     side: AutoMovieHumanSide,
     name: AutoMovieHumanoidRegion | null,
@@ -113,7 +110,6 @@ export function handToFaceRegion(
           : {
               ...touched,
               normal:
-                (moving ? undefined : still.get(name)) ??
                 seated(name, touched, placeCollider(read())[0]),
             };
       const level: number = Math.hypot(place.normal.x, place.normal.z);
@@ -173,7 +169,6 @@ export function handToFaceRegion(
       )
         rested = candidate;
     }
-    if (!moving) still.set(name, rested);
     return rested;
   }
 }

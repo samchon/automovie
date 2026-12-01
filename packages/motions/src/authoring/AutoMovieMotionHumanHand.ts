@@ -2023,12 +2023,14 @@ function digitAngles(
   goal: AutoMovieHumanDigit,
   shape: IAutoMovieMotionHumanHand.Shape,
 ): IAutoMovieMotionHumanPosture["joints"] {
-  return Object.fromEntries(
-    Object.entries(HumanHandShape(side, shape)).filter(
-      ([bone]: [string, readonly [number, number, number]]): boolean =>
-        bone.startsWith(goal),
-    ),
+  const shown: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
+    side,
+    shape,
   );
+  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of Object.keys(shown) as AutoMovieHumanoidBone[])
+    if (bone.startsWith(goal)) joints[bone] = shown[bone]!;
+  return joints;
 }
 
 /* A digit in one hand shape and its tip's height above the key plane. */

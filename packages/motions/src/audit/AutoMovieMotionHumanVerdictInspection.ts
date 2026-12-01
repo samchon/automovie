@@ -184,11 +184,9 @@ function inspectHumanVerdictReport(
   report: IAutoMovieMotionHumanVerdicts.IReport,
   performers: readonly IAutoMovieMotionHumanVerdicts.IPerformer[],
 ): Packet {
-  const paths: Map<string, readonly string[]> = new Map();
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
   for (let i: number = 0; i < performers.length; i++) {
     const person: IAutoMovieMotionHumanVerdicts.IPerformer = performers[i]!;
-    paths.set(person.subject, [person.path]);
     for (const bound of BOUNDS)
       coverage.push(
         person.airborne && UNREAD.includes(bound)
@@ -210,10 +208,6 @@ function inspectHumanVerdictReport(
     for (let j: number = i + 1; j < performers.length; j++) {
       const other: IAutoMovieMotionHumanVerdicts.IPerformer = performers[j]!;
       const key: string = `${person.subject}+${other.subject}`;
-      paths.set(
-        key,
-        [person.path, other.path].sort(AutoMovieEngineText.compareCodeUnits),
-      );
       coverage.push({
         check: "human-partner",
         key,
@@ -223,17 +217,32 @@ function inspectHumanVerdictReport(
     }
   }
 
-  const groups: Map<string, IGroup> = new Map();
+  // The performers a finding names: one, or the two of a pair in their order.
+  function paths(subject: string): readonly string[] | undefined {
+    for (let i: number = 0; i < performers.length; i++) {
+      const person: IAutoMovieMotionHumanVerdicts.IPerformer = performers[i]!;
+      if (person.subject === subject) return [person.path];
+      for (let j: number = i + 1; j < performers.length; j++)
+        if (`${person.subject}+${performers[j]!.subject}` === subject)
+          return [person.path, performers[j]!.path].sort(
+            AutoMovieEngineText.compareCodeUnits,
+          );
+    }
+    return undefined;
+  }
+  const groups: IGroup[] = [];
   for (const finding of report.findings) {
-    const named: readonly string[] | undefined = paths.get(finding.subject);
+    const named: readonly string[] | undefined = paths(finding.subject);
     if (named === undefined)
       throw new Error(
         `The verdict on ${finding.subject} names no performer or pair given.`,
       );
-    const id: string = JSON.stringify([finding.check, finding.subject]);
-    const group: IGroup | undefined = groups.get(id);
+    const group: IGroup | undefined = groups.find(
+      ({ worst }: IGroup): boolean =>
+        worst.check === finding.check && worst.subject === finding.subject,
+    );
     if (group === undefined)
-      groups.set(id, {
+      groups.push({
         paths: named,
         worst: finding,
         faults: finding.check === "timing" ? [finding.where] : [],
@@ -247,7 +256,7 @@ function inspectHumanVerdictReport(
       group.worst = finding;
   }
   return {
-    findings: [...groups.values()].map(toFinding),
+    findings: groups.map(toFinding),
     coverage,
   };
 }

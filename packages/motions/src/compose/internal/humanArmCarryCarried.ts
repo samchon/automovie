@@ -1,3 +1,4 @@
+import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -351,13 +352,11 @@ export function humanArmCarryCarried(
         );
         out =
           trajectory === undefined
-            ? carry(
+            ? motionHumanArmJointCarry(
                 props.body,
                 carried.posture,
                 carried.held,
                 carried.share,
-                undefined,
-                projection,
               )
             : trajectory(seconds, carried.posture, carried.share);
       }
@@ -410,13 +409,11 @@ export function humanArmCarryCarried(
           seconds,
           hand(out),
           hand(
-            carry(
+            motionHumanArmJointCarry(
               props.body,
               posture,
               { [props.side]: props.rest },
               0,
-              undefined,
-              projection,
             ),
           ),
           hand(ended),

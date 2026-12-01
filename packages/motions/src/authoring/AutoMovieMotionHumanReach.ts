@@ -8,6 +8,7 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
@@ -16,7 +17,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBend,
@@ -47,6 +47,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmAnglesAngles } from "../compose/internal/AutoMovieMotionHumanArmAngles";
+import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { readHumanArmBeneath } from "./internal/readHumanArmBeneath";
 import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
 import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/HUMAN_ARM_PLANNED_PEAK";
 import { checkHumanReach } from "../compose/internal/checkHumanReach";
@@ -234,18 +239,57 @@ export namespace AutoMovieMotionHumanReach {
   export function trajectory(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ITracedGoal,
-  ): IAutoMovieMotionHumanActionPlan {
-    return trajectoryArmGoal({
-      context,
-      plan: props.plan,
-      side: props.side,
-      span: props.span,
-      ...(props.rest === undefined ? {} : { rest: props.rest }),
-      ...(props.transports === undefined
-        ? {}
-        : { transports: props.transports }),
-      ...(props.after === undefined ? {} : { after: props.after }),
-    });
+  ): IAutoMovieMotionHumanPreparedPart {
+    const limb: AutoMovieHumanLimb = `${props.side}Arm`;
+    const end: number = [props.span, ...(props.transports ?? [])].at(-1)!.end;
+    const over: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      beneath: [...(context.beneath ?? []), props.part],
+    };
+    const read: (seconds: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(over);
+    const duration: number = Math.max(
+      end,
+      ...props.part.tracks.map(
+        ({ to }: IAutoMovieMotionHumanPreparedTrack): number =>
+          Number.isFinite(to) ? to : end,
+      ),
+    );
+    const traced: IHumanPlan = planHumanAction(
+      trajectoryArmGoal({
+        context,
+        plan: {
+          duration,
+          events: [...props.part.events],
+          contacts: [],
+          posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
+            ...read(seconds),
+            limbs: {
+              [limb]: readHumanArmBeneath(over, props.side, read, seconds),
+            },
+          }),
+        },
+        side: props.side,
+        span: props.span,
+        ...(props.rest === undefined ? {} : { rest: props.rest }),
+        ...(props.transports === undefined
+          ? {}
+          : { transports: props.transports }),
+        ...(props.after === undefined ? {} : { after: props.after }),
+      }),
+    );
+    return joinHumanParts([
+      props.part,
+      prepareHumanPlan(
+        { ...traced, events: [], contacts: [], hands: [props.side] },
+        {
+          name: `trajectory.${limb}`,
+          channels: [limb],
+          from: props.span.start,
+          to: props.after === "angles" ? duration : end,
+        },
+      ),
+    ]);
   }
 
   /**

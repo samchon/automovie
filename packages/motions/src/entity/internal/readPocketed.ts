@@ -37,24 +37,22 @@ export function readPocketed(
   if (pockets.length === 0)
     throw new RangeError("A pocket credit needs at least one mouth");
   const bed: number = pockets[0]!.point.y;
-  const pending: Map<string, IAutoMovieMotionHumanPrecisionDeck.IRigid> = new Map(
-    balls.map((ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): [string, IAutoMovieMotionHumanPrecisionDeck.IRigid] => [
-      ball.id,
+  // The balls still on the table, each with its radius.
+  let pending: IRolling[] = balls.map(
+    (ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): IRolling => ({
       ball,
-    ]),
-  );
-  const radii: Map<string, number> = new Map(
-    balls.map((ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): [string, number] => [
-      ball.id,
-      radius(ball),
-    ]),
+      radius: radius(ball),
+    }),
   );
   const out: IAutoMovieMotionHumanPrecisionDeck.IPocketed[] = [];
   const frames: number = Math.round(result.cache.duration * result.cache.rate);
-  for (let index: number = 0; index <= frames && pending.size > 0; ++index) {
+  for (let index: number = 0; index <= frames && pending.length > 0; ++index) {
     const seconds: number = index / result.cache.rate;
     const frame: IAutoMoviePhysicalFrame = result.cache.at(seconds);
-    for (const [id, ball] of [...pending]) {
+    const left: IRolling[] = [];
+    for (const rolling of pending) {
+      const ball: IAutoMovieMotionHumanPrecisionDeck.IRigid = rolling.ball;
+      const id: string = ball.id;
       const root: IAutoMovieRigidTransform | undefined = frame.bodies[id]?.root;
       if (root === undefined)
         throw new RangeError(`Ball ${id} is not in the deck cache`);
@@ -65,8 +63,10 @@ export function readPocketed(
           ball.profile.segments[0]!.centerOfMass,
         ),
       );
-      if (centre.y >= bed - radii.get(id)!) continue;
-      pending.delete(id);
+      if (centre.y >= bed - rolling.radius) {
+        left.push(rolling);
+        continue;
+      }
       const mouth: IAutoMovieMotionHumanPrecisionDeck.IPocket | undefined =
         pockets.find(
           (pocket: IAutoMovieMotionHumanPrecisionDeck.IPocket): boolean =>
@@ -79,8 +79,17 @@ export function readPocketed(
           seconds: result.release + seconds,
         });
     }
+    pending = left;
   }
   return out;
+}
+
+/*
+ * A ball on the table and its sphere's radius, metres.
+ */
+interface IRolling {
+  ball: IAutoMovieMotionHumanPrecisionDeck.IRigid;
+  radius: number;
 }
 
 /*

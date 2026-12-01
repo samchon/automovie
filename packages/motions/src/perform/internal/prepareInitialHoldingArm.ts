@@ -17,6 +17,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standPosture } from "../../compose/locomotion/stand";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * The upper arm of an arm that holds a prop from the film's start, its elbow
@@ -53,8 +54,10 @@ export function prepareInitialHoldingArm(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...standing.limbs };
-  delete limbs[`${side}Arm`];
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = omitHumanLimbs(
+    standing.limbs,
+    [`${side}Arm`],
+  );
   const own: RegExp = new RegExp(
     `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
   );

@@ -31,18 +31,13 @@ export function HumanMountedHandoffs(
       index === 0 ? entry : keys[index - 1]!;
     const after: IAutoMovieMotionHumanPosture = keys[index]!;
     const out: Partial<Record<AutoMovieHumanLimb, Joints>> = {};
-    const fitted: Map<IAutoMovieMotionHumanPosture, IAutoMoviePose> = new Map();
     for (const limb of LIMBS) {
       const a: IAutoMovieHumanLimbGoal | undefined = before.limbs[limb];
       const b: IAutoMovieHumanLimbGoal | undefined = after.limbs[limb];
       if ((a === undefined) === (b === undefined)) continue;
       const end: IAutoMovieMotionHumanPosture =
         a === undefined ? after : before;
-      let pose: IAutoMoviePose | undefined = fitted.get(end);
-      if (pose === undefined) {
-        pose = resolveHumanPosture(body, end).pose;
-        fitted.set(end, pose);
-      }
+      const pose: IAutoMoviePose = resolveHumanPosture(body, end).pose;
       const chain: IAutoMoviePlantChain = humanLimbChain(limb);
       const joints: Joints = {};
       for (const joint of pose.joints)

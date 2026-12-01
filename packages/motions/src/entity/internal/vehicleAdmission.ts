@@ -25,15 +25,11 @@ export namespace vehicleAdmission {
     entity: IAutoMovieEntity<Link>,
     roles: readonly IRole<Link>[],
   ): IAutoMovieMotionVehicleDriveFailure | null {
-    const joints: Map<string, string> = new Map(
-      entity.rig.bones.map(
-        (
-          bone: IAutoMovieEntity<Link>["rig"]["bones"][number],
-        ): [string, string] => [bone.bone, bone.joint.type],
-      ),
-    );
     for (const role of roles) {
-      const type: string | undefined = joints.get(role.link);
+      const type: string | undefined = entity.rig.bones.find(
+        (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): boolean =>
+          bone.bone === role.link,
+      )?.joint.type;
       if (type !== undefined && role.types.includes(type)) continue;
       return {
         success: false,

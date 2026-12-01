@@ -5,35 +5,25 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHead,
   IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanWeaponIncoming,
-  IAutoMovieMotionWeaponContact,
-  IAutoMovieMotionWeaponPath,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanWeaponStop } from "../compose/internal/HumanWeaponStop";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -44,20 +34,10 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { humanWeaponArm } from "../compose/internal/humanWeaponArm";
-import { humanWeaponAxis } from "../compose/internal/humanWeaponAxis";
-import { humanWeaponCapsules } from "../compose/internal/humanWeaponCapsules";
-import { humanWeaponFrames } from "../compose/internal/humanWeaponFrames";
-import { humanWeaponLeg } from "../compose/internal/humanWeaponLeg";
-import type { IHumanWeaponChain } from "../compose/internal/IHumanWeaponChain";
+import { humanWeaponSegments } from "../compose/internal/humanWeaponSegments";
 import { humanWeaponDefenceDecide } from "../compose/internal/humanWeaponDefenceDecide";
 import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLegRadii";
-import type { IHumanWeaponRide } from "../compose/internal/IHumanWeaponRide";
-import { humanWeaponRideCreate } from "../compose/internal/humanWeaponRideCreate";
-import type { IHumanWeaponStop } from "../compose/internal/IHumanWeaponStop";
-import { humanWeaponTableReader } from "../compose/internal/humanWeaponTableReader";
-import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
 
 /**
  * Weapons in contact between performers: a strike driven onto a target, a
@@ -80,35 +60,27 @@ export namespace AutoMovieMotionHumanWeapon {
    * girths at each joint: an arm's upper arm, forearm and fist (its axis ends
    * one forearm radius behind the knuckles), or a leg's thigh, shin and foot
    * (to the ball). Capsule ids are `<limb>.<segment>`, as in `rightArm.fist`,
-   * unique in the act. The axis ends are read on the act's free trajectory: the
-   * act's posture without this part's ride, which is what the figure shows
-   * until a stop is committed. The weapon is live from `from` until `to` plus
+   * unique in the act. The weapon is live from `from` until `to` plus
    * the settling tail of the defaults key `weapon.tail`, which the part
    * reports.
    *
-   * From a committed stop, a `contact`-stage modifier named `weapon.<limb>`
-   * carries the limb's goal out along the contact normal by what the met
-   * segment has advanced since the stop, never inward: a frictionless one-sided
-   * contact. It reads the met body two resolution steps late, so two riding
-   * performers never read each other cyclically. A weapon that meets nothing
-   * follows its free trajectory. The part names no event; the law's phases name the
-   * contact.
+   * The performance sweeps the weapon over the film and holds the limb where it
+   * meets another performer. A weapon that meets nothing follows its act. The
+   * part names no event; the act's phases name the contact.
    *
    * Skill and seed change nothing: the weapon follows the act's trajectory.
    *
    * @param context The occurrence's context.
    * @param props The phases, the weapon, the window and the record.
-   * @returns The part: one weapon and its ride modifier.
+   * @returns The part: the limb's three capsules as weapons.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
    *   window closes at or before its opening: name a closing instant after the
    *   opening one.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function offer<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IOffer<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     const opened: number = props.phases.at(props.from);
     const closed: number = props.phases.at(props.to);
     if (closed <= opened)
@@ -126,132 +98,17 @@ export namespace AutoMovieMotionHumanWeapon {
         reason: `the weapon's window closes at ${closed.toFixed(3)} s, not after it opens at ${opened.toFixed(3)} s`,
         fix: "name a closing instant after the opening one",
       });
-    const tail: IAutoMovieMotionHumanDefault.IValued =
-      AutoMovieMotionHumanDefaults.value(context, { key: "weapon.tail" });
-    const limb: AutoMovieHumanLimb = props.weapon.limb;
-    const side: AutoMovieHumanSide = SIDES[limb];
-    const leg: boolean = LEGS[limb];
-    const name: string = `weapon.${limb}`;
-    const duration: number = props.phases.duration;
-    const frames: IHumanPoseBones = humanWeaponFrames(
-      context.body,
-      limb,
-    );
-
-    // The act's free trajectory, handed over when the act reads the capsules; the
-    // record object changes with it, so ends posed on one trajectory are never
-    // kept for another.
-    let reader: IAutoMovieMotionHumanPrimitive.Reader | undefined;
-    let record: object = {};
-    function trajectory(
-      seconds: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: (() => IAutoMovieMotionHumanPosture.Projection),
-    ): IAutoMovieMotionHumanPosture {
-      return reader!(
-        Math.min(duration, Math.max(0, seconds - context.start)),
-        channels,
-        projection?.(),
-      );
-    }
-    function ends(
-      seconds: number,
-      near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-      kept?: (
-        seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-      ) => void,
-    ): IAutoMovieVector3[] {
-      return leg
-        ? humanWeaponLeg(
-            context.body,
-            trajectory,
-            side,
-            seconds,
-            near,
-            kept,
-            frames,
-          )
-        : humanWeaponArm(
-            context.body,
-            trajectory,
-            side,
-            seconds,
-            near,
-            kept,
-            frames,
-          );
-    }
-    const chain: IHumanWeaponChain = {
-      ids: (leg ? LEG_SEGMENTS : ARM_SEGMENTS).map(
-        (segment: string): string => `${limb}.${segment}`,
+    const tail: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "weapon.tail" });
+    return prepareHumanPart({
+      weapons: humanWeaponSegments(
+        context.body,
+        props.weapon.limb,
+        opened,
+        closed + tail.value,
       ),
-      limb,
-      radii: leg
-        ? humanWeaponGirthLegRadii(context.body)
-        : humanWeaponGirthArmRadii(context.body),
-      from: context.start + opened,
-      to: context.start + closed + (tail.value as number),
-      ends: (seconds: number): IAutoMovieVector3[] => ends(seconds),
-      read: humanWeaponTableReader(
-        (
-          seconds: number,
-          near: IAutoMovieMotionHumanResolveHumanPosture.INear | undefined,
-          kept: (
-            seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-          ) => void,
-        ): IAutoMovieVector3[] => ends(seconds, near, kept),
-      ),
-      on: (): object => record,
-    };
-    const stop: IHumanWeaponStop = HumanWeaponStop(
-      (met: IAutoMovieMotionWeaponContact): IHumanWeaponRide =>
-        humanWeaponRideCreate({
-          other: (): IAutoMovieMotionHumanPerformerReader =>
-            context.performer(met.against),
-          stop: met.seconds,
-          goal: (seconds: number): IAutoMovieVector3 =>
-            trajectory(seconds).limbs[limb]!.point,
-          axis: (
-            seconds: number,
-          ): readonly [IAutoMovieVector3, IAutoMovieVector3] =>
-            humanWeaponAxis(chain, met.weapon, seconds),
-        }),
-    );
-    const ride: IAutoMovieMotionHumanModifier = {
-      name,
-      stage: "contact",
-      channels: [limb],
-      influence: { from: opened, to: duration, rise: 0, fall: 0, peak: 1 },
-      prepare: (): void => stop.prepare(),
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture =>
-        stop.carry(write.posture, limb, context.start + write.seconds),
-    };
-    const weapon: IAutoMovieMotionHumanAuthoring.IWeapon = {
-      rides: [name],
-      capsules: (
-        free: IAutoMovieMotionHumanPrimitive.Reader,
-      ): readonly IAutoMovieMotionWeaponPath[] => {
-        reader = free;
-        record = {};
-        return humanWeaponCapsules(chain);
-      },
-      stop: (events: readonly IAutoMovieMotionWeaponContact[]): void => {
-        stop.stop(events);
-      },
-      ...(props.record === undefined ? {} : { record: props.record }),
-    };
-    return {
-      primitives: [],
-      modifiers: [ride],
-      events: [],
-      claims: [],
       defaults: [tail.use],
-      leans: [],
-      attachments: [],
-      weapons: [weapon],
-    };
+    });
   }
 
   /**
@@ -1026,12 +883,3 @@ const LEGS: Readonly<Record<AutoMovieHumanLimb, boolean>> = {
   rightLeg: true,
 };
 
-/*
- * An arm's capsules from the shoulder outward.
- */
-const ARM_SEGMENTS: readonly string[] = ["upperArm", "forearm", "fist"];
-
-/*
- * A leg's capsules from the hip outward.
- */
-const LEG_SEGMENTS: readonly string[] = ["thigh", "shin", "foot"];

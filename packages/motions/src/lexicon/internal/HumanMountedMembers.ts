@@ -25,43 +25,64 @@ export function HumanMountedMembers(
   const { on, figures }: IAutoMovieMotionHumanMounted = context.params;
   // The windows each support holds.
   // The entry's planted feet are held on the stirrups the first figure names, or on whatever they rest on.
-  const held: string[] = ["seat"];
-  for (const side of gripped)
-    if (!held.includes(`${side}Hand:${figures[0]!.supports![`${side}Hand`]}`))
-      held.push(`${side}Hand:${figures[0]!.supports![`${side}Hand`]}`);
-  const kept: Map<string, IAutoMovieMotionHumanContactWindow> = new Map();
+  const seat: HumanMountedMembers.ISupport = {
+    part: "seat",
+    window: {
+      part: "seat",
+      kind: "seat",
+      from: 0,
+      to: 1,
+      support: { kind: "prop", subject: on },
+    },
+  };
+  const held: HumanMountedMembers.ISupport[] = [
+    seat,
+    ...gripped.map(
+      (side: AutoMovieHumanSide): HumanMountedMembers.ISupport => {
+        const point: string | undefined = figures[0]!.supports![`${side}Hand`];
+        return {
+          part: `${side}Hand`,
+          point,
+          window: HumanMountedPaths.window(`${side}Hand`, on, point),
+        };
+      },
+    ),
+  ];
+  const kept: HumanMountedMembers.ISupport[] = [];
   for (const side of ["left", "right"] as const)
     if (context.entry.feet[side].planted) {
       const named: string | undefined = figures[0]!.supports?.[`${side}Foot`];
-      const key: string = `${side}Foot:${named ?? "entry"}`;
-      if (!held.includes(key)) held.push(key);
-      kept.set(key, HumanMountedPaths.window(`${side}Foot`, on, named));
+      kept.push({
+        part: `${side}Foot`,
+        point: named ?? "entry",
+        window: HumanMountedPaths.window(`${side}Foot`, on, named),
+      });
     }
-  const members: Map<string, IAutoMovieMotionHumanContactWindow>[] =
-    figures.map(
-      (
-        figure: IAutoMovieMotionHumanMounted.IFigure,
-      ): Map<string, IAutoMovieMotionHumanContactWindow> => {
-        const member: Map<string, IAutoMovieMotionHumanContactWindow> =
-          figure.seat === "entered" && !HumanMountedPaths.names(figure)
-            ? new Map(kept)
-            : new Map();
-        if (HumanMountedSeats.sits(figure.seat))
-          member.set("seat", {
-            part: "seat",
-            kind: "seat",
-            from: 0,
-            to: 1,
-            support: { kind: "prop", subject: on },
-          });
-        for (const part of HumanMountedMembers.PARTS) {
-          const id: string | undefined = figure.supports?.[part];
-          if (id !== undefined)
-            member.set(`${part}:${id}`, HumanMountedPaths.window(part, on, id));
-        }
-        return member;
-      },
-    );
+  held.push(...kept);
+  const members: HumanMountedMembers.ISupport[][] = figures.map(
+    (
+      figure: IAutoMovieMotionHumanMounted.IFigure,
+    ): HumanMountedMembers.ISupport[] => [
+      ...(figure.seat === "entered" && !HumanMountedPaths.names(figure)
+        ? kept
+        : []),
+      ...(HumanMountedSeats.sits(figure.seat) ? [seat] : []),
+      ...HumanMountedMembers.PARTS.flatMap(
+        (part: HumanMountedSeats.Part): HumanMountedMembers.ISupport[] => {
+          const point: string | undefined = figure.supports?.[part];
+          return point === undefined
+            ? []
+            : [
+                {
+                  part,
+                  point,
+                  window: HumanMountedPaths.window(part, on, point),
+                },
+              ];
+        },
+      ),
+    ],
+  );
   return { held, members };
 }
 
@@ -74,14 +95,31 @@ export namespace HumanMountedMembers {
    */
   export interface IMembers {
     /*
-     * The supports held at the start, by key.
+     * The supports held at the start.
      */
-    held: string[];
+    held: ISupport[];
 
     /*
-     * Each figure's contact windows, by support key.
+     * Each figure's supports.
      */
-    members: Map<string, IAutoMovieMotionHumanContactWindow>[];
+    members: ISupport[][];
+  }
+
+  /*
+   * A supporting part, the point it rests on and the window it holds: two
+   * contacts of one part are two by their points.
+   */
+  export interface ISupport {
+    part: HumanMountedSeats.Part | "seat";
+    point?: string | undefined;
+    window: IAutoMovieMotionHumanContactWindow;
+  }
+
+  /*
+   * Whether two supports are one.
+   */
+  export function same(a: ISupport, b: ISupport): boolean {
+    return a.part === b.part && a.point === b.point;
   }
 
   /*

@@ -69,14 +69,6 @@ export namespace AutoMovieMotionProp {
   export function articulate<Link extends string>(
     props: IAutoMovieMotionProp.IArticulateProps<Link>,
   ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
-    const types: Map<string, string> = new Map(
-      props.entity.rig.bones.map(
-        (bone: (typeof props.entity.rig.bones)[number]): [string, string] => [
-          bone.bone,
-          bone.joint.type,
-        ],
-      ),
-    );
     if (props.tracks.length === 0)
       return {
         success: false,
@@ -86,11 +78,15 @@ export namespace AutoMovieMotionProp {
         reason: "no joint is moved",
         fix: "give at least one track",
       };
-    const byLink: Map<Link, IPlanned[]> = new Map();
+    // Each moved link's tracks, in the order the links first appear.
+    const moved: IMoved<Link>[] = [];
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
     const cycles: IAutoMovieMotionCycle[] = [];
     for (const [i, track] of props.tracks.entries()) {
-      const type: string | undefined = types.get(track.link);
+      const type: string | undefined = props.entity.rig.bones.find(
+        (bone: (typeof props.entity.rig.bones)[number]): boolean =>
+          bone.bone === track.link,
+      )?.joint.type;
       if (type === undefined || !ONE.includes(type))
         return {
           success: false,
@@ -105,7 +101,10 @@ export namespace AutoMovieMotionProp {
         };
       const plan: IAutoMovieMotionProfile.IPlan =
         AutoMovieEngineMotionProfile.prepare(track.profile);
-      const list: IPlanned[] = byLink.get(track.link) ?? [];
+      const tracks: IMoved<Link> = moved.find(
+        ({ link }: IMoved<Link>): boolean => link === track.link,
+      ) ?? { link: track.link, list: [] };
+      const list: IPlanned[] = tracks.list;
       const previous: IPlanned | undefined = list.at(-1);
       if (previous !== undefined) {
         const last: number = previous.plan.at(previous.plan.end).value;
@@ -135,7 +134,7 @@ export namespace AutoMovieMotionProp {
           };
       }
       list.push({ start: plan.start, plan, profile: track.profile });
-      byLink.set(track.link, list);
+      if (!moved.includes(tracks)) moved.push(tracks);
       if (track.profile.type === "pendulum")
         cycles.push(
           AutoMovieEngineMotionCycle.fromTime({
@@ -150,15 +149,15 @@ export namespace AutoMovieMotionProp {
           instants.push({ name: `launch:${track.link}`, seconds });
       }
     }
-    const plans: IAutoMovieMotionProfile.IPlan[] = [...byLink.values()].flatMap(
-      (list: IPlanned[]): IAutoMovieMotionProfile.IPlan[] =>
+    const plans: IAutoMovieMotionProfile.IPlan[] = moved.flatMap(
+      ({ list }: IMoved<Link>): IAutoMovieMotionProfile.IPlan[] =>
         list.map(
           (entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan,
         ),
     );
     function travelsAt(seconds: number): Partial<Record<Link, number>> {
       const travels: Partial<Record<Link, number>> = {};
-      for (const [link, list] of byLink) {
+      for (const { link, list } of moved) {
         const chosen: IPlanned =
           list[
             AutoMovieEngineKeyframeSearch.firstAfter(
@@ -179,27 +178,33 @@ export namespace AutoMovieMotionProp {
     // read at every track's ends and on an even grid between consecutive ones.
     const rig: IAutoMovieArticulatedRigReader<Link> =
       AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
-    const breaks: number[] = [
-      ...[...byLink.values()].flatMap((list: IPlanned[]): number[] =>
-          list.flatMap((entry: IPlanned): number[] => [
+    const breaks: number[] = moved
+      .flatMap(({ list }: IMoved<Link>): number[] =>
+        list.flatMap((entry: IPlanned): number[] => [
             entry.plan.start,
             settled(entry.profile, entry.plan),
           ]),
-        ).filter(
-(value: number, at: number, list: readonly number[]): boolean => list.indexOf(value) === at,
-),
-    ].sort((a: number, b: number): number => a - b);
+      )
+      .filter(
+        (value: number, at: number, all: readonly number[]): boolean =>
+          all.indexOf(value) === at,
+      )
+      .sort((a: number, b: number): number => a - b);
     for (let k: number = 0; k < breaks.length; ++k) {
       const from: number = breaks[k]!;
       const to: number = breaks[k + 1] ?? from;
       const pieces: number = to > from ? GRID : 1;
       for (let step: number = 0; step < pieces; ++step) {
         const seconds: number = from + ((to - from) * step) / pieces;
+        const travels: Partial<Record<Link, number>> = travelsAt(seconds);
         try {
           rig.read(
             undefined,
             undefined,
-            new Map(Object.entries(travelsAt(seconds)) as [Link, number][]),
+            props.entity.rig.bones.map(
+              (bone: (typeof props.entity.rig.bones)[number]) =>
+                travels[bone.bone],
+            ),
           );
         } catch (error) {
           if (!(error instanceof RangeError)) throw error;
@@ -444,4 +449,12 @@ function launch(
     end,
     sign * value,
   );
+}
+
+/*
+ * A moved link and its tracks in time order.
+ */
+interface IMoved<Link extends string> {
+  link: Link;
+  list: IPlanned[];
 }

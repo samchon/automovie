@@ -97,21 +97,38 @@ export namespace AutoMovieMotionHumanSecondary {
             key: "secondary.damping",
           })
         : undefined;
+    const hertz: number = props.frequency ?? frequency!.value;
+    const ratio: number = props.damping ?? damping!.value;
+    if (!(hertz > 0))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "frequency",
+        value: hertz,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "Hz",
+          open: "minimum",
+        },
+        reason: `a chain cannot follow at a natural frequency of ${hertz} Hz`,
+        fix: "give a positive natural frequency",
+      });
+    if (!(ratio >= 0))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "damping",
+        value: ratio,
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "" },
+        reason: `a damping ratio of ${ratio} feeds the swing instead of damping it`,
+        fix: "give a damping ratio of 0 or more: 1 settles without overshoot",
+      });
     return prepareHumanPart({
       tracks: prepareHumanFollow(context, {
         driver: props.driver,
         chain: props.chain,
-        frequency: AutoMovieMotionHumanRefusal.Bound.above(
-          "frequency",
-          props.frequency ?? frequency!.value,
-          0,
-          "Hz",
-        ),
-        damping: AutoMovieMotionHumanRefusal.Bound.least(
-          "damping",
-          props.damping ?? damping!.value,
-          0,
-        ),
+        frequency: hertz,
+        damping: ratio,
         window: humanInfluenceKeys(
           props.phases.influence({ from: props.from, to: props.to }),
         ),

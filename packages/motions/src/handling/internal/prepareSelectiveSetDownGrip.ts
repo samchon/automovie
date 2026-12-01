@@ -961,15 +961,21 @@ function merged(
   over: readonly IAutoMovieJointPose[],
 ): IAutoMovieJointPose[] {
   const last = (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-    over.findLast(
-      (later: IAutoMovieJointPose): boolean => later.bone === joint.bone,
-    ) ?? joint;
+    [...over]
+      .reverse()
+      .find(
+        (later: IAutoMovieJointPose): boolean => later.bone === joint.bone,
+      ) ?? joint;
   return [
     ...base.map(last),
     ...over.filter(
       (joint: IAutoMovieJointPose, at: number): boolean =>
         !base.some((kept) => kept.bone === joint.bone) &&
-        over.findLastIndex((later) => later.bone === joint.bone) === at,
+        !over
+          .slice(at + 1)
+          .some(
+            (later: IAutoMovieJointPose): boolean => later.bone === joint.bone,
+          ),
     ),
   ];
 }

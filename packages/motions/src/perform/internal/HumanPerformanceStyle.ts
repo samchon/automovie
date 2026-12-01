@@ -26,10 +26,17 @@ export namespace HumanPerformanceStyle {
     style: IAutoMovieMotionHumanStyle | undefined,
   ): object {
     if (style === undefined) return resolved;
-    let out: Record<string, unknown> | undefined;
-    for (const reach of reaches(family, resolved, style)) {
-      if (reach.type !== "applied") continue;
-      out ??= { ...resolved };
+    const applied: readonly IAutoMovieMotionHumanStyle.IReach[] = reaches(
+      family,
+      resolved,
+      style,
+    ).filter(
+      ({ type }: IAutoMovieMotionHumanStyle.IReach): boolean =>
+        type === "applied",
+    );
+    if (applied.length === 0) return resolved;
+    const out: Record<string, unknown> = { ...resolved };
+    for (const reach of applied) {
       if (reach.preference === "armSwing") out.armSwing = style.armSwing;
       else {
         const effort: IAutoMovieMotionHumanEffort.IEffort = {
@@ -43,7 +50,7 @@ export namespace HumanPerformanceStyle {
         out.effort = effort;
       }
     }
-    return out ?? resolved;
+    return out;
   }
 
   /*

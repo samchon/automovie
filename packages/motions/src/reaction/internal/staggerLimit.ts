@@ -69,18 +69,10 @@ export function staggerLimit(
     Math.ceil(Math.min(above, screened) / R - 1e-9) +
     (screened < above ? 1 : 0);
   function probe(catches: (speed: number) => boolean): (k: number) => boolean {
-    // One answer per grid speed and model within this search: a speed
-    // probed again (the band's, a bisection's end) is the same recovery.
-    const known: Map<number, boolean> = new Map();
     return (k: number): boolean => {
       if (k <= 0) return true;
       if (k >= top) return false;
-      let caught: boolean | undefined = known.get(k);
-      if (caught === undefined) {
-        caught = catches(k * R);
-        known.set(k, caught);
-      }
-      return caught;
+      return catches(k * R);
     };
   }
   function bisect(

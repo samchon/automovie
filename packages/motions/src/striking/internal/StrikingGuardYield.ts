@@ -151,14 +151,16 @@ export namespace StrikingGuardYield {
     function gap(step: number): number {
       const move: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, step);
       let least: number = Infinity;
-      for (const bone of ours.values()) {
+      for (const bone of ours) {
+        if (bone === undefined) continue;
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           bone.worldPosition,
           move,
         );
         least = Math.min(least, otherDistance(point, point).distance);
       }
-      for (const bone of theirs.values()) {
+      for (const bone of theirs) {
+        if (bone === undefined) continue;
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           bone.worldPosition,
           move,

@@ -42,11 +42,10 @@ export namespace everydayVerdicts {
   ): IGroundedWorst {
     let worst: IGroundedWorst = { value: 0, where: "none" };
     for (const plant of plants(performance, subject)) {
-      const anchors: Map<string, IAutoMovieVector3> = new Map();
+      const anchors: FootSlip.Anchors = {};
       for (let t: number = plant.from; t <= plant.to + 1e-9; t += 1 / 24) {
         const value: number = FootSlip.drift(
           anchors,
-          plant.part,
           FootSlip.contact(
             humanFootSockets(body, performance.bones(subject, t), plant.side),
           ),
