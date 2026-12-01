@@ -2,7 +2,6 @@ import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRegistration,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -165,7 +164,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   optional fields, absent when absent.
    * @returns The part.
    * @todo Delete once every command returns
-   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` and `register` replace it.
+   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` replaces it.
    */
   export function part(
     props: Partial<IAutoMovieMotionHumanAuthoring.IPart>,
@@ -192,7 +191,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    * @param props The law's identity, cuts and plan.
    * @returns The action law.
    * @todo Delete once every command returns
-   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` and `register` replace it.
+   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` replaces it.
    */
   export function law<P extends object>(
     props: IAutoMovieMotionHumanAuthoring.ILaw<P>,
@@ -273,7 +272,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   wields two tools (axis `attachments`), two parts plan a flight (axis
    *   `flight`), or two weapons carry a strike record (axis `weapons`).
    * @todo Delete once every command returns
-   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` and `register` replace it.
+   *   `IAutoMovieMotionHumanPreparedPart`; `prepare` replaces it.
    */
   export function act(
     context: IAutoMovieMotionHumanActionContext,
@@ -664,25 +663,6 @@ export namespace AutoMovieMotionHumanAuthoring {
     return pendingAuthoringMember(
       "AutoMovieMotionHumanAuthoring.over",
       [context, beneath],
-    );
-  }
-
-  /**
-   * Declare one row of a domain's table, its descriptor checked against its template's parameters.
-   *
-   * Modeled on three.js `AnimationMixer.clipAction`, which binds a clip to what plays it.
-   *
-   * @param props The template and its descriptor.
-   * @returns The row.
-   * @todo Not implemented: the call throws until its body lands.
-   */
-  export function register<P extends object>(
-    props: IAutoMovieMotionHumanRegistration<P>,
-  ): IAutoMovieMotionHumanRegistration<P> {
-    // Calls nothing in the engine.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanAuthoring.register",
-      [props],
     );
   }
 }
