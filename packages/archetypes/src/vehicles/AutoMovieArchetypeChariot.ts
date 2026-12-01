@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createChariot } from "./cart/createChariot";
+import { buildCartChariot } from "./internal/buildCartChariot";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
 
 /** Canonical producer and authoring contract for Chariot. */
 export namespace AutoMovieArchetypeChariot {
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeChariot {
     AutoMovieArchetypeChariot.Affordance,
     AutoMovieArchetypeChariot.Dimension
   > {
-    return createChariot(params, seed);
+    return buildCartConstruction("chariot", params, seed, buildCartChariot);
   }
 
   /**
