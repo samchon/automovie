@@ -22,14 +22,14 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { LongToolStroke } from "../../tasks/internal/LongToolStroke";
-import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
-import { toolWorkPhase } from "./toolWorkPhase";
-import { humanHeldPoint } from "../internal/humanHeldPoint";
+import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
+import { prepareToolWorkPhase } from "./toolWorkPhase";
+import { prepareHumanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { humanLegGoal } from "../internal/humanLegGoal";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanLegGoal } from "../internal/humanLegGoal";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
@@ -48,9 +48,8 @@ export function motionHumanLongTool(
       : "right");
   const lead: AutoMovieHumanSide = trail === "left" ? "right" : "left";
   const yaw: number = entry.posture.yaw;
-  function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
-  }
+  const axes: (v: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
 
   // The held tool: its face and line in the trailing hand's frame.
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
@@ -58,10 +57,8 @@ export function motionHumanLongTool(
     trail,
     params.prop,
   );
-  const face: IAutoMovieMotionHumanHeld.IPointResult = humanHeldPoint(
-    held,
-    "face",
-  );
+  const face: IAutoMovieMotionHumanHeld.IPointResult =
+    prepareHumanHeldPoint(held)("face");
   const length: number = AutoMovieEngineVector3.length(face.point);
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     face.point,
@@ -75,17 +72,22 @@ export function motionHumanLongTool(
   });
 
   // The body where it stands.
-  const bones: IAutoMovieResolvedBones = poseBones(body, entry.pose, [
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
     "hips",
     "chest",
     "leftUpperArm",
     "rightUpperArm",
-  ]);
+  ])(entry.pose);
   const hips: IAutoMovieVector3 =
     bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-  function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-  }
+  const leftShoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+  const rightShoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const trailShoulder: IAutoMovieVector3 =
+    trail === "left" ? leftShoulder : rightShoulder;
+  const leadShoulder: IAutoMovieVector3 =
+    trail === "left" ? rightShoulder : leftShoulder;
   const stroke: LongToolStroke.IStroke = LongToolStroke({
     stroke: params.stroke,
     at: params.at,
@@ -95,8 +97,8 @@ export function motionHumanLongTool(
     leadward: axes({ x: lead === "left" ? 1 : -1, y: 0, z: 0 }),
     chest: bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
     hips,
-    trail: shoulder(trail),
-    lead: shoulder(lead),
+    trail: trailShoulder,
+    lead: leadShoulder,
   });
   // The shoulder to the closed hand's grip: the arm and half the hand.
   const arm: number =
@@ -119,7 +121,7 @@ export function motionHumanLongTool(
         ),
         BOW * down,
       ),
-      AutoMovieEngineVector3.subtract(shoulder(trail), hips),
+      AutoMovieEngineVector3.subtract(trailShoulder, hips),
     ),
   );
   const far: number = AutoMovieEngineVector3.distance(stroke.contact, bowed);
@@ -139,24 +141,25 @@ export function motionHumanLongTool(
     });
 
   const period: number = stroke.period;
-  const duration: number = REACH + cycles * period + REACH;
-  function share(seconds: number): number {
-    return seconds / duration;
+  const recover: number = REACH + cycles * period;
+  const duration: number = recover + REACH;
+  function ratio(t: number): number {
+    return t / duration;
   }
   const events: IAutoMovieMotionEvent[] = [
-    { name: "ready", share: share(REACH) },
+    { name: "ready", share: ratio(REACH) },
   ];
   for (let k: number = 1; k <= cycles; k++)
     for (const mark of stroke.marks)
       events.push({
         name: `${mark.name}${k}`,
-        share: share(REACH + (k - 1 + mark.share) * period),
+        share: ratio(REACH + (k - 1 + mark.share) * period),
       });
-  events.push({ name: "recover", share: share(REACH + cycles * period) });
+  events.push({ name: "recover", share: ratio(recover) });
 
-  const phaseAt: (seconds: number) => number = toolWorkPhase(
+  const phaseAt: (t: number) => number = prepareToolWorkPhase(
     REACH,
-    REACH + cycles * period,
+    recover,
     period,
     0,
   );
@@ -173,77 +176,92 @@ export function motionHumanLongTool(
     {
       part: `${lead}Hand`,
       kind: "grip",
-      from: share(REACH),
-      to: share(REACH + cycles * period),
+      from: ratio(REACH),
+      to: ratio(recover),
       support: { kind: "prop", subject: params.prop, carries: false },
     },
   ];
-  const trailGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  const trailGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
     trail,
     "grip",
-  );
-  const leadGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  )();
+  const leadGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
     lead,
     "grip",
-  );
+  )();
   const alignLead: (
     world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
   ) => IAutoMovieQuaternion = prepareHumanHandAlignment(leadGrip);
 
-  function posture(seconds: number): IAutoMovieMotionHumanPosture {
-    const pose: LongToolStroke.IPose = stroke.pose(phaseAt(seconds));
-    const bow: number = BOW * down * pose.reach;
-    const shaped: IAutoMovieMotionHumanPosture = {
-      ...entry.posture,
-      root: {
-        ...entry.posture.root,
-        y: entry.posture.root.y - SINK * body.measure.stature * down,
-      },
-      pitch: entry.posture.pitch + bow,
-      limbs: { ...entry.posture.limbs },
-    };
-    shaped.limbs.leftLeg = humanLegGoal(
-      body,
-      shaped,
-      "left",
-      entry.feet.left,
-      true,
-    );
-    shaped.limbs.rightLeg = humanLegGoal(
-      body,
-      shaped,
-      "right",
-      entry.feet.right,
-      true,
-    );
+  // The sunk root and the planted legs under it, the same all along.
+  const deepest: number = BOW * down;
+  const root: IAutoMovieVector3 = {
+    ...entry.posture.root,
+    y: entry.posture.root.y - SINK * body.measure.stature * down,
+  };
+  const stood: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> = {
+    ...entry.posture,
+    root,
+  };
+  const leftLeg: IAutoMovieHumanLimbGoal = prepareHumanLegGoal(body, "left")(
+    stood,
+    entry.feet.left,
+    true,
+  );
+  const rightLeg: IAutoMovieHumanLimbGoal = prepareHumanLegGoal(body, "right")(
+    stood,
+    entry.feet.right,
+    true,
+  );
+  const elbow: ReturnType<typeof prepareElbow> = prepareElbow(
+    trailShoulder,
+    stroke.leadward,
+  );
+  const closed: ReturnType<typeof prepareClosed> = prepareClosed(
+    leadGrip.point,
+    alignLead,
+    stroke.chest,
+  );
+
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    const pose: LongToolStroke.IPose = stroke.pose(phaseAt(t));
     // The trailing hand holds the tool laid on the stroke's line.
     const rotation: IAutoMovieQuaternion = align({
       normal: pose.line,
       forward: pose.facing,
     });
-    shaped.limbs[`${trail}Arm`] = {
+    const trailArm: IAutoMovieHumanLimbGoal = {
       point: AutoMovieEngineVector3.subtract(
         pose.grip,
         AutoMovieEngineQuaternion.rotateVector(rotation, trailGrip.point),
       ),
       rotation,
       contact: trailGrip.point,
-      bend: elbow(pose.grip, shoulder(trail), stroke.leadward),
+      bend: elbow(pose.grip),
     };
     // The lead hand closes on the line at its slide, from the body's side.
-    shaped.limbs[`${lead}Arm`] = closed(
-      leadGrip.point,
-      alignLead,
+    const leadArm: IAutoMovieHumanLimbGoal = closed(
       AutoMovieEngineVector3.add(
         pose.grip,
         AutoMovieEngineVector3.scale(pose.line, pose.slide),
       ),
       pose.line,
-      stroke.chest,
     );
-    return shaped;
+    return {
+      ...entry.posture,
+      root: { ...root },
+      pitch: entry.posture.pitch + deepest * pose.reach,
+      limbs: {
+        ...entry.posture.limbs,
+        leftLeg,
+        rightLeg,
+        ...(trail === "left"
+          ? { leftArm: trailArm, rightArm: leadArm }
+          : { rightArm: trailArm, leftArm: leadArm }),
+      },
+    };
   }
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
@@ -255,12 +273,12 @@ export function motionHumanLongTool(
     context,
     plan,
     side: trail,
-    rest: humanArmAnglesAngles(entry.pose, trail),
+    rest: prepareHumanArmAnglesAngles(trail)(entry.pose),
     grasp: ["hand"],
     with: [
       {
         side: lead,
-        rest: humanArmAnglesAngles(entry.pose, lead),
+        rest: prepareHumanArmAnglesAngles(lead)(entry.pose),
         grasp: ["hand"],
       },
     ],
@@ -272,45 +290,51 @@ export function motionHumanLongTool(
  * A hand closed round a line at a point, the palm toward it from the chest's
  * side.
  */
-function closed(
+function prepareClosed(
   contact: IAutoMovieVector3,
   align: (
     world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
   ) => IAutoMovieQuaternion,
+  chest: IAutoMovieVector3,
+): (
   point: IAutoMovieVector3,
   line: IAutoMovieVector3,
-  chest: IAutoMovieVector3,
-): IAutoMovieHumanLimbGoal {
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    point,
-    chest,
-  );
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
-      toward,
-      AutoMovieEngineVector3.scale(
-        line,
-        AutoMovieEngineVector3.dot(toward, line),
+) => IAutoMovieHumanLimbGoal {
+  return (
+    point: IAutoMovieVector3,
+    line: IAutoMovieVector3,
+  ): IAutoMovieHumanLimbGoal => {
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      chest,
+    );
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(
+        toward,
+        AutoMovieEngineVector3.scale(
+          line,
+          AutoMovieEngineVector3.dot(toward, line),
+        ),
       ),
-    ),
-  );
-  const rotation: IAutoMovieQuaternion = align({ normal, forward: line });
-  const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    point,
-    AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-  );
-  return {
-    point: wrist,
-    rotation,
-    contact,
-    bend: AutoMovieEngineVector3.add(
-      wrist,
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(normal, -0.2), {
-        x: 0,
-        y: -0.15,
-        z: 0,
-      }),
-    ),
+    );
+    const rotation: IAutoMovieQuaternion = align({ normal, forward: line });
+    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+    );
+    return {
+      point: wrist,
+      rotation,
+      contact,
+      bend: AutoMovieEngineVector3.add(
+        wrist,
+        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(normal, -0.2), {
+          x: 0,
+          y: -0.15,
+          z: 0,
+        }),
+      ),
+    };
   };
 }
 
@@ -318,24 +342,19 @@ function closed(
  * The trailing elbow's hint: below the middle of the arm, out toward its own
  * side.
  */
-function elbow(
-  grip: IAutoMovieVector3,
+function prepareElbow(
   shoulder: IAutoMovieVector3,
   leadward: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    grip,
-    shoulder,
-    0.5,
+): (grip: IAutoMovieVector3) => IAutoMovieVector3 {
+  const out: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    AutoMovieEngineVector3.scale(leadward, -0.15),
+    { x: 0, y: -0.15, z: 0 },
   );
-  return AutoMovieEngineVector3.add(
-    mid,
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(leadward, -0.15), {
-      x: 0,
-      y: -0.15,
-      z: 0,
-    }),
-  );
+  return (grip: IAutoMovieVector3): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.lerp(grip, shoulder, 0.5),
+      out,
+    );
 }
 
 /*

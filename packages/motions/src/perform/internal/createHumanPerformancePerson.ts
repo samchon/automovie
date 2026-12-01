@@ -137,7 +137,7 @@ export function createHumanPerformancePerson(
         ? {}
         : { attributes: performer.attributes }),
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] => [],
-      aim: (target: IAutoMovieMotionTarget, seconds: number) => {
+      aim: (target: IAutoMovieMotionTarget, t: number) => {
         // Only a self target, the aiming performer named as a person, or
         // a prop they may carry reads their bones, resolved from the
         // whole posture; every other target reads at most the root and
@@ -146,7 +146,7 @@ export function createHumanPerformancePerson(
           HumanPerformanceRead.posture(
             self,
             performer.subject,
-            seconds,
+            t,
             target.kind === "point" ||
               target.kind === "none" ||
               (target.kind === "person" && target.subject !== performer.subject)
@@ -156,7 +156,7 @@ export function createHumanPerformancePerson(
         return HumanPerformanceAim.aim(
           self,
           target,
-          seconds,
+          t,
           HumanPerformanceAim.frame(
             body,
             posture,

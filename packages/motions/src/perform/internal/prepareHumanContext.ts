@@ -93,12 +93,12 @@ export function prepareHumanContext(
       HumanPerformanceLayers.instant(self, at, props.entries),
     aim: (
       target: IAutoMovieMotionTarget,
-      seconds: number,
+      t: number,
     ): ReturnType<typeof HumanPerformanceAim.aim> =>
       HumanPerformanceAim.aim(
         self,
         target,
-        seconds,
+        t,
         HumanPerformanceAim.frame(body, entry.posture, ownBones, intent.subject),
         meetings,
       ),

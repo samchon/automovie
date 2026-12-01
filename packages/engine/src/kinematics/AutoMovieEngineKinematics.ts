@@ -1842,7 +1842,8 @@ export namespace AutoMovieEngineKinematics {
    * @returns The reader of the body's state, the impulse, the support and the
    *   first foot's landing: the outcome, the steps and the bounds.
    * @throws {Error} When the mass, the length, the reach or a step time is not
-   *   positive, or there is no support point, in that order, at the read.
+   *   positive, there is no support point, or the gravity is not positive, in
+   *   that order, at the read.
    */
   export function prepareResolveAutoMovieBalanceOutcome(
     props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IBalanceMoment>,
@@ -1851,19 +1852,25 @@ export namespace AutoMovieEngineKinematics {
     const invalid: boolean =
       mass <= 0 || length <= 0 || reach <= 0 || step <= 0;
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-    const w0: number =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        length,
-        gravity,
-      );
+
+    // A pendulum without a positive length and gravity is prepared nowhere: the
+    // read refuses it after the body's numbers and the support.
+    const swings: boolean = !(length <= 0 || gravity <= 0);
+    const w0: number = swings
+      ? AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+          length,
+          gravity,
+        )
+      : Number.NaN;
     const extrapolate: (
       com: IAutoMovieVector3,
       velocity: IAutoMovieVector3,
-    ) => IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
-        length,
-        gravity,
-      );
+    ) => IAutoMovieVector3 = swings
+      ? AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
+          length,
+          gravity,
+        )
+      : (com: IAutoMovieVector3): IAutoMovieVector3 => com;
 
     // The capture point beyond the base's edge diverges with the centre of
     // pressure held at that edge, `d(t) = d0 exp(ω0 t)`, until the first foot
@@ -1883,6 +1890,11 @@ export namespace AutoMovieEngineKinematics {
       );
     if (moment.support.length === 0)
       throw new Error("The balance outcome needs a support point");
+    if (!swings)
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
+        length,
+        gravity,
+      );
     const first: number = moment.first ?? step;
     const diverged: number = Math.exp(w0 * first);
     const converged: number = Math.exp(-w0 * first);

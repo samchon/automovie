@@ -24,7 +24,7 @@ import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieRekeyPlantedFeet,
-  IAutoMovieResolvePreparedChainEffectorResolvedPreparedEffectorProps,
+
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
@@ -58,11 +58,10 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "./constants/STATIC_SUPPORT_HEIGHT_EPSILON";
 import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { resolveBoneMap } from "./internal/resolveBoneMap";
+import { prepareBoneMap } from "./internal/resolveBoneMap";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
-import { resolvePreparedChainLower } from "./internal/resolvePreparedChainLower";
 import { sampleStanceTimes } from "./internal/sampleStanceTimes";
-import { solveChainFit } from "./internal/solveChainFit";
+import { prepareSolveChainFit } from "./internal/solveChainFit";
 
 /** Public operations for detecting and correcting planted-foot contacts. */
 export namespace AutoMovieEngineMotionPlanting {
@@ -82,26 +81,31 @@ export namespace AutoMovieEngineMotionPlanting {
   }
 
   /**
-   * Classify each resolved effector sample as stance when its model-frame Y is at
-   * or below sampled ground plus nonnegative tolerance. Missing effectors are
-   * false; callback exceptions propagate.
+   * Prepare an effector's contact, which classifies each resolved sample as
+   * stance when its model-frame Y is at or below sampled ground plus nonnegative
+   * tolerance. Missing effectors are false; callback exceptions propagate.
    */
-  export function contactMask(props: IAutoMovieContactMask.IProps): boolean[] {
-    if (props.tolerance < 0)
-      throw new Error("contact tolerance must be non-negative");
-    return props.resolved.map(
-      (bones: readonly (IContactPoint | undefined)[]): boolean => {
-        const p: IAutoMovieVector3 | undefined =
-          bones[AutoMovieEngineBoneIndex[props.effector]]?.worldPosition;
-        if (p === undefined) return false;
-        const height: number = props.groundAt(p.x, p.z);
-        return p.y <= height + props.tolerance;
-      },
-    );
+  export function prepareContactMask(
+    props: Omit<IAutoMovieContactMask.IProps, "resolved">,
+  ): (resolved: IAutoMovieContactMask.IProps["resolved"]) => boolean[] {
+    const { groundAt, tolerance } = props;
+    const index: number = AutoMovieEngineBoneIndex[props.effector];
+    return (resolved: IAutoMovieContactMask.IProps["resolved"]): boolean[] => {
+      if (tolerance < 0)
+        throw new Error("contact tolerance must be non-negative");
+      return resolved.map(
+        (bones: readonly (IContactPoint | undefined)[]): boolean => {
+          const p: IAutoMovieVector3 | undefined = bones[index]?.worldPosition;
+          if (p === undefined) return false;
+          const height: number = groundAt(p.x, p.z);
+          return p.y <= height + tolerance;
+        },
+      );
+    };
   }
 
   /**
-   * Group each leg's stance into inclusive runs and assign one fixed model-frame
+   * Prepare legs on a clock and a ground, which group each leg's stance into inclusive runs and assign one fixed model-frame
    * contact per run. On a timed support change, the prior target survives while
    * it remains supported at the same height. A run beginning at frame zero
    * resumes an authoritative opening target; otherwise its first foot supplies XZ
@@ -112,35 +116,41 @@ export namespace AutoMovieEngineMotionPlanting {
    * them. The record reuses the samples that detected the stance, so a footstep
    * is heard where and as fast as the planting saw it land.
    */
-  export function pinStanceTargets(
-    props: IAutoMoviePinStanceTargets.IProps,
-  ): IAutoMoviePinStanceTargets.IResult {
+  export function preparePinStanceTargets(
+    props: Omit<
+      IAutoMoviePinStanceTargets.IProps,
+      "resolved" | "openingTargets"
+    >,
+  ): PinStance {
     if (props.support !== undefined)
-      return pinTimedStanceTargets(props, props.support);
-    const {
-      legs,
-      resolved,
-      times,
-      groundAt,
-      tolerance,
-    }: IAutoMoviePinStanceTargets.IProps = props;
+      return preparePinTimedStanceTargets(props, props.support);
+    const { times, groundAt, tolerance } = props;
+    const legs: readonly IPinLeg[] = props.legs.map(
+      ({ foot }: IAutoMovieFootLeg): IPinLeg => ({
+        bone: foot,
+        foot: AutoMovieEngineBoneIndex[foot],
+        contactOf: AutoMovieEngineMotionPlanting.prepareContactMask({
+          effector: foot,
+          groundAt,
+          tolerance,
+        }),
+      }),
+    );
+    return (
+      resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
+      openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
+    ): IAutoMoviePinStanceTargets.IResult => {
     const plants: IAutoMovieFootPlant[] = [];
     const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
       (): undefined[] => [],
     );
 
-    for (const leg of legs) {
-      const foot: number = AutoMovieEngineBoneIndex[leg.foot];
-      const contact: boolean[] = AutoMovieEngineMotionPlanting.contactMask({
-        effector: leg.foot,
-        resolved,
-        groundAt,
-        tolerance,
-      });
+    for (const { bone, foot, contactOf } of legs) {
+      const contact: boolean[] = contactOf(resolved);
       for (const run of stanceRuns(contact)) {
         const startFoot: IAutoMovieVector3 = resolved[run.start]![foot]!.worldPosition;
         const carried: IAutoMovieVector3 | undefined =
-          run.start === 0 ? props.openingTargets?.[foot] : undefined;
+          run.start === 0 ? openingTargets?.[foot] : undefined;
         const target: IAutoMovieVector3 =
           carried === undefined
             ? {
@@ -158,7 +168,7 @@ export namespace AutoMovieEngineMotionPlanting {
             ? undefined
             : resolved[run.start - 1]![foot]?.worldPosition;
         plants.push({
-          foot: leg.foot,
+          foot: bone,
           start: times[run.start]!,
           end: times[run.end]!,
           position: target,
@@ -176,6 +186,22 @@ export namespace AutoMovieEngineMotionPlanting {
     }
 
     return { plants, targets };
+    };
+  }
+
+  /** The plants and targets of prepared legs, from their resolved samples. */
+  export type PinStance = (
+    resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
+    openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
+  ) => IAutoMoviePinStanceTargets.IResult;
+
+  /** One leg, its foot's index and its contact. */
+  interface IPinLeg {
+    bone: AutoMovieHumanoidBone;
+    foot: number;
+    contactOf: (
+      resolved: IAutoMovieContactMask.IProps["resolved"],
+    ) => boolean[];
   }
 
   /**
@@ -191,15 +217,18 @@ export namespace AutoMovieEngineMotionPlanting {
   }
 
   /**
-   * Sample admitted motion on a fixed clock plus any authored support boundaries.
-   * Detect finite model-frame stance contacts, pin each run and fit targeted leg
+   * Prepare a rig's planting on its ground, which samples an admitted motion on a
+   * fixed clock plus any authored support boundaries. Detect finite model-frame stance contacts, pin each run and fit targeted leg
    * chains under the same clinical mappings and rig ROM. Unreachable or
    * constrained pins retain the best allowed pose and may leave residual contact
    * error. Opening plants resume authoritative targets during opening stance.
    */
-  export function plantStanceFeet(
-    props: IPlantStanceFeetProps,
-  ): IAutoMoviePlantedFeet {
+  export function preparePlantStanceFeet(
+    props: Omit<IPlantStanceFeetProps, "motion" | "openingPlants">,
+  ): (
+    motion: IAutoMovieMotion,
+    openingPlants?: IPlantStanceFeetProps["openingPlants"],
+  ) => IAutoMoviePlantedFeet {
     const groundAt: (x: number, z: number) => number =
       AutoMovieEngineSpace.groundFunction(props.groundY ?? DEFAULT_GROUND_Y);
     const tolerance: number = props.tolerance ?? DEFAULT_STANCE_TOLERANCE;
@@ -218,15 +247,38 @@ export namespace AutoMovieEngineMotionPlanting {
           .map((leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot)
           .filter((foot, at, feet): boolean => feet.indexOf(foot) === at),
       );
+    const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
+      demand === undefined
+        ? prepareBoneMap(
+            props.skeleton,
+            topology,
+            props.jointAxes,
+            props.restFrames,
+          )
+        : (pose: IAutoMoviePose): IAutoMovieResolvedBones => demand.map(pose);
+    const rekey: ReturnType<typeof prepareRekeyPlantedFeet> =
+      prepareRekeyPlantedFeet({
+        skeleton: props.skeleton,
+        topology,
+        legs,
+        jointAxes: props.jointAxes,
+        restFrames: props.restFrames,
+        poseResolution: props.poseResolution,
+      });
     const support: IAutoMovieTimedGround | undefined = props.support;
+    return (
+      motion: IAutoMovieMotion,
+      openingPlants?: IPlantStanceFeetProps["openingPlants"],
+    ): IAutoMoviePlantedFeet => {
     const times: number[] = sampleStanceTimes(
-      props.motion.duration,
+      motion.duration,
       props.sampleRate,
       support?.boundaries,
     );
+    const sample: (t: number) => IAutoMovieMotionSample =
+      AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
     const poses: IAutoMovieMotionSample[] = times.map(
-      (time: number): IAutoMovieMotionSample =>
-        AutoMovieEngineMotionSampling.sampleMotion(props.motion, time),
+      (t: number): IAutoMovieMotionSample => sample(t),
     );
     if (support !== undefined)
       poses.forEach((sampled: IAutoMovieMotionSample, i: number): void => {
@@ -240,53 +292,31 @@ export namespace AutoMovieEngineMotionPlanting {
       poses.map(
         (
           sampled: IAutoMovieMotionSample,
-        ): IAutoMovieResolvedBones => {
-          if (demand === undefined)
-            return resolveBoneMap(
-              props.skeleton,
-              sampled.pose,
-              topology,
-              props.jointAxes,
-              props.restFrames,
-            );
-          return demand.map(sampled.pose);
-        },
+        ): IAutoMovieResolvedBones => resolve(sampled.pose),
       );
 
     const openingTargets: (IAutoMovieVector3 | undefined)[] = [];
-    for (const plant of props.openingPlants ?? [])
+    for (const plant of openingPlants ?? [])
       openingTargets[AutoMovieEngineBoneIndex[plant.foot]] = plant.position;
 
     // A stance run per leg pinned to its start contact; per-frame solve targets.
     const { plants, targets }: IAutoMoviePinStanceTargets.IResult =
-      AutoMovieEngineMotionPlanting.pinStanceTargets({
+      AutoMovieEngineMotionPlanting.preparePinStanceTargets({
         legs,
-        resolved,
         times,
         groundAt,
         support,
         tolerance,
-        openingTargets,
-      });
+      })(resolved, openingTargets);
 
-    const keyframes: IAutoMovieKeyframe[] =
-      AutoMovieEngineMotionPlanting.rekeyPlantedFeet({
-        skeleton: props.skeleton,
-        topology,
-        times,
-        poses,
-        legs,
-        targets,
-        jointAxes: props.jointAxes,
-        restFrames: props.restFrames,
-        poseResolution: props.poseResolution,
-      });
+    const keyframes: IAutoMovieKeyframe[] = rekey({ times, poses, targets });
 
     return AutoMovieEngineMotionPlanting.assemblePlantedFeet(
-      props.motion,
+      motion,
       keyframes,
       plants,
     );
+    };
   }
 
   /**
@@ -302,102 +332,152 @@ export namespace AutoMovieEngineMotionPlanting {
   }
 
   /**
-   * Emit one corrected keyframe per admitted parallel time/pose/target sample
+   * Prepare a rig's re-keying, which emits one corrected keyframe per admitted parallel time/pose/target sample
    * using the same unchanged skeleton topology as stance detection. Only targeted
    * leg chains are fitted; roots, expressions and other joints persist, while the
    * prior corrected pose ranks equally accurate bend choices.
    */
-  export function rekeyPlantedFeet(
-    props: IRekeyPlantedFeetProps,
-  ): IAutoMovieKeyframe[] {
-    const topology: IAutoMovieSkeletonTopology = props.topology;
-    const keyframes: IAutoMovieKeyframe[] = [];
-    let prior: IAutoMoviePose | undefined;
-    props.times.forEach((time: number, index: number): void => {
-      const sampled: IAutoMovieMotionSample = props.poses[index]!;
-      const pose: IAutoMoviePose = {
-        skeleton: sampled.pose.skeleton,
-        root: sampled.pose.root,
-        joints: plantedJoints(
-          props.skeleton,
-          sampled.pose,
-          props.legs,
-          props.targets[index]!,
-          topology,
-          prior,
-          props.jointAxes,
-          props.restFrames,
-          props.poseResolution,
-        ),
-      };
-      keyframes.push({
-        time,
-        pose,
-        expression: sampled.expression,
-        easing: "linear",
-        bezier: null,
-      });
-      prior = pose;
-    });
-    return keyframes;
+  export function prepareRekeyPlantedFeet(
+    props: Omit<IRekeyPlantedFeetProps, "times" | "poses" | "targets">,
+  ): (
+    samples: Pick<IRekeyPlantedFeetProps, "times" | "poses" | "targets">,
+  ) => IAutoMovieKeyframe[] {
+    const plantedJoints: ReturnType<typeof preparePlantedJoints> =
+      preparePlantedJoints(
+        props.skeleton,
+        props.legs,
+        props.topology,
+        props.jointAxes,
+        props.restFrames,
+        props.poseResolution,
+      );
+    return ({
+      times,
+      poses,
+      targets,
+    }: Pick<
+      IRekeyPlantedFeetProps,
+      "times" | "poses" | "targets"
+    >): IAutoMovieKeyframe[] => {
+      const keyframes: IAutoMovieKeyframe[] = [];
+      for (const [index, time] of times.entries()) {
+        const sampled: IAutoMovieMotionSample = poses[index]!;
+        keyframes.push({
+          time,
+          pose: {
+            skeleton: sampled.pose.skeleton,
+            root: sampled.pose.root,
+            // The prior corrected pose is the keyframe's before this one.
+            joints: plantedJoints(
+              sampled.pose,
+              targets[index]!,
+              keyframes[index - 1]?.pose,
+            ),
+          },
+          expression: sampled.expression,
+          easing: "linear",
+          bezier: null,
+        });
+      }
+      return keyframes;
+    };
   }
 
   /** Constants prepared once for a rig and reused under any parent pose. */
   export type IChainConstants = IAutoMoviePrepareChainConstants.IConstants;
 
-  /** Pose-dependent preparation of a reachable two-bone chain. */
+  /**
+   * Prepare a rig's two-bone chain, read under a pose: the pose-dependent frames
+   * of a reachable chain, or null.
+   */
   export function prepareChainPlant(
     props: Pick<
       IAutoMovieFitChainToTargetProps,
-      "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames"
+      "skeleton" | "chain" | "topology" | "jointAxes" | "restFrames"
     >,
     poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
-  ): IAutoMoviePreparedChainPlant | null {
-    const { chain }: Pick< IAutoMovieFitChainToTargetProps, "skeleton" | "pose" | "chain" | "topology" | "jointAxes" | "restFrames" > = props;
-    // The limb at rest under the current parent pose: zero its own articulation
-    // so the recovered world rotations carry the torso pose but not the limb's.
-    const zeroed: IAutoMoviePose = {
-      skeleton: props.pose.skeleton,
-      root: props.pose.root,
-      joints: props.pose.joints.filter(
-        (j: IAutoMovieJointPose): boolean =>
-          j.bone !== chain.upper && j.bone !== chain.lower,
-      ),
-    };
-    const resolved: IAutoMovieResolvedBones =
-      poseResolution === undefined
-        ? resolveBoneMap(
+  ): (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null {
+    const { chain } = props;
+    const upperIndex: number = AutoMovieEngineBoneIndex[chain.upper];
+    const lowerIndex: number = AutoMovieEngineBoneIndex[chain.lower];
+    const effectorIndex: number = AutoMovieEngineBoneIndex[chain.effector];
+    const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
+      poseResolution?.prepareBones([chain.upper, chain.lower, chain.effector]);
+    const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
+      demand === undefined
+        ? prepareBoneMap(
             props.skeleton,
-            zeroed,
             props.topology,
             props.jointAxes,
             props.restFrames,
           )
-        : poseResolution.resolveMap(
-            zeroed,
-            [chain.upper, chain.lower, chain.effector],
-          );
-    const upper: IAutoMovieResolvedBone | undefined =
-      resolved[AutoMovieEngineBoneIndex[chain.upper]];
-    const lower: IAutoMovieResolvedBone | undefined =
-      resolved[AutoMovieEngineBoneIndex[chain.lower]];
-    const effector: IAutoMovieResolvedBone | undefined =
-      resolved[AutoMovieEngineBoneIndex[chain.effector]];
-    if (upper === undefined || lower === undefined || effector === undefined)
-      return null;
-    if (
+        : (pose: IAutoMoviePose): IAutoMovieResolvedBones => demand.map(pose);
+    const descends: boolean =
       resolveChainEffectorBaseRotation.isDescendant(
         props.topology,
         chain.upper,
         chain.lower,
-      ) === false ||
+      ) !== false &&
       resolveChainEffectorBaseRotation.isDescendant(
         props.topology,
         chain.lower,
         chain.effector,
-      ) === false
-    )
+      ) !== false;
+    function domainOf(
+      bone: AutoMovieHumanoidBone,
+    ): IAutoMovieJointRotationDomain {
+      return {
+        bone,
+        constraint: AutoMovieEngineKinematics.getConstraint(
+          bone,
+          props.skeleton.bones.find(
+            (candidate: IAutoMovieBone): boolean => candidate.bone === bone,
+          )?.constraint ?? null,
+        ),
+      };
+    }
+    const upperDomain: IAutoMovieJointRotationDomain = domainOf(chain.upper);
+    const lowerDomain: IAutoMovieJointRotationDomain = domainOf(chain.lower);
+    const axes: IAutoMovieJointAxes =
+      props.jointAxes?.[chain.lower] ?? AutoMovieEngineDefaultJointAxes;
+
+    // Axes the basis refuses are refused at the read, after the pose's own
+    // admission and the chain's.
+    const hinge: IAutoMovieVector3 | undefined =
+      AutoMovieEngineKinematics.validateJointAxesBasis(
+        axes,
+        "prepareChainPlant axes",
+      ).length === 0
+        ? AutoMovieEngineKinematics.normalizeJointAxes(
+            axes,
+            "prepareChainPlant axes",
+          ).flexion
+        : undefined;
+    const baseRotation: ReturnType<
+      typeof resolveChainEffectorBaseRotation.prepareFromPrepared
+    > = resolveChainEffectorBaseRotation.prepareFromPrepared(
+      props,
+      poseResolution,
+    );
+    return (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null => {
+    // The limb at rest under the current parent pose: zero its own articulation
+    // so the recovered world rotations carry the torso pose but not the limb's.
+    const zeroed: IAutoMoviePose = {
+      skeleton: pose.skeleton,
+      root: pose.root,
+      joints: pose.joints.filter(
+        (j: IAutoMovieJointPose): boolean =>
+          j.bone !== chain.upper && j.bone !== chain.lower,
+      ),
+    };
+    const resolved: IAutoMovieResolvedBones = resolve(zeroed);
+    const upper: IAutoMovieResolvedBone | undefined = resolved[upperIndex];
+    const lower: IAutoMovieResolvedBone | undefined = resolved[lowerIndex];
+    const effector: IAutoMovieResolvedBone | undefined =
+      resolved[effectorIndex];
+    if (upper === undefined || lower === undefined || effector === undefined)
       return null;
+    if (!descends) return null;
 
     const upperInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       upper.worldRotation,
@@ -408,43 +488,26 @@ export namespace AutoMovieEngineMotionPlanting {
 
     // The same fixed-frame recovery serves readers that already resolved the
     // authored pose, so standalone FK admission need not be reordered.
-    const effectorBaseRotation: IAutoMovieQuaternion =
-      resolveChainEffectorBaseRotation.fromPrepared(
-        props,
-        lower,
-        effector,
-        lowerInverse,
-        poseResolution,
-      );
+    const effectorBaseRotation: IAutoMovieQuaternion = baseRotation(
+      pose,
+      lower,
+      effector,
+      lowerInverse,
+    );
     return {
       chain,
       upper,
       lower,
-      upperDomain: {
-        bone: chain.upper,
-        constraint: AutoMovieEngineKinematics.getConstraint(
-          chain.upper,
-          props.skeleton.bones.find(
-            (bone: IAutoMovieBone): boolean => bone.bone === chain.upper,
-          )?.constraint ?? null,
-        ),
-      },
-      lowerDomain: {
-        bone: chain.lower,
-        constraint: AutoMovieEngineKinematics.getConstraint(
-          chain.lower,
-          props.skeleton.bones.find(
-            (bone: IAutoMovieBone): boolean => bone.bone === chain.lower,
-          )?.constraint ?? null,
-        ),
-      },
+      upperDomain,
+      lowerDomain,
       end: effector.worldPosition,
       hinge: AutoMovieEngineQuaternion.rotateVector(
         lower.worldRotation,
-        AutoMovieEngineKinematics.normalizeJointAxes(
-          props.jointAxes?.[chain.lower] ?? AutoMovieEngineDefaultJointAxes,
-          "prepareChainPlant axes",
-        ).flexion,
+        hinge ??
+          AutoMovieEngineKinematics.normalizeJointAxes(
+            axes,
+            "prepareChainPlant axes",
+          ).flexion,
       ),
       lowerOffset: AutoMovieEngineQuaternion.rotateVector(
         upperInverse,
@@ -466,12 +529,13 @@ export namespace AutoMovieEngineMotionPlanting {
       ),
       effectorBaseRotation,
     };
+    };
   }
 
   /**
    * What a parent-child two-bone chain's articulation-free frames depend on in
    * the rig alone, read once for a rig and placed under any pose by
-   * `placeChainPlant`.
+   * `preparePlaceChainPlant`.
    *
    * `prepareChainPlant` recovers the same values from forward kinematics of the
    * pose with the chain's two joints left out: with no articulation, the mid bone
@@ -573,7 +637,7 @@ export namespace AutoMovieEngineMotionPlanting {
    *
    * A fit of one request builds it for itself. A chain's rig constants
    * (`prepareChainConstants`) are built with one, for the clinical tables given
-   * there, and a chain placed from those constants (`placeChainPlant`) carries it
+   * there, and a chain placed from those constants (`preparePlaceChainPlant`) carries it
    * to its fit, which must pass those same tables.
    *
    * Every member of the chain's three joints is prepared here; a bone outside the
@@ -655,18 +719,22 @@ export namespace AutoMovieEngineMotionPlanting {
       const record: IAutoMovieBone | undefined = recordOf(bone);
       const domain: IAutoMovieJointRotationDomain = domainOf(bone);
       const frame: IAutoMovieRestFrame | undefined = props.restFrames?.[bone];
+      const basis: IAutoMovieJointAxes = basisOf(
+        bone,
+        "jointToQuaternion axes",
+      );
       return {
         bone,
         record,
         domain,
-        basis: basisOf(bone, "jointToQuaternion axes"),
+        basis,
         frame,
         compose:
           AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
-            basisOf(bone, "jointToQuaternion axes"),
+            basis,
             frame,
           ),
-        clamp: AutoMovieEngineKinematics.clampJointToSkeletonResolved(
+        clamp: AutoMovieEngineKinematics.prepareClampJointToSkeletonResolved(
           bone,
           record,
           (): IAutoMovieJointRotationFrame | undefined =>
@@ -695,11 +763,15 @@ export namespace AutoMovieEngineMotionPlanting {
       );
     }
 
+    const [upper, , effector] = joints as [
+      IChainRigJoint,
+      IChainRigJoint,
+      IChainRigJoint,
+    ];
     const effectorRest: IAutoMovieQuaternion =
       fixed?.effectorBaseRotation ??
-      jointOf(props.chain.effector).record?.rest.rotation ??
+      effector.record?.rest.rotation ??
       AutoMovieEngineQuaternion.identity();
-    const effector: IChainRigJoint = jointOf(props.chain.effector);
     const project: IAutoMoviePrepareJointRotationProjection.IProjector =
       AutoMovieEngineMotionJointProjection.prepare({
         domain: effector.domain,
@@ -717,7 +789,7 @@ export namespace AutoMovieEngineMotionPlanting {
       AutoMovieEngineQuaternion.inverse(effectorRest);
     const upperRange: IAutoMovieJointRotationFrame | undefined = rangeOf(
       props.chain.upper,
-      jointOf(props.chain.upper).domain,
+      upper.domain,
       AutoMovieEngineHumanoidJointAxes[props.chain.upper],
     );
     const rig: IAutoMoviePrepareChainRigConstants.IRig = {
@@ -796,21 +868,21 @@ export namespace AutoMovieEngineMotionPlanting {
   }
 
   /**
-   * A chain's articulation-free frames under a pose, from the rig's constants
-   * (`prepareChainConstants`) and the world frame of the chain root's parent in
-   * that pose: what `prepareChainPlant` reads by forward kinematics of the whole
+   * Prepare a chain from the rig's constants (`prepareChainConstants`), which
+   * reads its articulation-free frames under a pose from the world frame of the
+   * chain root's parent in that pose: what `prepareChainPlant` reads by forward kinematics of the whole
    * pose with the chain's two joints left out, composed here from the one frame
    * that depends on the pose. The placed chain carries the constants' rig-only
    * fit readers (`IPreparedChainPlant.rig`).
    * @param constants The chain's rig constants.
-   * @param parent The world frame of the chain root's parent in the pose (the
-   * pose's root transform for a chain hung from the root), model metres.
-   * @returns The prepared chain, as `prepareChainPlant` returns it.
+   * @returns From the world frame of the chain root's parent in the pose (the
+   * pose's root transform for a chain hung from the root), model metres, the
+   * prepared chain, as `prepareChainPlant` reads it.
    */
-  export function placeChainPlant(
+  export function preparePlaceChainPlant(
     constants: IChainConstants,
-    parent: IPlaceChainPlantParent,
-  ): IAutoMoviePreparedChainPlant {
+  ): (parent: IPlaceChainPlantParent) => IAutoMoviePreparedChainPlant {
+    return (parent: IPlaceChainPlantParent): IAutoMoviePreparedChainPlant => {
     const upperRotation: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.multiply(
         parent.worldRotation,
@@ -868,74 +940,66 @@ export namespace AutoMovieEngineMotionPlanting {
       effectorBaseRotation: constants.effectorBaseRotation,
       rig: constants.rig,
     };
-  }
-
-  /**
-   * Solve one prepared two-bone chain for a model-metre target and bend normal.
-   * Return null when analytic articulation is unavailable; otherwise decompose
-   * upper and lower rotations through the same prepared clinical domains used by
-   * residual FK. An optional rig context must belong to these exact unchanged
-   * axes, rest frames, skeleton and source preparation; it shares basis
-   * admission, not a solve. A supplied target must be the actual
-   * twoBoneChainArticulation.prepare source's target reader for these exact
-   * unchanged resolved frames and point; it shares completed geometric
-   * preparation, never a candidate articulation.
-   */
-  export function solvePreparedChainPlant(
-    props: IAutoMovieSolvePreparedChainPlantProps,
-    rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
-    target?: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget,
-  ): IAutoMovieSolvedChainPlant | null {
-    const { chain, upper, lower }: IAutoMoviePreparedChainPlant =
-      props.prepared;
-
-    const articulation: IAutoMovieTwoBoneArticulation | null =
-      target === undefined
-        ? AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
-            upper,
-            lower,
-            end: props.prepared.end,
-            target: props.target,
-            bendNormal: props.bendNormal,
-          })
-        : target.solve(props.bendNormal);
-    if (articulation === null) return null;
-
-    return {
-      hinge: props.prepared.hinge,
-      upper: {
-        bone: chain.upper,
-        ...plantAngles(
-          props,
-          rig,
-          chain.upper,
-          articulation.upper,
-          props.prepared.upperDomain,
-        ),
-      },
-      lower: {
-        bone: chain.lower,
-        ...plantAngles(
-          props,
-          rig,
-          chain.lower,
-          articulation.lower,
-          props.prepared.lowerDomain,
-        ),
-      },
     };
   }
 
-  /** Resolve the effector reached by candidate joints on a prepared chain. */
-  export function resolvePreparedChainEffector(
-    props: IAutoMovieResolvePreparedChainEffectorResolvedPreparedEffectorProps,
-    lower?: IAutoMovieChainBone,
-  ): IAutoMovieVector3 {
-    const frame: IAutoMovieChainBone = lower ?? resolvePreparedChainLower(props);
-    return AutoMovieEngineVector3.add(
-      frame.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, props.prepared.effectorOffset),
-    );
+  /**
+   * Prepare a two-bone chain's clinical reading, which solves one prepared target
+   * for a bend normal. Return null when analytic articulation is unavailable; otherwise decompose
+   * upper and lower rotations through the same prepared clinical domains used by
+   * residual FK. An optional rig context must belong to these exact unchanged
+   * axes, rest frames, skeleton and source preparation; it shares basis
+   * admission, not a solve. The target must be the actual
+   * `prepareTwoBoneChainArticulation` source's target reader for these exact
+   * unchanged resolved frames and point, null where it has none; it shares
+   * completed geometric preparation, never a candidate articulation.
+   */
+  export function prepareSolvePreparedChainPlant(
+    props: Pick<
+      IAutoMovieSolvePreparedChainPlantProps,
+      "prepared" | "jointAxes" | "restFrames"
+    >,
+    rig?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
+  ): (
+    target: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget | null,
+    bendNormal?: IAutoMovieVector3,
+  ) => IAutoMovieSolvedChainPlant | null {
+    const { chain, hinge, upperDomain, lowerDomain } = props.prepared;
+    const upperAngles: ReturnType<typeof preparePlantAngles> =
+      preparePlantAngles(props, rig, chain.upper, upperDomain);
+    const lowerAngles: ReturnType<typeof preparePlantAngles> =
+      preparePlantAngles(props, rig, chain.lower, lowerDomain);
+    return (
+      target: AutoMovieEngineKinematicsChains.ITwoBonePreparedTarget | null,
+      bendNormal?: IAutoMovieVector3,
+    ): IAutoMovieSolvedChainPlant | null => {
+      if (target === null) return null;
+      const articulation: IAutoMovieTwoBoneArticulation =
+        target.solve(bendNormal);
+      return {
+        hinge,
+        upper: { bone: chain.upper, ...upperAngles(articulation.upper) },
+        lower: { bone: chain.lower, ...lowerAngles(articulation.lower) },
+      };
+    };
+  }
+
+  /**
+   * Prepare a chain's effector, read from the mid frame its candidate joints give
+   * (`prepareResolvePreparedChainLower`).
+   */
+  export function prepareResolvePreparedChainEffector(
+    prepared: Pick<IAutoMoviePreparedChainPlant, "effectorOffset">,
+  ): (lower: IAutoMovieChainBone) => IAutoMovieVector3 {
+    const { effectorOffset } = prepared;
+    return (lower: IAutoMovieChainBone): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        lower.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          lower.worldRotation,
+          effectorOffset,
+        ),
+      );
   }
 
   /** The `props` argument of `prepareChainConstants`. */
@@ -957,7 +1021,7 @@ export namespace AutoMovieEngineMotionPlanting {
   }
 
   /**
-   * The `parent` argument of `placeChainPlant`: the world frame of the chain
+   * The `parent` of a prepared `preparePlaceChainPlant`: the world frame of the chain
    * root's parent in the pose, or the pose's root transform for a chain hung
    * from the root.
    */
@@ -979,40 +1043,54 @@ type IContactPoint =
   | Pick<IAutoMovieResolvedBone, "worldPosition">;
 
 /*
- * Track each contacting foot on the scope clock and reuse a pin while its
- * surface remains eligible.
+ * Prepare legs on the scope clock, which track each contacting foot and reuse a
+ * pin while its surface remains eligible.
  */
-function pinTimedStanceTargets(
-  props: IAutoMoviePinStanceTargets.IProps,
+function preparePinTimedStanceTargets(
+  props: Omit<IAutoMoviePinStanceTargets.IProps, "resolved" | "openingTargets">,
   support: NonNullable<IAutoMoviePinStanceTargets.IProps["support"]>,
-): IAutoMoviePinStanceTargets.IResult {
+): AutoMovieEngineMotionPlanting.PinStance {
+  const { times, tolerance } = props;
+  const feet: readonly IPinFoot[] = props.legs.map(
+    ({ foot }: IAutoMovieFootLeg): IPinFoot => ({
+      foot,
+      index: AutoMovieEngineBoneIndex[foot],
+    }),
+  );
+
+  // Whether each sample stands on a support boundary.
+  const bounded: readonly boolean[] = times.map((time: number): boolean =>
+    support.boundaries.includes(time),
+  );
+  return (
+    resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
+    openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
+  ): IAutoMoviePinStanceTargets.IResult => {
   const plants: IAutoMovieFootPlant[] = [];
-  const targets: (IAutoMovieVector3 | undefined)[][] = props.times.map(
+  const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
     (): undefined[] => [],
   );
-  const { boundaries } = support;
-  for (const { foot } of props.legs) {
-    const index: number = AutoMovieEngineBoneIndex[foot];
+  for (const { foot, index } of feet) {
     let active: IAutoMovieFootPlant | null = null;
     // The previous sample's foot while it was in swing, or undefined while it
     // was in stance or unsampled: only a run entered from swing touches down.
     let swing: IAutoMovieVector3 | undefined;
-    props.times.forEach((time: number, i: number): void => {
+    for (const [i, time] of times.entries()) {
       const point: IAutoMovieVector3 | undefined =
-        props.resolved[i]![index]?.worldPosition;
+        resolved[i]![index]?.worldPosition;
       const height: number | null =
         point === undefined ? null : support.at(time, point, "foot");
 
       if (
         point === undefined ||
         height === null ||
-        point.y > height + props.tolerance
+        point.y > height + tolerance
       ) {
         active = null;
         swing = point;
-        return;
+        continue;
       }
-      if (active !== null && boundaries.includes(time)) {
+      if (active !== null && bounded[i]!) {
         const retained: number | null = support.at(
           time,
           active.position,
@@ -1026,7 +1104,7 @@ function pinTimedStanceTargets(
       }
       if (active === null) {
         const carried: IAutoMovieVector3 | undefined =
-          i === 0 ? props.openingTargets?.[index] : undefined;
+          i === 0 ? openingTargets?.[index] : undefined;
         const target: IAutoMovieVector3 =
           carried === undefined
             ? { x: point.x, y: height, z: point.z }
@@ -1042,18 +1120,28 @@ function pinTimedStanceTargets(
                 touchdown: stepVelocity(
                   swing,
                   point,
-                  time - props.times[i - 1]!,
+                  time - times[i - 1]!,
                 ),
               }),
         };
         plants.push(active);
       }
       swing = undefined;
-      active.end = time;
+      active = { ...active, end: time };
+      plants[plants.length - 1] = active;
       targets[i]![index] = active.position;
-    });
+    }
   }
   return { plants, targets };
+  };
+}
+
+/*
+ * One pinned foot and its bone's index.
+ */
+interface IPinFoot {
+  foot: AutoMovieHumanoidBone;
+  index: number;
 }
 
 /*
@@ -1063,12 +1151,12 @@ function pinTimedStanceTargets(
 function stepVelocity(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-  seconds: number,
+  duration: number,
 ): IAutoMovieVector3 {
   return {
-    x: (to.x - from.x) / seconds,
-    y: (to.y - from.y) / seconds,
-    z: (to.z - from.z) / seconds,
+    x: (to.x - from.x) / duration,
+    y: (to.y - from.y) / duration,
+    z: (to.z - from.z) / duration,
   };
 }
 
@@ -1117,44 +1205,64 @@ const DEFAULT_LEGS: readonly IAutoMovieFootLeg[] =
   );
 
 /*
- * The frame's joints with every pinned leg re-solved onto its target: planted
- * legs get their solveChainFit articulation, everything else is
- * carried through unchanged.
+ * Prepare a rig's legs, which read a frame's joints with every pinned leg
+ * re-solved onto its target: planted legs get their chain fit's articulation,
+ * everything else is carried through unchanged.
  */
-function plantedJoints(
+function preparePlantedJoints(
   skeleton: IAutoMovieSkeleton,
-  pose: IAutoMoviePose,
   legs: readonly IAutoMovieFootLeg[],
-  targets: readonly (IAutoMovieVector3 | undefined)[],
   topology: IAutoMovieSkeletonTopology,
-  referencePose?: IAutoMoviePose,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
-): IAutoMovieJointPose[] {
-  let joints: IAutoMovieJointPose[] = pose.joints;
-  for (const leg of legs) {
-    const target: IAutoMovieVector3 | undefined = targets[AutoMovieEngineBoneIndex[leg.foot]];
-    if (target === undefined) continue;
-    const fitted: IAutoMoviePose = solveChainFit(
-      prepareChainFitWorkspace(
-        {
-          skeleton,
-          pose: { ...pose, joints },
-          chain: { effector: leg.foot, upper: leg.upper, lower: leg.lower },
-          topology,
-          referencePose,
-          jointAxes,
-          restFrames,
-        },
-        undefined,
-        poseResolution,
-      ),
-      target,
-    ).pose;
-    joints = fitted.joints;
-  }
-  return joints;
+): (
+  pose: IAutoMoviePose,
+  targets: readonly (IAutoMovieVector3 | undefined)[],
+  referencePose?: IAutoMoviePose,
+) => IAutoMovieJointPose[] {
+  const chains: readonly IPlantedLeg[] = legs.map(
+    (leg: IAutoMovieFootLeg): IPlantedLeg => ({
+      index: AutoMovieEngineBoneIndex[leg.foot],
+      chain: { effector: leg.foot, upper: leg.upper, lower: leg.lower },
+    }),
+  );
+  return (
+    pose: IAutoMoviePose,
+    targets: readonly (IAutoMovieVector3 | undefined)[],
+    referencePose?: IAutoMoviePose,
+  ): IAutoMovieJointPose[] => {
+    let joints: IAutoMovieJointPose[] = pose.joints;
+    for (const { index, chain } of chains) {
+      const target: IAutoMovieVector3 | undefined = targets[index];
+      if (target === undefined) continue;
+      const fitted: IAutoMoviePose = prepareSolveChainFit(
+        prepareChainFitWorkspace(
+          {
+            skeleton,
+            pose: { ...pose, joints },
+            chain,
+            topology,
+            referencePose,
+            jointAxes,
+            restFrames,
+          },
+          undefined,
+          poseResolution,
+        ),
+      )(target).pose;
+      joints = fitted.joints;
+    }
+    return joints;
+  };
+}
+
+/*
+ * One planted leg, its foot's index and its chain.
+ */
+interface IPlantedLeg {
+  index: number;
+  chain: IAutoMoviePlantChain;
 }
 
 /*
@@ -1223,25 +1331,25 @@ interface IPrepareChainRigConstantsHingeRangeResult {
 }
 
 /*
- * Keep each clinical decomposition at its original post-geometry site without a
- * new closure per candidate.
+ * Prepare one bone's clinical decomposition, read at its original post-geometry
+ * site without a new closure per candidate.
  */
-function plantAngles(
-  props: IAutoMovieSolvePreparedChainPlantProps,
+function preparePlantAngles(
+  props: Pick<
+    IAutoMovieSolvePreparedChainPlantProps,
+    "jointAxes" | "restFrames"
+  >,
   rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
   bone: AutoMovieHumanoidBone,
-  rotation: IAutoMovieQuaternion,
   domain: IAutoMovieJointRotationDomain,
-): IAutoMovieResolvedJointAngles {
+): (rotation: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles {
   return rig === undefined
-    ? AutoMovieEngineKinematics.decomposeJointRotation(
-        rotation,
+    ? AutoMovieEngineKinematics.prepareDecomposeJointRotation(
         props.jointAxes?.[bone],
         props.restFrames?.[bone],
         domain,
       )
-    : AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-        rotation,
+    : AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
         rig.jointBasis(bone, "decomposeJointRotation axes"),
         props.restFrames?.[bone],
         domain,

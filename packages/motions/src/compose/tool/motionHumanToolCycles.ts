@@ -3,7 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
+
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
@@ -30,11 +30,11 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { motionManner } from "../../compose/internal/motionManner";
-import { humanGripFingers } from "../internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanToolTurn } from "../../tasks/internal/HumanToolTurn";
 import { HumanToolWork } from "../../tasks/internal/HumanToolWork";
@@ -43,15 +43,15 @@ import { useToolClock } from "../../tasks/internal/useToolClock";
 import { useToolCycle } from "../../tasks/internal/useToolCycle";
 import { useToolPose } from "../../tasks/internal/useToolPose";
 import { useToolTarget } from "../../tasks/internal/useToolTarget";
-import { humanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
-import { humanArmTargetOrigin } from "../internal/humanArmTargetOrigin";
-import { humanArmTargetPoint } from "../internal/humanArmTargetPoint";
-import { toolWorkPhase } from "./toolWorkPhase";
+import { prepareHumanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
+import { prepareHumanArmTargetOrigin } from "../internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../internal/humanArmTargetPoint";
+import { prepareToolWorkPhase } from "./toolWorkPhase";
 import { humanHeldGrip } from "../internal/humanHeldGrip";
 import { humanHeldHold } from "../internal/humanHeldHold";
-import { humanHeldPoint } from "../internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../internal/humanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 import type { IToolWork } from "./IToolWork";
@@ -83,9 +83,8 @@ export function motionHumanToolCycles(
     context.params.manner,
   );
   const yaw: number = context.entry.posture.yaw;
-  function axes(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw }, v);
-  }
+  const axes: (v: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
   const forward: IAutoMovieVector3 = axes({ x: 0, y: 0, z: 1 });
   const left: IAutoMovieVector3 = axes({ x: 1, y: 0, z: 0 });
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -101,10 +100,12 @@ export function motionHumanToolCycles(
     side,
     subject,
   );
-  const face: IPlanFace = humanHeldPoint(held, "face");
+  const pointOf: ReturnType<typeof prepareHumanHeldPoint> =
+    prepareHumanHeldPoint(held);
+  const face: IPlanFace = pointOf("face");
   const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     face.point,
-    humanHeldPoint(held, "grip").point,
+    pointOf("grip").point,
   );
   const length: number = AutoMovieEngineVector3.length(reach);
 
@@ -130,12 +131,14 @@ export function motionHumanToolCycles(
     length,
   });
   const on: IAutoMovieVector3 = work.on;
-  const gripOffset: IAutoMovieVector3 = HumanHand.offset(
+  const gripOffset: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     side,
     "grip",
     "relaxed",
-  ).point;
+  )().point;
+  const placed: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(gripOffset);
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     gripOffset,
     face.point,
@@ -154,10 +157,11 @@ export function motionHumanToolCycles(
     normal: line,
     forward: keyed ? face.direction : PALM,
   });
+  const turned: IAutoMovieVector3 = keyed ? down : inward;
   function posed(axis: IAutoMovieVector3): IToolWork {
     const rotation: IAutoMovieQuaternion = align({
       normal: axis,
-      forward: keyed ? down : inward,
+      forward: turned,
     });
     return {
       axis,
@@ -174,17 +178,21 @@ export function motionHumanToolCycles(
     trunk: prepareHumanBendTrunk(body, context.entry.posture),
     side,
   };
+  const bendOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
+    AutoMovieMotionHumanBend.prepareSolve({ body, side, fallback: "hang" });
+  const strainOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareStrain> =
+    AutoMovieMotionHumanBend.prepareStrain({ body, side });
   function strain(pose: IToolWork): number {
-    const goal: IAutoMovieMotionHumanBend.ISolve = {
-      ...arm,
-      point: placeHumanHandSurface(gripOffset, pose.grip, pose.rotation).point,
+    const goal: Pick<
+      IAutoMovieMotionHumanBend.ISolve,
+      "posture" | "trunk" | "point" | "rotation"
+    > = {
+      posture: arm.posture,
+      trunk: arm.trunk,
+      point: placed(pose.grip, pose.rotation).point,
       rotation: pose.rotation,
-      fallback: "hang",
     };
-    return AutoMovieMotionHumanBend.strain(
-      goal,
-      AutoMovieMotionHumanBend.solve(goal),
-    );
+    return strainOf(goal, bendOf(goal));
   }
   const pose: IToolWork = useToolPose({
     kind,
@@ -196,13 +204,17 @@ export function motionHumanToolCycles(
   });
 
   // The clock: reach, the cycles, return.
-  const origin: IAutoMovieMotionHumanArmTarget.IOrigin = humanArmTargetOrigin(
-    body,
-    poseBones(body, context.entry.pose, [`${side}Hand`]),
-    { origin: context.entry.posture.root, yaw },
-    side,
-    "grip",
-  );
+  const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    prepareHumanArmTargetOrigin(
+      body,
+      side,
+      "grip",
+    )(
+      preparePoseBones(body, [side === "left" ? "leftHand" : "rightHand"])(
+        context.entry.pose,
+      ),
+      { origin: context.entry.posture.root, yaw },
+    );
   // The reach brings the tool's face onto the work: aimed at the face's
   // own width where the tool declares one, else the timing law's rule for
   // a target of no measured width (`motionHumanTiming`).
@@ -210,7 +222,7 @@ export function motionHumanToolCycles(
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         pose.grip,
-        humanArmTargetPoint(context.entry.posture, origin),
+        prepareHumanArmTargetPoint(origin)(context.entry.posture),
       ),
     ),
     {
@@ -233,7 +245,7 @@ export function motionHumanToolCycles(
   const ready: number = clock.at("ready");
   const recover: number = clock.at("recover");
   const strokePeriod: number = (recover - ready) / cycles;
-  const phaseAt: (seconds: number) => number = toolWorkPhase(
+  const phaseAt: (t: number) => number = prepareToolWorkPhase(
     ready,
     recover,
     strokePeriod,
@@ -250,7 +262,7 @@ export function motionHumanToolCycles(
       ? HumanToolTurn(
           pose,
           left,
-          placeHumanHandSurface(gripOffset, pose.grip, pose.rotation).point,
+          placed(pose.grip, pose.rotation).point,
         )
       : kind === "screwdriver"
         ? HumanToolTurn(pose, forward, on)
@@ -258,7 +270,7 @@ export function motionHumanToolCycles(
 
   // The hand at a phase of the work, 0 at a contact and periodic in 1.
   const cycle: (
-    phase: number,
+    ratio: number,
     amplitude?: number,
   ) => Pick<IToolWork, useToolCycle.PlanCycle> = useToolCycle({
     kind,
@@ -291,21 +303,21 @@ export function motionHumanToolCycles(
         ? 1
         : 1 + spread * HumanSkill.normal(draws, 2 * k),
   );
-  function amplitude(seconds: number): number {
-    const u: number = Math.min(
+  function amplitude(t: number): number {
+    const strokes: number = Math.min(
       cycles,
-      Math.max(0, (seconds - ready) / strokePeriod),
+      Math.max(0, (t - ready) / strokePeriod),
     );
-    const k: number = Math.min(cycles - 1, Math.floor(u));
-    const s: number = u - k;
-    return edges[k]! + (edges[k + 1]! - edges[k]!) * s * s * (3 - 2 * s);
+    const k: number = Math.min(cycles - 1, Math.floor(strokes));
+    const u: number = strokes - k;
+    return edges[k]! + (edges[k + 1]! - edges[k]!) * u * u * (3 - 2 * u);
   }
   /*
    * The complete grip goal on the target-side frame.
    */
   const target: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanArmTarget.ITarget = useToolTarget({
     cycle,
     amplitude,
@@ -316,8 +328,6 @@ export function motionHumanToolCycles(
     arm,
     gripOffset,
   });
-  const hand: IAutoMovieMotionHumanArmTarget.Frame = (posture, seconds) =>
-    target(posture, seconds);
 
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
@@ -335,27 +345,24 @@ export function motionHumanToolCycles(
       clock,
       contact: "contact1",
       primitives: [
-        humanArmMoveMove({
+        prepareHumanArmMoveMove({
           body,
           side,
           from: 0,
           to: duration,
           origin,
           target: frame,
-          weight: (seconds: number): number =>
-            clock.progress("reaching", "ready", seconds) -
-            clock.progress("recover", "end", seconds),
+          weight: (t: number): number =>
+            clock.progress("reaching", "ready", t) -
+            clock.progress("recover", "end", t),
         }),
       ],
     });
   }
-  const composed: IAutoMovieMotionHumanActionPlan = compose(hand);
+  const composed: IAutoMovieMotionHumanActionPlan = compose(target);
   // The fingers stay closed on the tool as the grip left them.
-  const fingers: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
-    context.entry.pose,
-    side,
-  );
-  const limb: AutoMovieHumanLimb = `${side}Arm`;
+  const fingers: IAutoMovieMotionHumanPosture["joints"] =
+    prepareHumanGripFingers(side)(context.entry.pose);
   /*
    * Keep the acquired fingers and the rigid contact on the transported hand.
    */
@@ -367,7 +374,13 @@ export function motionHumanToolCycles(
       joints: { ...posture.joints, ...fingers },
       limbs: {
         ...posture.limbs,
-        [limb]: { ...posture.limbs[limb]!, contact: { ...contact } },
+        ...(side === "left"
+          ? {
+              leftArm: { ...posture.limbs.leftArm!, contact: { ...contact } },
+            }
+          : {
+              rightArm: { ...posture.limbs.rightArm!, contact: { ...contact } },
+            }),
       },
     };
   }
@@ -377,13 +390,13 @@ export function motionHumanToolCycles(
     holds: [humanHeldHold(context, held)],
     wields: { prop: subject, side, tip: "face" },
     posture: (
-      seconds: number,
+      t: number,
       _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       // The task acts at the held face. Re-aim that existing rigid contact
       // when the wrist cannot attain the asked tool attitude.
-      return finish(composed.posture(seconds, undefined, projection));
+      return finish(composed.posture(t, undefined, projection));
     },
     tool: { offset: face.point, on, kind },
     offers: {
@@ -415,11 +428,9 @@ export function motionHumanToolCycles(
             work: {
               contact,
               speed: (2 * Math.PI * work.radius) / strokePeriod,
-              face: (seconds: number): IAutoMovieVector3 => {
+              face: (t: number): IAutoMovieVector3 => {
                 const at: ReturnType<typeof cycle> =
-                  seconds <= ready || seconds >= recover
-                    ? edge
-                    : cycle(phaseAt(seconds));
+                  ready <= t && t < recover ? cycle(phaseAt(t)) : edge;
                 return AutoMovieEngineVector3.add(
                   at.grip,
                   AutoMovieEngineQuaternion.rotateVector(

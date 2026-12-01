@@ -207,8 +207,8 @@ type Passing = (
 ) => IAutoMovieVector3 | undefined;
 
 /*
- * Prepare how far a swing bows out from the stance foot it passes: on a curve the
- * straight chord between a foot's footprints cuts in toward the other foot, so
+ * Prepare how far a swing bows out from the stance foot it passes: on a curve
+ * the straight chord between a foot's footprints cuts in toward the other foot, so
  * where it passes the stance foot it is brought out to the nearer of the two
  * widths the footprints themselves stood beside it at, and to no less than the
  * gait's step width, which a tight curve's footprints may close below. A

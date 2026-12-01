@@ -314,6 +314,7 @@ export namespace placeOverHeadStance {
   }
 }
 
+
 /*
  * The dresser's chosen stance (`placeOverHeadStance.IStance`).
  */

@@ -165,7 +165,8 @@ export function prepareReadHumanCarriedCouplingFit(
   )
     return keyed;
 
-  const observed: readonly AutoMovieHumanoidBone[] = distinct([
+  // The trunk's reader takes a bone named twice once.
+  const observed: readonly AutoMovieHumanoidBone[] = [
     regions[row.mine].bone,
     ...boneOf(held[0]),
     ...boneOf(held[1]),
@@ -175,7 +176,7 @@ export function prepareReadHumanCarriedCouplingFit(
     ...(row.straddles === true
       ? (["leftLowerLeg", "rightLowerLeg"] as const)
       : []),
-  ]);
+  ];
   const keyBones: (
     posture: IAutoMovieMotionHumanPosture,
     joints?: IAutoMovieMotionHumanPosture["joints"],
@@ -193,6 +194,14 @@ export function prepareReadHumanCarriedCouplingFit(
     const read: IHumanCarriedCouplingFitRead =
       x === origin ? keyed : at(partial, [...x]);
     const g: number[] = x === origin ? keyGaps : gaps(read);
+    const greatest: number = Math.max(0, ...g);
+    let most: number = 0;
+    let widest: number = -1;
+    g.forEach((gap: number, i: number): void => {
+      if (!(gap > most)) return;
+      most = gap;
+      widest = i;
+    });
     return {
       read,
       objective: coordinates.reduce(
@@ -204,7 +213,9 @@ export function prepareReadHumanCarriedCouplingFit(
         (s: number, v: number): number => s + Math.max(0, v),
         0,
       ),
-      greatest: Math.max(0, ...g),
+      greatest,
+      // A gap that is no number is the greatest of none.
+      widest: greatest === most ? widest : -1,
       gaps: g,
     };
   }
@@ -361,16 +372,11 @@ export function prepareReadHumanCarriedCouplingFit(
       ) &&
       straddle(met.read));
   if (!clear) {
-    const widestGap: number = met.gaps.reduce(
-      (first: number, gap: number, i: number): number =>
-        first < 0 && gap === met.greatest ? i : first,
-      -1,
-    );
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "carry",
       value: solved.evaluation.greatest,
-      reason: `the ${row.mine}-to-${row.theirs} carry's ${sides[widestGap] ?? "knee envelope"} clearance misses by ${(met.greatest * 1000).toFixed(2)} mm; the contact-preserving fit ended ${solved.status}`,
+      reason: `the ${row.mine}-to-${row.theirs} carry's ${sides[met.widest] ?? "knee envelope"} clearance misses by ${(met.greatest * 1000).toFixed(2)} mm; the contact-preserving fit ended ${solved.status}`,
       fix: "choose a carry whose holds lie within the bearer's arms, or a bearer of a longer reach",
     });
   }
@@ -431,17 +437,6 @@ function leg(
 }
 
 /*
- * The bones, each once, in their order.
- */
-function distinct(
-  bones: readonly AutoMovieHumanoidBone[],
-): readonly AutoMovieHumanoidBone[] {
-  return bones.filter((bone: AutoMovieHumanoidBone, i: number): boolean =>
-    bones.slice(0, i).every((before): boolean => before !== bone),
-  );
-}
-
-/*
  * A stance and legs' reading: the change, the summed and the greatest gap
  * past the arms, and each gap, metres.
  */
@@ -455,6 +450,11 @@ interface IReading extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
    * Each grip's gap past its arm, metres.
    */
   gaps: number[];
+
+  /*
+   * The place of the greatest gap among them, -1 for none past its arm.
+   */
+  widest: number;
 }
 
 type Registered = ReturnType<typeof prepareReadHumanCarriedCouplingRigid>;

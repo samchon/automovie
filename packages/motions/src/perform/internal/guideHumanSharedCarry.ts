@@ -22,7 +22,7 @@ export function prepareGuideHumanSharedCarry(
       const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode =
         episodes[i]!;
       if (episode.from >= t) continue;
-      return t <= episode.to ||
+      return t < episode.to ||
         (custody.since < episode.to &&
           (custody.active === undefined || custody.active.from < episode.to))
         ? episode

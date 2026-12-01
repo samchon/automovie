@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function prepareInstancePosture<Body extends object>(
   props: prepareInstancePosture.IInput<Body>,
-): (seconds: number) => IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
   const { name, template, entered, start, duration, lag, turnLimit, rate } =
     props;
   const readable: prepareInstancePosture.Reader | undefined =
@@ -40,8 +40,8 @@ export function prepareInstancePosture<Body extends object>(
   // Bound after narrowing: the hoisted `at` below reads it.
   const read: prepareInstancePosture.Reader = readable;
 
-  function at(seconds: number): IAutoMovieMotionHumanPosture {
-    return read(start + seconds - lag);
+  function at(t: number): IAutoMovieMotionHumanPosture {
+    return read(start + t - lag);
   }
   const first: IAutoMovieMotionHumanPosture = at(0);
   for (let k: number = 1; k <= Math.ceil(duration * rate); ++k) {
@@ -79,9 +79,9 @@ export function prepareInstancePosture<Body extends object>(
     { x: 0, y: 1, z: 0 },
     turn,
   );
-  return (seconds: number): IAutoMovieMotionHumanPosture => {
+  return (t: number): IAutoMovieMotionHumanPosture => {
     const source: IAutoMovieMotionHumanPosture = at(
-      Math.min(duration, Math.max(0, seconds)),
+      Math.min(duration, Math.max(0, t)),
     );
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       source.root,

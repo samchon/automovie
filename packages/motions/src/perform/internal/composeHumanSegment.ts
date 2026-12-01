@@ -1034,7 +1034,7 @@ function prepareRepresentative(
   return (t: number): number => {
     const local: number = t - start;
     const time: number =
-      window !== undefined && local > window[0] && local <= window[1]
+      window !== undefined && local > window[0] && local < window[1]
         ? opened
         : local > duration
           ? ended

@@ -39,8 +39,8 @@ import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
-import { humanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
 import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
 import { HumanPrehension } from "./HumanPrehension";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -99,6 +99,14 @@ export function prepareSelectiveSetDownGrip(
     joints: [],
   };
   const rest: IAutoMovieResolvedBones = poseBones(body, neutral);
+  const restParts: readonly IHumanColliderPlacementPlaced[] =
+    HumanColliderPlacement(body, rest);
+  const gripBones: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
+  const gripChain: ReturnType<typeof prepareHumanGripChain> =
+    prepareHumanGripChain(body, side);
+  const measureOf: ReturnType<typeof prepareSelectiveSetDownGrip.prepareMeasure> =
+    prepareSelectiveSetDownGrip.prepareMeasure(body, side);
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
     rest[AutoMovieEngineBoneIndex[wristName]]!,
   );
@@ -116,17 +124,18 @@ export function prepareSelectiveSetDownGrip(
   // range's end, so none reaches down toward the pinched item and the support
   // under it; where that fist would pass into the item, each curls only until
   // it meets it.
+  const tuckChains: IAutoMovieCurlChainUntilContact.IChain[] = [
+    gripChain("Middle"),
+    gripChain("Ring"),
+    gripChain("Little"),
+  ];
   function tuck(
     colliders: IAutoMovieCurlChainUntilContact.ICollider[],
   ): IAutoMovieCurlChainUntilContact.IResult {
     return AutoMovieEngineKinematicsChains.curlChainUntilContact({
       skeleton: body.skeleton,
       pose: pinch!.pose,
-      chains: [
-        humanGripChain(body, side, "Middle"),
-        humanGripChain(body, side, "Ring"),
-        humanGripChain(body, side, "Little"),
-      ],
+      chains: tuckChains,
       colliders,
       topology: body.topology,
       resolution: body.poseResolution,
@@ -135,22 +144,20 @@ export function prepareSelectiveSetDownGrip(
     });
   }
   const fist: IAutoMovieCurlChainUntilContact.IResult = tuck([]);
-  const tucked: IAutoMovieCurlChainUntilContact.IResult =
-    prepareSelectiveSetDownGrip
-      .measure(body, side, poseBones(body, fist.pose))
-      .clear(selected, pinch.frame)
-      ? fist
-      : tuck([{ frame: pinch.frame, shape: selected }]);
+  const tucked: IAutoMovieCurlChainUntilContact.IResult = measureOf(
+    poseBones(body, fist.pose),
+  ).clear(selected, pinch.frame)
+    ? fist
+    : tuck([{ frame: pinch.frame, shape: selected }]);
   const ulnarBones: readonly AutoMovieHumanoidBone[] = [
-    ...HumanGrip.bones(side, "Middle"),
-    ...HumanGrip.bones(side, "Ring"),
-    ...HumanGrip.bones(side, "Little"),
+    ...gripBones("Middle"),
+    ...gripBones("Ring"),
+    ...gripBones("Little"),
   ];
 
-  const palmBody: IHumanColliderPlacementPlaced | undefined =
-    HumanColliderPlacement(body, rest).find(
-      (p): boolean => p.bone === wristName,
-    );
+  const palmBody: IHumanColliderPlacementPlaced | undefined = restParts.find(
+    (p): boolean => p.bone === wristName,
+  );
   if (palmBody === undefined) return undefined;
   const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     body,
@@ -162,10 +169,16 @@ export function prepareSelectiveSetDownGrip(
     return AutoMovieEngineRigidTransform.relative(
       wrist,
       AutoMovieEngineRigidTransform.bone(
-        rest[AutoMovieEngineBoneIndex[humanGripBones(side, digit)[0]!]]!,
+        rest[AutoMovieEngineBoneIndex[gripBones(digit)[0]!]]!,
       ),
     ).position;
   }
+  // The little finger and the middle curl into the fist until each touches the
+  // stored item or its range ends, tucked.
+  const curlChains: IAutoMovieCurlChainUntilContact.IChain[] = [
+    gripChain("Middle"),
+    gripChain("Little"),
+  ];
   // The distal palm at the ring and little fingers' bases, between them.
   const bases: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
     base("Ring"),
@@ -193,10 +206,7 @@ export function prepareSelectiveSetDownGrip(
       { normal: X, forward: Y },
       { normal: palm.normal, forward: radial },
     );
-  const ringBones: readonly AutoMovieHumanoidBone[] = humanGripBones(
-    side,
-    "Ring",
-  ).filter(
+  const ringBones: readonly AutoMovieHumanoidBone[] = gripBones("Ring").filter(
     (
       value: AutoMovieHumanoidBone,
       at: number,
@@ -206,7 +216,7 @@ export function prepareSelectiveSetDownGrip(
   const ringPose = preparePoseBones(body, ringBones);
   const ringPlacement = prepareHumanCollidersPlaced(body, ringBones);
   const ringThickness: number =
-    2 * capsule(body, rest, `${side}RingDistal`).radius;
+    2 * prepareCapsule(restParts)(`${side}RingDistal`).radius;
   // The stored item's depth along the palm, a share from the palm's centre (0)
   // to the bases (1): the bases first, the distal palm the item is stored in
   // (Exner 1992), then toward the centre, coarse to fine nearest the bases
@@ -299,22 +309,16 @@ export function prepareSelectiveSetDownGrip(
         // touches the stored item or its range ends, tucked; they do not
         // reach toward the pinched item, whose support lies below the pads
         // (`measure` refuses a curl that passes into either item).
-        chains: [
-          humanGripChain(body, side, "Middle"),
-          humanGripChain(body, side, "Little"),
-        ],
+        chains: curlChains,
         colliders: [{ frame: withPalm, shape: retained }],
         topology: body.topology,
         resolution: body.poseResolution,
         jointAxes: AutoMovieEngineHumanoidJointAxes,
         restFrames: AutoMovieEngineHumanoidRestFrame,
       });
-    const measure: prepareSelectiveSetDownGrip.IMeasure =
-      prepareSelectiveSetDownGrip.measure(
-        body,
-        side,
-        poseBones(body, closed.pose),
-      );
+    const measure: prepareSelectiveSetDownGrip.IMeasure = measureOf(
+      poseBones(body, closed.pose),
+    );
     if (
       !measure.selected(selected, pinch.frame) ||
       !measure.retained(retained, withPalm) ||
@@ -423,24 +427,40 @@ export namespace prepareSelectiveSetDownGrip {
    *   rounding alone is let through, and a `pressed` part may sink its `by`
    *   deeper (a pad bearing on the support, `HUMAN_GRIP_PAD`).
    */
-  export function measure(
+  export function prepareMeasure(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    bones: IAutoMovieResolvedBones,
-  ): IMeasure {
-    const parts: readonly IHumanColliderPlacementPlaced[] =
-      HumanColliderPlacement(body, bones);
-    const thumb: readonly AutoMovieHumanoidBone[] = humanGripBones(
-      side,
-      "Thumb",
-    );
-    const index: readonly AutoMovieHumanoidBone[] = humanGripBones(
-      side,
-      "Index",
-    );
-    const ring: readonly AutoMovieHumanoidBone[] = humanGripBones(side, "Ring");
+  ): (bones: IAutoMovieResolvedBones) => IMeasure {
+    const measured: (
+      parts: readonly IHumanColliderPlacementPlaced[],
+    ) => IMeasure = prepareMeasured(side);
+    return (bones: IAutoMovieResolvedBones): IMeasure =>
+      measured(HumanColliderPlacement(body, bones));
+  }
+}
+
+/*
+ * Prepare the grip's contacts (`prepareSelectiveSetDownGrip.prepareMeasure`)
+ * over a hand's placed colliders.
+ */
+function prepareMeasured(
+  side: AutoMovieHumanSide,
+): (
+  parts: readonly IHumanColliderPlacementPlaced[],
+) => prepareSelectiveSetDownGrip.IMeasure {
+  const gripBones: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
+  const thumb: readonly AutoMovieHumanoidBone[] = gripBones("Thumb");
+  const index: readonly AutoMovieHumanoidBone[] = gripBones("Index");
+  const ring: readonly AutoMovieHumanoidBone[] = gripBones("Ring");
+  return (
+    parts: readonly IHumanColliderPlacementPlaced[],
+  ): prepareSelectiveSetDownGrip.IMeasure => {
     return {
-      selected: (shape: IBox, frame: IAutoMovieRigidTransform): boolean => {
+      selected: (
+        shape: prepareSelectiveSetDownGrip.IBox,
+        frame: IAutoMovieRigidTransform,
+      ): boolean => {
         const outward: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineRigidTransform.compose(frame, shape.transform)
@@ -466,7 +486,10 @@ export namespace prepareSelectiveSetDownGrip {
             ))
         );
       },
-      retained: (shape: IBox, frame: IAutoMovieRigidTransform): boolean => {
+      retained: (
+        shape: prepareSelectiveSetDownGrip.IBox,
+        frame: IAutoMovieRigidTransform,
+      ): boolean => {
         const outward: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineRigidTransform.compose(frame, shape.transform)
@@ -478,7 +501,7 @@ export namespace prepareSelectiveSetDownGrip {
         );
         return (
           palm !== undefined &&
-          gap(palm, frame, shape) <= CONTACT &&
+          gap(palm, frame, shape) <= prepareSelectiveSetDownGrip.CONTACT &&
           hasFace(parts, ring, shape, frame, outward)
         );
       },
@@ -494,7 +517,7 @@ export namespace prepareSelectiveSetDownGrip {
             -ROUNDING,
         ),
     };
-  }
+  };
 }
 
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
@@ -528,12 +551,13 @@ function opposedPads(
   selected: prepareSelectiveSetDownGrip.IBox,
   flat: IAutoMoviePose,
 ): IPinch | undefined {
-  const width: number = 2 * selected.halfExtents.x;
+  const kit: IKit = prepareKit(side, selected);
   const seed: IAutoMovieMotionHumanHand.IPinched = solveHumanPinch(body, {
     side,
-    item: { type: "width", width },
+    item: { type: "width", width: kit.width },
   });
   const first: IPinch | undefined = fitOpposed(
+    kit,
     body,
     side,
     selected,
@@ -544,7 +568,7 @@ function opposedPads(
 
   // A tightly folded index can occlude the faces its distal pad reaches.
   // Anchor the index at another legal bend and fit the thumb opposite it.
-  const [proximal, intermediate] = humanGripBones(side, "Index");
+  const [proximal, intermediate] = kit.indexBones;
   const bends: [number, number][] = [];
   for (const base of samples(proximal!))
     for (const middle of samples(intermediate!)) bends.push([base, middle]);
@@ -557,6 +581,7 @@ function opposedPads(
   );
   for (const bend of bends) {
     const fit: IPinch | undefined = fitOpposed(
+      kit,
       body,
       side,
       selected,
@@ -587,7 +612,35 @@ function opposedPads(
   }
 }
 
+/* What the pinch's fits share: the box's width and the hand's digits. */
+interface IKit {
+  width: number;
+  indexBones: readonly AutoMovieHumanoidBone[];
+  pinchBones: readonly AutoMovieHumanoidBone[];
+  pads: readonly AutoMovieHumanoidBone[];
+  measured: (
+    parts: readonly IHumanColliderPlacementPlaced[],
+  ) => prepareSelectiveSetDownGrip.IMeasure;
+}
+
+function prepareKit(
+  side: AutoMovieHumanSide,
+  selected: prepareSelectiveSetDownGrip.IBox,
+): IKit {
+  const gripBones: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
+  const indexBones: readonly AutoMovieHumanoidBone[] = gripBones("Index");
+  return {
+    width: 2 * selected.halfExtents.x,
+    indexBones,
+    pinchBones: [...gripBones("Thumb"), ...indexBones],
+    pads: prepareSelectiveSetDownGrip.pads(side),
+    measured: prepareMeasured(side),
+  };
+}
+
 function fitOpposed(
+  kit: IKit,
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   selected: prepareSelectiveSetDownGrip.IBox,
@@ -595,15 +648,7 @@ function fitOpposed(
   seed: IAutoMovieMotionHumanHand.IPinched,
   bend?: readonly [number, number],
 ): IPinch | undefined {
-  const width: number = 2 * selected.halfExtents.x;
-  const indexBones: readonly AutoMovieHumanoidBone[] = humanGripBones(
-    side,
-    "Index",
-  );
-  const pinchBones: readonly AutoMovieHumanoidBone[] = [
-    ...HumanGrip.bones(side, "Thumb"),
-    ...indexBones,
-  ];
+  const { width, indexBones, pinchBones, pads, measured } = kit;
   const digits: IAutoMovieJointPose[] = joints(seed.joints).filter(
     (joint): boolean => pinchBones.includes(joint.bone),
   );
@@ -652,17 +697,16 @@ function fitOpposed(
   // The pads asked `opening` beyond the box's half width on either side, each
   // facing against its face's outward normal, and the distance between the
   // planes tangent to both reached capsules.
+  const thumbNormal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, 1);
+  const indexNormal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, -1);
+  const spread: number = bend === undefined ? 1 : 2;
   function reached(opening: number): IReached {
-    function on(sign: number): IAutoMovieHumanDigitGoal {
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        axis,
-        sign,
-      );
+    function on(normal: IAutoMovieVector3): IAutoMovieHumanDigitGoal {
       return {
         point: AutoMovieEngineVector3.addScaled(
           centre,
           normal,
-          width / 2 + opening * (bend === undefined ? 1 : 2),
+          width / 2 + opening * spread,
         ),
         normal,
         surface: "pad",
@@ -670,12 +714,14 @@ function fitOpposed(
       };
     }
     const pose: IAutoMoviePose = fitHumanDigits(body, start, {
-      [`${side}Thumb`]: on(1),
-      ...(bend === undefined ? { [`${side}Index`]: on(-1) } : {}),
+      [`${side}Thumb`]: on(thumbNormal),
+      ...(bend === undefined ? { [`${side}Index`]: on(indexNormal) } : {}),
     } satisfies Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>);
-    const posed: IAutoMovieResolvedBones = poseBones(body, pose);
-    const a: ICapsule = capsule(body, posed, `${side}ThumbDistal`);
-    const b: ICapsule = capsule(body, posed, `${side}IndexDistal`);
+    const capsuleOf: ReturnType<typeof prepareCapsule> = prepareCapsule(
+      HumanColliderPlacement(body, poseBones(body, pose)),
+    );
+    const a: ICapsule = capsuleOf(`${side}ThumbDistal`);
+    const b: ICapsule = capsuleOf(`${side}IndexDistal`);
     const between: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       a.centre,
       b.centre,
@@ -756,21 +802,18 @@ function fitOpposed(
     { normal: X, forward: Z },
     { normal: pinched.normal, forward },
   );
+  const posed: IAutoMovieResolvedBones = poseBones(body, pinched.pose);
+  const pinchedParts: readonly IHumanColliderPlacementPlaced[] =
+    HumanColliderPlacement(body, posed);
+  const capsuleOf: ReturnType<typeof prepareCapsule> =
+    prepareCapsule(pinchedParts);
   const measure: prepareSelectiveSetDownGrip.IMeasure =
-    prepareSelectiveSetDownGrip.measure(
-      body,
-      side,
-      poseBones(body, pinched.pose),
-    );
+    measured(pinchedParts);
   // The flexed index's middle phalanx angles toward the face its pad lies
   // on, so the box slides along the face toward the fingertips by the least
   // distance that clears every other part of the hand, bisected within the
   // face's own half width that way, where the pads still bear on it.
-  const index: IAutoMovieVector3 = capsule(
-    body,
-    poseBones(body, pinched.pose),
-    `${side}IndexIntermediate`,
-  ).centre;
+  const index: IAutoMovieVector3 = capsuleOf(`${side}IndexIntermediate`).centre;
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     pinched.b.centre,
     index,
@@ -850,19 +893,13 @@ function fitOpposed(
         ? b
         : a,
     );
-  const posed: IAutoMovieResolvedBones = poseBones(body, pinched.pose);
   // Each phalanx's reach past the face's plane it must keep: the contact
   // tolerance behind it, but the pads (the distal phalanges), which bear on
   // the support as the item is taken off it, may sink into it by the pulp's
   // own yield (`prepareSelectiveSetDownGrip.pads`, `HUMAN_GRIP_PAD`).
-  const pads: readonly AutoMovieHumanoidBone[] =
-    prepareSelectiveSetDownGrip.pads(side);
   const ahead: number = Math.max(
-    ...[
-      ...HumanGrip.bones(side, "Thumb"),
-      ...HumanGrip.bones(side, "Index"),
-    ].map((bone: AutoMovieHumanoidBone): number => {
-      const phalanx: ICapsule = capsule(body, posed, bone);
+    ...pinchBones.map((bone: AutoMovieHumanoidBone): number => {
+      const phalanx: ICapsule = capsuleOf(bone);
       return (
         AutoMovieEngineVector3.dot(phalanx.centre, resting.normal) +
         Math.abs(AutoMovieEngineVector3.dot(phalanx.axis, resting.normal)) *
@@ -901,28 +938,28 @@ function gapOf(reached: IReached): number {
   return reached.upper - reached.lower;
 }
 
-function capsule(
-  body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-  bone: AutoMovieHumanoidBone,
-): ICapsule {
-  // Every phalanx has a capsule collider (`HumanColliderPlacement`).
-  const part: IHumanColliderPlacementPlaced = HumanColliderPlacement(
-    body,
-    bones,
-  ).find((p): boolean => p.bone === bone)!;
-  const shape: IAutoMoviePhysicalShapeCapsule = part.shapes.find(
-    (s): s is IAutoMoviePhysicalShapeCapsule => s.kind === "capsule",
-  )!;
-  const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    part.pose,
-    shape.transform,
-  );
-  return {
-    centre: frame.position,
-    axis: AutoMovieEngineQuaternion.rotateVector(frame.rotation, Y),
-    radius: shape.radius,
-    halfLength: shape.halfLength,
+/*
+ * Prepare to read a phalanx's capsule from a hand's placed colliders.
+ */
+function prepareCapsule(
+  parts: readonly IHumanColliderPlacementPlaced[],
+): (bone: AutoMovieHumanoidBone) => ICapsule {
+  return (bone: AutoMovieHumanoidBone): ICapsule => {
+    // Every phalanx has a capsule collider (`HumanColliderPlacement`).
+    const part: IHumanColliderPlacementPlaced = parts.find(
+      (p): boolean => p.bone === bone,
+    )!;
+    const shape: IAutoMoviePhysicalShapeCapsule = part.shapes.find(
+      (s): s is IAutoMoviePhysicalShapeCapsule => s.kind === "capsule",
+    )!;
+    const frame: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.compose(part.pose, shape.transform);
+    return {
+      centre: frame.position,
+      axis: AutoMovieEngineQuaternion.rotateVector(frame.rotation, Y),
+      radius: shape.radius,
+      halfLength: shape.halfLength,
+    };
   };
 }
 

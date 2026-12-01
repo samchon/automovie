@@ -10,7 +10,7 @@ import type {
 
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { seated } from "./seated";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
@@ -65,36 +65,52 @@ export namespace sitPlace {
   }
 
   /*
-   * Refuse feet the legs cannot reach from the seated hips: each ankle must lie
-   * within the leg's reachable band from its hip joint (`band`).
+   * Prepare a body's legs, which refuse feet they cannot reach from the seated
+   * hips: each ankle must lie within the leg's reachable band from its hip joint
+   * (`band`).
    * Parameter body: The body.
-   * Parameter seat: The seat.
-   * Parameter goal: The socket's point on the seat.
-   * Parameter feet: The planted ankles.
-   * Parameter pitch: The seated pitch, degrees.
+   * Returns: The check of the seat, the socket's point on the seat, the planted
+   * ankles and the seated pitch, degrees.
    * When a foot is out of reach, with the reachable
    * distances ahead of the front edge.
    */
-  export function reach(
+  export function prepareReach(
     body: IAutoMovieMotionHumanBody,
+  ): (
     seat: IAutoMovieMotionHumanSeated.ISeat,
     goal: IAutoMovieVector3,
     feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     pitch: number,
-  ): void {
-    const root: IAutoMovieVector3 = seated.root(body, goal, {
+  ) => void {
+    const rootOf: ReturnType<typeof seated.prepareRoot> =
+      seated.prepareRoot(body);
+    const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const legs: readonly IReachLeg[] = (["left", "right"] as const).map(
+      (side: AutoMovieHumanSide): IReachLeg => ({
+        side,
+        band: band(body, side),
+      }),
+    );
+    return (
+      seat: IAutoMovieMotionHumanSeated.ISeat,
+      goal: IAutoMovieVector3,
+      feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+      pitch: number,
+    ): void => {
+    const root: IAutoMovieVector3 = rootOf(goal, {
       yaw: seat.yaw,
       pitch,
       roll: 0,
     });
 
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
       root,
       humanPostureHeading({ yaw: seat.yaw, pitch, roll: 0 }),
     );
-    for (const side of ["left", "right"] as const) {
-      const [shortest, longest]: readonly [number, number] = band(body, side);
+    for (const {
+      side,
+      band: [shortest, longest],
+    } of legs) {
       const hip: IAutoMovieVector3 = hips[side];
       const d: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(feet[side], hip),
@@ -115,6 +131,13 @@ export namespace sitPlace {
         });
       }
     }
+    };
+  }
+
+  /** One leg and the distances at which it places its ankle. */
+  interface IReachLeg {
+    side: AutoMovieHumanSide;
+    band: readonly [number, number];
   }
 
   /*

@@ -35,7 +35,7 @@ import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULD
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { easeHumanArms } from "./easeHumanArms";
-import { typeTextPresses } from "./typeTextPresses";
+import { prepareTypeTextPresses } from "./typeTextPresses";
 import { typeTextTiming } from "./typeTextTiming";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -254,14 +254,14 @@ export namespace typeText {
 
     // Fit: the home row near elbow height and within the arms' reach of the
     // shoulders, both read on the entry pose's own shoulder joints.
-    const joints: IAutoMovieResolvedBones = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       context.entry.pose,
       HUMAN_BONES_SHOULDERS,
     );
     const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: joints[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-      right: joints[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+      left: bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+      right: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     };
     const elbow: number =
       (shoulders.left.y + shoulders.right.y) / 2 - m.upperArm;
@@ -304,23 +304,22 @@ export namespace typeText {
       left: typeText.key("f").at,
       right: typeText.key("j").at,
     };
-    requireKeyboardClearance(
+    prepareKeyboardClearance(
       context.prop(context.params.keyboard),
-      context.start,
       frame,
       keys,
       home,
-    );
+    )(context.start);
 
     const { duration, events, interval, times, use } = typeTextTiming(
       context,
       keys.length,
     );
 
-    // Where each fingertip is at a second: on its current key, travelling
+    // Where each fingertip is at a time: on its current key, travelling
     // between keys in the hover plane, or pressing.
-    const tipAt: (side: AutoMovieHumanSide, t: number) => IAutoMovieVector3 =
-      typeTextPresses(keys, times, interval, home, frame, HOVER, TRAVEL);
+    const tips: ReturnType<typeof prepareTypeTextPresses> =
+      prepareTypeTextPresses(keys, times, interval, home, frame, HOVER, TRAVEL);
 
     // Each forearm approaches its home key from its shoulder. Align the
     // fingers with that approach so the wrist stays behind the index tip.
@@ -344,13 +343,23 @@ export namespace typeText {
       left: handRotation("left"),
       right: handRotation("right"),
     };
-    const shaped: readonly [
-      AutoMovieHumanoidBone,
-      readonly [number, number, number],
-    ][] = Object.entries({
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...hold.joints,
       ...HumanHandShape("left", "point"),
       ...HumanHandShape("right", "point"),
-    }) as [AutoMovieHumanoidBone, readonly [number, number, number]][];
+    };
+
+    // The entry posture is held, so each elbow hangs at one place.
+    const leftBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+      body,
+      "left",
+      OUT,
+    )(hold);
+    const rightBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+      body,
+      "right",
+      OUT,
+    )(hold);
     const goalAt: Record<
       AutoMovieHumanSide,
       ReturnType<typeof prepareHumanArmTargetSurfaceGoal>
@@ -389,31 +398,26 @@ export namespace typeText {
     // elbow does not change its side between two key presses. Every press
     // instant is an instant of that trajectory, so its full key travel is
     // reached rather than blended away between two frames.
-    const typing: (seconds: number) => IAutoMovieMotionHumanPosture =
+    const typing: (t: number) => IAutoMovieMotionHumanPosture =
       humanArmChainContinued(
         body,
         duration,
-        (seconds: number): IAutoMovieMotionHumanPosture => {
-          const t: number = Math.min(duration, Math.max(0, seconds));
-          const joints: IAutoMovieMotionHumanPosture["joints"] = {
-            ...hold.joints,
-          };
-          for (const [bone, angles] of shaped)
-            joints[bone] = [angles[0], angles[1], angles[2]];
+        (t: number): IAutoMovieMotionHumanPosture => {
+          const at: number = Math.min(duration, Math.max(0, t));
           return {
             ...hold,
             joints,
             limbs: {
               ...hold.limbs,
               leftArm: goalAt.left({
-                point: tipAt("left", t),
+                point: tips.left(at),
                 rotation: { ...hands.left },
-                bend: AutoMovieMotionHumanBend.hang(body, hold, "left", OUT),
+                bend: { ...leftBend },
               }),
               rightArm: goalAt.right({
-                point: tipAt("right", t),
+                point: tips.right(at),
                 rotation: { ...hands.right },
-                bend: AutoMovieMotionHumanBend.hang(body, hold, "right", OUT),
+                bend: { ...rightBend },
               }),
             },
           };
@@ -434,23 +438,26 @@ export namespace typeText {
         : { sides: {}, joints: {} };
     const settles: boolean =
       settling.sides.left === true || settling.sides.right === true;
+    const eased: ReturnType<typeof easeHumanArms.prepareEased> | undefined =
+      settles
+        ? easeHumanArms.prepareEased(
+            body,
+            easeHumanArms.on(settling),
+            (bone: AutoMovieHumanoidBone) => settling.joints[bone],
+            (): undefined => undefined,
+          )
+        : undefined;
     return {
       duration,
       events,
       variations: [use],
       contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const at: IAutoMovieMotionHumanPosture = typing(seconds);
-        if (!settles || seconds >= lead) return at;
-        return easeHumanArms.eased(
-          body,
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const at: IAutoMovieMotionHumanPosture = typing(t);
+        if (eased === undefined || t >= lead) return at;
+        return eased(
           at,
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.max(0, seconds) / lead,
-          ),
-          easeHumanArms.on(settling),
-          (bone: AutoMovieHumanoidBone) => settling.joints[bone],
-          (): undefined => undefined,
+          AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, t) / lead),
         );
       },
     };
@@ -480,13 +487,16 @@ export namespace typeText {
   const OUT: number = 0.1;
 }
 
-function requireKeyboardClearance(
+/*
+ * Prepare a keyboard's keys, which refuse at a time the covers that cross the
+ * fingertips' path over them.
+ */
+function prepareKeyboardClearance(
   read: IAutoMovieMotionHumanPropReader,
-  seconds: number,
   keyboard: IAutoMovieMotionHumanFrame,
   keys: readonly IAutoMovieMotionHumanTypeText.IKeyResult[],
   home: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-): void {
+): (t: number) => void {
   // A moving cover can obstruct a stroke. The fixed deck is the intended
   // bearing surface and the modeled key travel goes below its face.
   const driven: readonly string[] = (read.prop.affordances ?? [])
@@ -497,34 +507,37 @@ function requireKeyboardClearance(
       (value: string, at: number, list: readonly string[]): boolean =>
         list.indexOf(value) === at,
     );
-  if (driven.length === 0) return;
-
-  const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
-    read.snapshot?.(seconds);
-  const shapes: readonly IAutoMoviePhysicalShape[] =
-    (
-      snapshot?.posed ??
-      read.prop.poseAt?.(seconds, read.state?.(seconds) ?? {}) ??
-      read.prop.articulate?.(read.state?.(seconds) ?? {}) ??
-      read.prop
-    ).shapes ?? [];
-  const covers: IAutoMoviePhysicalShape[] = shapes.filter(
-    (shape: IAutoMoviePhysicalShape): boolean => driven.includes(shape.id),
-  );
-  if (covers.length === 0) return;
-
-  const propFrame: IAutoMovieRigidTransform =
-    snapshot?.frame ?? read.frame(seconds);
+  if (driven.length === 0) return (): void => {};
   const planned: IKeyboardStroke[] = keys.map(
     (key: (typeof keys)[number]): IKeyboardStroke => ({
       from: humanFramePoint(keyboard, { ...key.at, y: typeText.HOVER }),
       to: humanFramePoint(keyboard, { ...key.at, y: -typeText.TRAVEL }),
     }),
   );
-  const resting: IAutoMovieVector3[] = Object.values(home).map(
+  const resting: IAutoMovieVector3[] = [home.left, home.right].map(
     (position: IAutoMovieVector3): IAutoMovieVector3 =>
       humanFramePoint(keyboard, { ...position, y: typeText.HOVER }),
   );
+  const { prop } = read;
+  return (t: number): void => {
+  const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
+    read.snapshot?.(t);
+  function articulated(): Pick<typeof prop, "shapes"> {
+    if (prop.poseAt === undefined && prop.articulate === undefined) return prop;
+    const state: NonNullable<
+      ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["state"]>>
+    > = read.state?.(t) ?? {};
+    return prop.poseAt?.(t, state) ?? prop.articulate?.(state) ?? prop;
+  }
+  const shapes: readonly IAutoMoviePhysicalShape[] =
+    (snapshot?.posed ?? articulated()).shapes ?? [];
+  const covers: IAutoMoviePhysicalShape[] = shapes.filter(
+    (shape: IAutoMoviePhysicalShape): boolean => driven.includes(shape.id),
+  );
+  if (covers.length === 0) return;
+
+  const propFrame: IAutoMovieRigidTransform =
+    snapshot?.frame ?? read.frame(t);
   const roundoff: number = 1e-9;
   for (const shape of covers) {
     const distance: ReturnType<
@@ -551,6 +564,7 @@ function requireKeyboardClearance(
         fix: "open the cover clear of the keys before typing",
       });
   }
+  };
 }
 
 interface IKeyboardStroke {

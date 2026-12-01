@@ -1,12 +1,10 @@
 /* Keep the tool at its entry phase outside the working window. */
-export function toolWorkPhase(
+export function prepareToolWorkPhase(
   ready: number,
   recover: number,
   period: number,
   entry: number,
-): (seconds: number) => number {
-  return (seconds: number): number =>
-    seconds <= ready || seconds >= recover
-      ? entry
-      : ((seconds - ready) / period + entry) % 1;
+): (t: number) => number {
+  return (t: number): number =>
+    ready <= t && t < recover ? ((t - ready) / period + entry) % 1 : entry;
 }

@@ -85,7 +85,7 @@ export function prepareClosePreparedPosture(
         near === undefined &&
         kept !== undefined &&
         kept.from <= t &&
-        t <= kept.to &&
+        t < kept.to &&
         weight === 1 &&
         assembled.limbs.leftLeg !== undefined &&
         assembled.limbs.rightLeg !== undefined

@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidSocket,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformanceState,

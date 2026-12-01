@@ -134,42 +134,40 @@ function planSitOnLap(
   let lift: number = 0;
   const placed: Placed = preparePlaced(start.frame, entered, full);
 
-  // The pelvis on each thigh it bears on, at a second and a correction.
-  function check(t: number, correction: number): IHumanMaterialContactPair[] {
+  // Prepare the pelvis on each thigh it bears on at a second, by the height
+  // correction.
+  function prepareCheck(
+    t: number,
+  ): (correction: number) => IHumanMaterialContactPair[] {
     const receiver: ILap = at(t);
-    const displayed: IAutoMovieMotionHumanPosture = placed(
-      plan.posture(t),
-      t,
-      receiver,
-      correction,
+    const source: IAutoMovieMotionHumanPosture = plan.posture(t);
+    const receivers: readonly IReceiver[] = thighs.map(
+      ({ region, pair }: IThigh): IReceiver => ({
+        pair,
+        normal: StrikingBody.region(partner.body, receiver.bones, region)
+          .normal,
+      }),
     );
-    const bones: IAutoMovieResolvedBones = pelvis(
-      resolveHumanPosture(context.body, displayed).pose,
-    );
-    return thighs.flatMap(
-      ({ region, pair }: IThigh): IHumanMaterialContactPair[] => {
-        const receiving: IAutoMovieVector3 = StrikingBody.region(
-          partner.body,
-          receiver.bones,
-          region,
-        ).normal;
-        const found: IHumanMaterialContactPair | undefined = pair(
-          bones,
-          receiver.bones,
-          { x: 0, y: -1, z: 0 },
-          receiving,
-          Infinity,
-        );
-        return found === undefined ? [] : [found];
-      },
-    );
-  }
-  function gap(correction: number): number {
-    return Math.min(
-      ...check(full, correction).map(
-        (pair: IHumanMaterialContactPair): number => pair.first.clearance,
-      ),
-    );
+    return (correction: number): IHumanMaterialContactPair[] => {
+      const bones: IAutoMovieResolvedBones = pelvis(
+        resolveHumanPosture(
+          context.body,
+          placed(source, t, receiver, correction),
+        ).pose,
+      );
+      return receivers.flatMap(
+        ({ pair, normal }: IReceiver): IHumanMaterialContactPair[] => {
+          const found: IHumanMaterialContactPair | undefined = pair(
+            bones,
+            receiver.bones,
+            { x: 0, y: -1, z: 0 },
+            normal,
+            Infinity,
+          );
+          return found === undefined ? [] : [found];
+        },
+      );
+    };
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
@@ -196,6 +194,15 @@ function planSitOnLap(
       placed(plan.posture(...args), args[0], at(args[0]), lift),
     prepare: (): void => {
       plan.prepare?.();
+      const check: (correction: number) => IHumanMaterialContactPair[] =
+        prepareCheck(full);
+      function gap(correction: number): number {
+        return Math.min(
+          ...check(correction).map(
+            (pair: IHumanMaterialContactPair): number => pair.first.clearance,
+          ),
+        );
+      }
       const range: number = context.body.measure.thighRadius;
       const low: number = gap(-range);
       const high: number = gap(range);
@@ -208,8 +215,10 @@ function planSitOnLap(
           past: (value: number): boolean => value > 0,
           tolerance: 0.0001,
         }).high;
-      const held: IHumanMaterialContactPair[] = check(full, lift);
-      const last: IHumanMaterialContactPair[] = check(plan.duration, lift);
+      const held: IHumanMaterialContactPair[] = check(lift);
+      const last: IHumanMaterialContactPair[] = prepareCheck(plan.duration)(
+        lift,
+      );
       if (!bears(held) || !bears(last))
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -244,6 +253,14 @@ function planSitOnLap(
 interface IThigh {
   region: AutoMovieHumanoidRegion;
   pair: ReturnType<typeof humanMaterialContactPreparePair>;
+}
+
+/*
+ * A receiving thigh's pairing and its outward normal at a second.
+ */
+interface IReceiver {
+  pair: IThigh["pair"];
+  normal: IAutoMovieVector3;
 }
 
 /*
