@@ -649,4 +649,22 @@ export namespace IAutoMovieMotionHumanVariation {
      */
     seed: string;
   };
+
+  /** Body measures as shares of stature, dimensionless. */
+  export interface IProportions {
+    /** The head's height, chin to crown. */
+    head: number;
+
+    /** The shoulders' width. */
+    shoulders: number;
+
+    /** The arm, shoulder to fingertip. */
+    arm: number;
+
+    /** The trunk, hips to shoulders. */
+    trunk: number;
+
+    /** The leg, hip to sole. */
+    leg: number;
+  }
 }

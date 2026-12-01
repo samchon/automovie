@@ -1,3 +1,18 @@
+import type { IAutoMovieMotionHumanBaseSwung } from "./IAutoMovieMotionHumanBaseSwung";
+import type { IAutoMovieMotionHumanBaseSwum } from "./IAutoMovieMotionHumanBaseSwum";
+import type { IAutoMovieMotionHumanBaseClimbed } from "./IAutoMovieMotionHumanBaseClimbed";
+import type { IAutoMovieMotionHumanBaseClimbRope } from "./IAutoMovieMotionHumanBaseClimbRope";
+import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
+import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHumanBaseClimbHands";
+import type { IAutoMovieMotionHumanBaseClimbBranches } from "./IAutoMovieMotionHumanBaseClimbBranches";
+import type { IAutoMovieMotionHumanBaseGlideRunner } from "./IAutoMovieMotionHumanBaseGlideRunner";
+import type { IAutoMovieMotionHumanBaseGlideEdge } from "./IAutoMovieMotionHumanBaseGlideEdge";
+import type { IAutoMovieMotionHumanBaseGlideDeck } from "./IAutoMovieMotionHumanBaseGlideDeck";
+import type { IAutoMovieMotionHumanBaseSupportRegion } from "./IAutoMovieMotionHumanBaseSupportRegion";
+import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
+import type { IAutoMovieMotionHumanSwim } from "./IAutoMovieMotionHumanSwim";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -1204,5 +1219,464 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** How many samples of the turn the root's travel is integrated over. */
     readonly SAMPLES: number;
+  }
+
+  /**
+   * A body borne on any of its parts (`AutoMovieMotionHumanBase.support`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISupport<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The supports, at least one open at every second. */
+    contacts: readonly ISupportContact<Instant>[];
+
+    /**
+     * Whole-body postures passed through, in time order; the fit stays nearest
+     * them where the supports allow. The entry posture throughout when absent.
+     */
+    keys?: readonly ISupportKey<Instant>[];
+
+    /**
+     * `static` keeps the centre of mass over the supports at every key;
+     * `free` leaves it, for a moving or held body. `static` when absent.
+     */
+    balance?: "static" | "free";
+
+    /** The base the act ends on; read from the last supports when absent. */
+    ends?: Kind;
+  }
+
+  /**
+   * One support and the window it bears over.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISupportContact<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The body part that bears. */
+    effector: ISupportEffector;
+
+    /** Where it bears: the origin is the contact point, +Y out of the surface. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** `grip` closes a hand on the target; `bear` presses. `bear` when absent. */
+    kind?: "bear" | "grip";
+
+    /** The instant it lands; borne from the act's start when absent. */
+    from?: Instant;
+
+    /** The instant it leaves; borne to the act's end when absent. */
+    to?: Instant;
+
+    /** Metres the part lifts clear between two contacts; 0.05 when absent. */
+    lift?: number;
+
+    /**
+     * The surface's static friction coefficient, 0 or more. Unchecked when
+     * absent.
+     */
+    friction?: number;
+  }
+
+  /** A body part that can support the body. */
+  export type ISupportEffector =
+    | IAutoMovieMotionHumanEffector
+    | IAutoMovieMotionHumanBaseSupportRegion;
+
+  /**
+   * A posture a supported body passes through.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISupportKey<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The instant of the posture. */
+    at: Instant;
+
+    /** The body's tilt and turn and its joint angles, degrees. */
+    posture: IAutoMovieMotionHumanExerciseKey.IKey;
+
+    /** Whether the body stops there; it passes through when absent. */
+    stop?: boolean;
+  }
+
+  /**
+   * A crawl down from standing (`AutoMovieMotionHumanBase.crawlDown`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ICrawlDown<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The body leaves its stance. */
+    from: Instant;
+
+    /** The palms land. */
+    palms: Instant;
+
+    /** The body rests in the posture. */
+    to: Instant;
+
+    /** Hands and knees, or face down; `quadruped` when absent. */
+    posture?: "quadruped" | "prone";
+  }
+
+  /**
+   * A roll along the ground (`AutoMovieMotionHumanBase.tumble`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITumble<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /**
+     * What the body turns about: its length (`long`), a side-to-side axis
+     * (`transverse`) or the vertical through its support (`vertical`).
+     */
+    axis: "long" | "transverse" | "vertical";
+
+    /**
+     * Turns, nonzero. A positive turn rolls toward the left (`long`), forward
+     * (`transverse`) or to the left (`vertical`). 0.5 turns a lying body over.
+     */
+    turns: number;
+
+    /** The part a vertical spin pivots on, such as `crown`; the back when absent. */
+    on?: AutoMovieHumanoidRegion;
+
+    /** The turn starts. */
+    from: Instant;
+
+    /** The body is at rest. */
+    to: Instant;
+
+    /** The whole-body shape it turns in; its entry shape when absent. */
+    posture?: IAutoMovieMotionHumanExerciseKey.IKey;
+
+    /**
+     * The inclined ground it rolls down: +Y out of the ground. The floor under
+     * the body when absent.
+     */
+    slope?: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
+   * A slide along the ground to a friction stop
+   * (`AutoMovieMotionHumanBase.slide`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISlide<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The part that bears the body. */
+    part: "seat" | "back" | "front" | "leftHip" | "rightHip";
+
+    /** The body lands on the part. */
+    from: Instant;
+
+    /** The body has stopped, at or after the friction stop. */
+    to: Instant;
+
+    /**
+     * The velocity at `from`, world metres per second; the entering motion's
+     * when absent.
+     */
+    velocity?: IAutoMovieVector3;
+
+    /** The sliding friction coefficient, positive. */
+    friction: number;
+  }
+
+  /**
+   * A glide on a deck, runners or edges (`AutoMovieMotionHumanBase.glide`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IGlide<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** What the body glides on. */
+    on: IGlideOn<Instant>;
+
+    /** Knee flexion the stance sinks to, degrees, 0 to 110; 30 when absent. */
+    crouch?: number;
+  }
+
+  /** What a glide stands on. */
+  export type IGlideOn<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > =
+    | IAutoMovieMotionHumanBaseGlideDeck
+    | IAutoMovieMotionHumanBaseGlideRunner<Instant>
+    | IAutoMovieMotionHumanBaseGlideEdge<Instant>;
+
+  /**
+   * The travel of a body on runners it wears.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IGlideTravel<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** Each worn runner's contact site. */
+    feet: IFeet;
+
+    /** Ground points of the path after the entry, world metres, at least one. */
+    path: readonly IAutoMovieVector3[];
+
+    /** Metres per second at the glide's fastest, positive. */
+    speed: number;
+
+    /** The glide starts. */
+    from: Instant;
+
+    /** The glide ends. */
+    to: Instant;
+
+    /** Whether the body brakes to rest by `to`; false when absent. */
+    stop?: boolean;
+
+    /** Pushes that renew the speed, in time order; none when absent. */
+    strokes?: readonly IGlideStroke<Instant>[];
+  }
+
+  /**
+   * One push of a glide, such as a skating stroke.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IGlideStroke<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The foot that pushes off. */
+    side: AutoMovieHumanSide;
+
+    /** The push starts. */
+    from: Instant;
+
+    /** The pushing foot is back under the body. */
+    to: Instant;
+  }
+
+  /** A line or sail that pulls a gliding body. */
+  export interface IGlidePull {
+    /** Where the line leads: the boat, the kite or the boom. */
+    toward: IAutoMovieMotionFrameTarget;
+
+    /** The pull, newtons, 0 or more. */
+    newtons: number;
+  }
+
+  /**
+   * A weightless drift between a push-off and a catch
+   * (`AutoMovieMotionHumanBase.coast`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ICoast<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The push that starts the drift; the body already drifts when absent. */
+    push?: ICoastPush<Instant>;
+
+    /** The hold that stops the drift; the body drifts on when absent. */
+    catch?: ICoastCatch<Instant>;
+
+    /** Turns about the body's own axes during the drift; none when absent. */
+    spin?: IAutoMovieVector3;
+  }
+
+  /**
+   * A weightless push-off.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ICoastPush<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The hands and feet that push, at least one, each on its surface. */
+    holds: readonly IHold[];
+
+    /** The limbs start to extend. */
+    from: Instant;
+
+    /** The last limb leaves. */
+    at: Instant;
+
+    /**
+     * The drift's world velocity, metres per second; the one that meets the
+     * catch when absent.
+     */
+    velocity?: IAutoMovieVector3;
+  }
+
+  /**
+   * A weightless catch.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ICoastCatch<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The hands and feet that catch, at least one, each on its hold. */
+    holds: readonly IHold[];
+
+    /** The holds are met. */
+    at: Instant;
+
+    /** The body has stopped against the limbs. */
+    to: Instant;
+  }
+
+  /**
+   * A seated rider pumping a swing (`AutoMovieMotionHumanBase.pump`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPump<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The swing's seat site; its prop publishes the `swing` cycle. */
+    seat: IAutoMovieMotionFrameTargetSite;
+
+    /** Each gripped chain or rope site; the hands are free when absent. */
+    hands?: Partial<
+      Record<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>
+    >;
+
+    /** Trunk lean at each turning point, degrees, 0 to 45; 30 when absent. */
+    lean?: number;
+
+    /** The pumping starts. */
+    from: Instant;
+
+    /** The pumping stops. */
+    to: Instant;
+  }
+
+  /** A swing from a bar, as `AutoMovieMotionHumanBase.measureSwing` takes it. */
+  export interface IMeasureSwing {
+    /** Each hand's grip on the bar, ring or trapeze, at least one. */
+    holds: readonly IHold[];
+
+    /**
+     * The swing's greatest angle from hanging, degrees, above 0 to 180;
+     * `giant` turns all the way round.
+     */
+    amplitude: number | "giant";
+  }
+
+  /** `measureSwing`'s result. */
+  export type ISwingMeasure =
+    | IAutoMovieMotionHumanBaseSwung
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A swing from a bar, rings or a trapeze (`AutoMovieMotionHumanBase.swing`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISwing<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant>, IMeasureSwing {
+    /** The swing starts. */
+    from: Instant;
+
+    /** The swing ends. */
+    to: Instant;
+
+    /** Whether the hands let go at `to`; they hold on when absent. */
+    release?: boolean;
+
+    /** Body shapes passed through, such as a tap; straight when absent. */
+    keys?: readonly ISupportKey<Instant>[];
+  }
+
+  /** A climb, as `AutoMovieMotionHumanBase.measureClimb` takes it. */
+  export interface IMeasureClimb {
+    /** The route. */
+    route: IClimbRoute;
+
+    /** The hands free to climb; both when absent. The other keeps its load. */
+    hands?: readonly AutoMovieHumanSide[];
+  }
+
+  /** A climbing route. */
+  export type IClimbRoute =
+    | IAutoMovieMotionHumanBaseClimbLadder
+    | IAutoMovieMotionHumanBaseClimbBranches
+    | IAutoMovieMotionHumanBaseClimbHands
+    | IAutoMovieMotionHumanBaseClimbRope;
+
+  /** `measureClimb`'s result. */
+  export type IClimbMeasure =
+    | IAutoMovieMotionHumanBaseClimbed
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A climb along a route (`AutoMovieMotionHumanBase.climb`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IClimb<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant>, IMeasureClimb {
+    /** The first limb leaves. */
+    from: Instant;
+
+    /** The last limb has landed. */
+    to: Instant;
+  }
+
+  /** A swim, as `AutoMovieMotionHumanBase.measureSwim` takes it. */
+  export interface IMeasureSwim {
+    /** The stroke. */
+    stroke: IAutoMovieMotionHumanSwim.Kind;
+
+    /**
+     * Points the hips pass after the entry, world metres; a point under the
+     * water is swum under it. In place when absent.
+     */
+    path?: readonly IAutoMovieVector3[];
+
+    /** Whole cycles swum in place, at least 1; read only without a path. */
+    cycles?: number;
+
+    /** The water surface's world height, metres; the scene's when absent. */
+    water?: number;
+  }
+
+  /** `measureSwim`'s result. */
+  export type ISwimMeasure =
+    | IAutoMovieMotionHumanBaseSwum
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A swim (`AutoMovieMotionHumanBase.swim`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISwim<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant>, IMeasureSwim {
+    /** The first stroke starts. */
+    from: Instant;
+
+    /** The last stroke has ended. */
+    to: Instant;
+  }
+
+  /** Where each foot lands, on any frame. */
+  export interface IFootTargets {
+    /** The left foot's landing. */
+    left: IAutoMovieMotionFrameTarget;
+
+    /** The right foot's landing. */
+    right: IAutoMovieMotionFrameTarget;
   }
 }

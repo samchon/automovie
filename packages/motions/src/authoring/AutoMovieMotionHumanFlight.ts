@@ -465,6 +465,160 @@ export namespace AutoMovieMotionHumanFlight {
       [context, props],
     );
   }
+
+  /**
+   * Crouch, push off and leave the ground at a velocity, from one foot or both.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_BackFlip.cpp`: a keyed push to a take-off velocity.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function takeoff<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionKeyCurve.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.takeoff",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Touch down on one foot or both and absorb the landing into a stand.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_BackFlip.cpp`: the landing after a flip.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function land<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ILand<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    // Calls AutoMovieEngineMotionOscillator and AutoMovieEngineMotionKeyCurve.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.land",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Fly with somersaults and twists, closing into a shape and opening to land.
+   *
+   * Modeled on bullet3 `d3afe76`, `btRigidBody.cpp`: gyroscopic free rotation.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function rotate<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    // Calls AutoMovieEngineMotionAirborneTakeoff.solve and AutoMovieEngineMotionAirborneRotation.integrate.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.rotate",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a turning flight's seconds, momentum and apex.
+   *
+   * Modeled on bullet3 `d3afe76`, `btRigidBody.cpp`.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureRotate(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureRotate,
+  ): IAutoMovieMotionHumanFlight.IRotateMeasure {
+    // Calls AutoMovieEngineMotionAirborneTakeoff.solve.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.measureRotate",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Fall with drag toward terminal speed, open a canopy and land.
+   *
+   * Modeled on RocketPy `9bd6ad3`, `rocketpy/rocket/parachute.py`: drag area, trigger height and inflation.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function fall<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IFall<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    // Calls AutoMovieEngineMotionBallistic.dragCoast.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.fall",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a long fall's canopy and landing seconds and its speeds.
+   *
+   * Modeled on RocketPy `9bd6ad3`, `rocketpy/simulation/flight.py`.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureFall(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureFall,
+  ): IAutoMovieMotionHumanFlight.IFallMeasure {
+    // Calls AutoMovieEngineMotionBallistic.dragCoast.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.measureFall",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read when a cord goes taut, when the body is lowest, and the drop, metres.
+   *
+   * Modeled on MuJoCo `da8449a`, `src/engine/engine_passive.c`.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureTether(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureTether,
+  ): IAutoMovieMotionHumanFlight.ITetherMeasure {
+    // Calls AutoMovieEngineMotionOscillator.peak.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFlight.measureTether",
+      "human-primitives",
+      [context, props],
+    );
+  }
 }
 
 /*

@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionHumanVariationProfile,
+  IAutoMovieMotionHumanVariationProfiled,
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
@@ -15,6 +17,7 @@ import { AutoMovieMotionHumanVariationDraw } from "../compose/internal/AutoMovie
 import { motionHumanReaction } from "../compose/internal/motionHumanReaction";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * How skill, style and chance shape a performer's movements: every measured
@@ -842,6 +845,28 @@ export namespace AutoMovieMotionHumanVariation {
       seconds,
       uses: [{ key: range.key, value: seconds, source: range.source }],
     };
+  }
+
+  /**
+   * Read a body type's gait and proportions from measured data at the performer's skill and seed.
+   *
+   * Modeled on Anny `8f35dc2`, `src/anny/models/phenotype.py`: age and body-type parameters.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function profile(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariationProfile,
+  ): IAutoMovieMotionHumanVariationProfiled {
+    // Calls AutoMovieMotionHumanVariation.quantity.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanVariation.profile",
+      "human-primitives",
+      [context, props],
+    );
   }
 }
 

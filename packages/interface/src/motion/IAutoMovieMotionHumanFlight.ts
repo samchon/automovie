@@ -1,3 +1,12 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
+import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
+import type { IAutoMovieMotionHumanFlightRotated } from "./IAutoMovieMotionHumanFlightRotated";
+import type { IAutoMovieMotionHumanFlightLeapt } from "./IAutoMovieMotionHumanFlightLeapt";
+import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
+import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanFlightFallen";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
@@ -339,5 +348,290 @@ export namespace IAutoMovieMotionHumanFlight {
 
     /** How long the body hangs still at the stop, seconds; 0.4 when absent. */
     hold?: number;
+  }
+
+  /**
+   * A push off the ground into the air (`AutoMovieMotionHumanFlight.takeoff`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITakeoff<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The body starts down into its crouch or its last step. */
+    from: Instant;
+
+    /** The last foot leaves. */
+    at: Instant;
+
+    /** The feet that push. */
+    feet: "both" | AutoMovieHumanSide;
+
+    /** The velocity at `at`, world metres per second, as `solve` gives it. */
+    velocity: IAutoMovieVector3;
+
+    /** Knee flexion at the deepest, degrees, 0 to 130; 70 when absent. */
+    depth?: number;
+
+    /** Whether the arms swing up with the push; they do when absent. */
+    arms?: boolean;
+  }
+
+  /**
+   * A landing absorbed into a stand (`AutoMovieMotionHumanFlight.land`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILand<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The first foot touches. */
+    at: Instant;
+
+    /** The body stands. */
+    to: Instant;
+
+    /** The feet that land, the first one first. */
+    feet: "both" | "leftFirst" | "rightFirst";
+
+    /** Where each foot lands; under the flight's end when absent. */
+    target?: IAutoMovieMotionHumanBase.IFootTargets;
+
+    /** Knee flexion at the deepest, degrees, 0 to 130; by the speed when absent. */
+    depth?: number;
+  }
+
+  /** A flight's body shape: straight, tucked, piked, straddled or arched. */
+  export type Shape = "straight" | "tuck" | "pike" | "straddle" | "arch";
+
+  /** A turning flight, as `AutoMovieMotionHumanFlight.measureRotate` takes it. */
+  export interface IMeasureRotate {
+    /** Somersaults, turns; positive tips the head forward. */
+    somersaults: number;
+
+    /** Twists, turns; positive turns to the left. 0 when absent. */
+    twists?: number;
+
+    /** The axis somersaulted about: side to side, or front to back. */
+    axis?: "transverse" | "sagittal";
+
+    /** The shape held between opening and closing. */
+    shape: Shape;
+
+    /** The centre of mass's velocity at take-off, world metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Where the feet land; the take-off's own level when absent. */
+    land?: IAutoMovieMotionFrameTarget;
+  }
+
+  /** `measureRotate`'s result. */
+  export type IRotateMeasure =
+    | IAutoMovieMotionHumanFlightRotated
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A somersaulting and twisting flight (`AutoMovieMotionHumanFlight.rotate`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IRotate<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IMeasureRotate {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The feet or hands leave. */
+    from: Instant;
+
+    /** The shape is reached; a fifth of the flight in when absent. */
+    closed?: Instant;
+
+    /** The body opens for the landing; a fifth before `to` when absent. */
+    open?: Instant;
+
+    /** The feet or hands touch. */
+    to: Instant;
+  }
+
+  /** A long fall, as `AutoMovieMotionHumanFlight.measureFall` takes it. */
+  export interface IMeasureFall {
+    /** The exit velocity, world metres per second; at rest when absent. */
+    velocity?: IAutoMovieVector3;
+
+    /** Frontal drag area `Cd A` of the falling shape, m². */
+    drag: number;
+
+    /** The canopy; none when absent. */
+    canopy?: ICanopy;
+
+    /** Where the body lands; the ground below the exit when absent. */
+    land?: IAutoMovieMotionFrameTarget;
+  }
+
+  /** A parachute. */
+  export interface ICanopy {
+    /** Metres above the landing at which it opens, positive. */
+    height: number;
+
+    /** Inflated drag area `Cd A`, m², positive. */
+    drag: number;
+
+    /** Seconds to inflate, positive. */
+    inflation: number;
+  }
+
+  /** `measureFall`'s result. */
+  export type IFallMeasure =
+    | IAutoMovieMotionHumanFlightFallen
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A long fall with drag, and a canopy's descent
+   * (`AutoMovieMotionHumanFlight.fall`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFall<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IMeasureFall {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The body leaves its support. */
+    from: Instant;
+
+    /** The canopy starts to inflate; required with `canopy`. */
+    open?: Instant;
+
+    /** The feet touch. */
+    to: Instant;
+
+    /** Whole-body postures over the fall; the entry's when absent. */
+    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
+  }
+
+  /** What launches a struck or thrown body. */
+  export type ILaunch =
+    | IAutoMovieMotionHumanFlightImpulse
+    | IAutoMovieMotionHumanFlightVelocity;
+
+  /**
+   * A body launched through the air onto one of its parts
+   * (`AutoMovieMotionHumanFlight.impact`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IImpact<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** What launches the body. */
+    launch: ILaunch;
+
+    /** The launch acts. */
+    from: Instant;
+
+    /** The landing part touches. */
+    at: Instant;
+
+    /** The body rests on it, or hands over to a roll or slide. */
+    to: Instant;
+
+    /** The part that lands. */
+    land: "back" | "leftSide" | "rightSide" | "front" | "hands" | "feet";
+
+    /** The surface landed on; the ground under the flight when absent. */
+    target?: IAutoMovieMotionFrameTarget;
+
+    /** Whole-body postures in the air; the launch's own response when absent. */
+    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
+  }
+
+  /** A leap from a seat, as `AutoMovieMotionHumanFlight.measureLeap` takes it. */
+  export interface IMeasureLeap {
+    /** The moving support left: a swing's seat, a horse or a vehicle. */
+    seat: IAutoMovieMotionFrameTargetSite;
+
+    /** Seconds from the action's start at which it is left. */
+    seconds: number;
+
+    /** Velocity the push adds in the seat's frame, m/s; none when absent. */
+    push?: IAutoMovieVector3;
+  }
+
+  /** `measureLeap`'s result. */
+  export type ILeapMeasure =
+    | IAutoMovieMotionHumanFlightLeapt
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A leap from a moving support (`AutoMovieMotionHumanFlight.leap`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILeap<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends Omit<IMeasureLeap, "seconds"> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The seat is left. */
+    from: Instant;
+
+    /** The feet touch, as `measureLeap` times it. */
+    at: Instant;
+
+    /** The body stands. */
+    to: Instant;
+  }
+
+  /** A fall on a cord, as `AutoMovieMotionHumanFlight.measureTether` takes it. */
+  export interface IMeasureTether {
+    /** Where the cord is fixed. */
+    anchor: IAutoMovieMotionFrameTarget;
+
+    /** The cord's unstretched length, metres, positive. */
+    length: number;
+
+    /** The cord's stiffness, newtons per metre, positive. */
+    stiffness: number;
+
+    /** The cord's damping ratio, 0 to 1; 0.1 when absent. */
+    damping?: number;
+  }
+
+  /** `measureTether`'s result. */
+  export type ITetherMeasure =
+    | IAutoMovieMotionHumanFlightTethered
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A fall on an elastic cord (`AutoMovieMotionHumanFlight.tether`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITether<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IMeasureTether {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The body leaves its support. */
+    from: Instant;
+
+    /** The motion's end; the body may still oscillate. */
+    to: Instant;
+
+    /** The velocity at `from`, world m/s; at rest when absent. */
+    velocity?: IAutoMovieVector3;
   }
 }

@@ -812,6 +812,72 @@ export namespace AutoMovieMotionHumanStep {
       ],
     });
   }
+
+  /**
+   * Travel in a locomotion mode, with its starts, stops, turns, pivots and reversals.
+   *
+   * Modeled on Motion-Matching `57b7250`, `controller.cpp`: desired velocity and strafe facing.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function locomote<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls AutoMovieEngineMotionStride, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionHydrodynamics, and the engine's spring-mass hop, footholds and wind field.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.locomote",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a locomotion's seconds and footfalls.
+   *
+   * Modeled on towr `d6c6787`, `parameters.h`: phase durations.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureLocomote(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+  ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
+    // Calls AutoMovieEngineMotionStride and the engine's footholds.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.measureLocomote",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Step onto or between moving supports, each foot planted in its support's frame.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Character/CharacterBase.h`: ground velocity.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function board<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IBoard<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionKeyCurve.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanStep.board",
+      "human-primitives",
+      [context, props],
+    );
+  }
 }
 
 /*

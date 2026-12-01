@@ -47,7 +47,7 @@ import { AutoMovieMotionHumanBase as HeldBase } from "../compose/internal/AutoMo
 import { hangBraced } from "../compose/locomotion/hangBraced";
 import { run as runLaw } from "../compose/locomotion/run";
 import { stand as standLaw } from "../compose/locomotion/stand";
-import { support } from "../compose/locomotion/support";
+import { support as supportLaw } from "../compose/locomotion/support";
 import { walk as walkLaw } from "../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
@@ -1340,7 +1340,7 @@ export namespace AutoMovieMotionHumanBase {
     return frictional(
       context,
       props,
-      support.plan(
+      supportLaw.plan(
         {
           ...context,
           aim: (
@@ -1915,6 +1915,292 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return motionHumanGetUp(context, props);
+  }
+
+  /**
+   * Bear the body on any of its parts over contact windows, with keyed postures between.
+   *
+   * Modeled on towr `d6c6787`, `variables/nodes_variables_phase_based.h`: phase-based contacts.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function support<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ISupport<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls the support fit, AutoMovieEngineMotionKeyCurve and AutoMovieEnginePhysicalSupportFit.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.support",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Go down from standing onto the palms and knees, or face down.
+   *
+   * Modeled on Cheetah-Software `c71c5a1`, `FSM_State_RecoveryStand.cpp`: keyed whole-body transitions.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function crawlDown<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls the crawl kernel over AutoMovieEngineMotionKeyCurve.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.crawlDown",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Roll the body along the ground about one of its axes, to rest.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Ragdoll/Ragdoll.h`: a body posed while it rolls on contact.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function tumble<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ITumble<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls AutoMovieEngineMotionKeyCurve and the rolling contact of AutoMovieEngineMotionAirborneRotation.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.tumble",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Slide on a body part to a Coulomb friction stop.
+   *
+   * Modeled on bullet3 `d3afe76`, `btSequentialImpulseConstraintSolver`: sliding friction.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function slide<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ISlide<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls the engine's sliding friction stop.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.slide",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Glide on a moving deck, worn runners or carved edges, leaning against the turn.
+   *
+   * Modeled on JoltPhysics `7f019b7`, `Jolt/Physics/Vehicle/MotorcycleController.h`: lean against the turn.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function glide<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IGlide<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls AutoMovieEngineMotionTrajectory and AutoMovieEngineMotionRide.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.glide",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Push off, drift and catch a hold without weight.
+   *
+   * Modeled on Newton's first law; no open source models a weightless push-off and catch.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function coast<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ICoast<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls AutoMovieEngineMotionBallistic with zero gravity and the support fit.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.coast",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Pump a swing from its seat, the trunk and knees locked to its phase.
+   *
+   * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`: a pendulum driven at its phase.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function pump<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IPump<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls AutoMovieEngineMotionRide and AutoMovieEngineMotionOscillator.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.pump",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Swing from a bar, rings or a trapeze, by a partial swing or a giant.
+   *
+   * Modeled on drake `a09e193`, `examples/acrobot/acrobot_plant.h`: an under-actuated body swung on a bar.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function swing<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ISwing<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls the engine's pendulum profile and the hang fit.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.swing",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a hanging swing's period, seconds, and the hips' greatest speed, m/s.
+   *
+   * Modeled on drake `a09e193`, `examples/pendulum/pendulum_plant.h`.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureSwing(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IMeasureSwing,
+  ): IAutoMovieMotionHumanBase.ISwingMeasure {
+    // Calls the engine's pendulum profile.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.measureSwing",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Climb a ladder, a tree, a rope or a row of hand holds.
+   *
+   * Modeled on towr `d6c6787`, `nlp_formulation.h`: limbs moved over phases between holds.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function climb<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IClimb<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls the hang fit and the engine's hand-over-hand travel.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.climb",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a climb's limb moves and its seconds.
+   *
+   * Modeled on towr `d6c6787`, `parameters.h`: phase durations.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureClimb(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IMeasureClimb,
+  ): IAutoMovieMotionHumanBase.IClimbMeasure {
+    // Calls the hang fit's stance clock.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.measureClimb",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Swim a stroke along a path or in place, on or under the water.
+   *
+   * Modeled on dm_control `6139572`, `dm_control/suite/swimmer.py`: a body propelled through a fluid.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function swim<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ISwim<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Calls AutoMovieEngineMotionHydrodynamics and the swim cycle.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.swim",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /**
+   * Read a swim's stroke cycles and its seconds.
+   *
+   * Modeled on dm_control `6139572`, `dm_control/suite/swimmer.py`.
+   *
+   * @param context The occurrence's context.
+   * @param props The inputs.
+   * @returns The result.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureSwim(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IMeasureSwim,
+  ): IAutoMovieMotionHumanBase.ISwimMeasure {
+    // Calls AutoMovieEngineMotionHydrodynamics.
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.measureSwim",
+      "human-primitives",
+      [context, props],
+    );
   }
 }
 

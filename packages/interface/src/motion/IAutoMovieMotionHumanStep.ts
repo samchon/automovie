@@ -1,3 +1,13 @@
+import type { IAutoMovieMotionHumanWalkFacingYaw } from "./IAutoMovieMotionHumanWalkFacingYaw";
+import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHumanVariationProfile";
+import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHumanStepMediumWind";
+import type { IAutoMovieMotionHumanStepMediumWater } from "./IAutoMovieMotionHumanStepMediumWater";
+import type { IAutoMovieMotionHumanStepMediumGround } from "./IAutoMovieMotionHumanStepMediumGround";
+import type { IAutoMovieMotionHumanStepLocomoted } from "./IAutoMovieMotionHumanStepLocomoted";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -381,5 +391,151 @@ export namespace IAutoMovieMotionHumanStep {
 
     /** Both feet are back; the lunge holds to the act's end when absent. */
     back?: Instant;
+  }
+
+  /**
+   * How a locomotion travels: forward on a walk or run, with the knees kept
+   * bent (`crouch`), sideways without crossing the feet (`shuffle`), backward
+   * (`backpedal`), on one foot (`hop`), alternately stepping and hopping
+   * (`skip`), one foot always ahead (`gallop`), or face down on the forearms
+   * (`prone`).
+   */
+  export type LocomoteMode =
+    | "walk"
+    | "run"
+    | "crouch"
+    | "shuffle"
+    | "backpedal"
+    | "hop"
+    | "skip"
+    | "gallop"
+    | "prone";
+
+  /** What a locomotion moves through or on. */
+  export type IMedium =
+    | IAutoMovieMotionHumanStepMediumWind
+    | IAutoMovieMotionHumanStepMediumWater
+    | IAutoMovieMotionHumanStepMediumGround;
+
+  /** A locomotion, as `AutoMovieMotionHumanStep.measureLocomote` takes it. */
+  export interface IMeasureLocomote {
+    /** How the body travels. */
+    mode: LocomoteMode;
+
+    /**
+     * Ground points passed after the entry, world metres. A point behind the
+     * body reverses it. In place when absent.
+     */
+    path?: readonly IAutoMovieVector3[];
+
+    /**
+     * Cycles performed in place, at least 1; read only without a path. One
+     * when absent.
+     */
+    cycles?: number;
+
+    /** Metres per second, positive; the mode's comfortable speed when absent. */
+    speed?: number;
+
+    /**
+     * Where the chest faces: along the path, toward a live target, or a
+     * heading in degrees. `path` when absent.
+     */
+    facing?:
+      | "path"
+      | IAutoMovieMotionFrameTarget
+      | IAutoMovieMotionHumanWalkFacingYaw;
+
+    /**
+     * How a corner is turned: in steps, on one planted foot, or about the
+     * heels and balls in place. Chosen by the angle when absent.
+     */
+    turn?: "step" | "pivot" | "spin";
+
+    /** Whether the body enters already travelling; from rest when absent. */
+    start?: "rest" | "moving";
+
+    /** Whether the body leaves travelling; to rest when absent. */
+    stop?: "rest" | "moving";
+
+    /** The foot that leads or hops; chosen by the path when absent. */
+    lead?: AutoMovieHumanSide;
+
+    /** The terrain the feet are fitted to; the scene's floor when absent. */
+    ground?: IAutoMovieMotionGround;
+
+    /** What the body moves through; air and firm ground when absent. */
+    medium?: readonly IMedium[];
+
+    /** The carried mass, kilograms, 0 or more; it slows the pace. 0 when absent. */
+    load?: number;
+
+    /** The body's gait profile; an able adult's when absent. */
+    profile?: IAutoMovieMotionHumanVariationProfile;
+  }
+
+  /** One landing of a locomotion. */
+  export interface ILocomoteFootfall {
+    /** The foot, or the forearm in `prone`. */
+    side: AutoMovieHumanSide;
+
+    /** Seconds from the first foot's leaving. */
+    seconds: number;
+
+    /** The contact point, world metres. */
+    point: IAutoMovieVector3;
+  }
+
+  /** `measureLocomote`'s result. */
+  export type ILocomoteMeasure =
+    | IAutoMovieMotionHumanStepLocomoted
+    | IAutoMovieMotionHumanMeasureFailure;
+
+  /**
+   * A locomotion between two instants (`AutoMovieMotionHumanStep.locomote`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILocomote<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
+    extends IMeasureLocomote {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The first foot leaves. */
+    from: Instant;
+
+    /** The last foot has landed. */
+    to: Instant;
+  }
+
+  /**
+   * A step onto a support that moves, or off one
+   * (`AutoMovieMotionHumanStep.board`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IBoard<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** Where each foot lands, read live: on a carrier, a dock or the floor. */
+    onto: IAutoMovieMotionHumanBase.IFootTargets;
+
+    /** The foot that steps first; the nearer one when absent. */
+    lead?: AutoMovieHumanSide;
+
+    /** The leading foot leaves. */
+    from: Instant;
+
+    /** The leading foot lands. */
+    at: Instant;
+
+    /** The trailing foot lands. */
+    to: Instant;
+
+    /** Grips taken before `from` and held to `to`; none when absent. */
+    hands?: Partial<
+      Record<AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite>
+    >;
   }
 }
