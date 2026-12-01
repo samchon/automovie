@@ -1,5 +1,7 @@
 # The armscye as a shared-loop join
 
+f1's arm now leaves the trunk by a [root merge](root-merge.md). This note keeps the investigation of the port and its loop that came before it.
+
 What f1's trunk and arm sources are at the shoulder, measured against every premise the shared-loop join admits on, and the order of work that follows. [Joint logic](joint-logic.md) gives the joint's anatomy and kind; this note holds the numbers.
 
 ## Restart from the original surfaces

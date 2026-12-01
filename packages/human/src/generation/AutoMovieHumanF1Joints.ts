@@ -211,55 +211,11 @@ export namespace AutoMovieHumanF1Joints {
     AutoMovieHumanF1Placement.point("armTurn");
 
   /**
-   * The helix's path, along the rim's crest from the front limb over the top and down the back to the lobule. Each inner centre is the
-   * crest read by `FamilyConicScan.ts helix` at 70, 90, 110, 130, 160, 200, 240 and 270 degrees round the ear's middle, sunk 1.8 mm toward
-   * the head; the two ends lie inside the ear's plate, in front under the front limb and in the lobule.
-   *
-   * Over the top, the crests at 70, 90 and 110 degrees are carried out from the ear's middle ([9, 1576] in the side view) by 1.3, 1.0 and
-   * 1.2 mm and 0.4 to 0.5 mm farther toward the head. Read along rays from that middle (a scratch probe of the leaf with the tube merged, the
-   * farthest vertex of each face within 0.6 mm of the ray), the leaf's rim reached 0.6 to 1.4 mm past the tube there, and from above its
-   * rim stood behind the tube as a lip of thin facets, the slivers on `ear.high-oblique`; carried out, the tube reaches past the leaf
-   * within 0.3 mm all over the top and the lip is gone.
-   *
-   * On the plate (`plate`) the front limb and the top stood 1.3 to 5.7 mm outside the plate's face (a scratch probe, the signed distance from
-   * the path to the plate every millimetre), so the tube hung free over the top with a gap under it and its front end was a capped tube
-   * in the air. The two top centres are moved 1.2 mm toward the plate's nearest point, so the tube crosses the plate along the top; the
-   * front limb is sunk 2 mm and carried on down the helix's crus into the head, its first centre [16, 1578, 72] under the crus's skin,
-   * so its front end is buried in the head. Its lower limb from 1,570 to 1,555 mm stands 1 mm farther out, clear of the antihelix (below).
-   */
-  export const helix: AutoMovieVector3Tuple[] =
-    AutoMovieHumanF1Placement.points("helix");
-
-  /**
-   * The ear's plate's path, along the auricle's long axis from below the lobule to above the helix's top, through the middle of the plate's
-   * lens at each station: the lens is the auricle's cranial skin and the floor of its hollows, read off the reference's sections square
-   * to the path (`FamilyConicBody.ts plate --kernels`, which also gives each lens's centroid in its chart). Laid through those centroids
-   * where it can be, with the turn at 1,566 mm 2 mm farther back than they stand, since there the lens is 4 mm thin and the path fell
-   * on its floor, and its last leg aimed 5 mm behind the top lenses' centroids: on the leg through them (to [13, 1600, 80.5]) the planes
-   * leaned 30 degrees forward and three of them cut the helix's front limb with the plate, a lens three times as long. The last centre
-   * stands under the helix's top (its path 88.6 mm out at 1,599.3 mm), so the plate's top cap closes into the tube: ended at
-   * [8, 1602, 80.5] the cap closed 8 mm inside the tube's line and its square end showed under the helix's arch (`ear.left`). Every
-   * section holds the path.
+   * The auricle's long axis, from below the lobule to under the helix's top, through the middle of its cranial sheet. The ear frame's Y runs
+   * from its first centre to its last (`AutoMovieHumanF1Frames`).
    */
   export const plate: AutoMovieVector3Tuple[] =
     AutoMovieHumanF1Placement.points("plate");
-
-  /**
-   * The antihelix's path, along its crest from its lower end at the antitragus up its body and on along its superior crus to the
-   * helix's top. Each centre is a crest read by `FamilyConicScan.ts helix 79 7 ridges` (side distance over the auricle's least-squares plane
-   * `z = 26.36 - 0.651 x + 0.041 y`, from the concha's middle [13, 1568] and the fossa's [9, 1587]), sunk 2.2 mm, the tube's radius, along
-   * that plane's normal `(0.545, -0.034, 0.838)` toward the head, so the tube's top stands on the crest. The upper end stops 3 mm short
-   * of the crest's last reading, sunk 1.5 mm more, inside the plate and more than 2.5 mm clear of the helix's tube and blend: carried into
-   * the helix's tube, the antihelix's merge curve crossed the helix's blend and no rail stood beside it, so the two tubes' blends must not
-   * meet. The lower two are sunk 2 and 1.5 mm more: measured against the plate (a scratch probe, the signed distance from the path to
-   * the plate's surface every millimetre), the path runs 0 to 1.2 mm outside the plate's face along the body and 0.1 mm inside it at its
-   * lower end, where the merge's walk was lost; sunk, the end stands 2 mm inside. Measured along both whole paths (a scratch probe), the
-   * antihelix's body overlapped the helix's lower limb by up to 0.7 mm at 1,563 to 1,570 mm and stood within 2.5 mm of it from 1,561 to
-   * 1,577 mm, so their blends met: the lower four centres stand 2 mm farther in along the plate and the helix's lower limb 1 mm farther
-   * out, the antihelix 1.5 mm and the helix's limb 2 mm round there, and the two tubes stay at least 2.95 mm apart everywhere.
-   */
-  export const antihelix: AutoMovieVector3Tuple[] =
-    AutoMovieHumanF1Placement.points("antihelix");
 
   /** Where the nose's path starts, inside the face 5 mm behind the frontal plane through the alar grooves. */
   export const noseRoot: AutoMovieVector3Tuple =
@@ -269,17 +225,9 @@ export namespace AutoMovieHumanF1Joints {
   export const noseTip: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("noseTip");
 
-  /**
-   * Where the path of the concha's bowl starts, over the bowl's deepest point, 6 mm deeper than read off the leaf: the cutter stood
-   * 6 mm shallower than the reference's floor and closed in a rounded cap at 71 mm (EA2), and its walls met the head only inside that cap,
-   * where no seed is sought (a scratch probe along its four quarter lines).
-   */
+  /** The middle of the concha's floor, 6 mm under its skin: the level tragion is read at. */
   export const conchaRoot: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("conchaRoot");
-
-  /** Where it ends, square into the head under the bowl. */
-  export const conchaTip: AutoMovieVector3Tuple =
-    AutoMovieHumanF1Placement.point("conchaTip");
 
   /**
    * Where the breast's path starts, inside the chest 30 mm behind the dome's top along the skin's normal there: the top is the skin's

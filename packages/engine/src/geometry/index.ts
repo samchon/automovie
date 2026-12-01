@@ -85,6 +85,7 @@ export * from "./AutoMovieEngineSolidIntersection";
 export * from "./AutoMovieEngineSolidIntersectionTrace";
 export * from "./AutoMovieEngineSolidIntersectionWalk";
 export * from "./AutoMovieEngineSolidJoin";
+export * from "./AutoMovieEngineSolidJoinClamp";
 export * from "./AutoMovieEngineSolidMerge";
 export * from "./AutoMovieEngineSolidMesh";
 export * from "./AutoMovieEngineSolidMeshAuthorities";

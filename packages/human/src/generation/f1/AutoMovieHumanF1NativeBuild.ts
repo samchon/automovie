@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanNativeProjectionPath,
+  IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftRelief,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
@@ -19,6 +20,7 @@ import { AutoMovieHumanF1BreastProjection } from "../AutoMovieHumanF1BreastProje
 import { AutoMovieHumanF1NativeCalibration } from "../AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativePath } from "../AutoMovieHumanF1NativePath";
 import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1SegmentLengths } from "../AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1TrunkLength } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanNativeFamily } from "../AutoMovieHumanNativeFamily";
 import { AutoMovieHumanNativeFeatureLaw } from "../AutoMovieHumanNativeFeatureLaw";
@@ -348,7 +350,11 @@ export namespace AutoMovieHumanF1NativeBuild {
           fields.wall.headSkin,
           zero.wall.headSkin,
         );
-      if (net.name.startsWith("trunk.crotch") || net.name === "trunk.low")
+      if (
+        net.name.startsWith("trunk.crotch") ||
+        net.name === "trunk.fork" ||
+        net.name === "trunk.low"
+      )
         return AutoMovieHumanF1NativeCalibration.ratio(
           fields.wall.hipSkin,
           zero.wall.hipSkin,
@@ -553,18 +559,6 @@ export namespace AutoMovieHumanF1NativeBuild {
       );
     }
     generated.set("ear", headGroup(original.body.ear, bone.body.ear));
-    const helix: IAutoMovieHumanConicLoft.IFamily = headGroup(
-      original.helix,
-      bone.helix,
-    );
-    const antihelix: IAutoMovieHumanConicLoft.IFamily = headGroup(
-      original.antihelix,
-      bone.antihelix,
-    );
-    const concha: IAutoMovieHumanConicLoft.IFamily = headGroup(
-      original.concha,
-      bone.concha,
-    );
     const nostril: IAutoMovieHumanConicLoft.IFamily = make(
       original.nostril,
       bone.nostril,
@@ -592,12 +586,37 @@ export namespace AutoMovieHumanF1NativeBuild {
                 fullFields.extremities.toe,
                 zero.extremities.toe,
               );
+        // The foot's own spread carries a toe's sections with its joint (`AutoMovieHumanF1SegmentLengths.stretch`).
+        const section: IAutoMovieLoftSectionFrame =
+          AutoMovieHumanConicLoft.axis(digit.family).at(
+            digit.family.knots[1]!,
+          );
+        const foot: IAutoMovieHumanSegmentFrame =
+          AutoMovieHumanF1Placement.frame("foot", bone.frames);
+        function carried(direction: readonly number[]): number {
+          return digit.limb === "arm"
+            ? 1
+            : AutoMovieHumanF1SegmentLengths.stretch(
+                fullFields.lengths,
+                AutoMovieHumanSegmentFrame.toLocal(
+                  foot,
+                  AutoMovieHumanSegmentFrame.add(
+                    foot.origin,
+                    direction as AutoMovieVector3Tuple,
+                  ),
+                ),
+              );
+        }
+        const size: AutoMovieVector2Tuple = [
+          scale[0] * carried(section.u),
+          scale[1] * carried(section.v),
+        ];
         return {
           ...digit,
           family: make(
             original.digits[k]!.family,
             digit.family,
-            (): AutoMovieVector2Tuple => scale,
+            (): AutoMovieVector2Tuple => size,
             AutoMovieHumanF1NativePath.create(
               original.digits[k]!.family,
               digit.family,
@@ -616,9 +635,10 @@ export namespace AutoMovieHumanF1NativeBuild {
       breast: family("breast"),
     };
     const roots: IAutoMovieHumanF1.IAssembly["roots"] = {
-      arm: [rootLoop("arm", 1), rootLoop("arm", -1)],
+      arm: original.roots.arm,
       breast: [rootLoop("breast", 1), rootLoop("breast", -1)],
       nose: rootLoop("nose", 1),
+      ear: original.roots.ear,
     };
     // The seam's along coordinate belongs to the AP chord, not the trunk's
     // station map. Its normalized original controls use that same root depth;
@@ -650,9 +670,6 @@ export namespace AutoMovieHumanF1NativeBuild {
         direction: bone.direction,
         body,
         digits,
-        helix,
-        antihelix,
-        concha,
         nostril,
         roots,
         nativePorts: rootPorts,
@@ -661,14 +678,11 @@ export namespace AutoMovieHumanF1NativeBuild {
         crotchProfile,
         families: [
           ...Object.values(body),
-          helix,
-          antihelix,
           ...digits.map(
             (
               digit: IAutoMovieHumanF1.IDigit,
             ): IAutoMovieHumanConicLoft.IFamily => digit.family,
           ),
-          concha,
           nostril,
         ],
         station: (name: string, from: number, length?: number): number => {

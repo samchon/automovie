@@ -341,7 +341,12 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
          */
         const ahead: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(start.point, p.point);
         const closing: number = AutoMovieEngineSolidVector.norm(ahead);
-        if (k > 2 && closing <= h && AutoMovieEngineSolidVector.dot(ahead, T) > 0) {
+        if (
+          k > 2 &&
+          closing <= CLOSING * h &&
+          AutoMovieEngineSolidVector.dot(ahead, T) > 0 &&
+          AutoMovieEngineSolidVector.dot(T0, T) * sense > 0
+        ) {
           points.push(start.point);
           distances.push(length + closing);
           return { success: true, value: { points, distances } };
@@ -450,6 +455,13 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
     };
   }
 }
+
+/*
+ * Steps within which the start, ahead along the walk's own way, closes it. A
+ * step may land a quarter of itself off its prediction, so its chord reaches
+ * `sqrt(1 + 1/16)` steps and one over exactly a step would pass the start.
+ */
+const CLOSING: number = 1.25;
 
 /*
  * One accepted adaptive walk round the loop, closed back at its start.

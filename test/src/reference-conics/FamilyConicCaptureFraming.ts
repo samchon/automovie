@@ -50,51 +50,29 @@ export namespace FamilyConicCaptureFraming {
   /** Explicit associations read from F1's port/continue declarations and their actual prepared-event names. */
   const OWNERS: Readonly<Record<string, readonly string[]>> = {
     trunk: [
-      "band.arm",
-      "band.arm.mirror",
       "band.breast",
       "band.breast.mirror",
       "band.nose",
       "band.leg",
       "band.leg.mirror",
     ],
-    arm: ["band.arm", "wrist.arm"],
-    "arm.mirror": ["band.arm.mirror", "wrist.arm.mirror"],
+    arm: ["wrist.arm"],
+    "arm.mirror": ["wrist.arm.mirror"],
     nose: ["band.nose"],
     breast: ["band.breast"],
     "breast.mirror": ["band.breast.mirror"],
     hand: [
       "wrist.arm",
-      "band.finger.pinky",
-      "band.finger.ring",
-      "band.finger.middle",
-      "band.finger.index",
     ],
     "hand.mirror": [
       "wrist.arm.mirror",
-      "band.finger.pinky.mirror",
-      "band.finger.ring.mirror",
-      "band.finger.middle.mirror",
-      "band.finger.index.mirror",
     ],
     leg: [
       "band.leg",
-      "band.toe.little",
-      "band.toe.ring",
-      "band.toe.middle",
-      "band.toe.index",
-      "band.toe.big",
     ],
     "leg.mirror": [
       "band.leg.mirror",
-      "band.toe.little.mirror",
-      "band.toe.ring.mirror",
-      "band.toe.middle.mirror",
-      "band.toe.index.mirror",
-      "band.toe.big.mirror",
     ],
-    axilla: ["band.arm"],
-    "axilla.mirror": ["band.arm.mirror"],
   };
 
   /** Read the exact producer-owned delimiter; a similarly named neighbouring owner cannot match. */

@@ -197,8 +197,12 @@ export const AutoMovieHumanF1Leg: IAutoMovieHumanConicLoft.IFamily = {
     ],
   ],
 
-  // The part closes in a point at `tip`, a station placed by anatomy; its cap starts at `from`.
-  tips: [null, { from: 975, tip: 990, covered: true }],
+  // The foot closes as a dome the toes leave (`AutoMovieHumanRootMerge`); its skin shows in the webs. It gathers toward the foot's back, so
+  // the back runs on level to the toes' knuckles and the sole rises to the webs.
+  tips: [
+    null,
+    { from: 962, tip: 994, covered: true, rings: 40, centre: [7.5, 0] },
+  ],
 
   // Reliefs: heights in mm of a uniform cubic B-spline net over a window of the wall's chart, moved along `axis`; they carry the skin that lies inside the tape wall.
   reliefs: [

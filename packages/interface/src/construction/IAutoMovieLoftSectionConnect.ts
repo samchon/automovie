@@ -4,15 +4,15 @@ import type { IAutoMovieLoftSectionConnectSpanNative } from "./IAutoMovieLoftSec
 
 /**
  * Declared generating laws on regular station intervals changed by
- * continuation.
+ * continuation, or by a feature line on its own station domain.
  */
 export namespace IAutoMovieLoftSectionConnect {
   /**
    * Declared section-generating law on inclusive physical-station bounds in
    * millimetres. Native uses one scalar bridge. Basis selects the existing
-   * periodic coefficient field. Mixed blends the native bridge and opposite
-   * endpoint's quadratic basis extension with a quintic station weight whose
-   * first two derivatives vanish at both ends. Keep the records unchanged while
+   * periodic coefficient field. Mixed blends two laws, a native one and an
+   * opposite one, with a quintic station weight whose first two derivatives
+   * vanish at the ends of each ramp. Keep the records unchanged while
    * chain readers retain them. An omitted or empty list leaves original section
    * ownership in effect.
    */

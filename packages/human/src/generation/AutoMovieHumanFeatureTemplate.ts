@@ -103,6 +103,22 @@ export namespace AutoMovieHumanFeatureTemplate {
      * radius needs the latter: on a round wall the frame's normal grazes the wall away from the footprint's middle.
      */
     stands?: "frame" | "host";
+
+    /**
+     * A ridge's height and half widths that change along its line: one entry a landmark of `through`, read between them by the natural
+     * cubic in the landmarks' arc length, so the ridge stays C2 along it. `height` then holds the sign and the largest size, and
+     * `extent.across` the largest half width.
+     */
+    varying?: IVarying;
+  }
+
+  /** A ridge's sizes at each of its landmarks (`ITemplate.varying`). */
+  export interface IVarying {
+    /** The height at each landmark, mm, all of the sign of `height`. */
+    heights: number[];
+
+    /** The half widths toward `across` and away from it at each landmark, mm. */
+    sides: [number, number][];
   }
 
   /**
@@ -291,6 +307,10 @@ export namespace AutoMovieHumanFeatureTemplate {
    */
   export function height(template: ITemplate, x: number, y: number): number {
     admit(template);
+    if (template.through !== undefined && template.varying !== undefined) {
+      const sizes: ISizes = sized(template, x);
+      return sizes.height * profile(template, Math.abs(y) / (y >= 0 ? sizes.sides[0] : sizes.sides[1])) * reach(template, x);
+    }
     const b: number = half(template, y);
     if (template.through !== undefined) return template.height * profile(template, Math.abs(y) / b) * reach(template, x);
     const n: number = template.squareness ?? 2;
@@ -438,6 +458,9 @@ export namespace AutoMovieHumanFeatureTemplate {
    * A centre line: the natural C2 cubic through landmarks by chord length, each coordinate its own spline of the cumulative chord.
    */
   interface ILine {
+    /** The landmarks' parameters, their cumulative chord, mm. */
+    knots: number[];
+
     /** The parameter's end, the landmarks' total chord, mm. */
     end: number;
 
@@ -526,7 +549,7 @@ export namespace AutoMovieHumanFeatureTemplate {
       }
       return u;
     }
-    return { end, length, point, tangent, arc, at, nearest };
+    return { knots, end, length, point, tangent, arc, at, nearest };
   }
 
   /** Eight-point Gauss-Legendre abscissae on [-1, 1]. */
@@ -540,6 +563,37 @@ export namespace AutoMovieHumanFeatureTemplate {
     0.1012285362903763, 0.2223810344533745, 0.3137066458778873, 0.362683783378362,
     0.362683783378362, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763,
   ];
+
+  /*
+   * A varying ridge's sizes at one place of its line.
+   */
+  interface ISizes {
+    /** The height, mm. */
+    height: number;
+
+    /** The half widths toward `across` and away from it, mm. */
+    sides: [number, number];
+  }
+
+  /*
+   * A varying ridge's height and half widths at `x` along its line from the middle: the natural cubic through the landmarks' values in
+   * their arc length, read at the nearest point of the line (its ends past them).
+   */
+  function sized(template: ITemplate, x: number): ISizes {
+    const centre: ILine = line(template.through!);
+    const arcs: number[] = centre.knots.map((u: number): number => centre.arc(u));
+    const varying: IVarying = template.varying!;
+    function at(values: readonly number[]): number {
+      return AutoMovieEngineNaturalSpline.evaluate(
+        AutoMovieEngineNaturalSpline.create(arcs, [...values]),
+        Math.min(centre.length, Math.max(0, x + centre.length / 2)),
+      );
+    }
+    return {
+      height: at(varying.heights),
+      sides: [at(varying.sides.map((s: [number, number]): number => s[0])), at(varying.sides.map((s: [number, number]): number => s[1]))],
+    };
+  }
 
   /*
    * The half width on a side of the centre line.
@@ -564,7 +618,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    */
   function reach(template: ITemplate, x: number): number {
     const a: number = template.extent.along;
-    const r: number = Math.max(template.extent.across, ...(template.sides ?? []));
+    // A ridge whose sizes vary ramps out over its own end's wider side, so a deep end is not faded over another place's width.
+    const r: number =
+      template.varying !== undefined
+        ? Math.max(...sized(template, Math.sign(x || 1) * a).sides)
+        : Math.max(template.extent.across, ...(template.sides ?? []));
     const joined: number = template.joins === undefined ? 0 : template.joins.end === "end" ? 1 : -1;
     const out: number = Math.abs(x) - (Math.sign(x) === joined ? a : a - r);
     return out <= 0 ? 1 : 1 - smoothstep(out / r);
@@ -614,6 +672,19 @@ export namespace AutoMovieHumanFeatureTemplate {
       const centre: ILine = line(template.through);
       if (Math.abs(template.extent.along - centre.length / 2) > 1e-9 * centre.length)
         throw new Error("feature template: the along extent of " + template.name + " must be half its centre line's arc length");
+    }
+    if (template.varying !== undefined) {
+      const { heights, sides }: IVarying = template.varying;
+      const count: number = template.through?.length ?? 0;
+      if (count === 0) throw new Error("feature template: only a ridge (a curved centre line) varies along its line");
+      if (heights.length !== count || sides.length !== count)
+        throw new Error("feature template: " + template.name + " needs one height and one pair of sides a landmark");
+      if (heights.some((h: number): boolean => h * template.height < 0))
+        throw new Error("feature template: the heights along " + template.name + " stand to one side, the sign of its height");
+      if (sides.some(([toward, away]: [number, number]): boolean => !(toward > 0 && away > 0)))
+        throw new Error("feature template: the sides along " + template.name + " must be positive");
+      if (template.flat === undefined && sides.some(([toward, away]: [number, number]): boolean => toward !== away))
+        throw new Error("feature template: the unequal sides along " + template.name + " would crease the bump along its centre line; they take a plateau");
     }
     if (template.joins !== undefined) {
       if (template.through === undefined) throw new Error("feature template: only a ridge (a curved centre line) joins another template");

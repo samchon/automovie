@@ -24,10 +24,9 @@ import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
  * the hand's (`AutoMovieHumanThumbAdduction`), the rule the rigged skeleton
  * applies to its chain rings (`AutoMovieHumanNeutralThumbCmc`).
  *
- * Here the skins are f1's own families. The thumb's authored skin starts at its
- * first knot; the stretch before it is the capsule the construction closes
- * behind the joint inside the hand, so the thumb's skin past its root is its
- * rings strictly past that knot. A thumb point is inside the hand when its
+ * Here the skins are f1's own families. The thumb's family starts at its
+ * carpometacarpal joint and carries the thenar, which stands in the hand; its
+ * skin past its root is its rings strictly past its metacarpophalangeal joint. A thumb point is inside the hand when its
  * signed gap to the hand's sheet, at a stationary foot seeded from the nearest
  * sampled hand point, is negative, the sheet's normal oriented away from that
  * sampled ring's centroid. Each candidate turns the thumb rigidly about its
@@ -81,10 +80,16 @@ export namespace AutoMovieHumanF1NeutralThumb {
     )
       throw new Error("f1's thumb or hand does not loft to a finite chart");
 
-    // The thumb's skin strictly past its first knot, short of its tip's pole.
+    // The thumb's skin strictly past its metacarpophalangeal joint, short of its tip's pole: the ray before it is the thenar, which
+    // belongs to the hand's own mass and stands in it at any angle.
     const knots: number[] = thumb.family.knots;
     const skin: AutoMovieVector3Tuple[] = interior(
-      knots[0]!,
+      Math.hypot(
+        ...AutoMovieHumanSegmentFrame.sub(
+          thumb.family.centres[1]!,
+          thumb.family.centres[0]!,
+        ),
+      ),
       knots.at(-1)!,
       layer,
     ).flatMap((y: number): AutoMovieVector3Tuple[] =>

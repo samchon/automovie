@@ -686,12 +686,59 @@ Tried and rejected, each on the same tool otherwise:
 
 Why growth stalls (the wall from 11 knots on, the lips, the nose): read by `--seeds` on the lips, every refused step was inadmissible at a dense station (depth 1: 10 accepted, 48 refused; each grow round 0 of 36), none by the barrier, the residual or the rounding. The fit rejects a step that crosses the admissibility margin anywhere, so at that boundary it cannot slide along it; the wall's steps were refused the same way at stations 0 to 5.
 
+*Fitted again 2026-11-30.* The fit's step slides along the admissibility wall (`FamilyConicFit.descend`, the active-set step with its second-order correction) and judges each trial at every dense station once; the lips close in a cap at each corner. Then, together:
+
+| Cause found | What it did | Change |
+| --- | --- | --- |
+| The wall crossed each gap a part leaves by a straight run between the gap's ends and read it as skin, no span reported for it | Across the nose's root the run stood between the medial canthi behind the face: a notch in the wall's profile, 15.5 mm | The run's span is reported and the wall reads its readings as no observation, its own fields carried across (the design's surface under the parts) |
+| Shares were held only strictly inside (0, 1), while the step parks a constraint on its wall | Rounded as stored, a grown start's share left (0, 1) between its new knots: the eye stopped growing at 7 knots (1.07 mm, 7.39) | Every share of a raw candidate stands `SHARE_ROOM` (1e-3) inside; as stored it need only stand inside (0, 1), as the engine reads it |
+| The wall was fitted on sections every 1 mm with knots 3 mm apart, the parts' setting | About 5 minutes a candidate and an hour a fit: the cost is the finite-difference residuals, rows x 11 chains x 720 rays, not the solve | The wall takes every wall's knot gap and section spacing (12 mm, 4 mm): 88 s against 341 s for the first candidate, 24 minutes a fit |
+
+| Part | This round, engine | After the step alone | First fit |
+| --- | --- | --- | --- |
+| `face.head` | 14 knots, mean 0.60 mm, max 8.27; on sections every 0.5 mm, 0.58 and 8.58 | 35 knots, 0.55 and 9.47, still growing after 58 minutes | 3 knots, 3.89, 31.31 |
+| `face.eye` | 6 knots, mean 0.85 mm, max 6.31 | 5 knots, 1.07, 7.39 | 4 knots, 1.29, 8.43 |
+| `face.nose` | 15 knots, mean 0.57 mm, max 9.36 | 13 knots, 0.57, 9.29 | 3 knots, 6.39, 47.07 |
+| `face.lips` | 5 knots, mean 0.32 mm, max 2.39 | 5 knots, 0.32, 1.79 | 0.64, 5.73 |
+
+Where each stands now, from renders on the reference's skin (the lashes, separate pieces the fit never reads, left out) with matched cameras:
+
+- The wall's profile runs smooth over the nose's root. Its largest misfit is the floor under the jaw at the ring, 8.3 mm (13.1 at 11 knots on the first fit): the ring's sections lie 17 degrees to that level floor, their front reach growing 3.4 mm a millimetre, which the wall's first knot interval does not follow, and a crease stands where the floor meets the neck. The ring's continuation into the neck is the joints batch's.
+- The eye's misfit stands on the lids' front over the open fissure, 3 to 6 mm, which the fissure's cutter takes, not the family.
+- The lips' cap at each corner shrinks the whole section, from under the nose to the labiomental sulcus, over 4 mm: drawn alone it is a blunt end, buried in the cheek by design; the corner seen is the lips' line ending in its groove where the lips join the wall.
+- The nose on `bilateral(1)` is terraced ring by ring over its alae and nostrils, and with more knots near its base (3, 6 and 9 mm) it bridges the nostrils' openings in a shelf: the outermost crossing of each ray reads across an opening from rim to rim.
+
+Tried and rejected this round: the nose on `NOSE_WING`. 21 of its 38 fields are its feature lines, placed by projection, refused at 183 of 243 stations as placed ("the tangent lines meet behind the start"), and held, so the fit moves 17 fields and never leaves its start (4.43 mm, 16.69); its 418 unknowns at 11 knots against 130 cost a candidate 1,715 s.
+
+*The nose's nostrils, 2026-11-30.* A concavity of a section at least 0.2 of its hull mouth deep is a pocket (`FamilyConicExcursion.pockets`), its readings no observation and moved onto the hull edge across its mouth (`mouthed`). The share was read over all 122 sections (`--hull-depths`):
+
+| Stations, mm | Where | Depth over mouth |
+| --- | --- | --- |
+| 8 to 12 | The nostrils | 0.25 to 0.81 |
+| 17 to 33 | The flank's valley | 0.07 to 0.17 |
+| Elsewhere | Base, dorsum, root | At most 0.13 |
+
+Results:
+
+- The nose fits at 15 knots, engine mean 0.49 mm, max 3.58, against 0.57 and 9.36. Its misfit is now read on the skin it is fitted to, with the nostrils on their mouths, 0.8 to 1.8 mm at 8 to 12 mm.
+- The shelf across the nostrils is gone.
+- The family stands out over the alar lobe, and the terraces remain. Their cause is the layout. Every rendered ring equals the family read along its rays (`--frames-ripple`), and each ring's anchors show it (`family-body-anchors`):
+  - `bilateral(1)`'s side extreme jumps between 16 and 20 mm, from the ala (108 degrees, 20.0 mm out) to the closure behind the face (130 degrees, 35.1 mm).
+  - One conic carries the crease, the valley and the cheek, and its shoulder swings from 0.03 to 0.85 and back between knots 3 mm apart.
+  - The same arc misses the nasofacial valley by 3.0 to 3.6 mm at 18 to 30 mm.
+
+Faired with the nostrils on their mouths, the sections hold one concave pair on the +Z side (`--inflections`):
+
+- The alar crease, 1 to 13 mm.
+- The nasofacial valley, 16 to 47 mm, turning up to 0.78 rad.
+
+`NOSE_WING`'s held lines are now refused at 52 of 243 stations (it was 183), at 10 to 15 mm (12 of 20) and above 50 mm (27 of 43): where those lines fade. A conic arc cannot pass from a groove's concave to the skin's convex without going straight. So each line is to end on its own station domain, blended into the plain family over a taper, rather than run through the whole path.
+
 Next:
 
-1. Give the wall a declared surface across the parts' cut-outs (Risks), which takes its largest misfits.
-2. Close the lips in a tip at each corner (`test_human_conic_groove_tip` admits a groove into a tip).
-3. A fit that moves along the admissibility boundary instead of stopping at it.
-4. The nose's alae and alar groove: the family's flank runs straight past them.
+1. The nose's alae: the engine's `mixed` span generalised to blend two family laws; then the alar crease and the nasofacial valley as lines on their own domains, from the alar base, the crease's top and endocanthion.
+2. The floor under the jaw, with the joints batch's ring.
+3. The joins: the parts onto the wall, the cutters, the tree.
 
 ## Risks
 
