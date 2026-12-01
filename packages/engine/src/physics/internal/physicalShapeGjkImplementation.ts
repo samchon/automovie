@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { readRotatedVector } from "../../math/internal/readRotatedVector";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
 import { PhysicalShapeGjkImplementationData } from "./PhysicalShapeGjkImplementationData";
 
@@ -33,44 +34,53 @@ function physicalShapeGjkWitness(
   b: AutoMovieEnginePhysicsGjkTypes.Support,
   tolerance: number,
 ): IPhysicalShapeGjkWitnessResult {
-  const source: Map<IAutoMovieVector3, IAutoMovieVector3> = new Map();
-  function difference(direction: IAutoMovieVector3): IAutoMovieVector3 {
-    const second: IAutoMovieVector3 = b(
-      AutoMovieEngineVector3.scale(direction, -1),
-    );
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      a(direction),
-      second,
-    );
-    source.set(point, second);
-    return point;
+  // Its own simplices, since the support callbacks could query again.
+  const simplex: ISimplex = createSimplex();
+  const candidate: ISimplex = createSimplex();
+  let second: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  let px: number = 0;
+  let py: number = 0;
+  let pz: number = 0;
+  function difference(direction: IAutoMovieVector3): void {
+    second = b(AutoMovieEngineVector3.scale(direction, -1));
+    const first: IAutoMovieVector3 = a(direction);
+    px = first.x - second.x;
+    py = first.y - second.y;
+    pz = first.z - second.z;
   }
-  const simplex: IAutoMovieVector3[] = [difference({ x: 0, y: -1, z: 0 })];
-  let at: IAutoMovieVector3 = simplex[0]!;
-  let distance: number = AutoMovieEngineVector3.length(at);
+  difference({ x: 0, y: -1, z: 0 });
+  append(simplex, px, py, pz, second);
+  let ax: number = px;
+  let ay: number = py;
+  let az: number = pz;
+  let distance: number = AutoMovieEngineVector3.length({ x: ax, y: ay, z: az });
   for (let i: number = 0; i < 128 && distance > tolerance; ++i) {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      at,
-      1 / distance,
-    );
-    const point: IAutoMovieVector3 = difference(
-      AutoMovieEngineVector3.scale(axis, -1),
-    );
-    if (distance - AutoMovieEngineVector3.dot(point, axis) <= tolerance) break;
-    const candidate: IAutoMovieVector3[] = [...simplex, point];
-    const next: IAutoMovieVector3 | undefined = nearest(candidate);
-    if (next === undefined)
+    const scale: number = 1 / distance;
+    const nx: number = ax * scale;
+    const ny: number = ay * scale;
+    const nz: number = az * scale;
+    difference({ x: nx * -1, y: ny * -1, z: nz * -1 });
+    if (distance - (px * nx + py * ny + pz * nz) <= tolerance) break;
+    copySimplex(simplex, candidate);
+    append(candidate, px, py, pz, second);
+    if (!reduce(candidate))
       return {
         distance: 0,
-        point: witnessPoint(candidate, { x: 0, y: 0, z: 0 }, source),
+        point: witnessPoint(candidate, { x: 0, y: 0, z: 0 }),
       };
-    const length: number = AutoMovieEngineVector3.length(next);
+    const length: number = AutoMovieEngineVector3.length({
+      x: closestX,
+      y: closestY,
+      z: closestZ,
+    });
     if (length >= distance) break;
-    simplex.splice(0, simplex.length, ...candidate);
+    copySimplex(candidate, simplex);
     distance = length;
-    at = next;
+    ax = closestX;
+    ay = closestY;
+    az = closestZ;
   }
-  return { distance, point: witnessPoint(simplex, at, source) };
+  return { distance, point: witnessPoint(simplex, { x: ax, y: ay, z: az }) };
 }
 
 /*
@@ -96,11 +106,11 @@ function physicalShapeGjkSolid(
       shape.transform.position,
     ),
   );
+  // One record per placed vertex: the rotated offset is read into the sum
+  // directly (`readRotatedVector`), with the same arithmetic as rotating it
+  // and adding the centre.
   function place(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      centre,
-      AutoMovieEngineQuaternion.rotateVector(rotation, p),
-    );
+    return readRotatedVector(rotation, p, placedRecord, centre);
   }
   if (shape.kind === "sphere")
     return { points: [centre], radius: shape.radius };
@@ -201,52 +211,154 @@ function physicalShapeGjk(
   axis?: IAutoMovieVector3,
 ): AutoMovieEnginePhysicsGjkTypes.IBound {
   const radius: number = a.radius + b.radius;
-  let v: IAutoMovieVector3;
+  let vx: number;
+  let vy: number;
+  let vz: number;
   let lower: number = 0;
-  if (axis === undefined || (axis.x === 0 && axis.y === 0 && axis.z === 0))
-    v = AutoMovieEngineVector3.subtract(a.points[0]!, b.points[0]!);
-  else {
+  if (axis === undefined || (axis.x === 0 && axis.y === 0 && axis.z === 0)) {
+    const p: IAutoMovieVector3 = a.points[0]!;
+    const q: IAutoMovieVector3 = b.points[0]!;
+    vx = p.x - q.x;
+    vy = p.y - q.y;
+    vz = p.z - q.z;
+  } else {
     // JoltPhysics 7f019b7, Jolt/Geometry/GJKClosestPoint.h, GetClosestPoints:
     // the support along the prepared axis, and its early out once the
     // separation along it exceeds the caller's limit (`dot * dot > v_len_sq *
     // inMaxDistSq`), here the floor. Jolt returns the axis unchanged there.
-    v = AutoMovieEngineVector3.subtract(
-      support(a.points, -axis.x, -axis.y, -axis.z),
-      support(b.points, axis.x, axis.y, axis.z),
-    );
+    const p: IAutoMovieVector3 = support(a.points, -axis.x, -axis.y, -axis.z);
+    const q: IAutoMovieVector3 = support(b.points, axis.x, axis.y, axis.z);
+    vx = p.x - q.x;
+    vy = p.y - q.y;
+    vz = p.z - q.z;
     lower = Math.max(
       0,
-      AutoMovieEngineVector3.dot(axis, v) /
-        Math.sqrt(AutoMovieEngineVector3.dot(axis, axis)),
+      (axis.x * vx + axis.y * vy + axis.z * vz) /
+        Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z),
     );
     if (floor !== undefined && lower > 0 && lower - radius >= floor)
-      return finish(lower, AutoMovieEngineVector3.length(v), radius, axis);
+      return finish(
+        lower,
+        AutoMovieEngineVector3.length({ x: vx, y: vy, z: vz }),
+        radius,
+        axis,
+      );
   }
-  const simplex: IAutoMovieVector3[] = [v];
-  let squared: number = AutoMovieEngineVector3.dot(v, v);
+
+  // The query calls nothing that could query again, so it reuses one
+  // simplex; Jolt keeps its simplex in fixed arrays the same way (`mY`).
+  const simplex: ISimplex = distanceSimplex;
+  simplex.count = 0;
+  append(simplex, vx, vy, vz, undefined);
+  let squared: number = vx * vx + vy * vy + vz * vz;
   for (;;) {
     const upper: number = Math.sqrt(squared);
     if (upper <= PhysicalShapeGjkImplementationData.ZERO)
       return { lower: -Infinity, upper: -radius };
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      support(a.points, -v.x, -v.y, -v.z),
-      support(b.points, v.x, v.y, v.z),
-    );
-    lower = Math.max(lower, AutoMovieEngineVector3.dot(v, w) / upper);
+    const p: IAutoMovieVector3 = support(a.points, -vx, -vy, -vz);
+    const q: IAutoMovieVector3 = support(b.points, vx, vy, vz);
+    const wx: number = p.x - q.x;
+    const wy: number = p.y - q.y;
+    const wz: number = p.z - q.z;
+    lower = Math.max(lower, (vx * wx + vy * wy + vz * wz) / upper);
     if (
       upper - lower <= PhysicalShapeGjkImplementationData.GAP ||
       (floor !== undefined &&
         (lower - radius >= floor || upper - radius < floor))
     )
-      return finish(lower, upper, radius, v);
-    simplex.push(w);
-    const next: IAutoMovieVector3 | undefined = nearest(simplex);
-    if (next === undefined) return { lower: -Infinity, upper: -radius };
-    const after: number = AutoMovieEngineVector3.dot(next, next);
-    if (after >= squared) return finish(lower, upper, radius, v);
-    v = next;
+      return finish(lower, upper, radius, { x: vx, y: vy, z: vz });
+    append(simplex, wx, wy, wz, undefined);
+    if (!reduce(simplex)) return { lower: -Infinity, upper: -radius };
+    const after: number =
+      closestX * closestX + closestY * closestY + closestZ * closestZ;
+    if (after >= squared)
+      return finish(lower, upper, radius, { x: vx, y: vy, z: vz });
+    vx = closestX;
+    vy = closestY;
+    vz = closestZ;
     squared = after;
   }
+}
+
+/*
+ * A placed shape's support mapping read in its own frame: the direction is
+ * turned into the shape's frame, one support point is taken there (a box by
+ * the signs of the direction, a capsule from its nearer axis end, a sphere at
+ * its centre, a hull by one scan of its vertices), widened by the radius along
+ * the direction, and placed back in the world. No vertex is placed until it is
+ * the answer. JoltPhysics 7f019b7, `Jolt/Geometry/ConvexSupport.h`, lines
+ * 14-30, `TransformedConvexObject`. `physicalShapeGjkWitness` reads it.
+ */
+export function physicalShapeGjkSupport(
+  pose: IAutoMovieRigidTransform,
+  shape: IAutoMoviePhysicalShape,
+): AutoMovieEnginePhysicsGjkTypes.Support {
+  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    pose.rotation,
+    shape.transform.rotation,
+  );
+  const inverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(rotation);
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    pose.position,
+    AutoMovieEngineQuaternion.rotateVector(
+      pose.rotation,
+      shape.transform.position,
+    ),
+  );
+  const radius: number =
+    shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
+  return (direction: IAutoMovieVector3): IAutoMovieVector3 => {
+    const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      direction,
+    );
+    let local: IAutoMovieVector3;
+    if (shape.kind === "sphere") local = { x: 0, y: 0, z: 0 };
+    else if (shape.kind === "capsule")
+      local = { x: 0, y: d.y >= 0 ? shape.halfLength : -shape.halfLength, z: 0 };
+    else if (shape.kind === "box") {
+      const h: IAutoMovieVector3 = shape.halfExtents;
+      local = {
+        x: d.x >= 0 ? h.x : -h.x,
+        y: d.y >= 0 ? h.y : -h.y,
+        z: d.z >= 0 ? h.z : -h.z,
+      };
+    } else {
+      let best: IAutoMovieVector3 = shape.points[0]!;
+      let most: number = -Infinity;
+      for (const p of shape.points) {
+        const dot: number = p.x * d.x + p.y * d.y + p.z * d.z;
+        if (dot > most) {
+          most = dot;
+          best = p;
+        }
+      }
+      local = best;
+    }
+    const length: number = Math.hypot(d.x, d.y, d.z);
+    const widened: IAutoMovieVector3 =
+      radius > 0 && length > 0
+        ? {
+            x: local.x + (d.x / length) * radius,
+            y: local.y + (d.y / length) * radius,
+            z: local.z + (d.z / length) * radius,
+          }
+        : local;
+    return readRotatedVector(rotation, widened, placedRecord, centre);
+  };
+}
+
+/*
+ * A rotated offset added to its centre.
+ */
+function placedRecord(
+  x: number,
+  y: number,
+  z: number,
+  centre: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return { x: centre.x + x, y: centre.y + y, z: centre.z + z };
 }
 
 /*
@@ -258,18 +370,28 @@ function physicalShapeGjk(
  * Map a point of the reduced difference simplex back to the second solid.
  */
 function witnessPoint(
-  simplex: readonly IAutoMovieVector3[],
+  simplex: ISimplex,
   at: IAutoMovieVector3,
-  source: ReadonlyMap<IAutoMovieVector3, IAutoMovieVector3>,
 ): IAutoMovieVector3 {
-  const [a, b, c, d] = simplex;
-  const start: IAutoMovieVector3 = source.get(a!)!;
+  const corners: IAutoMovieVector3[] = [];
+  const sources: Map<IAutoMovieVector3, IAutoMovieVector3> = new Map();
+  for (let i: number = 0; i < simplex.count; ++i) {
+    const corner: IAutoMovieVector3 = {
+      x: simplex.points[3 * i]!,
+      y: simplex.points[3 * i + 1]!,
+      z: simplex.points[3 * i + 2]!,
+    };
+    corners.push(corner);
+    sources.set(corner, simplex.sources[i]!);
+  }
+  const [a, b, c, d] = corners;
+  const start: IAutoMovieVector3 = sources.get(a!)!;
   if (b === undefined) return start;
   const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a!);
   const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, a!);
   function along(point: IAutoMovieVector3, weight: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(source.get(point)!, start),
+      AutoMovieEngineVector3.subtract(sources.get(point)!, start),
       weight,
     );
   }
@@ -367,161 +489,303 @@ function support(
 }
 
 /*
- * The point of a simplex's hull nearest the origin, the simplex cut in place to
- * the fewest of its points whose hull holds it (Ericson 2005, 5.1.5 for a
- * triangle, 5.1.6 for a tetrahedron); none where a tetrahedron holds the
- * origin.
+ * A simplex of the cores' difference: up to four points, packed as x, y, z in
+ * `points`, with each point's second-solid support in `sources` where the
+ * witness query keeps them. JoltPhysics 7f019b7 keeps its simplex the same
+ * way, in fixed arrays (`Jolt/Geometry/GJKClosestPoint.h`, `mY`, `mP`, `mQ`),
+ * so an iteration allocates nothing.
  */
-function nearest(simplex: IAutoMovieVector3[]): IAutoMovieVector3 | undefined {
-  if (simplex.length === 2) {
-    const [p, q]: IAutoMovieVector3[] = simplex as [
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-    ];
-    return segment(simplex, p, q);
-  }
-  if (simplex.length === 3) {
-    const [p, q, r]: IAutoMovieVector3[] = simplex as [
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-    ];
-    const found: ITriangle = triangle(p, q, r);
-    simplex.length = 0;
-    simplex.push(...found.keep);
-    return found.point;
-  }
-  const [p, q, r, s]: IAutoMovieVector3[] = simplex as [
-    IAutoMovieVector3,
-    IAutoMovieVector3,
-    IAutoMovieVector3,
-    IAutoMovieVector3,
-  ];
-  let best: ITriangle | undefined;
-  let least: number = Infinity;
-  for (const [i, j, k, l] of [
-    [p, q, r, s],
-    [p, r, s, q],
-    [p, s, q, r],
-    [q, s, r, p],
-  ] as const) {
-    if (!outside(i, j, k, l)) continue;
-    const found: ITriangle = triangle(i, j, k);
-    const d: number = AutoMovieEngineVector3.dot(found.point, found.point);
-    if (d < least) {
-      least = d;
-      best = found;
-    }
-  }
-  if (best === undefined) return undefined;
-  simplex.length = 0;
-  simplex.push(...best.keep);
-  return best.point;
+interface ISimplex {
+  points: Float64Array;
+  count: number;
+  sources: (IAutoMovieVector3 | undefined)[];
 }
 
 /*
- * A segment's point nearest the origin, the simplex cut to its holder.
+ * A new, empty simplex.
  */
-function segment(
-  simplex: IAutoMovieVector3[],
-  p: IAutoMovieVector3,
-  q: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const pq: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(q, p);
-  const length: number = AutoMovieEngineVector3.dot(pq, pq);
+function createSimplex(): ISimplex {
+  return { points: new Float64Array(12), count: 0, sources: [] };
+}
+
+/*
+ * The distance query's simplex, reused by every query.
+ */
+const distanceSimplex: ISimplex = createSimplex();
+
+/*
+ * Add a point to a simplex.
+ */
+function append(
+  simplex: ISimplex,
+  x: number,
+  y: number,
+  z: number,
+  source: IAutoMovieVector3 | undefined,
+): void {
+  const at: number = 3 * simplex.count;
+  simplex.points[at] = x;
+  simplex.points[at + 1] = y;
+  simplex.points[at + 2] = z;
+  simplex.sources[simplex.count] = source;
+  ++simplex.count;
+}
+
+/*
+ * Copy one simplex into another.
+ */
+function copySimplex(from: ISimplex, to: ISimplex): void {
+  to.points.set(from.points);
+  for (let i: number = 0; i < from.count; ++i) to.sources[i] = from.sources[i];
+  to.count = from.count;
+}
+
+/*
+ * The last reduction's point nearest the origin, and the slots of the feature
+ * it lies on, in the order the simplex keeps them. One reduction runs at a
+ * time and calls nothing, so these are shared.
+ */
+let closestX: number = 0;
+let closestY: number = 0;
+let closestZ: number = 0;
+const kept: Int8Array = new Int8Array(3);
+let keptCount: number = 0;
+
+/*
+ * The tetrahedron's faces, each with the vertex opposite it: `[p, q, r, s]`,
+ * `[p, r, s, q]`, `[p, s, q, r]` and `[q, s, r, p]` of its slots 0 to 3.
+ */
+const FACES: Int8Array = new Int8Array([0, 1, 2, 3, 0, 2, 3, 1, 0, 3, 1, 2, 1, 3, 2, 0]);
+
+/*
+ * Staging for a cut and for the best face of a tetrahedron.
+ */
+const staged: Float64Array = new Float64Array(12);
+const stagedSources: (IAutoMovieVector3 | undefined)[] = [];
+const bestKept: Int8Array = new Int8Array(3);
+
+/*
+ * The point of a simplex's hull nearest the origin, read into `closest`, and
+ * the simplex cut in place to the fewest of its points whose hull holds it
+ * (Ericson 2005, 5.1.5 for a triangle, 5.1.6 for a tetrahedron). False, with
+ * the simplex unchanged, where a tetrahedron holds the origin.
+ */
+function reduce(simplex: ISimplex): boolean {
+  const points: Float64Array = simplex.points;
+  if (simplex.count === 2) {
+    segment(points, 0, 1);
+    cut(simplex);
+    return true;
+  }
+  if (simplex.count === 3) {
+    triangle(points, 0, 1, 2);
+    cut(simplex);
+    return true;
+  }
+  let found: boolean = false;
+  let least: number = Infinity;
+  let bx: number = 0;
+  let by: number = 0;
+  let bz: number = 0;
+  let bestCount: number = 0;
+  for (let f: number = 0; f < 16; f += 4) {
+    if (
+      !outside(points, FACES[f]!, FACES[f + 1]!, FACES[f + 2]!, FACES[f + 3]!)
+    )
+      continue;
+    triangle(points, FACES[f]!, FACES[f + 1]!, FACES[f + 2]!);
+    const d: number =
+      closestX * closestX + closestY * closestY + closestZ * closestZ;
+    if (d < least) {
+      least = d;
+      found = true;
+      bx = closestX;
+      by = closestY;
+      bz = closestZ;
+      bestCount = keptCount;
+      bestKept.set(kept);
+    }
+  }
+  if (!found) return false;
+  closestX = bx;
+  closestY = by;
+  closestZ = bz;
+  keptCount = bestCount;
+  kept.set(bestKept);
+  cut(simplex);
+  return true;
+}
+
+/*
+ * Keep only the slots `kept` names, in its order.
+ */
+function cut(simplex: ISimplex): void {
+  const points: Float64Array = simplex.points;
+  for (let i: number = 0; i < keptCount; ++i) {
+    const from: number = 3 * kept[i]!;
+    staged[3 * i] = points[from]!;
+    staged[3 * i + 1] = points[from + 1]!;
+    staged[3 * i + 2] = points[from + 2]!;
+    stagedSources[i] = simplex.sources[kept[i]!];
+  }
+  for (let i: number = 0; i < 3 * keptCount; ++i) points[i] = staged[i]!;
+  for (let i: number = 0; i < keptCount; ++i)
+    simplex.sources[i] = stagedSources[i];
+  simplex.count = keptCount;
+}
+
+/*
+ * A segment's point nearest the origin, and the endpoints that hold it.
+ */
+function segment(points: Float64Array, p: number, q: number): void {
+  const px: number = points[3 * p]!;
+  const py: number = points[3 * p + 1]!;
+  const pz: number = points[3 * p + 2]!;
+  const pqx: number = points[3 * q]! - px;
+  const pqy: number = points[3 * q + 1]! - py;
+  const pqz: number = points[3 * q + 2]! - pz;
+  const length: number = pqx * pqx + pqy * pqy + pqz * pqz;
   const t: number =
     length > 0
-      ? Math.min(1, Math.max(0, -AutoMovieEngineVector3.dot(p, pq) / length))
+      ? Math.min(1, Math.max(0, -(px * pqx + py * pqy + pz * pqz) / length))
       : 0;
-  simplex.length = 0;
-  if (t <= 0) simplex.push(p);
-  else if (t >= 1) simplex.push(q);
-  else simplex.push(p, q);
-  return AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(pq, t));
+  if (t <= 0) {
+    kept[0] = p;
+    keptCount = 1;
+  } else if (t >= 1) {
+    kept[0] = q;
+    keptCount = 1;
+  } else {
+    kept[0] = p;
+    kept[1] = q;
+    keptCount = 2;
+  }
+  closestX = px + pqx * t;
+  closestY = py + pqy * t;
+  closestZ = pz + pqz * t;
 }
 
 /*
  * A triangle's point nearest the origin by its Voronoi regions (Ericson 2005,
- * `ClosestPtPointTriangle`, with the point at the origin).
+ * `ClosestPtPointTriangle`, with the point at the origin), and the vertices of
+ * the feature it lies on.
  */
-function triangle(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  c: IAutoMovieVector3,
-): ITriangle {
-  const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-  const ac: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c, a);
-  const d1: number = -AutoMovieEngineVector3.dot(ab, a);
-  const d2: number = -AutoMovieEngineVector3.dot(ac, a);
-  if (d1 <= 0 && d2 <= 0) return { point: a, keep: [a] };
-  const d3: number = -AutoMovieEngineVector3.dot(ab, b);
-  const d4: number = -AutoMovieEngineVector3.dot(ac, b);
-  if (d3 >= 0 && d4 <= d3) return { point: b, keep: [b] };
+function triangle(points: Float64Array, a: number, b: number, c: number): void {
+  const ax: number = points[3 * a]!;
+  const ay: number = points[3 * a + 1]!;
+  const az: number = points[3 * a + 2]!;
+  const bx: number = points[3 * b]!;
+  const by: number = points[3 * b + 1]!;
+  const bz: number = points[3 * b + 2]!;
+  const cx: number = points[3 * c]!;
+  const cy: number = points[3 * c + 1]!;
+  const cz: number = points[3 * c + 2]!;
+  const abx: number = bx - ax;
+  const aby: number = by - ay;
+  const abz: number = bz - az;
+  const acx: number = cx - ax;
+  const acy: number = cy - ay;
+  const acz: number = cz - az;
+  const d1: number = -(abx * ax + aby * ay + abz * az);
+  const d2: number = -(acx * ax + acy * ay + acz * az);
+  if (d1 <= 0 && d2 <= 0) return vertex(a, ax, ay, az);
+  const d3: number = -(abx * bx + aby * by + abz * bz);
+  const d4: number = -(acx * bx + acy * by + acz * bz);
+  if (d3 >= 0 && d4 <= d3) return vertex(b, bx, by, bz);
   const vc: number = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0)
-    return {
-      point: AutoMovieEngineVector3.add(
-        a,
-        AutoMovieEngineVector3.scale(ab, d1 / (d1 - d3)),
-      ),
-      keep: [a, b],
-    };
-  const d5: number = -AutoMovieEngineVector3.dot(ab, c);
-  const d6: number = -AutoMovieEngineVector3.dot(ac, c);
-  if (d6 >= 0 && d5 <= d6) return { point: c, keep: [c] };
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const s: number = d1 / (d1 - d3);
+    return edge(a, b, ax + abx * s, ay + aby * s, az + abz * s);
+  }
+  const d5: number = -(abx * cx + aby * cy + abz * cz);
+  const d6: number = -(acx * cx + acy * cy + acz * cz);
+  if (d6 >= 0 && d5 <= d6) return vertex(c, cx, cy, cz);
   const vb: number = d5 * d2 - d1 * d6;
-  if (vb <= 0 && d2 >= 0 && d6 <= 0)
-    return {
-      point: AutoMovieEngineVector3.add(
-        a,
-        AutoMovieEngineVector3.scale(ac, d2 / (d2 - d6)),
-      ),
-      keep: [a, c],
-    };
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    const s: number = d2 / (d2 - d6);
+    return edge(a, c, ax + acx * s, ay + acy * s, az + acz * s);
+  }
   const va: number = d3 * d6 - d5 * d4;
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0)
-    return {
-      point: AutoMovieEngineVector3.add(
-        b,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(c, b),
-          (d4 - d3) / (d4 - d3 + (d5 - d6)),
-        ),
-      ),
-      keep: [b, c],
-    };
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const s: number = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    return edge(
+      b,
+      c,
+      bx + (cx - bx) * s,
+      by + (cy - by) * s,
+      bz + (cz - bz) * s,
+    );
+  }
   const sum: number = va + vb + vc;
   if (Math.abs(sum) <= 0) {
-    // A triangle of no area: the nearest of its three edges.
-    let best: ITriangle | undefined;
+    // A triangle of no area: the nearest of its three edges, the first where
+    // no distance compares (a NaN coordinate).
     let least: number = Infinity;
+    let nx: number = 0;
+    let ny: number = 0;
+    let nz: number = 0;
+    let first: number = a;
+    let second: number = a;
+    let count: number = 0;
     for (const [p, q] of [
       [a, b],
       [b, c],
       [a, c],
     ] as const) {
-      const kept: IAutoMovieVector3[] = [];
-      const point: IAutoMovieVector3 = segment(kept, p, q);
-      const d: number = AutoMovieEngineVector3.dot(point, point);
+      segment(points, p, q);
+      const d: number =
+        closestX * closestX + closestY * closestY + closestZ * closestZ;
       if (d < least) {
         least = d;
-        best = { point, keep: kept };
+        nx = closestX;
+        ny = closestY;
+        nz = closestZ;
+        first = kept[0]!;
+        second = kept[1]!;
+        count = keptCount;
       }
     }
-    return best!;
+    if (count === 0) return segment(points, a, b);
+    closestX = nx;
+    closestY = ny;
+    closestZ = nz;
+    kept[0] = first;
+    kept[1] = second;
+    keptCount = count;
+    return;
   }
   const v: number = vb / sum;
   const w: number = vc / sum;
-  return {
-    point: AutoMovieEngineVector3.add(
-      a,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(ab, v),
-        AutoMovieEngineVector3.scale(ac, w),
-      ),
-    ),
-    keep: [a, b, c],
-  };
+  closestX = ax + (abx * v + acx * w);
+  closestY = ay + (aby * v + acy * w);
+  closestZ = az + (abz * v + acz * w);
+  kept[0] = a;
+  kept[1] = b;
+  kept[2] = c;
+  keptCount = 3;
+}
+
+/*
+ * The nearest point at one vertex.
+ */
+function vertex(i: number, x: number, y: number, z: number): void {
+  closestX = x;
+  closestY = y;
+  closestZ = z;
+  kept[0] = i;
+  keptCount = 1;
+}
+
+/*
+ * The nearest point on one edge.
+ */
+function edge(i: number, j: number, x: number, y: number, z: number): void {
+  closestX = x;
+  closestY = y;
+  closestZ = z;
+  kept[0] = i;
+  kept[1] = j;
+  keptCount = 2;
 }
 
 /*
@@ -530,37 +794,31 @@ function triangle(
  * so its nearest point is still read (Ericson 2005, `PointOutsideOfPlane`).
  */
 function outside(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  c: IAutoMovieVector3,
-  d: IAutoMovieVector3,
+  points: Float64Array,
+  a: number,
+  b: number,
+  c: number,
+  d: number,
 ): boolean {
-  const n: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    AutoMovieEngineVector3.subtract(b, a),
-    AutoMovieEngineVector3.subtract(c, a),
-  );
-  const origin: number = -AutoMovieEngineVector3.dot(a, n);
-  const fourth: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(d, a),
-    n,
-  );
+  const ax: number = points[3 * a]!;
+  const ay: number = points[3 * a + 1]!;
+  const az: number = points[3 * a + 2]!;
+  const ux: number = points[3 * b]! - ax;
+  const uy: number = points[3 * b + 1]! - ay;
+  const uz: number = points[3 * b + 2]! - az;
+  const wx: number = points[3 * c]! - ax;
+  const wy: number = points[3 * c + 1]! - ay;
+  const wz: number = points[3 * c + 2]! - az;
+  const nx: number = uy * wz - uz * wy;
+  const ny: number = uz * wx - ux * wz;
+  const nz: number = ux * wy - uy * wx;
+  const origin: number = -(ax * nx + ay * ny + az * nz);
+  const fourth: number =
+    (points[3 * d]! - ax) * nx +
+    (points[3 * d + 1]! - ay) * ny +
+    (points[3 * d + 2]! - az) * nz;
   return fourth === 0 || origin * fourth < 0;
 }
-/*
- * A triangle's point nearest the origin and the points whose hull holds it.
- */
-interface ITriangle {
-  /*
-   * The nearest point.
-   */
-  point: IAutoMovieVector3;
-
-  /*
-   * The vertices of the feature it lies on.
-   */
-  keep: IAutoMovieVector3[];
-}
-
 interface IPhysicalShapeGjkImplementation {
   physicalShapeGjk: typeof physicalShapeGjk;
   physicalShapeGjkWitness: typeof physicalShapeGjkWitness;

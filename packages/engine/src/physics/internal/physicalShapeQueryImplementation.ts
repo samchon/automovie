@@ -486,8 +486,8 @@ function roundNearest(
 
 /*
  * The share of a segment's length its nearest point is located to: under a
- * nanometre on a limb's segment, where the fixed golden-section search
- * stopped.
+ * nanometre on a limb's segment. A box's or a hull's gap has kinks where the
+ * nearest feature changes, so a coarser stop would err to first order in it.
  */
 const ALONG: number = 1e-9;
 

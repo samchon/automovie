@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
 import { clampUnitInterval } from "./clampUnitInterval";
 import { overflowsBinary64 } from "./overflowsBinary64";
 
@@ -41,85 +40,64 @@ export function closestPointsBetweenSegments(
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
 ): IAutoMovieClosestSegmentPoints {
-  const rawU: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-  const rawV: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(d, c);
-  const rawR: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(a, c);
-
-  const ux: number = rawU.x,
-    uy: number = rawU.y,
-    uz: number = rawU.z;
-  const vx: number = rawV.x,
-    vy: number = rawV.y,
-    vz: number = rawV.z;
-  const rx: number = rawR.x,
-    ry: number = rawR.y,
-    rz: number = rawR.z;
+  const rawUx: number = b.x - a.x;
+  const rawUy: number = b.y - a.y;
+  const rawUz: number = b.z - a.z;
+  const rawVx: number = d.x - c.x;
+  const rawVy: number = d.y - c.y;
+  const rawVz: number = d.z - c.z;
+  const rawRx: number = a.x - c.x;
+  const rawRy: number = a.y - c.y;
+  const rawRz: number = a.z - c.z;
   const scale: number = Math.max(
-    Math.abs(ux),
-    Math.abs(uy),
-    Math.abs(uz),
-    Math.abs(vx),
-    Math.abs(vy),
-    Math.abs(vz),
-    Math.abs(rx),
-    Math.abs(ry),
-    Math.abs(rz),
+    Math.abs(rawUx),
+    Math.abs(rawUy),
+    Math.abs(rawUz),
+    Math.abs(rawVx),
+    Math.abs(rawVy),
+    Math.abs(rawVz),
+    Math.abs(rawRx),
+    Math.abs(rawRy),
+    Math.abs(rawRz),
   );
   // The differences also determine the scale. Inspect them separately only
   // when a NaN could hide an overflow in another component.
   if (
     scale === Infinity ||
     (Number.isNaN(scale) &&
-      [ux, uy, uz, vx, vy, vz, rx, ry, rz].some(overflowsBinary64))
+      [rawUx, rawUy, rawUz, rawVx, rawVy, rawVz, rawRx, rawRy, rawRz].some(
+        overflowsBinary64,
+      ))
   )
     throw new Error("Segment proximity coordinates or differences overflow.");
   if (scale === 0) return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
-  function scaled(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return {
-      x: p.x / scale,
-      y: p.y / scale,
-      z: p.z / scale,
-    };
-  }
-  const u: IAutoMovieVector3 = scaled(rawU),
-    v: IAutoMovieVector3 = scaled(rawV),
-    r: IAutoMovieVector3 = scaled(rawR);
-  const A: number = AutoMovieEngineVector3.dot(u, u),
-    B: number = AutoMovieEngineVector3.dot(u, v),
-    E: number = AutoMovieEngineVector3.dot(v, v);
-  const C: number = AutoMovieEngineVector3.dot(u, r),
-    F: number = AutoMovieEngineVector3.dot(v, r);
+  // Scalars throughout, as FCL's `closestPtSegmentSegment` keeps them (FCL
+  // ae86ecd, `capsule_capsule-inl.h`): one call allocates only its result.
+  ux = rawUx / scale;
+  uy = rawUy / scale;
+  uz = rawUz / scale;
+  vx = rawVx / scale;
+  vy = rawVy / scale;
+  vz = rawVz / scale;
+  rx = rawRx / scale;
+  ry = rawRy / scale;
+  rz = rawRz / scale;
+  const A: number = ux * ux + uy * uy + uz * uz,
+    B: number = ux * vx + uy * vy + uz * vz,
+    E: number = vx * vx + vy * vy + vz * vz;
+  const C: number = ux * rx + uy * ry + uz * rz,
+    F: number = vx * rx + vy * ry + vz * rz;
   if (
-    (A === 0 && Math.hypot(rawU.x, rawU.y, rawU.z) > 0) ||
-    (E === 0 && Math.hypot(rawV.x, rawV.y, rawV.z) > 0)
+    (A === 0 && Math.hypot(rawUx, rawUy, rawUz) > 0) ||
+    (E === 0 && Math.hypot(rawVx, rawVy, rawVz) > 0)
   )
     throw new Error(
       "Segment proximity cannot represent a nonzero scaled span.",
     );
-  let s: number = 0,
-    t: number = 0,
-    best: number = Math.hypot(r.x, r.y, r.z);
+  bestS = 0;
+  bestT = 0;
+  best = Math.hypot(rx, ry, rz);
   if (A > 0 || E > 0) {
-    const residual: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    function readResidual(alongA: number, alongB: number): void {
-      residual.x = r.x + u.x * alongA - v.x * alongB;
-      residual.y = r.y + u.y * alongA - v.y * alongB;
-      residual.z = r.z + u.z * alongA - v.z * alongB;
-    }
-    function offer(alongA: number, alongB: number): void {
-      // Clamped boundaries can offer the same pair as the current minimum.
-      if (alongA === s && alongB === t) return;
-      readResidual(alongA, alongB);
-      const distance: number = Math.hypot(residual.x, residual.y, residual.z);
-      if (
-        distance < best ||
-        (distance === best && (alongA < s || (alongA === s && alongB < t)))
-      ) {
-        best = distance;
-        s = alongA;
-        t = alongB;
-      }
-    }
     if (E > 0) {
       offer(0, clampUnitInterval(F / E));
       offer(1, clampUnitInterval((F + B) / E));
@@ -138,23 +116,21 @@ export function closestPointsBetweenSegments(
         if (low <= high) {
           const s0: number = clampUnitInterval((B * low - C) / A);
           const s1: number = clampUnitInterval((B * high - C) / A);
-          readResidual(s0, low);
+          const qx: number = rx + ux * s0 - vx * low;
+          const qy: number = ry + uy * s0 - vy * low;
+          const qz: number = rz + uz * s0 - vz * low;
           const ds: number = s1 - s0;
           const dt: number = high - low;
-          const delta: IAutoMovieVector3 = {
-            x: u.x * ds - v.x * dt,
-            y: u.y * ds - v.y * dt,
-            z: u.z * ds - v.z * dt,
-          };
-          const length: number = Math.hypot(delta.x, delta.y, delta.z);
+          const dx: number = ux * ds - vx * dt;
+          const dy: number = uy * ds - vy * dt;
+          const dz: number = uz * ds - vz * dt;
+          const length: number = Math.hypot(dx, dy, dz);
           if (length > 0) {
-            const unit: IAutoMovieVector3 = {
-              x: delta.x / length,
-              y: delta.y / length,
-              z: delta.z / length,
-            };
+            const ex: number = dx / length;
+            const ey: number = dy / length;
+            const ez: number = dz / length;
             const fraction: number = clampUnitInterval(
-              -AutoMovieEngineVector3.dot(residual, unit) / length,
+              -(qx * ex + qy * ey + qz * ez) / length,
             );
             offer(s0 + fraction * (s1 - s0), low + fraction * (high - low));
           }
@@ -162,15 +138,17 @@ export function closestPointsBetweenSegments(
       }
     }
   }
+  const s: number = bestS;
+  const t: number = bestT;
   const pointA: IAutoMovieVector3 = {
-    x: a.x + rawU.x * s,
-    y: a.y + rawU.y * s,
-    z: a.z + rawU.z * s,
+    x: a.x + rawUx * s,
+    y: a.y + rawUy * s,
+    z: a.z + rawUz * s,
   };
   const pointB: IAutoMovieVector3 = {
-    x: c.x + rawV.x * t,
-    y: c.y + rawV.y * t,
-    z: c.z + rawV.z * t,
+    x: c.x + rawVx * t,
+    y: c.y + rawVy * t,
+    z: c.z + rawVz * t,
   };
   const distance: number = Math.hypot(
     pointA.x - pointB.x,
@@ -180,4 +158,44 @@ export function closestPointsBetweenSegments(
   if (overflowsBinary64(distance))
     throw new Error("Segment proximity cannot represent its witness distance.");
   return { pointA, pointB, distance };
+}
+
+/*
+ * One call's scaled differences and its best pair so far. The kernel calls
+ * nothing that could call it again, so one set serves every call.
+ */
+let ux: number = 0;
+let uy: number = 0;
+let uz: number = 0;
+let vx: number = 0;
+let vy: number = 0;
+let vz: number = 0;
+let rx: number = 0;
+let ry: number = 0;
+let rz: number = 0;
+let bestS: number = 0;
+let bestT: number = 0;
+let best: number = 0;
+
+/*
+ * Offer a parameter pair: keep it where its residual is shorter, or equal with
+ * a lower first, then second, parameter.
+ */
+function offer(alongA: number, alongB: number): void {
+  // Clamped boundaries can offer the same pair as the current minimum.
+  if (alongA === bestS && alongB === bestT) return;
+  const distance: number = Math.hypot(
+    rx + ux * alongA - vx * alongB,
+    ry + uy * alongA - vy * alongB,
+    rz + uz * alongA - vz * alongB,
+  );
+  if (
+    distance < best ||
+    (distance === best &&
+      (alongA < bestS || (alongA === bestS && alongB < bestT)))
+  ) {
+    best = distance;
+    bestS = alongA;
+    bestT = alongB;
+  }
 }

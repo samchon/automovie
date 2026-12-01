@@ -145,7 +145,10 @@ import { physicalShapeContactManifold as physicalShapeContactManifoldImplementat
 import { physicalShapeCore as physicalShapeCoreImplementation } from "./internal/physicalShapeCore";
 import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
 import { physicalShapeGjkCast as physicalShapeGjkCastImplementation } from "./internal/physicalShapeGjkCast";
-import { physicalShapeGjkImplementation } from "./internal/physicalShapeGjkImplementation";
+import {
+  physicalShapeGjkImplementation,
+  physicalShapeGjkSupport as physicalShapeGjkSupportImplementation,
+} from "./internal/physicalShapeGjkImplementation";
 import { physicalShapeGjkSolid as physicalShapeGjkSolidImplementation } from "./internal/physicalShapeGjkSolid";
 import { physicalShapeGjkWitness as physicalShapeGjkWitnessImplementation } from "./internal/physicalShapeGjkWitness";
 import { physicalShapeHull as physicalShapeHullImplementation } from "./internal/physicalShapeHull";
@@ -623,6 +626,27 @@ export namespace AutoMovieEnginePhysics {
     shape: IAutoMoviePhysicalShape,
   ): AutoMovieEnginePhysicsGjkTypes.ISolid {
     return physicalShapeGjkSolidImplementation(pose, shape);
+  }
+
+  /**
+   * A placed shape's support mapping read in its own frame, for the
+   * support-mapped queries (`physicalShapeGjkWitness`): each direction is
+   * turned into the shape's frame and one support point taken there (a box by
+   * the direction's signs, a capsule from its nearer axis end, a hull by one
+   * scan), so no vertex is placed in the world until it is the answer, unlike
+   * `physicalShapeGjkSolid`, which places every vertex. JoltPhysics 7f019b7,
+   * `Jolt/Geometry/ConvexSupport.h`, `TransformedConvexObject`.
+   *
+   * @param pose The shape's parent pose, world metres.
+   * @param shape The shape.
+   * @returns The farthest point of the placed shape along a world direction,
+   *   world metres; the sphere's and capsule's radius included.
+   */
+  export function physicalShapeGjkSupport(
+    pose: IAutoMovieRigidTransform,
+    shape: IAutoMoviePhysicalShape,
+  ): AutoMovieEnginePhysicsGjkTypes.Support {
+    return physicalShapeGjkSupportImplementation(pose, shape);
   }
 
   /**

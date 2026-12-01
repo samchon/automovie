@@ -332,6 +332,13 @@ function buildRayHierarchy(
           positions[3 * indices[3 * t + k]! + axis]!;
   const order: Int32Array = new Int32Array(count);
   for (let t: number = 0; t < count; ++t) order[t] = t;
+  // Each triangle's centroid, read once: the split's sort compares them
+  // O(n log n) times per level, and pbrt keeps them in its build primitives
+  // the same way (pbrt-v4 `BVHPrimitive::Centroid`).
+  const centroids: Float64Array = new Float64Array(3 * count);
+  for (let t: number = 0; t < count; ++t)
+    for (let axis: number = 0; axis < 3; ++axis)
+      centroids[3 * t + axis] = centroid(corner, t, axis);
   const bounds: number[] = [];
   const left: number[] = [];
   const right: number[] = [];
@@ -351,7 +358,7 @@ function buildRayHierarchy(
           if (value < low[axis]!) low[axis] = value;
           if (value > high[axis]!) high[axis] = value;
         }
-        const c: number = centroid(corner, t, axis);
+        const c: number = centroids[3 * t + axis]!;
         if (c < clow[axis]!) clow[axis] = c;
         if (c > chigh[axis]!) chigh[axis] = c;
       }
@@ -368,7 +375,7 @@ function buildRayHierarchy(
     if (to - from <= 4 || chigh[axis]! - clow[axis]! <= 0) return node;
     const sorted: number[] = Array.from(order.subarray(from, to)).sort(
       (a: number, b: number): number =>
-        centroid(corner, a, axis) - centroid(corner, b, axis),
+        centroids[3 * a + axis]! - centroids[3 * b + axis]!,
     );
     order.set(sorted, from);
     const middle: number = from + ((to - from) >> 1);
