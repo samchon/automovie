@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { normalizeJointAxes } from "../kinematics/internal/normalizeJointAxes";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -28,9 +29,15 @@ export namespace AutoMovieEngineMotionChainTwist {
    * the effector. The existing solveDistalTwist candidate law starts from the
    * current articulation, clamps the mid joint and ranks the effector rotation
    * its shared projector will actually show. It is not a global solve over both
-   * joints. Bones without distal twist return unchanged. A fit continued from a
-   * seed (`near`) that carries a twist continues it (`solveDistalTwist`'s
-   * `reference`), so the twist keeps its basin from frame to frame.
+   * joints. Bones without distal twist return unchanged.
+   *
+   * A prescribed seed (`near.prescribed`) that carries a twist places the mid
+   * bone at that twist, clamped to its range, with no solve: the caller has
+   * read the twist from its prepared curve at this instant, as it read the
+   * swivel, and the effector's own range then takes the rest of the requested
+   * rotation. A fit continued from a seed that carries a twist continues it
+   * (`solveDistalTwist`'s `reference`), and a fit with no seed solves the
+   * twist from its own inputs.
    *
    * The fixed effector frame includes intermediate rests and articulations.
    * Twisting leaves the effector point unchanged when the lower-to-effector
@@ -109,6 +116,38 @@ function splitPose(
   const lowerAxes: IAutoMovieJointAxes | undefined = axes[props.chain.lower];
   if (lowerAxes?.twistPlacement !== "distal")
     return { pose, projection: undefined };
+
+  // A prescribed twist is the caller's curve at this instant: placed and
+  // clamped, never solved, so a sample between keys runs no search.
+  if (props.near?.prescribed === true && props.near.twist !== undefined) {
+    const source: IAutoMovieJointPose | undefined = pose.joints.find(
+      (joint: IAutoMovieJointPose): boolean => joint.bone === props.chain.lower,
+    );
+    const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
+      rig?.clamp(props.chain.lower) ??
+      AutoMovieEngineKinematics.clampJointToSkeletonOf(
+        props.chain.lower,
+        props.skeleton,
+      );
+    return {
+      pose: {
+        ...pose,
+        joints: [
+          ...pose.joints.filter(
+            (joint: IAutoMovieJointPose): boolean =>
+              joint.bone !== props.chain.lower,
+          ),
+          clamp({
+            bone: props.chain.lower,
+            flexion: source?.flexion ?? null,
+            abduction: source?.abduction ?? null,
+            twist: props.near.twist,
+          }),
+        ],
+      },
+      projection: undefined,
+    };
+  }
   const map: ReturnType<typeof resolveBoneMap> | undefined =
     prepared === undefined
       ? resolveBoneMap(

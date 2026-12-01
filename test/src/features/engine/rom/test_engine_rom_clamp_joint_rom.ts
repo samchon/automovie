@@ -10,8 +10,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
-/** The cap pull is a bisection; its landing agrees to this many degrees. */
-const CAP: number = 1e-6;
+/**
+ * The cap pull is closed to the joint resolution, a hundredth of a degree of
+ * swing (`AutoMovieEngineRomTolerance`); its landing agrees to that.
+ */
+const CAP: number = 0.01;
 
 /** Flexion 10..90 and twist -30..30. */
 const RANGE: IAutoMovieJointConstraint = {

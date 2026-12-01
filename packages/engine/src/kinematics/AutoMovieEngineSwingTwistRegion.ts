@@ -37,8 +37,10 @@ export namespace AutoMovieEngineSwingTwistRegion {
    * The region depends only on the constraint record, the joint's axes record
    * and its rest-frame record, so it is built once for each such triple of
    * records and the same read-only region is returned for every later call with
-   * them. Records with equal values but distinct identities build their own,
-   * equal region. Do not modify a record after preparing a region from it.
+   * them. Records with equal values but distinct identities get a region of
+   * their own carrying their constraint, sharing the table one build made for
+   * those values. Do not modify a record, or a region's table, after preparing
+   * a region from it.
    *
    * @param constraint The constraint.
    * @param joint The joint's axes and rest frame.
@@ -66,16 +68,47 @@ export namespace AutoMovieEngineSwingTwistRegion {
     const frame: object = joint.frame ?? NO_FRAME;
     const built: IAutoMovieSwingTwistRegion | undefined = byFrame.get(frame);
     if (built !== undefined) return built;
-    const table: Float64Array = build(constraint, joint);
+
+    // Records with equal values build equal tables, so a table is also kept
+    // by value: anny's rig caches are prepared once per rig, not per record
+    // (anny 8f35dc2, scripts/precompute_rig_caches.py).
+    const key: string = JSON.stringify(
+      [constraint, joint.axes, joint.frame ?? null],
+      (_: string, value: unknown): unknown =>
+        Object.is(value, -0) ? "-0" : value,
+    );
+    let shared: IShared | undefined = BY_VALUE.get(key);
+    if (shared === undefined) {
+      const table: Float64Array = build(constraint, joint);
+      shared = { table, greatest: Math.max(...table) };
+      if (BY_VALUE.size >= BY_VALUE_LIMIT) BY_VALUE.clear();
+      BY_VALUE.set(key, shared);
+    }
     const region: IAutoMovieSwingTwistRegion = {
       constraint,
-      table,
-      greatest: Math.max(...table),
+      table: shared.table,
+      greatest: shared.greatest,
     };
     byFrame.set(frame, region);
     return region;
   }
 }
+
+/*
+ * A table built once for every record of the same values, read-only.
+ */
+interface IShared {
+  table: Float64Array;
+  greatest: number;
+}
+
+/*
+ * The tables built so far, by the values of their constraint, axes and rest
+ * frame; cleared once it holds `BY_VALUE_LIMIT` of them, far more than a cast
+ * of bodies has distinct joints.
+ */
+const BY_VALUE: Map<string, IShared> = new Map();
+const BY_VALUE_LIMIT: number = 4096;
 
 /*
  * The regions built so far, by constraint, axes and rest-frame record.

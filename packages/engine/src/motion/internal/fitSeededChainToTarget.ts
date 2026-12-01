@@ -347,9 +347,9 @@ function fitSeededChainToTargetOperation(
 
 /*
  * A fit's seed with the mid bone's twist it chose
- * (`IAutoMovieSwivelSeed.twist`), which a fit continued from the seed keeps its
- * basin of; the seed as it is where the mid bone has no twist or there is no
- * seed.
+ * (`IAutoMovieSwivelSeed.twist`), which a prescribed placement from the seed
+ * places again and a fit continued from it keeps the basin of; the seed as it
+ * is where the mid bone has no twist or there is no seed.
  */
 function twisted(
   seed: IAutoMovieSwivelSeed | null,

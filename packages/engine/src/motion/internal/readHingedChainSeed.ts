@@ -60,8 +60,9 @@ export function readHingedChainSeed(
   return {
     swivel: AutoMovieEngineHingedArmSwivel.read(at.chain, root, at.branches[branch]!.theta),
     branch,
-    // The mid joint's distal twist, which a fit continued from the seed
-    // keeps the basin of (`IAutoMovieSwivelSeed.twist`).
+    // The mid joint's distal twist, which a prescribed placement from the
+    // seed places again and a fit continued from it keeps the basin of
+    // (`IAutoMovieSwivelSeed.twist`).
     ...(typeof lower.twist === "number" ? { twist: lower.twist } : {}),
   };
 }

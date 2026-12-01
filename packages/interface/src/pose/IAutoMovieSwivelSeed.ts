@@ -20,7 +20,10 @@ export interface IAutoMovieSwivelSeed {
 
   /**
    * The mid bone's distal twist the fit chose (a forearm's pronation), clinical
-   * degrees; absent for a chain without one. A fit continued from the seed
+   * degrees; absent for a chain without one. A prescribed placement from the
+   * seed (`IAutoMovieSwivelNear.prescribed`) places the mid bone at this twist,
+   * clamped to its range, with no solve, so a caller reads it from its twist
+   * curve between keys as it reads the swivel. A fit continued from the seed
    * keeps the twist nearest it (Tolani, Goswami and Badler 2000: the feasible
    * value nearest the previous solution), since the elbow's hinge leaves the
    * twist to be derived from the asked rotation afresh, and where that rotation

@@ -3,6 +3,8 @@ import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
+  IAutoMovieRestFrame,
+  IAutoMovieSkeleton,
   IAutoMovieSolveDistalTwist,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -267,40 +269,25 @@ function solveProjection(
   props: Parameters<typeof AutoMovieEngineMotionDistalTwist.solve>[0],
   paired: boolean,
 ): ISolution {
-  // Each joint's clamp, resolved once for the call or handed in by a sweep
-  // that resolved it once for all its candidates.
+  // Each joint's clamp, handed in by a sweep that resolved it once for all
+  // its candidates, or prepared once per skeleton and bone.
   const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    props.clamps?.lower ??
-    AutoMovieEngineKinematics.clampJointToSkeletonOf(
-      props.joint.bone,
-      props.skeleton,
-    );
+    props.clamps?.lower ?? preparedClamp(props.skeleton, props.joint.bone);
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.effector ??
-    AutoMovieEngineKinematics.clampJointToSkeletonOf(
-      props.effector.bone,
-      props.skeleton,
-    );
+    preparedClamp(props.skeleton, props.effector.bone);
   const suppliedProject: typeof props.projectEffector = props.projectEffector;
   let project: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose;
   let projectWithQuaternion: typeof props.projectEffectorWithQuaternion;
   if (suppliedProject === undefined) {
     const preparedProject: AutoMovieEngineMotionJointProjection.IProjector =
-      AutoMovieEngineMotionJointProjection.prepare({
-        domain: {
-          bone: props.effector.bone,
-          constraint: getConstraint(
-            props.effector.bone,
-            props.skeleton.bones.find(
-              (bone: IAutoMovieBone): boolean =>
-                bone.bone === props.effector.bone,
-            )?.constraint ?? null,
-          ),
-        },
-        basis: props.effectorBasis,
-        frame: props.effectorFrame,
-        clamp: clampEffector,
-      });
+      preparedProjector(
+        props.skeleton,
+        props.effector.bone,
+        props.effectorBasis,
+        props.effectorFrame,
+        clampEffector,
+      );
     project = preparedProject;
     projectWithQuaternion =
       props.projectEffectorWithQuaternion ?? preparedProject.withQuaternion;
@@ -732,6 +719,88 @@ function solveProjection(
   }
   return { joint: at(chosen), projection: chosenProjection };
 }
+
+/*
+ * A skeleton's clamp of one bone, prepared once: a solve handed no clamps
+ * would otherwise resolve both on every call. Skeleton records are not
+ * modified after use, so the clamp is a function of the record and the bone.
+ */
+function preparedClamp(
+  skeleton: IAutoMovieSkeleton,
+  bone: IAutoMovieJointPose["bone"],
+): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
+  let byBone: Map<string, IClamp> | undefined = CLAMPS.get(skeleton);
+  if (byBone === undefined) CLAMPS.set(skeleton, (byBone = new Map()));
+  let clamp: IClamp | undefined = byBone.get(bone);
+  if (clamp === undefined) {
+    clamp = AutoMovieEngineKinematics.clampJointToSkeletonOf(bone, skeleton);
+    byBone.set(bone, clamp);
+  }
+  return clamp;
+}
+
+/*
+ * An effector's projection, prepared once for its skeleton, bone, basis,
+ * frame and clamp records: it reads nothing else, and keeps nothing from one
+ * query to the next.
+ */
+function preparedProjector(
+  skeleton: IAutoMovieSkeleton,
+  bone: IAutoMovieJointPose["bone"],
+  basis: IAutoMovieJointAxes,
+  frame: IAutoMovieRestFrame | undefined,
+  clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
+): AutoMovieEngineMotionJointProjection.IProjector {
+  let byBone: Map<string, IByBasis> | undefined = PROJECTORS.get(skeleton);
+  if (byBone === undefined) PROJECTORS.set(skeleton, (byBone = new Map()));
+  let byBasis: IByBasis | undefined = byBone.get(bone);
+  if (byBasis === undefined) byBone.set(bone, (byBasis = new WeakMap()));
+  let byFrame: IByFrame | undefined = byBasis.get(basis);
+  if (byFrame === undefined) byBasis.set(basis, (byFrame = new WeakMap()));
+  const frameKey: object = frame ?? NO_FRAME;
+  let byClamp: IByClamp | undefined = byFrame.get(frameKey);
+  if (byClamp === undefined) byFrame.set(frameKey, (byClamp = new WeakMap()));
+  let projector: IProjector | undefined = byClamp.get(clamp);
+  if (projector === undefined) {
+    projector = AutoMovieEngineMotionJointProjection.prepare({
+      domain: {
+        bone,
+        constraint: getConstraint(
+          bone,
+          skeleton.bones.find(
+            (record: IAutoMovieBone): boolean => record.bone === bone,
+          )?.constraint ?? null,
+        ),
+      },
+      basis,
+      frame,
+      clamp,
+    });
+    byClamp.set(clamp, projector);
+  }
+  return projector;
+}
+
+/*
+ * Prepared clamps and projections, by their records; the keys are weak, so
+ * nothing outlives its skeleton.
+ */
+const CLAMPS: WeakMap<object, Map<string, IClamp>> = new WeakMap();
+const PROJECTORS: WeakMap<object, Map<string, IByBasis>> = new WeakMap();
+
+/*
+ * A joint's range-of-motion clamp, and the prepared projections' key levels.
+ */
+type IClamp = (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
+type IProjector = AutoMovieEngineMotionJointProjection.IProjector;
+type IByClamp = WeakMap<object, IProjector>;
+type IByFrame = WeakMap<object, IByClamp>;
+type IByBasis = WeakMap<object, IByFrame>;
+
+/*
+ * The key of an effector without a rest frame.
+ */
+const NO_FRAME: object = {};
 
 /*
  * Existing distal-candidate angular tie policy, radians; this is not a

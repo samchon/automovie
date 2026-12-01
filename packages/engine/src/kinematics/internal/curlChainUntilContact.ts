@@ -333,7 +333,10 @@ export namespace curlChainUntilContact {
               low: lo,
               high: hi,
               known: { low: open, high: closed },
-              tolerance: (hi - lo) * 2 ** -HALVINGS,
+              tolerance: Math.max(
+                (hi - lo) * 2 ** -HALVINGS,
+                AutoMovieEngineRomTolerance,
+              ),
             }).low;
           }
           angle = lo;
@@ -394,9 +397,11 @@ function validate(shape: IAutoMoviePhysicalShape): void {
 }
 
 /*
- * The bisections whose final bracket width a joint's contact search closes to:
- * a step of one degree to under a billionth of a degree, far finer than a
- * joint's tolerance, so the positive side kept is the contact's own angle.
+ * The bisections whose final bracket width a joint's contact search closes to
+ * at the finest; the search stops sooner, at the joint's own resolution
+ * (`AutoMovieEngineRomTolerance`, a hundredth of a degree), which moves a
+ * digit's pad far less than its give. The positive side kept is clear of the
+ * contact by at most that resolution.
  */
 const HALVINGS: number = 30;
 

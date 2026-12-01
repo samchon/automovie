@@ -2,9 +2,11 @@ import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
   IAutoMovieQuaternion,
+  IAutoMovieSwivelArcs,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
@@ -108,6 +110,143 @@ export namespace AutoMovieEngineHingedArmSwivel {
     theta: number,
   ): (swivel: number) => IPoseResult {
     return poseBranch(chain, theta);
+  }
+
+  /**
+   * The natural pole of a free reach: the direction from the elbow circle's
+   * centre toward the elbow that people choose when nothing constrains the
+   * arm, in closed form with no search.
+   *
+   * Kim, Li, Milutinović and Rosen 2012 (ICRA, Eq. 13-15): with `n` the unit
+   * direction from the shoulder to the wrist and `f` the vector from the
+   * centre of the head to the wrist, the elbow points along `f' = f - (f . n)
+   * n`, the part of `f` across the arm's line. A hand low in front of the body
+   * puts the elbow down; a hand raised to the side puts it out. Pass the result
+   * as the chain's bend hint, whose admissible swivel nearest it is the key's
+   * swivel (Tolani, Goswami and Badler 2000, section 3.2.4). The rule covers
+   * unconstrained reaching; an act placed relative to the body declares its
+   * own pole.
+   *
+   * @param shoulder The shoulder joint's centre, world metres.
+   * @param wrist The wrist joint's centre, world metres.
+   * @param head The centre of the head, world metres.
+   * @returns `f'`, world metres, not normalized; null where it is shorter
+   *   than a film refinement (`AutoMovieEngineFilmTolerance.REFINEMENT`), as
+   *   with the wrist at the head or the head on the shoulder-to-wrist line, or
+   *   where the wrist is at the shoulder. Take the act's own pole there.
+   */
+  export function natural(
+    shoulder: IAutoMovieVector3,
+    wrist: IAutoMovieVector3,
+    head: IAutoMovieVector3,
+  ): IAutoMovieVector3 | null {
+    const ax: number = wrist.x - shoulder.x;
+    const ay: number = wrist.y - shoulder.y;
+    const az: number = wrist.z - shoulder.z;
+    const span: number = Math.sqrt(ax * ax + ay * ay + az * az);
+    if (!(span > AutoMovieEngineFilmTolerance.REFINEMENT)) return null;
+    const nx: number = ax / span;
+    const ny: number = ay / span;
+    const nz: number = az / span;
+    const fx: number = wrist.x - head.x;
+    const fy: number = wrist.y - head.y;
+    const fz: number = wrist.z - head.z;
+    const along: number = fx * nx + fy * ny + fz * nz;
+    const pole: IAutoMovieVector3 = {
+      x: fx - along * nx,
+      y: fy - along * ny,
+      z: fz - along * nz,
+    };
+    return Math.sqrt(pole.x * pole.x + pole.y * pole.y + pole.z * pole.z) >
+      AutoMovieEngineFilmTolerance.REFINEMENT
+      ? pole
+      : null;
+  }
+
+  /**
+   * The admissible swivel nearest a desired one: the desired swivel itself
+   * where an admissible arc holds it, else the nearest end of an arc, measured
+   * the short way round. Tolani, Goswami and Badler 2000 (Graphical Models 62,
+   * section 3.2.4) take the feasible swivel nearest the desired one; with the
+   * pole of `natural` or an act's preset as the desired swivel, a key's swivel
+   * comes in closed form with no search.
+   *
+   * @param desired The desired swivel, degrees.
+   * @param arcs The admissible arcs, degrees, each `from` up to `to` in any
+   *   turn.
+   * @returns The nearest admissible swivel, degrees, in the turn of the arc
+   *   that holds it; null where no arc is admissible, which the caller refuses.
+   */
+  export function nearestAdmissible(
+    desired: number,
+    arcs: readonly IAutoMovieSwivelArcs.IArc[],
+  ): number | null {
+    let best: number | null = null;
+    let least: number = Infinity;
+    for (const arc of arcs) {
+      // The desired swivel's alias nearest the arc's middle.
+      const middle: number = (arc.from + arc.to) / 2;
+      const alias: number = desired - 360 * Math.round((desired - middle) / 360);
+      if (arc.to - arc.from >= 360 || (alias >= arc.from && alias <= arc.to))
+        return arc.to - arc.from >= 360 ? desired : alias;
+      for (const end of [arc.from, arc.to]) {
+        const away: number = Math.abs(
+          ((((end - desired) % 360) + 540) % 360) - 180,
+        );
+        if (away < least) {
+          least = away;
+          best = end;
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * A two-bone chain's target softened near full extension, so the limb
+   * slows into its full reach instead of snapping straight: a target farther
+   * from the root than `ratio` of the chain's length is pulled in along the
+   * same line to `da + ds (1 - 3^4 / (alpha + 3)^4)`, with `da` that share of
+   * the length, `ds` the rest and `alpha = (distance - da) / ds`, which never
+   * reaches the full length and leaves a nearer target unchanged. Ported from
+   * ozz-animation's `SoftenTarget` (ozz-animation
+   * 744eb9d, `src/animation/runtime/ik_two_bone_job.cc`, MIT). Place the
+   * chain on the softened target where a reach may run to the limb's full
+   * length.
+   *
+   * @param root The chain root's centre, world metres.
+   * @param target The target, world metres.
+   * @param upper The root-to-mid bone length, metres, positive.
+   * @param lower The mid-to-end bone length, metres, positive.
+   * @param ratio The share of the chain's length from which the target is
+   *   softened, 0 to 1; 1 softens nothing.
+   * @returns The softened target, world metres.
+   */
+  export function soften(
+    root: IAutoMovieVector3,
+    target: IAutoMovieVector3,
+    upper: number,
+    lower: number,
+    ratio: number,
+  ): IAutoMovieVector3 {
+    const dx: number = target.x - root.x;
+    const dy: number = target.y - root.y;
+    const dz: number = target.z - root.z;
+    const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const chain: number = upper + lower;
+    const da: number = chain * Math.min(1, Math.max(0, ratio));
+    const ds: number = chain - da;
+    if (!(distance > da && distance > 0 && ds > 0)) return { ...target };
+    const alpha: number = (distance - da) / ds;
+    const shifted: number = alpha + 3;
+    const share: number = 81 / (shifted * shifted * shifted * shifted);
+    const length: number = da + ds - ds * share;
+    const scale: number = length / distance;
+    return {
+      x: root.x + dx * scale,
+      y: root.y + dy * scale,
+      z: root.z + dz * scale,
+    };
   }
 
   /** The interface contract (`IAutoMovieHingedArmSwivel.IPrepared`). */

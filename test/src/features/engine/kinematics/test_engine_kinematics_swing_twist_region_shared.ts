@@ -15,18 +15,18 @@ import { TestValidator } from "@nestia/e2e";
  * A swing region is built once per constraint, axes and rest-frame record and
  * returned again for every later preparation from the same records.
  *
- * The region is a pure function of the three records' values, so a build from
- * equal but distinct records is an independent oracle of the returned one: its
- * table and greatest radius must equal it at every ray, while a repeated call
- * with the same records must return the very same region. A changed record must
- * never receive a region built for another.
+ * The region is a pure function of the three records' values, so equal but
+ * distinct records share one build's table, in a region of their own that
+ * carries their constraint record, while a repeated call with the same records
+ * returns the very same region. A changed record must never receive a table
+ * built for another.
  *
  * Scenarios:
  *
  * 1. The left upper arm's default constraint, axes and rest frame, prepared twice,
  *    give the same region object, whose constraint is that record.
- * 2. Copies of the three records give a distinct region whose table equals the
- *    first one's at every ray, with the same greatest radius.
+ * 2. Copies of the three records give a distinct region carrying the copied
+ *    constraint, which shares the first one's table and greatest radius.
  * 3. A copy of the constraint whose swing-twist reach is capped at 60 degrees
  *    gives a distinct region carrying that record, no ray beyond 60 degrees.
  * 4. The same constraint on a joint without a rest frame gives a region of its
@@ -58,17 +58,21 @@ export function test_engine_kinematics_swing_twist_region_shared(): void {
     first.constraint === constraint,
   );
 
-  // 2. Equal records of other identities build an equal region of their own.
+  // 2. Equal records of other identities share the table in a region of
+  // their own.
+  const cloned: IAutoMovieJointConstraint = structuredClone(constraint);
   const copied: IAutoMovieSwingTwistRegion =
-    AutoMovieEngineSwingTwistRegion.prepare(structuredClone(constraint), {
+    AutoMovieEngineSwingTwistRegion.prepare(cloned, {
       axes: structuredClone(joint.axes),
       frame: structuredClone(joint.frame),
     });
-  TestValidator.predicate("copied records build anew", copied !== first);
-  TestValidator.equals(
-    "the independent build has the same table",
-    Array.from(copied.table),
-    Array.from(first.table),
+  TestValidator.predicate(
+    "copied records get their own region carrying their record",
+    copied !== first && copied.constraint === cloned,
+  );
+  TestValidator.predicate(
+    "equal values share one build's table",
+    copied.table === first.table,
   );
   TestValidator.equals(
     "the independent build has the same greatest radius",
