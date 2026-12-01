@@ -1,12 +1,13 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanoidSurfaces,
@@ -21,7 +22,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionManner,
   IAutoMoviePhysicalShapeNearest,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -151,13 +152,13 @@ export namespace clinch {
       typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
     > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
       frame,
-      bones.get(frame.bone)!,
+      bones[AutoMovieEngineBoneIndex[frame.bone]]!,
     );
     if (across === 0) return placed;
     const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
-        bones.get("leftUpperArm")!.worldPosition,
-        bones.get("rightUpperArm")!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
       ),
     );
     return {
@@ -194,13 +195,13 @@ export namespace clinch {
     const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
       context.params.partner,
     );
-    const requested: Set<AutoMovieHumanoidBone> = new Set([
+    const requested: AutoMovieHumanoidBone[] = [
       partner.body.surfaces.regions[table.left.region].bone,
       partner.body.surfaces.regions[table.right.region].bone,
-    ]);
+    ];
     if (table.left.across !== 0 || table.right.across !== 0) {
-      requested.add("leftUpperArm");
-      requested.add("rightUpperArm");
+      if (!requested.includes("leftUpperArm")) requested.push("leftUpperArm");
+      if (!requested.includes("rightUpperArm")) requested.push("rightUpperArm");
     }
     /*
      * The partner's bones at an action second, read as the partner is shown.
@@ -235,15 +236,11 @@ export namespace clinch {
       { ...context, params: { hold: duration } },
       context.params.hand ?? "right",
     );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      context.entry.pose,
-      new Set<AutoMovieHumanoidBone>(["leftHand", "rightHand"]),
-    );
-    const placeColliders = prepareHumanCollidersPlaced(
-      partner.body,
-      requested,
-    );
+    const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose, [
+      "leftHand",
+      "rightHand",
+    ]);
+    const placeColliders = prepareHumanCollidersPlaced(partner.body, requested);
     function arm(side: AutoMovieHumanSide) {
       return humanArmPhraseVisit({
         body,
@@ -298,17 +295,11 @@ export namespace clinch {
                 closest = witness;
             }
           }
-          return humanTargetHand(
-            body,
-            posture,
-            side,
-            closest ?? at,
-            {
-              surface: "palm",
-              shape: "relaxed",
-              ...(grip === "plum" ? {} : { bend: "forward" as const }),
-            },
-          );
+          return humanTargetHand(body, posture, side, closest ?? at, {
+            surface: "palm",
+            shape: "relaxed",
+            ...(grip === "plum" ? {} : { bend: "forward" as const }),
+          });
         },
       });
     }
@@ -329,12 +320,9 @@ export namespace clinch {
           who.surfaces.regions[region];
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
           frame,
-          resolveHumanTrunk(
-            who,
-            posture,
-            undefined,
-            new Set<AutoMovieHumanoidBone>([frame.bone]),
-          ).get(frame.bone)!,
+          resolveHumanTrunk(who, posture, undefined, [frame.bone])[
+            AutoMovieEngineBoneIndex[frame.bone]
+          ]!,
         );
       }
       // The fulcrum goes across to the region and down to the partner's centre

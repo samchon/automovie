@@ -9,6 +9,7 @@ import type {
 import { grappleFront } from "./grappleFront";
 import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The sumo bouts of the grapple law: both wrestlers crouch at the shikiri lines
@@ -177,7 +178,8 @@ export namespace grappleSumo {
     // A foot's target is its ball, which lies ahead of the ankle the root
     // stands over.
     const ball: number =
-      body.rest.get("leftToes")!.z - body.rest.get("leftFoot")!.z;
+      body.rest[AutoMovieEngineBoneIndex.leftToes]!.z -
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z;
     function at(
       side: AutoMovieHumanSide,
       z: number,

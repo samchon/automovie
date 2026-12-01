@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -79,12 +82,18 @@ export function grappleArms(
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => regions[side] !== undefined,
   );
-  const needed: Set<AutoMovieHumanoidBone> = new Set(
-    sides.map(
+  const needed: AutoMovieHumanoidBone[] = sides
+    .map(
       (side: AutoMovieHumanSide): AutoMovieHumanoidBone =>
         partner.body.surfaces.regions[regions[side]!].bone,
-    ),
-  );
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
   function shoulder(side: AutoMovieHumanSide): boolean {
     return regions[side]!.startsWith("shoulder");
   }
@@ -189,8 +198,8 @@ export function grappleArms(
         body,
         posture,
         undefined,
-        new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
-      ).get(`${side}UpperArm`)!.worldPosition;
+        [`${side}UpperArm`],
+      )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         laid.point,
         at,
@@ -259,7 +268,10 @@ export function grappleArms(
 
   // The arms leave the floor's own arms as the reach starts, the angles
   // shown before it; the entry's were not, and the reach jumped from them.
-  const begun: IAutoMoviePose = resolveHumanPosture(body, base.posture(reach)).pose;
+  const begun: IAutoMoviePose = resolveHumanPosture(
+    body,
+    base.posture(reach),
+  ).pose;
   function start(): IAutoMoviePose {
     return begun;
   }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -75,13 +76,13 @@ export namespace clinchGrips {
       typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
     > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
       frame,
-      bones.get(frame.bone)!,
+      bones[AutoMovieEngineBoneIndex[frame.bone]]!,
     );
     if (across === 0) return placed;
     const left: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
-        bones.get("leftUpperArm")!.worldPosition,
-        bones.get("rightUpperArm")!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
       ),
     );
     return {
