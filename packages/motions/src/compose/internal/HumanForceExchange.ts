@@ -291,54 +291,6 @@ export function humanForceExchangePartner(
 }
 
 /*
- * The pulled body's answer from `from` seconds since the action's start,
- * memoized per context, start and stated outcome.
- *
- * Refuses with `parameter` on `outcome` when no sustained pull acts on the
- * body from `from` on, when a stated resist passes the base behind (with
- * the force range that can be resisted), or when a stated drawn pull ends
- * before the base breaks (with the force that breaks it in time).
- */
-export function humanForceExchangeAnswer(
-  context: IAutoMovieMotionHumanActionContext,
-  from: number,
-  stated?: IAutoMovieMotionHumanForce.Outcome,
-): IHumanForceExchangeAnswer {
-  let byContext: Map<string, IHumanForceExchangeAnswer> | undefined = ANSWERS.get(context);
-  if (byContext === undefined) {
-    byContext = new Map();
-    ANSWERS.set(context, byContext);
-  }
-  const key: string = `${from}/${stated ?? ""}`;
-  const kept: IHumanForceExchangeAnswer | undefined = byContext.get(key);
-  if (kept !== undefined) return kept;
-  const made: IHumanForceExchangeAnswer = solve(context, from, stated);
-  byContext.set(key, made);
-  return made;
-}
-
-/*
- * A drawn body's throw over a thrower's fulcrum from its break, memoized on
- * the answer.
- *
- * Refuses with `participant` on `fulcrum` when the thrower is not placed at
- * the break, and with `parameter` on `outcome` when the swing stops before
- * the vertical.
- */
-export function humanForceExchangeThrown(
-  context: IAutoMovieMotionHumanActionContext,
-  answered: IHumanForceExchangeAnswer,
-  fulcrum: IAutoMovieMotionHumanForce.IFulcrum,
-): IHumanForceExchangeThrow {
-  const key: string = `${fulcrum.by}/${fulcrum.fulcrum}`;
-  const kept: IHumanForceExchangeThrow | undefined = answered.throws.get(key);
-  if (kept !== undefined) return kept;
-  const made: IHumanForceExchangeThrow = throwOver(context, answered, fulcrum);
-  answered.throws.set(key, made);
-  return made;
-}
-
-/*
  * A throw's entry (tsukuri): how far the thrower's root moves so its
  * fulcrum region stands across the floor at the partner's region and down
  * at the partner's centre of mass, as the thrower's hips go below the
@@ -462,9 +414,6 @@ export interface IHumanForceExchangeAnswer {
 
   /* The centre's speed along the pull at the break. */
   speed: number;
-
-  /* The throws read on this answer. */
-  throws: Map<string, IHumanForceExchangeThrow>;
 }
 
 /** A throw read by seconds since the break. */
@@ -475,17 +424,14 @@ export interface IHumanForceExchangeThrow {
 }
 
 /*
- * The answers solved, per context.
+ * The pulled body's answer from `from` seconds since the action's start.
+ *
+ * Refuses with `parameter` on `outcome` when no sustained pull acts on the
+ * body from `from` on, when a stated resist passes the base behind (with
+ * the force range that can be resisted), or when a stated drawn pull ends
+ * before the base breaks (with the force that breaks it in time).
  */
-const ANSWERS: WeakMap<
-  IAutoMovieMotionHumanActionContext,
-  Map<string, IHumanForceExchangeAnswer>
-> = new WeakMap();
-
-/*
- * Solve a pulled body's answer (`humanForceExchangeAnswer`).
- */
-function solve(
+export function humanForceExchangeAnswer(
   context: IAutoMovieMotionHumanActionContext,
   from: number,
   stated?: IAutoMovieMotionHumanForce.Outcome,
@@ -671,7 +617,6 @@ function solve(
   const resists: boolean = shift <= behind;
   const outcome: IAutoMovieMotionHumanForce.Outcome =
     stated ?? (resists ? "resist" : "drawn");
-  const throws: Map<string, IHumanForceExchangeThrow> = new Map();
   if (outcome === "resist") {
     if (!resists)
       throw new AutoMovieMotionHumanRefusal({
@@ -699,7 +644,6 @@ function solve(
       span,
       stance,
       speed: 0,
-      throws,
       move: (posture, seconds) =>
         lean(
           posture,
@@ -760,17 +704,18 @@ function solve(
       force,
       seconds: broken,
     }).speed,
-    throws,
     move: (posture, seconds) => draw(posture, offset(seconds)),
   };
 }
 
 /*
- * Throw a drawn body over a thrower's fulcrum (`humanForceExchangeThrown`).
- * The body is rigid in the pose it had at the break (the entry drawn to the
- * break), and the fulcrum is the thrower's region placed at the break.
+ * A drawn body's throw over a thrower's fulcrum from its break.
+ *
+ * Refuses with `participant` on `fulcrum` when the thrower is not placed at
+ * the break, and with `parameter` on `outcome` when the swing stops before
+ * the vertical.
  */
-function throwOver(
+export function humanForceExchangeThrown(
   context: IAutoMovieMotionHumanActionContext,
   answered: IHumanForceExchangeAnswer,
   props: IAutoMovieMotionHumanForce.IFulcrum,

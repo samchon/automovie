@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
+import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
 import { humanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { clearHumanArmTrajectory } from "../../posture/internal/HumanArmClearing";
@@ -44,65 +44,44 @@ export function humanArmCarryTrajectoryArms(
 
   const plains: Partial<Record<AutoMovieHumanSide, Arm>> = {};
   const trajectories: Partial<Record<AutoMovieHumanSide, Arm>> = {};
-  const prepare: (() => void)[] = [];
+  for (const side of sides)
+    plains[side] = blendedArm(
+      body,
+      side,
+      from[side]!,
+      humanArmAnglesAngles(solved, side),
+    );
   for (const side of sides) {
     const held: IAutoMovieMotionHumanArmAngles.IAngles = from[side]!;
     const goal: IAutoMovieMotionHumanArmAngles.IAngles =
       humanArmAnglesAngles(solved, side);
-    function blended(to: IAutoMovieMotionHumanArmAngles.IAngles): Arm {
-      const upper: (share: number) => readonly [number, number, number] =
-        blendHumanJointBetween(
-          body,
-          `${side}UpperArm`,
-          held.upper,
-          to.upper,
-        );
-      const lower: (share: number) => readonly [number, number, number] =
-        blendHumanJointBetween(
-          body,
-          `${side}LowerArm`,
-          held.lower,
-          to.lower,
-        );
-      const hand: (share: number) => readonly [number, number, number] =
-        blendHumanJointBetween(body, `${side}Hand`, held.hand, to.hand);
-      return (share: number): IAutoMovieMotionHumanArmClearance.IArm => ({
-        upper: upper(share),
-        lower: lower(share),
-        hand: hand(share),
-      });
-    }
-    const plain: Arm = blended(goal);
-    plains[side] = plain;
+    const plain: Arm = plains[side]!;
     const aimed: IAutoMovieMotionHumanArmAngles.IAngles =
       planning === solved
         ? goal
         : humanArmAnglesAngles(planning, side);
-    const plan: Arm = planning === solved ? plain : blended(aimed);
+    const plan: Arm =
+      planning === solved ? plain : blendedArm(body, side, held, aimed);
     const others: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       limbs[`${side}Arm`] === undefined
         ? []
-        : humanLimbGoalClear.clear(limbs[`${side}Arm`]!);
-    const posed: Map<number, IAutoMoviePose> = new Map();
+        : clearHumanLimbGoal(limbs[`${side}Arm`]!);
     function pose(share: number): IAutoMoviePose {
-      let at: IAutoMoviePose | undefined = posed.get(share);
-      if (at === undefined) {
-        at = planning;
-        // Read after every arm's blend and trajectory exist; an earlier arm
-        // is on its trajectory, a later one on its plain blend, so no two
-        // trajectories wait on each other.
-        for (const other of sides)
-          if (other !== side)
-            at = HumanArmClearance.posed(
+      // An earlier arm is on its trajectory, a later one on its plain blend,
+      // so no two trajectories wait on each other.
+      return sides
+        .filter((other: AutoMovieHumanSide): boolean => other !== side)
+        .reduce(
+          (at: IAutoMoviePose, other: AutoMovieHumanSide): IAutoMoviePose =>
+            HumanArmClearance.posed(
               at,
               other,
               (sides.indexOf(other) < sides.indexOf(side)
                 ? trajectories[other]!
                 : plains[other]!)(share),
-            );
-        posed.set(share, at);
-      }
-      return at;
+            ),
+          planning,
+        );
     }
     // Each of the room's two readings keeps the share's blend of its own
     // two ends: the depth an end's upper arm lies in the chest is not
@@ -123,24 +102,19 @@ export function humanArmCarryTrajectoryArms(
         resolution(),
       );
     }
-    let ends:
-      | readonly [
-          IAutoMovieMotionHumanArmClearance.IBaseline,
-          IAutoMovieMotionHumanArmClearance.IBaseline,
-        ]
-      | undefined;
-    const known: Map<number, IAutoMovieMotionHumanArmClearance.IArm> =
-      new Map();
+    const ends: readonly [
+      IAutoMovieMotionHumanArmClearance.IBaseline,
+      IAutoMovieMotionHumanArmClearance.IBaseline,
+    ] = [reading(held, 0, held.fingers), reading(aimed, 1)];
     // Between two arms that clear the body the blended one may not, so its
     // elbow is let out by as much as the forearm lacks; each end keeps the
     // room it holds, so the carry leaves and joins them without a step.
     // The turn is one trajectory over the carry (`HumanArmClearing.trajectory`),
     // so two neighbouring instants read neighbouring arms.
-    const clear: Parameters<typeof clearHumanArmTrajectory>[0]["clear"] = (
+    function clear(
       of: IAutoMovieMotionHumanArmClearance.IArm,
       key: number,
-    ): IAutoMovieMotionHumanArmClearance.IArm => {
-      ends ??= [reading(held, 0, held.fingers), reading(aimed, 1)];
+    ): IAutoMovieMotionHumanArmClearance.IArm {
       // Beside the arrival a key may keep at least the arrival's own room,
       // so the place's contact is never read as room to clear.
       function beside(from: number, to: number): number {
@@ -164,30 +138,35 @@ export function humanArmCarryTrajectoryArms(
         },
         resolution,
       );
-    };
-    const inputs: Parameters<typeof prepareHumanArmClearing>[0] = {
-      plain,
-      planned: plan,
-      clear,
-    };
-    trajectories[side] = (
-      share: number,
-    ): IAutoMovieMotionHumanArmClearance.IArm => {
-      let arm: IAutoMovieMotionHumanArmClearance.IArm | undefined =
-        known.get(share);
-      if (arm === undefined) {
-        arm = clearHumanArmTrajectory({ ...inputs, share });
-        known.set(share, arm);
-      }
-      return arm;
-    };
-    if (fixed)
-      prepare.push((): void => {
-        trajectories[side] = prepareHumanArmClearing(inputs);
-      });
+    }
+    trajectories[side] = fixed
+      ? prepareHumanArmClearing({ plain, planned: plan, clear })
+      : (share: number): IAutoMovieMotionHumanArmClearance.IArm =>
+          clearHumanArmTrajectory({ plain, planned: plan, clear, share });
   }
-  for (const compile of prepare) compile();
   return trajectories;
+}
+
+/*
+ * An arm's plain blend between its held angles and another pose's.
+ */
+function blendedArm(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  held: IAutoMovieMotionHumanArmAngles.IAngles,
+  to: IAutoMovieMotionHumanArmAngles.IAngles,
+): Arm {
+  const upper: (share: number) => readonly [number, number, number] =
+    blendHumanJointBetween(body, `${side}UpperArm`, held.upper, to.upper);
+  const lower: (share: number) => readonly [number, number, number] =
+    blendHumanJointBetween(body, `${side}LowerArm`, held.lower, to.lower);
+  const hand: (share: number) => readonly [number, number, number] =
+    blendHumanJointBetween(body, `${side}Hand`, held.hand, to.hand);
+  return (share: number): IAutoMovieMotionHumanArmClearance.IArm => ({
+    upper: upper(share),
+    lower: lower(share),
+    hand: hand(share),
+  });
 }
 
 /*
