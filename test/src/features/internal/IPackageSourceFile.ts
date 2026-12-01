@@ -11,7 +11,7 @@ export interface IPackageSourceFile {
   /** The path under the package's `src/`, `/`-separated. */
   path: string;
 
-  /** The parsed source, with parent links set. */
+  /** The parsed source, with a parent on every node but JSDoc's. */
   source: ts.SourceFile;
 
   /** Every function that can run, as `isSourceFunction` admits, in order. */

@@ -1,11 +1,11 @@
 import ts from "typescript-compiler";
 
 import type { IPackageSourceFile } from "./IPackageSourceFile";
-import { isSourceFunction } from "./isSourceFunction";
 
 /**
- * Parses one package source with parent links, as TSX when its path ends in
- * `.tsx`, and gathers the nodes the structural cases read in one walk.
+ * Parses one package source, as TSX when its path ends in `.tsx`, and in one
+ * walk sets each node's parent and gathers the nodes the structural cases
+ * read. JSDoc nodes get no parent; the cases read comments from the text.
  *
  * @param pkg The package's folder under `packages/`.
  * @param file The path under the package's `src/`, `/`-separated.
@@ -19,11 +19,12 @@ export function parsePackageSource(
   const parsed: IPackageSourceFile = {
     package: pkg,
     path: file,
+    // The walk below sets the parents, so the parser's own pass is skipped.
     source: ts.createSourceFile(
       `packages/${pkg}/src/${file}`,
       text,
       ts.ScriptTarget.Latest,
-      true,
+      false,
       file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     ),
     functions: [],
@@ -33,28 +34,50 @@ export function parsePackageSource(
     properties: [],
     named: [],
   };
+  let owner: ts.Node = parsed.source;
+  function adopt(child: ts.Node): void {
+    (child as { parent: ts.Node }).parent = owner;
+    visit(child);
+  }
   function visit(node: ts.Node): void {
-    if (ts.isIdentifier(node)) {
-      parsed.identifiers.push(node);
-      return;
+    switch (node.kind) {
+      case ts.SyntaxKind.Identifier:
+        parsed.identifiers.push(node as ts.Identifier);
+        return;
+      case ts.SyntaxKind.CallExpression:
+        parsed.calls.push(node as ts.CallExpression);
+        break;
+      case ts.SyntaxKind.VariableDeclarationList:
+        if ((node.flags & ts.NodeFlags.Let) !== 0)
+          parsed.lets.push(node as ts.VariableDeclarationList);
+        break;
+      case ts.SyntaxKind.PropertySignature:
+      case ts.SyntaxKind.PropertyDeclaration:
+        parsed.properties.push(
+          node as ts.PropertySignature | ts.PropertyDeclaration,
+        );
+        break;
+      case ts.SyntaxKind.FunctionDeclaration:
+      case ts.SyntaxKind.FunctionExpression:
+      case ts.SyntaxKind.ArrowFunction:
+      case ts.SyntaxKind.MethodDeclaration:
+      case ts.SyntaxKind.GetAccessor:
+      case ts.SyntaxKind.SetAccessor:
+      case ts.SyntaxKind.Constructor:
+        parsed.functions.push(node);
+        break;
     }
-    if (isSourceFunction(node)) parsed.functions.push(node);
-    else if (ts.isCallExpression(node)) parsed.calls.push(node);
-    else if (
-      ts.isVariableDeclarationList(node) &&
-      (node.flags & ts.NodeFlags.Let) !== 0
-    )
-      parsed.lets.push(node);
-    if (ts.isPropertySignature(node) || ts.isPropertyDeclaration(node))
-      parsed.properties.push(node);
-    const name: ts.Node | undefined = (node as { name?: ts.Node }).name;
+    const name: ts.Node | undefined = (node as ts.NamedDeclaration).name;
     if (
       name !== undefined &&
       (ts.isIdentifier(name) || ts.isStringLiteral(name)) &&
       (name.text === "posture" || name.text.startsWith("prepare"))
     )
       parsed.named.push(node);
-    ts.forEachChild(node, visit);
+    const outer: ts.Node = owner;
+    owner = node;
+    ts.forEachChild(node, adopt);
+    owner = outer;
   }
   visit(parsed.source);
   return parsed;

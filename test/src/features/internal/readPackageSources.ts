@@ -19,7 +19,7 @@ let reading: Promise<IPackageSourceFile[]> | undefined;
 
 /**
  * Every `.ts` and `.tsx` source under `packages/<name>/src/`, public and
- * internal, parsed with parent links.
+ * internal, parsed as `parsePackageSource` parses one.
  */
 export function readPackageSources(): Promise<IPackageSourceFile[]> {
   reading ??= readAll();
