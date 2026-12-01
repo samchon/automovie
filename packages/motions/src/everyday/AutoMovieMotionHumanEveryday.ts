@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGaze,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanShiftStandingWeight,
+  IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -19,14 +21,74 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
+import { stand as standGeometry } from "../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
- * Everyday action templates: a look, a head tilt and a planted weight shift.
- * Each prepares its motion once as data; its descriptor is its row in
- * `AutoMovieMotionHumanEverydayTable`.
+ * Everyday action templates: a quiet stand, a look, a head tilt and a planted
+ * weight shift. Each prepares its motion once as data; its descriptor is its
+ * row in `AutoMovieMotionHumanEverydayTable`.
  */
 export namespace AutoMovieMotionHumanEveryday {
+  /**
+   * Stand quietly for `hold` seconds (1.5 when absent): both feet planted
+   * where the entry left them (or landed beside each other from the air), the
+   * pelvis settling over them in up to 0.5 s, the arms hanging relaxed and the
+   * body swaying a few millimetres.
+   *
+   * Use it between actions that move the body, or to hold a performer still
+   * in a shot. To stand while doing something with the arms or head, give
+   * that action instead: it is performed on a standing base already.
+   *
+   * `hold` stays fixed at any skill or pace. `sway` is the RMS displacement in
+   * metres along each horizontal axis: 3 mm at elite skill up to 4.8 mm at
+   * novice skill when absent, zero for stillness. The seed changes the sway
+   * path while keeping the entry, end and plants exact. `on.prop` names the
+   * moving support; when absent the feet keep their entry supports. The sway
+   * follows quiet-standing measurements from Prieto et al. (1996) and
+   * skill-dependent balance from Perrin et al. (2002).
+   *
+   * Events: `settled` once the pelvis has settled over the feet.
+   *
+   * @example
+   *   AutoMovieMotionHumanChain.subject("anna")
+   *     .walk({ to: { x: 0, y: 0, z: 2 } })
+   *     .stand({ hold: 2 });
+   * @param context The occurrence, with the hold, sway and support bound.
+   * @param side The side that signs lateral sway, the right when absent; the
+   *   left mirrors only the lateral sway on the same seed.
+   * @returns The prepared stand.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` or `sway`
+   *   (positive seconds, nonnegative metres); `base` on `base` from a seated
+   *   or lying entry, or a body entering too far above the floor to settle.
+   */
+  export function stand(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
+    side: AutoMovieHumanSide = "right",
+  ): IAutoMovieMotionHumanPrepared {
+    const { hold = standGeometry.SECONDS, sway, on } = context.params;
+    AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
+    const settle: number = Math.min(standGeometry.SETTLE, hold);
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "settling" | "settled" | "end"
+    > = AutoMovieMotionHumanPhases.sequence<"settling" | "settled">(context, {
+      phases: [
+        { name: "settling", length: settle, fixed: true, event: false },
+        { name: "settled", length: hold - settle, fixed: true },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.stand(context, {
+        phases,
+        side,
+        ...(sway === undefined ? {} : { sway }),
+        ...(on === undefined ? {} : { on: on.prop }),
+      }),
+      parts: [],
+    });
+  }
+
   /**
    * Tilt the head toward one shoulder, hold, and return, over the entry
    * posture or a carrier that yields its head.

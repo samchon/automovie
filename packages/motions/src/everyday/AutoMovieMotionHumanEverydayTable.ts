@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanRegistration,
   IAutoMovieMotionHumanShiftStandingWeight,
+  IAutoMovieMotionHumanStand,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
@@ -16,7 +17,27 @@ export const AutoMovieMotionHumanEverydayTable: {
   headTilt: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanHeadTilt>;
   look: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanLook.IParams>;
   shiftStandingWeight: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanShiftStandingWeight>;
+  stand: IAutoMovieMotionHumanRegistration<IAutoMovieMotionHumanStand.IParams>;
 } = {
+  stand: {
+    template: AutoMovieMotionHumanEveryday.stand,
+    descriptor: {
+      name: "stand",
+      // Every action can cut into the stand at any point in its duration.
+      interrupts: {
+        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      },
+      // Parts a simultaneous action can move while the stance holds.
+      yields: [
+        "head",
+        "leftHand",
+        "rightHand",
+        "leftArm",
+        "rightArm",
+        "trunkTurn",
+      ],
+    },
+  },
   headTilt: {
     template: AutoMovieMotionHumanEveryday.headTilt,
     descriptor: {
