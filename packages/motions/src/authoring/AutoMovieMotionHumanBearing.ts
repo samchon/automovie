@@ -1,12 +1,29 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionSlot,
 } from "@automovie/interface";
 
-import { motionHumanBearingCompress } from "../compose/internal/motionHumanBearingCompress";
 import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
-import { motionHumanSupportBear } from "../compose/internal/motionHumanSupportBear";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../posture/internal/HumanHand";
+import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
@@ -74,14 +91,17 @@ export namespace AutoMovieMotionHumanBearing {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, `reach` or
    *   `participant`, as above.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
+   * @todo Not implemented: the call throws until a prepared track can write
+   *   the trunk's compression from a live contact.
    */
   export function compress<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    return motionHumanBearingCompress(context, props);
+  ): IAutoMovieMotionHumanPreparedPart {
+    return pendingAuthoringMember("AutoMovieMotionHumanBearing.compress", [
+      context,
+      props,
+    ]);
   }
 
   /**
@@ -148,19 +168,151 @@ export namespace AutoMovieMotionHumanBearing {
    *   `participant` or `parameter`, as above.
    * @todo Not implemented: `load` throws until its body lands; without it the
    *   call works.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.IBear<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
+  ): IAutoMovieMotionHumanPreparedPart {
     if (props.load !== undefined)
       return pendingAuthoringMember(
         "AutoMovieMotionHumanBearing.bear load",
         [context, props],
       );
-    return motionHumanSupportBear(context, props);
+    const duration: number = props.phases.duration;
+    const from: number = props.phases.at(props.from);
+    const to: number =
+      props.to === undefined ? duration : props.phases.at(props.to);
+    const part: IAutoMovieMotionHumanContactWindow["part"] = windowPart(
+      context,
+      props.effector,
+    );
+    if (props.to !== undefined && props.replaces !== undefined) {
+      const released: readonly IAutoMovieMotionHumanContactWindow["part"][] =
+        props.replaces.map(
+          (
+            effector: IAutoMovieMotionHumanEffector,
+          ): IAutoMovieMotionHumanContactWindow["part"] =>
+            windowPart(context, effector),
+        );
+      if (
+        context.entry.supports.length !== 0 &&
+        context.entry.supports.every(
+          (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+            released.includes(support.part),
+        )
+      )
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "base",
+          axis: "replaces",
+          value: props.replaces,
+          reason:
+            "the bearing ends inside the action and replaces every support, leaving the body unsupported",
+          fix: "keep a support it does not replace, or let it bear past the action",
+        });
+    }
+    // A flat palm may turn about its own normal on the surface (the hand's
+    // frame, as every freedom's vectors are); a sole is held whole. A bearing
+    // palm presses into its surface, so it opposes the target's +Y whatever
+    // the target's type (a body place's or a surface's default would align
+    // them).
+    const goal: IAutoMovieMotionHumanEffectorGoal =
+      props.effector.type === "hand"
+        ? {
+            effector: props.effector,
+            target: props.target,
+            align: "contact",
+            freedom: {
+              type: "slab",
+              normal: AutoMovieEngineVector3.normalize(
+                HumanHand.offset(
+                  context.body,
+                  props.effector.side,
+                  "palm",
+                  "flat",
+                ).normal,
+              ),
+            },
+          }
+        : { effector: props.effector, target: props.target };
+    // A held prop's point is carried there by the arm that holds it.
+    const arm: AutoMovieHumanSide | null =
+      props.effector.type === "hand"
+        ? props.effector.side
+        : props.effector.type === "held"
+          ? holdingSide(context, props.effector)
+          : null;
+    const limbs: readonly IAutoMovieMotionHumanPreparedPart[] =
+      arm !== null
+        ? [
+            AutoMovieMotionHumanReach.arm(context, {
+              phases: props.phases,
+              side: arm,
+              // A bearing palm lies flat on its surface; a holding hand keeps
+              // its grip.
+              ...(props.effector.type === "hand"
+                ? { shape: "flat" as const }
+                : {}),
+              stages: [
+                {
+                  type: "goal",
+                  goal,
+                  at: props.from,
+                  ...(props.to === undefined ? {} : { until: props.to }),
+                },
+              ],
+              // A hand that lets go goes back to where the act holds it.
+              ...(props.to === undefined ? {} : { back: "end" as Instant }),
+            }),
+          ]
+        : props.effector.type === "foot"
+          ? [
+              AutoMovieMotionHumanReach.leg(context, {
+                phases: props.phases,
+                side: props.effector.side,
+                stages: [
+                  {
+                    type: "goal",
+                    goal,
+                    at: props.from,
+                    ...(props.to === undefined ? {} : { until: props.to }),
+                  },
+                ],
+              }),
+            ]
+          : [];
+    const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.target);
+    // The bearing writes no channel of its own: its window is held without
+    // claiming one, beside the limb's.
+    return joinHumanParts([
+      ...limbs,
+      prepareHumanPart({
+        contacts: [
+          {
+            part,
+            kind: windowKind(props.effector),
+            from: from / duration,
+            to: to / duration,
+            support: supportOf(context, props.target),
+          },
+        ],
+        claims:
+          site === null
+            ? []
+            : [
+                {
+                  entity: site.entity ?? context.subject,
+                  site: site.site,
+                  role: roleOf(props.effector),
+                  holder: {
+                    entity: context.subject,
+                    effector: part === "seat" ? "pelvis" : part,
+                  },
+                  from,
+                  to: props.to === undefined ? Infinity : to,
+                },
+              ],
+      }),
+    ]);
   }
 
   /**
@@ -290,5 +442,175 @@ export namespace AutoMovieMotionHumanBearing {
     props: IAutoMovieMotionHumanBearing.ICouple<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return motionHumanBearingCouple(context, props);
+  }
+}
+
+/*
+ * The contact-window part a bearing effector's contact is recorded on: the
+ * body part itself, or for a held prop's point the hand holding the prop,
+ * through which its bearing reaches the body. A worn prop's point is refused,
+ * since the entry records which hand holds a prop but not which segment wears
+ * one.
+ */
+function windowPart(
+  context: IAutoMovieMotionHumanActionContext,
+  effector: IAutoMovieMotionHumanEffector,
+): IAutoMovieMotionHumanPreparedContact["part"] {
+  switch (effector.type) {
+    case "hand":
+      return `${effector.side}Hand`;
+    case "foot":
+      return `${effector.side}Foot`;
+    case "pelvis":
+      return "seat";
+    case "back":
+      return "back";
+    case "chest":
+      return "chest";
+    case "head":
+      return "head";
+    case "knee":
+    case "shin":
+      return `${effector.side}LowerLeg`;
+    case "elbow":
+    case "forearm":
+      return `${effector.side}LowerArm`;
+    case "held":
+      return `${holdingSide(context, effector)}Hand`;
+    case "worn":
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "effector",
+        value: effector,
+        reason: `a point of the worn ${effector.prop} bears where the segment wearing it is`,
+        fix: "bear the segment that wears it: the hand for a glove, the forearm for a strapped shield",
+      });
+  }
+}
+
+/*
+ * The hand holding a held prop at the entry, refused when neither does.
+ */
+function holdingSide(
+  context: IAutoMovieMotionHumanActionContext,
+  effector: IAutoMovieMotionHumanEffectorHeld,
+): AutoMovieHumanSide {
+  if (context.entry.holds.left === effector.prop) return "left";
+  if (context.entry.holds.right === effector.prop) return "right";
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "participant",
+    axis: "effector.prop",
+    value: effector.prop,
+    reason: `neither hand holds ${effector.prop} when the act begins`,
+    fix: "take the prop into a hand before the act, or bear the hand itself",
+  });
+}
+
+/*
+ * The kind of contact a bearing part makes: a foot plants, the pelvis sits,
+ * anything else bears.
+ */
+function windowKind(
+  effector: IAutoMovieMotionHumanEffector,
+): IAutoMovieMotionHumanPreparedContact["kind"] {
+  if (effector.type === "foot") return "plant";
+  if (effector.type === "pelvis") return "seat";
+  return "bear";
+}
+
+/*
+ * The slot role a bearing part plays on a site.
+ */
+function roleOf(
+  effector: IAutoMovieMotionHumanEffector,
+): IAutoMovieMotionSlot.Role {
+  switch (effector.type) {
+    case "hand":
+      return "grip";
+    case "foot":
+      return "foot";
+    case "pelvis":
+      return "seat";
+    case "back":
+      return "back";
+    case "knee":
+      return "knee";
+    case "shin":
+    case "elbow":
+    case "forearm":
+    case "head":
+    case "chest":
+    case "held":
+    case "worn":
+      // A prop's point pressed on the site leans on it, as a cane's tip or a
+      // crutch's foot does on a step.
+      return "lean";
+  }
+}
+
+/*
+ * The entity site a target names through any offsets, or null.
+ */
+function siteOf(
+  target: IAutoMovieMotionFrameTarget,
+): IAutoMovieMotionFrameTargetSite | null {
+  if (target.type === "site") return target;
+  if (target.type === "offset") return siteOf(target.of);
+  return null;
+}
+
+/*
+ * The frame a contact bears on, from the target's innermost reference: a
+ * prop's site or root is that prop, a performer's link or site that person,
+ * anything else the ground under it.
+ */
+function supportOf(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+): IAutoMovieMotionHumanContactWindow.ISupport {
+  if (target.type === "offset") return supportOf(context, target.of);
+  if (
+    target.type === "site" ||
+    target.type === "root" ||
+    target.type === "link"
+  ) {
+    const entity: string = target.entity ?? context.subject;
+    // A person's link is a humanoid bone, a site a body region, the root the
+    // hips.
+    if (isPerformer(context, entity))
+      return target.type === "site"
+        ? {
+            kind: "person",
+            subject: entity,
+            type: "region",
+            region: target.site as AutoMovieHumanoidRegion,
+          }
+        : {
+            kind: "person",
+            subject: entity,
+            type: "bone",
+            bone: (target.type === "link"
+              ? target.link
+              : "hips") as AutoMovieHumanoidBone,
+          };
+    return target.type === "site"
+      ? { kind: "prop", subject: entity, point: target.site, carries: false }
+      : { kind: "prop", subject: entity, carries: false };
+  }
+  return { kind: "ground" };
+}
+
+/*
+ * Whether the performance places a performer of that subject.
+ */
+function isPerformer(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: string,
+): boolean {
+  try {
+    context.performer(subject);
+    return true;
+  } catch {
+    return false;
   }
 }
