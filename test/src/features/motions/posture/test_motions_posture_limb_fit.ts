@@ -20,7 +20,7 @@ import { fitHumanLimb } from "../../../../../packages/motions/src/posture/intern
 import { readHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
 import type { IHumanLimbPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanLimbPlaced";
 import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
-import { HumanLimbMirror } from "../../../../../packages/motions/src/posture/internal/HumanLimbMirror";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
 
 /**
  * How near a fitted hand lies to its goal, metres: a millimetre, the goal
@@ -129,7 +129,7 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
   );
 
   // 4. The mirror image.
-  const mirrored: IAutoMovieHumanLimbGoal = HumanLimbMirror.goal(goal);
+  const mirrored: IAutoMovieHumanLimbGoal = mirrorHumanLimbGoal(goal);
   TestValidator.predicate(
     "the mirror image negates x",
     vclose(

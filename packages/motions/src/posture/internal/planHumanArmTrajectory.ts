@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
-import { HumanArmRefine } from "./HumanArmRefine";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
@@ -15,9 +15,12 @@ import { readHumanArmTrajectoryAdmission } from "./readHumanArmTrajectoryAdmissi
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
-import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
+import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
+import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
+import { traceHumanArmWaypoints } from "./traceHumanArmWaypoints";
 import { HumanArmTrajectoryPaced } from "./HumanArmTrajectoryPaced";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
@@ -63,19 +66,19 @@ export function planHumanArmTrajectory(
   // refined to the end is bounded at exactly the instants it is read at.
   const grid: readonly number[] =
     trajectory?.read.context.times ??
-    HumanArmTrajectoryPace.uniform(times[0]!, times[times.length - 1]!);
+    readHumanArmFrameGrid(times[0]!, times[times.length - 1]!);
   const snapped: number[] = HumanArmTrajectoryStretch.snap(grid, times);
   const first: HumanArmTrajectory.IProblem = read(
     snapped.map((g: number): number => grid[g]!),
   );
-  const flip: boolean = HumanArmTrajectoryMirror.leftFirst(first);
+  const flip: boolean = isHumanArmMirrorLeftFirst(first);
   told.flip = flip;
   const reading: HumanArmTrajectoryStretch.Reading = flip
     ? (t: readonly number[]): HumanArmTrajectory.IProblem =>
-        HumanArmTrajectoryMirror.mirrored(read(t))
+        mirrorHumanArmTrajectory(read(t))
     : read;
   const problem: HumanArmTrajectory.IProblem = flip
-    ? HumanArmTrajectoryMirror.mirrored(first)
+    ? mirrorHumanArmTrajectory(first)
     : first;
   const contextOf: HumanArmTrajectoryStretch.ContextOf =
     trajectory?.read.of ??
@@ -146,7 +149,7 @@ export function planHumanArmTrajectory(
         value: span,
         feasible: {
           kind: "range",
-          minimum: HumanArmTrajectoryPace.duration(span * retimed.ratio),
+          minimum: closeHumanArmPaceDuration(span * retimed.ratio),
           maximum: null,
           unit: "s",
         },
@@ -253,8 +256,8 @@ export function planHumanArmTrajectory(
     const c: HumanArmTrajectoryModel.IContext = knotted.context;
     const seed: number[][][] = warm.x.map(
       (arm: readonly (readonly number[])[], a: number): number[][] => {
-        const curve: ReturnType<typeof HumanArmRefine.prepareHermite> =
-          HumanArmRefine.prepareHermite(warm.times, arm);
+        const curve: ReturnType<typeof prepareHumanArmHermite> =
+          prepareHumanArmHermite(warm.times, arm);
         return knotted.knots.map((g: number, k: number): number[] =>
           k === 0
             ? [...c.rest[a]!]
@@ -300,7 +303,7 @@ export function planHumanArmTrajectory(
   const laid: number[][][] | undefined =
     trajectory === undefined
       ? undefined
-      : HumanArmTrajectoryPace.traced(from.context, trajectory.trajectories);
+      : traceHumanArmWaypoints(from.context, trajectory.trajectories);
   const pinned: HumanArmSeed.IHolds = HumanArmSeed.holds(
     from.problem,
     from.context,

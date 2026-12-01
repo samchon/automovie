@@ -12,7 +12,8 @@ import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryLay } from "./HumanArmTrajectoryLay";
-import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
+import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
@@ -103,8 +104,8 @@ export namespace HumanArmTrajectoryLaid {
     // Read in the mirror image when the first arm is the left, as `solve`
     // reads it, so a trajectory and its mirror are admitted alike to the bit;
     // clinical triples read the same on either side.
-    const read: HumanArmTrajectory.IProblem = HumanArmTrajectoryMirror.leftFirst(problem)
-      ? HumanArmTrajectoryMirror.mirrored(problem)
+    const read: HumanArmTrajectory.IProblem = isHumanArmMirrorLeftFirst(problem)
+      ? mirrorHumanArmTrajectory(problem)
       : problem;
     const of: ReturnType<typeof prepareHumanArmTrajectoryContext> =
       prepareHumanArmTrajectoryContext(

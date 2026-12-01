@@ -13,7 +13,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanLimbMirror } from "./HumanLimbMirror";
+import { mirrorHumanLimb } from "./mirrorHumanLimb";
+import { mirrorHumanPose } from "./mirrorHumanPose";
 import { HumanLimbView } from "./HumanLimbView";
 import { humanLimbChain } from "./humanLimbChain";
 import { humanLimbRequest } from "./humanLimbRequest";
@@ -47,9 +48,9 @@ export function readHumanLimbSeed(
   );
   const left: boolean = limb.startsWith("left");
   const image: IAutoMoviePose = left
-    ? HumanLimbMirror.pose(view.pose)
+    ? mirrorHumanPose(view.pose)
     : view.pose;
-  const side: AutoMovieHumanLimb = left ? HumanLimbMirror.limb(limb) : limb;
+  const side: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
   const chain: IAutoMoviePlantChain = humanLimbChain(side);
   const end: IAutoMovieResolvedBone | undefined = poseBones(
     body,

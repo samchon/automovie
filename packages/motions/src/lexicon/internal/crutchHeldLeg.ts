@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanArmRefine } from "../../posture/internal/HumanArmRefine";
+import { prepareHumanArmHermite } from "../../posture/internal/prepareHumanArmHermite";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import type { IHumanSequentialConvexConstraint } from "../../posture/internal/IHumanSequentialConvexConstraint";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -69,7 +69,7 @@ export function crutchHeldLeg(
   // The trajectory is solved once by trajopt's loop (`HumanSequentialConvex`) on
   // functions convexified as trajopt's (`createHumanSequentialConvexProblem`),
   // each read in its own knots' variables, from the law's own fold as its
-  // seed, and played on the minimum-jerk path (`HumanArmRefine.hermite`).
+  // seed, and played on the minimum-jerk path (`readHumanArmHermite`).
   // TrajOpt's evenly spaced timesteps and the law's events (`timesteps`).
   const knots: number[] = crutchHeldLeg.timesteps(lifted, held, props.knots);
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
@@ -362,8 +362,8 @@ export function crutchHeldLeg(
     foot: [ankle?.flexion ?? 0, ankle?.abduction ?? 0, ankle?.twist ?? 0],
   };
   // The trajectory, solved once here; a read only evaluates its path.
-  const trajectory: ReturnType<typeof HumanArmRefine.prepareHermite> =
-    HumanArmRefine.prepareHermite(knots, plan(from));
+  const trajectory: ReturnType<typeof prepareHumanArmHermite> =
+    prepareHumanArmHermite(knots, plan(from));
   return (
     base: IAutoMovieMotionHumanPosture,
     seconds: number,

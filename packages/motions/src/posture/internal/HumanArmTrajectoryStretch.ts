@@ -2,14 +2,19 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
-import { HumanArmRefine } from "./HumanArmRefine";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+import { splitHumanArmWaypoints } from "./splitHumanArmWaypoints";
 import { HumanArmSeed } from "./HumanArmSeed";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryMirror } from "./HumanArmTrajectoryMirror";
+import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+import { mirrorHumanArmRefusal } from "./mirrorHumanArmRefusal";
+import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
+import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
+import { readHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -306,7 +311,7 @@ export namespace HumanArmTrajectoryStretch {
           if (evaluation.failing[h]) affected.add(i);
       });
       if (affected.size === 0) break;
-      const next: IKnots = on(grid, HumanArmRefine.split(knots, [...affected]));
+      const next: IKnots = on(grid, splitHumanArmWaypoints(knots, [...affected]));
       // The played trajectory carried onto the new knots: each new knot's
       // position, velocity and acceleration read on the old knots' quintics,
       // so the solve continues from the trajectory it ended on.
@@ -315,8 +320,8 @@ export namespace HumanArmTrajectoryStretch {
       const values: number[][][][] = solved.x.map(
         (arm: number[][], a: number): number[][][] => {
           if (rates === undefined) {
-            const curve: ReturnType<typeof HumanArmRefine.prepareHermite> =
-              HumanArmRefine.prepareHermite(before, arm);
+            const curve: ReturnType<typeof prepareHumanArmHermite> =
+              prepareHumanArmHermite(before, arm);
             return next.knots.map((g: number): number[][] => [
               curve(grid.grid[g]!).coordinates,
             ]);
@@ -419,11 +424,11 @@ export namespace HumanArmTrajectoryStretch {
       value: span,
       feasible: {
         kind: "range",
-        minimum: HumanArmTrajectoryPace.duration(
+        minimum: closeHumanArmPaceDuration(
           span *
             Math.max(
-              HumanArmTrajectoryPace.slower(last.context, last.x),
-              HumanArmTrajectoryPace.slower(grid.fine, last.played.x),
+              readHumanArmPaceSlower(last.context, last.x),
+              readHumanArmPaceSlower(grid.fine, last.played.x),
             ),
         ),
         maximum: null,
@@ -487,15 +492,15 @@ export namespace HumanArmTrajectoryStretch {
     read: Reading,
     times: readonly number[],
   ): HumanArmTrajectory.ISolved {
-    const seconds: number[] = HumanArmTrajectoryPace.uniform(times[0]!, times[times.length - 1]!);
+    const seconds: number[] = readHumanArmFrameGrid(times[0]!, times[times.length - 1]!);
     const author: HumanArmTrajectory.IProblem = read(seconds);
-    const flip: boolean = HumanArmTrajectoryMirror.leftFirst(author);
+    const flip: boolean = isHumanArmMirrorLeftFirst(author);
     const reading: Reading = flip
       ? (t: readonly number[]): HumanArmTrajectory.IProblem =>
-          HumanArmTrajectoryMirror.mirrored(read(t))
+          mirrorHumanArmTrajectory(read(t))
       : read;
     const problem: HumanArmTrajectory.IProblem = flip
-      ? HumanArmTrajectoryMirror.mirrored(author)
+      ? mirrorHumanArmTrajectory(author)
       : author;
     const contextOf: ContextOf = prepareHumanArmTrajectoryContext(
       problem.body,
@@ -526,6 +531,6 @@ export namespace HumanArmTrajectoryStretch {
     const refusal: AutoMovieMotionHumanRefusal = refused(grid, solved, {
       flip,
     });
-    throw flip ? HumanArmTrajectoryMirror.refusal(refusal) : refusal;
+    throw flip ? mirrorHumanArmRefusal(refusal) : refusal;
   }
 }

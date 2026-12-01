@@ -14,7 +14,11 @@ import type {
 
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
-import { HumanLimbMirror } from "./HumanLimbMirror";
+import { mirrorHumanJoint } from "./mirrorHumanJoint";
+import { mirrorHumanLimb } from "./mirrorHumanLimb";
+import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "./mirrorHumanPose";
+import { mirrorHumanSide } from "./mirrorHumanSide";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { HumanLimbView } from "./HumanLimbView";
 import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
@@ -80,14 +84,14 @@ export function solveHumanLimbFit(
   // sake.
   const left: boolean = limb.startsWith("left");
   const image: IAutoMoviePose = left
-    ? HumanLimbMirror.pose(view.pose)
+    ? mirrorHumanPose(view.pose)
     : view.pose;
-  const chain: AutoMovieHumanLimb = left ? HumanLimbMirror.limb(limb) : limb;
+  const chain: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
   const asked: IAutoMovieHumanLimbGoal = left
-    ? HumanLimbMirror.goal(goal)
+    ? mirrorHumanLimbGoal(goal)
     : goal;
   const others: readonly AutoMovieHumanSide[] = left
-    ? placed.map(HumanLimbMirror.side)
+    ? placed.map(mirrorHumanSide)
     : placed;
   const coming: IAutoMovieVector3 | undefined =
     left && rival !== undefined ? HumanArmMirror.flip(rival) : rival;
@@ -139,7 +143,7 @@ export function solveHumanLimbFit(
     out.pose.joints,
     toes,
     left
-      ? HumanLimbMirror.joint
+      ? mirrorHumanJoint
       : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
   );
   return merged === out.pose ? out : { ...out, pose: merged };

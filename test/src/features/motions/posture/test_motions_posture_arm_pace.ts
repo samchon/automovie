@@ -1,6 +1,4 @@
-import {
-  HumanArmTrajectoryPace
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPace";
+import { closeHumanArmPaceDuration } from "../../../../../packages/motions/src/posture/internal/closeHumanArmPaceDuration";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -25,12 +23,12 @@ const TIME_ROUNDING: number = 2 * Number.EPSILON;
 export function test_motions_posture_arm_pace(): void {
   TestValidator.predicate(
     "the first frame strictly after the span",
-    nclose(HumanArmTrajectoryPace.duration(2 / 30), 3 / 30, TIME_ROUNDING) &&
-      nclose(HumanArmTrajectoryPace.duration(2.5 / 30), 3 / 30, TIME_ROUNDING),
+    nclose(closeHumanArmPaceDuration(2 / 30), 3 / 30, TIME_ROUNDING) &&
+      nclose(closeHumanArmPaceDuration(2.5 / 30), 3 / 30, TIME_ROUNDING),
   );
   TestValidator.equals(
     "the unbounded duration remains unbounded",
-    HumanArmTrajectoryPace.duration(Infinity),
+    closeHumanArmPaceDuration(Infinity),
     Infinity,
   );
 }

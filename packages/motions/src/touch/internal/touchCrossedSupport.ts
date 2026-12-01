@@ -21,7 +21,7 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
+import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
@@ -121,7 +121,7 @@ export namespace touchCrossedSupport {
     }
     function longest(start: number, end: number): number {
       const steps: number = Math.ceil(
-        (end - start) / HumanArmTrajectoryPace.STEP,
+        (end - start) / HUMAN_ARM_FRAME_STEP,
       );
       const arcs: [number, number] = [0, 0];
       let before: Wrists = wrists(start);

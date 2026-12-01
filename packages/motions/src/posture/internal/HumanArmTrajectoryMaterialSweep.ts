@@ -9,7 +9,7 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { placeHumanArm } from "./placeHumanArm";
-import { HumanArmRefine } from "./HumanArmRefine";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
@@ -174,8 +174,8 @@ export function HumanArmTrajectoryMaterialSweep(
     });
   }
   if (encounters.length === 0) return [];
-  const curve: ReturnType<typeof HumanArmRefine.prepareHermite> =
-    HumanArmRefine.prepareHermite(c.times, coordinates);
+  const curve: ReturnType<typeof prepareHumanArmHermite> =
+    prepareHumanArmHermite(c.times, coordinates);
   const result: HumanArmTrajectorySweep.ISwept[] = [];
   for (const { sweep, seconds, radius, shape } of encounters) {
     const actual: IAutoMovieMotionHumanArmGeometry.IFrame = material.frame(

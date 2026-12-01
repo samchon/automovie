@@ -1,7 +1,8 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
+import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
+import { readHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 
@@ -9,7 +10,7 @@ import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
  * The refusal for time of a span whose solve the law's own pace holds off: the
  * same problem solved again from the same start with the speed bound lifted
  * (each probe's pace unbounded), and, where that path meets every other term,
- * the span it needs at the law's pace, `HumanArmTrajectoryPace.slower` of its played frames,
+ * the span it needs at the law's pace, `readHumanArmPaceSlower` of its played frames,
  * refused for its duration with the path handed on (`IMirrorTold.state`) so the
  * law re-times its action (TOPP-RA, `HumanArmTrajectoryRetime`) and the replan
  * starts from it: the same path over a longer span moves within the bound
@@ -57,8 +58,8 @@ export function HumanArmTrajectoryPaced(
     value: span,
     feasible: {
       kind: "range",
-      minimum: HumanArmTrajectoryPace.duration(
-        Math.max(least, span * HumanArmTrajectoryPace.slower(grid.fine, loose.played.x)),
+      minimum: closeHumanArmPaceDuration(
+        Math.max(least, span * readHumanArmPaceSlower(grid.fine, loose.played.x)),
       ),
       maximum: null,
       unit: "s",

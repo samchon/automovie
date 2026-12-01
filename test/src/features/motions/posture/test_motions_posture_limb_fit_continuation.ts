@@ -16,7 +16,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanLimbMirror } from "../../../../../packages/motions/src/posture/internal/HumanLimbMirror";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
 import { HumanLimbPair } from "../../../../../packages/motions/src/posture/internal/HumanLimbPair";
 import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/posture/internal/HumanLimbVanishedRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -48,7 +49,7 @@ function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
   for (const side of ["right", "left"] as const) {
     const limb = `${side}Leg` as const;
     const end = `${side}Foot` as const;
-    const goal = side === "right" ? start : HumanLimbMirror.goal(start);
+    const goal = side === "right" ? start : mirrorHumanLimbGoal(start);
     const previous = fitHumanLimb(body, pose, limb, goal, []);
     const prior = previous.seed!;
     const held = poseBones(body, previous.pose).get(end)!.worldRotation;
@@ -163,8 +164,8 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
     }
     throw new Error("Expected the disconnected hand turn to refuse");
   }
-  const image: IAutoMoviePose = HumanLimbMirror.pose(pose);
-  const reflected: IAutoMovieHumanLimbGoal = HumanLimbMirror.goal(next);
+  const image: IAutoMoviePose = mirrorHumanPose(pose);
+  const reflected: IAutoMovieHumanLimbGoal = mirrorHumanLimbGoal(next);
   const bones = poseBones(body, pose);
   const other: IAutoMovieHumanLimbGoal = {
     point: bones.get("leftHand")!.worldPosition,
@@ -199,7 +200,7 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
         HumanLimbPair.fitted(
           body,
           image,
-          { left: reflected, right: HumanLimbMirror.goal(other) },
+          { left: reflected, right: mirrorHumanLimbGoal(other) },
           { left: near },
         ),
       ),

@@ -5,7 +5,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanLimbMirror } from "./HumanLimbMirror";
+import { mirrorHumanLimb } from "./mirrorHumanLimb";
+import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "./mirrorHumanPose";
 import { HumanLimbView } from "./HumanLimbView";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
@@ -25,14 +27,14 @@ export function readHumanLimbRequest(
   const view: IHumanLimbView = HumanLimbView(body, pose, limb, goal, []);
   const left: boolean = limb.startsWith("left");
   const image: IAutoMoviePose = left
-    ? HumanLimbMirror.pose(view.pose)
+    ? mirrorHumanPose(view.pose)
     : view.pose;
-  const chain: AutoMovieHumanLimb = left ? HumanLimbMirror.limb(limb) : limb;
+  const chain: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
   const carried: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
     body,
     image,
     chain,
-    left ? HumanLimbMirror.goal(goal) : goal,
+    left ? mirrorHumanLimbGoal(goal) : goal,
   );
   admitHumanLimbPose(body, pose);
   return { view, left, image, request: humanLimbRequest(body, image, chain, carried) };

@@ -44,7 +44,7 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
 import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
+import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -330,7 +330,7 @@ function planEmbraceFromBehind(
   for (
     let t: number = clock.at("ready");
     t < clock.at("relax");
-    t += HumanArmTrajectoryPace.STEP
+    t += HUMAN_ARM_FRAME_STEP
   )
     held.push(context.start + t);
   held.push(context.start + clock.at("relax"));

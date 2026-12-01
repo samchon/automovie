@@ -37,7 +37,7 @@ import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanLimbMirror } from "./HumanLimbMirror";
+import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { readHumanLimbSeed } from "./readHumanLimbSeed";
 import { admitHumanLimbPose } from "./HumanLimbView";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
@@ -120,8 +120,8 @@ export namespace HumanLimbPair {
       others: [],
     }).pose;
     const image: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
-      left: HumanLimbMirror.goal(goals.right),
-      right: HumanLimbMirror.goal(goals.left),
+      left: mirrorHumanLimbGoal(goals.right),
+      right: mirrorHumanLimbGoal(goals.left),
     };
     // Whole keys preserve every original getter/toJSON observation and key.
     if (compareHumanLimbPair(pose, goals, mirrored, image) <= 0)

@@ -1,13 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { HumanArmRefine } from "./HumanArmRefine";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { humanQuinticSegmentPosition } from "./HumanQuinticSegment";
+import { humanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 
@@ -296,7 +296,7 @@ export namespace HumanArmTrajectoryKnots {
       (arm: readonly (readonly number[])[], a: number): number[][] => {
         const curve: (seconds: number) => IPosition =
           rates === undefined
-            ? HumanArmRefine.prepareHermite(knots, arm)
+            ? prepareHumanArmHermite(knots, arm)
             : positions(
                 knots,
                 arm,

@@ -13,7 +13,7 @@ import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { placeHumanArm } from "./placeHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
+import { readHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
@@ -241,8 +241,8 @@ export namespace HumanArmTrajectoryRetime {
         if (to - from === 1) {
           // One interval between pinned waypoints, a hold's step: no path is
           // left to retime, and the span its probes need is their speed over
-          // the pace (`HumanArmTrajectoryPace.slower`).
-          ratio = Math.max(ratio, HumanArmTrajectoryPace.slower(path, own));
+          // the pace (`readHumanArmPaceSlower`).
+          ratio = Math.max(ratio, readHumanArmPaceSlower(path, own));
           from = to;
           continue;
         }

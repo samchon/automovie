@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { HumanArmRefine } from "./HumanArmRefine";
+import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import type { HumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
 
 /*
@@ -43,9 +43,9 @@ export function HumanArmTrajectoryBridge(
     seconds.push(times[end]!);
     poses.push([...ends[arm]![1]]);
     frames.push(poses[poses.length - 1]);
-    const curve: ReturnType<typeof HumanArmRefine.prepareHermite> | undefined =
+    const curve: ReturnType<typeof prepareHumanArmHermite> | undefined =
       poses.length < frames.length
-        ? HumanArmRefine.prepareHermite(seconds, poses)
+        ? prepareHumanArmHermite(seconds, poses)
         : undefined;
     result.push(
       frames.map(

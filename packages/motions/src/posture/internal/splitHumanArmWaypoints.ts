@@ -1,0 +1,32 @@
+/*
+ * A trajectory's interpolant between its waypoints and subdivision of the
+ * intervals whose played geometry fails admission.
+ *
+ * The arms are played back, and read between waypoints, on one minimum-jerk
+ * path through the waypoints (`hermite`). `HumanArmTrajectoryStretch` reads the
+ * actual sites and clearances on the frame grid, then splits intervals where
+ * the trajectory fails. An interval that holds no inner frame is already at
+ * frame resolution.
+ *
+ * The waypoints, as instants of the frame grid, with each given interval split
+ * at the grid instant in its middle. Waypoints that are grid instants stay grid
+ * instants however often they are split, so where every grid instant of a
+ * stretch is a waypoint, what the waypoints are bounded by is what the grid
+ * reads.
+ * Parameter knots: The waypoints' indices in the frame grid, ascending.
+ * Parameter split: The intervals, by their first waypoint; an interval that
+ * holds no grid instant is left as it is.
+ * Returns: The indices, ascending.
+ */
+export function splitHumanArmWaypoints(
+  knots: readonly number[],
+  split: readonly number[],
+): number[] {
+  const out: number[] = [];
+  knots.forEach((g: number, k: number): void => {
+    out.push(g);
+    if (split.includes(k) && knots[k + 1]! - g >= 2)
+      out.push(Math.floor((g + knots[k + 1]!) / 2));
+  });
+  return out;
+}

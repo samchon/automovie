@@ -10,7 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanLimbMirror } from "./HumanLimbMirror";
+import { mirrorHumanJoint } from "./mirrorHumanJoint";
+import { mirrorHumanLimb } from "./mirrorHumanLimb";
+import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
@@ -48,7 +50,7 @@ export function prepareHumanLimbAt(
   const placer: AutoMovieEngineMotionKinematics.IHingedChainPlacer =
     AutoMovieEngineMotionKinematics.prepareHingedChainAt(read.request);
   const chain: AutoMovieHumanLimb = read.left
-    ? HumanLimbMirror.limb(limb)
+    ? mirrorHumanLimb(limb)
     : limb;
   return (
     point: IAutoMovieVector3,
@@ -60,7 +62,7 @@ export function prepareHumanLimbAt(
       body,
       read.image,
       chain,
-      read.left ? HumanLimbMirror.goal(moved) : moved,
+      read.left ? mirrorHumanLimbGoal(moved) : moved,
     );
     return placed(
       pose,
@@ -91,7 +93,7 @@ function placed(
           posed.pose.joints,
           null,
           read.left
-            ? HumanLimbMirror.joint
+            ? mirrorHumanJoint
             : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
         ),
       };

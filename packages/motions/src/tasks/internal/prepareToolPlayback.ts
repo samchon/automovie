@@ -28,7 +28,7 @@ import { prepareHumanSegmentPose } from "../../perform/internal/prepareHumanSegm
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryMirror } from "../../posture/internal/HumanArmTrajectoryMirror";
+import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
@@ -283,7 +283,7 @@ function trajectory(
         fix: "put the work where the tool can reach and leave it with the arm clear",
       });
       throw side === "left"
-        ? HumanArmTrajectoryMirror.refusal(refusal)
+        ? mirrorHumanArmRefusal(refusal)
         : refusal;
     }
     return laid;
