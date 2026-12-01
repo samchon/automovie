@@ -403,11 +403,17 @@ export namespace QuadrupedRidePose {
 
       /*
        * A swinging hoof's endpoint where its leg reaches at the chosen root:
-       * its goal where the leg reaches it, otherwise raised under the joint
-       * (its forward place kept, or drawn in as far as the leg's reach
-       * requires) until the leg just reaches, as a swinging foot adapts to the
-       * body the planted ones carry. A loaded hoof keeps its goal: its leg's
-       * reach capped the root.
+       * its goal where the leg reaches it, otherwise the point its leg just
+       * reaches straight toward the goal from the joint, as a swinging foot
+       * adapts to the body the planted ones carry. A limb that cannot reach
+       * its target stops short of it along the line to it, as FABRIK
+       * (Aristidou and Lasenby 2011) and ozz-animation's two-bone job (744eb9d,
+       * src/animation/runtime/ik_two_bone_job.cc) leave it and as
+       * `AutoMovieMotionLegged.move` does: the hoof keeps its goal's direction
+       * from the joint, so its arc keeps its own shape about the swing's
+       * middle. Raising it under the joint instead, its fore-aft place kept,
+       * threw a far-reaching hind hoof up at the swing's start or end. A
+       * loaded hoof keeps its goal: its leg's reach capped the root.
        */
       function short(
         target: Target,
@@ -421,17 +427,13 @@ export namespace QuadrupedRidePose {
         const dx: number = goal.x - joint.x;
         const dy: number = goal.y - joint.y;
         const dz: number = goal.z - joint.z;
-        if (Math.hypot(dx, dy, dz) <= reach) return target.endpoint;
-        const across: number = Math.max(0, reach * reach - dx * dx);
-        const forward: number =
-          dz * dz <= across ? dz : Math.sign(dz) * Math.sqrt(across);
-        const down: number = -Math.sqrt(
-          Math.max(0, across - forward * forward),
-        );
+        const distance: number = Math.hypot(dx, dy, dz);
+        if (distance <= reach) return target.endpoint;
+        const shortfall: number = reach / distance - 1;
         return {
-          x: target.endpoint.x,
-          y: target.endpoint.y + (down - dy),
-          z: target.endpoint.z + (forward - dz),
+          x: target.endpoint.x + dx * shortfall,
+          y: target.endpoint.y + dy * shortfall,
+          z: target.endpoint.z + dz * shortfall,
         };
       }
       const prepared: ReturnType<typeof geometry> = geometry();
