@@ -1,6 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -16,6 +18,7 @@ import { motionHumanBendChain } from "../compose/internal/motionHumanBendChain";
 import { motionHumanBendPreparation } from "../compose/internal/motionHumanBendPreparation";
 import { motionHumanBendTrack } from "../compose/internal/motionHumanBendTrack";
 import { motionHumanBendTurn } from "../compose/internal/motionHumanBendTurn";
+import { restCrossedArms } from "../compose/internal/restCrossedArms";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 
@@ -40,6 +43,56 @@ import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
  * its action bends the limb another way, with the reason in a comment.
  */
 export namespace AutoMovieMotionHumanBend {
+  /**
+   * Fold both arms across the chest: where each palm lies on the other upper
+   * arm, and the elbow each arm bends toward, set together for a body.
+   *
+   * Use it for folded arms at rest, waiting or listening: reach each hand to
+   * its `palm` target with its `elbow` as the arm's pole
+   * (`AutoMovieMotionHumanReach.both`), and close each hand on the other upper
+   * arm with `AutoMovieMotionHumanHand.close` opened over it. Each palm lies on
+   * the front of the other upper arm, fingers round its outside, the right
+   * palm lower toward the left elbow and the left palm as far up the right
+   * upper arm, so the right forearm lies over the left, in front of it, as
+   * folded arms stack them. Each upper arm hangs forward by the least hang of
+   * at least 20° whose forearms clear the trunk by the forearm's radius and
+   * the skin's give, the right one farther by the least more that keeps the
+   * forearms a diameter apart less that give, neither more than 0.9 of the
+   * upper arm ahead (a design: no study measures folded arms; provisional).
+   * Each elbow is placed in closed form on its two-bone circle, by the law of
+   * cosines and the turn toward a pole, as ozz-animation's two-bone job
+   * places a limb (`ik_two_bone_job.cc`, 744eb9d99f60, MIT), the two arms
+   * placed in turn until neither elbow moves by more than the film's
+   * refinement, a millimetre.
+   *
+   * Result: per side, the palm's place (`palm`, +Y the skin's outward
+   * normal, +Z along the fingers) and the elbow (`elbow`), both on the
+   * `chest` link so they ride the trunk; prepared once per body and read on
+   * its quiet stance. No refusal; skill and seed change nothing here.
+   *
+   * @param context The action's context.
+   * @returns Each arm's palm place and elbow pole.
+   */
+  export function crossed(
+    context: IAutoMovieMotionHumanActionContext,
+  ): Readonly<Record<AutoMovieHumanSide, ICrossedArm>> {
+    return restCrossedArms(context.body);
+  }
+
+  /**
+   * One arm of folded arms (`crossed`).
+   */
+  export interface ICrossedArm {
+    /**
+     * The palm's place on the front of the other upper arm: +Y the skin's
+     * outward normal, +Z toward the other arm's outside, along the fingers.
+     */
+    palm: IAutoMovieMotionFrameTarget;
+
+    /** The elbow the arm bends toward: its pole, on its solution circle. */
+    elbow: IAutoMovieMotionFrameTarget;
+  }
+
   /** The elbow presets of `IAutoMovieMotionHumanBend.Arm`, as data. */
   export const ARMS = [
     "hang",

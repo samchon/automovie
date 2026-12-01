@@ -1,18 +1,23 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionInfluence,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,9 +25,12 @@ import type {
 import { AutoMovieMotionHumanLeg } from "../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../posture/internal/HumanFoot";
+import { poseBones } from "../posture/internal/poseBones";
+import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its
@@ -36,6 +44,356 @@ import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
  * `AutoMovieMotionHumanBase.travel`, which plant their own feet.
  */
 export namespace AutoMovieMotionHumanFoot {
+  /**
+   * A point of a foot's sole: the `heel`, the `ball`, the `toe`, the middle of
+   * heel and ball (`sole`), or the toes' joint (`mtp`), the forefoot rocker's
+   * axis.
+   */
+  export type Point = "heel" | "ball" | "toe" | "sole" | "mtp";
+
+  /**
+   * Read where a point of a foot's sole lies on the foot: its offset from the
+   * ankle joint in the foot's rest frame.
+   *
+   * Use it where a law derives a goal from the foot's own geometry: an ankle
+   * placed so the ball lands on a rung, a heel's reach behind the ankle. For a
+   * foot planted on a surface, compose `plant`, which places the bearing point
+   * itself. Inputs: the body; `side`, the foot; `point`, the sole point; `toes`,
+   * the toes' flexion, degrees, positive lifting them, 0 when absent, which
+   * moves only a point the toes carry. Result: metres from the ankle joint, in the
+   * foot's rest frame, the frame a foot placement's rotation turns. No
+   * refusal; skill and seed change nothing here.
+   *
+   * @param body The body.
+   * @param side The foot.
+   * @param point The sole point.
+   * @param toes The toes' flexion, degrees; 0 when absent.
+   * @returns The offset, metres.
+   */
+  export function offset(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    point: Point,
+    toes: number = 0,
+  ): IAutoMovieVector3 {
+    return HumanFoot.offset(body, side, point, toes);
+  }
+
+  /**
+   * Bounce a seated foot's heel at a rate, its ball kept planted on its
+   * support.
+   *
+   * The heel rises by `lift` metres and falls back each cycle, the foot
+   * rocking about its ball (the forefoot rocker, Perry and Burnfield).
+   * Result: a part on the leg; the ball's plant kept.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, window, foot, rate and lift.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not seated:
+   *   sit first; `parameter` (axis `rate`) for a rate that is not positive;
+   *   `reach` (axis `lift`) for a lift the ankle cannot take, with the
+   *   feasible range: lift less.
+   */
+  export function bounce<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IBounce<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFoot.bounce",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `bounce`'s inputs. */
+  export interface IBounce<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The bouncing starts. */
+    from: Instant;
+
+    /** The bouncing stops. */
+    to: Instant;
+
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** Bounces per second, positive. */
+    rate: number;
+
+    /** Metres the heel rises, positive. */
+    lift: number;
+  }
+
+  /**
+   * Slide a loaded foot along its support: its contact part stays on the
+   * surface, travels by `along` on a minimum-jerk course, and stops at `to`, as
+   * a bowler's slide step does.
+   *
+   * The contact window declares its tangential motion, so the motion audit
+   * reads a slide, not slip. Result: a part on the leg; a planted support with
+   * declared tangential motion over the window.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, foot, window, travel and contact part.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) for a window
+   *   that does not run forward: end it after `from`; `reach` (axis `along`)
+   *   when the slide leaves the leg's reach from the hip: slide less.
+   */
+  export function slide<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ISlide<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanFoot.slide",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `slide`'s inputs. */
+  export interface ISlide<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The slide starts. */
+    from: Instant;
+
+    /** The foot stops. */
+    to: Instant;
+
+    /** The travel, metres, in the root's frame at `from`. */
+    along: IAutoMovieVector3;
+
+    /** The sole part that bears; `sole` when absent. */
+    part?: "sole" | "ball" | "heel";
+  }
+
+  /**
+   * How high above a foot's lowest sole point a part of its sole still counts
+   * as on the floor, metres: 6 mm, under half the 12.9 mm mean minimum toe
+   * clearance of a swinging foot in normal walking (Winter 1992, "Foot
+   * trajectory in human gait", Physical Therapy 72(1):45-53), so a foot at the
+   * lowest point of a normal swing does not read as bearing.
+   *
+   * Use it where a law tells a bearing sole from a lifted one, such as which
+   * sockets of a foot stand on a platform.
+   */
+  export const BEARING: number = HumanFoot.BEARING;
+
+  /**
+   * Read where a foot's three sole sockets are on a posture: the heel, the
+   * ball and the toe, heel first, each on the bone it rides, so the toe socket
+   * of jointed toes moves with the toes.
+   *
+   * Use it to test where a foot stands, such as whether its sole lies on a
+   * platform or how high its lowest point is. For a point on a foot placed by
+   * a law's own geometry, read `point`. Inputs: `side`, the foot; `posture`,
+   * the posture to read, the action's entry pose when absent. Result: world
+   * metres. No refusal; skill and seed change nothing here.
+   *
+   * @param context The action's context.
+   * @param props The foot and the posture.
+   * @returns The heel, ball and toe sockets, world metres.
+   */
+  export function sockets(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ISocketsProps,
+  ): IAutoMovieMotionHumanFoot.ISocket[] {
+    const pose: IAutoMoviePose =
+      props.posture === undefined
+        ? context.entry.pose
+        : resolveHumanPosture(context.body, props.posture);
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      poseBones(context.body, pose);
+    return HumanFoot.sockets(context.body, bones, props.side);
+  }
+
+  /**
+   * Which foot and posture `sockets` reads.
+   */
+  export interface ISocketsProps {
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The posture to read; the action's entry pose when absent. */
+    posture?: IAutoMovieMotionHumanPosture;
+  }
+
+  /**
+   * Read where a point of a foot's sole lies in the world for a foot placed by
+   * its ankle and rotation.
+   *
+   * Use it where a law derives geometry from a foot it places itself, such as
+   * where the ball of a foot planted on a rung lands. Inputs: `side`, the
+   * foot; `point`, the sole point; `foot`, the ankle joint, world metres, and
+   * the foot's world rotation from rest; `toes`, the toes' flexion, degrees,
+   * positive lifting them, 0 when absent. Result: world metres. No refusal;
+   * skill and seed change nothing here.
+   *
+   * @param body The body.
+   * @param props The foot, the point, the placement and the toes' flexion.
+   * @returns The point, world metres.
+   */
+  export function point(
+    body: IAutoMovieMotionHumanBody,
+    props: IPointProps,
+  ): IAutoMovieVector3 {
+    return HumanFoot.point(
+      body,
+      props.side,
+      props.point,
+      props.foot,
+      props.toes ?? 0,
+    );
+  }
+
+  /**
+   * Which sole point `point` reads, on which placed foot.
+   */
+  export interface IPointProps {
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The sole point. */
+    point: Point;
+
+    /** The foot's placement: its ankle and its world rotation from rest. */
+    foot: IAutoMovieMotionHumanFoot.IPlacement;
+
+    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
+    toes?: number;
+  }
+
+  /**
+   * Place a foot by keeping one of its sole points on a given world point:
+   * the foot turned to a heading, a pitch and a roll, and its ankle put where
+   * that point lands where asked.
+   *
+   * Use it to derive a foot's goal from where it bears, such as a ball on a
+   * rung or a heel on a step's edge; pass the result as a leg goal or a
+   * `plant`'s placement. Inputs: `side`, the foot; `pivot`, the sole point
+   * kept on `at`, or an ankle-local offset; `at`, world metres; `heading`,
+   * degrees about +Y; `pitch`, degrees, positive toes up; `toes`, the toes'
+   * flexion, degrees, 0 when absent; `roll`, degrees about the foot's forward
+   * axis, positive lifting its outer border, 0 when absent. Result: the
+   * ankle, world metres, and the foot's world rotation from rest. No refusal;
+   * skill and seed change nothing here.
+   *
+   * @param body The body.
+   * @param props The foot, its pivot, where it bears and its attitude.
+   * @returns The foot's placement.
+   */
+  export function placement(
+    body: IAutoMovieMotionHumanBody,
+    props: IPlacementProps,
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    return HumanFoot.pivot(
+      body,
+      props.side,
+      props.pivot,
+      props.at,
+      props.heading,
+      props.pitch,
+      props.toes ?? 0,
+      props.roll ?? 0,
+    );
+  }
+
+  /**
+   * A foot placed about a sole point (`placement`).
+   */
+  export interface IPlacementProps {
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The sole point kept on `at`, or an ankle-local offset. */
+    pivot: IAutoMovieMotionHumanFoot.Pivot;
+
+    /** Where the pivot lies, world metres. */
+    at: IAutoMovieVector3;
+
+    /** The foot's heading, degrees about +Y. */
+    heading: number;
+
+    /** The foot's pitch, degrees, positive toes up. */
+    pitch: number;
+
+    /** The toes' flexion, degrees, positive lifting them; 0 when absent. */
+    toes?: number;
+
+    /**
+     * The roll about the foot's forward axis, degrees, positive lifting its
+     * outer border; 0 when absent.
+     */
+    roll?: number;
+  }
+
+  /**
+   * A foot's world rotation from rest for a heading, a pitch and a roll, the
+   * rotation a foot placement carries.
+   *
+   * Use it to orient a foot a law places itself; read a placed foot's angles
+   * back with `attitude`. No refusal; skill and seed change nothing here.
+   *
+   * @param heading Degrees about +Y; 0 faces world +Z.
+   * @param pitch Degrees, positive toes up.
+   * @param roll Degrees about the foot's forward axis, positive lifting its
+   *   outer border; 0 when absent.
+   * @returns The rotation.
+   */
+  export function rotation(
+    heading: number,
+    pitch: number,
+    roll: number = 0,
+  ): IAutoMovieQuaternion {
+    return HumanFoot.rotation(heading, pitch, roll);
+  }
+
+  /**
+   * A foot rotation's heading, pitch and roll, as `rotation` takes them.
+   *
+   * The heading is read off the foot's lateral axis, which a pitch leaves
+   * level, so it holds when the foot points past vertical; the pitch then
+   * runs past ±90°. Use it to keep a placed foot's heading while changing its
+   * pitch, or to compare two feet's pitches. No refusal; skill and seed change
+   * nothing here.
+   *
+   * @param rotation The foot's world rotation from rest.
+   * @returns Its heading, pitch and roll, degrees.
+   */
+  export function attitude(rotation: IAutoMovieQuaternion): IAttitude {
+    const angles: { heading: number; pitch: number } =
+      HumanFoot.headingPitch(rotation);
+    return {
+      heading: angles.heading,
+      pitch: angles.pitch,
+      roll: HumanFoot.roll(rotation),
+    };
+  }
+
+  /**
+   * A foot's heading, pitch and roll, degrees (`attitude`).
+   */
+  export interface IAttitude {
+    /** Degrees about +Y; 0 faces world +Z. */
+    heading: number;
+
+    /** Degrees, positive toes up. */
+    pitch: number;
+
+    /** Degrees about the forward axis, positive lifting the outer border. */
+    roll: number;
+  }
+
   /**
    * Puts a foot down on a surface and keeps it there over a window: bearing on
    * the ball, the heel, the toe or the whole sole, the sole laid along the

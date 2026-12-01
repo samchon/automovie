@@ -6,12 +6,15 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
@@ -28,6 +31,7 @@ import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropLaunch,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -35,6 +39,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
+import { courseArmGoal } from "../compose/internal/courseArmGoal";
 import { AutoMovieMotionHumanArmPlannedData } from "../compose/internal/AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanHand } from "../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach as HumanReachCheck } from "../compose/internal/AutoMovieMotionHumanReach";
@@ -58,6 +63,7 @@ import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,
@@ -152,6 +158,450 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  *   });
  */
 export namespace AutoMovieMotionHumanReach {
+  /**
+   * Plan a law's own arm goal as one admitted course of the arm: the reach from
+   * its rest to the goal, the hold on the goal, and the return.
+   *
+   * Use it for a plan whose posture writes an arm goal that moves or turns at
+   * every second, such as a hand riding a board's rail: fitted second by
+   * second alone, two nearly tied arm solutions can trade places between
+   * frames and the arm pops, and nothing admits the arm against the body. Here
+   * the plan's goal is read at the span's instants and the arm is laid once:
+   * the reach from `rest` to the goal at `span.ready`, the hold on the plan's
+   * goal to `span.relax`, the return by `span.end`, admitted against the
+   * body's colliders and the arm's speed limits or optimised clear. For a goal
+   * on a frame target, compose `arm` instead, which plans the same course from
+   * the target.
+   *
+   * Inputs: `plan`, the law's plan, whose posture writes the arm's goal at
+   * every second the course reads; `side`, the arm; `span`, the course's
+   * instants, seconds since the plan's start; `rest`, the arm's angles the
+   * course leaves from, the arm as the action is entered when absent;
+   * `transports`, later courses of the same arm, each leaving from where the
+   * one before ends, none when absent; `after`, what the arm does after its
+   * span, the plan's goal again (`goal`, the default) or the angles its course
+   * ended with (`angles`), carried by the body, for a hand holding what it
+   * lifted while the body straightens.
+   *
+   * Result: the plan, its posture with the arm's course in place of the arm's
+   * goal; the plan's body, other limbs, digits, events, contacts and holds are
+   * its own. Skill and seed change nothing here.
+   *
+   * @param context The action's context.
+   * @param props The plan, the arm, its span and its rest.
+   * @returns The plan with the arm coursed.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `region`) when no
+   *   course of the arm holds the goal with the body clear, and `reach` (axis
+   *   `duration`) when the course moves faster than the arm's pace allows; give
+   *   the goal a place the arm reaches with the body clear, or more time.
+   */
+  export function course(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ICoursed,
+  ): IAutoMovieMotionHumanActionPlan {
+    return courseArmGoal({
+      context,
+      plan: props.plan,
+      side: props.side,
+      span: props.span,
+      ...(props.rest === undefined ? {} : { rest: props.rest }),
+      ...(props.transports === undefined
+        ? {}
+        : { transports: props.transports }),
+      ...(props.after === undefined ? {} : { after: props.after }),
+    });
+  }
+
+  /**
+   * A law's arm goal coursed as one admitted course (`course`).
+   */
+  export interface ICoursed {
+    /**
+     * The law's plan, whose posture writes the arm's goal at every second the
+     * course reads.
+     */
+    plan: IAutoMovieMotionHumanActionPlan;
+
+    /** The arm. */
+    side: AutoMovieHumanSide;
+
+    /**
+     * The course's instants, seconds since the plan's start: the arm leaves
+     * its rest at `start`, holds the goal from `ready` to `relax`, and is back
+     * at rest, or still on the goal, at `end`.
+     */
+    span: IAutoMovieMotionHumanArmPlanned.ISpan;
+
+    /**
+     * The arm's angles the course leaves from; the arm as the action is
+     * entered when absent.
+     */
+    rest?: IAutoMovieMotionHumanArmAngles.IAngles;
+
+    /**
+     * Later courses of the same arm, in order, each leaving from where the one
+     * before ends; none when absent.
+     */
+    transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
+
+    /**
+     * What the arm does after its span: the plan's goal again (`goal`), or
+     * the angles its course ended with (`angles`); `goal` when absent.
+     */
+    after?: "goal" | "angles";
+  }
+
+  /**
+   * Bring both hands together on one site in front of the body: palms
+   * together, fingertips together or a clasp.
+   *
+   * Both effectors meet the site exactly, as two two-bone IK constraints on one
+   * shared target do (Unity Animation Rigging, Two Bone IK Constraint). The
+   * hands arrive at `at.contact` and part at `at.release` when given.
+   *
+   * Result: a part on both arms and hands; contact windows between the two
+   * hands from `at.contact`; events at the instants.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, site and contact.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `site`) for a site
+   *   either arm cannot reach with the body clear: bring it nearer the chest.
+   */
+  export function meet<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IMeet<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanReach.meet",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `meet`'s inputs. */
+  export interface IMeet<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IMeetAt<Instant>;
+
+    /** Where the hands meet, in front of the body. */
+    site: IAutoMovieMotionFrameTarget;
+
+    /** How the hands meet. */
+    contact: "palms" | "fingertips" | "clasp";
+  }
+
+  /** `meet`'s instants. */
+  export interface IMeetAt<Instant extends string = string> {
+    /** The hands meet. */
+    contact: Instant;
+
+    /** The hands part; held to the end when absent. */
+    release?: Instant;
+  }
+
+  /**
+   * Bring a hand, or what it holds, to the face: a touch, a cover, a wipe, a
+   * drink from a vessel, or a phone to the ear.
+   *
+   * The head and the arm share the motion, the head turning toward the hand as
+   * a look-at constraint does (Godot `LookAtModifier3D`), and a body-placed
+   * goal takes the act's own elbow pole.
+   *
+   * Result: a part on the arm, the hand and the head; a contact window at the
+   * region from `at`; an event at `at`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instant, hand, region and contact.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `region`) for a region
+   *   the hand cannot reach: change the region or the posture before it.
+   */
+  export function face<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IFace<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanReach.face",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `face`'s inputs. */
+  export interface IFace<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand arrives. */
+    at: Instant;
+
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The face region, or the held prop's site brought to it. */
+    region: AutoMovieHumanoidRegion;
+
+    /** What the hand does there. */
+    contact: "touch" | "cover" | "wipe" | "drink" | "phone";
+
+    /** A prop the hand holds and brings to the region; none when absent. */
+    prop?: string;
+  }
+
+  /**
+   * Thread a limb through a garment's opening that the other hand holds:
+   * an arm into a sleeve, a foot into a shoe, a head into a collar.
+   *
+   * The opening's frame stays on the holding hand from grip to release, and
+   * the limb passes through it along its axis, as a path constraint on a
+   * moving frame does (Unreal Control Rig, path constraints).
+   *
+   * Result: a part on the threading limb and the holding arm; contact windows
+   * for the grip; events at the instants.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, limb, garment and opening.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `opening`) for an
+   *   opening the garment lacks: name one it has; `reach` (axis `opening`) for
+   *   an opening the limb cannot reach: hold it nearer.
+   */
+  export function thread<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IThread<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanReach.thread",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `thread`'s inputs. */
+  export interface IThread<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IThreadAt<Instant>;
+
+    /** The threading limb. */
+    limb: "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
+
+    /** The garment's subject. */
+    garment: string;
+
+    /** The opening's site on the garment. */
+    opening: string;
+
+    /** The hand holding the opening and its grip site; none when absent. */
+    held?: IThreadHold;
+  }
+
+  /** `thread`'s instants. */
+  export interface IThreadAt<Instant extends string = string> {
+    /** The limb's end enters the opening. */
+    opening: Instant;
+
+    /** The limb is through. */
+    clear: Instant;
+  }
+
+  /** The hand that holds a threaded opening. */
+  export interface IThreadHold {
+    /** The holding hand. */
+    hand: AutoMovieHumanSide;
+
+    /** The site it grips. */
+    site: string;
+  }
+
+  /**
+   * Lift a worn prop over the head with both hands and set it on its wear
+   * site: a pullover, a helmet, a hat; with `partner`, onto another
+   * performer's head.
+   *
+   * The path stays clear of the head (and of both bodies with a partner); the
+   * prop ends within the film's contact bound of its wear site.
+   *
+   * Result: a part on both arms and hands; holds from the grip to `at.release`;
+   * events at the instants.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, prop, wear site and partner.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `wear`) for a prop
+   *   with no such site: name one it has; `parameter` (axis `at`) for
+   *   instants out of order: order them.
+   */
+  export function overHead<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IOverHead<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanReach.overHead",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `overHead`'s inputs. */
+  export interface IOverHead<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IOverHeadAt<Instant>;
+
+    /** The worn prop's subject. */
+    prop: string;
+
+    /** The prop's site that sits on the head. */
+    wear: string;
+
+    /** The performer whose head takes the prop; the actor when absent. */
+    partner?: string;
+  }
+
+  /** `overHead`'s instants. */
+  export interface IOverHeadAt<Instant extends string = string> {
+    /** The prop is lifted above the head. */
+    lifted: Instant;
+
+    /** The prop sits on its wear site. */
+    placed: Instant;
+
+    /** The hands let go. */
+    release: Instant;
+  }
+
+  /**
+   * Wrap one or both arms around a partner's trunk: the forearms laid round
+   * the partner's back at `at`, held to `until`, each arm kept clear of the
+   * partner's trunk by `clearance`.
+   *
+   * An embrace from the front or behind. Result: a part on the wrapping arms;
+   * contact windows on the partner's back from `at`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, arms, partner and clearance.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
+   *   absent partner: add it; `reach` (axis `partner`) for a trunk the arms
+   *   cannot close round: come nearer.
+   */
+  export function wrap<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IWrap<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanReach.wrap",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `wrap`'s inputs. */
+  export interface IWrap<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The arms are round the partner. */
+    at: Instant;
+
+    /** The arms let go; held to the end when absent. */
+    until?: Instant;
+
+    /** The wrapping arms. */
+    sides: readonly AutoMovieHumanSide[];
+
+    /** The partner's subject. */
+    partner: string;
+
+    /** Metres each arm keeps off the partner's trunk; the skin's give when absent. */
+    clearance?: number;
+  }
+
+  /**
+   * Point at a target: the arm raised so the index finger's line passes
+   * through the target, held, then relaxed.
+   *
+   * The aim is an aim constraint on the hand (Unity Animation Rigging, Multi-Aim
+   * Constraint), the elbow on its natural pole.
+   *
+   * Result: a part on the arm and the hand (`point` shape); events at the
+   * instants.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, hand and target.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `target`) for a target
+   *   behind the body the arm cannot aim at: turn toward it first.
+   */
+  export function point<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPoint<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanReach.point",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `point`'s inputs. */
+  export interface IPoint<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The act's instants. */
+    at: IPointAt<Instant>;
+
+    /** The pointing hand. */
+    side: AutoMovieHumanSide;
+
+    /** What is pointed at. */
+    target: IAutoMovieMotionFrameTarget;
+  }
+
+  /** `point`'s instants. */
+  export interface IPointAt<Instant extends string = string> {
+    /** The finger is on the target's line. */
+    point: Instant;
+
+    /** The arm is relaxed again; held to the end when absent. */
+    relax?: Instant;
+  }
+
+  /**
+   * Read an arm's joint angles on a pose: the shoulder girdle, the shoulder,
+   * the elbow and the wrist, clinical degrees.
+   *
+   * Use it to state a course's `rest` from a pose a law knows, such as the
+   * entry pose or a key pose it resolved (`AutoMovieMotionHumanPose.resolve`).
+   * No refusal; skill and seed change nothing here.
+   *
+   * @param pose The pose.
+   * @param side The arm.
+   * @returns The arm's angles, clinical degrees.
+   */
+  export function angles(
+    pose: IAutoMoviePose,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanArmAngles.IAngles {
+    return AutoMovieMotionHumanArm.angles(pose, side);
+  }
+
   /**
    * An arm moved through its stages as one trajectory: goals reached and held,
    * strokes repeated, paths traced, then back to rest at `back`, or left at the
@@ -825,8 +1275,7 @@ export namespace AutoMovieMotionHumanReach {
    * middle joint flexed at least the margin's least, by the law of cosines),
    * plus the effector's own distance from the end joint (the hand surface or
    * the held point from the wrist, the sole point from the ankle). The lean is
-   * the least forward pitch of the trunk about the hips (`HumanTrunkPose.tip`)
-   * that brings the target within that reach, up to the defaults' `reach.lean`;
+   * the least forward pitch of the trunk about the hips that brings the target within that reach, up to the defaults' `reach.lean`;
    * where that is not enough, the lean is that limit and the step the slack
    * left there. A leg leans nothing: its step is the whole shortfall. The
    * travel is the effector's straight-line distance from where the entry

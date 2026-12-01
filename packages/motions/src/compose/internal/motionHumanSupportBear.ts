@@ -195,6 +195,8 @@ function windowPart(
       return "seat";
     case "back":
       return "back";
+    case "chest":
+      return "chest";
     case "head":
       return "head";
     case "knee":
@@ -263,6 +265,7 @@ function roleOf(
     case "elbow":
     case "forearm":
     case "head":
+    case "chest":
     case "held":
     case "worn":
       // A prop's point pressed on the site leans on it, as a cane's tip or a

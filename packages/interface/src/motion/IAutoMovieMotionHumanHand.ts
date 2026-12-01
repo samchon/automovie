@@ -194,6 +194,27 @@ export namespace IAutoMovieMotionHumanHand {
     at: Instant;
     /** The instant they open; held to the action's end when absent. */
     until?: Instant;
+    /**
+     * The hand opens before it closes: from `open.from` the digits leave their
+     * angles for `open.shape`'s, peaking at the defaults key
+     * `grip.preshapePeak`'s share of the way to `at`, then close on the site by
+     * `at`, as a reaching hand's aperture opens and closes (Jeannerod 1984).
+     * The digits close from where they are when absent.
+     */
+    open?: IOpen<Instant>;
+  }
+
+  /**
+   * The aperture a closing hand opens to before it closes
+   * (`IClose.open`).
+   */
+  export interface IOpen<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The instant the digits start opening; before the closing instant. */
+    from: Instant;
+    /** The shape they open to; `flat` when absent. */
+    shape?: Shape;
   }
 
   /**
@@ -336,7 +357,32 @@ export namespace IAutoMovieMotionHumanHand {
    */
   export type IFingering<Instant extends string = string> =
     | IPiano
-    | ITyping<Instant>;
+    | ITyping<Instant>
+    | ISites;
+
+  /**
+   * Presses on a prop's sites in order (a panel's buttons, a lock's
+   * keys), each pressed by the digit that keeps the wrist's travel between
+   * one hand's consecutive presses least.
+   */
+  export interface ISites {
+    /** The variant's tag. */
+    type: "sites";
+    /** The hand for a contact that names none; the right when absent. */
+    side?: AutoMovieHumanSide;
+    /** The contacts in time order. */
+    contacts: readonly ISiteContact[];
+  }
+
+  /** One press on a site (`ISites`). */
+  export interface ISiteContact {
+    /** The site pressed. */
+    target: IAutoMovieMotionFrameTarget.ISite;
+    /** The digit that presses it; chosen when absent. */
+    digit?: DigitSurface;
+    /** The hand that presses it; the fingering's side when absent. */
+    side?: AutoMovieHumanSide;
+  }
 
   /** A single melodic line on a piano keyboard, for one hand. */
   export interface IPiano {

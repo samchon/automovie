@@ -236,6 +236,30 @@ export namespace IAutoMovieMotionHumanReach {
      * walk moves away from the entry. The entry posture when absent.
      */
     beneath?: (seconds: number) => IAutoMovieMotionHumanPosture;
+    /**
+     * An elbow or forearm held on its goal while the hand meets its stages,
+     * as an arm-wrestler's elbow stays planted on the table: the trunk leans
+     * by the least hinge that keeps the shoulder an upper arm from the braced
+     * elbow. None when absent.
+     */
+    brace?: IBrace<Instant>;
+  }
+
+  /**
+   * An elbow or forearm held on a goal over a window while its hand reaches
+   * (`IArm.brace`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IBrace<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The braced effector, an elbow or a forearm, and its goal. */
+    goal: IAutoMovieMotionHumanEffectorGoal;
+    /** The brace starts. */
+    from: Instant;
+    /** The brace ends. */
+    until: Instant;
   }
 
   /**
@@ -286,6 +310,12 @@ export namespace IAutoMovieMotionHumanReach {
     back?: Instant;
     /** The knee's bend; the side the entry pose bends to when absent. */
     knee?: Elbow;
+    /**
+     * The root moves level toward the goal, the standing leg keeping its
+     * plant and the trunk upright, by the least shift that brings the leg's
+     * effector onto its goal; false when absent.
+     */
+    shift?: boolean;
   }
 
   /**
@@ -420,6 +450,12 @@ export namespace IAutoMovieMotionHumanReach {
     effector?: IAutoMovieMotionHumanEffector;
     /** The margin judged; the defaults key `reach.margin` when absent. */
     margin?: IAutoMovieMotionGoal.Margin;
+    /**
+     * The posture beneath the limb at an action second, as `IArm.beneath`: a
+     * body a walk or a run carries is measured from where it is then. The
+     * entry posture when absent, or the carrier's under an overlay.
+     */
+    beneath?: (seconds: number) => IAutoMovieMotionHumanPosture;
   }
 
   /** A target's distance from a limb's reach, before any posing. */

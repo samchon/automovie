@@ -3,17 +3,21 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieGripKind,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanProp,
@@ -36,6 +40,7 @@ import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted
@@ -59,6 +64,288 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * the offset stored at closure; custody passes without a gap or an overlap).
  */
 export namespace AutoMovieMotionHumanCustody {
+  /**
+   * Cradle a carried body (an infant) in one elbow's crook, the other hand
+   * under it, with an optional rocking sway.
+   *
+   * Result: a part on both arms; holds on the prop from `at`; a sway of
+   * `sway.amplitude` metres at `sway.period` seconds when given.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instant, prop, crook and sway.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a prop
+   *   without a crook site: give it one.
+   */
+  export function cradle<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ICradle<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.cradle",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `cradle`'s inputs. */
+  export interface ICradle<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The body is cradled. */
+    at: Instant;
+
+    /** The carried body's subject. */
+    prop: string;
+
+    /** The arm whose elbow crook holds it. */
+    crook: AutoMovieHumanSide;
+
+    /** A rocking sway; none when absent. */
+    sway?: ISway;
+  }
+
+  /** A rocking sway (`cradle`). */
+  export interface ISway {
+    /** Metres side to side, positive. */
+    amplitude: number;
+
+    /** Seconds per sway, positive. */
+    period: number;
+  }
+
+  /**
+   * Strike a prop the performer does not hold: the prop leaves from where it
+   * lies or flies at `at`, with the velocity `aim` asks, or rebounds off the
+   * effector's surface.
+   *
+   * The meeting itself is the caller's `AutoMovieMotionHumanReach.strike` or
+   * `leg` on the prop's place at `at`. A `rebound` reflects the incoming
+   * velocity about the effector's surface normal, scaled by the prop's
+   * restitution. Result: a part with one prop launch at `at` and a contact
+   * event named `at`; no hold and no support window on the prop.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, prop, effector, instant and aim.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a fixed
+   *   or worn prop: strike a loose one; `reach` (axis `aim`) as `launch` for an
+   *   aim no velocity meets; `affordance` (axis `aim`) for a rebound off a prop
+   *   with no restitution: give the prop's body one.
+   */
+  export function strike<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IStrike<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.strike",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `strike`'s inputs. */
+  export interface IStrike<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The struck prop's subject. */
+    prop: string;
+
+    /** The striking effector. */
+    effector: IAutoMovieMotionHumanEffector;
+
+    /** The instant of impact. */
+    at: Instant;
+
+    /** Where the prop goes: an aim as `launch`'s, or a rebound. */
+    aim: IAutoMovieMotionHumanCustody.Aim<Instant> | IStrikeRebound;
+  }
+
+  /** A struck prop that rebounds off the effector (`strike`). */
+  export interface IStrikeRebound {
+    /** The variant's tag. */
+    type: "rebound";
+
+    /** The share of the normal speed kept; the prop's own when absent. */
+    restitution?: number;
+  }
+
+  /**
+   * Bend a held, hinged pole between a tip planted on a target and the top
+   * hand's grip, as a vaulting pole bends.
+   *
+   * Over the window the tip stays on `plant` and the pole runs through the top
+   * hand. Its hinges take the pinned elastica whose chord is the tip-to-grip
+   * distance (Timoshenko and Gere 1961, section 2.7), each turned by the
+   * integrated curvature over its dual domain (Bergou et al. 2008, Discrete
+   * Elastic Rods, section 4.1); above the hand it runs straight.
+   *
+   * Result: a part driving the prop's hinges.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, prop, plant, top hand and window.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a prop
+   *   with no hinges: give it a hinged rig; `reach` (axis `plant`) when the
+   *   chord exceeds the pole's length: plant nearer.
+   */
+  export function bend<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IBendPole<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.bend",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `bend`'s inputs. */
+  export interface IBendPole<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The pole's subject. */
+    prop: string;
+
+    /** Where the tip is planted. */
+    plant: IAutoMovieMotionFrameTarget;
+
+    /** The top hand. */
+    side: AutoMovieHumanSide;
+
+    /** The bend starts. */
+    from: Instant;
+
+    /** The bend ends. */
+    to: Instant;
+  }
+
+  /**
+   * Take a prop from a partner who does not give it: the taker's grip closes at
+   * `at` and the holder's hand opens at the same instant, so the prop has one
+   * owner throughout.
+   *
+   * The partner's side is `cede`. Result: a part with the taker's grip and a
+   * hold from `at`; an event `taken` at `at`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, prop, partner, hand, grip and instant.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `from`) for a
+   *   partner that does not hold the prop at `at`: seize it while held;
+   *   `affordance` (axis `hand`) for a hand already holding: free it.
+   */
+  export function seize<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ISeize<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.seize",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `seize`'s inputs. */
+  export interface ISeize<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The prop's subject. */
+    prop: string;
+
+    /** The partner holding it. */
+    from: string;
+
+    /** The taking hand. */
+    hand: AutoMovieHumanSide;
+
+    /** The grip kind; the prop's own when absent. */
+    grip?: AutoMovieGripKind;
+
+    /** The grip closes and the holder's hand opens. */
+    at: Instant;
+  }
+
+  /**
+   * Let a partner take a held prop: the holding hand opens at the instant the
+   * partner's `seize` closes, read from the partner's placed plan.
+   *
+   * Result: a part releasing the hold at `at`; an event `released` at `at`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, prop, partner and instant.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) when no
+   *   hand holds the prop: hold it first; `participant` (axis `to`) for a
+   *   partner whose plan seizes nothing then: place its `seize` earlier.
+   */
+  export function cede<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ICede<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.cede",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `cede`'s inputs. */
+  export interface ICede<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The prop's subject. */
+    prop: string;
+
+    /** The partner taking it. */
+    to: string;
+
+    /** The hand opens. */
+    at: Instant;
+  }
+
+  /**
+   * Read how far a prop's solids reach below one of its sites, along the
+   * site's -Y, metres: how deep a hat sits below its wear site, or a cup
+   * below its rim. No refusal for a site the prop has.
+   *
+   * @param context The occurrence's context.
+   * @param props The prop and its site.
+   * @returns Metres, not negative.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `site`) for a site
+   *   the prop lacks: name one it has.
+   */
+  export function depth(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IDepth,
+  ): number {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanCustody.depth",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `depth`'s inputs. */
+  export interface IDepth {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The site measured from. */
+    site: string;
+  }
+
   /**
    * Which hand holds a prop as the action enters, and how: the hand, the prop's
    * frame in the hand's grip frame, and since when.
@@ -623,11 +910,19 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the path, its frame, the hands and the orientation.
    * @returns The part.
+   * @todo `recourse` and `upright` are not implemented: a move that gives
+   *   either throws until their body lands.
    */
   export function move<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMove<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (props.recourse !== undefined || props.upright !== undefined)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanCustody.move (recourse)",
+        "human-primitives",
+        [context, props],
+      );
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,
       props.lead,
@@ -732,8 +1027,10 @@ export namespace AutoMovieMotionHumanCustody {
    * hold; the hold continues past the action with the offset the move left.
    *
    * Result: for a twist, a primitive on the arm from `from` to the action's
-   * end; for a shift or a roll, a primitive keeping the arm still over the same
-   * span; the hand's grip window through the action, claiming no channel
+   * end; for a shift or a roll, a primitive keeping the arm still from `from`
+   * to `to` only, so another part of the act may move the arm after the prop
+   * has settled in the hand (a dribble reseating the ball on its palm); the
+   * hand's grip window through the action, claiming no channel
    * (with the in-hand motion for a shift or a roll); a hold from the
    * action's end. A pass instead gives the receiving hand's grip
    * (`AutoMovieMotionHumanGrip.on` with `take`), the giving hand's grip
@@ -861,7 +1158,11 @@ export namespace AutoMovieMotionHumanCustody {
         {
           channels: [arm],
           from,
-          to: duration,
+          // A twist leaves the hand turned, so its arm goal holds to the end;
+          // a shift or a roll moves the prop in a still hand only over its
+          // window, and leaves the arm to the act's other parts after it (a
+          // dribble reseating the ball on its palm between pushes).
+          to: move.type === "twist" ? duration : to,
           write: (
             posture: IAutoMovieMotionHumanPosture,
             seconds: number,
@@ -906,7 +1207,11 @@ export namespace AutoMovieMotionHumanCustody {
    *   prop's own restitution of its vertical speed.
    *
    * The prop leaves from where the hand displays it at the release, read on the
-   * composed posture, and flies under gravity (9.81 m/s² down).
+   * composed posture, and flies under gravity (9.81 m/s² down). A ball (a
+   * portable prop whose one collider is a sphere) is aimed by its centre: a
+   * `target` or `angle` names where the ball's centre goes, as a pass to a
+   * chest or a shot through a ring states it; any other prop is aimed by its
+   * own frame's origin. The launch record's point stays the origin.
    *
    * Result: a grip window per hand from `from` (the start when absent) that
    * ends at the release, held without claiming the hand's channel, so a grip
@@ -1043,6 +1348,21 @@ export namespace AutoMovieMotionHumanCustody {
                 before: posture,
               });
             const point: IAutoMovieVector3 = frame.position;
+            // A ball aimed at a target or along an angle is aimed by its
+            // centre, the point a pass, a shot or a catch states: the flight
+            // carries no spin, so the centre's parabola is the origin's moved
+            // by the same rotated offset, and the record keeps the origin.
+            const aimed: IAutoMovieVector3 =
+              sphere !== undefined &&
+              (aim.type === "target" || aim.type === "angle")
+                ? AutoMovieEngineVector3.add(
+                    point,
+                    AutoMovieEngineQuaternion.rotateVector(
+                      frame.rotation,
+                      sphere.centre,
+                    ),
+                  )
+                : point;
             return {
               prop: props.prop,
               seconds: at,
@@ -1053,7 +1373,7 @@ export namespace AutoMovieMotionHumanCustody {
                 at,
                 back,
                 restitution,
-                point,
+                point: aimed,
                 posture,
                 shift: scattered.shift,
                 ball:
@@ -1114,13 +1434,13 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILoose<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    if (!(Number.isFinite(props.speed) && props.speed >= 0))
+    if (!(props.speed >= 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "speed",
         value: props.speed,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "m/s" },
-        reason: "a loosed prop leaves at a finite speed that is not negative",
+        reason: "a loosed prop leaves at a speed that is not negative",
         fix: "give the launcher's launch speed in metres per second",
       });
     const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);

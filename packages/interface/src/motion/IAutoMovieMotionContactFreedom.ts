@@ -212,6 +212,15 @@ export namespace IAutoMovieMotionContactFreedom {
     normal: IAutoMovieVector3;
 
     /**
+     * A frame whose axis `normal` names instead, read at the contact: a held
+     * prop's face as it sits in the hand. `normal` is in the hand's or foot's
+     * rest frame when absent.
+     *
+     * @todo Not implemented: a contact that gives it is read as if absent.
+     */
+    of?: IAutoMovieMotionFrameTarget;
+
+    /**
      * The spin about the normal the face may take from the site's, degrees,
      * `from` to `to`, read right-handed about {@link normal}: a phone's
      * screen turns only as far as the ear allows. Free the whole way round

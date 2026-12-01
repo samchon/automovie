@@ -208,6 +208,8 @@ export namespace IAutoMovieMotionFrameTarget {
    * `share` of the way from `a`'s origin to `b`'s, its axes `a`'s, `b`'s,
    * the world's, or the acting performer's heading on the floor (`root`), as
    * `axes` says. The shoulders' midpoint a collar is laid at.
+   *
+   * @todo Not implemented: reading it throws until its body lands.
    */
   export interface IBetween {
     /** The variant. */
@@ -230,6 +232,8 @@ export namespace IAutoMovieMotionFrameTarget {
    * A frame at one target's origin with its +Y aimed at another's origin and
    * its roll fixed by a third's +Z, read at the same second: a ring's seat
    * aimed along the finger it slides onto.
+   *
+   * @todo Not implemented: reading it throws until its body lands.
    */
   export interface IAimed {
     /** The variant. */
@@ -291,6 +295,14 @@ export namespace IAutoMovieMotionFrameTarget {
      *   Dieën 2016, J Biomech 49:881: a hand on the thigh "just above the
      *   knee" supports the trunk in a low posture). It is the skin frame
      *   only; the palm's own standoff is the reaching command's.
+     * - `presented`: the back of that side's forearm held across the front
+     *   of the waist, palm down, at its middle, +Y outward: where a self
+     *   touch of one's own forearm lands.
+     * - `lap`: the top of the seated `entity`'s thighs between their middles,
+     *   +Z from the hips toward the knees, +Y up.
+     *
+     * @todo `presented` and `lap` are not implemented: reading either throws
+     *   until its body lands.
      */
     name:
       | IAutoMovieMotionHumanTarget.Name

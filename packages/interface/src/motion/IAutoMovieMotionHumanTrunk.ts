@@ -117,7 +117,7 @@ export namespace IAutoMovieMotionHumanTrunk {
      * `toward`. Absent with `toward` and `shift`, the hips travel along
      * `toward` with the trunk upright, a weight shift over planted feet.
      */
-    angle?: number;
+    angle?: number | IForceAngle;
 
     /**
      * Goals the lean keeps within reach: a hand within its margin of the arm's
@@ -149,6 +149,20 @@ export namespace IAutoMovieMotionHumanTrunk {
      * full weight where it would. The window as given when absent.
      */
     prepares?: Instant;
+  }
+
+  /**
+   * A lean set against a steady force: the angle whose tangent is the force's
+   * share on this body over the body's weight, `atan(newtons * share / (m *
+   * g))`, as a holder leans against a hose's reaction.
+   */
+  export interface IForceAngle {
+    /** The variant's tag. */
+    type: "force";
+    /** The force, newtons, positive. */
+    newtons: number;
+    /** The share of it this body bears, 0 to 1. */
+    share: number;
   }
 
   /**
@@ -310,6 +324,15 @@ export namespace IAutoMovieMotionHumanTrunk {
      * the goal. None when absent.
      */
     turn?: number;
+
+    /**
+     * What the body does, in order, when the hinge, the spine, the neck and
+     * `turn` leave the head point short: `rise` lifts both heels about the
+     * balls by the least angle that closes the miss, `lower` sinks the knees
+     * over the planted feet by the least depth that does. None when absent:
+     * the miss is refused.
+     */
+    recourse?: readonly ("rise" | "lower")[];
   }
 
   /** A crouch's depth: the hips' drop in metres, or a knee flexion. */

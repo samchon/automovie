@@ -62,6 +62,21 @@ export namespace IAutoMovieMotionHumanMeeting {
     frames: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /** The contact's second, since the action's start. */
     at: number;
+    /**
+     * Each hand role's turn of its palm about the contact's normal, degrees,
+     * by role name: the clasp a handshake chooses so the open hands clear the
+     * partner's forearm. None for a kind that chooses no turn.
+     *
+     * @todo Not implemented: no kind gives it yet.
+     */
+    turns?: Readonly<Record<string, number>>;
+    /**
+     * Each role's elbow frame on the table, world, by role name: where an
+     * arm-wrestler's elbow stays planted. Only `armWrestle` gives it.
+     *
+     * @todo Not implemented: `armWrestle` throws until its body lands.
+     */
+    elbows?: Readonly<Record<string, IAutoMovieRigidTransform>>;
   }
 
   /**
@@ -76,7 +91,10 @@ export namespace IAutoMovieMotionHumanMeeting {
     | "fistBump"
     | "kissHand"
     | "toast"
-    | "handover";
+    | "handover"
+    | "relayPass"
+    | "backToBack"
+    | "armWrestle";
 
   /**
    * A meeting kind as data: its roles, each role's contact, and the timing of
@@ -102,6 +120,14 @@ export namespace IAutoMovieMotionHumanMeeting {
 
     /** Where the entry's contacts and timing come from. */
     source: string;
+
+    /**
+     * How far the contact moves about its place while it is held, metres: a
+     * handshake's pump. Each hand role's reach to the contact is its straight
+     * arm less this, so the whole motion stays within the arm. None when
+     * absent.
+     */
+    amplitude?: number;
   }
 
   /** One role of a meeting kind and the contact it makes. */

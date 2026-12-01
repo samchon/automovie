@@ -23,6 +23,7 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
@@ -45,16 +46,15 @@ import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
 import { HumanTyping } from "../posture/internal/HumanTyping";
 import { blendHumanJoint } from "../posture/internal/blendHumanJoint";
+import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
+import { typeTextTiming } from "../compose/internal/typeTextTiming";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
-interface IClosingApproach {
-  from: number;
-  peak: number;
-  joints: IAutoMovieMotionHumanPosture["joints"];
-}
+type IClosingApproach = AutoMovieMotionHumanHand.IAperture;
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 
@@ -168,6 +168,287 @@ function digitTravel(from: DigitAngles, to: DigitAngles): number {
  * colliders.
  */
 export namespace AutoMovieMotionHumanHand {
+  /**
+   * Read where one of a hand's surfaces lies on the hand: its point, outward
+   * normal and forward, relative to the wrist joint in the hand's rest frame.
+   *
+   * Use it where a law needs a hand surface's own geometry rather than a place
+   * in the world: a palm's normal to lay a slab against, a fingertip's reach
+   * past the wrist. For where that surface is at a second of an action, read a
+   * `hand` frame target through `AutoMovieMotionHumanFrame.at`.
+   *
+   * Inputs: the body; `side`, the hand; `surface`, a surface of
+   * `IAutoMovieMotionHumanHand.Surface` (`palm`, `wrist`, a digit's tip or
+   * pad); `shape`, the hand's shape, `relaxed` when absent, which matters only
+   * for a digit's tip or pad; `curl`, degrees of extra finger flexion over the
+   * shape, 0 when absent, likewise only for a digit's tip or pad.
+   *
+   * Result: the surface's frame, its point in metres from the wrist joint and
+   * its normal and forward unit vectors, all in the hand's rest frame. No
+   * refusal; skill and seed change nothing.
+   *
+   * @param body The body.
+   * @param props The hand, the surface, the shape and the curl.
+   * @returns The surface's frame in the hand's rest frame.
+   */
+  export function surface(
+    body: IAutoMovieMotionHumanBody,
+    props: ISurface,
+  ): IAutoMovieMotionHumanHand.IFrame {
+    return HumanHand.offset(
+      body,
+      props.side,
+      props.surface,
+      props.shape ?? "relaxed",
+      props.curl ?? 0,
+    );
+  }
+
+  /**
+   * Which hand surface `surface` reads.
+   */
+  export interface ISurface {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The surface. */
+    surface: IAutoMovieMotionHumanHand.Surface;
+
+    /** The hand's shape; `relaxed` when absent. */
+    shape?: IAutoMovieMotionHumanHand.Shape;
+
+    /** Extra finger flexion over the shape, degrees; 0 when absent. */
+    curl?: number;
+  }
+
+  /**
+   * Read a named hand shape's finger and thumb joint angles.
+   *
+   * Use them as a law's own key postures for the digits, such as a posture
+   * that holds a fist or blends from a flat hand to a point; to hold a shape
+   * over a window, compose `shape` instead. Result: clinical degrees by bone,
+   * every finger and thumb segment of that hand, a fresh record. No refusal;
+   * skill and seed change nothing here.
+   *
+   * @param side The hand.
+   * @param shape The shape: `relaxed`, `flat`, `point`, `fist` or `bridge`.
+   * @returns The digits' joint angles, clinical degrees by bone.
+   */
+  export function angles(
+    side: AutoMovieHumanSide,
+    shape: IAutoMovieMotionHumanHand.Shape,
+  ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
+    return HumanHand.shape(side, shape);
+  }
+
+  /**
+   * Blend two sets of joint angles linearly, axis by axis.
+   *
+   * Use it between two hand shapes or two digit postures a law keys, such as a
+   * hand opening from a fist to a flat palm; a bone one set leaves out reads
+   * as 0° there. Both sets are read when the blend is made, so a later change
+   * to either moves nothing. The blend at a share is `from + (to - from) *
+   * share` on every axis, with no clamp and no time profile: give the share a
+   * profile of the law's own, such as its phase's progress. For a joint with
+   * several rotation axes moving far, blend its rotation instead. No refusal;
+   * skill and seed change nothing here.
+   *
+   * @param from The first set, clinical degrees by bone.
+   * @param to The second set, clinical degrees by bone.
+   * @returns The blend at a share, 0 at `from` and 1 at `to`, a fresh record.
+   */
+  export function blend(
+    from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
+    to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
+  ): (share: number) => IAutoMovieMotionHumanPosture["joints"] {
+    return prepareHumanShapeBlend(from, to);
+  }
+
+  /**
+   * The hand rotation that lays a surface of the hand on a world frame: the
+   * surface's normal turned exactly onto the world normal, and its forward as
+   * near the world forward as that leaves it.
+   *
+   * Use it to orient a hand a law places itself, such as a palm laid flat on a
+   * rung with the fingers along it; read the surface's rest frame with
+   * `surface`. For a whole hand goal at once, read `wrist`. Each pair is
+   * completed to a right-handed orthonormal frame (the normal, the forward's
+   * part across it, their cross product), and the rotation is the world frame
+   * times the inverse of the rest one.
+   *
+   * @param rest The surface's normal and forward in the hand's rest frame.
+   * @param world The normal and forward asked in the world.
+   * @returns The hand's world rotation from rest.
+   * @throws {Error} When a forward is parallel to its normal, which leaves the
+   *   turn about the normal undefined; give a forward across the normal.
+   */
+  export function align(
+    rest: IAlignment,
+    world: IAlignment,
+  ): IAutoMovieQuaternion {
+    return HumanHand.align(rest, world);
+  }
+
+  /**
+   * A surface's normal and forward, unit vectors (`align`).
+   */
+  export interface IAlignment {
+    /** The outward normal. */
+    normal: IAutoMovieVector3;
+
+    /** The forward, any vector not parallel to the normal. */
+    forward: IAutoMovieVector3;
+  }
+
+  /**
+   * The wrist goal that lays a hand surface on a world frame: where the wrist
+   * joint goes and how the hand turns so the surface's point lands on the
+   * frame's point and its normal and forward on the frame's.
+   *
+   * Use it to derive a hand goal from a contact a law places itself, such as a
+   * palm on a rung or a fingertip on a button, and pass it as the arm's goal.
+   * Inputs: `side`, the hand; `surface`, the surface laid; `target`, the
+   * world frame, its point in metres and its normal and forward unit vectors;
+   * `shape`, the hand's shape, `relaxed` when absent, which matters only for a
+   * digit's tip or pad. No refusal; skill and seed change nothing here.
+   *
+   * @param body The body.
+   * @param props The hand, the surface, the frame and the shape.
+   * @returns The wrist joint, world metres, and the hand's rotation from rest.
+   */
+  export function wrist(
+    body: IAutoMovieMotionHumanBody,
+    props: IWristProps,
+  ): IAutoMovieMotionHumanHand.IWrist {
+    return HumanHand.reach(
+      body,
+      props.side,
+      props.surface,
+      props.target,
+      props.shape ?? "relaxed",
+    );
+  }
+
+  /**
+   * Which hand surface `wrist` lays on which world frame.
+   */
+  export interface IWristProps {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The surface laid on the frame. */
+    surface: IAutoMovieMotionHumanHand.Surface;
+
+    /** The world frame: its point, metres, and its normal and forward. */
+    target: IAutoMovieMotionHumanHand.IFrame;
+
+    /** The hand's shape; `relaxed` when absent. */
+    shape?: IAutoMovieMotionHumanHand.Shape;
+  }
+
+  /**
+   * An aperture a closing hand opens to before it closes, in seconds and
+   * joint angles: a grip fitting its own preshape to a speed-bounded reach.
+   * `close` takes it as its third argument; a law states `IClose.open`
+   * instead.
+   */
+  export interface IAperture {
+    /** The second the digits start opening, since the action's start. */
+    from: number;
+
+    /** The share of the way from `from` to the closure at which they peak, 0 to 1. */
+    peak: number;
+
+    /** The open digits' angles, clinical degrees by bone. */
+    joints: IAutoMovieMotionHumanPosture["joints"];
+  }
+
+  /**
+   * Type text on a keyboard prop: each key pressed by its touch-typing finger
+   * at its time, the arms carrying the hands over the keys.
+   *
+   * The fingering is `fingering`'s `typing`; the timing is `measureType`'s.
+   *
+   * Result: a part on the arms and hands; a press event per key.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, window, keyboard, text and hands.
+   * @returns The part.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `keyboard`) for a
+   *   prop without key sites: give it keys; `parameter` (axis `text`) for a
+   *   character with no key: type its unshifted key; `reach` (axis `keyboard`)
+   *   for a keyboard out of reach: bring it nearer.
+   */
+  export function type<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IType<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanHand.type",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `type`'s inputs. */
+  export interface IType<Instant extends string = string> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The typing starts. */
+    from: Instant;
+
+    /** The keyboard prop's subject. */
+    keyboard: string;
+
+    /** The text, lower-case characters of US QWERTY keys and spaces. */
+    text: string;
+
+    /** The hands that type; `both` when absent. */
+    hands?: "both" | AutoMovieHumanSide;
+  }
+
+  /**
+   * Read how long typing a text takes for this performer: each keystroke's
+   * second since the typing starts, from the performer's skill.
+   *
+   * The first key is pressed 0.3 s after the start (provisional), and each
+   * next after the interval between keystrokes of everyday typists, 60 / (34 *
+   * 5) s for a novice to 60 / (79 * 5) s for an elite (Feit, Weir and Oulasvirta
+   * 2016, How We Type, figure 3), scattered per key by the performer's seeded
+   * draws, so the same seed gives the same times. No refusal.
+   *
+   * @param context The occurrence's context.
+   * @param props The text.
+   * @returns The keystroke times and the whole length.
+   */
+  export function measureType(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IMeasureType,
+  ): ITypeMeasure {
+    const timing: ReturnType<typeof typeTextTiming> = typeTextTiming(
+      { ...context, params: { keyboard: "", text: props.text } },
+      props.text.length,
+    );
+    return { strokes: timing.times, seconds: timing.duration };
+  }
+
+  /** `measureType`'s inputs. */
+  export interface IMeasureType {
+    /** The text. */
+    text: string;
+  }
+
+  /** How long typing takes (`measureType`). */
+  export interface ITypeMeasure {
+    /** Each keystroke's second since the typing starts. */
+    strokes: readonly number[];
+
+    /** The whole typing, seconds. */
+    seconds: number;
+  }
+
   /**
    * Holds the fingers in a named shape (a fist, a flat palm, a point) over a
    * window, blended in and out.
@@ -432,6 +713,13 @@ export namespace AutoMovieMotionHumanHand {
    *   sooner.
    * - `until`: the instant they start to open, over the defaults key `grip.open`
    *   (seconds); held to the action's end when absent.
+   * - `open`: the hand's aperture before the closure: from `open.from` the
+   *   digits leave their angles for `open.shape`'s (`flat` when absent),
+   *   peaking at the defaults key `grip.preshapePeak`'s share of the way to
+   *   `at`, then close on the site by `at`, each digit within 900°/s, so a
+   *   hand arriving on an arm or a handle opens over it rather than closing
+   *   into it (the reach-to-grasp aperture, Jeannerod 1984). Absent, the
+   *   digits close from where they are.
    *
    * The closed angles are solved once, at `at`, by `closed`: the hand where the
    * posture so far shows it at `at` (its posed wrist point and rotation,
@@ -457,14 +745,17 @@ export namespace AutoMovieMotionHumanHand {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a prop
    *   with no solid: give the prop its shapes, or hold a hand shape with
-   *   `shape`.
+   *   `shape`; `parameter` on `open.from` for an aperture that starts no
+   *   earlier than the closure (fix: open at an earlier instant), and on `at`
+   *   for an aperture too short to open and close within 900°/s, with the
+   *   earliest closing instant (fix: allow more time before closing).
    * @throws {Error} When `entity` names neither a prop nor a performer of the
    *   performance.
    */
   export function close<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
-    approach?: IClosingApproach,
+    approach?: IAperture,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const solid: ISolids = solidsOf(context, props.target, props.side);
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
@@ -477,7 +768,27 @@ export namespace AutoMovieMotionHumanHand {
         ? props.phases.duration
         : props.phases.at(props.until);
     const closingFrom: number = Math.max(0, closed - closure);
-    const from: number = approach?.from ?? closingFrom;
+    // A declared aperture opens the hand from its instant to its shape before
+    // the closure, the path a grip's own approach takes.
+    let aperture: IClosingApproach | undefined = approach;
+    if (aperture === undefined && props.open !== undefined) {
+      const opensAt: number = props.phases.at(props.open.from);
+      if (!(opensAt < closed))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "open.from",
+          value: opensAt,
+          feasible: { kind: "range", minimum: 0, maximum: closed, unit: "s", open: "maximum" },
+          reason: `the hand would start opening at ${opensAt.toFixed(3)} s, not before it closes at ${closed.toFixed(3)} s`,
+          fix: "open the hand at an instant before the one it closes at",
+        });
+      aperture = {
+        from: opensAt,
+        peak: defaulted(context, "grip.preshapePeak", uses),
+        joints: HumanHand.shape(props.side, props.open.shape ?? "flat"),
+      };
+    }
+    const from: number = aperture?.from ?? closingFrom;
     const to: number =
       props.until === undefined
         ? props.phases.duration
@@ -529,9 +840,9 @@ export namespace AutoMovieMotionHumanHand {
         solid.colliders(closed, before),
         start,
       ).joints;
-      if (approach !== undefined)
+      if (aperture !== undefined)
         fitted = prepareClosingApproach(
-          approach,
+          aperture,
           before(from).joints,
           target,
           digits,
@@ -552,7 +863,7 @@ export namespace AutoMovieMotionHumanHand {
             seconds: number,
             before?: IAutoMovieMotionHumanPrimitive.Reader,
           ): IAutoMovieMotionHumanPosture => {
-            if (approach !== undefined && seconds <= closed) {
+            if (aperture !== undefined && seconds <= closed) {
               if (fitted === undefined && before !== undefined) solve(before);
               return fitted?.(posture, seconds) ?? posture;
             }
@@ -930,6 +1241,12 @@ export namespace AutoMovieMotionHumanHand {
    * - `typing`: `keystrokes`, in time order, each a lower-case character printed
    *   on a US QWERTY key, or " " for the space bar, and the instant it is
    *   struck.
+   * - `sites`: `contacts`, presses on a prop's sites in time order, each
+   *   with its digit and hand when the law fixes them; `side`, the hand for a
+   *   contact that names none. A free contact takes the digit on the path that
+   *   keeps the wrist's travel between one hand's consecutive presses least
+   *   (ElKoura and Singh 2003, Handrix, SCA), read on the sites' frames at
+   *   the action's start; ties go to the smaller finger, earliest first.
    *
    * A piano fingering is the one of least difficulty under the twelve rules of
    * Parncutt, Sloboda, Clarke, Raekallio and Desain (1997, Music Perception
@@ -961,11 +1278,19 @@ export namespace AutoMovieMotionHumanHand {
    *   on `keystrokes[i].key` for a key that is not one lower-case character of
    *   a US QWERTY key or the space bar: type a shifted character as its
    *   unshifted key.
+   * @todo The `sites` variant is not implemented: it throws until its body
+   *   lands.
    */
   export function fingering<Instant extends string>(
     _context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFingering<Instant>,
   ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
+    if (props.type === "sites")
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanHand.fingering (sites)",
+        "human-primitives",
+        [_context, props],
+      );
     if (props.type === "typing")
       return props.keystrokes.map(
         (

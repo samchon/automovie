@@ -1,4 +1,6 @@
 import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
@@ -47,6 +49,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -145,6 +148,8 @@ export namespace AutoMovieMotionHumanTrunk {
    *   the planted ankles' dorsiflexion (forward) or plantar flexion (backward)
    *   room from that posture is less than the tilt along the facing, with
    *   `feasible` that room (fix: lean less, or share the lean with the hips).
+   * @todo A back or chest goal in `within` is not implemented: a lean that
+   *   gives one throws until its body lands.
    */
   export function lean<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -155,16 +160,38 @@ export namespace AutoMovieMotionHumanTrunk {
       props,
       props.phases.influence(props),
     );
+    if (
+      (props.within ?? []).some(
+        (goal: IAutoMovieMotionHumanEffectorGoal): boolean =>
+          goal.effector.type === "back" || goal.effector.type === "chest",
+      )
+    )
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanTrunk.lean (back or chest within)",
+        "human-primitives",
+        [context, props],
+      );
+    // A lean against a steady force takes the angle whose tangent is the
+    // force's share on this body over the body's weight.
+    const angle: number | undefined =
+      props.angle === undefined || typeof props.angle === "number"
+        ? props.angle
+        : (Math.atan2(
+            props.angle.newtons * props.angle.share,
+            context.body.massModel.mass * AutoMovieEngineGravity.STANDARD,
+          ) *
+            180) /
+          Math.PI;
     // A direction with a shift alone travels the hips with the trunk upright.
     const travel: boolean =
       props.toward !== undefined &&
-      props.angle === undefined &&
+      angle === undefined &&
       props.shift !== undefined;
-    if (!travel && (props.toward === undefined) !== (props.angle === undefined))
+    if (!travel && (props.toward === undefined) !== (angle === undefined))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: props.toward === undefined ? "toward" : "angle",
-        value: props.toward ?? props.angle,
+        value: props.toward ?? angle,
         reason: "a stated lean needs both a direction and an angle",
         fix: "give toward and angle together, or neither with goals in within",
       });
@@ -178,11 +205,11 @@ export namespace AutoMovieMotionHumanTrunk {
         reason: "the lean names no direction, no angle and no goal",
         fix: "give toward and angle, or the goals the lean keeps within reach",
       });
-    if (props.angle !== undefined && !(props.angle > 0))
+    if (angle !== undefined && !(angle > 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "angle",
-        value: props.angle,
+        value: angle,
         feasible: {
           kind: "range",
           minimum: 0,
@@ -190,7 +217,7 @@ export namespace AutoMovieMotionHumanTrunk {
           unit: "degrees",
           open: "minimum",
         },
-        reason: `a lean of ${props.angle} degrees is not positive`,
+        reason: `a lean of ${angle} degrees is not positive`,
         fix: "give a positive angle and point toward where the lean goes",
       });
     const share: IAutoMovieMotionHumanTrunk.Share = props.share ?? "rhythm";
@@ -198,7 +225,7 @@ export namespace AutoMovieMotionHumanTrunk {
     // The spine's shares are read only when the spine takes part of the lean.
     const weights: HumanTrunkPose.ISpinal =
       props.toward === undefined ||
-      props.angle === undefined ||
+      angle === undefined ||
       share === "hips" ||
       share === "ankles"
         ? { lumbar: 0, thoracic: 0, cervical: 0 }
@@ -209,12 +236,12 @@ export namespace AutoMovieMotionHumanTrunk {
           };
     return part({
       primitives:
-        props.toward === undefined || (props.angle === undefined && !travel)
+        props.toward === undefined || (angle === undefined && !travel)
           ? []
           : [
               stated(context, {
                 toward: props.toward,
-                angle: props.angle ?? 0,
+                angle: angle ?? 0,
                 share,
                 shift: props.shift ?? 0,
                 weights,
@@ -850,11 +877,19 @@ export namespace AutoMovieMotionHumanTrunk {
    *   spine and the neck within their ranges brings the head point within the
    *   `contact.point` default of the goal, with `value` the miss in metres
    *   (fix: bring the target nearer the head, or step or lean closer first).
+   * @todo `recourse` is not implemented: a head reach that gives it throws
+   *   until its body lands.
    */
   export function head<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IHead<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (props.recourse !== undefined)
+      return pendingAuthoringMember(
+        "AutoMovieMotionHumanTrunk.head (recourse)",
+        "human-primitives",
+        [context, props],
+      );
     const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
       props.goal.effector;
     if (effector.type !== "head")
@@ -1228,16 +1263,26 @@ const HEAD_REGIONS: Readonly<
   mouth: "mouth",
   chin: "chin",
   back: "headBack",
+  templeLeft: "templeLeft",
+  templeRight: "templeRight",
+  cheekLeft: "cheekLeft",
+  cheekRight: "cheekRight",
 };
 
 /*
- * The head's chain reach: FABRIK, which spreads the bend along a spine, on the
- * aim's pass budget, to the engine's reach residual.
+ * The head's chain reach: FABRIK, which spreads the bend along a spine, read
+ * at every sample of its window from the posture so far, so on a read's
+ * budget: four passes from that posture, stopping once the head point lies
+ * within the film's refinement of its goal
+ * (`AutoMovieEngineFilmTolerance.REFINEMENT`, a millimetre). Godot's
+ * per-frame iterative IK runs the same budget, four iterations from the
+ * animated pose to a millimetre (Godot 7c97c297793ce4711679491d34693a5719a79ebe,
+ * `doc/classes/IterateIK3D.xml`, lines 173-180).
  */
 const HEAD_SOLVER: IAutoMovieMotionChain.IFabrik = {
   type: "fabrik",
-  iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
-  tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
+  iterations: 4,
+  tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
 };
 
 /*

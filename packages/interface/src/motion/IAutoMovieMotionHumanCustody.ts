@@ -319,6 +319,17 @@ export namespace IAutoMovieMotionHumanCustody {
     support?: ISupport<Instant>;
     /** How the prop is turned between keys; `hand` when absent. */
     orientation?: Orientation;
+    /**
+     * How the body helps when a key lies beyond the arm, tried in order
+     * (`lower`, `lean`, `turn`, `step`); the defaults' `reach.recourse`
+     * when absent; an empty list refuses instead.
+     */
+    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
+    /**
+     * The instant a body the recourse moved is back as it entered; the last
+     * key's when absent.
+     */
+    upright?: Instant;
   }
 
   /**

@@ -22,6 +22,7 @@ import { motionHumanMeetingWait } from "../compose/internal/motionHumanMeetingWa
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose
@@ -65,7 +66,8 @@ export namespace AutoMovieMotionHumanMeeting {
         }),
       },
       source:
-        "palms clasped vertically at waist height between the two bodies, each turned toward the body's midline; equal share of both reaches",
+        "palms clasped vertically at waist height between the two bodies, each turned toward the body's midline; both arms at one share of their comfortable reaches (Hansen et al. 2017); a pump of 25 mm about the clasp kept within both straight arms (provisional: the pump's amplitude, from motion capture of handshakes)",
+      amplitude: 0.025,
     },
     highFive: {
       roles: [
@@ -194,7 +196,61 @@ export namespace AutoMovieMotionHumanMeeting {
         }),
       },
       source:
-        "the object passed at waist height between the bodies, the receiver's palm up beneath the giver's grip; equal share of both reaches (Basili et al. 2009, handovers meet near the middle)",
+        "the object passed at waist height between the bodies, the receiver's palm up beneath the giver's grip; both arms at one share of their comfortable reaches (Basili et al. 2009 and Hansen et al. 2017, handovers meet near the middle)",
+    },
+    relayPass: {
+      roles: [
+        {
+          name: "incoming",
+          contact: hand("grip", "relaxed", "waist", "down"),
+        },
+        {
+          name: "outgoing",
+          contact: hand("palm", "flat", "hip", "up"),
+        },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: hold("meeting.relayPass.hold", 0.3, 0.15, {
+          type: "provisional",
+          missing:
+            "the both-hands holding time of a relay baton exchange, from video of relay changeovers",
+        }),
+      },
+      source:
+        "the baton passed from the incoming runner's grip down onto the outgoing runner's palm, held up behind and below its shoulder, at hip height on the line between the runners (the upsweep and downsweep passes of relay coaching; provisional: the exchange's height and hold, from video of relay changeovers)",
+    },
+    backToBack: {
+      roles: [
+        { name: "first", contact: { type: "site", region: "upperBack" } },
+        { name: "second", contact: { type: "site", region: "upperBack" } },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: hold("meeting.backToBack.hold", 3, 3, {
+          type: "provisional",
+          missing:
+            "how long two seated people rest back to back, from video of the pose",
+        }),
+      },
+      source:
+        "two seated bodies' upper backs on the upright plane halfway between them, each leaning its share of the load onto the other (provisional: the contact's height and hold)",
+    },
+    armWrestle: {
+      roles: [
+        { name: "first", contact: hand("grip", "relaxed", "chest", "partner") },
+        { name: "second", contact: hand("grip", "relaxed", "chest", "partner") },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: hold("meeting.armWrestle.hold", 5, 5, {
+          type: "provisional",
+          missing:
+            "the length of an arm-wrestling bout, from match video",
+        }),
+      },
+      source:
+        "the clasped hands over the table point, the elbows planted on the table toward each wrestler's own side, the forearms rising to a clasp at 0.85 of the shorter forearm (provisional: the clasp's height and the bout's length)",
     },
   };
 
@@ -269,11 +325,19 @@ export namespace AutoMovieMotionHumanMeeting {
    * @returns The meeting, each role's contact frame and the contact's second.
    * @throws {AutoMovieMotionHumanRefusal} `participant`, `parameter` or
    *   `reach`, as above.
+   * @todo The `backToBack` and `armWrestle` kinds are not implemented: a
+   *   share of either throws until its body lands. No kind gives `turns` yet.
    */
   export function share(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IShare,
   ): IAutoMovieMotionHumanMeeting.IShared {
+    if (props.kind === "backToBack" || props.kind === "armWrestle")
+      return pendingAuthoringMember(
+        `AutoMovieMotionHumanMeeting.share (${props.kind})`,
+        "human-primitives",
+        [context, props],
+      );
     return motionHumanMeetingShare(context, props, KINDS[props.kind]);
   }
 

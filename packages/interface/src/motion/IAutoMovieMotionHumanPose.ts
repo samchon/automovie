@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
@@ -179,6 +180,22 @@ export namespace IAutoMovieMotionHumanPose {
      * metres, and the whole body's attitude.
      */
     root: IAutoMovieRigidTransform;
+
+    /**
+     * The rig origin's velocity at the key, metres per second in the
+     * command's frame: the path's tangent arriving at the key and leaving it,
+     * such as a push that leaves a body coasting or a contact made at speed.
+     * Absent, the path rests at the first and the last key and passes the
+     * others on their neighbours' slopes (`AutoMovieEngineMotionKeyCurve`).
+     */
+    velocity?: IAutoMovieVector3;
+
+    /**
+     * The velocity leaving the key where an impact or a push changes it,
+     * metres per second in the command's frame; `velocity` is then the one
+     * arriving. Absent, the path leaves at `velocity`.
+     */
+    after?: IAutoMovieVector3;
   }
 
   /**

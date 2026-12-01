@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
@@ -19,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { stand } from "../../compose/locomotion/stand";
+import { stand } from "../locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
@@ -57,8 +58,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * the turn toward a pole, as ozz-animation's two-bone job places a limb
  * (`src/animation/runtime/ik_two_bone_job.cc`, MIT, 744eb9d99f60;
  * `AutoMovieEngineKinematics.solveTwoBoneIK`). Since each wrist lies on the
- * other arm, both are placed in turn until neither elbow moves by more than a
- * micrometre. Both hangs are found by bisection to 10 um.
+ * other arm, both are placed in turn until neither elbow moves by more than the film's
+ * refinement, a millimetre. Both hangs are found by bisection to it.
  *
  * Both palms' places are stated on the `chest` link, the bone both shoulders
  * hang from, so they ride the trunk as the arms do and neither waits on the
@@ -177,7 +178,7 @@ function prepare(
         elbows[side] = next;
       }
       places = laid(elbows);
-      if (moved <= 1e-6) break;
+      if (moved <= AutoMovieEngineFilmTolerance.REFINEMENT) break;
     }
     return { elbows, places };
 
@@ -445,10 +446,12 @@ function on(
 }
 
 /*
- * The least value in a range at which a monotone condition stops holding, by
- * halving to 10 um, far finer than the arms' surfaces: the low end when it
- * never holds, the high end when it always does. A range under 0.25 m
- * reaches that in 15 halvings, so the cap of thirty only guards the loop.
+ * The least value in a range at which a monotone condition stops holding: the
+ * low end when it never holds, the high end when it always does, and between
+ * them the engine's bracketed bisection (`AutoMovieEngineMath.bracketedBisection`,
+ * the one owner of a yes-or-no boundary) to the film's refinement
+ * (`AutoMovieEngineFilmTolerance.REFINEMENT`, a millimetre), the finest a
+ * position is refined to.
  */
 function halve(
   low: number,
@@ -457,12 +460,12 @@ function halve(
 ): number {
   if (!short(low)) return low;
   if (short(high)) return high;
-  for (let i: number = 0; i < 30 && high - low > 1e-5; ++i) {
-    const middle: number = (low + high) / 2;
-    if (short(middle)) low = middle;
-    else high = middle;
-  }
-  return high;
+  return AutoMovieEngineMath.bracketedBisection(
+    short,
+    low,
+    high,
+    AutoMovieEngineFilmTolerance.REFINEMENT,
+  );
 }
 
 /*

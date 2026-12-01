@@ -1,10 +1,13 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieJointPose,
@@ -12,6 +15,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFitGoals,
+  IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanModifier,
@@ -27,17 +31,20 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../body/internal/readHumanBone";
+import { getUpPoses } from "../compose/floor/getUpPoses";
+import { lieDownPoses } from "../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanBodyFit } from "../posture/internal/HumanBodyFit";
 import { HumanFoot } from "../posture/internal/HumanFoot";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
-import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
+import { carryHumanPosture } from "../posture/internal/carryHumanPosture";
+import { hipJoints } from "../posture/internal/hipJoints";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { minimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
+import { lowerHumanPosture } from "../posture/internal/lowerHumanPosture";
 import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
+import { prepareHumanSampledCourse } from "../posture/internal/prepareHumanSampledCourse";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import type { prepareHumanPoseResolution } from "../posture/internal/prepareHumanPoseResolution";
 import type { prepareHumanPostureProjection } from "../posture/internal/prepareHumanPostureProjection";
@@ -80,6 +87,268 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  *   });
  */
 export namespace AutoMovieMotionHumanPose {
+  /**
+   * Resolve a posture into the pose it shows: the root placed and turned, every
+   * set joint clamped to the rig's range of motion, then each limb goal fitted
+   * by the closed-form two-bone fit on its bend hint, legs before arms, and
+   * each digit goal from the hand its arm placed.
+   *
+   * Use it to read a posture's bones in a law's own geometry, such as where a
+   * key posture puts the hips or a hand before the law keys the next one. A
+   * performance's displayed pose is read from the performance instead. Inputs:
+   * `posture`, the posture; `base`, a pose whose joints stand for the bones the
+   * posture neither sets nor solves, such as the entry pose, clinical zero when
+   * absent (its root is ignored). Result: every rig bone's joint and the root,
+   * a fresh pose. A limb goal out of reach is fitted as near as the limb
+   * reaches, so read the result back where the reach matters. No refusal;
+   * skill and seed change nothing here.
+   *
+   * @param context The action's context.
+   * @param posture The posture.
+   * @param base The pose for unset bones; clinical zero when absent.
+   * @returns The pose.
+   */
+  export function resolve(
+    context: IAutoMovieMotionHumanActionContext,
+    posture: IAutoMovieMotionHumanPosture,
+    base?: IAutoMoviePose,
+  ): IAutoMoviePose {
+    return resolveHumanPosture(context.body, posture, base);
+  }
+
+  /**
+   * A posture's root rotation: its heading (`yaw`) about world +Y, then its
+   * `pitch` about the turned left axis and its `roll` about the turned forward
+   * axis, degrees.
+   *
+   * Use it to turn a law's local geometry with the body, such as an offset
+   * that rides the root. Read the angles back from a rotation with `angles`.
+   * No refusal; skill and seed change nothing here.
+   *
+   * @param posture The posture's heading, pitch and roll, degrees.
+   * @returns The root's world rotation.
+   */
+  export function heading(
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
+  ): IAutoMovieQuaternion {
+    return humanPostureHeading(posture);
+  }
+
+  /**
+   * A root rotation's heading, pitch and roll, degrees, as `heading` composes
+   * them.
+   *
+   * @param rotation The root's world rotation.
+   * @returns Its `yaw`, `pitch` and `roll`, degrees.
+   */
+  export function angles(
+    rotation: IAutoMovieQuaternion,
+  ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
+    const read: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> =
+      humanPostureHeading.angles(rotation);
+    return { yaw: read.yaw, pitch: read.pitch, roll: read.roll };
+  }
+
+  /**
+   * Lower a posture's root straight down until every planted leg reaches its
+   * goal with its knee bent at least a least flexion: a standing body bends
+   * its knees rather than lift a planted foot, the root adjustment of
+   * footskate cleanup (Kovar, Schreiner and Gleicher 2002).
+   *
+   * Use it on a key posture whose root a law places by its own geometry, so a
+   * planted foot stays planted; `Base` and `Step` lower their own roots. The
+   * hips are read from the posture's root, heading and pelvis, so a turned or
+   * listed pelvis counts. A leg whose goal lies horizontally beyond its reach
+   * cannot be helped by lowering and is left as it is; check the result's legs
+   * where that matters. Inputs: `knee`, the least knee flexion, degrees, 5°
+   * when absent (the knee's greatest extension in stance, Perry and Burnfield
+   * 2010, ch. 7, provisional). No refusal; skill and seed change nothing here.
+   *
+   * @param context The action's context.
+   * @param posture The posture; legs whose goals are `planted` are kept
+   *   reachable.
+   * @param knee The least knee flexion, degrees; 5 when absent.
+   * @returns The posture, its root lowered where needed, a fresh posture or
+   *   the same one when nothing lowers.
+   */
+  export function lower(
+    context: IAutoMovieMotionHumanActionContext,
+    posture: IAutoMovieMotionHumanPosture,
+    knee?: number,
+  ): IAutoMovieMotionHumanPosture {
+    return lowerHumanPosture(context.body, posture, knee);
+  }
+
+  /**
+   * Carry a posture rigidly with a frame that moved: its root and every limb
+   * goal not attached to a bone go where the frame's motion takes them, and
+   * its heading turns with the frame.
+   *
+   * Use it for a body a moving thing carries as it stands, such as a rider on
+   * a car or a person on another's back, keyed once in the carrier's frame. A
+   * goal attached to a bone rides that bone already and is kept. No refusal;
+   * skill and seed change nothing here.
+   *
+   * @param posture The posture when the frame was at `origin`.
+   * @param origin The carrying frame then, world metres.
+   * @param now The carrying frame at the instant read, world metres.
+   * @returns The carried posture, a fresh posture.
+   */
+  export function carry(
+    posture: IAutoMovieMotionHumanPosture,
+    origin: IAutoMovieRigidTransform,
+    now: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanPosture {
+    return carryHumanPosture(posture, origin, now);
+  }
+
+  /**
+   * Where a posture puts the two hip joints: they follow from its root, its
+   * heading and its pelvis joint alone, so no other joint is posed.
+   *
+   * Use it to measure a leg's reach from a key posture, such as whether a
+   * foothold lies within a leg's length of the hip. No refusal; skill and seed
+   * change nothing here.
+   *
+   * @param context The action's context.
+   * @param posture The posture.
+   * @returns Each hip joint, world metres.
+   */
+  export function hips(
+    context: IAutoMovieMotionHumanActionContext,
+    posture: IAutoMovieMotionHumanPosture,
+  ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    return hipJoints(
+      context.body,
+      posture.root,
+      humanPostureHeading(posture),
+      posture.joints.hips,
+    );
+  }
+
+  /**
+   * The rising key postures' joint angles, clinical degrees by bone, each a
+   * stage `AutoMovieMotionHumanBase.getUp` passes through: `sit`, `squat`,
+   * `prone`, `quadruped`, `halfKneel` (right knee leading; mirror it for the
+   * left) and `stood` (provisional angles).
+   *
+   * Use them as a law's key postures for an act that passes through rising,
+   * with `keys`; to get a body up from the floor, compose `Base.getUp`.
+   */
+  export const RISING: Readonly<
+    Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanJoints.Angles>
+  > = {
+    get sit(): IAutoMovieMotionHumanJoints.Angles {
+      return getUpPoses.POSES.sit.joints;
+    },
+    get squat(): IAutoMovieMotionHumanJoints.Angles {
+      return getUpPoses.POSES.squat.joints;
+    },
+    get prone(): IAutoMovieMotionHumanJoints.Angles {
+      return getUpPoses.POSES.prone.joints;
+    },
+    get quadruped(): IAutoMovieMotionHumanJoints.Angles {
+      return getUpPoses.POSES.quadruped.joints;
+    },
+    get halfKneel(): IAutoMovieMotionHumanJoints.Angles {
+      return getUpPoses.POSES.halfKneel.joints;
+    },
+    get stood(): IAutoMovieMotionHumanJoints.Angles {
+      return getUpPoses.POSES.stood.joints;
+    },
+  };
+
+  /**
+   * Fit a value a law computes at seconds as a prepared course, so later reads
+   * are a closed form instead of a recomputation.
+   *
+   * Knots are placed adaptively where the course misses the value by more than
+   * `tolerance` (AutoKnots, Vitenti et al. 2024), down to a finest spacing of
+   * `step` seconds. A `mark` is a knot the course passes without stopping; a
+   * `break` splits the course, at rest on both sides. Outside `[from, to]` the
+   * course holds its end values. No refusal.
+   *
+   * @param props The window, the value, its tolerance and its knots.
+   * @returns The value at a second, one number per component.
+   */
+  export function course(
+    props: ICourse,
+  ): (seconds: number) => number[] {
+    return prepareHumanSampledCourse({
+      from: props.from,
+      to: props.to,
+      sample: props.sample,
+      tolerance: {
+        kind: "absolute",
+        absolute: props.tolerance ?? AutoMovieEngineFilmTolerance.REFINEMENT,
+      },
+      step: props.step ?? COURSE_STEP,
+      ...(props.marks === undefined ? {} : { marks: props.marks }),
+      ...(props.breaks === undefined ? {} : { breaks: props.breaks }),
+    });
+  }
+
+  /** `course`'s inputs. */
+  export interface ICourse {
+    /** The window's first second. */
+    from: number;
+
+    /** The window's last second. */
+    to: number;
+
+    /**
+     * The exact value at a second, one number per component; each call is a
+     * knot.
+     */
+    sample(seconds: number): readonly number[];
+
+    /**
+     * The largest miss accepted, in the value's unit; the film's refinement
+     * (1 mm) when absent.
+     */
+    tolerance?: number;
+
+    /** The finest knot spacing, seconds; 1/120 s when absent. */
+    step?: number;
+
+    /** Seconds the course passes without stopping; none when absent. */
+    marks?: readonly number[];
+
+    /** Seconds the course splits at, at rest on both sides; none when absent. */
+    breaks?: readonly number[];
+  }
+
+  /**
+   * The lying key postures' joint angles: on the back (`supine`), on the front
+   * (`prone`) and on either side (`lateralLeft`, `lateralRight`), clinical
+   * degrees by bone, the postures `AutoMovieMotionHumanBase.lieDown` lays a
+   * body in (provisional angles).
+   *
+   * Use them as a law's key postures for an act that passes through lying, a
+   * log roll, a turn over or a throw that lands a body, with `hold` or `lying`;
+   * for laying a body down from its entry, compose `Base.lieDown` itself. Skill
+   * and seed change nothing here.
+   */
+  export const LYING: Readonly<
+    Record<
+      "supine" | "prone" | "lateralLeft" | "lateralRight",
+      IAutoMovieMotionHumanJoints.Angles
+    >
+  > = {
+    get supine(): IAutoMovieMotionHumanJoints.Angles {
+      return lieDownPoses.POSES.supine.joints;
+    },
+    get prone(): IAutoMovieMotionHumanJoints.Angles {
+      return lieDownPoses.POSES.prone.joints;
+    },
+    get lateralLeft(): IAutoMovieMotionHumanJoints.Angles {
+      return lieDownPoses.POSES.lateralLeft.joints;
+    },
+    get lateralRight(): IAutoMovieMotionHumanJoints.Angles {
+      return lieDownPoses.POSES.lateralRight.joints;
+    },
+  };
+
   /**
    * Holds whole-body key postures at instants of the act and moves between
    * them.
@@ -206,11 +475,8 @@ export namespace AutoMovieMotionHumanPose {
         ? lying({ yaw: x[3]!, turn: x[4]! })
         : { yaw: x[3]!, pitch: x[4]!, roll: x[5]! };
     }
-    admitRanges(context.body, times, coordinates, bones, props.keys);
-    const spline: (seconds: number) => number[] = prepareViaPoints(
-      times,
-      coordinates,
-    );
+    const spline: IViaPoints = prepareViaPoints(times, coordinates);
+    admitRanges(context.body, times, spline, bones, props.keys);
     // The rest on the support and the pivot's place, read from the written
     // posture's own colliders and bones once per write.
     const rest: ReturnType<typeof prepareHumanFloorRest> | undefined =
@@ -451,9 +717,14 @@ export namespace AutoMovieMotionHumanPose {
    * the root's placement as the act was entered (`frame: "entry"`, the
    * default) or in the world. The position and the attitude's heading and tips
    * (yaw, pitch, roll, each the short way round, so attitudes stay within one
-   * chart: pitch within a quarter turn) move on the minimum-jerk path through
-   * the keys at their instants, at rest only at the first and the last. The
-   * joints and limb goals stay as the posture before it holds them.
+   * chart: pitch within a quarter turn) move through the keys at their
+   * instants on prepared key curves (`AutoMovieEngineMotionKeyCurve`): at rest
+   * at the first and the last key unless a key declares a `velocity`, through
+   * the others on their neighbours' slopes, every segment monotone. A key's
+   * `velocity` (metres per second in the keys' frame, with `after` where a
+   * push changes it) is the root path's tangent there: a push that leaves a
+   * body coasting at constant speed, a brake to rest. The joints and limb
+   * goals stay as the posture before it holds them.
    *
    * Use it for a fall, a tip, a lift or a carry, where nothing plants the
    * feet; a body travelling on its feet is `AutoMovieMotionHumanStep`'s, and a
@@ -471,7 +742,10 @@ export namespace AutoMovieMotionHumanPose {
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
    *   `keys[i].at` for an instant not after the one before (fix: order the
-   *   keys by their instants).
+   *   keys by their instants); on `keys[i].velocity` for a velocity that
+   *   would turn the path back between that key and a neighbour, with the
+   *   rates the segment admits in the world (fix: declare a velocity in that
+   *   range, or add a key where the motion turns).
    */
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -495,26 +769,75 @@ export namespace AutoMovieMotionHumanPose {
         ),
       }),
     );
-    // Each key as its position and its attitude's heading and tips, the
-    // angles kept in one chart from key to key.
-    const spline: (seconds: number) => number[] = prepareViaPoints(
-      times,
-      unwrapped(
-        placed.map((key: IAutoMovieRigidTransform): number[] => {
-          const angles: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> =
-            humanPostureHeading.angles(key.rotation);
-          return [
-            key.position.x,
-            key.position.y,
-            key.position.z,
-            angles.yaw,
-            angles.pitch,
-            angles.roll,
-          ];
-        }),
-        [3, 4, 5],
-      ),
+    // A key's declared velocity, turned from the keys' frame into the world.
+    const toWorld: (
+      v: IAutoMovieVector3 | undefined,
+    ) => readonly (number | undefined)[] | undefined = (
+      v: IAutoMovieVector3 | undefined,
+    ): readonly (number | undefined)[] | undefined => {
+      if (v === undefined) return undefined;
+      const w: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        base.rotation,
+        v,
+      );
+      return [w.x, w.y, w.z];
+    };
+    const rates: (IKeyRate | undefined)[] = props.keys.map(
+      (key: IAutoMovieMotionHumanPose.IRootKey<Instant>): IKeyRate | undefined => {
+        const velocity: readonly (number | undefined)[] | undefined = toWorld(
+          key.velocity,
+        );
+        if (velocity === undefined) return undefined;
+        const after: readonly (number | undefined)[] | undefined = toWorld(
+          key.after,
+        );
+        return after === undefined ? { velocity } : { velocity, after };
+      },
     );
+    // Each key as its position and its attitude's heading and tips, the
+    // angles kept in one chart from key to key. A declared velocity that would
+    // turn the path back between two keys is refused with the rates the
+    // segment admits (`AutoMovieEngineMotionKeyCurve.VelocityRefusal`).
+    let spline: IViaPoints;
+    try {
+      spline = prepareViaPoints(
+        times,
+        unwrapped(
+          placed.map((key: IAutoMovieRigidTransform): number[] => {
+            const angles: Pick<
+              IAutoMovieMotionHumanPosture,
+              "yaw" | "pitch" | "roll"
+            > = humanPostureHeading.angles(key.rotation);
+            return [
+              key.position.x,
+              key.position.y,
+              key.position.z,
+              angles.yaw,
+              angles.pitch,
+              angles.roll,
+            ];
+          }),
+          [3, 4, 5],
+        ),
+        rates,
+      );
+    } catch (error: unknown) {
+      if (!(error instanceof AutoMovieEngineMotionKeyCurve.VelocityRefusal))
+        throw error;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `keys[${error.key}].velocity`,
+        value: error.key,
+        feasible: {
+          kind: "range",
+          minimum: error.min,
+          maximum: error.max,
+          unit: "m/s",
+        },
+        reason: `the root's declared velocity at "${props.keys[error.key]!.at}" turns its path back between that key and a neighbour`,
+        fix: `declare each component of the velocity in the world from ${error.min.toFixed(3)} to ${error.max.toFixed(3)} m/s, or add a key where the motion turns`,
+      });
+    }
     return part({
       primitives: [
         {
@@ -869,21 +1192,16 @@ const FIT_CENTRE_PER_DEGREE: number = 7;
 const ROOT_CHANNELS: readonly AutoMovieMotionHumanChannel[] = ["root", "trunk"];
 
 /*
- * How many intervals of a segment the range check reads to bracket each
- * column's extrema before Brent's method refines them.
- */
-const RANGE_GRID: number = 32;
-
-/*
- * The time tolerance of that refinement, seconds: a millisecond.
- */
-const BRENT_SECONDS: number = 1e-3;
-
-/*
  * How far past a range end a path may lie before it is refused, degrees: the
  * engine's joint-limit tolerance, so a key authored at the end itself passes.
  */
 const RANGE_TOLERANCE: number = AutoMovieEngineRomTolerance;
+
+/*
+ * The finest knot spacing a fitted course takes by default, seconds: the
+ * display's 120 Hz grid, the finest frame a course is read at.
+ */
+const COURSE_STEP: number = 1 / 120;
 
 /*
  * The clinical axes' names, for the refusal.
@@ -1017,186 +1335,159 @@ function timed<Instant extends string>(
 }
 
 /*
- * The minimum-jerk path through key coordinates at their seconds (Flash and
- * Hogan 1985): a quintic on each interval, with position, velocity and
- * acceleration continuous at every interior key and at rest only at the first
- * and the last (`HumanMinimumJerkSpline`, `HumanQuinticSegment`), so a body
- * moving through several keys does not stop at each. Two keys give one
- * minimum-jerk segment. Planned once; each read is a closed form.
+ * The path through key coordinates at their seconds, one prepared key curve
+ * per coordinate (`AutoMovieEngineMotionKeyCurve`): at rest at the first and
+ * the last key, through the others on modified Akima tangents limited to the
+ * Fritsch-Carlson region, so every segment between two keys is monotone and a
+ * coordinate never overshoots a key it turns back at (`primitives/evaluation.md`,
+ * "Curves between keys"; Fritsch and Carlson 1980). A key with a declared rate
+ * keeps it as its tangent on the coordinates it names. Planned once; each read
+ * is one binary search over the key seconds and one cubic per coordinate.
  */
 function prepareViaPoints(
   times: readonly number[],
   coordinates: readonly (readonly number[])[],
-): (seconds: number) => number[] {
-  const segments: readonly HumanQuinticSegment.ISegment[] = viaSegments(
-    times,
-    coordinates,
-  );
-  return (seconds: number): number[] => {
-    const i: number = segment(times, seconds);
-    return HumanQuinticSegment.position(segments[i]!, seconds - times[i]!);
-  };
-}
-
-/*
- * The quintic segments of the minimum-jerk path through key coordinates
- * (`prepareViaPoints`), one per interval.
- */
-function viaSegments(
-  times: readonly number[],
-  coordinates: readonly (readonly number[])[],
-): HumanQuinticSegment.ISegment[] {
-  const rates: HumanMinimumJerkSpline.IDerivatives = restingDerivatives(
-    times,
-    coordinates,
-  );
-  return times
-    .slice(1)
-    .map(
-      (end: number, i: number): HumanQuinticSegment.ISegment =>
-        HumanQuinticSegment.prepare(
-          {
-            position: coordinates[i]!,
-            velocity: rates.velocities[i]!,
-            acceleration: rates.accelerations[i]!,
-          },
-          {
-            position: coordinates[i + 1]!,
-            velocity: rates.velocities[i + 1]!,
-            acceleration: rates.accelerations[i + 1]!,
-          },
-          end - times[i]!,
-        ),
-    );
-}
-
-/*
- * The keys' velocities and accelerations, each coordinate at rest at every key
- * where it stops or turns back: at the first and the last key, and wherever
- * the key's value is not strictly between its neighbours' (a coordinate held
- * over two keys, or an extremum). Between two such rest keys the coordinate
- * follows the minimum-jerk path through the keys between them
- * (`HumanMinimumJerkSpline`), continuous in rate and acceleration there. A
- * held coordinate therefore stays exactly where the keys put it, and no
- * coordinate overshoots a key it turns back at, as a shape-preserving
- * interpolant keeps its data's monotonicity (Fritsch and Carlson 1980, SIAM J
- * Numer Anal 17:238).
- */
-function restingDerivatives(
-  times: readonly number[],
-  coordinates: readonly (readonly number[])[],
-): HumanMinimumJerkSpline.IDerivatives {
-  const keys: number = times.length;
+  rates: readonly (IKeyRate | undefined)[] = [],
+): IViaPoints {
+  const last: number = times.length - 1;
   const columns: number = coordinates[0]?.length ?? 0;
-  const velocities: number[][] = times.map((): number[] =>
-    new Array<number>(columns).fill(0),
+  const curves: AutoMovieEngineMotionKeyCurve.IPrepared[] = [];
+  for (let c: number = 0; c < columns; ++c)
+    curves.push(
+      AutoMovieEngineMotionKeyCurve.prepare(
+        times.map(
+          (time: number, k: number): AutoMovieEngineMotionKeyCurve.IKey => {
+            const value: number = coordinates[k]![c]!;
+            const rate: IKeyRate | undefined = rates[k];
+            const velocity: number | undefined = rate?.velocity[c];
+            if (rate !== undefined && velocity !== undefined)
+              return {
+                type: "velocity",
+                time,
+                value,
+                velocity,
+                ...(rate.after?.[c] === undefined
+                  ? {}
+                  : { after: rate.after[c] }),
+              };
+            return { type: k === 0 || k === last ? "stop" : "pass", time, value };
+          },
+        ),
+      ),
+    );
+  return Object.assign(
+    (seconds: number): number[] =>
+      curves.map((curve: AutoMovieEngineMotionKeyCurve.IPrepared): number =>
+        curve(seconds),
+      ),
+    { curves },
   );
-  const accelerations: number[][] = times.map((): number[] =>
-    new Array<number>(columns).fill(0),
-  );
-  for (let c: number = 0; c < columns; ++c) {
-    const value = (k: number): number => coordinates[k]![c]!;
-    const rests: number[] = [0];
-    for (let k: number = 1; k < keys - 1; ++k)
-      if ((value(k) - value(k - 1)) * (value(k + 1) - value(k)) <= 0) rests.push(k);
-    rests.push(keys - 1);
-    for (let r: number = 1; r < rests.length; ++r) {
-      const from: number = rests[r - 1]!;
-      const to: number = rests[r]!;
-      if (to - from < 2) continue;
-      const run: HumanMinimumJerkSpline.IDerivatives =
-        HumanMinimumJerkSpline.derivatives(
-          times.slice(from, to + 1),
-          coordinates.slice(from, to + 1).map((x: readonly number[]): number[] => [x[c]!]),
-        );
-      for (let k: number = from + 1; k < to; ++k) {
-        velocities[k]![c] = run.velocities[k - from]![0]!;
-        accelerations[k]![c] = run.accelerations[k - from]![0]!;
-      }
-    }
-  }
-  return { velocities, accelerations };
 }
 
 /*
- * Refuse a key path whose joint column passes its joint's range between the
- * keys. Each column's extrema on each segment are bracketed on `RANGE_GRID`
- * intervals and refined by Brent's method (Brent 1973) between the grid's
- * neighbours of the largest and of the least, so a peak between grid seconds
- * is found; a path that leaves the range is refused, never clamped, since a
- * clamp would change the authored pose.
+ * A path through key coordinates (`prepareViaPoints`): its coordinates at a
+ * second, and each coordinate's prepared curve, whose rate the range bound reads.
+ */
+interface IViaPoints {
+  (seconds: number): number[];
+  readonly curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[];
+}
+
+/*
+ * A key's declared rates by coordinate, units per second: the rate arriving and,
+ * where it changes at the key, the rate leaving; a coordinate it leaves
+ * undefined takes the curve's own tangent.
+ */
+interface IKeyRate {
+  velocity: readonly (number | undefined)[];
+  after?: readonly (number | undefined)[];
+}
+
+/*
+ * Refuse a key path whose joint coordinate passes its joint's range between
+ * the keys, with no sampling: each segment is a cubic Hermite, whose Bernstein
+ * control points are its ends and the ends moved a third of the segment along
+ * their tangents (Farin 2002, Curves and Surfaces for CAGD, 5th ed., section
+ * 7.5), and a Bezier curve lies in the convex hull of its control points
+ * (section 4.2), so a segment whose control points all lie in the range stays
+ * in it. The test is sufficient, not necessary, so a failing segment is split
+ * once at its middle (de Casteljau) and each half tested again, as Drake bounds
+ * a trajectory's B-spline control points (`AddPositionBounds`,
+ * kinematic_trajectory_optimization.cc, lines 647-690). A segment still failing
+ * is refused, never clamped, since a clamp would change the authored pose.
  */
 function admitRanges(
   body: IAutoMovieMotionHumanActionContext["body"],
   times: readonly number[],
-  coordinates: readonly (readonly number[])[],
+  path: IViaPoints,
   bones: readonly AutoMovieHumanoidBone[],
   keyed: readonly IKeyed<string>[],
 ): void {
-  const segments: readonly HumanQuinticSegment.ISegment[] = viaSegments(
-    times,
-    coordinates,
-  );
-  segments.forEach((piece: HumanQuinticSegment.ISegment, s: number): void => {
-    const step: number = piece.duration / RANGE_GRID;
-    const grid: number[][] = Array.from(
-      { length: RANGE_GRID + 1 },
-      (_: unknown, g: number): number[] =>
-        HumanQuinticSegment.position(piece, g * step),
-    );
-    bones.forEach((bone: AutoMovieHumanoidBone, b: number): void => {
-      const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
-        AutoMovieEngineKinematics.getConstraint(
-          bone,
-          readHumanBone(body, bone)?.constraint ?? null,
-        );
-      ([0, 1, 2] as const).forEach((axis: 0 | 1 | 2): void => {
-        const range: AngleRange | null | undefined =
-          axis === 0
-            ? limits?.flexion
-            : axis === 1
-              ? limits?.abduction
-              : limits?.twist;
-        if (range === null || range === undefined) return;
-        const column: number = 6 + 3 * b + axis;
-        for (const sign of [1, -1] as const) {
-          // The grid's extreme in this direction, refined between its
-          // neighbours: sign 1 seeks the largest, -1 the least.
-          let best: number = 0;
-          for (let g: number = 1; g <= RANGE_GRID; ++g)
-            if (sign * grid[g]![column]! > sign * grid[best]![column]!) best = g;
-          const found: ReturnType<typeof minimizeHumanBrent> =
-            minimizeHumanBrent(
-              (seconds: number): number =>
-                -sign * HumanQuinticSegment.position(piece, seconds)[column]!,
-              Math.max(0, best - 1) * step,
-              Math.min(RANGE_GRID, best + 1) * step,
-              BRENT_SECONDS,
-            );
-          const extreme: number = Math.max(
-            sign * grid[best]![column]!,
-            -found.value,
+  bones.forEach((bone: AutoMovieHumanoidBone, b: number): void => {
+    const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+      AutoMovieEngineKinematics.getConstraint(
+        bone,
+        readHumanBone(body, bone)?.constraint ?? null,
+      );
+    ([0, 1, 2] as const).forEach((axis: 0 | 1 | 2): void => {
+      const range: AngleRange | null | undefined =
+        axis === 0
+          ? limits?.flexion
+          : axis === 1
+            ? limits?.abduction
+            : limits?.twist;
+      if (range === null || range === undefined) return;
+      const curve: AutoMovieEngineMotionKeyCurve.IPrepared =
+        path.curves[6 + 3 * b + axis]!;
+      for (let s: number = 0; s + 1 < times.length; ++s) {
+        const t0: number = times[s]!;
+        const t1: number = times[s + 1]!;
+        const third: number = (t1 - t0) / 3;
+        // The segment's Bezier control points, from its ends' values and the
+        // tangents it leaves and arrives with.
+        const p: readonly number[] = [
+          curve(t0),
+          curve(t0) + curve.rate(t0 + (t1 - t0) * 1e-9) * third,
+          curve(t1) - curve.rate(t1 - (t1 - t0) * 1e-9) * third,
+          curve(t1),
+        ];
+        const within: (q: readonly number[]) => boolean = (
+          q: readonly number[],
+        ): boolean =>
+          q.every(
+            (v: number): boolean =>
+              v >= range.min - RANGE_TOLERANCE && v <= range.max + RANGE_TOLERANCE,
           );
-          const bound: number = sign > 0 ? range.max : -range.min;
-          if (extreme <= bound + RANGE_TOLERANCE) continue;
-          const at: number =
-            -found.value > sign * grid[best]![column]! ? found.at : best * step;
-          const nearest: number = at < piece.duration / 2 ? s : s + 1;
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: `keys[${nearest}].posture`,
-            value: keyed[nearest]!.at,
-            feasible: {
-              kind: "range",
-              minimum: range.min,
-              maximum: range.max,
-              unit: "degrees",
-            },
-            reason: `between "${keyed[s]!.at}" and "${keyed[s + 1]!.at}" the ${bone}'s ${AXES[axis]} reaches ${(sign * extreme).toFixed(2)} degrees, ${(extreme - bound).toFixed(2)} past its ${sign > 0 ? "maximum" : "minimum"} of ${(sign * bound).toFixed(2)}`,
-            fix: "keep the keys' angles farther from the range's end, space the keys farther apart, or stop at the key with a second key of the same posture",
-          });
-        }
-      });
+        if (within(p)) continue;
+        // de Casteljau at the middle.
+        const m01: number = (p[0]! + p[1]!) / 2;
+        const m12: number = (p[1]! + p[2]!) / 2;
+        const m23: number = (p[2]! + p[3]!) / 2;
+        const l2: number = (m01 + m12) / 2;
+        const r1: number = (m12 + m23) / 2;
+        const mid: number = (l2 + r1) / 2;
+        if (within([p[0]!, m01, l2, mid]) && within([mid, r1, m23, p[3]!]))
+          continue;
+        const extreme: number = Math.max(...p.map((v: number): number => v));
+        const least: number = Math.min(...p.map((v: number): number => v));
+        const high: boolean = extreme > range.max + RANGE_TOLERANCE;
+        const reached: number = high ? extreme : least;
+        const nearest: number =
+          Math.abs(reached - p[0]!) <= Math.abs(reached - p[3]!) ? s : s + 1;
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: `keys[${nearest}].posture`,
+          value: keyed[nearest]!.at,
+          feasible: {
+            kind: "range",
+            minimum: range.min,
+            maximum: range.max,
+            unit: "degrees",
+          },
+          reason: `between "${keyed[s]!.at}" and "${keyed[s + 1]!.at}" the ${bone}'s ${AXES[axis]} may reach ${reached.toFixed(2)} degrees, past its ${high ? "maximum" : "minimum"} of ${(high ? range.max : range.min).toFixed(2)}`,
+          fix: "keep the keys' angles farther from the range's end, space the keys farther apart, or stop at the key with a second key of the same posture",
+        });
+      }
     });
   });
 }
@@ -1218,13 +1509,4 @@ function unwrapped(
       out[k]![c] =
         out[k]![c]! - 360 * Math.round((out[k]![c]! - out[k - 1]![c]!) / 360);
   return out;
-}
-/*
- * The segment a second falls in: the last key at or before it, at most the
- * second-to-last key.
- */
-function segment(times: readonly number[], seconds: number): number {
-  let i: number = 0;
-  while (i < times.length - 2 && seconds >= times[i + 1]!) ++i;
-  return i;
 }
