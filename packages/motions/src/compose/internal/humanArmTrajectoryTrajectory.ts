@@ -50,8 +50,8 @@ export function humanArmTrajectoryTrajectory(
   function holding(t: number): boolean {
     return t >= span.ready - 1e-9 && t <= span.relax + 1e-9;
   }
-  const trajectory: Map<number, IAutoMovieMotionHumanArmClearance.IArm[]> =
-    new Map();
+  // The held arms, by the instant's place in the grid.
+  const trajectory: IAutoMovieMotionHumanArmClearance.IArm[][] = [];
   const fit: (
     t: number,
     goals: readonly IAutoMovieHumanLimbGoal[],
@@ -81,8 +81,10 @@ export function humanArmTrajectoryTrajectory(
   });
   function goals(k: number): IAutoMovieHumanLimbGoal[] {
     return arms.map(
-      (_: IHumanArmTrajectoryProps["arms"][number], a: number): IAutoMovieHumanLimbGoal =>
-        props.aimed(a, times[k]!),
+      (
+        _: IHumanArmTrajectoryProps["arms"][number],
+        a: number,
+      ): IAutoMovieHumanLimbGoal => props.aimed(a, times[k]!),
     );
   }
   function knot(k: number, from?: IEntered): IHeldFit {
@@ -115,7 +117,7 @@ export function humanArmTrajectoryTrajectory(
       held[0]!,
       entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
     );
-    trajectory.set(times[previous.k]!, previous.arms);
+    trajectory[previous.k] = previous.arms;
     let read: string = reading(held[0]!);
     let settled: boolean = false;
     for (let p: number = 1; p < held.length; ++p) {
@@ -123,7 +125,7 @@ export function humanArmTrajectoryTrajectory(
       const next: string = reading(k);
       if (settled && next === read) {
         previous = { ...previous, k };
-        trajectory.set(times[k]!, previous.arms);
+        trajectory[k] = previous.arms;
         continue;
       }
       const fitted: IHeldFit = knot(k, previous);
@@ -133,7 +135,7 @@ export function humanArmTrajectoryTrajectory(
           JSON.stringify([previous.arms, previous.near]);
       previous = fitted;
       read = next;
-      trajectory.set(times[k]!, previous.arms);
+      trajectory[k] = previous.arms;
     }
   } catch (error: unknown) {
     if (error instanceof HumanLimbVanishedRefusal) return undefined;
@@ -148,8 +150,11 @@ export function humanArmTrajectoryTrajectory(
           a: number,
         ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
           times.map(
-            (t: number): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
-              trajectory.get(t)?.[a],
+            (
+              _: number,
+              k: number,
+            ): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
+              trajectory[k]?.[a],
           ),
       ),
       props.tempo,
@@ -203,12 +208,7 @@ function solver(
 ) => ISolved {
   // An arm that rides another is fitted after it, on the pose it placed.
   const order: number[] = props.arms
-    .map(
-      (
-        _: IHumanArmTrajectoryProps["arms"][number],
-        a: number,
-      ): number => a,
-    )
+    .map((_: IHumanArmTrajectoryProps["arms"][number], a: number): number => a)
     .sort(
       (p: number, q: number): number =>
         Number(props.arms[p]!.on !== undefined) -
@@ -233,10 +233,7 @@ function solver(
     let pose: IAutoMoviePose = props.at(t).pose;
     if (before !== undefined)
       props.arms.forEach(
-        (
-          arm: IHumanArmTrajectoryProps["arms"][number],
-          a: number,
-        ): void => {
+        (arm: IHumanArmTrajectoryProps["arms"][number], a: number): void => {
           pose = HumanArmClearance.posed(pose, arm.side, before[a]!);
         },
       );

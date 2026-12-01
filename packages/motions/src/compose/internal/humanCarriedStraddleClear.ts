@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
@@ -24,10 +26,10 @@ export function humanCarriedStraddleClear(
   bearer: IAutoMovieMotionHumanBody,
   reading: IHumanCarriedCouplingFitRead,
 ): boolean {
-  const shapes: (IAutoMovieResolvedBone | undefined)[] = new Map([
-    ["hips", reading.theirs[AutoMovieEngineBoneIndex.hips]!],
-    ["leftUpperLeg", reading.theirs[AutoMovieEngineBoneIndex.leftUpperLeg]!],
-    ["rightUpperLeg", reading.theirs[AutoMovieEngineBoneIndex.rightUpperLeg]!],
+  const shapes: IAutoMovieResolvedBones = listResolvedBones([
+    reading.theirs[AutoMovieEngineBoneIndex.hips]!,
+    reading.theirs[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    reading.theirs[AutoMovieEngineBoneIndex.rightUpperLeg]!,
   ]);
   const distance: ReturnType<typeof humanCollidersReading>["segment"] =
     humanCollidersReading(bearer, shapes).segment;

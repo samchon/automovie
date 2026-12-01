@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineDefaultJointAxes,
   AutoMovieEngineHumanoidRestFrame,
@@ -226,25 +227,19 @@ export function motionHumanBendSweep(
     bones: IAutoMovieResolvedBones;
     placed: IAutoMovieMotionHumanColliders.IPlaced[];
   } {
-    const bones: (IAutoMovieResolvedBone | undefined)[] = new Map([
-      [
-        upperBone,
-        {
-          bone: upperBone,
-          localRotation: AutoMovieEngineQuaternion.identity(),
-          worldPosition: chain.shoulder,
-          worldRotation: upperWorld,
-        },
-      ],
-      [
-        lowerBone,
-        {
-          bone: lowerBone,
-          localRotation: AutoMovieEngineQuaternion.identity(),
-          worldPosition: elbow,
-          worldRotation: lowerWorld,
-        },
-      ],
+    const bones: IAutoMovieResolvedBones = listResolvedBones([
+      {
+        bone: upperBone,
+        localRotation: AutoMovieEngineQuaternion.identity(),
+        worldPosition: chain.shoulder,
+        worldRotation: upperWorld,
+      },
+      {
+        bone: lowerBone,
+        localRotation: AutoMovieEngineQuaternion.identity(),
+        worldPosition: elbow,
+        worldRotation: lowerWorld,
+      },
     ]);
     const fresh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       place(bones);

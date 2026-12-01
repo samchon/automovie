@@ -50,23 +50,18 @@ export function humanCarriedNeckClear(
     return read;
 
   // The borne pelvis where the fit puts it, and the bearer's neck.
-  const placed: (IAutoMovieResolvedBone | undefined)[] = new Map(
-    [...read.mine].map(
-      ([bone, resolved]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-        AutoMovieHumanoidBone,
-        IAutoMovieResolvedBone,
-      ] => [
-        bone,
-        {
-          ...resolved,
-          worldPosition: read.fit.place(resolved.worldPosition),
-          worldRotation: AutoMovieEngineQuaternion.multiply(
-            read.fit.turn,
-            resolved.worldRotation,
-          ),
-        },
-      ],
-    ),
+  const placed: IAutoMovieResolvedBones = read.mine.map(
+    (
+      resolved: IAutoMovieResolvedBone | undefined,
+    ): IAutoMovieResolvedBone | undefined =>
+      resolved && {
+        ...resolved,
+        worldPosition: read.fit.place(resolved.worldPosition),
+        worldRotation: AutoMovieEngineQuaternion.multiply(
+          read.fit.turn,
+          resolved.worldRotation,
+        ),
+      },
   );
   function shapes(
     body: IAutoMovieMotionHumanBody,

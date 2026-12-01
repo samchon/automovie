@@ -56,14 +56,10 @@ export function prepareHumanPostureCorrection(
 
   // The forced knots solved first, the joints they write fixing the trajectory's
   // coordinates; the trajectory samples them again from these solutions.
-  const forced: Map<number, IPair> = new Map(
-    [window.from, ...marks, window.to].map((t: number): [number, IPair] => [
-      t,
-      solve(t),
-    ]),
-  );
+  const knots: readonly number[] = [window.from, ...marks, window.to];
+  const forced: readonly IPair[] = knots.map(solve);
   const bones: AutoMovieHumanoidBone[] = [];
-  for (const { after } of forced.values())
+  for (const { after } of forced)
     for (const bone of Object.keys(after.joints) as AutoMovieHumanoidBone[])
       if (!bones.includes(bone)) bones.push(bone);
 
@@ -75,7 +71,8 @@ export function prepareHumanPostureCorrection(
       to: window.to,
       marks,
       sample: (seconds: number): number[] => {
-        const { before, after }: IPair = forced.get(seconds) ?? solve(seconds);
+        const { before, after }: IPair =
+          forced[knots.indexOf(seconds)] ?? solve(seconds);
         const value: number[] = [
           (after.root.x - before.root.x) / requirement.root,
           (after.root.y - before.root.y) / requirement.root,
@@ -88,7 +85,10 @@ export function prepareHumanPostureCorrection(
           const a: readonly [number, number, number] =
             before.joints[bone] ?? ZERO;
           const b: readonly [number, number, number] = after.joints[bone] ?? a;
-          if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2])
+          if (
+            (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2]) &&
+            !changed.includes(bone)
+          )
             changed.push(bone);
           value.push(
             (b[0] - a[0]) / requirement.angle,

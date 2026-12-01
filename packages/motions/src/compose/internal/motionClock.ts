@@ -22,24 +22,27 @@ export function motionClock(
   instants: readonly IAutoMovieMotionClockInstant[],
 ): IAutoMovieMotionClock {
   if (duration <= 0) throw new Error("A clock lasts a positive time");
-  const times: Map<string, number> = new Map([
-    [MOTION_CLOCK_START, 0],
-    [MOTION_CLOCK_END, duration],
-  ]);
+  const named: IAutoMovieMotionClockInstant[] = [
+    { name: MOTION_CLOCK_START, seconds: 0 },
+    { name: MOTION_CLOCK_END, seconds: duration },
+  ];
   for (const instant of instants) {
-    if (times.has(instant.name))
+    if (named.some((other): boolean => other.name === instant.name))
       throw new Error(`A clock names "${instant.name}" once`);
     if (instant.seconds < 0 || instant.seconds > duration + 1e-9)
       throw new Error(
         `The instant "${instant.name}" lies outside the clock's duration`,
       );
-    times.set(instant.name, Math.min(duration, instant.seconds));
+    named.push({
+      name: instant.name,
+      seconds: Math.min(duration, instant.seconds),
+    });
   }
   const sorted: IAutoMovieMotionClockInstant[] = instants
     .map(
       (i: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant => ({
         name: i.name,
-        seconds: times.get(i.name)!,
+        seconds: Math.min(duration, i.seconds),
       }),
     )
     .sort(
@@ -49,7 +52,9 @@ export function motionClock(
       ): number => a.seconds - b.seconds,
     );
   function at(name: string): number {
-    const seconds: number | undefined = times.get(name);
+    const seconds: number | undefined = named.find(
+      (instant: IAutoMovieMotionClockInstant): boolean => instant.name === name,
+    )?.seconds;
     if (seconds === undefined)
       throw new Error(`The clock has no instant "${name}"`);
     return seconds;

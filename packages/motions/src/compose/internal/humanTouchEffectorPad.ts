@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -51,15 +53,12 @@ export function humanTouchEffectorPad(
     )
   )
     return 0;
-  const bones: (IAutoMovieResolvedBone | undefined)[] = new Map([
-    [
-      own,
-      {
-        bone: own,
-        worldPosition: rest,
-        worldRotation: AutoMovieEngineQuaternion.identity(),
-      } as IAutoMovieResolvedBone,
-    ],
+  const bones: IAutoMovieResolvedBones = listResolvedBones([
+    {
+      bone: own,
+      worldPosition: rest,
+      worldRotation: AutoMovieEngineQuaternion.identity(),
+    } as IAutoMovieResolvedBone,
   ]);
   const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     body.rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!,

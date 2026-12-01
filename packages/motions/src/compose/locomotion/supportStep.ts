@@ -214,7 +214,8 @@ export function supportStep(props: ISupportStepProps): number {
   // The set-down key, solved once the first lift is known, places each
   // cleared foot's new end.
   let landed: IAutoMovieMotionHumanPosture | undefined;
-  let above: Map<ISupportTrajectoryCrossing, IAutoMovieVector3> | undefined;
+  // Over each cleared foot's new end, in the order of `cleared`.
+  let above: IAutoMovieVector3[] | undefined;
   function over(
     crossing: ISupportTrajectoryCrossing,
     l: number,
@@ -239,19 +240,9 @@ export function supportStep(props: ISupportStepProps): number {
           }),
         ),
       );
-      above = new Map(
-        cleared.map(
-          (
-            c: ISupportTrajectoryCrossing,
-            k: number,
-          ): [ISupportTrajectoryCrossing, IAutoMovieVector3] => [
-            c,
-            up(ends[k]!),
-          ],
-        ),
-      );
+      above = ends.map(up);
     }
-    return above.get(crossing);
+    return above[cleared.indexOf(crossing)];
   }
   // A cleared foot's heel over its old place leaves first, as the forefoot
   // rocker lifts it: risen as far as keeps its ankle within a weightless

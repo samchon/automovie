@@ -34,43 +34,16 @@ const HUMAN_TRACE_PATH_OVERSHOOT: number = 0.02;
  * Parameter limit: The greatest rate and acceleration of each coordinate.
  * Parameter touch: The height within which a point lies on the surface,
  * metres.
- * Returns: The timed path, shared with every earlier call of the same
- * points, limits and touch: the timing is pure, and a law sizes its phase
- * by `length` before `along` times the same path again.
+ * Returns: The timed path.
  */
 export function humanTracePathTime(
   points: readonly IAutoMovieVector3[],
   limit: IHumanKnotTimingLimit,
   touch: number,
 ): IHumanTracePathTimed {
-  const key: string = JSON.stringify([points, limit.velocity, limit.acceleration, touch]);
-  const known: IHumanTracePathTimed | undefined = TIMED.get(key);
-  if (known !== undefined) {
-    // Most recently used last, so the oldest entry is the one evicted.
-    TIMED.delete(key);
-    TIMED.set(key, known);
-    return known;
+  function on(p: IAutoMovieVector3): boolean {
+    return Math.abs(p.y) <= touch;
   }
-  const timed: IHumanTracePathTimed = timeOnce(points, limit, touch);
-  TIMED.set(key, timed);
-  if (TIMED.size > TIMED_CAPACITY)
-    TIMED.delete(TIMED.keys().next().value!);
-  return timed;
-}
-
-/* The timings already computed, least recently used first. */
-const TIMED: Map<string, IHumanTracePathTimed> = new Map();
-
-/* How many timings are kept: a production's distinct traced paths. */
-const TIMED_CAPACITY: number = 256;
-
-/* `humanTracePathTime` without its memo. */
-function timeOnce(
-  points: readonly IAutoMovieVector3[],
-  limit: IHumanKnotTimingLimit,
-  touch: number,
-): IHumanTracePathTimed {
-  function on(p: IAutoMovieVector3): boolean { return Math.abs(p.y) <= touch; }
   const cuts: number[] = [0];
   for (let k: number = 1; k + 1 < points.length; ++k)
     if (on(points[k]!) && (!on(points[k - 1]!) || !on(points[k + 1]!)))
@@ -83,24 +56,35 @@ function timeOnce(
       cuts[i]!,
       cuts[i + 1]! + 1,
     );
-    const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
-      knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
-      {
-        kind: "optimal",
-        segments: knots.slice(1).map((): IHumanKnotTimingLimit => limit),
-        precision: HUMAN_TRACE_PATH_PRECISION,
-        overshoot: HUMAN_TRACE_PATH_OVERSHOOT,
-      },
-    );
+    const trajectory: IPrepareHumanKnotTrajectoryTrajectory =
+      prepareHumanKnotTrajectory(
+        knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
+        {
+          kind: "optimal",
+          segments: knots.slice(1).map((): IHumanKnotTimingLimit => limit),
+          precision: HUMAN_TRACE_PATH_PRECISION,
+          overshoot: HUMAN_TRACE_PATH_OVERSHOOT,
+        },
+      );
     const duration: number = trajectory.end - trajectory.start;
-    pieces.push({ from: clock, to: clock + duration, trajectory, surface: knots.every(on) });
+    pieces.push({
+      from: clock,
+      to: clock + duration,
+      trajectory,
+      surface: knots.every(on),
+    });
     clock += duration;
   }
   return {
     duration: clock,
     surfaces: pieces
       .filter((piece: IPiece): boolean => piece.surface)
-      .map((piece: IPiece): IHumanTracePathSpan => ({ from: piece.from, to: piece.to })),
+      .map(
+        (piece: IPiece): IHumanTracePathSpan => ({
+          from: piece.from,
+          to: piece.to,
+        }),
+      ),
     at: (seconds: number): IAutoMovieVector3 => {
       let piece: IPiece = pieces[0]!;
       for (const next of pieces) if (next.from <= seconds) piece = next;

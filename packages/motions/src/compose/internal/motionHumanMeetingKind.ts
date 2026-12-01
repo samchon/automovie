@@ -56,13 +56,6 @@ export function motionHumanMeetingKind(
   entry: IAutoMovieMotionHumanMeeting.IKind,
   props: IAutoMovieMotionHumanMeeting.IShare,
 ): IAutoMovieMotionMeetingKind {
-  const sides: ReadonlyMap<string, AutoMovieHumanSide> = new Map(
-    props.roles.map(
-      (
-        role: IAutoMovieMotionHumanMeeting.IShareRole,
-      ): [string, AutoMovieHumanSide] => [role.name, role.side],
-    ),
-  );
   props.roles.forEach(
     (role: IAutoMovieMotionHumanMeeting.IShareRole, i: number): void => {
       if (
@@ -94,7 +87,12 @@ export function motionHumanMeetingKind(
     )!.contact;
   }
   function side(name: string): AutoMovieHumanSide {
-    return sides.get(name) ?? "right";
+    return (
+      props.roles.find(
+        (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
+          role.name === name,
+      )?.side ?? "right"
+    );
   }
   function pivot(role: IAutoMovieMotionMeetingRole): IPivot {
     const contact: IAutoMovieMotionHumanMeeting.IKindContact = declared(

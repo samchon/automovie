@@ -94,7 +94,9 @@ export function walkReachGround(
     left: walkReachWeight(feet.left),
     right: walkReachWeight(feet.right),
   };
-  let short: ((hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number) | undefined;
+  let short:
+    | ((hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number)
+    | undefined;
   const bearing: Record<AutoMovieHumanSide, boolean> = {
     left: claims.left === undefined && weights.left > 0,
     right: claims.right === undefined && weights.right > 0,
@@ -131,10 +133,6 @@ export function walkReachGround(
       dorsal.right,
     ),
   };
-  const read: Record<AutoMovieHumanSide, Map<number, IGroundRead>> = {
-    left: new Map(),
-    right: new Map(),
-  };
   function place(
     drop: number,
     inactive: boolean = false,
@@ -147,13 +145,7 @@ export function walkReachGround(
       // root, where the caller may need the returned endpoint.
       if (bearing[side] === inactive) continue;
       if (!inactive && share[side] <= 0) continue;
-      // A bearing stance's reading is its hip's alone, so a lowering asked again (drop 0 under each fading mask) takes it.
-      const known: IGroundRead | undefined = inactive
-        ? undefined
-        : read[side].get(drop);
-      const out: IGroundRead =
-        known ?? readers[side](hip(side, drop), pitches[side]);
-      if (!inactive && known === undefined) read[side].set(drop, out);
+      const out: IGroundRead = readers[side](hip(side, drop), pitches[side]);
       placed[side] = out.end;
       contacts[side] = out.contact;
       reached[side] = out.pitch;

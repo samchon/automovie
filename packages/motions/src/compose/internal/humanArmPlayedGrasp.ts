@@ -107,19 +107,20 @@ function armed(
   side: AutoMovieHumanSide,
   arm: IAutoMovieMotionHumanArmAngles.IAngles,
 ): IAutoMoviePose {
-  const set: readonly (readonly [number, number, number] | undefined)[] =
-    new Map<AutoMovieHumanoidBone, readonly [number, number, number]>([
-      [`${side}UpperArm`, arm.upper],
-      [`${side}LowerArm`, arm.lower],
-      [`${side}Hand`, arm.hand],
-    ]);
-  const seen: AutoMovieHumanoidBone[] = [];
+  const turned: readonly (readonly [
+    AutoMovieHumanoidBone,
+    readonly [number, number, number],
+  ])[] = [
+    [`${side}UpperArm`, arm.upper],
+    [`${side}LowerArm`, arm.lower],
+    [`${side}Hand`, arm.hand],
+  ];
   const joints: IAutoMovieJointPose[] = pose.joints.map(
     (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
-      const angles: readonly [number, number, number] | undefined =
-        set[AutoMovieEngineBoneIndex[joint.bone]];
+      const angles: readonly [number, number, number] | undefined = turned.find(
+        ([bone]): boolean => bone === joint.bone,
+      )?.[1];
       if (angles === undefined) return joint;
-      if (!seen.includes(joint.bone)) seen.push(joint.bone);
       return {
         ...joint,
         flexion: angles[0],
@@ -128,8 +129,12 @@ function armed(
       };
     },
   );
-  for (const [bone, angles] of set)
-    if (!seen.includes(bone))
+  for (const [bone, angles] of turned)
+    if (
+      !pose.joints.some(
+        (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
+      )
+    )
       joints.push({
         bone,
         flexion: angles[0],

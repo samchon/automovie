@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -54,15 +55,10 @@ export function prepareHumanTrunkReading(
         ? []
         : HumanColliderPlacement(
             input.body,
-            new Map(
+            listResolvedBones(
               midline.map(
-                (
-                  bone: AutoMovieHumanoidBone,
-                  i: number,
-                ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-                  bone,
+                (_: AutoMovieHumanoidBone, i: number): IAutoMovieResolvedBone =>
                   solved[frames.length + i]!,
-                ],
               ),
             ),
           ),

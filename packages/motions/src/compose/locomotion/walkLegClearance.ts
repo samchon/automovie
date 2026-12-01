@@ -162,45 +162,34 @@ export function walkLegClearanceExcess(
     one,
     other,
   ];
-  const requested: readonly AutoMovieHumanoidBone[][] = [
-    new Set<AutoMovieHumanoidBone>(),
-    new Set<AutoMovieHumanoidBone>(),
-  ];
+  const requested: readonly AutoMovieHumanoidBone[][] = [[], []];
   for (const [from, i, to, j] of meeting) {
     if (!requested[from]!.includes(m.parts[i]!.bone))
       requested[from]!.push(m.parts[i]!.bone);
     if (!requested[to]!.includes(m.parts[j]!.bone))
       requested[to]!.push(m.parts[j]!.bone);
   }
-  const segments: Map<number, IAutoMovieMotionHumanColliders.IPlaced>[] =
-    legs.map(
-      (
-        leg: IAutoMovieMotionHumanWalkLegClearance.ILeg,
-        which: number,
-      ): Map<number, IAutoMovieMotionHumanColliders.IPlaced> =>
-        new Map(
-          prepared
-            .placements(leg.side)(
-              walkLegCapsulesBones(prepared, leg, requested[which]),
-            )
-            .map(
-              (
-                segment: IAutoMovieMotionHumanColliders.IPlaced,
-              ): [number, IAutoMovieMotionHumanColliders.IPlaced] => [
-                index[AutoMovieEngineBoneIndex[segment.bone]]!,
-                segment,
-              ],
-            ),
-        ),
-    );
-  const depths: Map<
-    IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-    (local: IAutoMovieVector3, floor: number) => number
-  > = new Map();
+  // Each leg's placed segments and their shapes' depths, by the part.
+  const segments: IAutoMovieMotionHumanColliders.IPlaced[][] = [[], []];
+  const depths: ((local: IAutoMovieVector3, floor: number) => number)[][][] = [
+    [],
+    [],
+  ];
+  legs.forEach(
+    (leg: IAutoMovieMotionHumanWalkLegClearance.ILeg, which: number): void => {
+      for (const segment of prepared.placements(leg.side)(
+        walkLegCapsulesBones(prepared, leg, requested[which]),
+      )) {
+        const part: number = index[AutoMovieEngineBoneIndex[segment.bone]]!;
+        segments[which]![part] = segment;
+        depths[which]![part] = segment.shapes.map(prepareWalkLegBindingInside);
+      }
+    },
+  );
   let worst: number = 0;
   for (const [from, i, to, j, pair] of meeting) {
-    const a: IAutoMovieMotionHumanColliders.IPlaced = segments[from]!.get(i)!;
-    const b: IAutoMovieMotionHumanColliders.IPlaced = segments[to]!.get(j)!;
+    const a: IAutoMovieMotionHumanColliders.IPlaced = segments[from]![i]!;
+    const b: IAutoMovieMotionHumanColliders.IPlaced = segments[to]![j]!;
     const relative: (probe: IAutoMovieVector3) => IAutoMovieVector3 =
       prepareWalkLegBindingRelative(a, b);
 
@@ -215,14 +204,7 @@ export function walkLegClearanceExcess(
         ) >= sphere.radius
       )
         continue;
-      for (const shape of b.shapes) {
-        let inside:
-          | ((local: IAutoMovieVector3, floor: number) => number)
-          | undefined = depths.get(shape);
-        if (inside === undefined) {
-          inside = prepareWalkLegBindingInside(shape);
-          depths.set(shape, inside);
-        }
+      for (const inside of depths[to]![j]!) {
         const depth: number = inside(
           local,
           Math.max(0, worst + pair.references[k]!),

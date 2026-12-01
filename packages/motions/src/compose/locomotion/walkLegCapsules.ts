@@ -216,10 +216,22 @@ export function prepareWalkLegCapsules(
   body: IAutoMovieMotionHumanBody,
 ): IWalkLegCapsulesPrepared {
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-  const pairs: Map<number, IWalkLegCapsulesReadable> = new Map<
-    number,
-    IWalkLegCapsulesReadable
-  >();
+  const indices: (number | undefined)[] = [];
+  model.parts.forEach(
+    (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
+      indices[AutoMovieEngineBoneIndex[part.bone]] = i;
+    },
+  );
+  // Each pair of a left and a right leg part, read both ways.
+  const pairs: IWalkLegCapsulesReadable[][] = model.parts.map(() => []);
+  for (const left of Object.values(WALK_LEG_CAPSULES_NAMES.left))
+    for (const right of Object.values(WALK_LEG_CAPSULES_NAMES.right)) {
+      const i: number | undefined = indices[AutoMovieEngineBoneIndex[left]];
+      const j: number | undefined = indices[AutoMovieEngineBoneIndex[right]];
+      if (i === undefined || j === undefined) continue;
+      pairs[i]![j] = readable(model, i, j);
+      pairs[j]![i] = readable(model, j, i);
+    }
   function offset(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(
       body.rest[AutoMovieEngineBoneIndex[`${side}Toes`]]!,
@@ -243,23 +255,8 @@ export function prepareWalkLegCapsules(
     body,
     model,
     capsules: capsules(body, model),
-    indices: new Map(
-      model.parts.map(
-        (
-          part: IAutoMovieMotionHumanAuditTangleModel.IPart,
-          i: number,
-        ): [AutoMovieHumanoidBone, number] => [part.bone, i],
-      ),
-    ),
-    readable: (i: number, j: number): IWalkLegCapsulesReadable => {
-      const key: number = i * model.parts.length + j;
-      let out: IWalkLegCapsulesReadable | undefined = pairs.get(key);
-      if (out === undefined) {
-        out = readable(model, i, j);
-        pairs.set(key, out);
-      }
-      return out;
-    },
+    indices,
+    readable: (i: number, j: number): IWalkLegCapsulesReadable => pairs[i]![j]!,
     toes: { left: offset("left"), right: offset("right") },
     placements: (
       side: AutoMovieHumanSide,
@@ -290,16 +287,13 @@ export function walkLegCapsulesBones(
     bone: AutoMovieHumanoidBone,
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-  ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] {
-    return [
+  ): IAutoMovieResolvedBone {
+    return {
       bone,
-      {
-        bone,
-        localRotation: rotation,
-        worldPosition: position,
-        worldRotation: rotation,
-      },
-    ];
+      localRotation: rotation,
+      worldPosition: position,
+      worldRotation: rotation,
+    };
   }
   const out: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const [bone, position, rotation] of [
@@ -308,14 +302,12 @@ export function walkLegCapsulesBones(
     [names.Foot!, leg.ankle, leg.rotation],
   ] as const)
     if (requested === undefined || requested.includes(bone))
-      out.set(...resolved(bone, position, rotation));
+      out[AutoMovieEngineBoneIndex[bone]] = resolved(bone, position, rotation);
   if (requested === undefined || requested.includes(names.Toes!))
-    out.set(
-      ...resolved(
-        names.Toes!,
-        walkLegCapsulesToes(prepared, leg),
-        leg.rotation,
-      ),
+    out[AutoMovieEngineBoneIndex[names.Toes!]] = resolved(
+      names.Toes!,
+      walkLegCapsulesToes(prepared, leg),
+      leg.rotation,
     );
   return out;
 }

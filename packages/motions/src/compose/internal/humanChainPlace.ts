@@ -38,13 +38,9 @@ export function humanChainPlace(
     ? resolveHumanPosture(body, posture, undefined, {}, chain.requested).pose
     : authoredHumanTrunkPose(body, posture, posture.joints);
   const bones: IAutoMovieResolvedBones = poseBones(body, pose, chain.requested);
-  const records: (IAutoMovieJointPose | undefined)[] = new Map(
-    pose.joints.map(
-      (
-        joint: IAutoMovieJointPose,
-      ): [AutoMovieHumanoidBone, IAutoMovieJointPose] => [joint.bone, joint],
-    ),
-  );
+  const records: (IAutoMovieJointPose | undefined)[] = [];
+  for (const joint of pose.joints)
+    records[AutoMovieEngineBoneIndex[joint.bone]] = joint;
   const root: IAutoMovieResolvedBone | undefined =
     chain.parent === null
       ? undefined

@@ -28,14 +28,11 @@ export function admittedSupportPosture(
   const source: JointEntries = candidate.joints;
   const certified: JointEntries = written.joints;
   const names: string[] = Object.keys(source);
-  const checked: ReadonlyMap<string, JointEntries[string]> = new Map(
-    Object.entries(certified),
-  );
-  if (names.length !== checked.size) return written;
+  if (names.length !== Object.keys(certified).length) return written;
   for (const name of names) {
     const a: JointEntries[string] = source[name];
-    const b: JointEntries[string] = checked.get(name);
-    if (b === undefined && !checked.has(name)) return written;
+    const b: JointEntries[string] = certified[name];
+    if (b === undefined && !Object.hasOwn(certified, name)) return written;
     if (a === b) continue;
     if (
       a === undefined ||

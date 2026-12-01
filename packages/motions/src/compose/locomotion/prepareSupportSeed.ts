@@ -1,3 +1,4 @@
+import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -122,12 +123,9 @@ export function prepareSupportSeed(
           effector.floor === true
             ? -humanCollidersLowest(
                 body,
-                new Map([
-                  [target.bone, frame],
-                  [
-                    effector.end!,
-                    bones[AutoMovieEngineBoneIndex[effector.end!]]!,
-                  ],
+                listResolvedBones([
+                  frame,
+                  bones[AutoMovieEngineBoneIndex[effector.end!]]!,
                 ]),
               )
             : axes.includes("y")
