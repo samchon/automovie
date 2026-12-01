@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanWaterPolo,
   IAutoMovieMotionPropLaunch,
   IAutoMovieQuaternion,
@@ -16,25 +15,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/**
- * Read the direct goals of one placed water polo ball.
- *
- * The fixed goal's `mouth` aperture uses metres and a level frame with `+Z`
- * toward the field. Its origin is on the sill at the waterline. A drag-free
- * spherical flight must approach from the field and pass with its entire sphere
- * inside the mouth. Its centre crosses the goal line for scoring at local `z =
- * -radius`, before the flight ends, is captured, or is superseded by another
- * launch.
- *
- * @param params Film, ball subject ID, and its fixed scoring goal.
- * @returns Credited goals in flight order.
- * @throws {AutoMovieMotionHumanRefusal} If the goal is movable or the mouth has
- *   no positive dimensions or level frame.
- */
-export function scoreWaterPoloGoal(
-  params: scoreWaterPoloGoal.IGoal,
+/* The direct goals of one placed ball, in flight order. */
+export function readGoals(
+  props: IAutoMovieMotionHumanWaterPolo.IGoal,
 ): readonly IAutoMovieMotionHumanWaterPolo.ICue[] {
-  const { film, ball, goal } = params;
+  const { film, ball, goal }: IAutoMovieMotionHumanWaterPolo.IGoal = props;
   const mouth: IAutoMovieAffordance | undefined = goal.affordances?.find(
     (contact) => contact.id === "mouth" && contact.kind === "aperture",
   );
@@ -125,57 +110,6 @@ export function scoreWaterPoloGoal(
 }
 
 /*
- * What a goal credit reads of the film and its flights.
- */
-export namespace scoreWaterPoloGoal {
-  /*
-   * A displayed flight of the ball: its timing, projectile, sphere and thrower.
-   */
-  export interface IFlight extends Pick<
-    IAutoMovieMotionHumanPropFlight.IFlight,
-    "launch" | "end" | "supersededAt" | "capturedAt" | "projectile"
-  > {
-    /*
-     * The launch as published: its sphere.
-     */
-    published: Pick<IAutoMovieMotionPropLaunch, "sphere">;
-
-    /*
-     * The segment that threw it: its performer.
-     */
-    source: Pick<IAutoMovieMotionHumanPropFlight.IFlight["source"], "subject">;
-  }
-
-  /*
-   * The film a credit reads: its length, its props' frames and the flights.
-   */
-  export interface IFilm extends Pick<
-    IAutoMovieMotionHumanWaterPolo.IFilm,
-    "duration" | "prop"
-  > {
-    /*
-     * A prop's flights in film order.
-     * Parameter subject: The prop.
-     * Returns: Its flights.
-     */
-    flights(subject: string): readonly IFlight[];
-  }
-
-  /*
-   * The goal to credit: the film, the ball and the fixed placed goal.
-   */
-  export interface IGoal extends Omit<
-    IAutoMovieMotionHumanWaterPolo.IGoal,
-    "film"
-  > {
-    /*
-     * The film displaying the ball and the goal.
-     */
-    film: IFilm;
-  }
-}
-
-/*
  * Tolerance on the mouth's unit up axis for a level scoring plane, unitless
  * rounding.
  */
@@ -192,7 +126,7 @@ function invalidGoal(
     axis: "goal",
     value: goal.subject,
     reason:
-      "a water polo goal needs a fixed, upright mouth aperture at the waterline",
+      "a goal needs a fixed, upright mouth aperture at the waterline",
     fix: "bind the goal as a fixed prop with its mouth facing into the field",
   });
 }

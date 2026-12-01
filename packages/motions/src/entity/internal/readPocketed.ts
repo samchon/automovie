@@ -8,7 +8,6 @@ import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicsCache,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,28 +22,29 @@ import type {
  * the whole ball has passed the bed, to the mouth whose plan reach holds it at
  * that frame. A ball that falls below the bed outside every reach left the
  * table over a rail and is never credited.
- * Parameter params: The `balls` to credit, each one rigid sphere whose centre of
+ * Parameter props: The `balls` to credit, each one rigid sphere whose centre of
  * mass is its centre, the table's `pockets` at bed height and the baked
  * `result` shot.
  * Returns: The pocketed balls in drop order; empty when none drops.
  * When a ball has no sphere shape, there is no pocket, or
  * a ball is missing from the cache.
  */
-export function pocketedBalls(
-  params: pocketedBalls.IRead,
-): IAutoMovieMotionHumanBilliards.IPocketed {
-  const { balls, pockets, result } = params;
+export function readPocketed(
+  props: IAutoMovieMotionHumanBilliards.IReadPocketed,
+): IAutoMovieMotionHumanPrecisionDeck.IPocketed[] {
+  const { balls, pockets, result }: IAutoMovieMotionHumanBilliards.IReadPocketed =
+    props;
   if (pockets.length === 0)
     throw new RangeError("A pocket credit needs at least one mouth");
   const bed: number = pockets[0]!.point.y;
-  const pending: Map<string, pocketedBalls.IBall> = new Map(
-    balls.map((ball: pocketedBalls.IBall): [string, pocketedBalls.IBall] => [
+  const pending: Map<string, IAutoMovieMotionHumanPrecisionDeck.IRigid> = new Map(
+    balls.map((ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): [string, IAutoMovieMotionHumanPrecisionDeck.IRigid] => [
       ball.id,
       ball,
     ]),
   );
   const radii: Map<string, number> = new Map(
-    balls.map((ball: pocketedBalls.IBall): [string, number] => [
+    balls.map((ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): [string, number] => [
       ball.id,
       radius(ball),
     ]),
@@ -84,67 +84,6 @@ export function pocketedBalls(
 }
 
 /*
- * What a pocket credit reads of a baked shot.
- */
-export namespace pocketedBalls {
-  /*
-   * A ball: its id and its profile's first segment, a sphere about its centre.
-   */
-  export interface IBall {
-    /*
-     * The ball's body id in the deck cache.
-     */
-    id: IAutoMovieMotionHumanPrecisionDeck.IRigid["id"];
-
-    /*
-     * Its placed pose; the credit reads the cache, not this.
-     */
-    pose?: IAutoMovieMotionHumanPrecisionDeck.IRigid["pose"];
-
-    /*
-     * Its profile, the first segment its sphere and centre of mass.
-     */
-    profile: IBallProfile;
-  }
-
-  /*
-   * The balls, the mouths and the baked shot.
-   */
-  export interface IRead {
-    /*
-     * The balls to credit.
-     */
-    balls: readonly IBall[];
-
-    /*
-     * The table's pockets at bed height.
-     */
-    pockets: readonly IAutoMovieMotionHumanPrecisionDeck.IPocket[];
-
-    /*
-     * The baked shot: its release and its cache's frames.
-     */
-    result: Pick<IAutoMovieMotionHumanPrecisionDeck.IResult, "release"> & {
-      /*
-       * The shot's physics cache.
-       */
-      cache: Pick<IAutoMoviePhysicsCache, "at" | "duration" | "rate">;
-    };
-  }
-
-  /** The `profile` of `IBall`. */
-  export interface IBallProfile {
-    /*
-     * The profile's segments.
-     */
-    segments: readonly Pick<
-      IAutoMoviePhysicalSegment,
-      "shapes" | "centerOfMass"
-    >[];
-  }
-}
-
-/*
  * The horizontal distance between two points, metres.
  */
 function plan(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
@@ -154,10 +93,9 @@ function plan(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
 /*
  * A ball's sphere radius, metres.
  */
-function radius(ball: pocketedBalls.IBall): number {
-  const segment:
-    | Pick<IAutoMoviePhysicalSegment, "shapes" | "centerOfMass">
-    | undefined = ball.profile.segments[0];
+function radius(ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): number {
+  const segment: IAutoMoviePhysicalSegment | undefined =
+    ball.profile.segments[0];
   const sphere: IAutoMoviePhysicalShape | undefined = segment?.shapes.find(
     (shape: IAutoMoviePhysicalShape): boolean => shape.kind === "sphere",
   );

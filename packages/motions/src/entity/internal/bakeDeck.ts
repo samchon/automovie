@@ -26,7 +26,7 @@ import type {
  * For invalid duration, release time or a non-rigid input.
  * Engine admission owns profiles, coordinates and solver bounds.
  */
-export async function bakePrecisionDeck(
+export async function bakeDeck(
   input: IAutoMovieMotionHumanPrecisionDeck,
 ): Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> {
   const steps: number = Math.round(input.duration * RATE);

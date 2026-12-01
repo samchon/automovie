@@ -8,12 +8,20 @@ import type {
   IAutoMovieArticulatedRigReader,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionHumanBilliards,
+  IAutoMovieMotionHumanBowling,
+  IAutoMovieMotionHumanPrecisionDeck,
+  IAutoMovieMotionHumanWaterPolo,
   IAutoMovieMotionPose,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
 } from "@automovie/interface";
 
+import { bakeDeck } from "./internal/bakeDeck";
 import { monotoneInverse } from "./internal/monotoneInverse";
+import { readGoals } from "./internal/readGoals";
+import { readPocketed } from "./internal/readPocketed";
+import { readToppled } from "./internal/readToppled";
 
 /**
  * Prop laws: an entity's own joint movements, such as a door shutting on its
@@ -228,6 +236,94 @@ export namespace AutoMovieMotionProp {
         ),
       },
     };
+  }
+
+  /**
+   * Bake a released ball on its playing surface and what it does to loose
+   * targets: a bowling ball on the lane and its pins, a cue ball and its object
+   * balls, a putt on the green.
+   *
+   * Use it after the performer's release, with the ball's displayed pose and
+   * velocity, and show the props from the returned cache with its film second
+   * offset. For a flight that meets nothing, use the performance's launch.
+   *
+   * The bodies are one rigid simulation at 120 Hz, so contact order and target
+   * motion follow the profiles and materials given. Skill and seed change
+   * nothing.
+   *
+   * @param input The release, the fixed surface, the placed targets and the
+   *   simulated extent.
+   * @returns The replay of every body and the first target the ball strikes, if
+   *   any.
+   * @throws {RangeError} For a duration that is not whole 120 Hz intervals
+   *   inside its step budget, a negative release and a body of more than one
+   *   segment: correct the duration, the release or the profile.
+   */
+  export function bake(
+    input: IAutoMovieMotionHumanPrecisionDeck,
+  ): Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> {
+    return bakeDeck(input);
+  }
+
+  /**
+   * Read the pins a baked delivery leaves down: the bowling score of one ball.
+   *
+   * A pin is down when its axis leans past the angle at which its centre of
+   * mass passes over the rim of its base at the cache's end; one moved but
+   * standing is not (USBC). Use {@link pocketed} for balls dropped. Skill and
+   * seed change nothing.
+   *
+   * @param props The placed pins, each upright on its base with +Y along its
+   *   axis, and the baked deck.
+   * @returns The ids of the pins down, in rack order.
+   * @throws {RangeError} For a pin with no hull base below its centre of mass or
+   *   one the cache lacks: give the pin its hull and bake it with the deck.
+   */
+  export function toppled(
+    props: IAutoMovieMotionHumanBowling.IReadPinfall,
+  ): string[] {
+    return readToppled(props);
+  }
+
+  /**
+   * Read the balls a baked shot drops into a pocket or a cup.
+   *
+   * A ball is credited at the first cache frame where the whole of it is below
+   * the bed, to the mouth whose reach holds it then; one that falls elsewhere
+   * left the table and is not credited. Use {@link toppled} for pins. Skill and
+   * seed change nothing.
+   *
+   * @param props The balls, each one rigid sphere about its centre of mass, the
+   *   mouths at bed height and the baked shot.
+   * @returns The pocketed balls in the order they drop; empty when none does.
+   * @throws {RangeError} For a ball with no sphere, no mouth, or a ball the cache
+   *   lacks: give the sphere, a mouth, or bake the ball with the deck.
+   */
+  export function pocketed(
+    props: IAutoMovieMotionHumanBilliards.IReadPocketed,
+  ): IAutoMovieMotionHumanPrecisionDeck.IPocketed[] {
+    return readPocketed(props);
+  }
+
+  /**
+   * Read the direct goals one ball scores in a placed film.
+   *
+   * The fixed goal's `mouth` aperture is level, its origin on the sill and its
+   * +Z toward the field. A drag-free spherical flight scores when it comes from
+   * the field and the whole sphere passes inside the mouth before the flight
+   * ends, is caught or is thrown again. Skill and seed change nothing.
+   *
+   * @param props The film, the ball and the fixed goal.
+   * @returns The goals in flight order, each at the second the ball clears the
+   *   plane.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `goal` for a movable
+   *   goal or a mouth without positive dimensions or a level frame: fix the goal
+   *   with its mouth facing the field.
+   */
+  export function goals(
+    props: IAutoMovieMotionHumanWaterPolo.IGoal,
+  ): readonly IAutoMovieMotionHumanWaterPolo.ICue[] {
+    return readGoals(props);
   }
 }
 

@@ -8,7 +8,6 @@ import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicsCache,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,20 +23,20 @@ import type {
  * centre-of-mass height above it. Taking the vertex circumradius rather than
  * the footprint's inradius makes the angle slightly larger, so a borderline
  * lean is credited as standing.
- * Parameter params: The placed `pins`, each upright on its base with +Y along its
+ * Parameter props: The placed `pins`, each upright on its base with +Y along its
  * axis, and the baked `result` deck whose cache holds them.
  * Returns: The ids of the pins down at the cache end.
  * When a pin has no hull base below its centre of mass, or
  * is missing from the cache.
  */
-export function bowlingPinfall(
-  params: bowlingPinfall.IRead,
-): IAutoMovieMotionHumanBowling.IPinfall {
-  const last: IAutoMoviePhysicalFrame = params.result.cache.at(
-    params.result.cache.duration,
+export function readToppled(
+  props: IAutoMovieMotionHumanBowling.IReadPinfall,
+): string[] {
+  const last: IAutoMoviePhysicalFrame = props.result.cache.at(
+    props.result.cache.duration,
   );
-  return params.pins
-    .filter((pin: bowlingPinfall.IPin): boolean => {
+  return props.pins
+    .filter((pin: IAutoMovieMotionHumanPrecisionDeck.IRigid): boolean => {
       const root: IAutoMovieRigidTransform | undefined =
         last.bodies[pin.id]?.root;
       if (root === undefined)
@@ -47,66 +46,7 @@ export function bowlingPinfall(
         Math.cos(tipOver(pin))
       );
     })
-    .map((pin: bowlingPinfall.IPin): string => pin.id);
-}
-
-/*
- * What a pinfall reads of a baked delivery.
- */
-export namespace bowlingPinfall {
-  /*
-   * A placed pin: its id and its profile's first segment.
-   */
-  export interface IPin {
-    /*
-     * The pin's body id in the deck cache.
-     */
-    id: IAutoMovieMotionHumanPrecisionDeck.IRigid["id"];
-
-    /*
-     * Its placed pose; the pinfall reads the cache, not this.
-     */
-    pose?: IAutoMovieMotionHumanPrecisionDeck.IRigid["pose"];
-
-    /*
-     * Its profile, the first segment its hull and centre of mass.
-     */
-    profile: IPinProfile;
-  }
-
-  /*
-   * The pins and the baked deck's cache end.
-   */
-  export interface IRead {
-    /*
-     * The placed pins, each upright on its base with +Y along its axis.
-     */
-    pins: readonly IPin[];
-
-    /*
-     * The baked deck, its cache's duration and frame reader.
-     */
-    result: IReadResult;
-  }
-
-  /** The `profile` of `IPin`. */
-  export interface IPinProfile {
-    /*
-     * The profile's segments.
-     */
-    segments: readonly Pick<
-      IAutoMoviePhysicalSegment,
-      "shapes" | "centerOfMass"
-    >[];
-  }
-
-  /** The `result` of `IRead`. */
-  export interface IReadResult {
-    /*
-     * The deck's physics cache.
-     */
-    cache: Pick<IAutoMoviePhysicsCache, "at" | "duration">;
-  }
+    .map((pin: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => pin.id);
 }
 
 /*
@@ -118,9 +58,8 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * The tilt, radians, at which a standing pin's centre of mass passes over the
  * rim of its base.
  */
-function tipOver(pin: bowlingPinfall.IPin): number {
-  const segment: Pick<IAutoMoviePhysicalSegment, "shapes" | "centerOfMass"> =
-    pin.profile.segments[0]!;
+function tipOver(pin: IAutoMovieMotionHumanPrecisionDeck.IRigid): number {
+  const segment: IAutoMoviePhysicalSegment = pin.profile.segments[0]!;
   const points: IAutoMovieVector3[] = segment.shapes.flatMap(
     (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
       shape.kind === "hull"
