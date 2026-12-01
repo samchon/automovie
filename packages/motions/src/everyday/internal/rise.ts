@@ -348,6 +348,41 @@ export namespace rise {
     function share(t: number): number {
       return t / duration;
     }
+
+    // The hands' goals at each second, on the thighs or the armrests and
+    // leaving them, are fitted along the rise's course, each second
+    // continuing the swivel the course chose before it.
+    const releasing: number = 0.3 * rising;
+    const released: number = prepared + away + releasing;
+    const { posture: rose, settles }: riseBody.IBody = riseBody({
+      context,
+      body,
+      yaw,
+      pitch0,
+      relaxed,
+      legged,
+      legsAt,
+      rests,
+      entryRoot,
+      edged,
+      edging,
+      begin,
+      goal,
+      drawn,
+      swings,
+      prepared,
+      away,
+      rising,
+      flex,
+      pitchAt,
+      peak,
+      duration,
+      seatOff,
+      releasing,
+      released,
+      STOOD,
+      LAG,
+    });
     const seatedSupport: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       context.entry.supports.find(
         (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -390,9 +425,15 @@ export namespace rise {
               [`${side}Foot`, share(swing[1]), 1],
             ];
 
-      // A hand on an armrest pushes on it until the seat leaves the seat.
+      // A hand on an armrest pushes on it until the seat leaves the seat,
+      // from the start, or from when it has settled there while the feet were
+      // drawn (`riseBody.IBody.settles`).
       if (rests?.[side] !== undefined)
-        windows.push([`${side}Hand`, 0, share(seatOff)]);
+        windows.push([
+          `${side}Hand`,
+          settles[side] === true ? share(prepared) : 0,
+          share(seatOff),
+        ]);
       for (const [part, from, to] of windows)
         contacts.push({
           part,
@@ -403,40 +444,6 @@ export namespace rise {
         });
     }
 
-    // The hands' goals at each second, on the thighs or the armrests and
-    // leaving them, are fitted along the rise's course, each second
-    // continuing the swivel the course chose before it.
-    const releasing: number = 0.3 * rising;
-    const released: number = prepared + away + releasing;
-    const rose: (seconds: number) => IAutoMovieMotionHumanPosture = riseBody({
-      context,
-      body,
-      yaw,
-      pitch0,
-      relaxed,
-      legged,
-      legsAt,
-      rests,
-      entryRoot,
-      edged,
-      edging,
-      begin,
-      goal,
-      drawn,
-      swings,
-      prepared,
-      away,
-      rising,
-      flex,
-      pitchAt,
-      peak,
-      duration,
-      seatOff,
-      releasing,
-      released,
-      STOOD,
-      LAG,
-    });
     const events: IAutoMovieMotionHumanActionPlan["events"] = [
       { name: "seatOff", share: share(seatOff) },
       { name: "standing", share: share(prepared + STOOD * rising) },
