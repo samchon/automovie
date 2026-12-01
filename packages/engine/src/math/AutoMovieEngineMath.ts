@@ -63,7 +63,6 @@ import { bracketedCrossing as bracketedCrossingImplementation } from "./internal
 import { bracketedMinimum as bracketedMinimumImplementation } from "./internal/bracketedMinimum";
 import { bracketedRoot as bracketedRootImplementation } from "./internal/bracketedRoot";
 import { bracketedRootSearch as bracketedRootSearchImplementation } from "./internal/bracketedRootSearch";
-import { clamp as clampImplementation } from "./internal/clamp";
 import { fitsBinary64Product as fitsBinary64ProductImplementation } from "./internal/fitsBinary64Product";
 import { orient2d as orient2dImplementation } from "./internal/orient2d";
 import { periodicWidth as periodicWidthImplementation } from "./internal/periodicWidth";
@@ -1708,7 +1707,7 @@ export namespace AutoMovieEngineMath {
    * @returns `low` below it, `high` above it, else `value`.
    */
   export function clamp(value: number, low: number, high: number): number {
-    return clampImplementation(value, low, high);
+    return Math.min(high, Math.max(low, value));
   }
 
   /**

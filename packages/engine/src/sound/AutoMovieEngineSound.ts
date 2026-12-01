@@ -63,7 +63,7 @@ import { assertProductionScoreDucking } from "./internal/assertProductionScoreDu
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { clamp } from "../math/internal/clamp";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { deriveProductionSoundContact } from "./internal/deriveProductionSoundContact";
 import { deriveProductionSoundFootfall } from "./internal/deriveProductionSoundFootfall";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
@@ -528,7 +528,7 @@ export namespace AutoMovieEngineSound {
             memberCount: mass.count,
             spreadRadiusMeters,
             densityGain: Math.sqrt(mass.count),
-            pan: clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
+            pan: AutoMovieEngineMath.clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
             attenuation: 1 / (1 + 0.08 * rmsDistanceMeters * rmsDistanceMeters),
             ...(props.propagationProfile === undefined
               ? {}
@@ -986,7 +986,7 @@ export namespace AutoMovieEngineSound {
             real += mono * window * Math.cos(phase);
             imaginary -= mono * window * Math.sin(phase);
           }
-          level = clamp(
+          level = AutoMovieEngineMath.clamp(
             (20 * Math.log10(Math.hypot(real, imaginary) / 128 + 1e-7) + 100) /
               100,
             0,
