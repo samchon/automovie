@@ -121,6 +121,47 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
+   * Measure a direction's heading over the ground: its turn about +Y from +Z,
+   * right-handed, so +X is 90.
+   *
+   * Port of three.js `Spherical.setFromCartesianCoords`'s theta, in degrees
+   * (MIT, `src/math/Spherical.js`).
+   *
+   * @param a The direction, Y up; its height and length change nothing.
+   * @returns Degrees in (-180, 180]; 0 for a vertical direction.
+   */
+  export function heading(a: IAutoMovieVector3): number {
+    return (Math.atan2(a.x, a.z) * 180) / Math.PI;
+  }
+
+  /**
+   * Measure a direction's elevation above the ground plane.
+   *
+   * Complement of three.js `Spherical.setFromCartesianCoords`'s phi, in
+   * degrees (MIT, `src/math/Spherical.js`).
+   *
+   * @param a The direction, Y up; its length changes nothing.
+   * @returns Degrees in [-90, 90], positive upward; 0 for a zero vector.
+   */
+  export function elevation(a: IAutoMovieVector3): number {
+    return (Math.atan2(a.y, Math.hypot(a.x, a.z)) * 180) / Math.PI;
+  }
+
+  /**
+   * Make the level unit direction of a heading, the inverse of `heading`.
+   *
+   * Port of three.js `Vector3.setFromCylindricalCoords` at radius 1 and
+   * height 0, in degrees (MIT, `src/math/Vector3.js`).
+   *
+   * @param heading Degrees about +Y from +Z.
+   * @returns `(sin heading, 0, cos heading)`.
+   */
+  export function fromHeading(heading: number): IAutoMovieVector3 {
+    const angle: number = (heading * Math.PI) / 180;
+    return { x: Math.sin(angle), y: 0, z: Math.cos(angle) };
+  }
+
+  /**
    * List the eight corners of an axis-aligned box, X outermost and Z
    * innermost.
    *

@@ -1653,6 +1653,30 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
+   * Convert degrees to radians.
+   *
+   * Port of three.js `MathUtils.degToRad` (MIT, `src/math/MathUtils.js`).
+   *
+   * @param degrees The angle in degrees.
+   * @returns The angle in radians.
+   */
+  export function radians(degrees: number): number {
+    return (degrees * Math.PI) / 180;
+  }
+
+  /**
+   * Convert radians to degrees.
+   *
+   * Port of three.js `MathUtils.radToDeg` (MIT, `src/math/MathUtils.js`).
+   *
+   * @param radians The angle in radians.
+   * @returns The angle in degrees.
+   */
+  export function degrees(radians: number): number {
+    return (radians * 180) / Math.PI;
+  }
+
+  /**
    * An angle in degrees wrapped to the half-open interval [-180, 180): the
    * signed shortest turn equivalent to it, so the difference of two headings
    * passed through it is the shortest arc between them.
