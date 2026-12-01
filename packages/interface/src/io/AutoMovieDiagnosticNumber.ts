@@ -1,8 +1,9 @@
 /**
- * JSON-safe representation of an already computed diagnostic quantity. Numeric
- * members are finite, with their original documented units. Sentinels
- * distinguish computed nonfinite values from a separate unavailable null.
- * Diagnostic JSON preserves numerical values, not Float64 signed-zero bits.
+ * JSON-safe form of a computed diagnostic quantity; numeric members are finite.
+ *
+ * Sentinels distinguish computed nonfinite values from an unavailable `null`.
+ * Diagnostic JSON keeps numeric values, not Float64 signed-zero bits, and every
+ * member keeps its documented unit.
  */
 export type AutoMovieDiagnosticNumber =
   | number
