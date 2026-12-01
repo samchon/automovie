@@ -40,6 +40,10 @@ import type {
 
 import { composeMotionHumanAction } from "../compose/internal/composeMotionHumanAction";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { admitHumanParts } from "../compose/prepared/admitHumanParts";
+import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { orderHumanTracks } from "../compose/prepared/orderHumanTracks";
+import { releaseHumanContacts } from "../compose/prepared/releaseHumanContacts";
 import { motionHumanStageCap } from "../compose/internal/motionHumanStageCap";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../perform/internal/HumanPreparedPlayback";
@@ -627,43 +631,138 @@ export namespace AutoMovieMotionHumanAuthoring {
   /**
    * Compose the base and the parts into the prepared motion a template returns.
    *
-   * Modeled on ozz-animation `744eb9d`, `runtime/animation.h`: tracks baked to data once.
+   * Call it once, last, with every command's part. It joins data and samples
+   * nothing. The tracks keep list order, the base's first, within three ranks:
+   * the root's, then the trunk's and the head's, then the limbs', so each limb
+   * closes on the body as it finally stands and a later track writes over an
+   * earlier one of its rank.
+   *
+   * The motion gathers the parts in list order:
+   *
+   * - Events: the phases', then the base's whose names the phases do not give,
+   *   then the parts'.
+   * - Contact windows: the base's, then the parts'. A base window that pins a
+   *   foot, leg, hand or arm gives way while a part's track closes that limb.
+   * - Cues: by second, then entity, then name.
+   * - Inputs: one for each name.
+   * - Variations: the base's, the phases', then the parts'.
+   *
+   * Follows ozz-animation `744eb9d`, MIT, `runtime/animation.h`: tracks baked
+   * to data once, in the order the sampling job reads them.
+   *
+   * Skill and seed change nothing here: the commands read them.
    *
    * @param context The occurrence's context.
    * @param props The phases, the base and the parts.
    * @returns The prepared motion.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`: axis
+   *   `parts[i].inputs[j].name` for one name with two frames or delays, axis
+   *   `parts[i].weapons[j].id` for a repeated weapon name (name the second
+   *   apart); axis `parts[i].forces[j]` for a window that leaves the motion or
+   *   is reversed (give one in `feasible`) and `parts[i].forces[j].subject` for
+   *   the performer itself (name the partner); axis `parts[i].ends` for two
+   *   bases (end on one); axis `decisive` for no event of the motion (name one
+   *   in `feasible`).
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis
+   *   `parts[i].claims[j]`) for a slot two parts claim at once: claim it in one
+   *   part, or at times that do not overlap.
    */
   export function prepare(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanAuthoring.IPrepare,
   ): IAutoMovieMotionHumanPrepared {
-    // Calls AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEngineMotionStack.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanAuthoring.prepare",
-      [context, props],
-    );
+    admitHumanParts(context, props);
+    const joined: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+      props.base,
+      ...props.parts,
+    ]);
+    const added: IAutoMovieMotionHumanPreparedPart = joinHumanParts(props.parts);
+    const phased: readonly IAutoMovieMotionEvent[] = props.phases.events();
+    const events: readonly IAutoMovieMotionEvent[] = [
+      ...phased,
+      ...props.base.events.filter(
+        (event: IAutoMovieMotionEvent): boolean =>
+          !phased.some(
+            (named: IAutoMovieMotionEvent): boolean =>
+              named.name === event.name,
+          ),
+      ),
+      ...added.events,
+    ];
+    if (
+      props.decisive !== undefined &&
+      !events.some(
+        (event: IAutoMovieMotionEvent): boolean =>
+          event.name === props.decisive,
+      )
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "decisive",
+        value: props.decisive,
+        feasible: {
+          kind: "alternatives",
+          values: events.map(
+            (event: IAutoMovieMotionEvent): string => event.name,
+          ),
+        },
+        reason: `the motion names no event "${props.decisive}"`,
+        fix: "name the decisive instant by one of the motion's events",
+      });
+    return {
+      ...joined,
+      duration: props.phases.duration,
+      tracks: orderHumanTracks(joined.tracks),
+      events,
+      contacts: [
+        ...releaseHumanContacts(
+          props.base.contacts,
+          added.tracks,
+          props.phases.duration,
+        ),
+        ...added.contacts,
+      ],
+      variations: [
+        ...props.base.variations,
+        ...(props.phases.uses ?? []),
+        ...added.variations,
+      ],
+      cues: [...joined.cues].sort(
+        (
+          a: IAutoMovieMotionHumanAuthoring.ICue,
+          b: IAutoMovieMotionHumanAuthoring.ICue,
+        ): number =>
+          a.seconds - b.seconds ||
+          (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
+          (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+      ),
+      ...(props.decisive === undefined ? {} : { decisive: props.decisive }),
+      ...(props.yields === undefined ? {} : { yields: props.yields }),
+    };
   }
 
   /**
-   * Bind a context over parts already prepared, so the next command reads the body they carry.
+   * Bind a context over parts already prepared, so the next command reads the
+   * body they carry.
    *
-   * Modeled on ozz-animation `744eb9d`, `runtime/blending_job.h`: layers evaluated bottom first.
+   * Call it when a command must fit on what earlier ones did: a reach from a
+   * stepped-in body, a guard over a turned trunk. The parts join those the
+   * context already carries, above them. It prepares nothing itself.
+   *
+   * Modeled on ozz-animation `744eb9d`, `runtime/blending_job.h`: layers
+   * evaluated bottom first.
+   *
+   * Skill and seed change nothing here. No refusal.
    *
    * @param context The occurrence's context.
    * @param beneath The parts beneath, bottom first.
    * @returns The context to pass to the next command.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function over(
     context: IAutoMovieMotionHumanActionContext,
     beneath: readonly IAutoMovieMotionHumanPreparedPart[],
   ): IAutoMovieMotionHumanActionContext {
-    // Calls nothing in the engine.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanAuthoring.over",
-      [context, beneath],
-    );
+    return { ...context, beneath: [...(context.beneath ?? []), ...beneath] };
   }
 }
 

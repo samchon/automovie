@@ -86,6 +86,7 @@ export function motionClock(
         }),
       ),
   };
+}
 
 /*
  * The clock of one action: its duration and its named instants, and the only
