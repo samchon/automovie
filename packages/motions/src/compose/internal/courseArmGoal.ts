@@ -535,7 +535,7 @@ export namespace courseArmGoal {
   /*
    * An arm's rest: the one its law states, else the arm as the action is
    * entered (`AutoMovieMotionHumanArm.entered`), so a course plans from the
-   * entry state (transitions.md, "Carry resolved entry state through cuts").
+   * entry state (motion laws, law-design.md "Entry state").
    * Parameter context: The action's context.
    * Parameter arm: The arm.
    * Returns: Its rest angles.

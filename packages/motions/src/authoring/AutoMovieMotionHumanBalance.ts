@@ -29,8 +29,9 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * a window, and a lean into a sustained force.
  *
  * Balance is evaluated only on request or for a physical outcome (motion
- * laws, authoring.md "The root"): the readers cost one posture solve each, and
- * `keep` and `leanInto` add a modifier only where a law asks for one.
+ * laws, effector-goals.md "The root"): the readers cost one posture solve
+ * each, and `keep` and `leanInto` add a modifier only where a law asks for
+ * one.
  */
 export namespace AutoMovieMotionHumanBalance {
   /**

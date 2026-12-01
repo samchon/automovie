@@ -1,0 +1,35 @@
+# Fitting
+
+Fit only at keys, under [real-time evaluation](evaluation.md#solving-at-keys). Fit each key from its own inputs, including its entry state. Never start a key's fit from a neighboring key's solution.
+
+## Limbs
+
+Fit each limb with the owning package's analytic two-bone IK where its assumptions hold.
+
+Before posing, compare the root-to-target distance with the limb's reach. Outside the reach, apply [out of reach](../laws/effector-goals.md#out-of-reach).
+
+When the root lowers, leans or steps, fit the affected limbs against the same supports. Evaluate balance only over the active interval of a staged physical outcome or an explicit request.
+
+## Swivel
+
+Take each elbow's and knee's swivel from its [pole](../laws/effector-goals.md#swivel-poles), never from a search.
+
+The natural swivel of a free reach follows Kim, Li, Milutinović and Rosen (2012, Eq. 15). Let `f` run from the center of the head to the wrist, and `f′` be `f` less its component along the shoulder-to-wrist axis `n`. The elbow points from the elbow circle's center along `f′`, so the swivel is `atan2(n · (f′ × u), f′ · u)`. It is measured from `u`, the direction that puts the elbow at its lowest point (Eq. 2).
+
+Where `f′` vanishes, as with the wrist at the head, that angle is undefined. Take the act's own pole there, and keep the swivel continuous as `f′` shrinks.
+
+Then take the admissible swivel nearest the pole's (Tolani, Goswami and Badler 2000). An admissible swivel keeps the joint limits and clears the body within the skin's give. Refuse the key when no swivel is admissible.
+
+## Fit order
+
+Fit supports, including hands on a held bar, before reaching limbs. Recheck previous contacts after each fit. Fit limbs resting on one another in dependency order.
+
+## Supports and grips
+
+Derive a support fit from the contact points, the rig's segment lengths and joint limits, and the outer surfaces that must clear.
+
+At grip closure, store inverse(hand) · object and keep that offset until release. For placement, derive the hand goal from the object's target pose and the stored offset. At each sample, read the held object's world pose from the holding hand's displayed pose and the stored offset.
+
+## Searches
+
+A primitive that must search, such as a whole-body fit at a support key, measures each trial after the joint limits apply. Otherwise it settles on a pose the body cannot take.

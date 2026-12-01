@@ -225,9 +225,10 @@ export namespace AutoMovieMotionHumanTouchStance {
    * reachability inversion", ICRA, pp. 1970-1975, §V) tests base poses: each
    * pose is tried by solving the arm's inverse kinematics and checking the
    * solution for collision, and the first that passes is returned. The poses
-   * tried here are the candidates the law declares, in its order (authoring.md,
-   * "a declared alternative that reaches"); no reachability map is built or
-   * sampled. A candidate's check (`reach`) is the law's own reach and
+   * tried here are the candidates the law declares, in its order (laws,
+   * effector-goals.md, "a declared alternative that reaches"); no
+   * reachability map is built or sampled. A candidate's check (`reach`) is
+   * the law's own reach and
    * clearance, and a reach refusal it raises is a failed try; the first passing
    * candidate is the choice, and the candidates after it are not tried. A
    * refusal of another kind, or any other error, propagates.

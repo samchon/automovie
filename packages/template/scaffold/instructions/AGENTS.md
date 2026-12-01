@@ -27,7 +27,7 @@ Realize the screenplay in code.
 
 - Take every outcome from the screenplay.
 - [Comment each value](.agents/skills/development/modules.md#documenting-source) with what it realizes and where that comes from.
-- Prepare each [motion law](.agents/skills/motion/laws/transitions.md#pose-by-time) once and sample it by time.
+- Prepare each [motion law](.agents/skills/motion/laws/law-design.md#pose-by-time) once and sample it by time.
 - Compute physics only for the response, parts and time the scene needs.
 
 Work from evidence and verify the result.

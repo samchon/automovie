@@ -43,8 +43,9 @@ export namespace HumanArmSeed {
    * refinement. A knot whose base and sites are the hold knot's before it
    * (a still hold) keeps that knot's pose unsolved: a hold instant is read
    * at its own waypoint alone (`HumanArmSeedInstant`, a still context), so
-   * the pose admitted there is admitted here (`transitions.md`, reuse of a
-   * prepared pose for a hold whose base, goals and contacts are fixed).
+   * the pose admitted there is admitted here (`primitives/evaluation.md`,
+   * reuse of a prepared pose for a hold whose base, goals and contacts are
+   * fixed).
    * Parameter problem: The problem.
    * Parameter context: Its context.
    * Parameter from: A proposed course's coordinates at these knots, by arm.

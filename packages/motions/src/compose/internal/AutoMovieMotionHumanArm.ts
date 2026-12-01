@@ -86,8 +86,7 @@ export namespace AutoMovieMotionHumanArm {
   /*
    * An arm's angles as its action is entered: the one entry arm record every
    * course leaves from unless its law states another rest, so a course plans
-   * from the entry state (transitions.md, "Carry resolved entry state through
-   * cuts"; "Plan the target action from that entry state").
+   * from the entry state (motion laws, law-design.md "Entry state").
    * Parameter context: What carries the entry.
    * Parameter side: The arm.
    * Returns: The arm's angles in the entry pose.

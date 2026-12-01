@@ -18,13 +18,13 @@ Before calling a command, read the refusals it lists. Each one names its axis an
 ## Writing the law
 
 1. Design the act from the study.
-   - Use [effector goals](authoring.md), [law design](declaration.md) and [contacts](contacts.md).
+   - Use [law design](law-design.md), [effector goals](effector-goals.md) and [contacts](contacts.md).
 2. Declare the law with its name, declared cuts and `plan(context)`.
 3. In the plan, build the phases first with `AutoMovieMotionHumanPhases`.
 4. Ask an owner for each part, naming the phases' instants.
 5. Return the phases, base and parts as the act, with every part unchanged.
 
-A law computes no motion of its own:
+A law holds only data, under [what a law holds](law-design.md#what-a-law-holds). With the installed owners, that means:
 
 - Read a frame from `AutoMovieMotionHumanFrame`, never by forward kinematics.
 - Time every change with the phases, never with a local easing or jerk curve.

@@ -18,7 +18,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * scales the correction between the two instants. Such terms stay off a posed
  * character until asked, and a simulation pays every step, substep and
  * solver iteration of its interval where a posed instant pays one read. Its
- * bounds are events, not shares of the action (laws/declaration.md: other work
+ * bounds are events, not shares of the action (laws/law-design.md: other work
  * addresses an action through its named events, because a fraction breaks when
  * the duration changes with the body), resolved as the scheduled instants are.
  */

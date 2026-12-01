@@ -1,19 +1,19 @@
 ---
 name: motion-laws
-description: Holds the rules for designing and checking an action law.
+description: Holds what an action law declares and the checks its displayed motion meets.
 ---
 
 # Laws
 
-An action law deterministically maps a body and its inputs to motion. These resources ship unchanged to productions.
+An action law deterministically maps a body and its inputs to motion. These pages ship unchanged to productions.
 
 | Read | For |
 | --- | --- |
-| [Effector goals](authoring.md) | Interaction as effector goals on targets |
-| [Law design](declaration.md) | Plan, entry state, events, outcome and time scale |
+| [Law design](law-design.md) | What a law holds, pose by time, entry, events, outcome |
+| [Effector goals](effector-goals.md) | Goals on targets, keys, reach, root and swivel poles |
+| [Transitions and layers](transitions.md) | Declared cuts and pose layers |
+| [Contacts](contacts.md) | Support frames, feet, held objects and performers |
 | [Variation](variation.md) | Parameters, skill and seed, and draws that replay |
-| [Time, transitions and layers](transitions.md) | Knots, branches, pure pose, cuts and layers |
-| [Contacts](contacts.md) | Support frames, feet, held objects and contact between performers |
-| [Verification](verification.md) | Bounded checks, body sweeps and frame review |
+| [Verification](verification.md) | Film bounds, checks that can fail, frame review |
 
-Read Effector goals and Pose by time before designing a law. Time, transitions and layers covers inertialization, redirection and layers that run over any action.
+Read Law design and Effector goals before designing a law.

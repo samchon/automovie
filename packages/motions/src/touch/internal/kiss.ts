@@ -487,7 +487,8 @@ export namespace kiss {
     );
     // A region the lean, the neck and the rise do not bring the mouth to is
     // out of reach: the kiss refuses with what they reach, rather than
-    // driving the head on into the partner (laws/authoring.md, Out of reach).
+    // driving the head on into the partner (laws/effector-goals.md, Out of
+    // reach).
     admitReach(p.region, solved);
 
     /*

@@ -337,7 +337,7 @@ export namespace courseLimbSwivels {
         : { seconds: span.start, seeds: props.entry };
     // A knot whose posture, goals included, is the knot before's keeps that
     // knot's fit: the base, goals and contacts are fixed, so the hold reuses
-    // the prepared pose (`transitions.md`, pose by time), as
+    // the prepared pose (`primitives/evaluation.md`, prepared reuse), as
     // `AutoMovieMotionHumanArmChain` keeps an unchanged instant; a refit would
     // only step the held swivel a resolution away and back. The posture texts
     // live with this course's construction alone.

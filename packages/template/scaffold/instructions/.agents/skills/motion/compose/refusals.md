@@ -10,6 +10,6 @@ Of the feasible repairs, choose the one that realizes the beat. Keep the refusal
 
 ## When no repair holds
 
-For a feasible beat, fit a custom interval using the composition rules. Return an infeasible beat to the [screenplay owner](../../story/correction/repair.md#upstream-defects).
+For a feasible beat, compose a custom interval from installed parts, or [declare a production law](../laws/declaring.md). Return an infeasible beat to the [screenplay owner](../../story/correction/repair.md#upstream-defects).
 
 Report a package defect when documented use fails or its refusal gives no repairable axis. Include the composition and refusal or observed failure. Keep the case visible for repair at the package owner and continue independent work.

@@ -13,9 +13,10 @@ import { motionHumanSupportBear } from "../compose/internal/motionHumanSupportBe
  * performers, and a chest yielding under another's hands.
  *
  * A new support bears before the support it replaces is released, so the body
- * is never left unsupported (motion laws, contacts.md "Supports"). A support on
- * an affordance claims its slot for its window, and a body borne on others is
- * solved once for the whole group, so every role's law reads one record.
+ * is never left unsupported (motion laws, contacts.md "Windows and support
+ * frames"). A support on an affordance claims its slot for its window, and a
+ * body borne on others is solved once for the whole group, so every role's
+ * law reads one record.
  */
 export namespace AutoMovieMotionHumanBearing {
   /**
