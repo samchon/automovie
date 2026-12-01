@@ -117,7 +117,7 @@ const ROUTE: IRoute = AutoMovieRenderInspectionKinds["trail/route"]!;
 /*
  * Every kind of work an observation may spend.
  */
-const OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS: readonly (keyof ObserveCollisionMotionImplementationILimits)[] = [
+const OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS: readonly (keyof AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits)[] = [
   "placements",
   "depth",
   "comparisons",
@@ -129,7 +129,7 @@ const OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS: readonly (keyof Obser
 /*
  * Every kind of work an observation may spend.
  */
-const LIMIT_KINDS: readonly (keyof ILimits)[] = [
+const LIMIT_KINDS: readonly (keyof AutoMovieRenderInspection.IPlacedSceneCollisionLimits)[] = [
   "comparisons",
   "posedVertices",
   "surfaceTriangles",
@@ -490,9 +490,9 @@ export namespace AutoMovieRenderInspection {
    */
   export function selectPlacedChecks(
     props: IAutoMovieRenderSelectPlacedChecksProps,
-  ): ICheck[] {
+  ): IAutoMovieRenderObservePlacedSceneCheck[] {
     const seconds: number = props.time.filmSeconds;
-    const checks: ICheck[] = [];
+    const checks: IAutoMovieRenderObservePlacedSceneCheck[] = [];
     for (const support of props.supports ?? []) {
       const index: number = support.phases.findIndex(
         (phase: IAutoMovieRenderSelectPlacedChecksSupportPhase): boolean =>
@@ -577,7 +577,7 @@ export namespace AutoMovieRenderInspection {
    */
   export function observePlacedScene(
     props: IAutoMovieRenderObservePlacedSceneProps,
-  ): IReport {
+  ): IAutoMovieRenderObservePlacedSceneResult {
     /*
      * Audit the actual visible native placement and any independent source rules.
      * Default coverage reads active native transforms and the available physical
@@ -590,8 +590,8 @@ export namespace AutoMovieRenderInspection {
      * names repeat.
      */
     const { scene, camera, physicalFrame, checks, time } = props;
-    const findings: IFinding[] = [];
-    const coverage: ICoverage[] = [
+    const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+    const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [
       { check: NATIVE_CHECK, key: "scene", required: true, success: true },
     ];
     inspectNativePlacement(scene, camera, findings);
@@ -633,7 +633,7 @@ export namespace AutoMovieRenderInspection {
         required: rule.required,
         ...(rule.paths === undefined ? {} : { paths: rule.paths }),
       };
-      const evidence: ICoverage | undefined = receivedCoverage(rule, check, time);
+      const evidence: IAutoMovieInspectionDiagnostics.ICoverage | undefined = receivedCoverage(rule, check, time);
       if (evidence !== undefined) coverage.push(evidence);
       const observed: IAutoMoviePlacedObligation = measurePlacedObligation(
         scene,
@@ -651,7 +651,7 @@ export namespace AutoMovieRenderInspection {
       }
       coverage.push({ ...identity, success: true });
       if (observed.violations.length === 0) continue;
-      const located: IWitness =
+      const located: IAutoMovieInspectionDiagnostics.IWitness =
         time !== undefined &&
         observed.witness.time?.filmSeconds === time.filmSeconds
           ? { ...observed.witness, time }
@@ -688,11 +688,11 @@ export namespace AutoMovieRenderInspection {
    * @returns Findings and coverage rows for the frame.
    */
   export function observePlacedSceneCollisions(
-    props: ObserveSceneCollisionImplementationIProps,
+    props: AutoMovieRenderInspection.IPlacedSceneCollisionProps,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
     const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-    const budget: ILimits = { ...props.limits };
+    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = { ...props.limits };
     if (!Object.values(budget).every((n: number): boolean => n >= 0))
       throw new Error("Invalid placed collision clock or work limit");
     const layers: Set<string> = new Set();
@@ -734,7 +734,7 @@ export namespace AutoMovieRenderInspection {
    *   row per layer and per unresolved pair.
    */
   export function observePlacedSceneCollisionMotion(
-    props: ObserveCollisionMotionImplementationIProps,
+    props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
     const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
@@ -789,7 +789,7 @@ export namespace AutoMovieRenderInspection {
       layerRow("excluded", "cut");
       return { findings, coverage };
     }
-    const budget: ObserveCollisionMotionImplementationILimits = { ...props.limits };
+    const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = { ...props.limits };
     const instants: Map<number, IInstant> = new Map();
     let placed: IInstant;
     function readPlaced(seconds: number): IInstant {
@@ -1775,8 +1775,6 @@ interface IFocusInspectionBox {
   max: IFocusInspectionBoxMax;
 }
 
-type ICheck = IAutoMovieRenderObservePlacedSceneCheck;
-
 type IObservation = Exclude<
   IAutoMoviePlacedContinuityTransformProps["observation"],
   undefined
@@ -1785,7 +1783,7 @@ type IObservation = Exclude<
 type IScheduleEntry =
   IAutoMovieRenderSelectPlacedChecksCustody["schedule"][number];
 
-type IEnvelope = Pick<ICheck, "key" | "required" | "paths" | "observedContact">;
+type IEnvelope = Pick<IAutoMovieRenderObservePlacedSceneCheck, "key" | "required" | "paths" | "observedContact">;
 
 /*
  * The expected hand-relative frame at one film second; a sampled law is read
@@ -1813,7 +1811,7 @@ function envelope(
   rule: IAutoMovieRenderSelectPlacedChecksRule,
   seconds: number,
 ): IEnvelope {
-  const observedContact: ICheck["observedContact"] = rule.contact?.(seconds);
+  const observedContact: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] = rule.contact?.(seconds);
   return {
     key: rule.key,
     required: rule.required,
@@ -1856,7 +1854,7 @@ function trackChecks(
   props: IAutoMovieRenderSelectPlacedChecksProps,
   continuity: IAutoMovieRenderSelectPlacedChecksContinuity,
   track: IAutoMovieRenderSelectPlacedChecksTrack,
-): ICheck[] {
+): IAutoMovieRenderObservePlacedSceneCheck[] {
   const after: number = props.time.filmSeconds;
   const frame: number | undefined = props.time.outputFrame;
   const before: number =
@@ -1878,7 +1876,7 @@ function trackChecks(
     ? undefined
     : track.observe(live.after.shot, live.after.seconds);
   if (current === null) return [];
-  const checks: ICheck[] = [
+  const checks: IAutoMovieRenderObservePlacedSceneCheck[] = [
     {
       ...base,
       input: {
@@ -1987,18 +1985,6 @@ interface ITrackChecksTolerance {
   readonly angle: number;
 }
 
-type IReport = IAutoMovieRenderObservePlacedSceneResult;
-
-type IFinding = IAutoMovieInspectionDiagnostics.IFinding;
-
-type ICoverage = IAutoMovieInspectionDiagnostics.ICoverage;
-
-type IWitness = IAutoMovieInspectionDiagnostics.IWitness;
-
-type IMeasurement = IAutoMovieInspectionDiagnostics.IMeasurement;
-
-type ObservePlacedSceneImplementationITime = IAutoMovieInspectionDiagnostics.ITime;
-
 type IInput = IAutoMovieRenderObservePlacedSceneCheck["input"];
 
 type IIdentity = {
@@ -2016,8 +2002,8 @@ type IIdentity = {
 function receivedCoverage(
   rule: IAutoMovieRenderObservePlacedSceneCheck,
   check: string,
-  time: ObservePlacedSceneImplementationITime | undefined,
-): ICoverage | undefined {
+  time: IAutoMovieInspectionDiagnostics.ITime | undefined,
+): IAutoMovieInspectionDiagnostics.ICoverage | undefined {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
   if (touch === undefined || touch.seconds !== time?.filmSeconds)
@@ -2039,10 +2025,10 @@ function receivedCoverage(
  * normal impulse when the measured pair touched with solver evidence.
  */
 function withReceivedContact(
-  witness: IWitness,
+  witness: IAutoMovieInspectionDiagnostics.IWitness,
   rule: IAutoMovieRenderObservePlacedSceneCheck,
-  time: ObservePlacedSceneImplementationITime | undefined,
-): IWitness {
+  time: IAutoMovieInspectionDiagnostics.ITime | undefined,
+): IAutoMovieInspectionDiagnostics.IWitness {
   const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
     rule.observedContact;
   if (touch === undefined || touch.seconds !== time?.filmSeconds)
@@ -2056,7 +2042,7 @@ function withReceivedContact(
       ],
     };
   if (!touch.success || touch.type !== "measured") return witness;
-  const received: IMeasurement[] = [
+  const received: IAutoMovieInspectionDiagnostics.IMeasurement[] = [
     { name: "received-separation", value: touch.separation, unit: "m" },
   ];
   if (touch.separation <= 0 && touch.impulse !== null && touch.impulse >= 0)
@@ -2077,12 +2063,12 @@ function withReceivedContact(
  * each by the magnitude of the measure its path names.
  */
 function appendViolations(
-  findings: IFinding[],
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
   check: string,
   key: string,
   paths: readonly string[],
   violations: readonly IAutoMovieConstraintViolation[],
-  witness: IWitness,
+  witness: IAutoMovieInspectionDiagnostics.IWitness,
 ): void {
   if (violations.length === 0) return;
   const unique: Map<string, IAutoMovieConstraintViolation> = new Map();
@@ -2105,8 +2091,8 @@ function appendViolations(
     );
   }
   for (const violation of unique.values()) {
-    const measure: IMeasurement | undefined = witness.measurements?.find(
-      ({ name }: IMeasurement): boolean => violation.path.endsWith(`.${name}`),
+    const measure: IAutoMovieInspectionDiagnostics.IMeasurement | undefined = witness.measurements?.find(
+      ({ name }: IAutoMovieInspectionDiagnostics.IMeasurement): boolean => violation.path.endsWith(`.${name}`),
     );
     findings.push({
       check,
@@ -2124,19 +2110,13 @@ function appendViolations(
   }
 }
 
-type ILimits = AutoMovieRenderInspection.IPlacedSceneCollisionLimits;
-
-type ObserveSceneCollisionImplementationILayer = AutoMovieRenderInspection.IPlacedSceneCollisionLayer;
-
-type ObserveSceneCollisionImplementationIProps = AutoMovieRenderInspection.IPlacedSceneCollisionProps;
-
 /*
  * Collect, search and witness one layer, then check its motion cells.
  */
 function observeLayer(
-  props: ObserveSceneCollisionImplementationIProps,
-  layer: ObserveSceneCollisionImplementationILayer,
-  budget: ILimits,
+  props: AutoMovieRenderInspection.IPlacedSceneCollisionProps,
+  layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer,
+  budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits,
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
   coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
 ): void {
@@ -2318,12 +2298,6 @@ function observeLayer(
   });
 }
 
-type ObserveCollisionMotionImplementationILayer = AutoMovieRenderInspection.IPlacedSceneCollisionMotionLayer;
-
-type ObserveCollisionMotionImplementationILimits = AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits;
-
-type ObserveCollisionMotionImplementationIProps = AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps;
-
 /*
  * One placed instant: the collected parts and their memoized solids per layer.
  */
@@ -2378,7 +2352,7 @@ namespace IOutcome {
  */
 function readInstant(
   seconds: number,
-  layers: readonly ObserveCollisionMotionImplementationILayer[],
+  layers: readonly AutoMovieRenderInspection.IPlacedSceneCollisionMotionLayer[],
   budget: IReadInstantBudget,
   geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">,
 ): IInstant {
@@ -2566,7 +2540,7 @@ function witnessAt(
   state: ILayerState,
   a: string,
   b: string,
-  budget: ObserveCollisionMotionImplementationILimits,
+  budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits,
   exact: (state: ILayerState) => ILayerState | "budget" | undefined,
 ): IAtOutcome {
   const first: IAutoMovieSceneCollision.IPart | undefined = state.parts.get(a);
@@ -2660,7 +2634,7 @@ interface IBisectPair {
   b: string;
   at: (seconds: number) => IInstant | "budget";
   exact: (state: ILayerState) => ILayerState | "budget" | undefined;
-  budget: ObserveCollisionMotionImplementationILimits;
+  budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits;
   depth: number;
 }
 

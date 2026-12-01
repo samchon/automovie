@@ -27,15 +27,13 @@ import { isAffineMatrix } from "./isAffineMatrix";
 export function inspectNativePlacement(
   scene: Object3D,
   camera: Object3D,
-  findings: IFinding[],
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
 ): void {
   scene.traverseVisible((object: Object3D): void => {
     if (object !== camera) inspectNode(scene, object, false, findings);
   });
   inspectNode(scene, camera, true, findings);
 }
-
-type IFinding = IAutoMovieInspectionDiagnostics.IFinding;
 
 /*
  * Check name of the native placement findings.
@@ -73,7 +71,7 @@ function inspectNode(
   scene: Object3D,
   object: Object3D,
   isCamera: boolean,
-  findings: IFinding[],
+  findings: IAutoMovieInspectionDiagnostics.IFinding[],
 ): void {
   const authority: "matrixWorld" | "matrix" | undefined =
     !object.matrixWorldAutoUpdate

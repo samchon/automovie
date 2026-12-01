@@ -24,11 +24,11 @@ import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 export async function runDeliveryDecode(
   binary: string,
   artifact: string,
-  expected: Pick<Audit["expected"], "frameCount" | "frameRate">,
-  thresholds: Audit["thresholds"],
+  expected: Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameCount" | "frameRate">,
+  thresholds: IAutoMovieDeliveryContentAudit.IProps["thresholds"],
   run: typeof runFfmpeg = runFfmpeg,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
-): Promise<Audit["streams"]> {
+): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
   try {
     const log = await run(
       binary,
@@ -59,5 +59,3 @@ export async function runDeliveryDecode(
     };
   }
 }
-
-type Audit = IAutoMovieDeliveryContentAudit.IProps;

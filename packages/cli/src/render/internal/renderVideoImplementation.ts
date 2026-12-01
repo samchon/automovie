@@ -501,8 +501,6 @@ async function move(from: string, to: string): Promise<boolean> {
   }
 }
 
-type DeliveryAudit = IAutoMovieDeliveryContentAudit.IResult;
-
 /*
  * Scene and encoded evidence from a single release attempt on the output
  * directory.
@@ -589,7 +587,7 @@ interface IDeliveryReport {
    * The content audit of the decoded file against the drawn frames and the
    * encoded soundtrack; null until the audit ran.
    */
-  delivery: DeliveryAudit | null;
+  delivery: IAutoMovieDeliveryContentAudit.IResult | null;
 
   /*
    * How the encoded file differs from its video and audio profiles; empty when

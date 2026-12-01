@@ -5614,7 +5614,7 @@ export namespace AutoMovieRecoveryObservation {
         for (let p: number = 0; p < selected.length; p++) {
           const { arc, reverse }: NonNullable<(typeof selected)[number]> =
               selected[p]!,
-            base: Binding = arc.boundary;
+            base: IAutoMovieRecoveryChartBoundary.IFittedBoundary = arc.boundary;
           const orientedKnots: number[] = reverse
             ? [...base.knots].reverse().map((v: number): number => 1 - v)
             : [...base.knots];
@@ -5638,7 +5638,7 @@ export namespace AutoMovieRecoveryObservation {
                   .map((v: number, i: number): number => v - orientedKnots[i]!),
               }
             : base.fit.curve;
-          const boundary: Binding = reverse
+          const boundary: IAutoMovieRecoveryChartBoundary.IFittedBoundary = reverse
             ? {
                 ...base,
                 reversed: !base.reversed,
@@ -11378,8 +11378,6 @@ interface IRecoveryChartBoundaryNetworkAugmentAncestry {
   fraction: number;
 }
 
-type Binding = IAutoMovieRecoveryChartBoundary.IFittedBoundary;
-
 interface IRecoveryChartBoundaryNetworkBindingsGraphEntry {
   a: string;
   b: string;
@@ -11388,7 +11386,7 @@ interface IRecoveryChartBoundaryNetworkBindingsGraphEntry {
 
 interface IRecoveryChartBoundaryNetworkBindingsArc {
   word: string[];
-  boundary: Binding;
+  boundary: IAutoMovieRecoveryChartBoundary.IFittedBoundary;
   length: number;
 }
 
@@ -11396,7 +11394,7 @@ interface IRecoveryChartBoundaryNetworkBindingsPiece {
   start: number;
   end: number;
   knots: number[];
-  boundary: Binding;
+  boundary: IAutoMovieRecoveryChartBoundary.IFittedBoundary;
 }
 
 interface IRecoveryChartBoundaryNetworkRegistryCutsEntry {

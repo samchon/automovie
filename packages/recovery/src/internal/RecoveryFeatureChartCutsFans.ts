@@ -64,8 +64,6 @@ export function RecoveryFeatureChartCutsFans(
 
   return fanLabels;
 }
-
-type Input = IAutoMovieRecoveryFeatureChartCuts.IInput;
 type Row = { a: number; b: number; face: number };
 type Topology = {
   edges: Map<string, Row[]>;
@@ -77,4 +75,4 @@ type Topology = {
   areas: number[];
   normals: Readonly<AutoMovieVector3Tuple>[];
 };
-type Feature = Input["featureEdges"][number];
+type Feature = IAutoMovieRecoveryFeatureChartCuts.IInput["featureEdges"][number];

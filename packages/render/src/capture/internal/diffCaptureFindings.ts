@@ -53,11 +53,11 @@ export function diffCaptureFindings(
   const obligations: Set<string> = new Set();
   for (const summary of before.values()) obligations.add(summary.obligation);
   for (const summary of now.values()) obligations.add(summary.obligation);
-  const earlierSpans: Map<string, ICoverageRange[]> = indexCoverage(
+  const earlierSpans: Map<string, IAutoMovieInspectionDiagnostics.ICoverageRange[]> = indexCoverage(
     earlier,
     obligations,
   );
-  const currentSpans: Map<string, ICoverageRange[]> = indexCoverage(
+  const currentSpans: Map<string, IAutoMovieInspectionDiagnostics.ICoverageRange[]> = indexCoverage(
     current,
     obligations,
   );
@@ -65,7 +65,7 @@ export function diffCaptureFindings(
   const entries: IAutoMovieCaptureFindingDiff.IEntry[] = [];
   for (const [key, summary] of now) {
     const old: ISummary | undefined = before.get(key);
-    const coveredEarlier: readonly ICoverageRange[] =
+    const coveredEarlier: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[] =
       earlierSpans.get(summary.obligation) ?? [];
     entries.push(
       old === undefined
@@ -109,27 +109,10 @@ export function diffCaptureFindings(
   return { success: true, outcome, entries };
 }
 
-/*
- * The reducer's saved clocks and sample count for one finding episode.
- */
-type IEpisode = IAutoMovieInspectionDiagnostics.IEpisode;
-
-/*
- * The reducer's saved coverage of consecutive frames or one isolated sample.
- */
-type ICoverageRange = IAutoMovieInspectionDiagnostics.ICoverageRange;
-
-/*
- * A captured film sample or exact witness clock.
- */
-type ITime = IAutoMovieInspectionDiagnostics.ITime;
-
-type IInterval = IAutoMovieInspectionDiagnostics.IInterval;
-
 interface IUncovered {
   cause: IAutoMovieCaptureFindingDiff.Cause;
 
-  uncovered: IInterval[];
+  uncovered: IAutoMovieInspectionDiagnostics.IInterval[];
 }
 
 /*
@@ -154,7 +137,7 @@ interface ISummary {
   /*
    * Episodes whose actual samples must be covered.
    */
-  episodes: IEpisode[];
+  episodes: IAutoMovieInspectionDiagnostics.IEpisode[];
 }
 
 /*
@@ -207,8 +190,8 @@ function summarize(
 function carried(
   old: ISummary,
   now: ISummary,
-  earlier: readonly ICoverageRange[],
-  current: readonly ICoverageRange[],
+  earlier: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[],
+  current: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[],
 ): IAutoMovieCaptureFindingDiff.IEntry {
   const identity: IAutoMovieCaptureFindingDiff.IIdentity = identityOf(old, now);
   const observations: ICarriedObservations = {
@@ -249,7 +232,7 @@ function carried(
  */
 function lone(
   summary: ISummary,
-  other: readonly ICoverageRange[],
+  other: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[],
   holder: "earlier" | "current",
 ): IAutoMovieCaptureFindingDiff.IEntry {
   const identity: IAutoMovieCaptureFindingDiff.IIdentity = identityOf(summary);
@@ -279,7 +262,7 @@ function lone(
  * Read one audit's first uncovered span among episodes of the same identity.
  */
 function findUncovered(
-  ranges: readonly ICoverageRange[],
+  ranges: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[],
   ...summaries: ISummary[]
 ): IUncovered | undefined {
   let result: IUncovered | undefined;
@@ -325,13 +308,13 @@ function changeOf(order: number): "worse" | "better" | "same" {
 function indexCoverage(
   audit: IAutoMovieInspectionDiagnostics.IAudit,
   obligations: ReadonlySet<string>,
-): Map<string, ICoverageRange[]> {
-  const indexed: Map<string, ICoverageRange[]> = new Map();
+): Map<string, IAutoMovieInspectionDiagnostics.ICoverageRange[]> {
+  const indexed: Map<string, IAutoMovieInspectionDiagnostics.ICoverageRange[]> = new Map();
   if (obligations.size === 0) return indexed;
   for (const range of audit.coverage) {
     const key: string = obligationKey(range.scope, range.coverage);
     if (!obligations.has(key)) continue;
-    const ranges: ICoverageRange[] | undefined = indexed.get(key);
+    const ranges: IAutoMovieInspectionDiagnostics.ICoverageRange[] | undefined = indexed.get(key);
     if (ranges === undefined) indexed.set(key, [range]);
     else ranges.push(range);
   }
@@ -353,13 +336,13 @@ function obligationKey(
  * an exact witness that differs from the enclosing sample.
  */
 function uncoveredOf(
-  ranges: readonly ICoverageRange[],
-  episode: IEpisode,
+  ranges: readonly IAutoMovieInspectionDiagnostics.ICoverageRange[],
+  episode: IAutoMovieInspectionDiagnostics.IEpisode,
 ): IUncovered | undefined {
   if (
     episode.sampledShotClock === false ||
     [episode.first.time, episode.worst.time].some(
-      (time: ITime): boolean =>
+      (time: IAutoMovieInspectionDiagnostics.ITime): boolean =>
         time.shot !== undefined && !sameInspectionShotClock(time, episode.last),
     )
   )
@@ -387,7 +370,7 @@ function uncoveredOf(
     episode.worst.finding.witness.time === undefined &&
     episode.first.time.outputFrame === first &&
     sameOutputGrid(episode.first.time, episode.last);
-  const uncovered: IInterval[] = [];
+  const uncovered: IAutoMovieInspectionDiagnostics.IInterval[] = [];
   let through: number = first === undefined ? -1 : first - 1;
   let open: IAutoMovieCaptureFindingDiff.Cause | undefined;
   for (const range of ranges) {
@@ -463,7 +446,7 @@ function uncoveredOf(
   };
 }
 
-function episodeExtent(episode: IEpisode): IInterval {
+function episodeExtent(episode: IAutoMovieInspectionDiagnostics.IEpisode): IAutoMovieInspectionDiagnostics.IInterval {
   const first: number = episode.first.time.filmSeconds;
   const worst: number = episode.worst.time.filmSeconds;
   const last: number = episode.last.filmSeconds;
@@ -473,7 +456,7 @@ function episodeExtent(episode: IEpisode): IInterval {
   };
 }
 
-function gridInterval(anchor: ITime, first: number, last: number): IInterval {
+function gridInterval(anchor: IAutoMovieInspectionDiagnostics.ITime, first: number, last: number): IAutoMovieInspectionDiagnostics.IInterval {
   const from: number = (first / anchor.outputFrame!) * anchor.filmSeconds;
   const to: number = (last / anchor.outputFrame!) * anchor.filmSeconds;
   return {
@@ -485,7 +468,7 @@ function gridInterval(anchor: ITime, first: number, last: number): IInterval {
 /*
  * Match exact recorded clocks without inferring a retimed shot timestamp.
  */
-function sameRecordedSample(left: ITime, right: ITime): boolean {
+function sameRecordedSample(left: IAutoMovieInspectionDiagnostics.ITime, right: IAutoMovieInspectionDiagnostics.ITime): boolean {
   return (
     left.filmSeconds === right.filmSeconds &&
     sameInspectionShotClock(left, right)
@@ -495,7 +478,7 @@ function sameRecordedSample(left: ITime, right: ITime): boolean {
 /*
  * Test the regular capture clock, where sample i occurs at i divided by fps.
  */
-function sameOutputGrid(left: ITime, right: ITime): boolean {
+function sameOutputGrid(left: IAutoMovieInspectionDiagnostics.ITime, right: IAutoMovieInspectionDiagnostics.ITime): boolean {
   if (left.outputFrame === undefined || right.outputFrame === undefined)
     return false;
   const a: number = left.outputFrame * right.filmSeconds;

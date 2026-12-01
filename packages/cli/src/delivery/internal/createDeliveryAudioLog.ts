@@ -76,7 +76,7 @@ export function createDeliveryAudioLog() {
       index: number,
       pcm: PcmEvidence,
       presented: { timescale: number; duration: number } | undefined,
-    ): Stream {
+    ): IAutoMovieDeliveryContentAudit.IStream {
       if (malformed || format === undefined)
         return {
           success: false,
@@ -99,7 +99,7 @@ export function createDeliveryAudioLog() {
       const overrun =
         presented === undefined ? 0 : sampleFrames - presented.duration;
       const padding = overrun > 0 && overrun < lastSamples ? overrun : 0;
-      function timestamp(ticks: number): Timestamp {
+      function timestamp(ticks: number): IAutoMovieDeliveryContentAudit.ITimestamp {
         return {
           ticks,
           timeBase: [1, sampleRate],
@@ -117,7 +117,7 @@ export function createDeliveryAudioLog() {
         observations:
           continuous && overrun < lastSamples
             ? pcm.silent.map(
-                (range): Observation => ({
+                (range): IAutoMovieDeliveryContentAudit.IObservation => ({
                   detector: "silence",
                   start: timestamp(firstPts + range.start),
                   end:
@@ -129,10 +129,6 @@ export function createDeliveryAudioLog() {
     },
   };
 }
-
-type Observation = IAutoMovieDeliveryContentAudit.IObservation;
-type Stream = IAutoMovieDeliveryContentAudit.IStream;
-type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;
 type PcmEvidence = ReturnType<
   ReturnType<typeof createDeliveryAudioScan>["finish"]
 >;

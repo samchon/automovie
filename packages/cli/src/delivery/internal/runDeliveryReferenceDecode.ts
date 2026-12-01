@@ -25,8 +25,8 @@ import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
 export async function runDeliveryReferenceDecode(
   binary: string,
   encoder: readonly string[],
-  expected: Pick<Audit["expected"], "frameCount" | "frameRate">,
-  thresholds: Audit["thresholds"],
+  expected: Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameCount" | "frameRate">,
+  thresholds: IAutoMovieDeliveryContentAudit.IProps["thresholds"],
   run: typeof runFfmpeg = runFfmpeg,
 ): Promise<IRunDeliveryReferenceDecodeResult> {
   const inputs = readEncoderInputs(encoder);
@@ -38,7 +38,7 @@ export async function runDeliveryReferenceDecode(
     };
   }
 
-  let video: Stream;
+  let video: IAutoMovieDeliveryContentAudit.IStream;
   try {
     const log = await run(
       binary,
@@ -56,7 +56,7 @@ export async function runDeliveryReferenceDecode(
     };
   }
 
-  const audio: Stream =
+  const audio: IAutoMovieDeliveryContentAudit.IStream =
     inputs.soundtrack === null
       ? { success: false, type: "missing" }
       : inputs.seconds === null
@@ -74,9 +74,6 @@ export async function runDeliveryReferenceDecode(
           );
   return { video, audio };
 }
-
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Stream = IAutoMovieDeliveryContentAudit.IStream;
 
 /*
  * Reads the picture input, its frame rate, an optional soundtrack and the cut
@@ -102,8 +99,8 @@ function readEncoderInputs(
 }
 
 interface IRunDeliveryReferenceDecodeResult {
-  video: Stream;
-  audio: Stream;
+  video: IAutoMovieDeliveryContentAudit.IStream;
+  audio: IAutoMovieDeliveryContentAudit.IStream;
 }
 
 interface IReadEncoderInputsResult {

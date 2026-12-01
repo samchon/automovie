@@ -11,13 +11,13 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
  */
 export async function readDeliveryDecode(
   log: string,
-  expected: Pick<Audit["expected"], "frameRate" | "frameCount">,
+  expected: Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameRate" | "frameCount">,
 ): Promise<IDeliveryDecode> {
   let videoIndex: number | undefined;
   let audioIndex: number | undefined;
   let listingInput = false;
   let inputListed = false;
-  let timeBase: Ratio | undefined;
+  let timeBase: IAutoMovieDeliveryContentAudit.Ratio | undefined;
   let carrier: number | undefined;
   let malformed = false;
   const frames: IFrame[] = [];
@@ -93,7 +93,7 @@ export async function readDeliveryDecode(
       });
   }
 
-  const audio: Stream =
+  const audio: IAutoMovieDeliveryContentAudit.IStream =
     !inputListed || audioIndex !== undefined
       ? {
           success: false,
@@ -166,15 +166,10 @@ export async function readDeliveryDecode(
     ...inventory,
   };
 }
-
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
 type Detector = Extract<
   IAutoMovieDeliveryContentAudit.Detector,
   "black" | "frozen"
 >;
-type Ratio = IAutoMovieDeliveryContentAudit.Ratio;
-type Stream = IAutoMovieDeliveryContentAudit.IStream;
-type Observation = IAutoMovieDeliveryContentAudit.IObservation;
 
 interface IFrame {
   index: number;
@@ -197,11 +192,11 @@ interface IDeliveryDecode {
   /*
    * Native video presentation and observations.
    */
-  video: Stream;
+  video: IAutoMovieDeliveryContentAudit.IStream;
   /*
    * Audio availability before the host's separate decode.
    */
-  audio: Stream;
+  audio: IAutoMovieDeliveryContentAudit.IStream;
   /*
    * The listed primary audio stream for the second decoder pass.
    */
@@ -215,8 +210,8 @@ interface IDeliveryDecode {
 function readMarkers(
   markers: IMarker[],
   frames: IFrame[],
-  timeBase: Ratio,
-): Observation[] | undefined {
+  timeBase: IAutoMovieDeliveryContentAudit.Ratio,
+): IAutoMovieDeliveryContentAudit.IObservation[] | undefined {
   if (markers.length === 0) return [];
   const byTick = new Map<number, IFrame>();
   const byPrintedTime = new Map<string, IFrame | null>();
@@ -228,7 +223,7 @@ function readMarkers(
     );
   }
   const open: Partial<Record<Detector, IFrame>> = {};
-  const observations: Observation[] = [];
+  const observations: IAutoMovieDeliveryContentAudit.IObservation[] = [];
   for (const marker of markers) {
     const carrier = byTick.get(marker.carrier);
     const start = open[marker.detector];

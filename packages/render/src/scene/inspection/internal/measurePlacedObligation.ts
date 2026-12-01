@@ -52,8 +52,6 @@ export function measurePlacedObligation(
     return measureContact(input);
   return measureContinuity(input);
 }
-type IWitness = IAutoMovieInspectionDiagnostics.IWitness;
-type IMeasurement = IAutoMovieInspectionDiagnostics.IMeasurement;
 
 type IInput = IAutoMovieRenderObservePlacedSceneCheck["input"];
 
@@ -170,13 +168,13 @@ function measureContact(
     input.kind === "support"
       ? input.sample?.point
       : input.sample?.prop?.position;
-  const witness: IWitness =
+  const witness: IAutoMovieInspectionDiagnostics.IWitness =
     point !== undefined && point !== null
       ? { point: { x: point.x, y: point.y, z: point.z } }
       : {};
   if (!result.success && result.type === "invalid")
     return { success: true, violations: result.violations, witness };
-  const measurements: IMeasurement[] =
+  const measurements: IAutoMovieInspectionDiagnostics.IMeasurement[] =
     result.kind === "support" && input.kind === "support"
       ? [
           { name: "gap", value: result.gap, limit: input.maxGap, unit: "m" },

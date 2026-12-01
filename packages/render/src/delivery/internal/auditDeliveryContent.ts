@@ -23,7 +23,7 @@ import type {
  * the artifact.
  */
 export function auditDeliveryContent(
-  props: Audit,
+  props: IAutoMovieDeliveryContentAudit.IProps,
 ): IAutoMovieDeliveryContentAudit.IResult {
   const { source, expected, thresholds, streams } = props;
   if (
@@ -54,13 +54,13 @@ export function auditDeliveryContent(
     throw new Error("Invalid delivery loudness targets");
 
   const [frames, seconds] = expected.frameRate;
-  const filmEnd: Timestamp = {
+  const filmEnd: IAutoMovieDeliveryContentAudit.ITimestamp = {
     ticks: expected.frameCount,
     timeBase: [seconds, frames],
   };
   const allowances = mergeAllowances(expected.allowances ?? [], filmEnd);
   const strict = expected.contentRequired !== false;
-  const findings: Finding[] = [];
+  const findings: IAutoMovieDeliveryContentAudit.IFinding[] = [];
   for (const media of MEDIA) {
     const stream = streams[media];
     const drawn = referenceWindows(media, props.reference?.[media], filmEnd);
@@ -165,19 +165,11 @@ export function auditDeliveryContent(
     passed: findings.every((finding) => !finding.blocking),
   };
 }
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Decoded = IAutoMovieDeliveryContentAuditDecodedStream;
-type Detector = IAutoMovieDeliveryContentAudit.Detector;
-type Finding = IAutoMovieDeliveryContentAudit.IFinding;
-type Media = IAutoMovieDeliveryContentAudit.Media;
-type Outcome = IAutoMovieDeliveryContentAudit.Outcome;
-type Ratio = IAutoMovieDeliveryContentAudit.Ratio;
-type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;
 
-type Interval = { start: Timestamp; end: Timestamp };
-const ZERO: Timestamp = { ticks: 0, timeBase: [1, 1] };
+type Interval = { start: IAutoMovieDeliveryContentAudit.ITimestamp; end: IAutoMovieDeliveryContentAudit.ITimestamp };
+const ZERO: IAutoMovieDeliveryContentAudit.ITimestamp = { ticks: 0, timeBase: [1, 1] };
 
-const MEDIA: readonly Media[] = ["video", "audio"];
+const MEDIA: readonly IAutoMovieDeliveryContentAudit.Media[] = ["video", "audio"];
 
 /*
  * Checks the decoded audio's measured loudness against the targets: integrated
@@ -186,10 +178,10 @@ const MEDIA: readonly Media[] = ["video", "audio"];
  * absolute gate, has no loudness to accept and blocks as a loudness finding.
  */
 function loudnessFindings(
-  stream: Decoded,
-  targets: NonNullable<Audit["expected"]["loudness"]>,
-): Finding[] {
-  const findings: Finding[] = [];
+  stream: IAutoMovieDeliveryContentAuditDecodedStream,
+  targets: NonNullable<IAutoMovieDeliveryContentAudit.IProps["expected"]["loudness"]>,
+): IAutoMovieDeliveryContentAudit.IFinding[] {
+  const findings: IAutoMovieDeliveryContentAudit.IFinding[] = [];
   const measuredLufs: number | null = stream.loudness?.integratedLufs ?? null;
   if (
     measuredLufs === null ||
@@ -227,9 +219,9 @@ function loudnessFindings(
  * commissioned presentation.
  */
 function coversFilm(
-  media: Media,
-  stream: Decoded,
-  filmEnd: Timestamp,
+  media: IAutoMovieDeliveryContentAudit.Media,
+  stream: IAutoMovieDeliveryContentAuditDecodedStream,
+  filmEnd: IAutoMovieDeliveryContentAudit.ITimestamp,
 ): boolean {
   return (
     stream.index >= 0 &&
@@ -248,10 +240,10 @@ function coversFilm(
  * so no interval can be attributed to it.
  */
 function referenceWindows(
-  media: Media,
+  media: IAutoMovieDeliveryContentAudit.Media,
   reference: IAutoMovieDeliveryContentAudit.IStream | undefined,
-  filmEnd: Timestamp,
-): Record<Detector, Interval[]> | null {
+  filmEnd: IAutoMovieDeliveryContentAudit.ITimestamp,
+): Record<IAutoMovieDeliveryContentAudit.Detector, Interval[]> | null {
   if (reference?.success !== true || !coversFilm(media, reference, filmEnd))
     return null;
   const windows: IAutoMovieDeliveryContentAudit.IAllowance[] = [];
@@ -289,7 +281,7 @@ function classify(
   allowed: readonly Interval[],
   drawn: readonly Interval[] | null,
 ): IClassifyResultItem[] {
-  const cuts: Timestamp[] = [measured.start, measured.end];
+  const cuts: IAutoMovieDeliveryContentAudit.ITimestamp[] = [measured.start, measured.end];
   for (const window of [...allowed, ...(drawn ?? [])])
     for (const edge of [window.start, window.end])
       if (compare(edge, measured.start) > 0 && compare(edge, measured.end) < 0)
@@ -301,7 +293,7 @@ function classify(
     const start = cuts[index]!;
     const end = cuts[index + 1]!;
     if (compare(start, end) >= 0) continue;
-    const outcome: Outcome = contains(allowed, start)
+    const outcome: IAutoMovieDeliveryContentAudit.Outcome = contains(allowed, start)
       ? "intentional"
       : drawn === null
         ? "unclassified"
@@ -318,7 +310,7 @@ function classify(
 /*
  * Whether a sorted list of half-open windows contains an instant.
  */
-function contains(windows: readonly Interval[], instant: Timestamp): boolean {
+function contains(windows: readonly Interval[], instant: IAutoMovieDeliveryContentAudit.ITimestamp): boolean {
   return windows.some(
     (window) =>
       compare(window.start, instant) <= 0 && compare(instant, window.end) < 0,
@@ -329,35 +321,35 @@ function contains(windows: readonly Interval[], instant: Timestamp): boolean {
  * Checks that both components of a native clock are positive: a zero
  * numerator or denominator leaves no rational time to compare.
  */
-function validRatio(ratio: Ratio): boolean {
+function validRatio(ratio: IAutoMovieDeliveryContentAudit.Ratio): boolean {
   return ratio.every((value) => value > 0);
 }
 
 /*
  * Guards exact conversion of a timestamp into a rational number.
  */
-function validTimestamp({ timeBase }: Timestamp): boolean {
+function validTimestamp({ timeBase }: IAutoMovieDeliveryContentAudit.ITimestamp): boolean {
   return validRatio(timeBase);
 }
 
 /*
  * Returns the numerator of a timestamp expressed in seconds.
  */
-function numerator({ ticks, timeBase }: Timestamp): bigint {
+function numerator({ ticks, timeBase }: IAutoMovieDeliveryContentAudit.ITimestamp): bigint {
   return BigInt(ticks) * BigInt(timeBase[0]);
 }
 
 /*
  * Returns the denominator of a timestamp expressed in seconds.
  */
-function denominator({ timeBase }: Timestamp): bigint {
+function denominator({ timeBase }: IAutoMovieDeliveryContentAudit.ITimestamp): bigint {
   return BigInt(timeBase[1]);
 }
 
 /*
  * Orders two timestamps without rounding either clock.
  */
-function compare(left: Timestamp, right: Timestamp): number {
+function compare(left: IAutoMovieDeliveryContentAudit.ITimestamp, right: IAutoMovieDeliveryContentAudit.ITimestamp): number {
   const delta =
     numerator(left) * denominator(right) - numerator(right) * denominator(left);
   return delta < 0n ? -1 : delta > 0n ? 1 : 0;
@@ -367,9 +359,9 @@ function compare(left: Timestamp, right: Timestamp): number {
  * Checks an interval against a duration without rounding its boundaries.
  */
 function durationAtLeast(
-  start: Timestamp,
-  end: Timestamp,
-  minimum: Timestamp,
+  start: IAutoMovieDeliveryContentAudit.ITimestamp,
+  end: IAutoMovieDeliveryContentAudit.ITimestamp,
+  minimum: IAutoMovieDeliveryContentAudit.ITimestamp,
 ): boolean {
   const duration =
     numerator(end) * denominator(start) - numerator(start) * denominator(end);
@@ -383,9 +375,9 @@ function durationAtLeast(
  * Checks the native video endpoint or the two nearest audio sample boundaries.
  */
 function matchesEnd(
-  media: Media,
-  stream: Decoded,
-  filmEnd: Timestamp,
+  media: IAutoMovieDeliveryContentAudit.Media,
+  stream: IAutoMovieDeliveryContentAuditDecodedStream,
+  filmEnd: IAutoMovieDeliveryContentAudit.ITimestamp,
 ): boolean {
   if (media === "video") return compare(stream.end, filmEnd) === 0;
   const { sampleRate } = stream;
@@ -407,7 +399,7 @@ function matchesEnd(
 /*
  * Locates the authored delivery frame containing a measured video boundary.
  */
-function outputFrame(timestamp: Timestamp, [frames, seconds]: Ratio): number {
+function outputFrame(timestamp: IAutoMovieDeliveryContentAudit.ITimestamp, [frames, seconds]: IAutoMovieDeliveryContentAudit.Ratio): number {
   return Number(
     (numerator(timestamp) * BigInt(frames)) /
       (denominator(timestamp) * BigInt(seconds)),
@@ -419,9 +411,9 @@ function outputFrame(timestamp: Timestamp, [frames, seconds]: Ratio): number {
  */
 function mergeAllowances(
   authored: readonly IAutoMovieDeliveryContentAudit.IAllowance[],
-  filmEnd: Timestamp,
-): Record<Detector, Interval[]> {
-  const indexed: Record<Detector, Interval[]> = {
+  filmEnd: IAutoMovieDeliveryContentAudit.ITimestamp,
+): Record<IAutoMovieDeliveryContentAudit.Detector, Interval[]> {
+  const indexed: Record<IAutoMovieDeliveryContentAudit.Detector, Interval[]> = {
     black: [],
     frozen: [],
     silence: [],
@@ -439,7 +431,7 @@ function mergeAllowances(
       );
     indexed[detector].push({ start, end });
   }
-  const detectors: readonly Detector[] = ["black", "frozen", "silence"];
+  const detectors: readonly IAutoMovieDeliveryContentAudit.Detector[] = ["black", "frozen", "silence"];
   for (const detector of detectors) {
     const merged: Interval[] = [];
     for (const next of indexed[detector].sort((left, right) =>
@@ -456,13 +448,13 @@ function mergeAllowances(
 }
 
 interface IClassifyResultItem {
-  outcome: Outcome;
-  start: Timestamp;
-  end: Timestamp;
+  outcome: IAutoMovieDeliveryContentAudit.Outcome;
+  start: IAutoMovieDeliveryContentAudit.ITimestamp;
+  end: IAutoMovieDeliveryContentAudit.ITimestamp;
 }
 
 interface IClassifyPiece {
-  outcome: Outcome;
-  start: Timestamp;
-  end: Timestamp;
+  outcome: IAutoMovieDeliveryContentAudit.Outcome;
+  start: IAutoMovieDeliveryContentAudit.ITimestamp;
+  end: IAutoMovieDeliveryContentAudit.ITimestamp;
 }

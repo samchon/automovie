@@ -104,7 +104,7 @@ export namespace AutoMovieCliDelivery {
     thresholds: Thresholds,
     run: typeof runFfmpeg = runFfmpeg,
     meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
-  ): Promise<Audit["streams"]> {
+  ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
     return runDeliveryDecode(
       binary,
       artifact,
@@ -132,10 +132,8 @@ export namespace AutoMovieCliDelivery {
     );
   }
 }
-
-type Audit = IAutoMovieDeliveryContentAudit.IProps;
-type Expected = Pick<Audit["expected"], "frameCount" | "frameRate">;
-type Thresholds = Audit["thresholds"];
+type Expected = Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameCount" | "frameRate">;
+type Thresholds = IAutoMovieDeliveryContentAudit.IProps["thresholds"];
 
 /*
  * The clocks and edit list every track shares.
