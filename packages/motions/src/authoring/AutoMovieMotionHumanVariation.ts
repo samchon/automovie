@@ -14,11 +14,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE, humanVariationDrawNormals } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
-import { motionHumanReaction } from "../compose/internal/motionHumanReaction";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { HUMAN_REACTION_BANDS, humanReactionSeconds } from "../compose/internal/motionHumanReaction";
 
 /**
  * How skill, style and chance shape a performer's movements: every measured
@@ -71,8 +71,9 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  *
  * The example reads a hammer stroke's amplitude: an illustrative 0.30 m for a
  * novice and 0.22 m for an elite, marked provisional until measured, with
- * Bril et al. 2010's 12 % and 3 % trial-to-trial scatter. It reports the
- * reading in the law's part.
+ * Bril et al. 2010's 12 % and 3 % trial-to-trial scatter. The command that
+ * strokes by `amplitude.value` lists `amplitude.use` in its part's
+ * `variations`.
  *
  * @example
  *   const amplitude = AutoMovieMotionHumanVariation.quantity(context, {
@@ -87,9 +88,6 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  *       },
  *       scatter: [0.12, 0.03],
  *     },
- *   });
- *   const report = AutoMovieMotionHumanAuthoring.part({
- *     variations: [amplitude.use],
  *   });
  */
 export namespace AutoMovieMotionHumanVariation {
@@ -218,7 +216,7 @@ export namespace AutoMovieMotionHumanVariation {
       },
       axis: "sequencing",
     },
-    reaction: motionHumanReaction.BANDS,
+    reaction: HUMAN_REACTION_BANDS,
   };
 
   /**
@@ -847,7 +845,7 @@ export namespace AutoMovieMotionHumanVariation {
       (props.discipline ?? context.discipline)?.mechanisms?.reaction?.[
         sense
       ] ?? MECHANISMS.reaction[sense];
-    const seconds: number = motionHumanReaction.seconds(
+    const seconds: number = humanReactionSeconds(
       skill,
       range,
       draw(
