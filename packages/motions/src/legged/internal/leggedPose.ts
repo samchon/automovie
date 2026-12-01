@@ -350,12 +350,12 @@ export namespace leggedPose {
             : rest.links[effector.chain[n - 1]!].position.y,
       });
     }
-    const limbLinks: ReadonlySet<Link> = new Set(
-      limbs.flatMap(
+    const limbLinks: readonly Link[] = limbs.flatMap(
         (limb: ILimb<Link>): readonly Link[] => limb.effector.chain,
-      ),
-    );
-    if (neck !== undefined && limbLinks.has(neck))
+      ).filter(
+(value: Link, at: number, list: readonly Link[]): boolean => list.indexOf(value) === at,
+);
+    if (neck !== undefined && limbLinks.includes(neck))
       return refuse(
         "neck",
         neck,
@@ -364,14 +364,14 @@ export namespace leggedPose {
       );
     function sharesAncestor(
       link: Link,
-      candidates: ReadonlySet<Link>,
+      candidates: readonly Link[],
     ): boolean {
       for (
         let ancestor: Link | null = link;
         ancestor !== null;
         ancestor = bones.get(ancestor)!.parent
       )
-        if (candidates.has(ancestor)) return true;
+        if (candidates.includes(ancestor)) return true;
       return false;
     }
 
@@ -395,7 +395,7 @@ export namespace leggedPose {
           "the rig has no such freely turning spherical link hanging from another",
           "name an unlocked spherical link with a free limit that hangs from the body",
         );
-      const selected: ReadonlySet<Link> = new Set([props.tail]);
+      const selected: readonly Link[] = [props.tail];
       if (
         props.tail === neck ||
         sharesAncestor(props.tail, limbLinks) ||
@@ -530,13 +530,15 @@ export namespace leggedPose {
     // ancestors are posed (`IAutoMovieEntity.IPrepared.links`), each to the
     // frame the whole pose gives it, as ozz's local-to-model job converts
     // only the joints asked for.
-    const carriedLinks: ReadonlySet<Link> = new Set<Link>([
+    const carriedLinks: readonly Link[] = [
       ...limbs.flatMap((limb: ILimb<Link>): Link[] => [
         limb.chain[0]!.link as Link,
         limb.parent,
       ]),
       ...(tail === null ? [] : [tail.parent, tail.link]),
-    ]);
+    ].filter(
+(value: Link, at: number, list: readonly Link[]): boolean => list.indexOf(value) === at,
+);
     function carriedFrames(
       pose: IAutoMovieMotionPose<Link>,
     ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> {
