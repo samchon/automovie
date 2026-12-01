@@ -39,8 +39,8 @@ interface IBroken {
 
 /**
  * Every relative Markdown link in the agents' instructions reaches a file, and
- * every heading anchor reaches a heading: in the repository's skills,
- * `AGENTS.md` and `README.md` files, and in the instruction tree a new
+ * every heading anchor reaches a heading: in the repository's skills, package
+ * docs, `AGENTS.md` and `README.md` files, and in the instruction tree a new
  * production receives.
  *
  * A link is read as `remark-validate-links` reads it: a URL with a scheme is
@@ -54,9 +54,9 @@ interface IBroken {
  *    to a missing heading and its link out of the tree, and none of its
  *    repeated-heading, inline-code heading, query, image, external, code-span
  *    or fenced links, so the check cannot pass by reading nothing.
- * 2. The tracked `.agents/skills` pages and every tracked `AGENTS.md` and
- *    `README.md` outside the scaffold sources and `website/` hold no broken
- *    link.
+ * 2. The tracked `.agents/skills` and `packages/<name>/docs` pages and every
+ *    tracked `AGENTS.md` and `README.md` outside the scaffold sources and
+ *    `website/` hold no broken link.
  * 3. The files `AutoMovieTemplateScaffold.create` returns for a production,
  *    and for a workspace with one member production at `movies/shorts/`, hold
  *    no broken link, and no link leaves the installed tree.
@@ -139,7 +139,8 @@ function expectNone(title: string, found: IBroken[]): void {
 }
 
 /**
- * The repository's tracked skill pages, `AGENTS.md` and `README.md` files. The
+ * The repository's tracked skill and package docs pages, `AGENTS.md` and
+ * `README.md` files. The
  * scaffold's own sources are left to the installed trees, where their
  * placeholders are expanded and their links resolve; `website/` links site
  * routes, not files.
@@ -163,6 +164,7 @@ function repositoryTree(): ITree {
       .filter(
         (file: string): boolean =>
           (/^\.agents\/skills\/.+\.md$/u.test(file) ||
+            /^packages\/[^/]+\/docs\/.+\.md$/u.test(file) ||
             ["AGENTS.md", "README.md"].includes(path.posix.basename(file))) &&
           !file.startsWith("packages/template/scaffold/") &&
           !file.startsWith("website/") &&
