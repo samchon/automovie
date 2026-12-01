@@ -6,8 +6,8 @@ import type { IAutoMovieCaptureRecord } from "./IAutoMovieCaptureRecord";
  * with explicit ownership of file names and publication order.
  *
  * Before offering this port, the host confirms a requested comparison has a
- * complete record, lists the destination, refuses every foreign entry before
- * deleting any file, and removes only files owned by its previous record.
+ * complete record and lists the destination. It refuses every foreign entry
+ * before deleting any file. It removes only files owned by its previous record.
  * Creating the destination directory may precede that refusal. The root may
  * additionally contain the preserved rounds directory. Callers await each
  * operation in order: claim before writing or external file creation, await all

@@ -47,7 +47,7 @@ export namespace IAutoMovieCaptureCellRecord {
 
     /**
      * Id of the build-up stage whose completed state the cell draws, present
-     * only when the plan draws stages, so an audit reads the stage without
+     * only when the plan draws stages. An audit reads the stage here without
      * parsing the cell name.
      */
     stage?: string;

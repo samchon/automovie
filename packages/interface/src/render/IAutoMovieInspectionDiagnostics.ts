@@ -274,8 +274,8 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly success: false;
 
     /**
-     * `deferred` when the check was postponed, as one over its work budget is;
-     * `unsupported` when it cannot be performed; `excluded` when it was
+     * `deferred` means the check was postponed, as one over its work budget is.
+     * `unsupported` means it cannot be performed. `excluded` means it was
      * intentionally left out.
      */
     readonly type: "deferred" | "unsupported" | "excluded";

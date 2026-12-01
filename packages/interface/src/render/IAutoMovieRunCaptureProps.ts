@@ -5,11 +5,11 @@ import type { IAutoMovieCapturePlan } from "./IAutoMovieCapturePlan";
 import type { IAutoMovieCaptureVideoSource } from "./IAutoMovieCaptureVideoSource";
 
 /**
- * An admitted capture plan and effectful host ports. runCapture checks the
- * folder round identities, awaits one draw per cell, records draw/raster
- * failures as failed rows, and publishes the complete record after
- * still/sheet/comparison writes. Storage and publication failures reject the
- * run; optional video/section values become null in the record when absent.
+ * An admitted capture plan and effectful host ports. `runCapture` checks the
+ * folder's round identities and awaits one draw per cell. It records draw and
+ * raster failures as failed rows. It publishes the complete record after the
+ * still, sheet and comparison writes. Storage and publication failures reject
+ * the run; optional video/section values become null in the record when absent.
  */
 export interface IAutoMovieRunCaptureProps {
   /** The capture, planned by `planCapture`. */
@@ -43,8 +43,8 @@ export interface IAutoMovieRunCaptureProps {
   video?: IAutoMovieCaptureVideoSource;
 
   /**
-   * The subject owner's own section of the record, such as a motion case's
-   * verdicts and metrics, written as it is; absent when the owner has none.
+   * The subject owner's own section of the record, written as it is, such as a
+   * motion case's verdicts and metrics. Absent when the owner has none.
    */
   section?: Readonly<Record<string, unknown>>;
 
@@ -65,10 +65,10 @@ export namespace IAutoMovieRunCaptureProps {
    * section and `source`. Right after each drawn still, `<cell>.resume.json`
    * records that identity, the still's row and diagnostics, and a digest of its
    * own content. It spells out every `Infinity`, `-Infinity` and `-0`, which
-   * JSON would write as `null` and `0`, so a reused cell's diagnostics reduce
+   * JSON would write as `null` and `0`. A reused cell's diagnostics then reduce
    * exactly as the drawn ones did. A cell reuses its still only when its entry
-   * passes that digest, names this identity, index and name, and the still's
-   * bytes still hash to the recorded SHA-256; any other cell is drawn. The
+   * passes that digest and names this identity, index and name. The still's
+   * bytes must also hash to the recorded SHA-256. Any other cell is drawn. The
    * entries are removed before the complete record, so a resumed folder is
    * byte-identical to an uninterrupted one. The folder must be opened with
    * `resume` for the previous stills to survive.

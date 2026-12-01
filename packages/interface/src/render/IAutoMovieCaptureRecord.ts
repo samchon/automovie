@@ -9,17 +9,16 @@ import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
 
 /**
- * The `record.json` a capture writes in its folder: enough to repeat every cell
- * and to know which were not drawn, any diagnostics from the drawn samples, and
- * the list of every file the capture owns.
+ * The `record.json` a capture writes in its folder. It holds enough to repeat
+ * every cell and to know which were not drawn. It also holds the drawn samples'
+ * diagnostics and every file the capture owns.
  *
- * A capture writes a `running` record listing the files it is about to write
- * before it writes any, and the `complete` record last, so a folder interrupted
- * at any step still says which of its files the capture owns and the next run
- * replaces them. `.agents/skills/visual-debugging/capture.md` asks a record to
- * keep the source revision, the input, the time, the resolved camera, the pass,
- * the raster and the renderer, and to keep a cell that could not be drawn with
- * its cause.
+ * A capture first writes a `running` record listing the files it is about to
+ * write, and the `complete` record last. A folder interrupted at any step still
+ * says which files the capture owns, and the next run replaces them. The record
+ * keeps the source revision, the input, the time, the resolved camera, the
+ * pass, the raster and the renderer. It keeps a cell that could not be drawn
+ * with its cause.
  */
 export type IAutoMovieCaptureRecord =
   | IAutoMovieCaptureRecordRunning

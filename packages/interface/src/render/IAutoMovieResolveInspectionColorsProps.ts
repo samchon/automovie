@@ -3,10 +3,10 @@ import type { IAutoMovieInspectionColorAssignment } from "./IAutoMovieInspection
 
 /**
  * Mark-kind defaults, occupied colors and ordered recoloring rules.
- * resolveInspectionColors rejects conflicting label/default-color declarations
- * for one kind and rejects final color collisions with another kind or reserved
- * use. Later matching recolor entries win; returned styles are fresh mutable
- * records.
+ * `resolveInspectionColors` rejects conflicting label or default-color
+ * declarations for one kind. It also rejects a final color that collides with
+ * another kind or a reserved use. Later matching recolor entries win; returned
+ * styles are fresh mutable records.
  */
 export interface IAutoMovieResolveInspectionColorsProps {
   /** Every mark drawn in the picture. */

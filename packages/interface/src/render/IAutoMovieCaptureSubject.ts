@@ -7,13 +7,13 @@ import type { IAutoMovieDeliveryContentAudit } from "./IAutoMovieDeliveryContent
 import type { IAutoMovieInspectionDrawable } from "./IAutoMovieInspectionDrawable";
 
 /**
- * What a host learns about a subject from the page before a capture is planned:
- * its clock, its raster, and what can be drawn of it.
+ * What a host learns about a subject from the page before a capture is planned.
+ * It gives the clock, the raster and what can be drawn.
  *
  * A subject is a scene, a set of identity paths and the marks its owner
  * supplies; nothing here names what kind of thing it is. `planCapture` checks a
- * request against it, so a view, a time, a mark kind or a sweep the subject
- * cannot give is refused before anything is drawn.
+ * request against it. A view, time, mark kind or sweep the subject cannot give
+ * is refused before anything is drawn.
  */
 export interface IAutoMovieCaptureSubject
   extends IAutoMovieCaptureSubject.IIdentity {
@@ -30,9 +30,9 @@ export interface IAutoMovieCaptureSubject
   sound?: IAutoMovieFilmSound;
 
   /**
-   * The film's cut on the output clock, its sequence entries with their starts
-   * and played spans, which the delivery host records against the frames it
-   * draws; absent when the subject has no sequence.
+   * The film's cut on the output clock: its sequence entries with their starts
+   * and played spans. The delivery host records it against the frames it draws.
+   * Absent when the subject has no sequence.
    */
   cut?: IAutoMoviePlaybackTimeline;
 
@@ -56,9 +56,9 @@ export interface IAutoMovieCaptureSubject
   marks: string[];
 
   /**
-   * Instants the subject names, such as a motion case's beats; a cell drawn at
-   * a second written the same to the millisecond carries the instant's label in
-   * its caption and its record row. Absent names none.
+   * Instants the subject names, such as a motion case's beats. A cell drawn at
+   * the same second to the millisecond carries the instant's label in its
+   * caption and record row. Absent names none.
    */
   instants?: IAutoMovieCaptureInstant[];
 

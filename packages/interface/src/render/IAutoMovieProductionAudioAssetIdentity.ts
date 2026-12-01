@@ -7,9 +7,9 @@ import type { IAutoMovieProductionAudioAssetIdentityBase } from "./IAutoMoviePro
  * references.
  *
  * The `wave` arm carries the decoder's source format and processing record
- * unchanged, and `normalizeAudioAssets` refuses it when either contradicts the
+ * unchanged. `normalizeAudioAssets` refuses it when either contradicts the
  * record's own rate and channel count. The `placeholder-audio-stem` arm names a
- * deterministic guide stem in the sound plan's 48 kHz stereo format and carries
+ * deterministic guide stem in the sound plan's 48 kHz stereo format. It carries
  * no WAVE facts, so a stem cannot pose as a decoded source.
  */
 export type IAutoMovieProductionAudioAssetIdentity =

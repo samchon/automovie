@@ -2,8 +2,8 @@ import type { IAutoMovieCaptureVideoSourceDecoded } from "./IAutoMovieCaptureVid
 import type { IAutoMovieCaptureVideoSourceUnavailable } from "./IAutoMovieCaptureVideoSourceUnavailable";
 
 /**
- * What a capture of a video file records about the file: its path, the
- * threshold its cuts were detected at, and every cut with its score.
+ * What a capture of a video file records about the file. It holds the path, the
+ * cut-detection threshold and every cut with its score.
  *
  * The capture request parser admits the threshold on the 0 to 100 scdet scale;
  * the report reader requires cut seconds and scores. The source path is

@@ -5,10 +5,10 @@ import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiag
 
 /**
  * Current rows and an already opened reference round for pixel comparison.
- * compareCaptureRounds requires earlier/reference on the folder, pairs
- * according to match, and writes comparison sheets through claimed names.
- * Different or absent backend identities produce side-by-side records instead
- * of numerical pixel differences.
+ * `compareCaptureRounds` requires the folder's earlier round and pairs rows by
+ * `match`. It writes comparison sheets through claimed names. Different or
+ * absent backend identities produce side-by-side records instead of numerical
+ * pixel differences.
  */
 export interface IAutoMovieCaptureComparisonProps {
   /** The capture's folder, opened with the earlier round to compare against. */

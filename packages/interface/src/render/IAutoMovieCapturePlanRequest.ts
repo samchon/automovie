@@ -5,15 +5,14 @@ import type { IAutoMovieCaptureSampling } from "./IAutoMovieCaptureSampling";
 import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest";
 
 /**
- * Everything one capture asks for, as `parseCapturePlanRequest` reads it from
- * named text values and `formatCapturePlanRequest` writes it back: the subject,
- * its times, views, passes and selections, the reader budget, the round, and
- * the inspection of every still.
+ * Everything one capture asks for: the subject, its times, views, passes and
+ * selections, the reader budget, the round, and the inspection of every still.
+ * `parseCapturePlanRequest` reads it from named text values, and
+ * `formatCapturePlanRequest` writes it back.
  *
- * It names no subject's content. Which views, times and mark kinds the subject
- * actually offers is checked by `planCapture` against an
- * `IAutoMovieCaptureSubject`, because only the host learns those from the
- * page.
+ * It names no subject's content. `planCapture` checks the views, times and mark
+ * kinds against an `IAutoMovieCaptureSubject`. Only the host learns what the
+ * subject offers, from the page.
  */
 export interface IAutoMovieCapturePlanRequest {
   /** Name of the subject the host loads, or null for the host's only subject. */
@@ -42,7 +41,7 @@ export interface IAutoMovieCapturePlanRequest {
 
   /**
    * `scdet` score from 0 to 100 at which a frame of a video file starts a new
-   * scene, whose surrounding frames are drawn like an event's; FFmpeg's default
+   * scene. The frames around a cut are drawn like an event's. FFmpeg's default
    * is 10. A drawn subject has no cuts and ignores it.
    */
   threshold: number;

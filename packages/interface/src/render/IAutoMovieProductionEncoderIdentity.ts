@@ -3,8 +3,8 @@
  * output bytes.
  *
  * It sits inside `IAutoMovieProductionRenderRuntimeIdentity`, which every chunk
- * id digests, so a different encoder version, closure or setting gives every
- * chunk a new id and an old encode reads as stale. Publication checks that the
+ * id digests. A different encoder version, closure or setting gives every chunk
+ * a new id, so an old encode reads as stale. Publication checks that the
  * package and version are non-blank and the closure digest is a SHA-256 content
  * digest. No code in the repository builds this record yet; it is supplied with
  * the runtime identity by the caller of `planProductionRenderJob`.
