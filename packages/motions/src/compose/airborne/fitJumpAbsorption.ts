@@ -53,7 +53,6 @@ export function fitJumpAbsorption(
   const span: number = stood.y - absorbed.y;
   const authored: IFitJumpAbsorptionPath = { root: absorbed, acceleration: 0 };
   if (span <= 0 || seconds <= 0) return authored;
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const legs: IHumanPoseBones = prepareJumpStateLegs(body);
   const bones: IHumanPoseBones = preparePoseBones(body, [
     "leftFoot",

@@ -48,37 +48,28 @@ export function jumpEndpoints(
   landingHeading: number,
   landingKnee: typeof props.knee,
 ): IJumpEndpointsEnds {
-  const projection: IAutoMovieMotionHumanPosture.Projection =
-    props.body.projection;
   const lower: (
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanPosture =
-    prepareLowerHumanPosture(props.body);
-  const legs: IHumanPoseBones = prepareJumpStateLegs(
-    props.body,
-  );
-  const terminal: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> = jumpPushEnd(
-    props,
-    rootT,
-  );
-  const pushed: IAutoMovieMotionHumanPosture = lower(
-    {
-      root: rootT,
-      yaw: props.heading,
-      pitch: 0,
-      roll: 0,
-      joints: {
-        ...jumpJoints(
-          props.body,
-          props.upright.joints,
-          JUMP_JOINTS_TAKEOFF,
-          JUMP_JOINTS_TAKEOFF,
-        ),
-        ...terminal.joints,
-      },
-      limbs: terminal.limbs,
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(props.body);
+  const legs: IHumanPoseBones = prepareJumpStateLegs(props.body);
+  const terminal: Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> =
+    jumpPushEnd(props, rootT);
+  const pushed: IAutoMovieMotionHumanPosture = lower({
+    root: rootT,
+    yaw: props.heading,
+    pitch: 0,
+    roll: 0,
+    joints: {
+      ...jumpJoints(
+        props.body,
+        props.upright.joints,
+        JUMP_JOINTS_TAKEOFF,
+        JUMP_JOINTS_TAKEOFF,
+      ),
+      ...terminal.joints,
     },
-  );
+    limbs: terminal.limbs,
+  });
   const start: IJumpStateState = jumpState(
     props.body,
     jumpGroundPosture(props.body, pushed, props.reaching),
@@ -93,21 +84,19 @@ export function jumpEndpoints(
       planted: true,
       contact: humanFootOffset(props.body, side, "mtp"),
     };
-  const landed: IAutoMovieMotionHumanPosture = lower(
-    {
-      root: rootL,
-      yaw: landingHeading,
-      pitch: 0,
-      roll: 0,
-      joints: jumpJoints(
-        props.body,
-        props.upright.joints,
-        JUMP_JOINTS_LANDING,
-        JUMP_JOINTS_LANDING,
-      ),
-      limbs,
-    },
-  );
+  const landed: IAutoMovieMotionHumanPosture = lower({
+    root: rootL,
+    yaw: landingHeading,
+    pitch: 0,
+    roll: 0,
+    joints: jumpJoints(
+      props.body,
+      props.upright.joints,
+      JUMP_JOINTS_LANDING,
+      JUMP_JOINTS_LANDING,
+    ),
+    limbs,
+  });
   const end: IJumpStateState = jumpState(
     props.body,
     jumpGroundPosture(props.body, landed, "landing"),
