@@ -12,4 +12,4 @@ Keep every rule in this skill within the [shared skill rules](../prompting/struc
 | [Supervisor](supervisor.md) | Relay, size the roster or start a worker |
 | [Audits](audits.md) | Audit workers every 10 minutes and push audited work |
 | [Worker](worker.md) | Work within a scope, send needs, share a checkout |
-| [Continuing](continuing.md) | Resume a Claude Code subagent that stopped mid-task |
+| [Continuing](continuing.md) | Resume a Claude Code subagent that stopped mid-task, citing a full context |
