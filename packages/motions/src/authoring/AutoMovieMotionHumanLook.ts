@@ -55,6 +55,7 @@ import { humanChainBetween } from "../compose/internal/humanChainBetween";
 import { humanChainPlace } from "../compose/internal/humanChainPlace";
 import { humanChainWrite } from "../compose/internal/humanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
  * Turns the gaze: the eyes' lines brought onto a target, with the eyes, the
@@ -787,11 +788,7 @@ function heldSite(
     .frames.at(-1)!;
   const film: number = context.start + seconds;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
-  let world: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "held", prop: effector.prop },
-    seconds,
-    before: (): IAutoMovieMotionHumanPosture => posture,
-  });
+  let world: IAutoMovieRigidTransform = prepareHumanFrame(context, { type: "held", prop: effector.prop }).at(seconds, (): IAutoMovieMotionHumanPosture => posture);
   if (effector.site !== undefined) {
     const site: IAutoMovieRigidTransform | undefined = reader.site?.(
       effector.site,

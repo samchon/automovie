@@ -313,7 +313,7 @@ interface IKey {
 }
 
 /* The bones whose colliders form the head. */
-const HEAD: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
+const HEAD: readonly AutoMovieHumanoidBone[] = new Set<AutoMovieHumanoidBone>(
   ["head"],
 );
 
@@ -363,18 +363,15 @@ function sunk(
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: keys.map(
           (key: IKey, i: number): IHumanLimbKey => {
-            const bones: ReadonlyMap<
-              AutoMovieHumanoidBone,
-              IAutoMovieResolvedBone
-            > = poseBones(
+            const bones: IAutoMovieResolvedBones = poseBones(
               context.body,
               poses[i]!,
-              new Set<AutoMovieHumanoidBone>([
+              [
                 `${side}LowerLeg`,
                 `${side}Foot`,
-              ]),
+              ],
             );
-            const foot: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+            const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
             return {
               type: "stop",
               time: key.seconds,
@@ -382,7 +379,7 @@ function sunk(
               goal: {
                 point: foot.worldPosition,
                 rotation: foot.worldRotation,
-                bend: bones.get(`${side}LowerLeg`)!.worldPosition,
+                bend: bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
                 reach: "exact",
               },
             };
@@ -403,7 +400,7 @@ function clearance(
   edge: IAutoMovieMotionHumanDuck.IEdge,
 ): number {
   const up: IAutoMovieVector3 = above(edge);
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     resolveHumanTrunk(body, posture, posture.joints, HEAD);
   let crown: number = -Infinity;
   for (const part of prepareHumanCollidersPlaced(body, HEAD)(bones))

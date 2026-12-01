@@ -699,13 +699,13 @@ function goalAtEntry(
   const middle: AutoMovieHumanoidBone = arm
     ? `${side}LowerArm`
     : `${side}LowerLeg`;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     poseBones(context.body, context.entry.pose);
   return {
-    point: bones.get(end)!.worldPosition,
-    rotation: bones.get(end)!.worldRotation,
-    world: bones.get(end)!.worldPosition,
-    bend: bones.get(middle)!.worldPosition,
+    point: bones[AutoMovieEngineBoneIndex[end]]!.worldPosition,
+    rotation: bones[AutoMovieEngineBoneIndex[end]]!.worldRotation,
+    world: bones[AutoMovieEngineBoneIndex[end]]!.worldPosition,
+    bend: bones[AutoMovieEngineBoneIndex[middle]]!.worldPosition,
   };
 }
 

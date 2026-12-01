@@ -38,7 +38,7 @@ export interface IAutoMovieMotionHumanSegment {
   params: object;
 
   /** The context it was prepared in. */
-  context: IAutoMovieMotionHumanActionContext<never>;
+  context: IAutoMovieMotionHumanActionContext;
 
   /** Its prepared motion, on its own seconds. */
   motion: IAutoMovieMotionHumanPrepared;

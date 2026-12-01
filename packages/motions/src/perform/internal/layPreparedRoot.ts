@@ -36,7 +36,7 @@ export function layPreparedRoot(
           position: AutoMovieEngineVector3.add(posture.root, read.position),
           rotation: AutoMovieEngineQuaternion.multiply(read.rotation, beneath),
         }
-      : carryPreparedFrame(props, track.input, read);
+      : carryPreparedFrame(props, track.source, read);
   const share: number = readPreparedWeight(track, props.seconds);
   posture.root =
     share === 1

@@ -440,7 +440,7 @@ function holdAt(
   count: number,
   from: number,
 ): IHeld {
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     poseBones(context.body, context.entry.pose);
   const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
     target,
@@ -449,9 +449,9 @@ function holdAt(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.rotation,
   );
-  const wrist: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const tip: IAutoMovieVector3 = HumanHand.frame(context.body, bones, side, surface).point;
-  const shoulder: IAutoMovieVector3 = bones.get(`${side}UpperArm`)!.worldPosition;
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
     AutoMovieEngineVector3.subtract(tip, wrist.worldPosition),
@@ -481,7 +481,7 @@ function holdAt(
     elbow: AutoMovieEngineQuaternion.rotateVector(
       inverse,
       AutoMovieEngineVector3.subtract(
-        bones.get(`${side}LowerArm`)!.worldPosition,
+        bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
         frame.position,
       ),
     ),

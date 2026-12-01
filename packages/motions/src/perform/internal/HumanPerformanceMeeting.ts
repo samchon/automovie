@@ -96,7 +96,7 @@ export namespace HumanPerformanceMeeting {
       function reused(): IAutoMovieMotionMeeting | undefined {
         const kept:
           | IAutoMovieMotionHumanPerformanceState.IMeetingRecord
-          | undefined = self.meetings.findLast(
+          | undefined = [...self.meetings].reverse().find(
           (
             record: IAutoMovieMotionHumanPerformanceState.IMeetingRecord,
           ): boolean =>

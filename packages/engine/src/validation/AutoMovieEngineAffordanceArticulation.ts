@@ -176,7 +176,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
   ): IAutoMovieAffordance[] | null {
     const path: IAutoMovieAffordance[] = [];
     function named(name: string): IAutoMovieAffordance | undefined {
-      return affordances.findLast(
+      return [...affordances].reverse().find(
         (affordance: IAutoMovieAffordance): boolean => affordance.id === name,
       );
     }

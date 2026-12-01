@@ -165,7 +165,7 @@ export namespace HumanPerformanceObject {
         }
         if (begun.findIndex(drives) !== i) return;
         const w: IAutoMovieMotionHumanPerformanceState.IWriter =
-          begun.findLast(drives)!;
+          [...begun].reverse().find(drives)!;
         out[w.articulation] = w.travel(Math.min(seconds, w.to));
       },
     );

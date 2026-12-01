@@ -41,7 +41,7 @@ export function resolveHumanoidRingModules(
   function find(
     name: string,
   ): IAutoMovieResolveHumanoidRingModules.IBone | undefined {
-    return bones.findLast(
+    return [...bones].reverse().find(
       (bone: IAutoMovieResolveHumanoidRingModules.IBone): boolean =>
         bone.bone === name,
     );

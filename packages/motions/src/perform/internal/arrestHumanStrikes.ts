@@ -20,6 +20,7 @@ import { readHumanFrame } from "./readHumanFrame";
 import { sweepHumanWeapon } from "./sweepHumanWeapon";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
 /*
  * Where each striking limb first meets another body, and its arrest there as
@@ -60,7 +61,7 @@ export function arrestHumanStrikes(
   const events: readonly IAutoMovieResolveContactEvents.IEvent[] =
     AutoMovieEngineCompositionContact.resolveEvents({
       weapons: strikes.map(
-        (strike: IStriking): IAutoMovieResolveContactEvents.IWeapon =>
+        (strike: IStriking): IHumanSweptWeapon =>
           strike.swept,
       ),
       bodies: [...bodies],
@@ -101,7 +102,7 @@ interface IStriking {
   person: IAutoMovieMotionHumanSegment.IPerson;
   segment: IAutoMovieMotionHumanSegment;
   weapon: IAutoMovieMotionHumanPreparedWeapon;
-  swept: IAutoMovieResolveContactEvents.IWeapon;
+  swept: IHumanSweptWeapon;
 }
 
 /*

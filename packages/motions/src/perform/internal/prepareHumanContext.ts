@@ -51,10 +51,6 @@ export function prepareHumanContext(
     (segment: IAutoMovieMotionHumanSegment): boolean =>
       segment.id === (intent.anchor ?? name),
   ).length;
-  const entered: ReturnType<typeof poseBones.read> = poseBones.read(
-    body,
-    entry.pose,
-  );
   const meetings: readonly (number | undefined)[] = waiting(
     self,
     intent.subject,
@@ -62,7 +58,7 @@ export function prepareHumanContext(
   function ownBones(
     requested?: readonly AutoMovieHumanoidBone[],
   ): IAutoMovieResolvedBones {
-    return entered.map(requested);
+    return poseBones(body, entry.pose, requested);
   }
   function named(id: string, otherwise: string): string {
     return (

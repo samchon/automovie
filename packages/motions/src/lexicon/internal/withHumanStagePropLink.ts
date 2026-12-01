@@ -27,7 +27,7 @@ export function withHumanStagePropLink(
 ): IAutoMovieMotionHumanProp {
   const articulation: string = "link";
   const sites: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
-  const hinge: IAutoMovieAffordance | undefined = sites.findLast(
+  const hinge: IAutoMovieAffordance | undefined = [...sites].reverse().find(
     ({ id }: IAutoMovieAffordance): boolean => id === articulation,
   );
   if (hinge?.kind !== "hinge" || prop.articulate === undefined)

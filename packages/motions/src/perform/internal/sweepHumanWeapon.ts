@@ -14,6 +14,7 @@ import type {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
 /*
  * A prepared weapon as the engine's contact search sweeps it: its capsule on
@@ -28,7 +29,7 @@ export function sweepHumanWeapon(
   subject: string,
   segment: IAutoMovieMotionHumanSegment,
   weapon: IAutoMovieMotionHumanPreparedWeapon,
-): IAutoMovieResolveContactEvents.IWeapon {
+): IHumanSweptWeapon {
   const from: number = Math.max(segment.start + weapon.from, segment.entryTime);
   const to: number = Math.min(segment.start + weapon.to, segment.end);
   function axis(seconds: number): IAutoMovieResolveContactEvents.IWeaponFrame {

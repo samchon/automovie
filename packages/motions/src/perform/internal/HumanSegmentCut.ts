@@ -1,6 +1,5 @@
 import type {
   AutoMovieMotionHumanActionKey,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanSegment,
@@ -77,21 +76,12 @@ export namespace HumanSegmentCut {
    * (`_can_transition_to_next`), and its look-ahead reads the next state's
    * remaining length in a test-only pass that applies nothing
    * (`_transition_to_next_recursive`).
-   * Parameter previous: The person's previous action.
-   * Parameter before: Its schedule entry.
-   * Parameter name: The action entered.
-   * Parameter start: The entry second.
-   * Parameter accepts: The entered action's own table of what may be cut into it.
+   * Parameter props: The entry.
    * Returns: The row, or undefined for a first action, a gap, a natural end
    * or a cut no window legalises.
    */
   export function provisional(
-    previous: IPrevious | undefined,
-    before: IBefore | undefined,
-    name: AutoMovieMotionHumanActionKey,
-    start: number,
-    accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {},
-    family: AutoMovieMotionHumanActionKey = name,
+    props: IEntered,
   ): IAutoMovieMotionHumanInterruptRow | undefined {
     const { previous, before }: IEntered = props;
     return previous === undefined || before === undefined

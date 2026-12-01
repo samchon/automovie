@@ -269,7 +269,7 @@ export namespace HumanPropSweep {
       // on the gun's own shape, and read as a collider the gun held the
       // sweep's step at the muzzle's zero gap, each step a fresh read of
       // the shooter's displayed pose (firearm_shot_launch ran 7 minutes).
-      const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
+      const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         readHumanGrips(self, other.subject);
       if (
         grips.some(

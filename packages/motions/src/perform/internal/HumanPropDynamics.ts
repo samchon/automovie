@@ -63,9 +63,10 @@ export namespace HumanPropDynamics {
     const articulation: string = drive.articulation;
     const subject: string = prop.subject;
     if (
-      prop.affordances?.findLast(
-        ({ id }: IAutoMovieAffordance): boolean => id === articulation,
-      )?.kind !== "hinge" ||
+      [...(prop.affordances ?? [])]
+        .reverse()
+        .find(({ id }: IAutoMovieAffordance): boolean => id === articulation)
+        ?.kind !== "hinge" ||
       prop.articulate === undefined
     )
       throw new Error(`${subject}.${articulation}: expected a poseable hinge`);

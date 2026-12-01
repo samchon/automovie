@@ -13,7 +13,6 @@ import { pushViolation } from "./internal/pushViolation";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { validateExpression } from "./internal/validateExpression";
 import { validatePose } from "./internal/validatePose";
-import { toValidation } from "./internal/toValidation";
 import { HEX_COLOR_PATTERN } from "./internal/HEX_COLOR_PATTERN";
 
 /** Validate scalar ranges, unique values, colours, declared references and transform scalars. */

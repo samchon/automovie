@@ -545,7 +545,7 @@ export namespace AutoMovieMotionHumanStep {
         0,
       ) / placed.base.length;
     const hip: number =
-      (body.rest.get("leftUpperLeg")!.y + body.rest.get("rightUpperLeg")!.y) /
+      (body.rest[AutoMovieEngineBoneIndex["leftUpperLeg"]]!.y + body.rest[AutoMovieEngineBoneIndex["rightUpperLeg"]]!.y) /
       2;
     const outcome: IAutoMovieResolveBalanceOutcome.IOutcome =
       AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
@@ -604,7 +604,7 @@ export namespace AutoMovieMotionHumanStep {
             ? "right"
             : "left";
       const departure: IAutoMovieMotionHumanFoot.IPlacement =
-        swings.findLast(
+        [...swings].reverse().find(
           (swing: ICaptureSwing): boolean => swing.side === side,
         )?.arrival ?? { ankle: feet[side].ankle, rotation: feet[side].rotation };
       swings.push({
@@ -630,7 +630,7 @@ export namespace AutoMovieMotionHumanStep {
       seconds: number,
     ): IAutoMovieMotionHumanFoot.IPlacement {
       return (
-        swings.findLast(
+        [...swings].reverse().find(
           (swing: ICaptureSwing): boolean =>
             swing.side === side && swing.to <= seconds,
         )?.arrival ?? { ankle: feet[side].ankle, rotation: feet[side].rotation }

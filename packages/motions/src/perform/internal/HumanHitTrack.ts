@@ -18,6 +18,7 @@ import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 import { findHumanPerson } from "./findHumanPerson";
+import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced
@@ -114,16 +115,16 @@ export namespace HumanHitTrack {
     for (const person of self.people) {
       if (person === struck) continue;
       for (const segment of person.segments) {
-        const swept: readonly IAutoMovieResolveContactEvents.IWeapon[] =
+        const swept: readonly IHumanSweptWeapon[] =
           segment.motion.weapons
             .map(
               (
                 weapon: IAutoMovieMotionHumanPreparedWeapon,
-              ): IAutoMovieResolveContactEvents.IWeapon =>
+              ): IHumanSweptWeapon =>
                 sweepHumanWeapon(self, person.performer.subject, segment, weapon),
             )
             .filter(
-              (weapon: IAutoMovieResolveContactEvents.IWeapon): boolean =>
+              (weapon: IHumanSweptWeapon): boolean =>
                 weapon.to > weapon.from,
             );
         if (swept.length !== 0) {
@@ -157,19 +158,19 @@ export namespace HumanHitTrack {
               ],
               from: Math.min(
                 ...swept.map(
-                  (w: IAutoMovieResolveContactEvents.IWeapon): number => w.from,
+                  (w: IHumanSweptWeapon): number => w.from,
                 ),
               ),
               to: Math.max(
                 ...swept.map(
-                  (w: IAutoMovieResolveContactEvents.IWeapon): number => w.to,
+                  (w: IHumanSweptWeapon): number => w.to,
                 ),
               ),
               step: HumanSegmentClock.CONTACT,
             });
           for (const e of events) {
-            const w: IAutoMovieResolveContactEvents.IWeapon = swept.find(
-              (weapon: IAutoMovieResolveContactEvents.IWeapon): boolean =>
+            const w: IHumanSweptWeapon = swept.find(
+              (weapon: IHumanSweptWeapon): boolean =>
                 weapon.id === e.weapon,
             )!;
             out.push({

@@ -30,7 +30,7 @@ export function layPreparedLimb(
   };
   const goal: IAutoMovieRigidTransform =
     track.on === undefined
-      ? carryPreparedFrame(props, track.input, local)
+      ? carryPreparedFrame(props, track.source, local)
       : AutoMovieEngineRigidTransform.compose(
           placePreparedBone(props.body, posture, track.on),
           local,

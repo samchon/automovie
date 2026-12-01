@@ -31,6 +31,7 @@ import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
+import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
 /*
  * The hit record of a performance: every contact that strikes a person or a
@@ -108,14 +109,14 @@ export namespace HumanPerformanceHits {
         strike: IAutoMovieMotionHumanPerformanceState.IStrike,
       ): IAutoMovieInteractionEvent => {
         const t: number = strike.seconds;
-        const swept: IAutoMovieResolveContactEvents.IWeapon = sweepHumanWeapon(
+        const swept: IHumanSweptWeapon = sweepHumanWeapon(
           self,
           strike.subject,
           strike.segment,
           strike.weapon,
         );
         const point: IAutoMovieVector3 = swept.position(t);
-        const end: IAutoMovieVector3 = swept.tail?.(t) ?? point;
+        const end: IAutoMovieVector3 = swept.tail(t);
         const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
             point,

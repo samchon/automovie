@@ -97,6 +97,7 @@ import { humanTracePlace } from "../compose/internal/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
 import { humanTraceTimed } from "../compose/internal/humanTraceTimed";
 import { humanFrameLocal } from "../posture/internal/humanFrameLocal";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,
@@ -504,9 +505,9 @@ export namespace AutoMovieMotionHumanReach {
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const finger: AutoMovieHumanoidBone = `${side}IndexProximal`;
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       poseBones(context.body, pose);
-    const shoulder: IAutoMovieVector3 = bones.get(`${side}UpperArm`)!.worldPosition;
+    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
       target: props.target,
       seconds: at,
@@ -546,11 +547,11 @@ export namespace AutoMovieMotionHumanReach {
         reason: `the target lies on the line from the head through the ${side} shoulder, where the elbow has no natural pole`,
         fix: "turn the body toward the target first",
       });
-    const entry: IAutoMovieResolvedBone = bones.get(hand)!;
+    const entry: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[hand]]!;
     const rest: IHumanLimbKey["goal"] = {
       point: entry.worldPosition,
       rotation: entry.worldRotation,
-      bend: bones.get(`${side}LowerArm`)!.worldPosition,
+      bend: bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
     };
     const aimed: IHumanLimbKey["goal"] = {
       point: wrist,
@@ -559,7 +560,7 @@ export namespace AutoMovieMotionHumanReach {
       rotation: AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineKinematics.aimRotation(
           AutoMovieEngineVector3.subtract(
-            bones.get(finger)!.worldPosition,
+            bones[AutoMovieEngineBoneIndex[finger]]!.worldPosition,
             entry.worldPosition,
           ),
           direction,
@@ -600,7 +601,7 @@ export namespace AutoMovieMotionHumanReach {
       }),
     );
     const input: string = `reach.point.${side}`;
-    const knuckle: IAutoMovieResolvedBone = bones.get(finger)!;
+    const knuckle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[finger]]!;
     const tracks: IAutoMovieMotionHumanPreparedTrack[] = [
       prepareHumanLimbTrack({
         from: rise,
@@ -623,7 +624,7 @@ export namespace AutoMovieMotionHumanReach {
           AutoMovieEngineQuaternion.rotateVector(
             AutoMovieEngineQuaternion.inverse(knuckle.worldRotation),
             AutoMovieEngineVector3.subtract(
-              bones.get(`${side}IndexIntermediate`)!.worldPosition,
+              bones[AutoMovieEngineBoneIndex[`${side}IndexIntermediate`]]!.worldPosition,
               knuckle.worldPosition,
             ),
           ),
@@ -1722,11 +1723,7 @@ function stages(
           ): IAutoMovieHumanLimbGoal => {
             const goal: IAutoMovieHumanLimbGoal = onset(now, seconds);
             const frame: IAutoMovieRigidTransform =
-              AutoMovieMotionHumanFrame.at(context, {
-                target: stage.frame,
-                seconds: live ? seconds : at,
-                before: (): IAutoMovieMotionHumanPosture => now,
-              });
+              prepareHumanFrame(context, stage.frame).at(live ? seconds : at, (): IAutoMovieMotionHumanPosture => now);
             const shift: IAutoMovieVector3 =
               AutoMovieEngineQuaternion.rotateVector(
                 frame.rotation,
@@ -2341,11 +2338,7 @@ function gapOf(
   reach: number,
   posture: IAutoMovieMotionHumanPosture,
 ): IGap {
-  const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: goal.target,
-    seconds,
-    before: (): IAutoMovieMotionHumanPosture => posture,
-  }).position;
+  const target: IAutoMovieVector3 = prepareHumanFrame(context, goal.target).at(seconds, (): IAutoMovieMotionHumanPosture => posture).position;
   return {
     shoulder: checkHumanReach(context.body, posture, `${side}Arm`, target)
       .root,
@@ -2441,11 +2434,7 @@ function targetAboveShoulder(
   seconds: number,
   posture: IAutoMovieMotionHumanPosture,
 ): boolean {
-  const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: goal.target,
-    seconds,
-    before: (): IAutoMovieMotionHumanPosture => posture,
-  }).position;
+  const target: IAutoMovieVector3 = prepareHumanFrame(context, goal.target).at(seconds, (): IAutoMovieMotionHumanPosture => posture).position;
   return (
     target.y >
     checkHumanReach(context.body, posture, `${side}Arm`, target).root.y
@@ -2466,12 +2455,12 @@ function goalAtEntry(
   const middle: AutoMovieHumanoidBone = arm
     ? `${side}LowerArm`
     : `${side}LowerLeg`;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     poseBones(context.body, context.entry.pose);
   return {
-    point: bones.get(end)!.worldPosition,
-    rotation: bones.get(end)!.worldRotation,
-    bend: bones.get(middle)!.worldPosition,
+    point: bones[AutoMovieEngineBoneIndex[end]]!.worldPosition,
+    rotation: bones[AutoMovieEngineBoneIndex[end]]!.worldRotation,
+    bend: bones[AutoMovieEngineBoneIndex[middle]]!.worldPosition,
   };
 }
 

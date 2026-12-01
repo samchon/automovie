@@ -203,7 +203,7 @@ export namespace AutoMovieMotionHumanClearance {
         reason: `the ${arm} moves on the arm planner's trajectory, which a clearance modifier after it cannot reach`,
         fix: "keep the arm clear through `Reach.arm`'s `keep`",
       });
-    const carriers: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
+    const carriers: readonly AutoMovieHumanoidBone[] = humanColliderBones(
       context.body,
     );
     const chains: IKeptChain[] = props.parts.map(
@@ -244,7 +244,7 @@ export namespace AutoMovieMotionHumanClearance {
     );
     // The bones measured each second: the parts and the own bones they keep
     // clear of. The bones posed: those, and every chain with its parent.
-    const measured: ReadonlySet<AutoMovieHumanoidBone> =
+    const measured: readonly AutoMovieHumanoidBone[] =
       new Set<AutoMovieHumanoidBone>([
         ...props.parts,
         ...props.subjects.flatMap(
@@ -439,9 +439,9 @@ interface IStopped {
  * poses, and the placer of the measured bones' colliders.
  */
 interface IKeptScope {
-  requested: ReadonlySet<AutoMovieHumanoidBone>;
+  requested: readonly AutoMovieHumanoidBone[];
   place: (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced[];
 }
 

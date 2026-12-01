@@ -100,7 +100,7 @@ export namespace AutoMovieMotionHumanBend {
   ): Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>> {
     const body: IAutoMovieMotionHumanBody = context.body;
     const posture: IAutoMovieMotionHumanPosture = standPosture(body, ORIGIN, 0);
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, posture).pose,
     );
@@ -229,7 +229,7 @@ export namespace AutoMovieMotionHumanBend {
     // Both palms' places are stated on the chest, the bone both shoulders hang
     // from, so each rides the trunk as the arms do and neither waits on the
     // other arm.
-    const chest: IAutoMovieResolvedBone = bones.get("chest")!;
+    const chest: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex["chest"]]!;
     return {
       left: {
         palm: on(
@@ -320,7 +320,7 @@ export namespace AutoMovieMotionHumanBend {
   ): IAutoMovieVector3 {
     const shares: IAutoMovieMotionHumanBend.IShares =
       typeof preset === "string" ? ARM[preset] : preset;
-    const shoulder: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
+    const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
     const sign: number = side === "left" ? 1 : -1;
     const length: number = body.measure.upperArm;
     return AutoMovieEngineVector3.add(
@@ -388,7 +388,7 @@ export namespace AutoMovieMotionHumanBend {
       {
         origin: humanFramePoint(
           { origin: posture.root, yaw: posture.yaw },
-          body.rest.get(`${side}LowerLeg`)!,
+          body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
         ),
         yaw: heading + (side === "left" ? splay : -splay),
       },
@@ -766,13 +766,13 @@ const ALONG: number = 0.75;
  */
 function crossedArm(
   body: IAutoMovieMotionHumanBody,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   side: AutoMovieHumanSide,
 ): IArm {
   const shoulder: IAutoMovieVector3 = bones.get(
     `${side}UpperArm`,
   )!.worldPosition;
-  const elbow: IAutoMovieVector3 = bones.get(`${side}LowerArm`)!.worldPosition;
+  const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
   const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
     body,
     side,
@@ -783,7 +783,7 @@ function crossedArm(
     shoulder,
     upper: AutoMovieEngineVector3.distance(elbow, shoulder),
     lower: AutoMovieEngineVector3.distance(
-      bones.get(`${side}Hand`)!.worldPosition,
+      bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
       elbow,
     ),
     outward: { x: side === "left" ? 1 : -1, y: 0, z: 0 },

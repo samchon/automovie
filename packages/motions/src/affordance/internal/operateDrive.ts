@@ -176,7 +176,7 @@ export namespace operateDrive {
     const kinds: readonly AutoMovieAffordanceKind[] = KINDS[kind];
     const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
     function named(id: string): IAutoMovieAffordance | undefined {
-      return sites.findLast(
+      return [...sites].reverse().find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
       );
     }

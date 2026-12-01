@@ -405,7 +405,7 @@ export namespace AutoMovieEngineKinematics {
     // A listed channel holds its own weight, the last one listed; another holds
     // the preset's greatest.
     function weight(channel: AutoMovieArkitChannel): number {
-      const own: IAutoMovieBlendshapeChannel | undefined = listed.findLast(
+      const own: IAutoMovieBlendshapeChannel | undefined = [...listed].reverse().find(
         (entry: IAutoMovieBlendshapeChannel): boolean =>
           entry.channel === channel,
       );

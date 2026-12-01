@@ -1815,7 +1815,7 @@ function hips(
     posture.root,
     AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
-      context.body.rest.get("hips")!,
+      context.body.rest[AutoMovieEngineBoneIndex["hips"]]!,
     ),
   );
 }
@@ -1927,8 +1927,8 @@ function headPoint(
   const bone: IAutoMovieResolvedBone = poseBones(
     context.body,
     authoredHumanTrunkPose(context.body, posture, posture.joints),
-    new Set<AutoMovieHumanoidBone>([region.bone]),
-  ).get(region.bone)!;
+    [region.bone],
+  )[AutoMovieEngineBoneIndex[region.bone]]!;
   return AutoMovieEngineVector3.add(
     bone.worldPosition,
     AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, region.point),

@@ -27,7 +27,6 @@ import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { AutoMovieEngineKinematics } from "../kinematics";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
 import type { ISegment } from "./internal/ISegment";
-import { endpoint } from "./internal/endpoint";
 import { resolveCapsule } from "./internal/resolveCapsule";
 import { validateBufferLength } from "./internal/validateBufferLength";
 import { validateMeshSkin } from "./internal/validateMeshSkin";

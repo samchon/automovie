@@ -179,7 +179,7 @@ export namespace AutoMovieMotionHumanFoot {
       props.posture === undefined
         ? context.entry.pose
         : resolveHumanPosture(context.body, props.posture).pose;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       poseBones(context.body, pose);
     return humanFootSockets(context.body, bones, props.side);
   }
@@ -621,8 +621,8 @@ function reachable(
     `${side}UpperLeg`,
   )!.worldPosition;
   const length: number = AutoMovieEngineVector3.distance(
-    context.body.rest.get(`${side}UpperLeg`)!,
-    context.body.rest.get(`${side}Foot`)!,
+    context.body.rest[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!,
+    context.body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!,
   );
   const distance: number = AutoMovieEngineVector3.distance(hip, ankle);
   if (distance > length)

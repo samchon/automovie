@@ -8,7 +8,7 @@ export function findHumanAnchor(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "anchors">,
   anchor: string,
 ): IAutoMovieMotionHumanPerformanceState.IPlacedSubject | undefined {
-  return self.anchors.findLast(
+  return [...self.anchors].reverse().find(
     ({ id }: IAutoMovieMotionHumanPerformanceState.IPlacedSubject): boolean =>
       id === anchor,
   );

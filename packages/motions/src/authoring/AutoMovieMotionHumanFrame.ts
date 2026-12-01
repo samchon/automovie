@@ -425,10 +425,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): IAutoMovieRigidTransform {
     const target: IAutoMovieMotionFrameTarget = props.target;
     if (target.type === "world") return target.transform;
-    return prepareHumanFrame(context, target, props.delay).at(
-      props.seconds,
-      props.before,
-    );
+    return prepareHumanFrame(context, target, props.delay).at(props.seconds);
   }
 
   /**
@@ -457,7 +454,6 @@ export namespace AutoMovieMotionHumanFrame {
   ): IAutoMovieMotionFrameSample {
     return prepareHumanFrame(context, props.target, props.delay).sample(
       props.seconds,
-      props.before,
     );
   }
 
@@ -485,12 +481,10 @@ export namespace AutoMovieMotionHumanFrame {
     const of: IAutoMovieRigidTransform = at(context, {
       target: props.target,
       seconds: props.seconds,
-      ...(props.before === undefined ? {} : { before: props.before }),
     });
     const base: IAutoMovieRigidTransform = at(context, {
       target: props.in,
       seconds: props.seconds,
-      ...(props.before === undefined ? {} : { before: props.before }),
     });
     return AutoMovieEngineRigidTransform.relative(base, of);
   }

@@ -65,7 +65,7 @@ export function solveHumanCarryAbduction(
   // The forearm's least signed distance to the trunk less the skin at an
   // abduction, metres: negative where it sinks within the skin.
   function clearance(abduction: number): number {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    const bones: IAutoMovieResolvedBones = poseBones(
       body,
       resolveHumanPosture(body, {
         ...posture,

@@ -50,7 +50,7 @@ export function solveHumanBehindHeadTurn(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const bones: IAutoMovieResolvedBones = poseBones(
     body,
     resolveHumanPosture(body, posture).pose,
   );
@@ -59,7 +59,7 @@ export function solveHumanBehindHeadTurn(
     posture,
     region: "headBack",
   });
-  const head: IAutoMovieResolvedBone = bones.get("head")!;
+  const head: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex["head"]]!;
   const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     head.worldRotation,
     { x: 1, y: 0, z: 0 },

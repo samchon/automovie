@@ -47,7 +47,6 @@ import { SUPPORT_BONES_EXPECTED } from "./internal/SUPPORT_BONES_EXPECTED";
 import { SUPPORT_BONE_EXPECTED } from "./internal/SUPPORT_BONE_EXPECTED";
 import { SUPPORT_BONE_REACHABLE } from "./internal/SUPPORT_BONE_REACHABLE";
 import { empty } from "./internal/empty";
-import { endpoint } from "./internal/endpoint";
 import { horizontalSpeed } from "./internal/horizontalSpeed";
 import { sampleWindow } from "./internal/sampleWindow";
 import { weightedCenterOfMass } from "./internal/weightedCenterOfMass";

@@ -120,7 +120,7 @@ export function HumanArcheryCue(
     },
   ];
   if (crossbow) {
-    const trigger: IAutoMovieAffordance | undefined = sites.findLast(
+    const trigger: IAutoMovieAffordance | undefined = [...sites].reverse().find(
       ({ id }: IAutoMovieAffordance): boolean => id === "trigger",
     );
     if (trigger?.kind !== "trigger" || trigger.travel === undefined)

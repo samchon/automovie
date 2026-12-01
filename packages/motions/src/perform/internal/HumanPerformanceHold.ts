@@ -288,7 +288,7 @@ export namespace HumanPerformanceHold {
         ...self.props.map(({ prop }): string => prop.subject),
       ]);
     if (prop.motion !== undefined) return prop.motion(seconds);
-    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
+    const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
       readHumanGrips(self, subject);
     const custody: IHumanCustody = selectHumanCustody(
       grips,

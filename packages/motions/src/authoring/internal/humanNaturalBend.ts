@@ -26,13 +26,13 @@ export function humanNaturalBend(
   wrist: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {
   const shoulder: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     poseBones(context.body, context.entry.pose);
-  const root: IAutoMovieVector3 = bones.get(shoulder)!.worldPosition;
+  const root: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[shoulder]]!.worldPosition;
   const pole: IAutoMovieVector3 | null = AutoMovieEngineHingedArmSwivel.natural(
     root,
     wrist,
-    bones.get("head")!.worldPosition,
+    bones[AutoMovieEngineBoneIndex["head"]]!.worldPosition,
   );
   return pole === null
     ? null

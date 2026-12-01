@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { carryHumanHolds } from "./carryHumanHolds";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
+import { findEnteredHumanSegment } from "./findEnteredHumanSegment";
 import { fitHumanSegment } from "./fitHumanSegment";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 
@@ -19,11 +20,9 @@ export function prepareHumanSegments(
   people.forEach(
     (person: IAutoMovieMotionHumanSegment.IPerson, p: number): void => {
       person.ready = (seconds: number): void => {
-        const shown: number = person.segments.findLastIndex(
-          (segment: IAutoMovieMotionHumanSegment): boolean =>
-            segment.entryTime <= seconds + 1e-12,
-        );
-        if (shown !== -1) solve(person, begun[p]!, shown);
+        const shown: IAutoMovieMotionHumanSegment | undefined =
+          findEnteredHumanSegment(person.segments, seconds);
+        if (shown !== undefined) solve(person, begun[p]!, shown.index);
       };
     },
   );

@@ -169,7 +169,7 @@ function carrier(
   if (!over) return person.segments.at(-1);
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   const found: IAutoMovieMotionHumanSegment | undefined =
-    person.segments.findLast(
+    [...person.segments].reverse().find(
       (segment: IAutoMovieMotionHumanSegment): boolean =>
         segment.entryTime <= start + 1e-9,
     );

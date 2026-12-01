@@ -302,7 +302,7 @@ function drawn(
 ): readonly IAutoMovieRigidTransform[] {
   const middle: IAutoMovieVector3 =
     places.length === 1
-      ? AutoMovieEngineVector3.zero()
+      ? AutoMovieEngineVector3.create()
       : AutoMovieEngineVector3.lerp(
           places[0]!.position,
           places[1]!.position,
@@ -350,7 +350,7 @@ function bound(
       (s: IAutoMovieMotionHumanSegment): boolean =>
         s.entryTime <= from && from <= s.end,
     ) ??
-    segments.findLast(
+    [...segments].reverse().find(
       (s: IAutoMovieMotionHumanSegment): boolean => s.start <= from,
     ) ??
     segments[0]!;

@@ -52,7 +52,7 @@ export namespace HumanPerformanceJoint {
       ];
       const played: readonly string[] = HumanPerformanceMeeting.cast(cast);
       function latest(): IJointTimingRecord | undefined {
-        return self.timings.findLast(
+        return [...self.timings].reverse().find(
           (record: IJointTimingRecord): boolean =>
             record.act === act &&
             HumanPerformanceMeeting.plays(record.cast, played),

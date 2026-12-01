@@ -73,7 +73,7 @@ export function readHumanEntry(
     velocity: state.velocity,
     acceleration:
       previous === undefined
-        ? AutoMovieEngineVector3.zero()
+        ? AutoMovieEngineVector3.create()
         : second(
             poses.map(
               (pose: IAutoMoviePose): IAutoMovieVector3 =>

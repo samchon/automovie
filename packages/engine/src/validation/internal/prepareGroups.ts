@@ -16,7 +16,7 @@ export function prepareGroups(
   refine: boolean,
   unbounded: string[],
   proxyParts: string[],
-  internal: Map<string, IAutoMovieSceneCollision.ICollisionGroup>,
+  internal: Map<string, IAutoMovieSceneCollision.IGroup>,
 ): ICollisionGroup[] {
   const byGroup: Map<string, IPreparedPart[]> = new Map();
   const ids: Set<string> = new Set();
@@ -27,7 +27,7 @@ export function prepareGroups(
     if (part.region !== undefined && part.group === undefined)
       throw new Error("Scene collision regions need a managed group");
 
-    const group: IAutoMovieSceneCollision.ICollisionGroup | undefined = part.group;
+    const group: IAutoMovieSceneCollision.IGroup | undefined = part.group;
     const id: string = JSON.stringify(
       group === undefined ? ["part", part.id] : [group.kind, group.id],
     );

@@ -67,7 +67,7 @@ export function prepareHumanFrame(
   return {
     at: (
       seconds: number,
-      before?: IAutoMovieMotionHumanFrame.IAt["before"],
+      before?: (seconds: number) => IAutoMovieMotionHumanPosture,
     ): IAutoMovieRigidTransform =>
       AutoMovieEngineMotionFrame.transform(
         scoped(context, before, delay),
@@ -76,7 +76,7 @@ export function prepareHumanFrame(
       ),
     sample: (
       seconds: number,
-      before?: IAutoMovieMotionHumanFrame.IAt["before"],
+      before?: (seconds: number) => IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionFrameSample =>
       AutoMovieEngineMotionFrame.sample(
         scoped(context, before, delay),
@@ -144,7 +144,7 @@ function onLinks(
  */
 function scoped(
   context: IAutoMovieMotionHumanActionContext,
-  before: IAutoMovieMotionHumanFrame.IAt["before"],
+  before: (seconds: number) => IAutoMovieMotionHumanPosture,
   delay: number | undefined,
 ): IAutoMovieMotionEntityReader.IScope {
   const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(
@@ -202,7 +202,7 @@ function entity(
   target: IAutoMovieMotionFrameTarget,
   seconds: number,
   solves: IHumanFrameSolves,
-  before?: IAutoMovieMotionHumanFrame.IAt["before"],
+  before?: (seconds: number) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionFrameTarget.IEntity {
   switch (target.type) {
     case "world":
@@ -321,7 +321,7 @@ function place(
   target: IAutoMovieMotionFrameTargetPlace,
   film: number,
   solves: IHumanFrameSolves,
-  before: IAutoMovieMotionHumanFrame.IAt["before"],
+  before: (seconds: number) => IAutoMovieMotionHumanPosture,
 ): IAutoMovieMotionFrameTarget.IEntity {
   if (
     target.name === "presented" ||

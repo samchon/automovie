@@ -30,6 +30,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { readHumanStance } from "./internal/readHumanStance";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
  * The body's balance over its support: the support polygon, the centre of
@@ -696,7 +697,7 @@ function forces(
   before: (seconds: number) => IAutoMovieMotionHumanPosture,
 ): IApplied[] {
   function at(target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 {
-    return AutoMovieMotionHumanFrame.at(context, { target, seconds, before }).position;
+    return prepareHumanFrame(context, target).at(seconds, before).position;
   }
   if (force.type === "force")
     return [{ force: force.newtons, at: at(force.at) }];
@@ -714,11 +715,7 @@ function forces(
     );
   }
   const through: IAutoMovieVector3 = at(force.through);
-  const partner: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "root", entity: force.subject },
-    seconds,
-    before,
-  }).position;
+  const partner: IAutoMovieVector3 = prepareHumanFrame(context, { type: "root", entity: force.subject }).at(seconds, before).position;
   const load: number =
     context.performer(force.subject).body.massModel.mass *
     AutoMovieEngineGravity.STANDARD;

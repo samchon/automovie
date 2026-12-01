@@ -38,7 +38,7 @@ export function admitHumanSharedCarry(
   for (const { sharedCarry } of self.props)
     for (const episode of sharedCarry) {
       for (const role of episode.roles) admitRole(self, episode, role);
-      const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
+      const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         readHumanGrips(self, episode.prop);
       if (
         grips.some(

@@ -226,7 +226,7 @@ export class HumanPerformanceState {
       )
       .map(
         ({ subject }: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp =>
-          declared.findLast(
+          [...declared].reverse().find(
             (other: IAutoMovieMotionHumanProp): boolean =>
               other.subject === subject,
           )!,

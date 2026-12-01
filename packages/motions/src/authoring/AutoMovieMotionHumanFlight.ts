@@ -22,6 +22,7 @@ import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 
 /**
  * Moves the body through the air under gravity alone: a jump's rise and
@@ -208,11 +209,7 @@ export namespace AutoMovieMotionHumanFlight {
       };
     }
     if (props.land !== undefined) {
-      const flying: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-        target: props.takeoff ?? { type: "root" },
-        seconds: from,
-        before: beneath,
-      }).position;
+      const flying: IAutoMovieVector3 = prepareHumanFrame(context, props.takeoff ?? { type: "root" }).at(from, beneath).position;
       const height: number = AutoMovieMotionHumanFrame.at(context, {
         target: props.land,
         seconds: to,

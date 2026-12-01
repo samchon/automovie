@@ -274,7 +274,7 @@ export namespace AutoMovieEngineCollision {
     );
     const unboundedParts: string[] = [];
     const proxyParts: string[] = [];
-    const internalGroups: Map<string, IAutoMovieSceneCollision.ICollisionGroup> = new Map();
+    const internalGroups: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
     const groups: ICollisionGroup[] = prepareGroups(
       props.parts,
       props.refinement === "region",
@@ -421,7 +421,7 @@ export namespace AutoMovieEngineCollision {
       proxyParts: proxyParts.sort(AutoMovieEngineText.compareCodeUnits),
       unavailablePairs: unavailablePairs.sort(comparePairs),
       internalGroups: [...internalGroups.values()].sort(
-        (a: IAutoMovieSceneCollision.ICollisionGroup, b: IAutoMovieSceneCollision.ICollisionGroup): number =>
+        (a: IAutoMovieSceneCollision.IGroup, b: IAutoMovieSceneCollision.IGroup): number =>
           AutoMovieEngineText.compareCodeUnits(a.id, b.id) ||
           AutoMovieEngineText.compareCodeUnits(a.kind, b.kind),
       ),

@@ -44,7 +44,7 @@ export function prepareHumanJointBlendFrame(
   // The last record that declares axes states them; earlier ones stand where
   // it declares none.
   const axes: IAutoMovieJointAxes | undefined =
-    body.skeleton.bones.findLast(
+    [...body.skeleton.bones].reverse().find(
       (row: IAutoMovieBone): boolean =>
         row.bone === bone && row.axes !== undefined,
     )?.axes ?? AutoMovieEngineHumanoidJointAxes[bone];
