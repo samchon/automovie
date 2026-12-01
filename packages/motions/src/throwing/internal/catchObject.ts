@@ -37,7 +37,7 @@ import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { humanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
 import { humanArmTargetOrigin, prepareHumanArmTargetTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanTargetHand } from "../../compose/internal/prepareHumanTargetHand";
+import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -630,7 +630,7 @@ export namespace catchObject {
         carried,
         AutoMovieEngineVector3.scale(outward, radius),
       );
-      return prepareHumanTargetHand(body, side, outward, {
+      return prepareHumanHandTarget(body, side, outward, {
         surface: "palm",
         shape,
         forward: finger(side, outward, carried),
@@ -741,8 +741,8 @@ export namespace catchObject {
         ? "flat"
         : "relaxed";
       const prepared: ReturnType<
-        typeof prepareHumanTargetHand
-      > = prepareHumanTargetHand(body, side, outward, {
+        typeof prepareHumanHandTarget
+      > = prepareHumanHandTarget(body, side, outward, {
         surface: "palm",
         shape,
         forward: fingers,
@@ -1160,7 +1160,7 @@ interface IGrip {
   outward: IAutoMovieVector3;
   support: number;
   shape: IAutoMovieMotionHumanHand.Shape;
-  prepared: ReturnType<typeof prepareHumanTargetHand>;
+  prepared: ReturnType<typeof prepareHumanHandTarget>;
   corrected:
     | ReturnType<typeof prepareHumanArmTargetTarget>
     | undefined;

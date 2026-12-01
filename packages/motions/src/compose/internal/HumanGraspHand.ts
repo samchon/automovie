@@ -20,6 +20,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import type { IHumanGraspFrame } from "./HumanGrasp";
 import { humanGraspReachAround } from "./humanGraspReachAround";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 
 /*
  * The wrist goal that lays a hand's grip socket on a grasp target: the grip
@@ -81,36 +82,12 @@ export function humanGraspHandTurns(
   side: AutoMovieHumanSide,
   authored: IHumanGraspFrame,
 ): (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist {
-  const fixed: IHand = geometry(body, side);
-  let previous: ITurnsPrevious | undefined;
-  return (turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist => {
-    if (previous === undefined || !Object.is(previous.turn, turn)) {
-      const target: IHumanGraspFrame = humanGraspReachAround(
-        authored,
-        turn,
-      );
-      const alignment: IAutoMovieQuaternion = fixed.align({
-        normal: target.approach,
-        forward: target.axis,
-      });
-      previous = {
-        turn,
-        target,
-        alignment,
-        tilt: AutoMovieEngineQuaternion.prepareAxisAngle(target.approach),
-        point: near(target),
-      };
-    }
-    return cleared(
-      fixed,
-      previous.target,
-      placed(
-        fixed.palm,
-        previous.point,
-        tilted(previous.tilt(tilt), previous.alignment),
-      ),
-    );
-  };
+  const hand: (
+    target: IHumanGraspFrame,
+    tilt?: number,
+  ) => IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, side);
+  return (turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist =>
+    hand(humanGraspReachAround(authored, turn), tilt);
 }
 
 /*
@@ -219,17 +196,6 @@ const REFERENCE: IHumanGraspFrame = {
 };
 
 /*
- * The record of `ITurnsPrevious`'s site.
- */
-type ITurnsPrevious = {
-  turn: number;
-  target: IHumanGraspFrame;
-  alignment: IAutoMovieQuaternion;
-  tilt: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
-  point: IAutoMovieVector3;
-};
-
-/*
  * A hand's body-local grasp geometry.
  */
 interface IHand {
@@ -241,7 +207,9 @@ interface IHand {
   /*
    * The grip frame's alignment onto world directions.
    */
-  align: ReturnType<typeof prepareHumanHandAlignment>;
+  align: (
+    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
+  ) => IAutoMovieQuaternion;
 
   /*
    * The four fingers' phalanx capsules, straight as a closure starts them:

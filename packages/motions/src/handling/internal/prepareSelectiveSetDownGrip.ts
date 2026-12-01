@@ -44,7 +44,7 @@ import { HumanPrehension } from "./HumanPrehension";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
-import { humanArmPlannedChoiceAxis } from "../../compose/internal/motionHumanArmPlannedChoice";
+import { searchHumanArmPlannedAxis } from "../../compose/internal/searchHumanArmPlannedAxis";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
@@ -200,7 +200,7 @@ export function prepareSelectiveSetDownGrip(
   // The stored item's depth along the palm, a share from the palm's centre (0)
   // to the bases (1): the bases first, the distal palm the item is stored in
   // (Exner 1992), then toward the centre, coarse to fine nearest the bases
-  // first (`humanArmPlannedChoiceAxis`, the planner's own search), the
+  // first (`searchHumanArmPlannedAxis`, the planner's own search), the
   // grip's own contacts (`measure`) the only judge; a finger shorter or
   // thinner than another reaches the item only nearer the palm's centre.
   const storedAt = (
@@ -355,7 +355,7 @@ export function prepareSelectiveSetDownGrip(
     unit: "share",
   };
   if (gripAt(depth.from) !== undefined) return gripAt(depth.from);
-  const found: number | undefined = humanArmPlannedChoiceAxis(
+  const found: number | undefined = searchHumanArmPlannedAxis(
     depth,
     (share: number): boolean => gripAt(share) !== undefined,
   );

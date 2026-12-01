@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -41,7 +42,7 @@ export function humanTouchArmReference(
   projection?: IAutoMovieMotionHumanPosture.Projection,
   fitted?: (
     goal: IAutoMovieHumanLimbGoal,
-  ) => Parameters<typeof humanLimbReference>[0],
+  ) => IAutoMoviePose,
 ): NonNullable<IAutoMovieHumanLimbGoal["reference"]> {
   const limb: "leftArm" | "rightArm" = `${side}Arm`;
   const solved: IAutoMovieHumanLimbReference = humanLimbReference(

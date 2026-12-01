@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
+import { preferHumanArmPlannedAxis } from "./preferHumanArmPlannedAxis";
+import { searchHumanArmPlannedAxis } from "./searchHumanArmPlannedAxis";
 
 /*
  * The values an arms' plan reads its goals' families at
@@ -42,7 +44,7 @@ export function motionHumanArmPlannedChoice(
   }
   const choice: Map<string, number[]> = new Map();
   for (const [key, family] of families)
-    choice.set(key, family.axes.map(preferredOf));
+    choice.set(key, family.axes.map(preferHumanArmPlannedAxis));
   if (read(choice)) return { values: choice, lays };
   for (const [key, family] of families)
     for (let i: number = 0; i < family.axes.length; ++i) {
@@ -56,95 +58,10 @@ export function motionHumanArmPlannedChoice(
         );
         return trial;
       }
-      const found: number | undefined = search(axis, (value: number): boolean =>
+      const found: number | undefined = searchHumanArmPlannedAxis(axis, (value: number): boolean =>
         read(at(value)),
       );
       if (found !== undefined) return { values: at(found), lays };
     }
   return { values: choice, lays };
-}
-
-/*
- * The admitted value of one axis nearest its preferred end, by the same
- * coarse-to-fine nearest-first search the families are chosen by (`search`),
- * for a law's own one-axis choice judged by its own admission (a stored
- * item's depth in the hand, judged by the grip's contacts). The preferred
- * value itself is not read: the caller reads it first.
- * Parameter axis: The axis.
- * Parameter admits: Whether a value is admitted.
- * Returns: The value; none where no value is admitted.
- */
-export const humanArmPlannedChoiceAxis: typeof search = search;
-
-/*
- * Every family at its axes' preferred values: the choice the search reads
- * first.
- * Parameter families: The families, by key.
- * Returns: The values, by key.
- */
-export function humanArmPlannedChoicePreferred(
-  families: ReadonlyMap<string, IAutoMovieHumanLimbGoal.IFamily>,
-): Map<string, number[]> {
-  return new Map(
-    [...families].map(
-      ([key, family]: [string, IAutoMovieHumanLimbGoal.IFamily]): [
-        string,
-        number[],
-      ] => [key, family.axes.map(preferredOf)],
-    ),
-  );
-}
-
-/*
- * An axis's preferred value: a range's `from`, a discrete axis's first value.
- */
-function preferredOf(axis: IAutoMovieHumanLimbGoal.IAxis): number {
-  return "values" in axis ? axis.values[0]! : axis.from;
-}
-
-/*
- * The admitted value of one axis nearest its preferred end: a discrete axis's
- * values in their order after the preferred one, which was read with every
- * axis at its preferred value; a range's found coarse to fine and refined to
- * its resolution. None where no value admits.
- */
-function search(
-  axis: IAutoMovieHumanLimbGoal.IAxis,
-  admits: (value: number) => boolean,
-): number | undefined {
-  if ("values" in axis) {
-    for (const value of axis.values.slice(1)) if (admits(value)) return value;
-    return undefined;
-  }
-  const span: number = axis.to - axis.from;
-  const signs: number[] = axis.symmetric === true ? [1, -1] : [1];
-  for (let level: number = 0; ; ++level) {
-    const step: number = Math.abs(span) / 2 ** level;
-    if (level > 0 && step < axis.resolution) return undefined;
-    // This level's new points: the odd multiples of the step (the far end
-    // alone at the first level), nearest the preferred end first.
-    const offsets: number[] = [];
-    if (level === 0) offsets.push(1);
-    else
-      for (let k: number = 1; k < 2 ** level; k += 2)
-        offsets.push(k / 2 ** level);
-    for (const share of offsets)
-      for (const sign of signs) {
-        // A periodic axis's two far ends are one value, read once.
-        if (level === 0 && sign < 0 && axis.periodic === true) continue;
-        const value: number = axis.from + sign * share * span;
-        if (!admits(value)) continue;
-        // Its neighbour on the preferred side was refused (or is the
-        // preferred end itself): bisect between the two.
-        let refused: number =
-          axis.from + sign * (share - 1 / 2 ** level) * span;
-        let admitted: number = value;
-        while (Math.abs(admitted - refused) > axis.resolution) {
-          const middle: number = (refused + admitted) / 2;
-          if (admits(middle)) admitted = middle;
-          else refused = middle;
-        }
-        return admitted;
-      }
-  }
 }

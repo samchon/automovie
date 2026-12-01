@@ -66,9 +66,9 @@ export function prepareHumanLegArc(
   to: IAutoMovieMotionHumanFoot.IPlacement,
   clearance: number,
 ): (progress: number) => IAutoMovieMotionHumanFoot.IPlacement {
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+  const turn: (t: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-  const ankle: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
+  const ankle: (t: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     from.ankle,
     to.ankle,
   );
