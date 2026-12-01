@@ -1,4 +1,8 @@
 import type {
+  IAutoMovieVector3,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPunch,
+  IAutoMovieMotionHumanEffector,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -10,6 +14,8 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGuard } from "../authoring/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
@@ -20,6 +26,7 @@ import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanWeapon } from "../authoring/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./internal/STRIKING_RANGES";
+import { STRIKING_STANCE } from "./internal/STRIKING_STANCE";
 
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.
@@ -233,6 +240,197 @@ export namespace AutoMovieMotionHumanStrike {
                 lead: stance.lead,
               }),
             ]),
+      ],
+      decisive: "impact",
+    });
+  }
+
+  /**
+   * Throw a punch or a close hand strike at a target and recover to the guard.
+   *
+   * The hand's surface is driven onto the target and back
+   * (`AutoMovieMotionHumanWeapon.strike`) while the other glove keeps the guard.
+   * The trunk turns to carry the striking shoulder: a rear hand by twice the
+   * stance's turn, square and past, a lead hook by that turn the other way. A
+   * rear hand thrown in place pivots the rear foot on its ball. A target out of
+   * the arm's reach is met by the lead foot stepping in and the rear dragged
+   * after it, the stepping jab; a feint never steps.
+   *
+   * The elbow at the contact follows the technique (IBA coaching manual, pp. 42
+   * to 45): level for a hook, tucked for an uppercut, in front for a hammerfist
+   * and at the least strain for the rest. The delivery is
+   * `AutoMovieMotionHumanGuard.delivery`'s and the recovery the skill's
+   * (`STRIKING_RANGES`); a miss passes 0.15 m clear (Liles, stage combat).
+   *
+   * Events: `launch` (`start`), `impact`, the decisive instant, and
+   * `recovered` (`end`).
+   *
+   * @param context The occurrence, with the target `at`, the `technique`, the
+   *   `hand` (`rear` for an uppercut and `lead` otherwise when absent), the
+   *   `accuracy` and a `feint` share.
+   * @returns The prepared motion.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `outcome.share`) for
+   *   a feint outside (0, 1); show part of the delivery, such as 0.4. Otherwise
+   *   as `AutoMovieMotionHumanWeapon.strike` refuses.
+   */
+  export function punch(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanPunch.IParams = context.params;
+    const stance: IAutoMovieMotionHumanGuard.IStance = AutoMovieMotionHumanGuard.stance(context);
+    const hand: IAutoMovieMotionHumanPunch.Hand =
+      p.hand ?? (p.technique === "uppercut" ? "rear" : "lead");
+    const side: AutoMovieHumanSide = stance[hand];
+    const effector: IAutoMovieMotionHumanEffector = {
+      type: "hand",
+      side,
+      surface:
+        p.technique === "palmHeel"
+          ? "palm"
+          : p.technique === "backfist"
+            ? "handBack"
+            : "fist",
+    };
+    const target: IAutoMovieMotionFrameTarget =
+      p.at.kind === "none"
+        ? AutoMovieMotionHumanGuard.opponent(context)
+        : AutoMovieMotionHumanFrame.of(context, { target: p.at, facing: "entry" });
+    const before: Partial<IAutoMovieMotionHumanPunch.IParams> | undefined =
+      context.entry.from?.params;
+    const delivery: number = AutoMovieMotionHumanGuard.delivery(context, {
+      family: "punch",
+      contact: "impact",
+      side,
+      target,
+      same:
+        hand ===
+        (before?.hand ?? (before?.technique === "uppercut" ? "rear" : "lead")),
+      lone: STRIKING_RANGES.punchDelivery,
+      intervals: {
+        same: STRIKING_RANGES.punchSame,
+        alternating: STRIKING_RANGES.punchAlternating,
+      },
+      least: 0.12,
+    });
+    const phases: IAutoMovieMotionHumanPhases<
+      "deliver" | "drive" | "impact" | "return" | "start" | "end" | "launch" | "recovered"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "deliver", length: delivery / 2, event: false },
+        { name: "drive", length: delivery / 2, event: false },
+        { name: "impact", length: { type: "range", range: STRIKING_RANGES.punchRecovery } },
+        { name: "return", length: { type: "range", range: STRIKING_RANGES.punchRecovery }, event: false },
+      ],
+      names: { start: "launch", end: "recovered" },
+    });
+    const travel: IAutoMovieVector3 =
+      p.feint === undefined
+        ? AutoMovieMotionHumanGuard.advance(context, { side, effector, target })
+        : { x: 0, y: 0, z: 0 };
+    const steps: boolean =
+      travel.x !== 0 ||
+      travel.z !== 0 ||
+      !context.entry.feet.left.planted ||
+      !context.entry.feet.right.planted;
+    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, {
+      phases,
+    });
+    const body: readonly IAutoMovieMotionHumanPreparedPart[] = [
+      ...(steps
+        ? [
+            AutoMovieMotionHumanStep.shuffle(context, {
+              phases,
+              travel,
+              first: stance.lead,
+              from: "start",
+              to: "impact",
+              follow: { type: "drag", from: "drive", to: "return" },
+            }),
+          ]
+        : []),
+      ...(hand === "rear" || p.technique === "hook"
+        ? [
+            AutoMovieMotionHumanTrunk.turn(context, {
+              phases,
+              by: {
+                type: "yaw",
+                degrees:
+                  (hand === "rear" ? 2 * STRIKING_STANCE.turn : -STRIKING_STANCE.turn) *
+                  (stance.lead === "left" ? 1 : -1),
+              },
+              from: "start",
+              to: "end",
+              rise: phases.at("impact"),
+              fall: phases.duration - phases.at("impact"),
+            }),
+          ]
+        : []),
+      ...(hand === "rear" && !steps
+        ? [
+            AutoMovieMotionHumanFoot.pivot(context, {
+              phases,
+              side: stance.rear,
+              point: "ball",
+              yaw: -STRIKING_STANCE.rearToe,
+              from: "start",
+              to: "impact",
+            }),
+            AutoMovieMotionHumanFoot.pivot(context, {
+              phases,
+              side: stance.rear,
+              point: "ball",
+              yaw: STRIKING_STANCE.rearToe,
+              from: "impact",
+              to: "end",
+            }),
+          ]
+        : []),
+    ];
+    const over: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [
+      base,
+      ...body,
+    ]);
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [
+        ...body,
+        AutoMovieMotionHumanWeapon.strike(over, {
+          phases,
+          limb: `${side}Arm`,
+          effector,
+          target,
+          outcome:
+            p.feint !== undefined
+              ? { type: "feint", share: p.feint }
+              : p.accuracy === "graze"
+                ? { type: "graze" }
+                : p.accuracy === "miss"
+                  ? { type: "miss", clearance: 0.15 }
+                  : p.at.kind === "person"
+                    ? { type: "stop" }
+                    : { type: "land" },
+          peak: STRIKING_RANGES.punchPeak,
+          from: "start",
+          at: "impact",
+          to: "end",
+          bend:
+            p.technique === "hook"
+              ? { type: "forearmLevel" }
+              : p.technique === "uppercut"
+                ? { type: "preset", preset: "tucked" }
+                : p.technique === "hammerfist"
+                  ? { type: "preset", preset: "front" }
+                  : { type: "strain" },
+          ...(typeof p.accuracy === "object" ? { aim: p.accuracy } : {}),
+        }),
+        AutoMovieMotionHumanGuard.hold(over, {
+          phases,
+          from: "start",
+          to: "end",
+          lead: stance.lead,
+          sides: [hand === "lead" ? stance.rear : stance.lead],
+        }),
       ],
       decisive: "impact",
     });

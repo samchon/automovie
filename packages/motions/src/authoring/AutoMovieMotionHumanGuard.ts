@@ -1,5 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionEvent,
+  IAutoMovieBodyMeasure,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -17,6 +21,8 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * A fighter's guard: the fighting stance taken and read, and the gloves held
@@ -248,6 +254,139 @@ export namespace AutoMovieMotionHumanGuard {
       line: level || length === 0 ? heading : AutoMovieEngineVector3.scale(span, 1 / length),
       length,
     };
+  }
+
+  /**
+   * Read where an opponent's chin stands at punching range, for a strike thrown
+   * at nobody: before the performer along the stance's line, at shoulder height,
+   * at nine tenths of the arm plus half the shoulders' width.
+   *
+   * Use it as the target of a shadow strike. For an opponent in the scene use
+   * `AutoMovieMotionHumanFrame.of`. No refusal. Skill and seed change nothing
+   * here.
+   *
+   * Source: the punching range of the IBA coaching manual, pp. 42 to 45; the
+   * share is provisional.
+   *
+   * @param context The occurrence's context, whose entry stands the feet.
+   * @returns The place, as a frame target.
+   */
+  export function opponent(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionFrameTarget {
+    const measure: IAutoMovieBodyMeasure = context.body.measure;
+    const range: number =
+      0.9 * (measure.upperArm + measure.forearm) +
+      0.5 * measure.shoulderHalfWidth;
+    return {
+      type: "world",
+      transform: {
+        position: AutoMovieEngineVector3.add(
+          { ...context.entry.posture.root, y: measure.shoulderHeight },
+          AutoMovieEngineVector3.scale(stance(context).line, range),
+        ),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    };
+  }
+
+  /**
+   * Read how long a hand strike takes from its launch to its contact. After
+   * another strike of its family it is the interval between the two contacts
+   * less the time passed since the first, never under `least`. Otherwise it is
+   * the lone strike's time scaled by this hand's way to the target over the rear
+   * hand's, so a jab is faster than a cross.
+   *
+   * Use it to lay a strike's phases. No refusal.
+   *
+   * Skill and seed read the ranges given
+   * (`AutoMovieMotionHumanVariation.quantity`).
+   *
+   * Source: Piorkowski et al. 2011 for the intervals' form; scaling by the way
+   * is the repository's own.
+   *
+   * @param context The occurrence's context, whose entry names the strike
+   *   before this one.
+   * @param props The hand, the target, the ranges and the least time.
+   * @returns Seconds.
+   */
+  export function delivery(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGuard.IDelivery,
+  ): number {
+    const from: IAutoMovieMotionHumanEntryState.IFrom | undefined =
+      context.entry.from;
+    if (from !== undefined && from.family === props.family) {
+      const contact: number =
+        from.plan.events.find(
+          (event: IAutoMovieMotionEvent): boolean =>
+            event.name === props.contact,
+        )?.share ?? from.share;
+      return Math.max(
+        props.least,
+        AutoMovieMotionHumanVariation.quantity(context, {
+          range: props.same ? props.intervals.same : props.intervals.alternating,
+        }).value - Math.max(0, (from.share - contact) * from.plan.duration),
+      );
+    }
+    function way(side: AutoMovieHumanSide): number {
+      return AutoMovieMotionHumanReach.measure(context, {
+        limb: `${side}Arm`,
+        side,
+        target: props.target,
+        seconds: 0,
+        effector: { type: "hand", side, surface: "fist" },
+      }).distance;
+    }
+    const rear: number = way(stance(context).rear);
+    const lone: number = AutoMovieMotionHumanVariation.quantity(context, {
+      range: props.lone,
+    }).value;
+    return rear > 0 ? (lone * way(props.side)) / rear : lone;
+  }
+
+  /**
+   * Read how far the stance steps in for a hand to reach a target: along the
+   * floor toward it by what the arm lacks, at most the stance's length, and
+   * nothing where the hand reaches it already.
+   *
+   * Use it as the travel of `AutoMovieMotionHumanStep.shuffle`, which lands a
+   * foot the entry left in the air even for no travel. No refusal. Skill and
+   * seed change nothing here.
+   *
+   * Source: the stepping jab of the IBA coaching manual, pp. 36 to 39.
+   *
+   * @param context The occurrence's context, whose entry stands the feet.
+   * @param props The hand, its surface and the target.
+   * @returns The level travel, world metres.
+   */
+  export function advance(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGuard.IAdvance,
+  ): IAutoMovieVector3 {
+    const lack: number = -AutoMovieMotionHumanReach.measure(context, {
+      limb: `${props.side}Arm`,
+      side: props.side,
+      target: props.target,
+      seconds: 0,
+      effector: props.effector,
+    }).slack;
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+      AutoMovieEngineVector3.subtract(
+        AutoMovieMotionHumanFrame.at(context, {
+          target: props.target,
+          seconds: 0,
+        }).position,
+        context.entry.posture.root,
+      ),
+    );
+    const apart: number = AutoMovieEngineVector3.length(toward);
+    return lack > 0 && apart > 0
+      ? AutoMovieEngineVector3.scale(
+          toward,
+          Math.min(lack, stance(context).length) / apart,
+        )
+      : { x: 0, y: 0, z: 0 };
   }
 }
 

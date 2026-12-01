@@ -1,3 +1,7 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -117,6 +121,54 @@ export namespace IAutoMovieMotionHumanGuard {
 
     /** The stance's length, metres: the ankles' horizontal distance. */
     length: number;
+  }
+
+  /** A hand strike's timing (`AutoMovieMotionHumanGuard.delivery`). */
+  export interface IDelivery {
+    /** The family whose strike before this one sets the interval. */
+    family: AutoMovieMotionHumanActionKey;
+
+    /** The event of that strike's contact. */
+    contact: string;
+
+    /** The striking hand. */
+    side: AutoMovieHumanSide;
+
+    /** The point struck. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Whether the strike before this one used the same hand. */
+    same: boolean;
+
+    /** A lone rear hand's delivery, seconds. */
+    lone: IAutoMovieMotionHumanVariation.IRange;
+
+    /** The seconds between two strikes' contacts. */
+    intervals: IIntervals;
+
+    /** The shortest delivery a combination leaves, seconds. */
+    least: number;
+  }
+
+  /** The seconds between two strikes' contacts, by the hands that throw them. */
+  export interface IIntervals {
+    /** The same hand twice. */
+    same: IAutoMovieMotionHumanVariation.IRange;
+
+    /** The two hands in turn. */
+    alternating: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** A step into reach (`AutoMovieMotionHumanGuard.advance`). */
+  export interface IAdvance {
+    /** The striking hand. */
+    side: AutoMovieHumanSide;
+
+    /** Its surface that must reach. */
+    effector: IAutoMovieMotionHumanEffector;
+
+    /** The point struck. */
+    target: IAutoMovieMotionFrameTarget;
   }
 
   /** Parameters. */
