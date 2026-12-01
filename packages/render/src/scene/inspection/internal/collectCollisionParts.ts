@@ -53,29 +53,35 @@ export function collectCollisionParts(
     const jointed: AutoMovieRenderCollisionSource.IJointedBody | undefined =
       AutoMovieRenderCollisionSource.jointedBody(object);
     if (jointed !== undefined) declarations.push({ root: object, jointed });
-    // A built rigid model whose parts still hold their built placement owns
-    // its internal pairs; nesting alone never does.
-    const members: ReadonlySet<THREE.Object3D> | undefined =
-      AutoMovieRenderCollisionSource.assembly(object);
-    const assembly: ICollectCollisionPartsAssembly | undefined =
-      members === undefined
-        ? outer
-        : {
-            group: {
-              id: AutoMovieRenderInspectionPath.entityPathOf({
-                root: layer.root,
-                object,
-                frontiers,
-              }),
-              kind: "rigid-assembly",
-            },
-            parts: members,
-          };
-    if (AutoMovieRenderThreeKind.isMesh(object))
-      meshes.push({
-        mesh: object,
-        ...(assembly?.parts.has(object) ? { group: assembly.group } : {}),
+    // A built rigid model owns the internal pairs of each group of its parts
+    // that moved together since build (all of them when none moved); nesting
+    // alone never does. The first group keeps the model's path, so a model at
+    // rest is one group as it was built.
+    const grouped: readonly ReadonlySet<THREE.Object3D>[] | undefined =
+      AutoMovieRenderCollisionSource.assemblyGroups(object);
+    let assembly: ICollectCollisionPartsAssembly | undefined = outer;
+    if (grouped !== undefined) {
+      const path: string = AutoMovieRenderInspectionPath.entityPathOf({
+        root: layer.root,
+        object,
+        frontiers,
       });
+      const groups: Map<THREE.Object3D, Collision.IGroup> = new Map();
+      grouped.forEach(
+        (members: ReadonlySet<THREE.Object3D>, k: number): void => {
+          const group: Collision.IGroup = {
+            id: k === 0 ? path : `${path}#${k}`,
+            kind: "rigid-assembly",
+          };
+          for (const member of members) groups.set(member, group);
+        },
+      );
+      assembly = { groups };
+    }
+    if (AutoMovieRenderThreeKind.isMesh(object)) {
+      const group: Collision.IGroup | undefined = assembly?.groups.get(object);
+      meshes.push({ mesh: object, ...(group === undefined ? {} : { group }) });
+    }
     for (let i: number = object.children.length - 1; i >= 0; --i)
       pending.push({
         object: object.children[i]!,
@@ -374,13 +380,11 @@ interface ICollectCollisionPartsMesh {
 }
 
 interface ICollectCollisionPartsPendingItemAssembly {
-  group: Collision.IGroup;
-  parts: ReadonlySet<THREE.Object3D>;
+  groups: ReadonlyMap<THREE.Object3D, Collision.IGroup>;
 }
 
 interface ICollectCollisionPartsAssembly {
-  group: Collision.IGroup;
-  parts: ReadonlySet<THREE.Object3D>;
+  groups: ReadonlyMap<THREE.Object3D, Collision.IGroup>;
 }
 
 interface ICollectCollisionPartsPendingItem {

@@ -82,37 +82,73 @@ export namespace AutoMovieRenderCollisionSource {
   }
 
   /**
-   * Read a rigid assembly whose parts still hold their built placement.
+   * Read a rigid assembly whose parts all moved together since it was built, or
+   * none moved.
    *
    * @param root A visible object, after the frame's world-matrix update.
-   * @returns The assembly's parts, or undefined when none was built or any part
-   *   moved relative to the root.
+   * @returns The assembly's parts, or undefined when none was built, a part is
+   *   missing or two parts moved relative to each other (`assemblyGroups`).
    */
   export function assembly(
     root: THREE.Object3D,
   ): ReadonlySet<THREE.Object3D> | undefined {
+    const groups: readonly ReadonlySet<THREE.Object3D>[] | undefined =
+      assemblyGroups(root);
+    return groups?.length === 1 ? groups[0] : undefined;
+  }
+
+  /**
+   * Read a built assembly's parts grouped by the rigid motion each has made,
+   * relative to the root, since it was built. Parts moved by one transform (all
+   * of them when none moved) keep their built relation to each other and are
+   * one rigid group, as an articulated boat's hull, cockpit, mast and fittings
+   * stay one while its boom and rudder turn. This is MuJoCo's weld: bodies no
+   * joint separates are one body whose geoms never collide with each other
+   * (`body_weldid` in `filterBodyPair`, mujoco `da8449a`,
+   * `src/engine/engine_collision_driver.c:517-523`). A part that moved alone is
+   * a group of its own.
+   *
+   * @param root A visible object, after the frame's world-matrix update.
+   * @returns The groups in the order of their first part as built, or undefined
+   *   when none was built or a part is no longer under the root (a clone's
+   *   parts carry new uuids).
+   */
+  export function assemblyGroups(
+    root: THREE.Object3D,
+  ): readonly ReadonlySet<THREE.Object3D>[] | undefined {
     const record: readonly IAssemblyPart[] | undefined =
       root.userData[ASSEMBLY];
     if (record === undefined) return undefined;
+    const byUuid: Map<string, THREE.Object3D> = new Map();
+    root.traverse((object: THREE.Object3D): void => {
+      byUuid.set(object.uuid, object);
+    });
     const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
     const current: THREE.Matrix4 = new THREE.Matrix4();
-    const found: Set<THREE.Object3D> = new Set();
+    const built: THREE.Matrix4 = new THREE.Matrix4();
+    const motion: THREE.Matrix4 = new THREE.Matrix4();
+    const groups: IAssemblyGroup[] = [];
     for (const entry of record) {
-      const part: THREE.Object3D | undefined = root.getObjectByProperty(
-        "uuid",
-        entry.uuid,
-      );
+      const part: THREE.Object3D | undefined = byUuid.get(entry.uuid);
       if (part === undefined) return undefined;
       current.multiplyMatrices(inverse, part.matrixWorld);
-      for (let i: number = 0; i < 16; ++i)
-        if (
-          Math.abs(current.elements[i]! - entry.built[i]!) >
-          2 ** -20 * Math.max(1, Math.abs(entry.built[i]!))
-        )
-          return undefined;
-      found.add(part);
+      motion.multiplyMatrices(current, built.fromArray(entry.built).invert());
+      const moved: readonly number[] = motion.elements;
+      let group: IAssemblyGroup | undefined = groups.find(
+        (g: IAssemblyGroup): boolean =>
+          g.motion.every(
+            (value: number, i: number): boolean =>
+              Math.abs(value - moved[i]!) <=
+              2 ** -20 * Math.max(1, Math.abs(value), Math.abs(moved[i]!)),
+          ),
+      );
+      if (group === undefined)
+        groups.push((group = { motion: [...moved], parts: new Set() }));
+      group.parts.add(part);
     }
-    return found;
+    return groups.map(
+      (g: IAssemblyGroup): ReadonlySet<THREE.Object3D> => g.parts,
+    );
   }
 
   /** A jointed body's own drawn parts, as the placed-scene check reads them. */
@@ -269,6 +305,15 @@ interface IJointedRecord {
   readonly parts: readonly string[];
   readonly exclusions: readonly (readonly [number, number])[];
   readonly give: number;
+}
+
+/*
+ * The parts of an assembly that made one rigid motion since build, and that
+ * motion, column-major.
+ */
+interface IAssemblyGroup {
+  readonly motion: readonly number[];
+  readonly parts: Set<THREE.Object3D>;
 }
 
 /*
