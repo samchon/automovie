@@ -514,14 +514,24 @@ export namespace AutoMovieMotionHumanForce {
   }
 
   /**
-   * Read the impulse a body's pushes give it over a window, newton seconds.
+   * Read the impulse a body's pushes give it over a window, where it acts, and
+   * the velocity it gives the whole body.
    *
-   * Modeled on Bullet `src/BulletDynamics/Dynamics/btRigidBody.h`
-   * (`applyImpulse`) at d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.
+   * Use it to size a reaction before planning one. Use `response` for a pull
+   * through grips. A sustained push counts its force over the part of the window
+   * it lasts, and an instantaneous one counts when it falls inside.
+   *
+   * The impulse is world newton seconds. No push gives a zero impulse. Nothing
+   * moves, and skill and seed change nothing.
+   *
+   * Modeled on Bullet `btRigidBody::applyImpulse`
+   * (`src/BulletDynamics/Dynamics/btRigidBody.h` at
+   * d3afe76132fc76b0f9b2359cbaef47a3766e7fbb).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The pushed performer, its pushes and the window.
+   * @returns The impulse, or `parameter` (axis `to`) for a window that does not
+   *   close after it opens, or `participant` (axis `subject`) for an absent one.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function impulse(
@@ -537,14 +547,20 @@ export namespace AutoMovieMotionHumanForce {
   }
 
   /**
-   * Read which way an impulse tips a body, by the body's own heading.
+   * Read which way an impulse tips a body: to its front, back, left or right, by
+   * the body's own heading.
    *
-   * Modeled on Godot `core/math/basis.h` (`xform_inv`) at
-   * 7c97c297793ce4711679491d34693a5719a79ebe.
+   * Use it to choose a fall or a step from `impulse`. A quarter reaches 45
+   * degrees to each side of its axis. Nothing moves, and skill and seed change
+   * nothing.
+   *
+   * Modeled on Godot `Basis::xform_inv` (`core/math/basis.h` at
+   * 7c97c297793ce4711679491d34693a5719a79ebe).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The impulse and the second the heading is read.
+   * @returns The quarter, its angle and the horizontal size, or `parameter`
+   *   (axis `impulse`) for one with no horizontal part.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function direction(
@@ -560,17 +576,34 @@ export namespace AutoMovieMotionHumanForce {
   }
 
   /**
-   * Hold a stance against the force exchanged with a partner: the feet spread
-   * and the trunk leans until both bodies balance.
+   * Hold a stance against the force two performers exchange: a clinch, a tie-up,
+   * a scrum's push or a contest of arms.
    *
-   * Engine: `AutoMovieEngineMotionSupport.margin` and
-   * `AutoMovieEngineMotionChain.aim`, at keys.
-   * Modeled on Drake `multibody/inverse_kinematics/com_in_polyhedron_constraint.h`
-   * at a09e1934c7efe9350ce61edb978375f6c9386862.
+   * Use it over a standing base for a body that gives no ground. Use `respond`
+   * for a body drawn off balance, and `pull` for the one that pulls. The grips
+   * themselves are `AutoMovieMotionHumanGrip.on` or
+   * `AutoMovieMotionHumanReach.wrap`. The partner's act passes the reverse
+   * direction and the same force.
+   *
+   * By `set` the feet stand along the force and the trunk leans until the weight
+   * balances its moment about the base.
+   *
+   * Result: the root, the legs and the trunk, a plant per moved foot, and the
+   * force on the partner. Skill and seed change nothing.
+   *
+   * Modeled on Drake `ComInPolyhedronConstraint`
+   * (`multibody/inverse_kinematics/com_in_polyhedron_constraint.h` at
+   * a09e1934c7efe9350ce61edb978375f6c9386862).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The partner, the force, where it acts, the stance and instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
+   *   absent partner: add it. `parameter` (axis `direction`) for one with no
+   *   horizontal part: give one. `parameter` (axis `force`) for more than the
+   *   stance holds, with the greatest force: widen the stance or lower it.
+   *   `parameter` (axis `set`) for instants out of order: order `from`, `set`,
+   *   `to`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function paired<Instant extends string>(

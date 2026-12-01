@@ -106,15 +106,31 @@ export namespace AutoMovieMotionHumanFoot {
   }
 
   /**
-   * Press a pedal with one foot pivoting on its heel, and let it up.
+   * Press a pedal with one foot and let it up, once or many times: a piano's
+   * pedal, a car's, a bass drum's or a sewing machine's.
    *
-   * Engine: `AutoMovieEngineMotionKeyCurve.prepare`.
-   * Modeled on Godot `scene/3d/two_bone_ik_3d.h` at
-   * 7c97c297793ce4711679491d34693a5719a79ebe.
+   * Use it for a foot whose heel stays down. Use
+   * `AutoMovieMotionHumanReach.leg` to bring the foot there, and `rock` for a
+   * foot rolling on the floor.
+   *
+   * The ball of the foot rides the pedal's face while the foot turns about its
+   * pivot. Presses follow one curve, at rest at each `at` and `until`.
+   *
+   * Result: the leg and foot over the presses, a contact window on the pedal,
+   * its drive, and the events `down<n>` and `up<n>` from 1. Skill and seed change
+   * nothing.
+   *
+   * Modeled on Godot `TwoBoneIK3D` (`scene/3d/two_bone_ik_3d.h` at
+   * 7c97c297793ce4711679491d34693a5719a79ebe).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The foot, the pedal, its articulation and the presses.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `articulation`) for
+   *   one the pedal's entity lacks: name one it has. `parameter` (axis
+   *   `presses[i]`) for presses that overlap or leave the act: space them.
+   *   `reach` (axis `target`) for a pedal the ball cannot reach from the pivot:
+   *   set the heel nearer.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function pedal<Instant extends string>(
@@ -348,6 +364,8 @@ export namespace AutoMovieMotionHumanFoot {
    * @throws {AutoMovieMotionHumanRefusal} `reach` on `target` when the hip at
    *   `from` lies farther from the planted ankle than the straight leg
    *   (fix: bring the target nearer or move the base first).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function plant<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -438,6 +456,8 @@ export namespace AutoMovieMotionHumanFoot {
    * @returns The part and its inherited ground contact.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `to` if it does not
    *   follow `start`; choose a later release instant.
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -516,6 +536,8 @@ export namespace AutoMovieMotionHumanFoot {
    *   that range feasible (fix: ask for a smaller angle); `parameter` on
    *   `peak` or `until` when the four instants are out of order; `base` on
    *   `side` when the foot has no placement at `from` (fix: plant it first).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function rock<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -625,6 +647,8 @@ export namespace AutoMovieMotionHumanFoot {
    *   feasible (fix: turn the pelvis with the foot, `Trunk.turn`, or ask for
    *   less); `base` on `side` when the foot has no placement at `from` (fix:
    *   plant it first).
+   * @todo Returns a stateful part; its body must prepare an
+   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function pivot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

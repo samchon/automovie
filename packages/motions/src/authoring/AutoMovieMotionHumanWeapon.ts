@@ -742,17 +742,38 @@ export namespace AutoMovieMotionHumanWeapon {
   }
 
   /**
-   * Block a placed strike: the glove, forearm, elbow or shin brought onto its
-   * line.
+   * Block a placed strike: a glove, a forearm, an elbow or a shin brought onto
+   * its line and back to the guard.
    *
-   * Engine: `AutoMovieEngineMotionKeyCurve.prepareVector`,
-   * `AutoMovieEngineCompositionContact`.
-   * Modeled on fcl `include/fcl/narrowphase/continuous_collision.h` at
-   * ae86ecde788086110f8a4cea54ae1949df8a21d3.
+   * Use it once `defend` gave the second the defence starts. Use `evade` to take
+   * the head off the line, and `AutoMovieMotionHumanReach.arm` to touch a point
+   * that no strike drives at. The command reads the line itself, so the act
+   * states no goal.
+   *
+   * At `from` it reads the attacker's moving limb and its line to the struck
+   * region, and lays the blocking segment across that line by `at`. The struck
+   * guard gives by `yield` and holds. The strike's own contact is decided by the
+   * attacker's `stop`.
+   *
+   * Result: the arms, or the leg and the hips for `check`, a contact window on
+   * the blocking segment, and the events `set` at `at` and `recover` at `to`.
+   * It reports the defaults `contact.touch` and `reach.margin`.
+   *
+   * Skill sets the yield and the recovery. The seed changes nothing.
+   *
+   * Modeled on fcl `continuousCollide`
+   * (`include/fcl/narrowphase/continuous_collision.h` at
+   * ae86ecde788086110f8a4cea54ae1949df8a21d3). The kinds are the IBA coaching
+   * manual's, pp. 57 to 67.
    *
    * @param context The defender's context.
-   * @param props The inputs.
+   * @param props The strike, the kind of block and the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `against`) for an
+   *   anchor that names no earlier strike: place it first. `parameter` (axis
+   *   `kind`) for a block that cannot meet the strike's region or limb, with the
+   *   ones that can. `parameter` (axis `at`) for instants out of order. `reach`
+   *   (axis `against`) for a line beyond the blocking limb: step or turn first.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function block<Instant extends string>(
@@ -766,17 +787,34 @@ export namespace AutoMovieMotionHumanWeapon {
   }
 
   /**
-   * Evade a placed strike: the head slipped, rolled or swayed off its line.
+   * Evade a placed strike: the head slipped aside, rolled under or swayed back
+   * off its line, and back to the guard.
    *
-   * Engine: `AutoMovieEngineMotionKeyCurve.prepareVector`,
-   * `AutoMovieEngineCompositionContact`.
-   * Modeled on Drake
-   * `multibody/inverse_kinematics/point_to_line_distance_constraint.h` at
-   * a09e1934c7efe9350ce61edb978375f6c9386862.
+   * Use it once `defend` gave the second the defence starts. Use `block` to meet
+   * the strike, and `AutoMovieMotionHumanDuck.under` for an edge that is not a
+   * strike. The feet stay, so add a step of the act's own to leave the line.
+   *
+   * The head keeps `margin` beyond its own radius and the striking surface's from
+   * the line. `slip` goes outside the striking arm through the knees and a lean,
+   * `roll` goes below the line, and `sway` leans over the rear foot.
+   *
+   * Result: the root, the legs, the trunk and the head, and the events `clear`
+   * at `at` and `recover` at `to`. It reports the default `duck.margin`.
+   *
+   * Skill sets the recovery. The seed changes nothing.
+   *
+   * Modeled on Drake `PointToLineDistanceConstraint`
+   * (`multibody/inverse_kinematics/point_to_line_distance_constraint.h` at
+   * a09e1934c7efe9350ce61edb978375f6c9386862). The kinds are the IBA coaching
+   * manual's, pp. 57 to 67.
    *
    * @param context The defender's context.
-   * @param props The inputs.
+   * @param props The strike, the kind of evasion, the margin and the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `against`) for an
+   *   anchor that names no earlier strike: place it first. `parameter` (axis
+   *   `at`) for instants out of order. `reach` (axis `margin`) for a line the
+   *   knees and the lean cannot clear, with the greatest margin: step off it.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function evade<Instant extends string>(
@@ -790,16 +828,22 @@ export namespace AutoMovieMotionHumanWeapon {
   }
 
   /**
-   * Read a placed strike as the defender sees it: its limb, line, region and
-   * timing.
+   * Read a placed strike as its target sees it at a second: who throws it, with
+   * which limb, at which region, along which line and when.
    *
-   * Engine: `AutoMovieEngineMotionFrame.sample`.
-   * Modeled on fcl `include/fcl/narrowphase/continuous_collision_request.h` at
-   * ae86ecde788086110f8a4cea54ae1949df8a21d3.
+   * Use it to size a defence: pass its `attack` to `defend`, then give the same
+   * anchor to `block` or `evade`. Times are film seconds, and points are world
+   * metres. Nothing moves, and skill and seed change nothing.
+   *
+   * Modeled on fcl `ContinuousCollisionRequest`
+   * (`include/fcl/narrowphase/continuous_collision_request.h` at
+   * ae86ecde788086110f8a4cea54ae1949df8a21d3).
    *
    * @param context The defender's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The strike's anchor and the second read.
+   * @returns The strike, or `participant` (axis `against`) for an anchor that
+   *   names no earlier strike on this performer, or `parameter` (axis `seconds`)
+   *   for a second outside its delivery, with that window.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function incoming(

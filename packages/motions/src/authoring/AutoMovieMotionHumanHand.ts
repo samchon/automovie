@@ -316,23 +316,31 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Type text on a keyboard prop: each key pressed by its touch-typing finger
-   * at its time, the arms carrying the hands over the keys.
+   * Type text on a keyboard prop: each key pressed by its touch-typing finger at
+   * its time, the arms carrying the hands over the keys.
    *
-   * The fingering is `fingering`'s `typing`; the timing is `measureType`'s.
+   * Use it for text. Use `chord` or `press` for single keys, and `sequence` for
+   * thumbs on a phone. Lay the phases with `measureType`, whose times it presses
+   * at from `from`, and whose fingering is `fingering`'s `typing`.
    *
-   * Result: a part on the arms and hands; a press event per key.
+   * Result: the typing arms and hands, a contact window and a drive per key, and
+   * an event per key. It reports the defaults `press.hold` and `reach.margin`.
    *
-   * Modeled on Unity `Animator.SetIKPosition` keyed per keystroke.
+   * Skill sets the interval between keys, and the seed scatters it, as
+   * `measureType` states. The fingers never change with them.
+   *
+   * Modeled on Drake `KinematicTrajectoryOptimization::AddPathPositionConstraint`
+   * (`planning/trajectory_optimization/kinematic_trajectory_optimization.h` at
+   * a09e1934c7efe9350ce61edb978375f6c9386862), keyed per stroke.
    *
    * @param context The occurrence's context.
    * @param props The phases, window, keyboard, text and hands.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `keyboard`) for a
-   *   prop without key sites: give it keys; `parameter` (axis `text`) for a
-   *   character with no key: type its unshifted key; `reach` (axis `keyboard`)
+   *   prop without key sites: give it keys. `parameter` (axis `text`) for a
+   *   character with no key: type its unshifted key. `reach` (axis `keyboard`)
    *   for a keyboard out of reach: bring it nearer.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function type<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -345,18 +353,36 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Move one hand's digits through keys, each digit on its contact or at its
-   * angles.
+   * Move one hand's digits through keys: texting thumbs, turned pages, dealt
+   * cards, knitting, braids, sign language or a coin worked between the fingers.
    *
-   * Engine: `AutoMovieEngineMotionKeyCurve.prepare` and
-   * `AutoMovieEngineMotionKinematics.fitChainToTarget`, at keys.
-   * Modeled on Drake `AddPathPositionConstraint`,
-   * `planning/trajectory_optimization/kinematic_trajectory_optimization.h` at
-   * a09e1934c7efe9350ce61edb978375f6c9386862.
+   * Use it when the digits' order and contacts are the act. Use `shape` for one
+   * held shape, `press` or `chord` for straight key presses, `type` for text,
+   * `voice` for an instrument and `close` for a grip. The arm stays the caller's
+   * `AutoMovieMotionHumanReach.arm`.
+   *
+   * At each key a digit lies on its contact or takes its angles, and the digits a
+   * key omits keep their last. A contact holds until the next key unless `hold`
+   * is false. Between keys each joint follows one curve, at rest only at a key
+   * with `stop`.
+   *
+   * Result: the hand's digit channels over the keys, a contact window per held
+   * contact, and each key's `event`. It reports the default `contact.touch`.
+   *
+   * Skill and seed change nothing: the keys are exact.
+   *
+   * Modeled on Drake `KinematicTrajectoryOptimization::AddPathPositionConstraint`
+   * (`planning/trajectory_optimization/kinematic_trajectory_optimization.h` at
+   * a09e1934c7efe9350ce61edb978375f6c9386862).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The hand, its keys, and what it holds meanwhile.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `keys`) for keys out
+   *   of order or a digit stated twice: order them and state it once. `reach`
+   *   (axis `keys[i].digits[j]`) for a contact the digit cannot reach, or one
+   *   that puts it through another digit: move the target or name another digit.
+   *   `affordance` (axis `prop`) when the hand does not hold `prop`: take it.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function sequence<Instant extends string>(
@@ -370,17 +396,36 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Work a button through its opening, or a zip by its pull.
+   * Work a button through its opening, or draw a zip by its pull, with a pinch.
    *
-   * Engine: `AutoMovieEngineMotionFrame.attach` and
-   * `AutoMovieEngineMotionKeyCurve.prepareVector`.
-   * Modeled on MoveIt `computeCartesianPath`,
-   * `moveit_core/robot_state/include/moveit/robot_state/cartesian_interpolator.hpp`
-   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   * Use it for both the closing and the opening of a garment's fastener. Use
+   * `AutoMovieMotionHumanGrip.drive` for a handle, and `sequence` for knots and
+   * laces.
+   *
+   * The thumb and index pinch opposed faces at `at`. A button is turned on its
+   * edge, passed through the opening and laid flat by `until`. A zip's slider
+   * moves along its articulation. With `steady` the other hand holds the cloth.
+   *
+   * Result: the arms and hands, the pinch's contact windows from `at`, the
+   * fastener's drive, and the events `pinched` at `at` and `fastened` at `until`.
+   * It reports the defaults `contact.touch` and `reach.margin`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Modeled on MoveIt `CartesianInterpolator::computeCartesianPath`
+   * (`moveit_core/robot_state/include/moveit/robot_state/cartesian_interpolator.hpp`
+   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The hand, the fastener, its direction and the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `fastener.button`)
+   *   for a button whose face turns away from the hand: use the other hand.
+   *   `affordance` (axis `fastener.opening`) for one narrower than the button:
+   *   widen it. `affordance` (axis `fastener.pull`) for faces that are not
+   *   opposed: name two that are. `reach` (axis `fastener`) for a fastener
+   *   beyond the hand: bring it nearer. `parameter` (axis `at`) for instants out
+   *   of order: order `from`, `at`, `until`, `to`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function fasten<Instant extends string>(
@@ -394,15 +439,33 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Play notes on an instrument's keys, strings or fingerboard.
+   * Play notes on an instrument's keys, strings or fingerboard: a melody, a
+   * chord, or a whole score on a piano, a harp, a guitar or a cello.
    *
-   * Engine: `AutoMovieEngineMotionKeyCurve.prepare`.
+   * Use it when the notes are the act. Use `measureVoice` first to size the
+   * phases, `chord` for a few given keys, `AutoMovieMotionHumanFoot.pedal` for
+   * pedals and `AutoMovieMotionHumanTrace.along` for a bow.
+   *
+   * Each note's digit lies on its key or string at its onset and leaves after
+   * its duration. Notes of one onset form a chord. A digit the note names is
+   * kept, and the others are chosen as `measureVoice` reports.
+   *
+   * Result: the playing arms and hands, a contact window per note, the keys'
+   * drives, and the events `note<n>` at each onset from 1. It reports the
+   * defaults `press.hold` and `reach.margin`.
+   *
+   * Skill scatters onsets and the seed draws them, within the performer's timing
+   * spread. The fingering never changes with them.
+   *
    * Modeled on chords-db `src/db.js` (MIT) at
-   * df06fa7b425cf5fd29485ff6591236b3557e3fac.
+   * df06fa7b425cf5fd29485ff6591236b3557e3fac for a chord's frets and fingers. A
+   * keyboard's fingering is `fingering`'s.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The instrument, its notes, the hands and the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `measureVoice`, and
+   *   `parameter` (axis `at`) when the notes end after the phases: lengthen them.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function voice<Instant extends string>(
@@ -416,15 +479,23 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Read which hand, digit and site play each note, and how long they take.
+   * Read how notes are played without playing them: each note's hand, digit and
+   * site, its fret on a fingerboard, and the passage's seconds.
+   *
+   * Use it before `voice` to size the phases. Nothing moves, and skill and seed
+   * change nothing. A chord takes the voicing that spans the fewest frets, and a
+   * passage the digits that move the hand least.
    *
    * Modeled on Automatic-Piano-Fingering (MIT) at
-   * d0d2f433c926be5e89540cbafe38bf43820ad2d2 and chords-db `src/db.js` (MIT) at
-   * df06fa7b425cf5fd29485ff6591236b3557e3fac.
+   * d0d2f433c926be5e89540cbafe38bf43820ad2d2 for keys and chords-db `src/db.js`
+   * (MIT) at df06fa7b425cf5fd29485ff6591236b3557e3fac for frets.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The instrument, its notes and the hands that play.
+   * @returns The voicing, or `affordance` (axis `instrument.prop`) for a missing
+   *   key or string site, `parameter` (axis `notes[i].pitch`) for a pitch the
+   *   instrument lacks, or `reach` (axis `notes[i]`) for a chord wider than the
+   *   hand, with the widest span it takes.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureVoice(

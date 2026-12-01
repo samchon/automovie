@@ -101,9 +101,9 @@ export namespace AutoMovieMotionHumanCustody {
    * effector's surface.
    *
    * The meeting itself is the caller's `AutoMovieMotionHumanReach.strike` or
-   * `leg` on the prop's place at `at`. A `rebound` reflects the incoming
+   * `leg` on the prop's place at `at`. A `deflect` reflects the incoming
    * velocity about the effector's surface normal, scaled by the prop's
-   * restitution. Result: a part with one prop launch at `at` and a contact
+   * restitution. Use `toss` for a held prop. Result: a part with one prop launch at `at` and a contact
    * event named `at`; no hold and no support window on the prop.
    *
    * Modeled on an impulse at a contact point (Bullet `btRigidBody::applyImpulse`).
@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a fixed
    *   or worn prop: strike a loose one; `reach` (axis `aim`) as `launch` for an
-   *   aim no velocity meets; `affordance` (axis `aim`) for a rebound off a prop
+   *   aim no velocity meets; `affordance` (axis `aim`) for a deflect off a prop
    *   with no restitution: give the prop's body one.
    */
   export function strike<Instant extends string>(
@@ -366,17 +366,38 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Throw a held prop: the wind-up, the release into flight and the
-   * follow-through.
+   * Throw a held prop: the wind-up, the swing to the release and the
+   * follow-through, with the prop let go toward its aim.
    *
-   * Engine: `AutoMovieEngineMotionBallistic.release` and `leastSpeed`.
-   * Modeled on Bullet `btRigidBody::applyImpulse`,
-   * `src/BulletDynamics/Dynamics/btRigidBody.h` at
-   * d3afe76132fc76b0f9b2359cbaef47a3766e7fbb.
+   * Use it for a whole throw, pass, bowl or shot. Use `launch` to release a prop
+   * at the end of a swing another command makes, `give` for a hand-over and
+   * `strike` for a prop nobody holds.
+   *
+   * The hand reaches the release at the velocity `aim` asks, along the style's
+   * path. A ball is aimed by its centre and sits in the palm until it leaves.
+   *
+   * Result: the throwing arms, hands and shoulder turn, the hold up to `at`, one
+   * launch at `at`, and the events `release` at `at` and `recover` at `to`. It
+   * reports the defaults `contact.touch` and `reach.margin`.
+   *
+   * Skill widens or narrows the arrival's scatter within the tolerance, and how
+   * far the body recruits into the swing. The seed picks the landing inside it.
+   * A `velocity` aim is exact, and no refusal depends on the seed.
+   *
+   * Modeled on Bullet `btRigidBody::applyImpulse`
+   * (`src/BulletDynamics/Dynamics/btRigidBody.h` at
+   * d3afe76132fc76b0f9b2359cbaef47a3766e7fbb). The release state is the
+   * projectile's closed form.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The prop, the hands, the aim, the style and the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) when a hand
+   *   does not hold the prop as the act enters: take it first. `parameter` (axis
+   *   `at`) for instants out of order: order `from`, `back`, `at`, `to`. `reach`
+   *   (axis `aim`) when no flight meets the target, with the least speed or the
+   *   admissible angles: change the speed, the angle or the target. `reach` (axis
+   *   `point`) for a release point beyond the arm: bring it nearer.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function toss<Instant extends string>(
@@ -390,16 +411,35 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Juggle props through a siteswap pattern with both hands.
+   * Juggle props in a siteswap pattern with both hands: a cascade, a shower, or
+   * any vanilla siteswap, for a stated number of throws.
    *
-   * Engine: `AutoMovieEngineMotionBallistic.prepare`,
-   * `AutoMovieEngineMotionKeyCurve.prepareVector`.
+   * Use it for a whole juggling run. Use `toss` and
+   * `AutoMovieMotionHumanIntercept.take` for one throw and its catch.
+   *
+   * Throws leave on the pattern's beats, on the parabola the height gives, and
+   * are caught by the hand the pattern names. The hands carry each prop from its
+   * catch to its next throw on a minimum-jerk path.
+   *
+   * Result: both arms and hands, a hold and a launch per throw, and the events
+   * `throw<n>` and `catch<n>` from 1. It reports the default `reach.margin`.
+   *
+   * Skill and seed scatter the throws' landing inside the hand's reach. The
+   * pattern and its beats stay exact.
+   *
    * Modeled on siteswap.js `src/schedulise.js` (MIT) at
-   * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a.
+   * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a. The beat follows Shannon's
+   * juggling theorem, `(F + D) H = (V + D) N`.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The pattern, its height and dwell, the props and the start.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `pattern`) for a
+   *   siteswap that is invalid or collides: use one `measureJuggle` accepts.
+   *   `parameter` (axis `props`) for a count other than the pattern's: pass that
+   *   many. `affordance` (axis `props[i]`) for a prop not in its hand: take it
+   *   first. `parameter` (axis `height`) for a height that leaves no vacant time
+   *   in a hand, with the least height: throw higher.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function juggle<Instant extends string>(
@@ -413,14 +453,20 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Read a juggling pattern's props, beat, throws and catches.
+   * Read a juggling pattern's schedule without performing it: how many props it
+   * needs, its beat, and each throw's hands, release, catch and height.
+   *
+   * Use it before `juggle` to size the phases and the props. Times count from the
+   * first throw, seconds. Nothing moves, and skill and seed change nothing.
    *
    * Modeled on siteswap.js `src/validate.js` and `src/schedulise.js` (MIT) at
    * 02aacd4564eaf3ab7b2ecbb70f490761cee7061a.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The pattern, height, dwell, throws and drops.
+   * @returns The schedule, or `parameter` (axis `pattern`) for an invalid or
+   *   colliding siteswap, or `parameter` (axis `height`) for one that leaves no
+   *   vacant time in a hand, with the least height.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function measureJuggle(
@@ -436,15 +482,25 @@ export namespace AutoMovieMotionHumanCustody {
   }
 
   /**
-   * Read the walking speed a carried load leaves at the unloaded walk's
-   * metabolic rate.
+   * Read the walking speed a carried load leaves the performer: the speed whose
+   * metabolic rate equals the unloaded walk's.
    *
-   * No open source answers it: the closed form is Pandolf, Givoni and Goldman
-   * 1977, J Appl Physiol 43:577.
+   * Use it to set a walking command's speed for someone carrying a box, a child
+   * or a pack. Use `measurePush` for a load on wheels.
+   *
+   * The result's `speed` is metres per second and `share` the part of the
+   * unloaded speed kept. A load of 0 returns the speed as given. Skill and seed
+   * change nothing.
+   *
+   * No open source answers it. The closed form is Pandolf, Givoni and Goldman
+   * 1977, "Predicting energy expenditure with loads while standing or walking
+   * very slowly", J Appl Physiol 43:577.
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The load, the unloaded speed and the ground's grade.
+   * @returns The loaded speed and the share of the unloaded one, or `parameter`
+   *   (axis `load`) for a load the rate cannot carry while walking, with the
+   *   greatest load.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function pace(
@@ -1006,6 +1062,8 @@ export namespace AutoMovieMotionHumanCustody {
    * follow. To carry the prop wherever the body takes it, use `carry`; to
    * strike or point with a held tool's tip, use `AutoMovieMotionHumanReach.arm`
    * with a held effector.
+   *
+   * When several performers hold it, or no hand leads, use `share`.
    *
    * Inputs: `phases`; `prop`, held by the lead hand as the action enters;
    * `path`, the prop's poses (`pose`, in `frame`) at instants (`at`), in clock

@@ -473,14 +473,21 @@ export namespace AutoMovieMotionHumanObject {
   }
 
   /**
-   * Check that a prop is what an act needs: its kind, sites, joints and holder.
+   * Check that a prop is what an act needs: its kind, its sites, its joints'
+   * travels and the hand that holds it.
    *
-   * Modeled on MoveIt `moveit_core/robot_state/include/moveit/robot_state/robot_state.hpp`
-   * (`getAttachedBody`) at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   * Use it before composing, in place of comparing a prop's data with a number of
+   * one's own. A joint passes within the film's tolerance. Omitted inputs are not
+   * checked. Nothing moves, and skill and seed change nothing.
+   *
+   * Modeled on MoveIt `RobotState::getAttachedBody`
+   * (`moveit_core/robot_state/include/moveit/robot_state/robot_state.hpp` at
+   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns Success, or what the prop lacks.
+   * @param props The prop and what it must be.
+   * @returns Success, or an `affordance` failure on the input the prop fails:
+   *   `prop`, `kind`, `sites[i]`, `joints[i]` or `held`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function check(
@@ -496,15 +503,21 @@ export namespace AutoMovieMotionHumanObject {
   }
 
   /**
-   * Read where a point lies over a prop's surface, metres.
+   * Read where a point lies over a prop's surface: its height, and how far inside
+   * the outline it is, metres.
    *
-   * Engine: `AutoMovieEngineMotionSupport.margin`.
-   * Modeled on Godot `core/math/geometry_2d.h` (`is_point_in_polygon`) at
-   * 7c97c297793ce4711679491d34693a5719a79ebe.
+   * Use it to see that a hand, a foot or a landing lies on a surface's top. Use
+   * `AutoMovieMotionHumanFrame.face` for the outline itself. Nothing moves, and
+   * skill and seed change nothing.
+   *
+   * Modeled on Godot `Geometry2D::is_point_in_polygon`
+   * (`core/math/geometry_2d.h` at 7c97c297793ce4711679491d34693a5719a79ebe).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
-   * @returns The answer, or why there is none.
+   * @param props The surface, the frame whose origin is read, and the second.
+   * @returns The place, or `affordance` (axis `site`) for a surface the prop
+   *   lacks, or `reach` (axis `target`) for a point outside it, with the metres
+   *   to its edge.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function over(

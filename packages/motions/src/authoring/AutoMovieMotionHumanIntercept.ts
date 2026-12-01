@@ -139,14 +139,31 @@ export namespace AutoMovieMotionHumanIntercept {
    * Take a moving prop out of its flight: the approach, the closure, the give
    * and the hold that follows.
    *
-   * Engine: `AutoMovieEngineMotionBallistic.prepare` and
-   * `AutoMovieEngineMotionOscillator.advance`.
-   * Modeled on MoveIt `moveit_core/robot_state/src/attached_body.cpp` at
-   * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b.
+   * Use it after `solve`, with the phases laid so `at` falls on its second. Use
+   * `AutoMovieMotionHumanGrip.on` for a prop at rest,
+   * `AutoMovieMotionHumanCustody.receive` for a handed one and
+   * `AutoMovieMotionHumanCustody.strike` to send it back.
+   *
+   * The hands open on the way, meet the prop at its velocity, close by `at` and
+   * give along it as `give` does.
+   *
+   * Result: the catching arms and hands, the hold from `at`, and the events
+   * `caught` at `at` and `secured` where the give turns back. It reports the
+   * meeting's defaults and skill ranges and the give's defaults.
+   *
+   * Skill sets the approach's time and the hand's opening. The seed changes
+   * nothing: the catch lies on the meeting's point.
+   *
+   * Modeled on MoveIt `AttachedBody` (`moveit_core/robot_state/src/attached_body.cpp`
+   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b).
    *
    * @param context The occurrence's context.
-   * @param props The inputs.
+   * @param props The prop, the hands, the meeting and the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when `at` is
+   *   not the meeting's second, with that second: lay the phases on it.
+   *   `affordance` (axis `prop`) for a prop the hand cannot close on: use both
+   *   hands. `channel` (axis `sides[i]`) for a hand already holding: free it.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function take<Instant extends string>(

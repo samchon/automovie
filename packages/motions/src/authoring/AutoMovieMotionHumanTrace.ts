@@ -85,11 +85,17 @@ export namespace AutoMovieMotionHumanTrace {
   };
 
   /**
-   * A hand surface moved along a path over a window, the hand held at the turn
-   * it had when the window opened.
+   * A hand surface, or a point of a held prop, moved along a path over a
+   * window, the hand held at the turn it had when the window opened.
+   *
+   * Use it for writing, wiping, a bow on a string, a brush, a baton or a
+   * fingertip swiped along a screen (`indexPad` with a slab `contact`). Use
+   * `AutoMovieMotionHumanRepeat` for a repeated stroke.
    *
    * Inputs: `effector` is the hand surface that follows the path (the palm
-   * when the surface is absent); `path` is points in `frame`, metres, or a
+   * when the surface is absent), or a held prop's site, which the hand follows
+   * rigidly; `shares` times a polyline's points instead of the hand's limits;
+   * `elbow` bends the arm along it; `path` is points in `frame`, metres, or a
    * circle in the frame's XZ plane; `frame` is read at every second; `contact`
    * marks the path as lying on the frame's entity, so the part opens a contact
    * window on it; `from` and `to` are the phases' instants the path starts and
@@ -121,9 +127,9 @@ export namespace AutoMovieMotionHumanTrace {
    *   and the window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `effector`) for an
-   *   effector that is not a hand surface: for a held prop's point, trace the
-   *   holding hand's surface; for a foot or another body part, use
-   *   `AutoMovieMotionHumanReach`. `parameter` (axis `to`)
+   *   effector that is neither a hand surface nor a held prop's point: for a
+   *   foot or another body part, use `AutoMovieMotionHumanReach`. `parameter`
+   *   (axis `shares`) for shares that do not match the points or increase. `parameter` (axis `to`)
    *   when `to` is not after `from`, or when the window is shorter than the
    *   path's time-optimal timing, with `feasible` the shortest window: lengthen
    *   the phase, or shorten the path. `parameter` (axis `path.points[i]`) for a
@@ -136,6 +142,7 @@ export namespace AutoMovieMotionHumanTrace {
    *   move the frame or the performer nearer. A far point within about 28 %
    *   (novice) or 14 % (elite) of the path's extent of the arm's limit is
    *   refused this way although the nominal path would reach it.
+   * @todo A held prop's point, `shares` and `elbow` throw.
    * @todo Returns a stateful part; its body must prepare an
    *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */

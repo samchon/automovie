@@ -217,22 +217,32 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Bring both hands together on one site in front of the body: palms
-   * together, fingertips together or a clasp.
+   * Bring both hands together on one site in front of the body: palms together,
+   * fingertips together or a clasp.
    *
-   * Both effectors meet the site exactly, as two two-bone IK constraints on one
-   * shared target do (Unity Animation Rigging, Two Bone IK Constraint). The
-   * hands arrive at `at.contact` and part at `at.release` when given.
+   * Use it for prayer, a bow's greeting or folded hands held out. Use `both` when
+   * each hand has its own goal, and `AutoMovieMotionHumanMeeting.share` for hands
+   * of two people.
    *
-   * Result: a part on both arms and hands; contact windows between the two
-   * hands from `at.contact`; events at the instants.
+   * Both effectors lie exactly on the site from `at.contact` to `at.release`, and
+   * each elbow takes its natural pole.
+   *
+   * Result: both arms and hands, a contact window between the hands from
+   * `at.contact`, and the events `contact` and `release`. It reports the defaults
+   * `contact.touch` and `reach.margin`.
+   *
+   * Skill sets the arms' smoothness, not the site. The seed changes nothing.
+   *
+   * Modeled on Unity Animation Rigging's Two Bone IK Constraint, with one shared
+   * target for two arms.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, site and contact.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `site`) for a site either
+   *   arm cannot reach with the body clear: bring it nearer the chest.
+   *   `parameter` (axis `at`) for a release not after the contact: order them.
    * @todo Not implemented: the call throws until its body lands.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `site`) for a site
-   *   either arm cannot reach with the body clear: bring it nearer the chest.
    */
   export function meet<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -248,19 +258,31 @@ export namespace AutoMovieMotionHumanReach {
    * Bring a hand, or what it holds, to the face: a touch, a cover, a wipe, a
    * drink from a vessel, or a phone to the ear.
    *
-   * The head and the arm share the motion, the head turning toward the hand as
-   * a look-at constraint does (Godot `LookAtModifier3D`), and a body-placed
-   * goal takes the act's own elbow pole.
+   * Use it for anything at the head. Call it once per hand when both hands act.
+   * Use `arm` for a hand on the body below the head, and `overHead` for a worn
+   * prop.
    *
-   * Result: a part on the arm, the hand and the head; a contact window at the
-   * region from `at`; an event at `at`.
+   * The head turns toward the hand as the arm rises, and the elbow takes a pole
+   * placed on the body. With `prop` its site lies on the region: a vessel's rim
+   * on the lips, a phone's receiver on the ear.
+   *
+   * Result: the arm, the hand and the head, a contact window at the region from
+   * `at` to `until`, and an event at `at`. It reports the defaults
+   * `contact.touch` and `reach.margin`.
+   *
+   * Skill sets the arm's smoothness. The seed changes nothing.
+   *
+   * Modeled on Godot `LookAtModifier3D` (`scene/3d/look_at_modifier_3d.h` at
+   * 7c97c297793ce4711679491d34693a5719a79ebe) for the shared head turn.
    *
    * @param context The occurrence's context.
-   * @param props The phases, instant, hand, region and contact.
+   * @param props The phases, instants, hand, region, contact and held prop.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `region`) for a region
    *   the hand cannot reach: change the region or the posture before it.
+   *   `affordance` (axis `prop`) for a prop the hand does not hold, or one whose
+   *   contact needs a site it lacks: take it or name another.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function face<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -273,23 +295,33 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Thread a limb through a garment's opening that the other hand holds:
-   * an arm into a sleeve, a foot into a shoe, a head into a collar.
+   * Thread a limb or the head through a garment's opening that a hand holds: an
+   * arm into a sleeve, a hand into a glove, a foot into a sock or a shoe, a leg
+   * into trousers, a head into a collar. `off` draws it back out.
    *
-   * The opening's frame stays on the holding hand from grip to release, and
-   * the limb passes through it along its axis, as a path constraint on a
-   * moving frame does (Unreal Control Rig, path constraints).
+   * Use it for one opening, and call it once per opening. Use `overHead` for a
+   * rigid worn prop, and `AutoMovieMotionHumanHand.fasten` for the buttons.
    *
-   * Result: a part on the threading limb and the holding arm; contact windows
-   * for the grip; events at the instants.
+   * The opening stays on the holding hand from the grip to the release. The limb
+   * enters it along its axis at `at.opening` and is through at `at.clear`.
+   *
+   * Result: the threading limb and the holding arm, the grip's contact window,
+   * and the events `opening` and `clear`. It reports the default `reach.margin`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Modeled on MoveIt `CartesianInterpolator::computeCartesianPath`
+   * (`moveit_core/robot_state/include/moveit/robot_state/cartesian_interpolator.hpp`
+   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b), in the opening's moving frame.
    *
    * @param context The occurrence's context.
-   * @param props The phases, instants, limb, garment and opening.
+   * @param props The phases, instants, limb, garment, opening and direction.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `opening`) for an
-   *   opening the garment lacks: name one it has; `reach` (axis `opening`) for
-   *   an opening the limb cannot reach: hold it nearer.
+   *   opening the garment lacks, or one narrower than the limb: name one it has.
+   *   `reach` (axis `opening`) for an opening the limb cannot reach: hold it
+   *   nearer. `parameter` (axis `at`) for instants out of order: order them.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function thread<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -302,25 +334,36 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Lift a worn prop over the head with both hands and set it on its wear
-   * site: a pullover, a helmet, a hat; with `partner`, onto another
-   * performer's head.
+   * Lift a worn prop over the head with both hands and set it on its wear site:
+   * a pullover, a helmet or a hat. `off` lifts it away. With `partner`, it goes
+   * on another performer's head.
    *
-   * The path stays clear of the head (and of both bodies with a partner); the
-   * prop ends within the film's contact bound of its wear site.
+   * Use it for a prop that passes the head. Use
+   * `AutoMovieMotionHumanCustody.place` for a prop laid elsewhere on a body, and
+   * `thread` for sleeves.
    *
-   * Result: a part on both arms and hands; holds from the grip to `at.release`;
-   * events at the instants.
+   * The prop's path stays clear of the head, and of both bodies with a partner.
+   * It is above the head at `at.lifted` and on its site at `at.placed`.
    *
-   * Modeled on MoveIt `computeCartesianPath` with the head as a collision object.
+   * Result: both arms and hands, holds from the grip to `at.release`, the wear
+   * from `at.placed`, and the events `lifted`, `placed` and `release`. It reports
+   * the default `reach.margin`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Modeled on MoveIt `CartesianInterpolator::computeCartesianPath`
+   * (`moveit_core/robot_state/include/moveit/robot_state/cartesian_interpolator.hpp`
+   * at 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b), with the head as an obstacle.
    *
    * @param context The occurrence's context.
-   * @param props The phases, instants, prop, wear site and partner.
+   * @param props The phases, instants, prop, wear site, direction and partner.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `wear`) for a prop
-   *   with no such site: name one it has; `parameter` (axis `at`) for
-   *   instants out of order: order them.
+   *   with no such site: name one it has. `parameter` (axis `at`) for instants
+   *   out of order: order them. `participant` (axis `partner`) for an absent
+   *   partner: add it. `reach` (axis `prop`) for a path the arms cannot hold: sit
+   *   the partner lower or stand nearer.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function overHead<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -333,22 +376,32 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Wrap one or both arms around a partner's trunk: the forearms laid round
-   * the partner's back at `at`, held to `until`, each arm kept clear of the
-   * partner's trunk by `clearance`.
+   * Wrap one or both arms around a partner's trunk, from the front or from
+   * behind, and follow the partner while it moves.
    *
-   * An embrace from the front or behind. Result: a part on the wrapping arms;
-   * contact windows on the partner's back from `at`.
+   * Use it for an embrace, a clinch or a carry from behind. Use `arm` for a hand
+   * laid on a partner, and `AutoMovieMotionHumanMeeting.link` to walk joined.
    *
-   * Modeled on Final IK `FullBodyBipedIK` with both hand effectors on the partner's back.
+   * The forearms lie round the trunk at `height` from `at` to `until`, kept
+   * `clearance` off it. With `hands` at `clasp` the hands close on one another.
+   *
+   * Result: the wrapping arms and hands, contact windows on the partner's trunk
+   * from `at`, and an event at `at`. It reports the defaults `clearance.partner`
+   * and `reach.margin`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Modeled on fcl `distance` (`include/fcl/narrowphase/distance.h` at
+   * ae86ecde788086110f8a4cea54ae1949df8a21d3) for the arms' gap to the trunk.
    *
    * @param context The occurrence's context.
-   * @param props The phases, instants, arms, partner and clearance.
+   * @param props The phases, instants, arms, partner, side, height and hands.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
-   *   absent partner: add it; `reach` (axis `partner`) for a trunk the arms
-   *   cannot close round: come nearer.
+   *   absent partner: add it. `reach` (axis `partner`) for a trunk the arms
+   *   cannot close round: come nearer or pass `rest`. `parameter` (axis `hands`)
+   *   for a clasp with one arm: give both sides.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function wrap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -361,21 +414,30 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Point at a target: the arm raised so the index finger's line passes
-   * through the target, held, then relaxed.
+   * Point at a target: the arm raised so the index finger's line passes through
+   * the target, held, then relaxed.
    *
-   * The aim is an aim constraint on the hand (Unity Animation Rigging, Multi-Aim
-   * Constraint), the elbow on its natural pole.
+   * Use it for a target out of touch. Use `arm` with the `indexTip` surface to
+   * touch one, and `AutoMovieMotionHumanLook` to look where the finger points.
    *
-   * Result: a part on the arm and the hand (`point` shape); events at the
-   * instants.
+   * The target is read live while it is pointed at. The elbow takes its natural
+   * pole.
+   *
+   * Result: the arm and the hand in the `point` shape, and the events `point` and
+   * `relax`. It reports the default `reach.margin`.
+   *
+   * Skill sets the arm's smoothness. The seed changes nothing: the line is exact.
+   *
+   * Modeled on Godot `AimModifier3D` (`scene/3d/aim_modifier_3d.h` at
+   * 7c97c297793ce4711679491d34693a5719a79ebe).
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, hand and target.
    * @returns The part.
-   * @todo Not implemented: the call throws until its body lands.
    * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `target`) for a target
-   *   behind the body the arm cannot aim at: turn toward it first.
+   *   behind the body the arm cannot aim at: turn toward it first. `parameter`
+   *   (axis `at`) for a relax not after the point: order them.
+   * @todo Not implemented: the call throws until its body lands.
    */
   export function point<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
