@@ -27,6 +27,8 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTarget.IOffset
   | IAutoMovieMotionFrameTarget.IMirror
   | IAutoMovieMotionFrameTarget.ITurn
+  | IAutoMovieMotionFrameTarget.IBetween
+  | IAutoMovieMotionFrameTarget.IAimed
   | IAutoMovieMotionFrameTarget.IPlace
   | IAutoMovieMotionFrameTarget.ISurface
   | IAutoMovieMotionFrameTarget.IHeld
@@ -201,6 +203,48 @@ export namespace IAutoMovieMotionFrameTarget {
     /** The turn, degrees, right-handed about the axis. */
     degrees: number;
   }
+  /**
+   * A frame between two targets, read at the same second: its origin
+   * `share` of the way from `a`'s origin to `b`'s, its axes `a`'s, `b`'s,
+   * the world's, or the acting performer's heading on the floor (`root`), as
+   * `axes` says. The shoulders' midpoint a collar is laid at.
+   */
+  export interface IBetween {
+    /** The variant. */
+    type: "between";
+
+    /** The first target. */
+    a: IAutoMovieMotionFrameTarget;
+
+    /** The second target. */
+    b: IAutoMovieMotionFrameTarget;
+
+    /** How far from `a` toward `b`, 0 to 1; 0.5 when absent. */
+    share?: number;
+
+    /** Whose axes the frame takes; `a`'s when absent. */
+    axes?: "a" | "b" | "world" | "root";
+  }
+
+  /**
+   * A frame at one target's origin with its +Y aimed at another's origin and
+   * its roll fixed by a third's +Z, read at the same second: a ring's seat
+   * aimed along the finger it slides onto.
+   */
+  export interface IAimed {
+    /** The variant. */
+    type: "aimed";
+
+    /** The target whose origin is the frame's. */
+    at: IAutoMovieMotionFrameTarget;
+
+    /** The target whose origin +Y points toward. */
+    toward: IAutoMovieMotionFrameTarget;
+
+    /** The target whose +Z, made square to +Y, is the frame's +Z. */
+    roll: IAutoMovieMotionFrameTarget;
+  }
+
   /** A default place in the acting performer's proportions. */
   export interface IPlace {
     /** The variant. */
@@ -255,7 +299,9 @@ export namespace IAutoMovieMotionFrameTarget {
       | "clasp"
       | "behindHead"
       | "chinOnFists"
-      | "aboveKnee";
+      | "aboveKnee"
+      | "presented"
+      | "lap";
 
     /**
      * The side a place by one limb is taken on; the place's own, or the
@@ -263,6 +309,12 @@ export namespace IAutoMovieMotionFrameTarget {
      * `chinOnFists` and `aboveKnee` need one.
      */
     side?: AutoMovieHumanSide;
+
+    /**
+     * The performer whose body the place is on, for `lap`; the acting
+     * performer when absent.
+     */
+    entity?: string;
 
     /**
      * The limb a sided place is taken for: `arm` places a hand, `leg` a foot,

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineMotionFrame,
@@ -38,11 +39,14 @@ import { HumanTrunk } from "../everyday/internal/HumanTrunk";
 import { handReach } from "../everyday/internal/handReach";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanColliders } from "../posture/internal/HumanColliders";
+import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
+import { HumanMaterialContact } from "../posture/internal/HumanMaterialContact";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -90,6 +94,445 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  *   });
  */
 export namespace AutoMovieMotionHumanFrame {
+  /**
+   * A horizontal frame on the floor: an origin and a heading, with readers that
+   * turn points between the frame and the world.
+   *
+   * Use it where a law lays out its own geometry around a performer or a place
+   * on the floor: footholds a stride apart, a rung a reach ahead, a board's
+   * deck under the feet. For where a performer, a prop or a site is at a
+   * second of the action, read `at` instead.
+   *
+   * Local coordinates follow the canonical body: `x` toward the frame's left,
+   * `y` up and `z` forward, metres. A heading of 0° faces world +Z and 90°
+   * faces world +X, a right-handed turn about +Y, so the frame's forward is
+   * world `(sin yaw, 0, cos yaw)` and its left `(cos yaw, 0, -sin yaw)`. The
+   * origin and heading are copied, so a later change to the caller's vector
+   * moves nothing. No refusal; skill and seed change nothing here.
+   *
+   * @param origin The frame's origin, world metres.
+   * @param yaw The heading, degrees about world +Y.
+   * @returns The frame's readers.
+   */
+  export function floor(origin: IAutoMovieVector3, yaw: number): IFloor {
+    const prepared: HumanFrame.IPrepared = HumanFrame.prepare({ origin, yaw });
+    return {
+      origin: { x: origin.x, y: origin.y, z: origin.z },
+      yaw,
+      forward: HumanFrame.forward(yaw),
+      turn: HumanFrame.turn(yaw),
+      point: (
+        local: IAutoMovieVector3,
+        at?: IAutoMovieVector3,
+      ): IAutoMovieVector3 => prepared.point(local, at),
+      local: (world: IAutoMovieVector3): IAutoMovieVector3 =>
+        prepared.local(world),
+      direction: (local: IAutoMovieVector3): IAutoMovieVector3 =>
+        prepared.direction(local),
+    };
+  }
+
+  /**
+   * The heading a world rotation faces on the floor: its forward axis (+Z)
+   * projected on the floor, as `floor` measures a heading.
+   *
+   * Use it to read a performer's, a foot's or a prop's heading from its
+   * rotation, such as the heading a law lays its next floor frame along. A
+   * rotation facing straight up or down has no defined heading and reads 0°.
+   * No refusal; skill and seed change nothing here.
+   *
+   * @param rotation A world rotation.
+   * @returns Degrees about world +Y, in (-180, 180].
+   */
+  export function heading(rotation: IAutoMovieQuaternion): number {
+    return HumanFrame.heading(rotation);
+  }
+
+  /**
+   * Lay out places for a group on the floor: a line, a column, a circle, an
+   * arc or a grid of `count` places around a centre, each place's +Z its
+   * facing.
+   *
+   * Use the places as the performers' starting frames or step targets for an
+   * ensemble. Inputs: `spacing`, metres between neighbours; `heading`, degrees
+   * about +Y of the formation's front; `radius`, metres, for a circle or an
+   * arc, from the spacing when absent; `span`, degrees an arc covers, 180 when
+   * absent; `columns`, a grid's width; `facing`, where each place faces,
+   * `heading` for a line, a column or a grid and `center` for a circle or an
+   * arc when absent.
+   *
+   * A line runs across the front, centred; a column runs front to back, the
+   * first place in front; a grid fills rows of `columns` front to back; a
+   * circle spaces its places evenly round the centre, the first ahead; an arc
+   * spaces them evenly over `span` degrees centred ahead. A circle's radius
+   * defaults to the one whose arc between neighbours is `spacing`, as an
+   * arc's does. Skill and seed change nothing here.
+   *
+   * @param props The shape, count, centre, spacing and facing.
+   * @returns The places, world metres, in order.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a count
+   *   that is not a whole number of at least 1, and (axis `spacing`) for a
+   *   spacing that is not positive: give positive values.
+   */
+  export function formation(props: IFormation): IAutoMovieRigidTransform[] {
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+      "count",
+      props.count,
+    );
+    const spacing: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "spacing",
+      props.spacing,
+      0,
+      "m",
+    );
+    const heading: number = props.heading ?? 0;
+    const round: boolean = props.shape === "circle" || props.shape === "arc";
+    const facing: "heading" | "center" | "outward" =
+      props.facing ?? (round ? "center" : "heading");
+    const frame: IFloor = floor(props.center, heading);
+    const places: IAutoMovieRigidTransform[] = [];
+    // A place at a local offset, facing by its bearing from the centre.
+    const put: (local: IAutoMovieVector3, bearing: number) => void = (
+      local: IAutoMovieVector3,
+      bearing: number,
+    ): void => {
+      const yaw: number =
+        facing === "heading"
+          ? heading
+          : facing === "outward"
+            ? bearing
+            : bearing + 180;
+      places.push({
+        position: frame.point(local),
+        rotation: HumanFrame.turn(yaw),
+      });
+    };
+    if (round) {
+      const span: number = props.shape === "circle" ? 360 : (props.span ?? 180);
+      const gaps: number =
+        props.shape === "circle" ? count : Math.max(1, count - 1);
+      const step: number = span / gaps;
+      const radius: number =
+        props.radius ?? spacing / ((step * Math.PI) / 180);
+      for (let i: number = 0; i < count; ++i) {
+        const angle: number =
+          props.shape === "circle"
+            ? step * i
+            : count === 1
+              ? 0
+              : -span / 2 + step * i;
+        // A positive yaw turns toward the frame's left (+x), as a heading does.
+        const radians: number = (angle * Math.PI) / 180;
+        put(
+          {
+            x: radius * Math.sin(radians),
+            y: 0,
+            z: radius * Math.cos(radians),
+          },
+          heading + angle,
+        );
+      }
+      return places;
+    }
+    const columns: number =
+      props.shape === "line"
+        ? count
+        : props.shape === "column"
+          ? 1
+          : (props.columns ?? Math.ceil(Math.sqrt(count)));
+    const rows: number = Math.ceil(count / columns);
+    for (let i: number = 0; i < count; ++i) {
+      const row: number = Math.floor(i / columns);
+      const column: number = i % columns;
+      put(
+        {
+          x: ((columns - 1) / 2 - column) * spacing,
+          y: 0,
+          z: ((rows - 1) / 2 - row) * spacing,
+        },
+        heading,
+      );
+    }
+    return places;
+  }
+
+  /** `formation`'s inputs. */
+  export interface IFormation {
+    /** The layout's shape. */
+    shape: "line" | "column" | "circle" | "arc" | "grid";
+
+    /** How many places. */
+    count: number;
+
+    /** The formation's centre on the floor, world metres. */
+    center: IAutoMovieVector3;
+
+    /** Metres between neighbouring places, positive. */
+    spacing: number;
+
+    /** The formation's front, degrees about +Y; 0 when absent. */
+    heading?: number;
+
+    /** A circle's or arc's radius, metres; from the spacing when absent. */
+    radius?: number;
+
+    /** The degrees an arc covers; 180 when absent. */
+    span?: number;
+
+    /** A grid's places per row; the square root of the count when absent. */
+    columns?: number;
+
+    /** Where each place faces; by shape when absent. */
+    facing?: "heading" | "center" | "outward";
+  }
+
+  /**
+   * Read the distance between two targets' origins at a second, metres.
+   *
+   * Use it to size a law's own geometry, such as how far a mouthpiece is from
+   * the mouth or which of two sites lies farther from the hand. Both targets
+   * are read as `at` reads them. Skill and seed change nothing here.
+   *
+   * @param context The action's context.
+   * @param props The two targets and the second.
+   * @returns Metres, not negative.
+   * @throws {AutoMovieMotionHumanRefusal} As `at`, for either target.
+   */
+  export function distance(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IDistanceProps,
+  ): number {
+    return AutoMovieEngineVector3.distance(
+      at(context, { target: props.from, seconds: props.seconds }).position,
+      at(context, { target: props.to, seconds: props.seconds }).position,
+    );
+  }
+
+  /** `distance`'s inputs. */
+  export interface IDistanceProps {
+    /** The first target. */
+    from: IAutoMovieMotionFrameTarget;
+
+    /** The second target. */
+    to: IAutoMovieMotionFrameTarget;
+
+    /** Seconds since the action's start. */
+    seconds: number;
+  }
+
+  /**
+   * Read whether a target's +Y points straight up at a second, within the
+   * film's angle refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`,
+   * 0.5°): a surface level enough to rest a thing on or strike flat.
+   *
+   * @param context The action's context.
+   * @param props The target and the second.
+   * @returns Whether it is level.
+   * @throws {AutoMovieMotionHumanRefusal} As `at`.
+   */
+  export function level(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ILevelProps,
+  ): boolean {
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      at(context, { target: props.target, seconds: props.seconds }).rotation,
+      { x: 0, y: 1, z: 0 },
+    );
+    return (
+      up.y >=
+      Math.cos(
+        (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+      )
+    );
+  }
+
+  /** `level`'s inputs. */
+  export interface ILevelProps {
+    /** The target. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Seconds since the action's start. */
+    seconds: number;
+  }
+
+  /**
+   * Read which face of a link points lowest at a second: of `front`, `back`,
+   * `left` and `right`, the one whose surface normal points most nearly down,
+   * such as the underside of a partner's forearm a palm cups.
+   *
+   * Pass the result as a segment target's `face`. Ties go in that order.
+   *
+   * @param context The action's context.
+   * @param props The link, the share along it and the second.
+   * @returns The lowest face.
+   * @throws {AutoMovieMotionHumanRefusal} As `at`, for the link's faces.
+   */
+  export function under(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IUnderProps,
+  ): NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]> {
+    let lowest: NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]> =
+      "front";
+    let least: number = Infinity;
+    for (const face of FACES) {
+      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        at(context, {
+          target: {
+            type: "segment",
+            link: props.link,
+            share: props.share,
+            face,
+            ...(props.entity === undefined ? {} : { entity: props.entity }),
+          },
+          seconds: props.seconds,
+        }).rotation,
+        { x: 0, y: 1, z: 0 },
+      );
+      if (normal.y < least) {
+        least = normal.y;
+        lowest = face;
+      }
+    }
+    return lowest;
+  }
+
+  /** `under`'s inputs. */
+  export interface IUnderProps {
+    /** The link's name. */
+    link: string;
+
+    /** The share along the link, 0 at its joint and 1 at its child's. */
+    share: number;
+
+    /** The entity the link belongs to; the acting performer when absent. */
+    entity?: string;
+
+    /** Seconds since the action's start. */
+    seconds: number;
+  }
+
+  /**
+   * Read a prop's surface where a body bears on it: the surface's frame, its
+   * +Y out of the material, and its finite outline in that frame, at a second
+   * of the action.
+   *
+   * Use it to lay a law's geometry on a surface's own extent, such as the
+   * stride a slope's deck leaves or where a seat's front edge lies; a surface
+   * keeps its outline while its frame follows the prop's displayed
+   * articulation. For a point a part touches, plant or place it with the
+   * commands that own the contact instead. Inputs: `prop`, the prop's subject;
+   * `site`, the surface's affordance id; `seconds`, seconds since the
+   * action's start. The outline is the affordance's own outline, else the
+   * convex hull of its extent, else the rectangle of its width and depth
+   * (centred, or running back from a seat's front edge), scaled by the site's
+   * frame. Skill and seed change nothing here.
+   *
+   * @param context The action's context.
+   * @param props The prop, its surface and the second.
+   * @returns The surface, or null where the prop has no such surface or the
+   *   surface states no extent (a point-only site).
+   * @throws {Error} When the performance has no prop of that subject.
+   */
+  export function face(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IFaceProps,
+  ): IFace | null {
+    const site: HumanMaterialContact.ISite | undefined =
+      HumanMaterialContact.prepare(
+        context.prop(props.prop),
+        props.site,
+        context.start + props.seconds,
+      );
+    if (site === undefined) return null;
+    const read: HumanMaterialContact.IFace = site.at(
+      context.start + props.seconds,
+    );
+    return {
+      frame: {
+        position: { ...read.frame.position },
+        rotation: { ...read.frame.rotation },
+      },
+      outline: read.outline.map(
+        (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
+      ),
+    };
+  }
+
+  /**
+   * Which surface `face` reads, and when.
+   */
+  export interface IFaceProps {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The surface's affordance id on the prop. */
+    site: string;
+
+    /** Seconds since the action's start. */
+    seconds: number;
+  }
+
+  /**
+   * A prop's surface (`face`): its frame and its finite outline.
+   */
+  export interface IFace {
+    /** The surface's world frame, its +Y out of the material, metres. */
+    frame: IAutoMovieRigidTransform;
+
+    /**
+     * The surface's boundary in its frame's XZ plane, metres, in order round
+     * the surface.
+     */
+    outline: readonly IAutoMovieVector3[];
+  }
+
+  /**
+   * A horizontal floor frame's readers (`floor`): `x` left, `y` up and `z`
+   * forward, metres.
+   */
+  export interface IFloor {
+    /** The origin, world metres. */
+    readonly origin: IAutoMovieVector3;
+
+    /** The heading, degrees about world +Y. */
+    readonly yaw: number;
+
+    /** The unit vector the frame faces along the floor, world. */
+    readonly forward: IAutoMovieVector3;
+
+    /** The frame's rotation, the heading's turn about world +Y. */
+    readonly turn: IAutoMovieQuaternion;
+
+    /**
+     * A local point in the world.
+     *
+     * @param local The point, `x` left, `y` up, `z` forward, metres.
+     * @param origin Another origin to lay it from under the same heading,
+     *   world metres; the frame's own when absent.
+     * @returns The world point, metres, a fresh vector.
+     */
+    point(
+      local: IAutoMovieVector3,
+      origin?: IAutoMovieVector3,
+    ): IAutoMovieVector3;
+
+    /**
+     * A world point in the frame.
+     *
+     * @param world The world point, metres.
+     * @returns `x` left, `y` up, `z` forward, metres, a fresh vector.
+     */
+    local(world: IAutoMovieVector3): IAutoMovieVector3;
+
+    /**
+     * A local direction in the world, the origin not applied.
+     *
+     * @param local The direction, `x` left, `y` up, `z` forward.
+     * @returns The world direction, a fresh vector.
+     */
+    direction(local: IAutoMovieVector3): IAutoMovieVector3;
+  }
+
   /**
    * A frame target's world frame at a second of the action.
    *
@@ -225,8 +668,8 @@ export namespace AutoMovieMotionHumanFrame {
    * reaction `delay` earlier; a modifier sees their stages before its own).
    * `links` limits it to those links' colliders, so a hand reaching the trunk
    * does not stop on an arm in the way. The colliders are the body's own
-   * profile shapes, met by sphere tracing on their signed distance
-   * (`HumanColliders.cast`), to a hundredth of a millimetre. Skill and seed
+   * profile shapes, met by sphere tracing on their signed distance (Hart
+   * 1996), to a hundredth of a millimetre. Skill and seed
    * change nothing here.
    *
    * @param context The action's context.
@@ -387,6 +830,13 @@ function scoped(
 }
 
 /*
+ * A link's four faces, in the order `under` breaks ties.
+ */
+const FACES: readonly NonNullable<
+  IAutoMovieMotionFrameTarget.ISegment["face"]
+>[] = ["front", "back", "left", "right"];
+
+/*
  * Whether the context places a subject as a performer.
  */
 function performs(
@@ -427,6 +877,20 @@ function entity(
         of: entity(context, target.of, seconds, before),
         plane: entity(context, target.plane, seconds, before),
       };
+    case "turn":
+      return {
+        ...target,
+        of: entity(context, target.of, seconds, before),
+        from: entity(context, target.from, seconds, before),
+        to: entity(context, target.to, seconds, before),
+      };
+    case "between":
+    case "aimed":
+      return pendingAuthoringMember(
+        `AutoMovieMotionHumanFrame.at (${target.type})`,
+        "human-primitives",
+        [context, target, seconds, before],
+      );
     case "place":
       return place(context, target, seconds, before);
     case "surface":
@@ -525,6 +989,12 @@ function place(
   film: number,
   before: IAutoMovieMotionHumanFrame.IAt["before"],
 ): IAutoMovieMotionFrameTarget.IEntity {
+  if (target.name === "presented" || target.name === "lap")
+    return pendingAuthoringMember(
+      `AutoMovieMotionHumanFrame.at (place ${target.name})`,
+      "human-primitives",
+      [context, target, film, before],
+    );
   if (
     target.name === "carry" ||
     target.name === "hang" ||

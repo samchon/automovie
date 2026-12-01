@@ -8,6 +8,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -22,9 +23,11 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMovieMotionManner,
   IAutoMovieMotionRide,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
@@ -57,6 +60,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { humanFrameScope } from "./internal/humanFrameScope";
+import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -99,6 +103,71 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  */
 export namespace AutoMovieMotionHumanBase {
   /**
+   * The crab walk's timing and shape (`crabWalk`): `SETTLE`, the seconds the
+   * body takes to settle onto its four supports; `STRIDE`, a stride's length
+   * in statures; `CYCLE`, one stride cycle's seconds; `SKIN`, how far above
+   * the floor a planted palm's surface lies, metres; `LIFT`, how high a
+   * swinging hand or foot lifts, metres; `SHAPES`, the trunk's pitch and arch
+   * and the neck's angle over the supports, degrees, `plain` and `backbend`.
+   * Read them for a law that times or shapes its own phases on a crab walk.
+   */
+  export const CRAB: {
+    readonly SETTLE: number;
+    readonly STRIDE: number;
+    readonly CYCLE: number;
+    readonly SKIN: number;
+    readonly LIFT: number;
+    readonly SHAPES: typeof motionHumanCrabWalk.SHAPES;
+  } = {
+    get SETTLE(): number {
+      return motionHumanCrabWalk.SETTLE;
+    },
+    get STRIDE(): number {
+      return motionHumanCrabWalk.STRIDE;
+    },
+    get CYCLE(): number {
+      return motionHumanCrabWalk.CYCLE;
+    },
+    get SKIN(): number {
+      return motionHumanCrabWalk.SKIN;
+    },
+    get LIFT(): number {
+      return motionHumanCrabWalk.LIFT;
+    },
+    get SHAPES(): typeof motionHumanCrabWalk.SHAPES {
+      return motionHumanCrabWalk.SHAPES;
+    },
+  };
+
+  /**
+   * The floor roll's tuck and timing (`roll`): `TUCK`, the tuck's clinical
+   * joint angles by bone, degrees (trunk, head, legs and arms); `CROUCH`, the
+   * seconds to crouch into the tuck and to rise from it; `TURN`, the seconds
+   * the turn takes; `SAMPLES`, how many samples of the turn the root's travel
+   * is integrated over. Read them for a law that keys its own phases on a roll
+   * (provisional angles and seconds, as `roll` states).
+   */
+  export const ROLL: {
+    readonly TUCK: typeof motionHumanRoll.TUCK;
+    readonly CROUCH: number;
+    readonly TURN: number;
+    readonly SAMPLES: number;
+  } = {
+    get TUCK(): typeof motionHumanRoll.TUCK {
+      return motionHumanRoll.TUCK;
+    },
+    get CROUCH(): number {
+      return motionHumanRoll.CROUCH;
+    },
+    get TURN(): number {
+      return motionHumanRoll.TURN;
+    },
+    get SAMPLES(): number {
+      return motionHumanRoll.SAMPLES;
+    },
+  };
+
+  /**
    * Keep the body exactly as it was entered, on whatever carries it, for the
    * whole act.
    *
@@ -130,6 +199,738 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanActionPlan {
     return HeldBase.under(context, props.phases.duration);
+  }
+
+  /**
+   * Keep a body that nothing supports for the whole act: weightless, the entry
+   * posture held where it was entered, with no support of any kind.
+   *
+   * Use it for a body adrift with no gravity to answer, such as an astronaut
+   * in a spacecraft's cabin; key its root with `AutoMovieMotionHumanPose.root`
+   * (a push leaving it coasting at a declared velocity) and move its limbs with
+   * the act's parts. A body falling under gravity is
+   * `AutoMovieMotionHumanFlight`'s, and a body on its feet `stand`'s.
+   *
+   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   *
+   * Result: the entry posture at every second, under an overlay the carrier's,
+   * with no contact window, so nothing bears the body; it declares the
+   * `airborne` base, which the next action is entered on. No event, no
+   * defaults. Refusals: none. Variation: none.
+   *
+   * @param context The occurrence's context.
+   * @param props The act's phases.
+   * @returns The base plan.
+   */
+  export function float(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IProps<string>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return {
+      ...HeldBase.under(context, props.phases.duration, []),
+      base: { kind: "airborne" },
+    };
+  }
+
+  /**
+   * Sit down from standing onto a seat.
+   *
+   * The working feet set first, the seat bones touch at `at.contact`, the body
+   * settles by `at.seated`; with `legs: "crossed"` the left ankle crosses over
+   * after. A high or astride seat is mounted. Read the phase lengths from
+   * `measureSit`. For a body already seated use `seat`; to rise, `standUp`.
+   *
+   * Result: the base plan; contact windows on the feet throughout, the seat
+   * bones from `at.contact`, and the back and armrests as declared; it declares
+   * the `seated` base.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, seat, back and legs.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `back`) for a lean
+   *   on a seat without a backrest: sit `upright`; `base` (axis `seat`) for a
+   *   seat facing too far from the body: face it first; `parameter` (axis
+   *   `seat`) for a seat outside the sittable height range: use a seat in the
+   *   stated range; `reach` (axis `seat`) for a seat out of reach: approach it
+   *   first.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function sitDown<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ISitDown<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.sitDown",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `sitDown`'s inputs. */
+  export interface ISitDown<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The act's instants. */
+    at: ISitDownAt<Instant>;
+
+    /** The seat. */
+    seat: IAutoMovieMotionHumanSeated.ISeat;
+
+    /** How the trunk rests once seated; `upright` when absent. */
+    back?: "upright" | "lean" | "slump";
+
+    /** The legs once seated; `parallel` when absent. */
+    legs?: "parallel" | "crossed";
+  }
+
+  /** `sitDown`'s instants. */
+  export interface ISitDownAt<Instant extends string = string> {
+    /** The descent commits: the body leaves its stance. */
+    commit: Instant;
+
+    /** The seat bones touch the seat. */
+    contact: Instant;
+
+    /** The body has settled on the seat. */
+    seated: Instant;
+  }
+
+  /**
+   * Read how long sitting down takes for this body on a seat.
+   *
+   * The lengths scale with the body's size (Froude scaling, Alexander 1984).
+   * Use them to author `sitDown`'s phases. No refusal.
+   *
+   * @param context The occurrence's context.
+   * @param props The seat and the manner.
+   * @returns The lengths.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureSit(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IMeasureSit,
+  ): ISitMeasure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.measureSit",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `measureSit`'s inputs. */
+  export interface IMeasureSit extends IMeasureManner {
+    /** The seat. */
+    seat: IAutoMovieMotionHumanSeated.ISeat;
+  }
+
+  /** A measure's manner. */
+  export interface IMeasureManner {
+    /** The manner; the performer's own when absent. */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /** How long sitting down takes (`measureSit`). */
+  export interface ISitMeasure {
+    /** The descent, seconds. */
+    descent: number;
+
+    /** The share of the descent at which the seat bones touch, 0 to 1. */
+    contact: number;
+
+    /** The share of the descent the feet's adjustment takes, 0 to 1. */
+    across: number;
+
+    /** The leg cross after sitting, seconds. */
+    cross: number;
+  }
+
+  /**
+   * Stand up from a seat.
+   *
+   * The feet draw back, the trunk leans over them, the hands push off and
+   * release, the seat bones leave at `at.seatOff` and the body stands by
+   * `at.standing`. Read the lengths from `measureRise`.
+   *
+   * Result: the base plan; contact windows on the seat bones until
+   * `at.seatOff`, the pushing palms, and the feet throughout; it declares the
+   * `standing` base.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, push and facing.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when the body is
+   *   not entered seated: sit down first.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function standUp<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IStandUp<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.standUp",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `standUp`'s inputs. */
+  export interface IStandUp<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The act's instants. */
+    at: IStandUpAt<Instant>;
+
+    /** Where the hands push off; `thighs` when absent. */
+    push?: "thighs" | "armrests" | "none";
+
+    /** Which way the body faces once standing; `front` when absent. */
+    to?: "front" | "left" | "right";
+  }
+
+  /** `standUp`'s instants. */
+  export interface IStandUpAt<Instant extends string = string> {
+    /** The seat bones leave the seat. */
+    seatOff: Instant;
+
+    /** The body stands. */
+    standing: Instant;
+  }
+
+  /**
+   * Read how long standing up from a seat takes for this body.
+   *
+   * The lengths scale with the body's size (Froude scaling, Alexander 1984).
+   * No refusal.
+   *
+   * @param context The occurrence's context.
+   * @param props The manner.
+   * @returns The lengths.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureRise(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IMeasureManner,
+  ): IRiseMeasure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.measureRise",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** How long standing up takes (`measureRise`). */
+  export interface IRiseMeasure {
+    /** The rise, seconds. */
+    rise: number;
+
+    /** The share of the rise at which the seat bones leave, 0 to 1. */
+    seatOff: number;
+  }
+
+  /**
+   * Kneel down from standing, or rise from kneeling with `rise: true`.
+   *
+   * The leading knee touches at `at.contact`, the trailing one follows for
+   * `knees: "both"`, and the body settles by `at.settled`; a hand braces on the
+   * thigh or the floor when `hands` asks. Read the lengths from
+   * `measureKneel`. For a body already kneeling use `kneel`.
+   *
+   * Result: the base plan; contact windows on the knees, feet and toes as they
+   * bear and on a bracing hand; it declares the `kneeling` base, or `standing`
+   * when rising.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, knees, lead, hands and place.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when the body is
+   *   not entered standing (kneeling when rising): change what precedes it;
+   *   `parameter` (axis `at`) for instants out of order: order them.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function kneelDown<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IKneelDown<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.kneelDown",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `kneelDown`'s inputs. */
+  export interface IKneelDown<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The act's instants. */
+    at: IKneelDownAt<Instant>;
+
+    /** One knee or both. */
+    knees: "one" | "both";
+
+    /** The leading knee; the right when absent. */
+    lead?: AutoMovieHumanSide;
+
+    /** Where a hand braces; `free` when absent. */
+    hands?: "thigh" | "floor" | "free";
+
+    /** Where the leading knee lands; ahead of the body when absent. */
+    on?: IAutoMovieMotionTarget;
+
+    /** Rise from kneeling instead; false when absent. */
+    rise?: boolean;
+  }
+
+  /** `kneelDown`'s instants. */
+  export interface IKneelDownAt<Instant extends string = string> {
+    /** The leading knee touches the floor (leaves it when rising). */
+    contact: Instant;
+
+    /** The body has settled. */
+    settled: Instant;
+  }
+
+  /**
+   * Read how long kneeling down takes for this body.
+   *
+   * The lengths scale with the body's size (Froude scaling, Alexander 1984).
+   * No refusal.
+   *
+   * @param context The occurrence's context.
+   * @param props The knees and the manner.
+   * @returns The lengths.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function measureKneel(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IMeasureKneel,
+  ): IKneelMeasure {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.measureKneel",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `measureKneel`'s inputs. */
+  export interface IMeasureKneel extends IMeasureManner {
+    /** One knee or both. */
+    knees: "one" | "both";
+  }
+
+  /** How long kneeling down takes (`measureKneel`). */
+  export interface IKneelMeasure {
+    /** The descent, seconds. */
+    descent: number;
+
+    /** The share of the descent at which the leading knee touches, 0 to 1. */
+    contact: number;
+
+    /** The share at which the trailing knee touches; 1 for one knee. */
+    second: number;
+  }
+
+  /**
+   * Shift a seated body along its seat.
+   *
+   * The hands press, the seat bones lift at `at.seatOff`, move `by` metres
+   * toward `side` and set down at `at.seatContact`.
+   *
+   * Result: the base plan; contact windows on the seat bones except while
+   * lifted, and on the pressing palms.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, distance and side.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not seated:
+   *   sit down first; `parameter` (axis `at`) for instants out of order: order
+   *   them; `parameter` (axis `by`) for a shift past the seat's edge, with the
+   *   feasible range: shift less.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function scoot<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IScoot<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.scoot",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `scoot`'s inputs. */
+  export interface IScoot<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The act's instants. */
+    at: IScootAt<Instant>;
+
+    /** Metres along the seat, positive toward `side`. */
+    by: number;
+
+    /** The side the shift runs toward; the right when absent. */
+    side?: AutoMovieHumanSide;
+  }
+
+  /** `scoot`'s instants. */
+  export interface IScootAt<Instant extends string = string> {
+    /** The seat bones lift. */
+    seatOff: Instant;
+
+    /** The seat bones set down. */
+    seatContact: Instant;
+  }
+
+  /**
+   * Brace the body: a widened, lowered stance set by `at.set`, the palms on a
+   * support when `target` names one, balance kept over the feet.
+   *
+   * Use it before an impact, a push or catching another body.
+   *
+   * Result: the base plan; contact windows on the feet and on the palms at the
+   * target.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instant, kind and target.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not entered
+   *   standing: stand first; `reach` (axis `target`) for a target out of reach:
+   *   move it nearer.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function brace<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IBrace<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.brace",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `brace`'s inputs. */
+  export interface IBrace<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The instant the brace is set. */
+    at: Instant;
+
+    /** What the brace meets; `impact` when absent. */
+    kind?: "impact" | "push" | "catchBody";
+
+    /** Where the palms go; none when absent. */
+    target?: IAutoMovieMotionTarget;
+  }
+
+  /**
+   * Lower the body so a hand reaches a low target, by a stoop, a semi-squat or
+   * a squat, deepest at `at.deepest` and back up by `at.end`.
+   *
+   * `strategy: "auto"` chooses by reach (Burgess-Limerick 2003). A free hand
+   * braces on its thigh when `brace` names it. The hand's own goal is the
+   * act's `AutoMovieMotionHumanReach` part.
+   *
+   * Result: the base plan; contact windows on the feet and a bracing palm.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants, goal, hand, strategy and brace.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `goal`) when no
+   *   strategy brings the hand down to the goal, with the reachable height:
+   *   raise the goal.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function lower<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ILower<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.lower",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `lower`'s inputs. */
+  export interface ILower<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The act's instants. */
+    at: IDescentAt<Instant>;
+
+    /** The hand's target. */
+    goal: IAutoMovieMotionFrameTarget;
+
+    /** The reaching hand; the right when absent. */
+    hand?: AutoMovieHumanSide;
+
+    /** The strategy; `auto` when absent. */
+    strategy?: "auto" | "stoop" | "semiSquat" | "squat";
+
+    /** The free hand that braces on its thigh; none when absent. */
+    brace?: AutoMovieHumanSide;
+  }
+
+  /** The instants of a descent and its return. */
+  export interface IDescentAt<Instant extends string = string> {
+    /** The descent starts. */
+    start: Instant;
+
+    /** The body is deepest. */
+    deepest: Instant;
+
+    /** The body is back up. */
+    end: Instant;
+  }
+
+  /**
+   * Dip at the knees with both feet planted: the hips sink by `depth` metres
+   * and rise again, as a curtsy dips.
+   *
+   * Result: the base plan; both feet planted.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants and depth.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not entered
+   *   standing: stand first; `reach` (axis `depth`) for a depth the knees
+   *   cannot take, with the feasible range: dip less.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function dip<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IDip<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.dip",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `dip`'s inputs. */
+  export interface IDip<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The act's instants. */
+    at: IDescentAt<Instant>;
+
+    /** Metres the hips lower, positive. */
+    depth: number;
+  }
+
+  /**
+   * Step the feet onto declared footfalls, in place or along a short course.
+   *
+   * Each foot bears on its last target until it leaves, swings clear of the
+   * floor and the other shank (or slides, with `slide`), and lands exactly on
+   * its next target at its instant. The hips follow the bearing feet at the
+   * height that keeps every leg within its length, lowered by `sink`; the
+   * trunk stays upright; the arms are left to the act. Use it for dance steps,
+   * ballet positions, tap, line dances, and beam or stilt walks.
+   *
+   * Result: the base plan; a plant per foot between its footfalls; an event at
+   * each footfall instant.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, window, footfalls, sink, lift and support.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `steps[i].target`) for a
+   *   footfall beyond the leg's reach from the hips: bring it nearer;
+   *   `parameter` (axis `steps[i].at`) for footfalls out of order: order them.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function footwork<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IFootwork<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.footwork",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `footwork`'s inputs. */
+  export interface IFootwork<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The footwork starts. */
+    from: Instant;
+
+    /** The footwork ends. */
+    to: Instant;
+
+    /** The footfalls, in order. */
+    steps: readonly IFootfall<Instant>[];
+
+    /** Hip depths at instants; none when absent. */
+    sink?: readonly ISink<Instant>[];
+
+    /** The swing's clearance over the floor, metres; a walking swing's when absent. */
+    lift?: number;
+
+    /** The prop the feet stand on; the ground when absent. */
+    on?: string;
+  }
+
+  /** One footfall of `footwork`. */
+  export interface IFootfall<Instant extends string = string> {
+    /** The foot. */
+    side: AutoMovieHumanSide;
+
+    /** The foot lifts off; the previous footfall's instant when absent. */
+    leave?: Instant;
+
+    /** The foot lands. */
+    at: Instant;
+
+    /** The bearing point: origin on it, +Y its normal, +Z the foot's heading. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The sole point that bears; `ball` when absent. */
+    point?: "ball" | "heel" | "sole" | "toe";
+
+    /** Slide along the floor to the target instead of swinging; false when absent. */
+    slide?: boolean;
+  }
+
+  /** A hip depth at an instant of `footwork`. */
+  export interface ISink<Instant extends string = string> {
+    /** The instant. */
+    at: Instant;
+
+    /** Metres the hips lower, positive. */
+    depth: number;
+  }
+
+  /**
+   * Carry the body through the air along a route, as on a wire.
+   *
+   * The root follows the polyline by arc length on one minimum-jerk profile;
+   * once the feet leave, the heading turns the short way onto the travel and
+   * the feet lift heel first. With `land`, both feet plant where the route ends
+   * at standing height.
+   *
+   * Result: the base plan; no support while flying, both feet planted after a
+   * landing; it declares the `airborne` base, or `standing` after a landing.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, route, window and landing.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `route`) for fewer
+   *   than two points: give at least two; `parameter` (axis `land`) for a
+   *   landing whose end lies off standing height: end the route at it.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function fly<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IFly<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.fly",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `fly`'s inputs. */
+  export interface IFly<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The route of the root, world metres, at least two points. */
+    route: readonly IAutoMovieVector3[];
+
+    /** The flight starts. */
+    from: Instant;
+
+    /** The flight ends. */
+    to: Instant;
+
+    /** Plant both feet at the route's end; false when absent. */
+    land?: boolean;
+  }
+
+  /**
+   * Sit on a seated partner's lap: the seat bones lowered onto the partner's
+   * thighs (the place `lap` on the partner), the feet planted beside the
+   * partner's, settled by `at.seated`.
+   *
+   * Result: the base plan; contact windows on the seat bones on the partner's
+   * thighs and on the feet; it declares the `seated` base.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, instants and partner.
+   * @returns The base plan.
+   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
+   *   absent partner: add it; `parameter` (axis `partner`) for a partner whose
+   *   thighs are not near level (not seated): seat the partner first.
+   */
+  export function lap<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ILap<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.lap",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `lap`'s inputs. */
+  export interface ILap<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The act's instants. */
+    at: ISitDownAt<Instant>;
+
+    /** The seated partner's subject. */
+    partner: string;
+  }
+
+  /**
+   * Nestle a lying body against a partner.
+   *
+   * The body slides across its support until its `region` lies `gap` off the
+   * partner's `partnerRegion`, then rides the partner's bone under that region,
+   * so the contact holds as the partner breathes.
+   *
+   * Result: the base plan; the lying contacts kept, and a contact window on the
+   * partner's region from `to`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, partner, regions, gap and window.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not lying:
+   *   lie down first; `participant` (axis `partner`) for an absent partner:
+   *   add it; `reach` (axis `region`) when the slide cannot close the gap on
+   *   the support: lie nearer.
+   * @todo Not implemented: the call throws until its body lands.
+   */
+  export function nestle<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: INestle<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pendingAuthoringMember(
+      "AutoMovieMotionHumanBase.nestle",
+      "human-primitives",
+      [context, props],
+    );
+  }
+
+  /** `nestle`'s inputs. */
+  export interface INestle<Instant extends string = string>
+    extends IAutoMovieMotionHumanBase.IProps<Instant> {
+    /** The partner's subject. */
+    partner: string;
+
+    /** This body's region brought to the partner. */
+    region: AutoMovieHumanoidRegion;
+
+    /** The partner's region it lies against. */
+    partnerRegion: AutoMovieHumanoidRegion;
+
+    /** The gap left, metres; the skin's contact when absent. */
+    gap?: number;
+
+    /** The slide starts. */
+    from: Instant;
+
+    /** The body rests against the partner. */
+    to: Instant;
   }
 
   /**
