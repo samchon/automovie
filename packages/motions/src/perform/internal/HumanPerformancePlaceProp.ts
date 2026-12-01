@@ -14,7 +14,7 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 import { HumanPerformanceRest } from "./HumanPerformanceRest";
 import { HumanPerformanceSite } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
@@ -45,7 +45,7 @@ export function HumanPerformancePlaceProp(
     const found: IAutoMovieMotionHumanProp | undefined =
       self.props.get(subject);
     if (found === undefined)
-      throw HumanPerformanceReadMissing(
+      throw refuseHumanMissing(
         "prop",
         subject,
         [...self.props.keys()],

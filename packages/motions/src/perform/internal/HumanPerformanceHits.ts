@@ -19,7 +19,7 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBlast } from "./HumanBlast";
+import { readHumanBlastImpulse } from "./readHumanBlastImpulse";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { sweepHumanWeapon } from "./sweepHumanWeapon";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
@@ -42,7 +42,7 @@ import { humanCollidersNearest } from "../../posture/internal/humanCollidersNear
  *   shank; provisional, since no source on effective striking mass has been
  *   read, and Walilko, Viano and Bir 2005 measured far more for an Olympic
  *   punch), its outcome `stick`, the limb stopping on the body;
- * - Blasts: one hit per person within a blast's radius (`HumanBlast`), with an
+ * - Blasts: one hit per person within a blast's radius (`readHumanBlastImpulse`), with an
  *   impulse along the line from the blast to the nearest point of their
  *   colliders and no mass;
  * - Flights: each first and continuation contact (`HumanPropFlight`), with the
@@ -195,7 +195,7 @@ export namespace HumanPerformanceHits {
           normal: struck.normal,
           impulse: AutoMovieEngineVector3.scale(
             along,
-            HumanBlast.impulse(blast, reach),
+            readHumanBlastImpulse(blast, reach),
           ),
         });
       }

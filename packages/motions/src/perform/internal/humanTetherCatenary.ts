@@ -47,9 +47,9 @@ export function humanTetherCatenary(
   }
   const unit: IAutoMovieVector3 = { x: across.x / h, y: 0, z: across.z / h };
   return Array.from(
-    { length: humanTetherCatenary.SAMPLES + 1 },
+    { length: SAMPLES + 1 },
     (_v: unknown, k: number): IAutoMovieVector3 => {
-      const x: number = (h * k) / humanTetherCatenary.SAMPLES;
+      const x: number = (h * k) / SAMPLES;
       return {
         x: from.x + unit.x * x,
         y: from.y + y(x),
@@ -60,11 +60,6 @@ export function humanTetherCatenary(
 }
 
 /*
- * The sampling of humanTetherCatenary.
+ * The pieces a slack line is drawn in.
  */
-export namespace humanTetherCatenary {
-  /*
-   * The pieces a slack line is drawn in.
-   */
-  export const SAMPLES: number = 16;
-}
+const SAMPLES: number = 16;

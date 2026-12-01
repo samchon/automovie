@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerformanceCustody } from "./HumanPerformanceCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { readHumanGrips } from "./readHumanGrips";
-import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
@@ -288,7 +288,7 @@ export namespace HumanPerformanceHold {
 
     const prop: IAutoMovieMotionHumanProp | undefined = self.props.get(subject);
     if (prop === undefined)
-      throw HumanPerformanceReadMissing("prop", subject, [
+      throw refuseHumanMissing("prop", subject, [
         ...self.props.keys(),
       ]);
     if (prop.motion !== undefined) return prop.motion(seconds);

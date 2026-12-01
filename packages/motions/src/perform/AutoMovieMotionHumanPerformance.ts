@@ -38,7 +38,7 @@ import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./internal/HumanPerformanceObject";
 import { HumanPerformanceRead } from "./internal/HumanPerformanceRead";
-import { HumanPerformanceReadMissing } from "./internal/HumanPerformanceReadMissing";
+import { refuseHumanMissing } from "./internal/refuseHumanMissing";
 import { HumanPerformanceSimulation } from "./internal/HumanPerformanceSimulation";
 import { HumanPerformanceSite } from "./internal/HumanPerformanceSite";
 import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
@@ -348,7 +348,7 @@ export class AutoMovieMotionHumanPerformance
     const prop: IAutoMovieMotionHumanProp | undefined =
       this.resolved.props.get(subject);
     if (prop === undefined)
-      throw HumanPerformanceReadMissing("prop", subject, [
+      throw refuseHumanMissing("prop", subject, [
         ...this.resolved.props.keys(),
       ]);
     return HumanPerformanceObject.state(this.resolved, prop, seconds);

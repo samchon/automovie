@@ -14,7 +14,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
@@ -284,7 +284,7 @@ export namespace HumanPerformanceRead {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
       self.people.get(subject);
     if (person === undefined)
-      throw HumanPerformanceReadMissing("performer", subject, [
+      throw refuseHumanMissing("performer", subject, [
         ...self.people.keys(),
       ]);
     return person;

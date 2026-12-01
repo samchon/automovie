@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * A target's world point and outward normal at a film second: a person's
@@ -139,7 +139,7 @@ export namespace HumanPerformanceAim {
             ? undefined
             : HumanPerformanceObject.point(self, prop, target.point, seconds);
         if (prop === undefined)
-          throw HumanPerformanceReadMissing("prop", target.subject, [
+          throw refuseHumanMissing("prop", target.subject, [
             ...self.props.keys(),
           ]);
         if (local === undefined)

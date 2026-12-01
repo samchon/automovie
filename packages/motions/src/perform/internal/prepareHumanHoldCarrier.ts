@@ -14,7 +14,7 @@ import type {
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import type { IHumanMountVisit } from "./IHumanMountVisit";
 
@@ -70,7 +70,7 @@ function socket(
     mount.prop,
   );
   if (onto === undefined)
-    throw HumanPerformanceReadMissing("prop", mount.prop, [
+    throw refuseHumanMissing("prop", mount.prop, [
       ...self.props.keys(),
     ]);
 
@@ -99,7 +99,7 @@ function socket(
     (a: IAutoMovieAffordance): boolean => a.id === mount.point,
   );
   if (at === undefined)
-    throw HumanPerformanceReadMissing(
+    throw refuseHumanMissing(
       "prop",
       `${mount.prop}.${mount.point}`,
       affordances.map((a: IAutoMovieAffordance): string => a.id),

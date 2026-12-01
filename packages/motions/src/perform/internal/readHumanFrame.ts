@@ -16,7 +16,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
-import { HumanSegmentSelection } from "./HumanSegmentSelection";
+import { findEnteredHumanSegment } from "./findEnteredHumanSegment";
 import type { IHumanFrame } from "./IHumanFrame";
 import { readsOwnFrame } from "./readsOwnFrame";
 
@@ -31,7 +31,7 @@ export function readHumanFrame(
   channels?: readonly AutoMovieMotionHumanChannel[],
 ): IHumanFrame {
   const segment: IAutoMovieMotionHumanSegment | undefined =
-    HumanSegmentSelection.last(person.segments, seconds);
+    findEnteredHumanSegment(person.segments, seconds);
   const at: number =
     segment === undefined ? seconds : Math.max(seconds, segment.entryTime);
   const posture: IAutoMovieMotionHumanPosture =

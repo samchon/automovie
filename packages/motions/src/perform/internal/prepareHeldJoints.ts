@@ -1,16 +1,16 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
+
+import type { IHumanHeldJoints } from "./IHumanHeldJoints";
 
 /*
  * Joint tracks that hold joints at fixed angles over a window, under one weight
  * when one is given.
  */
 export function prepareHeldJoints(
-  props: prepareHeldJoints.IProps,
+  props: IHumanHeldJoints,
 ): IAutoMovieMotionHumanPreparedJoint[] {
   return (Object.keys(props.joints) as AutoMovieHumanoidBone[]).map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => ({
@@ -28,21 +28,4 @@ export function prepareHeldJoints(
       ...(props.weight === undefined ? {} : { weight: props.weight }),
     }),
   );
-}
-
-export namespace prepareHeldJoints {
-  /* The joints held and their window. */
-  export interface IProps {
-    /* The first second. */
-    from: number;
-
-    /* The last second. */
-    to: number;
-
-    /* The angles, clinical degrees by bone. */
-    joints: IAutoMovieMotionHumanPosture["joints"];
-
-    /* Their weight over the motion beneath; 1 when absent. */
-    weight?: IAutoMovieMotionHumanPreparedCurve;
-  }
 }

@@ -9,33 +9,24 @@
  * Returns: What is left, in order.
  */
 export function subtractHumanAuditInterval(
-  pieces: readonly subtractHumanAuditInterval.Interval[],
+  pieces: readonly (readonly [number, number])[],
   from: number,
   to: number,
-): subtractHumanAuditInterval.Interval[] {
+): (readonly [number, number])[] {
   return pieces.flatMap(
     ([
       a,
       b,
-    ]: subtractHumanAuditInterval.Interval): subtractHumanAuditInterval.Interval[] => {
-      const before: subtractHumanAuditInterval.Interval = [
+    ]: readonly [number, number]): (readonly [number, number])[] => {
+      const before: readonly [number, number] = [
         a,
         Math.min(b, from),
       ];
-      const after: subtractHumanAuditInterval.Interval = [Math.max(a, to), b];
+      const after: readonly [number, number] = [Math.max(a, to), b];
       return [before, after].filter(
-        ([c, d]: subtractHumanAuditInterval.Interval): boolean => d > c,
+        ([c, d]: readonly [number, number]): boolean => d > c,
       );
     },
   );
 }
 
-/*
- * Companion types of subtractHumanAuditInterval.
- */
-export namespace subtractHumanAuditInterval {
-  /*
-   * A first and last film second.
-   */
-  export type Interval = readonly [number, number];
-}

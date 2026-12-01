@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanPerformanceReadMissing } from "./HumanPerformanceReadMissing";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
  * The reader of another performer a placed action's context gives
@@ -37,7 +37,7 @@ export function HumanPerformancePlacePerformer(
 ): (subject: string) => IAutoMovieMotionHumanPerformerReader {
   return (subject: string): IAutoMovieMotionHumanPerformerReader => {
     if (!self.people.has(subject))
-      throw HumanPerformanceReadMissing(
+      throw refuseHumanMissing(
         "performer",
         subject,
         [...self.people.keys()],

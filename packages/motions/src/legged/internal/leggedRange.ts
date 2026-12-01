@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMotionStride,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionStride } from "@automovie/interface";
+
+import type { ILeggedRange } from "./ILeggedRange";
 
 /*
  * A leg's range of motion on the ground, as the box towr's kinematic model
@@ -14,9 +13,9 @@ import type {
  * Returns: The box, or nothing for a leg that stands beyond its soft reach.
  */
 export function leggedRange(
-  props: leggedRange.IProps,
+  props: ILeggedRange,
 ): IAutoMovieMotionStride.IRange | undefined {
-  const { joint, tip, sole, reach } = props;
+  const { joint, tip, sole, reach }: ILeggedRange = props;
   const height: number = joint.y - tip.y;
   const square: number = reach * reach - height * height;
   const side: number = joint.x - tip.x;
@@ -33,17 +32,4 @@ export function leggedRange(
       z: Math.sqrt(square - side * side),
     },
   };
-}
-
-export namespace leggedRange {
-  export interface IProps {
-    /* The leg's first joint at rest, in the body's frame. */
-    joint: IAutoMovieVector3;
-    /* The tip's joint at rest, in the body's frame. */
-    tip: IAutoMovieVector3;
-    /* The sole at rest, in the body's frame. */
-    sole: IAutoMovieVector3;
-    /* How far the tip's joint may lie from the first joint. */
-    reach: number;
-  }
 }

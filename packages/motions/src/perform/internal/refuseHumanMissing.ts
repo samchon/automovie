@@ -4,15 +4,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /*
  * The missing-performer or missing-prop refusal, listing the performance's own
- * performers or props as its alternatives.
+ * performers or props as its alternatives. The caller throws it.
  * Parameter what: Whether a performer or a prop is missing.
  * Parameter subject: The missing subject.
  * Parameter known: The subjects of that kind the performance has.
  * Parameter axis: The refusal's axis; `what` when absent.
  * Returns: The refusal.
  */
-export function HumanPerformanceReadMissing(
-  what: HumanPerformanceReadMissing.What,
+export function refuseHumanMissing(
+  what: "performer" | "prop",
   subject: string,
   known: readonly string[],
   axis: string = what,
@@ -25,14 +25,4 @@ export function HumanPerformanceReadMissing(
     reason: `the performance has no ${what} named ${subject}`,
     fix: `name one of the performance's ${what}s, or add ${subject} to them`,
   });
-}
-
-/*
- * Companion types of HumanPerformanceReadMissing.
- */
-export namespace HumanPerformanceReadMissing {
-  /*
-   * The kinds of subject a performance read can miss.
-   */
-  export type What = "performer" | "prop";
 }
