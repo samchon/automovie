@@ -13,6 +13,9 @@ import type {
 
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import type { HumanArmSegment } from "./HumanArmSegment";
+import type { HumanArmPart } from "./HumanArmPart";
 
 /*
  * The shapes an arm placed by the trajectory's coordinates (`HumanArmGeometry`)
@@ -33,9 +36,9 @@ export namespace HumanArmShapes {
   export function segment(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
     probe: number,
-  ): SegmentResult {
+  ): HumanArmPart {
     if (probe >= HumanArmGeometry.SURFACE) {
-      const owner: SegmentOwner = at.owners[probe - HumanArmGeometry.SURFACE]!;
+      const owner: HumanArmSegment = at.owners[probe - HumanArmGeometry.SURFACE]!;
       return owner === "upper"
         ? "upperArm"
         : owner === "lower"
@@ -70,7 +73,7 @@ export namespace HumanArmShapes {
   ): number[] {
     const [p, r]: readonly [IAutoMovieVector3, number] = placed.probes[probe]!;
     if (probe < HumanArmGeometry.SURFACE) return near(at, p, r + reach, gaps);
-    const owner: NearbyOwner = at.owners[probe - HumanArmGeometry.SURFACE]!;
+    const owner: HumanArmSegment = at.owners[probe - HumanArmGeometry.SURFACE]!;
     const among: readonly number[] = (screened ?? screen(at, placed, reach))[
       owner
     ];
@@ -89,7 +92,7 @@ export namespace HumanArmShapes {
    * The shapes each of a placed arm's segments may come within a reach of, by
    * their bounding spheres.
    */
-  export type IScreen = Record<ScreenEntry, number[]>;
+  export type IScreen = Record<HumanArmSegment, number[]>;
 
   /*
    * The shapes each of a placed arm's segments may come within a reach of: the
@@ -110,7 +113,7 @@ export namespace HumanArmShapes {
     among?: readonly number[],
   ): IScreen {
     function of(
-      owner: ScreenOfOwner,
+      owner: HumanArmSegment,
       o: IAutoMovieVector3,
       w: IAutoMovieQuaternion,
     ): number[] {
@@ -278,12 +281,12 @@ export namespace HumanArmShapes {
       placed.elbow,
       placed.shoulder,
     );
-    const before: Record<ReachableBeforeEntry, number> = {
+    const before: Record<HumanArmSegment, number> = {
       upper: 0,
       lower: upper,
       hand: upper + AutoMovieEngineVector3.distance(placed.wrist, placed.elbow),
     };
-    const origin: Record<ReachableOriginEntry, IAutoMovieVector3> = {
+    const origin: Record<HumanArmSegment, IAutoMovieVector3> = {
       upper: placed.shoulder,
       lower: placed.elbow,
       hand: placed.wrist,
@@ -291,7 +294,7 @@ export namespace HumanArmShapes {
     let far: number = 0;
     placed.probes.forEach(
       ([p, r]: readonly [IAutoMovieVector3, number], probe: number): void => {
-        const owner: ReachableOwner =
+        const owner: HumanArmSegment =
           probe >= HumanArmGeometry.SURFACE
             ? at.owners[probe - HumanArmGeometry.SURFACE]!
             : probe < 2
@@ -305,7 +308,7 @@ export namespace HumanArmShapes {
         );
       },
     );
-    const owners: readonly ReachableOwner[] = ["upper", "lower", "hand"];
+    const owners: readonly HumanArmSegment[] = ["upper", "lower", "hand"];
     for (const owner of owners)
       far = Math.max(
         far,
@@ -465,7 +468,7 @@ export namespace HumanArmShapes {
     now: IAutoMovieMotionHumanArmGeometry.IShape,
     next: IAutoMovieMotionHumanArmGeometry.IShape,
     point: IAutoMovieVector3,
-  ): IRelativeResult {
+  ): IHumanRelativePlace {
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       now.pose.rotation,
       AutoMovieEngineQuaternion.inverse(next.pose.rotation),
@@ -482,51 +485,6 @@ export namespace HumanArmShapes {
     };
   }
 }
-
-/*
- * The record of `IRelativeResult`'s site.
- */
-type IRelativeResult = { point: IAutoMovieVector3; turn: IAutoMovieQuaternion };
-
-/*
- * The alternatives of `ReachableOwner`'s site.
- */
-type ReachableOwner = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `ReachableOriginEntry`'s site.
- */
-type ReachableOriginEntry = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `ReachableBeforeEntry`'s site.
- */
-type ReachableBeforeEntry = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `ScreenOfOwner`'s site.
- */
-type ScreenOfOwner = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `ScreenEntry`'s site.
- */
-type ScreenEntry = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `NearbyOwner`'s site.
- */
-type NearbyOwner = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `SegmentOwner`'s site.
- */
-type SegmentOwner = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `SegmentResult`'s site.
- */
-type SegmentResult = "upperArm" | "lowerArm" | "hand";
 
 /*
  * What `reachable` keeps a shape by beyond its bound, metres: a nanometre, far

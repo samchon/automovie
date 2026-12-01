@@ -22,6 +22,7 @@ import type {
 
 import { poseBones } from "./poseBones";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import type { HumanSideLabel } from "./HumanSideLabel";
 
 /*
  * The finger joints of a hand shape, clinical degrees.
@@ -315,7 +316,7 @@ export function humanHandTip(
     body,
     { skeleton: body.skeleton.id, root: null, joints },
   );
-  const Side: TipSide = side === "left" ? "Left" : "Right";
+  const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
   const region: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[`${surface}${Side}` as AutoMovieHumanoidRegion];
   const placed: ReturnType<
@@ -403,11 +404,6 @@ function padOf(
  * the joint's admitted -25 (`AutoMovieEngineDefaultHumanoidRom`).
  */
 const FLAT_THUMB: number = -25;
-
-/*
- * The alternatives of `TipSide`'s site.
- */
-type TipSide = "Left" | "Right";
 
 /*
  * The alternatives of `AimToward`'s site.

@@ -7,6 +7,7 @@ import type {
 import { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * An arm's trajectory from a read waypoint to the next, as the swept readings take
@@ -89,7 +90,7 @@ export namespace HumanArmTrajectoryHalfStep {
       placed.probes[probe];
     if (known !== undefined) return known[0];
     const i: number = probe - HumanArmGeometry.SURFACE;
-    const owner: PointOwner = frame.owners[i]!;
+    const owner: HumanArmSegment = frame.owners[i]!;
     return AutoMovieEngineVector3.add(
       owner === "upper"
         ? placed.shoulder
@@ -251,7 +252,3 @@ export namespace HumanArmTrajectoryHalfStep {
   }
 }
 
-/*
- * The alternatives of `PointOwner`'s site.
- */
-type PointOwner = "upper" | "lower" | "hand";

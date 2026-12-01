@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { SegmentsEntryItem } from "./HumanArmTrajectoryJacobians";
+import type { HumanArmSegment } from "./HumanArmSegment";
 import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJacobiansMotion";
 
 /*
@@ -34,5 +34,5 @@ export interface IHumanArmTrajectoryJacobiansJacobian {
   /*
    * Each segment's motion.
    */
-  segments: Record<SegmentsEntryItem, IHumanArmTrajectoryJacobiansMotion>[];
+  segments: Record<HumanArmSegment, IHumanArmTrajectoryJacobiansMotion>[];
 }

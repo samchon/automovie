@@ -15,6 +15,7 @@ import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
 import { humanArmWaypointJacobian } from "./HumanArmTrajectoryJacobians";
 import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
+import type { IHumanArmClearRow } from "./IHumanArmClearRow";
 
 /*
  * The detour that lays a transport of an arms' trajectory clear of the body
@@ -201,7 +202,7 @@ export namespace HumanArmTrajectoryClear {
       at.placed[arm]![waypoint]!;
     const pairs: NonNullable<HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]> =
       at.pairs[arm]![waypoint]!;
-    const rows: IOfArmRowsItem[] = [];
+    const rows: IHumanArmClearRow[] = [];
 
     // A sweep's row at its inner end: the shape's normal at that end of the
     // swept probe, read in the shape's frame at the interval's first
@@ -275,10 +276,6 @@ export namespace HumanArmTrajectoryClear {
 }
 
 /*
- * The record of `IOfArmRowsItem`'s site.
- */
-type IOfArmRowsItem = { coef: number[]; gain: number };
-/*
  * The record of `ILeastRow`'s site.
  */
 type ILeastRow = { coef: number[] };
@@ -299,21 +296,6 @@ type ILeastGramQ = { coef: number[] };
 type ILeastGramP = { coef: number[] };
 
 /*
- * The record of `ILeastChosenRow`'s site.
- */
-type ILeastChosenRow = { coef: number[]; gain: number };
-
-/*
- * The record of `ILeastChosenItem`'s site.
- */
-type ILeastChosenItem = { coef: number[]; gain: number };
-
-/*
- * The record of `ILeastRowsItem`'s site.
- */
-type ILeastRowsItem = { coef: number[]; gain: number };
-
-/*
  * The change meeting the rows that need a gain, by damped least squares
  * (Wampler 1986, IEEE Trans SMC 16:93; Nakamura and Hanafusa 1986, J Dyn Syst
  * Meas Control 108:163): `A' (A A' + lambda^2 I)^-1 gain`, the damping a share
@@ -323,11 +305,11 @@ type ILeastRowsItem = { coef: number[]; gain: number };
  * is left.
  */
 function least(
-  rows: readonly ILeastRowsItem[],
+  rows: readonly IHumanArmClearRow[],
   region: number,
 ): number[] | undefined {
-  const chosen: ILeastChosenItem[] = rows.filter(
-    (row: ILeastChosenRow): boolean => row.gain > 0,
+  const chosen: IHumanArmClearRow[] = rows.filter(
+    (row: IHumanArmClearRow): boolean => row.gain > 0,
   );
   if (chosen.length === 0) return undefined;
   const size: number = chosen[0]!.coef.length;

@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "./HumanColliders";
 import { HumanHandDirection } from "./HumanHandDirection";
 import { humanHandTip } from "./HumanHandShape";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
@@ -23,6 +22,10 @@ import { humanColliderBones } from "./HumanColliderPlacement";
 import { humanHandFrameBones } from "./readHumanHandFrame";
 import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
+import { humanCollidersReading } from "./HumanColliders";
+import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
+import type { HumanHandAxis } from "./HumanHandAxis";
+import type { HumanSideLabel } from "./HumanSideLabel";
 
 /*
  * A hand brought to a target: which wrist point and hand rotation put a chosen
@@ -200,8 +203,8 @@ export namespace HumanHand {
     const bone: AutoMovieHumanoidBone = socket.bone;
     if (!humanColliderBones(body).has(bone)) return undefined;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-    const sample: ReturnType<typeof HumanColliders.reading> =
-      HumanColliders.reading(
+    const sample: ReturnType<typeof humanCollidersReading> =
+      humanCollidersReading(
         body,
         new Map([
           [
@@ -285,7 +288,7 @@ export namespace HumanHand {
     form: IAutoMovieMotionHumanHand.Shape = "relaxed",
     curl: number = 0,
   ): IAutoMovieMotionHumanHand.IFrame {
-    const Side: OffsetSide = side === "left" ? "Left" : "Right";
+    const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
     const palm: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[`palm${Side}` as AutoMovieHumanoidSocket];
     switch (surface) {
@@ -449,7 +452,7 @@ export namespace HumanHand {
     body: IAutoMovieMotionHumanBody,
     bones: ReadonlyMap<
       AutoMovieHumanoidBone,
-      Pick<IAutoMovieResolvedBone, FrameBonesEntry>
+      Pick<IAutoMovieResolvedBone, HumanWorldFrameKey>
     >,
     side: AutoMovieHumanSide,
     surface: IAutoMovieMotionHumanHand.Surface,
@@ -496,26 +499,6 @@ export namespace HumanHand {
     );
   }
 }
-
-/*
- * The alternatives of `FrameBonesEntry`'s site.
- */
-type FrameBonesEntry = "worldPosition" | "worldRotation";
-
-/*
- * The alternatives of `AlignWorld`'s site.
- */
-type AlignWorld = "normal" | "forward";
-
-/*
- * The alternatives of `AlignRest`'s site.
- */
-type AlignRest = "normal" | "forward";
-
-/*
- * The alternatives of `OffsetSide`'s site.
- */
-type OffsetSide = "Left" | "Right";
 
 /*
  * Canonical left rest basis, inverted once at construction.

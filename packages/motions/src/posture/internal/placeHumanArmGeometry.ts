@@ -7,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * Attach the existing axis and optional collider probes to a completed arm
@@ -53,7 +54,7 @@ export function placeHumanArmGeometry(
   ];
   if (surface)
     for (let i: number = 0; i < at.surface.length; ++i) {
-      const owner: PlaceHumanArmGeometryOwner = at.owners[i]!;
+      const owner: HumanArmSegment = at.owners[i]!;
       const origin: IAutoMovieVector3 =
         owner === "upper" ? pu : owner === "lower" ? pl : ph;
       const rotation: IAutoMovieQuaternion =
@@ -81,7 +82,3 @@ export function placeHumanArmGeometry(
   };
 }
 
-/*
- * The alternatives of `PlaceHumanArmGeometryOwner`'s site.
- */
-type PlaceHumanArmGeometryOwner = "upper" | "lower" | "hand";

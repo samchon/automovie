@@ -36,6 +36,7 @@ import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { selectHumanDigitGoals } from "./selectHumanDigitGoals";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import type { HumanSideLabel } from "./HumanSideLabel";
 
 /*
  * A posture's digit goals fitted on a pose whose arms are already placed: each
@@ -105,7 +106,7 @@ export namespace HumanDigitFit {
         ? "left"
         : "right";
       const name: string = digit.slice(side.length);
-      const Side: FittedSide = side === "left" ? "Left" : "Right";
+      const Side: HumanSideLabel = side === "left" ? "Left" : "Right";
       const region: IAutoMovieHumanoidSurfaces.IFrame =
         body.surfaces.regions[
           `${name.toLowerCase()}${goal.surface === "tip" ? "Tip" : "Pad"}${Side}` as AutoMovieHumanoidRegion
@@ -425,12 +426,6 @@ export namespace HumanDigitFit {
  * The record of `IFittedWorld`'s site.
  */
 type IFittedWorld = { point: IAutoMovieVector3; normal?: IAutoMovieVector3 };
-
-/*
- * The alternatives of `FittedSide`'s site.
- */
-type FittedSide = "Left" | "Right";
-
 
 /*
  * The radial extension rate soft IK is derived for, degrees per metre: 5

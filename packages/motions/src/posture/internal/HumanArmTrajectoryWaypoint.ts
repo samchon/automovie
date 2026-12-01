@@ -14,6 +14,7 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * A waypoint's record, built: the arm resting there placed (`resting`) and its
@@ -60,14 +61,14 @@ export function HumanArmTrajectoryWaypoint(
       const on: HumanArmTrajectoryModel.ISite["on"] = site.on;
       const candidates: IAutoMovieMotionHumanArmGeometry.IShape[] =
         on === undefined ? frames[a]!.shapes : colliders[on.arm]!;
-      const owners: NormalsOwnersItem[] =
+      const owners: HumanArmSegment[] =
         on === undefined
           ? []
           : frames[on.arm]!.colliders.flatMap(
               (
                 col: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number],
-              ): OwnersItemResult[] =>
-                col.shapes.map((): NormalsOwnersResult => col.owner),
+              ): HumanArmSegment[] =>
+                col.shapes.map((): HumanArmSegment => col.owner),
             );
       let best: number = -1;
       let least: number = Infinity;
@@ -118,17 +119,3 @@ export function HumanArmTrajectoryWaypoint(
   };
 }
 
-/*
- * The alternatives of `NormalsOwnersResult`'s site.
- */
-type NormalsOwnersResult = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `OwnersItemResult`'s site.
- */
-type OwnersItemResult = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `NormalsOwnersItem`'s site.
- */
-type NormalsOwnersItem = "upper" | "lower" | "hand";

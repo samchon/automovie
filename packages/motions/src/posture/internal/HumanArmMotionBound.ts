@@ -7,6 +7,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { readHumanArmCoordinateExcess } from "./HumanArmTrajectoryInvalid";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * How far the points an arm's validity reads can move between two of its
@@ -324,11 +325,6 @@ function chord(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
     (b.x * b.x + b.y * b.y + b.z * b.z + b.w * b.w);
   return 2 * Math.sqrt(Math.max(0, 1 - (dot * dot) / norms));
 }
-
-/*
- * A segment of the arm.
- */
-type Owner = "upper" | "lower" | "hand";
 
 /*
  * How far, millimetres, a read distance may differ from the exact one: the

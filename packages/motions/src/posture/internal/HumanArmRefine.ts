@@ -1,4 +1,7 @@
-import { HumanMinimumJerkSpline } from "./HumanMinimumJerkSpline";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineQuintic } from "./humanMinimumJerkSplineQuintic";
+import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
+import type { IHumanArmKnotReading } from "./IHumanArmKnotReading";
 
 /*
  * A trajectory's interpolant between its waypoints and subdivision of the
@@ -65,11 +68,11 @@ export namespace HumanArmRefine {
   export function prepareHermite(
     times: readonly number[],
     x: readonly (readonly number[])[],
-  ): (seconds: number) => IPrepareHermiteResult {
+  ): (seconds: number) => IHumanArmKnotReading {
     const n: number = times.length;
-    const solved: HumanMinimumJerkSpline.IDerivatives =
-      HumanMinimumJerkSpline.derivatives(times, x);
-    return (seconds: number): IPrepareHermiteResult2 => {
+    const solved: IHumanMinimumJerkSplineDerivatives =
+      humanMinimumJerkSplineDerivatives(times, x);
+    return (seconds: number): IHumanArmKnotReading => {
       if (seconds <= times[0]!) return { knot: 0, coordinates: [...x[0]!] };
       if (seconds >= times[n - 1]!)
         return { knot: n - 1, coordinates: [...x[n - 1]!] };
@@ -77,7 +80,7 @@ export namespace HumanArmRefine {
       const h: number = times[i + 1]! - times[i]!;
       return {
         knot: i,
-        coordinates: HumanMinimumJerkSpline.quintic(
+        coordinates: humanMinimumJerkSplineQuintic(
           x[i]!,
           x[i + 1]!,
           solved.velocities[i]!,
@@ -92,21 +95,6 @@ export namespace HumanArmRefine {
   }
 }
 
-/*
- * The record of `IPrepareHermiteResult2`'s site.
- */
-type IPrepareHermiteResult2 = {
-  readonly knot: number;
-  readonly coordinates: number[];
-};
-
-/*
- * The record of `IPrepareHermiteResult`'s site.
- */
-type IPrepareHermiteResult = {
-  readonly knot: number;
-  readonly coordinates: number[];
-};
 /*
  * The last knot at or before this second, starting at zero before the span.
  */

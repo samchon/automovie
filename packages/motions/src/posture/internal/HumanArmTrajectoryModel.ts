@@ -13,6 +13,8 @@ import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
+import type { HumanArmPart } from "./HumanArmPart";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The objective and the constraints of an arms' trajectory
@@ -310,7 +312,7 @@ export namespace HumanArmTrajectoryModel {
     lying: (
       a: number,
       k: number,
-      segment: ContextLyingSegment,
+      segment: HumanArmPart,
       bone: string,
     ) => boolean;
     /*
@@ -503,11 +505,6 @@ type IPairsItemItem = {
 };
 
 /*
- * The alternatives of `ContextLyingSegment`'s site.
- */
-type ContextLyingSegment = "upperArm" | "lowerArm" | "hand";
-
-/*
  * The record of `IContextBeyond`'s site.
  */
 type IContextBeyond = {
@@ -531,7 +528,7 @@ type ISiteOn = {
   /*
    * Its segment.
    */
-  owner: SiteOnOwner;
+  owner: HumanArmSegment;
   /*
    * The point in the segment's frame.
    */
@@ -548,7 +545,3 @@ type ISiteOn = {
   rotation?: IAutoMovieQuaternion;
 };
 
-/*
- * The alternatives of `SiteOnOwner`'s site.
- */
-type SiteOnOwner = "upper" | "lower" | "hand";

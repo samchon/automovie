@@ -23,6 +23,8 @@ import { HumanColliderCorners } from "./HumanColliderCorners";
 import { poseBones } from "./poseBones";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
+import type { IHumanBall } from "./IHumanBall";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The frame of a base: what an arm is read against at one instant
@@ -202,23 +204,23 @@ export function HumanArmFrame(
   // The arm's own colliders and their probes, the audit's corners, each
   // carried into the frame of the arm's segment it rides on.
   const surface: IAutoMovieVector3[] = [];
-  const byOwner: Record<BuiltByOwnerEntry, IAutoMovieVector3[]> = {
+  const byOwner: Record<HumanArmSegment, IAutoMovieVector3[]> = {
     upper: [],
     lower: [],
     hand: [],
   };
-  const owners: BuiltOwnersItem[] = [];
+  const owners: HumanArmSegment[] = [];
   const segments: number[] = [];
   const indices: number[] = [];
   const colliders: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"] = [];
   const corners: IAutoMovieMotionHumanArmGeometry.IFrame["body"] = [];
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const frames: Record<BuiltFramesEntry, IAutoMovieResolvedBone> = {
+  const frames: Record<HumanArmSegment, IAutoMovieResolvedBone> = {
     upper: resolved.get(bones.upper)!,
     lower: resolved.get(bones.lower)!,
     hand,
   };
-  const inverses: Partial<Record<InversesEntryItem, IAutoMovieQuaternion>> = {
+  const inverses: Partial<Record<HumanArmSegment, IAutoMovieQuaternion>> = {
     hand: unturn,
   };
 
@@ -331,7 +333,7 @@ export function HumanArmFrame(
         });
     },
   );
-  function of(owner: BuiltOfOwner): IBuiltOf {
+  function of(owner: HumanArmSegment): IHumanBall {
     return sphere(byOwner[owner]);
   }
   const bounds: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] = {
@@ -460,42 +462,9 @@ function segmentReach(
 }
 
 /*
- * The record of `IBuiltOf`'s site.
- */
-type IBuiltOf = {
-  centre: IAutoMovieVector3;
-  radius: number;
-};
-
-/*
- * The alternatives of `BuiltOfOwner`'s site.
- */
-type BuiltOfOwner = "upper" | "lower" | "hand";
-
-/*
  * The alternatives of `BuiltOwner`'s site.
  */
 type BuiltOwner = "upper" | "lower" | "hand" | null;
-
-/*
- * The alternatives of `InversesEntryItem`'s site.
- */
-type InversesEntryItem = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `BuiltFramesEntry`'s site.
- */
-type BuiltFramesEntry = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `BuiltOwnersItem`'s site.
- */
-type BuiltOwnersItem = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `BuiltByOwnerEntry`'s site.
- */
-type BuiltByOwnerEntry = "upper" | "lower" | "hand";
 
 /*
  * The slack a segment's sphere test keeps over the corner filter, metres: far
@@ -559,17 +528,9 @@ function sameHulls(
 }
 
 /*
- * The record of `ISphereResult`'s site.
- */
-type ISphereResult = {
-  centre: IAutoMovieVector3;
-  radius: number;
-};
-
-/*
  * A sphere about points: their mean and the farthest one's distance.
  */
-function sphere(points: readonly IAutoMovieVector3[]): ISphereResult {
+function sphere(points: readonly IAutoMovieVector3[]): IHumanBall {
   const scale: number = 1 / Math.max(1, points.length);
   let x: number = 0;
   let y: number = 0;

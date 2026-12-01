@@ -17,8 +17,11 @@ import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanContactFreedom } from "./HumanContactFreedom";
-import { HumanLinkCertificate } from "./HumanLinkCertificate";
+import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
+import { humanContactFreedomHeld } from "./HumanContactFreedom";
+import { humanContactFreedomPoint } from "./HumanContactFreedom";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * What the arm trajectory reads at one waypoint (`HumanArmTrajectoryModel`):
@@ -201,7 +204,7 @@ export namespace HumanArmTrajectoryPairs {
         // The link pair's certificate: every allowance is no more than zero,
         // so a bound past the cut leaves every probe of the pair beyond it.
         if (certifies && !rested && link.solids.length !== 0) {
-          const least: number = HumanLinkCertificate.certify(
+          const least: number = humanLinkCertificateCertify(
             link.solids,
             link.offset,
             HumanArmShapes.fixedSolid(frame, shape),
@@ -293,7 +296,7 @@ export namespace HumanArmTrajectoryPairs {
       const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
         where < 0 ? undefined : frame.shapes[where];
       const height: number | undefined = c.siteHeights[a]![k];
-      // A contact free to slide (`HumanContactFreedom.point`) is read against
+      // A contact free to slide (`humanContactFreedomPoint`) is read against
       // its site moved with the hand: every reader of the site's place reads
       // it here, the miss's finite differences included.
       const own: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
@@ -305,7 +308,7 @@ export namespace HumanArmTrajectoryPairs {
         point:
           own === undefined
             ? site.point
-            : HumanContactFreedom.point(
+            : humanContactFreedomPoint(
                 site.point,
                 site.rotation,
                 site.freedom,
@@ -431,7 +434,7 @@ export namespace HumanArmTrajectoryPairs {
    * The rotation a site holds the hand to at a waypoint: the site's asked
    * rotation where it stands (`ILocated.rotation`, else the site's own),
    * turned by the hand's free turns (`HumanArmTrajectoryModel.ISite.freedom`,
-   * `HumanContactFreedom.held`). None for a site that asks no rotation.
+   * `humanContactFreedomHeld`). None for a site that asks no rotation.
    * Parameter at: The site as placed.
    * Parameter site: The site.
    * Parameter hand: The hand's world rotation.
@@ -446,7 +449,7 @@ export namespace HumanArmTrajectoryPairs {
       at.rotation ?? site.rotation;
     return asked === undefined
       ? undefined
-      : HumanContactFreedom.held(asked, site.freedom, hand);
+      : humanContactFreedomHeld(asked, site.freedom, hand);
   }
 
   /*
@@ -472,11 +475,6 @@ export namespace HumanArmTrajectoryPairs {
 }
 
 /*
- * The record of `IRelativeResult`'s site.
- */
-type IRelativeResult = { point: IAutoMovieVector3; turn: IAutoMovieQuaternion };
-
-/*
  * The record of `ILocatedRotation`'s site.
  */
 type ILocatedRotation = { rotation?: IAutoMovieQuaternion };
@@ -498,7 +496,7 @@ type ILocatedOn = {
   /*
    * Its rigid segment carrying the site.
    */
-  owner: LocatedOnOwner;
+  owner: HumanArmSegment;
 
   /*
    * That segment's actual world origin, metres.
@@ -506,7 +504,3 @@ type ILocatedOn = {
   origin: IAutoMovieVector3;
 };
 
-/*
- * The alternatives of `LocatedOnOwner`'s site.
- */
-type LocatedOnOwner = "upper" | "lower" | "hand";

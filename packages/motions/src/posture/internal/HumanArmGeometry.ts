@@ -25,6 +25,8 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import type { IHumanClinicalAngles } from "./IHumanClinicalAngles";
+import type { HumanClinicalAxis } from "./HumanClinicalAxis";
 
 /*
  * An arm's joint-space coordinates and what they place: the shoulder's
@@ -107,7 +109,7 @@ export namespace HumanArmGeometry {
       );
     function has(
       c: IAutoMovieJointConstraint | null,
-      key: PrepareHasKey,
+      key: HumanClinicalAxis,
     ): boolean {
       return c === null || c[key] !== null;
     }
@@ -308,7 +310,7 @@ export namespace HumanArmGeometry {
     c: readonly number[],
     turned: IAutoMovieQuaternion = shoulder(setup, c),
   ): IAutoMovieMotionHumanArmClearance.IArm {
-    const read: IArmRead =
+    const read: IHumanClinicalAngles =
       AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
         turned,
         setup.basis(setup.bones.upper, "decomposeJointRotation axes"),
@@ -364,19 +366,9 @@ export namespace HumanArmGeometry {
 }
 
 /*
- * The record of `IArmRead`'s site.
- */
-type IArmRead = { flexion: number; abduction: number; twist: number };
-
-/*
  * The record of `IEncodePlace`'s site.
  */
 type IEncodePlace = { x: number; y: number; twist: number };
-
-/*
- * The alternatives of `PrepareHasKey`'s site.
- */
-type PrepareHasKey = "flexion" | "abduction" | "twist";
 
 /*
  * A bone of the body's skeleton.

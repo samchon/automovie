@@ -20,11 +20,13 @@ import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanLinkCertificate } from "./HumanLinkCertificate";
 import { humanShapeFramingSphere } from "./HumanShapeFraming";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
 import { reachesHumanArmCluster } from "./HumanArmTrajectoryClusters";
 import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryClustersCluster";
+import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
+import type { HumanArmPart } from "./HumanArmPart";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * Collision pairs against moving arm colliders: the two solved arms against
@@ -53,7 +55,7 @@ export namespace HumanArmTrajectoryOverlap {
     /*
      * The other arm's segment the shape rides on.
      */
-    owner: CrossingOwner;
+    owner: HumanArmSegment;
     /*
      * The shape's bone.
      */
@@ -96,7 +98,7 @@ export namespace HumanArmTrajectoryOverlap {
     /*
      * The arm's segment the shape rides on.
      */
-    owner: EmbeddedOwner;
+    owner: HumanArmSegment;
     /*
      * The corner's bone.
      */
@@ -246,7 +248,7 @@ export namespace HumanArmTrajectoryOverlap {
             // The link pair's certificate: every allowance is no more than
             // zero, so a bound past the cut leaves every probe beyond it.
             if (certifies && !rested && link.solids.length !== 0) {
-              const least: number = HumanLinkCertificate.certify(
+              const least: number = humanLinkCertificateCertify(
                 link.solids,
                 link.offset,
                 solids[i]!,
@@ -472,7 +474,7 @@ export namespace HumanArmTrajectoryOverlap {
           }
           if (frame.related[corner.part]?.[shape.part] === true) return;
           const key: number = corner.part * mine.length + j;
-          const own: EmbeddedVisitOwn =
+          const own: HumanArmPart =
             owners[j] === "upper"
               ? "upperArm"
               : owners[j] === "lower"
@@ -573,7 +575,7 @@ export namespace HumanArmTrajectoryOverlap {
               return;
             }
             const key: number = s.part * mine.length + j;
-            const own: EmbeddedVisitOwn =
+            const own: HumanArmPart =
               owners[j] === "upper"
                 ? "upperArm"
                 : owners[j] === "lower"
@@ -711,7 +713,7 @@ export namespace HumanArmTrajectoryOverlap {
             if (body.length !== 0)
               certificates[j] = Math.min(
                 ...body.map((solid) =>
-                  HumanLinkCertificate.certify(
+                  humanLinkCertificateCertify(
                     [solids[j]!],
                     model.parts[part]!.offset,
                     solid,
@@ -801,17 +803,4 @@ const OWNERS: readonly HumanArmTrajectoryShapeOwnersOwner[] = [
   "lower",
   "hand",
 ];
-/*
- * The alternatives of `EmbeddedVisitOwn`'s site.
- */
-type EmbeddedVisitOwn = "upperArm" | "lowerArm" | "hand";
 
-/*
- * The alternatives of `EmbeddedOwner`'s site.
- */
-type EmbeddedOwner = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `CrossingOwner`'s site.
- */
-type CrossingOwner = "upper" | "lower" | "hand";

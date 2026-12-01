@@ -7,6 +7,7 @@ import type { IAutoMovieMotionHumanColliders, IAutoMoviePhysicalHullFaces, IAuto
 
 import { HumanColliderBound } from "./HumanColliderBound";
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
+import type { IHumanBall } from "./IHumanBall";
 
 /*
  * A placed shape's bounding sphere (`sphere`) and, for a hull, its face planes,
@@ -53,7 +54,7 @@ export function HumanShapeFraming(
 export function humanShapeFramingSphere(
   pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
   shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-): ISphereResult {
+): IHumanBall {
   const local: IAutoMovieMotionHumanColliders.IBall =
     HumanColliderBound(shape);
   return {
@@ -94,4 +95,3 @@ function planes(shape: IAutoMoviePhysicalShapeHull): Float64Array {
   return packed;
 }
 
-type ISphereResult = { centre: IAutoMovieVector3; radius: number };

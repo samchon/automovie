@@ -15,6 +15,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJacobiansMotion";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The Jacobians of every probe, the contact and the hand's rotation of every
@@ -130,7 +131,7 @@ export function humanArmWaypointJacobian(
     here,
     c.free[a]!,
   )) {
-    const frames: Record<WaypointFramesEntry, IHumanArmTrajectoryJacobiansMotion> = {
+    const frames: Record<HumanArmSegment, IHumanArmTrajectoryJacobiansMotion> = {
       upper: motion(column.upper),
       lower: motion(column.lower),
       hand: motion(column.hand),
@@ -199,7 +200,7 @@ export function humanArmCarriedJacobian(
   jac: readonly (readonly IHumanArmTrajectoryJacobiansJacobian[])[],
   b: number,
   k: number,
-  owner: CarriedOwner,
+  owner: HumanArmSegment,
   p: IAutoMovieVector3,
 ): IAutoMovieVector3[] {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = at.placed[b]![k]!;
@@ -214,7 +215,7 @@ export function humanArmCarriedJacobian(
     origin,
   );
   return jac[b]![k]!.segments.map(
-    (column: Record<CarriedColumnEntry, IHumanArmTrajectoryJacobiansMotion>): IAutoMovieVector3 =>
+    (column: Record<HumanArmSegment, IHumanArmTrajectoryJacobiansMotion>): IAutoMovieVector3 =>
       pointMotion(column[owner], offset),
   );
 }
@@ -288,22 +289,3 @@ function motion(twist: IAutoMovieMotionHumanJacobian.ITwist): IHumanArmTrajector
   };
 }
 
-/*
- * The alternatives of `CarriedColumnEntry`'s site.
- */
-type CarriedColumnEntry = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `CarriedOwner`'s site.
- */
-type CarriedOwner = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `WaypointFramesEntry`'s site.
- */
-type WaypointFramesEntry = "upper" | "lower" | "hand";
-
-/*
- * The alternatives of `SegmentsEntryItem`'s site.
- */
-export type SegmentsEntryItem = "upper" | "lower" | "hand";

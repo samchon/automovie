@@ -20,7 +20,6 @@ import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
-import { HumanContactFreedom } from "./HumanContactFreedom";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import { humanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
@@ -28,6 +27,8 @@ import { humanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
 import { humanArmSweepEnds } from "./HumanArmSweepGradient";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { humanArmTrajectoryLimitRows } from "./HumanArmTrajectoryLimits";
+import { humanContactFreedomResidual } from "./HumanContactFreedom";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The convex subproblem of an arms' trajectory about an iterate
@@ -129,7 +130,7 @@ export namespace HumanArmTrajectoryConvex {
     function carried(
       b: number,
       k: number,
-      owner: ConvexifyCarriedOwner,
+      owner: HumanArmSegment,
       p: IAutoMovieVector3,
     ): IAutoMovieVector3[] {
       return humanArmCarriedJacobian(at, jac, b, k, owner, p);
@@ -336,7 +337,7 @@ export namespace HumanArmTrajectoryConvex {
               HumanArmTrajectoryPairs.held(at, site, placedK.hand)!,
               placedK.hand,
             );
-            for (const e of HumanContactFreedom.residual(site.freedom) ??
+            for (const e of humanContactFreedomResidual(site.freedom) ??
               HumanArmTrajectoryPairs.AXES) {
               const v: ILinear = along(a, k, jac[a]![k]!.hand, e);
               square(
@@ -464,11 +465,6 @@ export namespace HumanArmTrajectoryConvex {
     return { n: variables, band: fullBand, p: expanded, q: linear, rows };
   }
 }
-
-/*
- * The alternatives of `ConvexifyCarriedOwner`'s site.
- */
-type ConvexifyCarriedOwner = "upper" | "lower" | "hand";
 
 /*
  * A linear form in the subproblem's variables.

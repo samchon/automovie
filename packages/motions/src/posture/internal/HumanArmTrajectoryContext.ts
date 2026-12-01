@@ -17,6 +17,8 @@ import { HumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
+import type { IHumanAngleRange } from "./IHumanAngleRange";
+import type { HumanClinicalAxis } from "./HumanClinicalAxis";
 
 /*
  * Bind genuine arm setup metadata for one unchanged-body trajectory
@@ -364,12 +366,12 @@ function boxes(
   back: readonly number[],
 ): ([number, number] | null)[] {
   const out: ([number, number] | null)[] = new Array(HumanArmGeometry.DIMENSIONS).fill(null);
-  const twist: IBoxesTwist = setup.constraint.upper.swingTwist!.twist;
+  const twist: IHumanAngleRange = setup.constraint.upper.swingTwist!.twist;
   out[2] = [
     Math.min(twist.min, rest[2]!, back[2]!),
     Math.max(twist.max, rest[2]!, back[2]!),
   ];
-  const axes: readonly BoxesKey[] = ["flexion", "abduction", "twist"];
+  const axes: readonly HumanClinicalAxis[] = ["flexion", "abduction", "twist"];
   const distal: readonly (readonly [
     IAutoMovieMotionHumanArmGeometry.ISetup["constraint"]["lower"],
     number,
@@ -377,9 +379,9 @@ function boxes(
     [setup.constraint.lower, 3],
     [setup.constraint.hand, 6],
   ];
-  axes.forEach((key: BoxesKey, i: number): void => {
+  axes.forEach((key: HumanClinicalAxis, i: number): void => {
     for (const [constraint, o] of distal) {
-      const r: IBoxesR | null | undefined = constraint?.[key];
+      const r: IHumanAngleRange | null | undefined = constraint?.[key];
       if (r !== null && r !== undefined) out[o + i] = [r.min, r.max];
     }
   });
@@ -444,17 +446,3 @@ export type IProblemArmsItem = {
   anchor?: IAutoMovieMotionHumanArmClearance.IArm;
 };
 
-/*
- * The record of `IBoxesR`'s site.
- */
-type IBoxesR = { min: number; max: number };
-
-/*
- * The alternatives of `BoxesKey`'s site.
- */
-type BoxesKey = "flexion" | "abduction" | "twist";
-
-/*
- * The record of `IBoxesTwist`'s site.
- */
-type IBoxesTwist = { min: number; max: number };

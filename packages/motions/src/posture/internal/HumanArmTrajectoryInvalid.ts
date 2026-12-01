@@ -8,6 +8,7 @@ import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
+import type { IHumanArmViolation } from "./IHumanArmViolation";
 
 /*
  * How far the arms' configuration at a waypoint passes the tangle audit's
@@ -37,7 +38,7 @@ export function HumanArmTrajectoryInvalid(
   forwardCertified: boolean = false,
   tasks: boolean = true,
   excess?: HumanArmTrajectoryExcess.IExcess,
-): IOfResult {
+): IHumanArmViolation {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = q.map(
     (
       v: readonly number[],
@@ -45,7 +46,7 @@ export function HumanArmTrajectoryInvalid(
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
       HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![k]!, v),
   );
-  let worst: IOfWorst = { value: -Infinity, what: "" };
+  let worst: IHumanArmViolation = { value: -Infinity, what: "" };
   function note(value: number, what: () => string): void {
     if (value > worst.value) worst = { value, what: what() };
   }
@@ -165,12 +166,3 @@ export function humanArmSwingRadius(
   );
 }
 
-/*
- * The record of `IOfWorst`'s site.
- */
-type IOfWorst = { value: number; what: string };
-
-/*
- * The record of `IOfResult`'s site.
- */
-type IOfResult = { value: number; what: string };
