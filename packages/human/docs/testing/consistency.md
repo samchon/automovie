@@ -33,6 +33,6 @@ Inspect realistic Human geometry with matched captures of the actual assembly. U
 
 Whole-figure acceptance is pending. The round must cover the neutral assembly, 20 length cases, the tissue cases, and 40 nail frames across all 20 nail sites. Check the assembled skin for closed topology, correct winding, genus, empty-space probes and contact gaps. Verify the overlap limit of 0.01 mm and record any crossing or gap with the implicated surfaces and its position.
 
-Use the checkout's Human capture entry to render the selected source through its actual producer. Record the source, pose, revision and camera for each capture. Keep local F1 case sources and receipts out of package publication. [Capture instructions](../../README.md#inspection).
+Use the checkout's Human capture entry to render the selected source through its actual producer. Record the source, pose, revision and camera for each capture. Keep local F1 case sources and receipts out of package publication. [Capture instructions](../inspection.md#commands).
 
 Open the clay, curves over clay and close views of each joint beside the public reference where comparable. Include the shoulder from the front, back and below and the axilla close up. Include the hand from the back and palm, between the fingers and at the fingertips. Include the foot from above, from the sole, between the toes and from the side. Judge naturalness directly from those views. Record the frame and reason for each visual decision. Use differences from exemplars as optional diagnostics when they help explain a finding.
