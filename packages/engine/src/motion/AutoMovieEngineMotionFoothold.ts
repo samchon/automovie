@@ -8,7 +8,16 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** Where a sole stands on slopes, curbs, stones and slippery ground. */
+/**
+ * Where one foot stands on a slope, a curb, a stone or ice, and how it slides
+ * where it does not hold.
+ *
+ * Use it for a step placed by itself. For a whole gait give `foothold` to
+ * `AutoMovieEngineMotionStride.plan`, and for the body over several feet use
+ * `AutoMovieEngineMotionGroundFit.fit`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionFoothold {
   /** A sole looking for a place. */
   export interface IProps {
@@ -89,13 +98,19 @@ export namespace AutoMovieEngineMotionFoothold {
   export type RefusalKind = "sole" | "slope" | "gap" | "taken";
 
   /**
-   * Finds the nearest place a sole fits (towr d6c6787,
-   * `towr/include/towr/terrain/height_map.h`, BSD-3; ozz-animation 744eb9d,
-   * `samples/foot_ik/`, MIT).
+   * Finds the place nearest a wanted point where a sole fits the ground.
+   *
+   * The sole lies along the ground's normal. `slips` says whether the ground's
+   * friction, or the given one, holds it.
+   *
+   * Follows towr d6c6787, `towr/include/towr/terrain/height_map.h`, BSD-3, for
+   * the terrain, and ozz-animation 744eb9d, `samples/foot_ik/`, MIT, for the
+   * sole.
    *
    * @param props The sole, the wanted place and the ground.
-   * @returns The foothold, or a refusal naming what no place within the radius
-   *   meets: `sole` points, `slope`, `gap` or `taken` places.
+   * @returns The foothold, or a refusal naming what no place within `radius`
+   *   meets, with axis `near`: `sole`, `slope`, `gap` or `taken`. Widen
+   *   `radius`, or move `near` onto better ground.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function find(
@@ -105,8 +120,13 @@ export namespace AutoMovieEngineMotionFoothold {
   }
 
   /**
-   * Slides a foot that does not hold, by `AutoMovieEnginePhysicalProp.slide`
-   * (towr d6c6787, `towr/include/towr/terrain/height_map.h`, BSD-3).
+   * Slides a foot that does not hold, until it is lifted.
+   *
+   * Give it the slipping foothold `find` returned. A foothold that holds stays
+   * still. No refusal.
+   *
+   * Follows Coulomb sliding as `AutoMovieEnginePhysicalProp.slide` reads it, on
+   * the plane of towr d6c6787, `height_map.h`, BSD-3.
    *
    * @param props The foothold and the slip.
    * @returns The foot's position by film second, world metres.

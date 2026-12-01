@@ -8,7 +8,17 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
-/** Walkable ground as joined convex polygons, searched for routes. */
+/**
+ * Walkable ground as joined convex polygons, searched for routes round what
+ * stands on it.
+ *
+ * Use it for chases, fleeing crowds and any walk across a dressed set. For
+ * rooms, doors and stairs of a built environment use
+ * `AutoMovieEngineBuiltRoute`, and for people avoiding each other
+ * `AutoMovieEngineMotionCrowd.steer`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineNavigationMesh {
   /** A prism a route goes round. */
   export interface IObstacle {
@@ -116,13 +126,23 @@ export namespace AutoMovieEngineNavigationMesh {
   export type RouteRefusal = "from" | "to" | "unreachable";
 
   /**
-   * Prepares a navigation mesh for one body (recastnavigation 9f4ce64,
-   * `Recast/Source/` and `Detour/Source/DetourNavMeshQuery.cpp`, `findPath`
-   * and `findStraightPath`, zlib).
+   * Prepares the ground one body can cross, once for every route it takes.
+   *
+   * `route` gives corners that keep the body's radius from every edge and
+   * obstacle, shortest first. A straight walk has two. Pass them to
+   * `AutoMovieEngineMotionPath.prepare` or to a crowd agent's goals.
+   *
+   * A route refuses `from` or `to` (those axes) off the mesh: move it with
+   * `nearest`; and `unreachable` (axis `to`): open a way or add a link.
+   *
+   * Follows recastnavigation 9f4ce64, `Recast/Source/` and
+   * `Detour/Source/DetourNavMeshQuery.cpp`, `findPath` and `findStraightPath`,
+   * zlib.
    *
    * @param props The ground, obstacles, links and body.
-   * @returns The mesh, or a refusal: `radius` not positive; `area` with
-   *   nowhere the body fits; `link` with an end off the mesh.
+   * @returns The mesh, or a refusal: `radius` (axis `radius`) not positive:
+   *   give one that is; `area` (axis `area`) with nowhere the body fits: widen
+   *   it; `link` (axis `links[i]`) with an end off the mesh: move it on.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

@@ -2,7 +2,15 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** A wing pair's stroke by time, from the body's size and flight mode. */
+/**
+ * A pair of wings by time, from the body's size and how it flies.
+ *
+ * Use it for a bird, a bat, an insect or a dragon, and pose the wing joints
+ * from `at`. For where the flyer goes use `AutoMovieEngineMotionFlight`, and
+ * for the bank `AutoMovieEngineMotionAttitude.coordinated`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionWing {
   /** A flyer and how it flies. */
   export interface IProps {
@@ -21,11 +29,14 @@ export namespace AutoMovieEngineMotionWing {
     /** Beats a second, hertz; the size's own frequency when absent. */
     frequency?: number;
 
-    /** Top to bottom of the stroke, degrees; the mode's own when absent. */
-    amplitude?: number;
+    /** Top to bottom of the stroke, degrees, above 0 to 180. */
+    amplitude: number;
 
-    /** The share of a period spent flapping, for the intermittent modes. */
-    duty?: number;
+    /**
+     * The share of a period spent flapping, above 0 to 1, read by `flapBound`
+     * and `flapGlide`.
+     */
+    duty: number;
 
     /** Gravity, metres per second squared; standard when absent. */
     gravity?: number;
@@ -71,13 +82,19 @@ export namespace AutoMovieEngineMotionWing {
   export type RefusalKind = "size" | "frequency" | "amplitude" | "duty";
 
   /**
-   * Prepares a wing's stroke (Pennycuick 1990, J. Exp. Biol. 150:171, for the
-   * frequency; Tobalske 2007, J. Exp. Biol. 210:3135, for the intermittent
-   * modes).
+   * Prepares a wing's stroke for one mode of flight.
+   *
+   * Without `frequency` it beats at Pennycuick's rate for its mass, span and
+   * area. A glide or a soar holds the wings still. The intermittent modes flap
+   * for `duty` of each period, then fold (`flapBound`) or glide (`flapGlide`).
+   *
+   * Follows Pennycuick 1990, J. Exp. Biol. 150:171, for the frequency, and
+   * Tobalske 2007, J. Exp. Biol. 210:3135, for the intermittent modes.
    *
    * @param props The flyer and its mode.
-   * @returns The wing, or a refusal: `size` for a figure not positive;
-   *   `frequency`, `amplitude` or `duty` out of range.
+   * @returns The wing, or a refusal: `size` (axis `mass`, `span` or `area`) not
+   *   positive: give one that is; `frequency`, `amplitude` or `duty` (those
+   *   axes) out of range: use one in `feasible`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

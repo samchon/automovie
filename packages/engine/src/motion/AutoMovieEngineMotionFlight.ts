@@ -15,7 +15,17 @@ import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** A winged flight in three dimensions, banked into its turns. */
+/**
+ * A winged flight through the air, banked into its turns: climbs, descents,
+ * loops, rolls, take-offs and landings.
+ *
+ * Use it for a plane, a glider, a bird or a dragon. For a helicopter or a drone
+ * use `AutoMovieEngineMotionRotorcraft`, for the wings' beat
+ * `AutoMovieEngineMotionWing`, and for a path on the ground
+ * `AutoMovieEngineMotionTrajectoryPlanner`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionFlight {
   /** One manoeuvre of a flight. */
   export type ILeg =
@@ -132,14 +142,23 @@ export namespace AutoMovieEngineMotionFlight {
     | "sink";
 
   /**
-   * Plans a flight of legs (FAA Airplane Flying Handbook FAA-H-8083-3C,
-   * chapters 4, 6, 9 and 10). No permissive source plans one: JSBSim c5858b8
-   * is LGPL and simulates forces.
+   * Plans a flight of manoeuvres from one start.
+   *
+   * The body banks as `AutoMovieEngineMotionAttitude.coordinated` turns it, and
+   * its bank, climb and load are continuous where legs meet. It claims the
+   * body's frame, and instants `leg<k>Start`, `rotate`, `liftoff`, `flare` and
+   * `touchdown`.
+   *
+   * Follows the FAA Airplane Flying Handbook, FAA-H-8083-3C, chapters 4, 6, 9
+   * and 10. No open source under a usable licence plans one: JSBSim c5858b8 is
+   * LGPL and simulates forces.
    *
    * @param props The start, the legs and the limits.
-   * @returns The flight, or a refusal: `legs` for none; `speed` a leg cannot
-   *   reach; `bank`, `roll` or `load` past its limit; `sink` for a touchdown
-   *   faster than its flare allows.
+   * @returns The flight, or a refusal: `legs` (axis `legs`) for none: give one;
+   *   `speed` (axis `legs[i].speed`) out of reach: use one in `feasible`;
+   *   `bank`, `roll` or `load` (axis `legs[i]`) past its limit: widen the turn,
+   *   lengthen the roll or slow down; `sink` (axis `legs[i].sink`) past the
+   *   flare's: raise its height.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(
@@ -149,11 +168,18 @@ export namespace AutoMovieEngineMotionFlight {
   }
 
   /**
-   * Banks a body along a planned trajectory by `atan(v² κ / g)` (FAA-H-8083-3C,
-   * chapter 3, coordinated turns).
+   * Banks a flyer along a trajectory already planned.
+   *
+   * The bank is `atan(v² κ / g)` for the speed `v` and the curvature `κ`. Use
+   * it for a level flight drawn as a trajectory. For manoeuvres in height use
+   * `prepare`.
+   *
+   * Follows the FAA Airplane Flying Handbook, FAA-H-8083-3C, chapter 3,
+   * coordinated turns.
    *
    * @param props The trajectory and the greatest bank.
-   * @returns The flight, or a refusal: `bank` past its limit.
+   * @returns The flight, or a refusal: `bank` (axis `plan`) past its limit:
+   *   widen the turn or slow down.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function along(

@@ -5,7 +5,15 @@ import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** A helicopter's or drone's path, attitude and rotor speeds. */
+/**
+ * A helicopter's or drone's path, tilt and rotor speeds.
+ *
+ * Use it for hover, take-off, travel, landing and a descent without power. A
+ * hover is two waypoints at one point. For a winged flyer use
+ * `AutoMovieEngineMotionFlight`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionRotorcraft {
   /** A point the craft passes. */
   export interface IWaypoint {
@@ -116,14 +124,23 @@ export namespace AutoMovieEngineMotionRotorcraft {
     | "sink";
 
   /**
-   * Plans a minimum-snap flight through waypoints with its attitude and rotor
-   * speeds (Mellinger and Kumar 2011; drake a09e193,
-   * `examples/quadrotor/quadrotor_plant.cc`, BSD-3).
+   * Plans the smoothest flight through waypoints, with the tilt and rotor
+   * speeds its acceleration needs.
+   *
+   * It claims the craft's frame, each rotor's speed and turn, and an instant
+   * `waypoint<k>` at each point. The path is
+   * `AutoMovieEngineMotionMinimumSnap.prepare` and the tilt
+   * `AutoMovieEngineMotionAttitude.coordinated`.
+   *
+   * Follows Mellinger and Kumar 2011, "Minimum snap trajectory generation and
+   * control for quadrotors". The rotor model is drake a09e193,
+   * `examples/quadrotor/quadrotor_plant.cc`, BSD-3.
    *
    * @param props The craft and its waypoints.
-   * @returns The flight, or a refusal: `waypoints` for too few or unordered;
-   *   `tilt` past its limit; `thrust` past a rotor's; `rotors` that cannot
-   *   turn the craft.
+   * @returns The flight, or a refusal: `waypoints` (axis `waypoints`) too few
+   *   or out of order: fix them; `tilt` or `thrust` (axis
+   *   `waypoints[i].seconds`) past its limit: give the leg more time; `rotors`
+   *   (axis `rotors`) that cannot turn the craft: add one.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(
@@ -133,12 +150,18 @@ export namespace AutoMovieEngineMotionRotorcraft {
   }
 
   /**
-   * Plans a glide, flare and touchdown without power (FAA Helicopter Flying
-   * Handbook FAA-H-8083-21B, chapter 11, autorotation).
+   * Plans a glide, flare and touchdown after the engine fails.
+   *
+   * It claims the craft's frame, the rotor's speed and turn, and instants
+   * `entry`, `flare`, `cushion` and `touchdown`.
+   *
+   * Follows the FAA Helicopter Flying Handbook, FAA-H-8083-21B, chapter 11,
+   * autorotation.
    *
    * @param props The craft at the failure and its landing.
-   * @returns The descent, or a refusal: `height` too low to flare; `sink` past
-   *   its limit.
+   * @returns The descent, or a refusal: `height` (axis `position.y`) too low to
+   *   flare: start higher; `sink` (axis `sink`) past its limit: raise `flare`
+   *   or the rotor's inertia.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function autorotate(

@@ -4,7 +4,15 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** The smoothest timed curve through points, for flying things and cranes. */
+/**
+ * The smoothest timed curve through points, continuous through its jerk.
+ *
+ * Use it for a drone, a camera or a crane's hook that must not swing. It may
+ * overshoot between unevenly timed points, so for a limb or a contact use
+ * `AutoMovieEngineMotionKeyCurve`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionMinimumSnap {
   /** A point the curve passes. */
   export interface IKey {
@@ -55,13 +63,19 @@ export namespace AutoMovieEngineMotionMinimumSnap {
   export type RefusalKind = "keys" | "seconds";
 
   /**
-   * Prepares the piecewise polynomial of least integrated squared snap, solved
-   * by `AutoMovieEngineSparseQuadratic` (Mellinger and Kumar 2011; drake
-   * a09e193, `kinematic_trajectory_optimization.cc`, BSD-3).
+   * Prepares the piecewise polynomial through keys whose integrated squared
+   * snap is least.
    *
-   * @param keys The keys, at least two, at rest where the ends state none.
-   * @returns The curve, or a refusal: `keys` for too few; `seconds` that do
-   *   not increase.
+   * The program is solved by `AutoMovieEngineSparseQuadratic`.
+   *
+   * Follows Mellinger and Kumar 2011, and drake a09e193,
+   * `kinematic_trajectory_optimization.cc`, BSD-3.
+   *
+   * @param keys The keys, at least two, at rest where the ends state no
+   *   velocity.
+   * @returns The curve, or a refusal: `keys` (axis `keys`) too few: give two;
+   *   `seconds` (axis `keys[i].seconds`) that do not increase: move the key
+   *   later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

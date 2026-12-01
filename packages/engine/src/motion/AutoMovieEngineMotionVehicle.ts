@@ -234,12 +234,19 @@ export namespace AutoMovieEngineMotionVehicle {
   }
 
   /**
-   * The belt speeds that skid a tracked vehicle round a curve or in place
-   * (JoltPhysics 7f019b7, `Jolt/Physics/Vehicle/TrackedVehicleController.cpp`,
-   * MIT). Turn the belts with `AutoMovieEngineMotionConveyor`.
+   * Reads the belt speeds that carry a tracked vehicle round a curve or turn it
+   * in place.
+   *
+   * Turn each belt by `AutoMovieEngineMotionConveyor` at its speed's integral.
+   * For wheels that steer use `ackermann`. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows JoltPhysics 7f019b7,
+   * `Jolt/Physics/Vehicle/TrackedVehicleController.cpp`, MIT.
    *
    * @param props The tracks, the curve and the speed.
-   * @returns The belts' speeds.
+   * @returns The belts' speeds, opposite when it turns in place.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function tracked(props: ITracked): IBelts {
@@ -292,14 +299,23 @@ export namespace AutoMovieEngineMotionVehicle {
   export type SlipRefusal = "radius" | "friction" | "angle";
 
   /**
-   * The steer and wheel speeds of a vehicle drifting at a stated angle to its
-   * path (JoltPhysics 7f019b7, `Jolt/Physics/Vehicle/WheeledVehicleController.cpp`,
-   * MIT; bullet3 d3afe76, `BulletDynamics/Vehicle/btRaycastVehicle.cpp`, zlib).
-   * An angle of 0 steers as `ackermann` does.
+   * Reads the steer and wheel speeds of a car drifting or skidding at a stated
+   * angle to its path.
+   *
+   * Use it for a drift, a skid or a handbrake turn. An angle of 0 steers as
+   * `ackermann` does.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows JoltPhysics 7f019b7,
+   * `Jolt/Physics/Vehicle/WheeledVehicleController.cpp`, MIT, and bullet3
+   * d3afe76, `src/BulletDynamics/Vehicle/btRaycastVehicle.cpp`, zlib.
    *
    * @param props The vehicle, its path, tyres and angle.
-   * @returns The wheels, or a refusal: `radius` as `ackermann` refuses;
-   *   `friction` under the path's demand; `angle` the steer cannot hold.
+   * @returns The wheels, or a refusal: `radius` (axis `curvature`) as
+   *   `ackermann` refuses: widen the bend; `friction` (axis `speed`) under the
+   *   bend's demand: slow into `feasible`; `angle` (axis `angle`) the steer
+   *   cannot hold: use one in `feasible`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function slip(

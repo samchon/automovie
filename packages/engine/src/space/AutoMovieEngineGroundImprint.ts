@@ -7,7 +7,15 @@ import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
-/** Footprints, tyre tracks and sinking in sand, mud or snow. */
+/**
+ * Footprints, tyre tracks and sinking in sand, mud or snow.
+ *
+ * Use it once a walk or a drive is planned, with its contacts. Read feet and
+ * wheels from `at` so they sink. For rigid terrain use
+ * `AutoMovieEngineMotionGroundFit`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineGroundImprint {
   /** A soft ground. */
   export interface IMaterial {
@@ -82,12 +90,19 @@ export namespace AutoMovieEngineGroundImprint {
   export type RefusalKind = "material" | "contact";
 
   /**
-   * Presses contacts into soft ground (Sumner, O'Brien and Hodgins 1999,
-   * "Animating sand, mud, and snow", Comput. Graph. Forum 18:17).
+   * Presses contacts into soft ground in time order, each into what the ones
+   * before it left.
+   *
+   * Displaced ground rises round a contact and slumps to the material's slope
+   * of repose. Rigid ground takes no print.
+   *
+   * Follows Sumner, O'Brien and Hodgins 1999, "Animating sand, mud, and snow",
+   * Comput. Graph. Forum 18:17.
    *
    * @param props The ground, material and contacts.
-   * @returns The marked ground, or a refusal: `material` figures out of range;
-   *   `contact` that leaves before it presses.
+   * @returns The marked ground, or a refusal: `material` (axis `material`) with
+   *   a figure out of range: use one in `feasible`; `contact` (axis
+   *   `contacts[i].to`) that leaves before it presses: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

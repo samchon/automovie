@@ -256,12 +256,22 @@ export namespace AutoMovieEngineMotionChain {
   }
 
   /**
-   * Lays rigid links along a path so a body or a train follows its head
-   * (Godot 7c97c29, `scene/3d/spline_ik_3d.cpp`, MIT).
+   * Lays rigid links along a path so a body, a train or a line of people
+   * follows its head.
+   *
+   * Both ends of every link lie on the path. Use it for a snake, a tail, a
+   * dragon, rail cars or cable cars. For a wave in place use `wave`, and for a
+   * tail that lags use `AutoMovieEngineMotionSecondary`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Godot 7c97c29, `scene/3d/spline_ik_3d.cpp`, MIT.
    *
    * @param props The links, the path, the head's distance and the twist.
-   * @returns The laid chain, or a refusal: `links` for none; `length` for one
-   *   not positive; `closed` for a chain longer than its closed path.
+   * @returns The laid chain, or a refusal: `links` (axis `links`) for none:
+   *   give one; `length` (axis `links[i].length`) not positive: give one that
+   *   is; `closed` (axis `path`) for a chain longer than its closed path:
+   *   lengthen the path or shorten the chain.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function alongCurve(
@@ -273,13 +283,24 @@ export namespace AutoMovieEngineMotionChain {
   }
 
   /**
-   * Drives a travelling wave along a chain (Sfakiotakis, Lane and Davies 1999;
-   * Hirose 1993, the serpenoid curve).
+   * Drives a travelling wave along a chain: a swimming fish, an undulating
+   * snake or a crawling worm.
+   *
+   * The wave moves at `wavelength` times `frequency` along the chain. Place the
+   * chain in the world by its own root. To follow a course use `alongCurve`
+   * too, and for a passive tail use `AutoMovieEngineMotionSecondary`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Sfakiotakis, Lane and Davies 1999, IEEE J. Oceanic Eng. 24:237, and
+   * Hirose 1993, Biologically Inspired Robots, the serpenoid curve.
    *
    * @param wave The wave.
-   * @returns The wave by time, or a refusal: `links` for none; `wavelength`
-   *   not positive; `amplitude` that bends a link past its neighbour; `plane`
-   *   along the chain.
+   * @returns The wave by time, or a refusal: `links` (axis `links`) for none or
+   *   a length not positive: fix it; `wavelength` (axis `wavelength`) not
+   *   positive: give one that is; `amplitude` (axis `amplitude`, `winding` or
+   *   `strain`) that folds a link onto its neighbour: use one in `feasible`;
+   *   `plane` (axis `plane`) along the chain: give one across it.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function wave(
@@ -291,13 +312,23 @@ export namespace AutoMovieEngineMotionChain {
   }
 
   /**
-   * Runs a loop out a tapered cord to its cracking tip (Goriely and McMillen
-   * 2002, "Shape of a cracking whip", Phys. Rev. Lett. 88:244301; PyElastica
-   * 2626d91, MIT, simulates the same tapered rod).
+   * Runs a loop out along a tapered cord until its tip cracks, as a whip does.
+   *
+   * The loop keeps its energy as the cord thins, so it speeds up toward the
+   * tip. Use it for a whip, a flicked rope or a snapped towel. For a cord that
+   * hangs or drapes use `AutoMovieEngineSoftBody`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Goriely and McMillen 2002, "Shape of a cracking whip", Phys. Rev.
+   * Lett. 88:244301. No open source gives the closed form: PyElastica 2626d91,
+   * MIT, simulates the same rod.
    *
    * @param props The cord and its release.
-   * @returns The cord by time, or a refusal: `length`, `taper` or `radius` out
-   *   of range; `direction` along `side`.
+   * @returns The cord by time, or a refusal: `length` (axis `length`) not
+   *   positive: give one that is; `taper` (axis `taper`) outside (0, 1]: bring
+   *   it in; `radius` (axis `radius`) over half the cord: shrink it;
+   *   `direction` (axis `side`) along `direction`: give one across it.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function crack(

@@ -5,7 +5,16 @@ import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** Travel hold to hold by swinging under each, for hands or any grips. */
+/**
+ * Travel hand over hand along holds: a gibbon through branches, a child on
+ * monkey bars or a climber on a rope.
+ *
+ * Use it for the body's path and the seconds each hold is taken. Bring the
+ * hands to the holds with the arm's own reach. For one swing without a change
+ * of hold use a `pendulum` profile of `AutoMovieEngineMotionProfile`.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionBrachiation {
   /** A travel along holds. */
   export interface IProps {
@@ -62,14 +71,21 @@ export namespace AutoMovieEngineMotionBrachiation {
   export type RefusalKind = "holds" | "arm" | "angle" | "reach";
 
   /**
-   * Plans a travel of pendulum swings joined by ballistic flights or overlaps
-   * (Bertram, Ruina, Cannon, Chang and Coleman 1999, "A point-mass model of
-   * gibbon locomotion", J. Exp. Biol. 202:2609).
+   * Plans the swings under each hold and the flights or overlaps between them.
+   *
+   * It claims the centre of mass by time, and instants `grasp<k>` and
+   * `release<k>`. A flight is the free fall of
+   * `AutoMovieEngineMotionBallistic`.
+   *
+   * Follows Bertram, Ruina, Cannon, Chang and Coleman 1999, "A point-mass model
+   * of gibbon locomotion", J. Exp. Biol. 202:2609.
    *
    * @param props The holds, the arm, the mode and the first swing.
-   * @returns The centre of mass by time with its holds, or a refusal: `holds`
-   *   for fewer than two; `arm` not positive; `angle` out of range; `reach`
-   *   for a hold the swing before it cannot reach.
+   * @returns The travel, or a refusal: `holds` (axis `holds`) for fewer than
+   *   two: give more; `arm` (axis `arm`) not positive: give one that is;
+   *   `angle` (axis `angle`) out of range: use one in `feasible`; `reach` (axis
+   *   `holds[i]`) for a hold too far: move it into `feasible`, or use
+   *   `ricochetal`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(
