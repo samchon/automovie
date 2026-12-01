@@ -99,7 +99,7 @@ export namespace AutoMovieMotionHumanContinuation {
       branchStart - Math.max(2e-12, 2 * Number.EPSILON * branchStart);
     if (closing <= sourceSeconds)
       refuse("the saved second is inside the motion solver's join allowance");
-    const seconds: readonly number[] = [sourceSeconds, closing];
+    const times: readonly number[] = [sourceSeconds, closing];
     for (const person of input.performers) {
       const id: IAutoMovieMotionHumanPerformer["subject"] = person.subject;
       const originalEntry: IAutoMovieMotionHumanEntryState | undefined =
@@ -112,21 +112,21 @@ export namespace AutoMovieMotionHumanContinuation {
         );
       if (branch.overlays(id).some((overlay) => overlay.entry >= retained))
         refuse("the replacement cannot add an overlay");
-      for (const at of seconds)
-        if (!same(source.pose(id, at), branch.pose(id, at)))
+      for (const t of times)
+        if (!same(source.pose(id, t), branch.pose(id, t)))
           refuse(
-            `the replacement changed the preserved pose of ${id} at ${at} s`,
+            `the replacement changed the preserved pose of ${id} at ${t} s`,
           );
     }
     for (const prop of input.props ?? []) {
       checkFlights(source, branch, prop, branchStart);
-      for (const at of [...seconds, branchStart])
+      for (const t of [...times, branchStart])
         if (
-          !same(source.prop(prop.subject, at), branch.prop(prop.subject, at)) ||
-          !same(source.state(prop.subject, at), branch.state(prop.subject, at))
+          !same(source.prop(prop.subject, t), branch.prop(prop.subject, t)) ||
+          !same(source.state(prop.subject, t), branch.state(prop.subject, t))
         )
           refuse(
-            `the replacement changed the preserved frame or articulation of ${prop.subject} at ${at} s`,
+            `the replacement changed the preserved frame or articulation of ${prop.subject} at ${t} s`,
           );
     }
     function retainedEvent(event: IAutoMovieInteractionEvent): boolean {

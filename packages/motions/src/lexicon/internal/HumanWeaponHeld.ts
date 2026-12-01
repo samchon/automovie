@@ -57,15 +57,11 @@ export namespace HumanWeaponHeld {
   ): (
     points: IAutoMovieMotionHumanStrikingHeld.IPoints,
   ) => IAutoMovieMotionHumanStrikingHeld.ITool {
+    const side: AutoMovieHumanSide = hand(context.params);
     return (
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
     ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-      StrikingHeld.of(
-        context,
-        hand(context.params),
-        context.params.gun,
-        points,
-      );
+      StrikingHeld.of(context, side, context.params.gun, points);
   }
 
   /*
@@ -192,50 +188,34 @@ export namespace HumanWeaponHeld {
    * Returns: The support hand's hold, or null for none.
    * When the support arm cannot reach the fore-end.
    */
-  export function supported(
+  export function prepareSupported(
     context: Pick<IAutoMovieMotionHumanActionContext, "body">,
     s: IAutoMovieMotionHumanWeaponHeld.ISetup,
+  ): (
     pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanStrikingBlade.ISupport | null {
-    if (s.support === null || !s.long) return s.support;
+  ) => IAutoMovieMotionHumanStrikingBlade.ISupport | null {
+    if (s.support === null || !s.long)
+      return (): IAutoMovieMotionHumanStrikingBlade.ISupport | null =>
+        s.support;
+    const support: IAutoMovieMotionHumanStrikingBlade.ISupport = s.support;
     const other: AutoMovieHumanSide = s.tool.side === "left" ? "right" : "left";
-    const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
-      context.body,
-      posture,
-    )[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      pose.rotation,
-      s.tool.axis,
-    );
-    const offset: IAutoMovieVector3 = s.support.offset;
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      pose.point,
-      AutoMovieEngineQuaternion.rotateVector(
-        pose.rotation,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(s.tool.axis, offset.x),
-            AutoMovieEngineVector3.scale(s.tool.edge, offset.y),
-          ),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.cross(s.tool.axis, s.tool.edge),
-            offset.z,
-          ),
-        ),
+    const upper: number =
+      other === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm;
+    const offset: IAutoMovieVector3 = support.offset;
+    // The support's place in the hand's frame, fixed by the setup.
+    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(s.tool.axis, offset.x),
+        AutoMovieEngineVector3.scale(s.tool.edge, offset.y),
+      ),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.cross(s.tool.axis, s.tool.edge),
+        offset.z,
       ),
     );
-    function far(back: number): number {
-      return AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.subtract(
-            middle,
-            AutoMovieEngineVector3.scale(axis, back),
-          ),
-          shoulder,
-        ),
-      );
-    }
     // The support arm's own reach to its grip: straight, the grip's
     // distance from the wrist beyond it.
     const limit: number =
@@ -243,23 +223,50 @@ export namespace HumanWeaponHeld {
       AutoMovieEngineVector3.length(
         HumanHand.offset(context.body, other, "grip").point,
       );
-    // The least slide back along the fore-end that brings the grip within
-    // the arm's reach, in closed form (`rise`).
-    const back: number | undefined = rise(
-      AutoMovieEngineVector3.subtract(middle, shoulder),
-      AutoMovieEngineVector3.scale(axis, -1),
-      limit,
-    );
-    if (back !== undefined && back <= s.slide)
-      return { ...s.support, offset: { ...offset, x: offset.x - back } };
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "gun",
-      value: far(s.slide),
-      feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
-      reason: `the fore-end's nearest hold is ${far(s.slide).toFixed(3)} m from the ${other} shoulder, beyond the ${limit.toFixed(3)} m that arm holds at`,
-      fix: "present a shorter weapon, or a handgun",
-    });
+    return (
+      pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanStrikingBlade.ISupport | null => {
+      const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
+        context.body,
+        posture,
+      )[upper]!.worldPosition;
+      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        s.tool.axis,
+      );
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        pose.point,
+        AutoMovieEngineQuaternion.rotateVector(pose.rotation, grip),
+      );
+      const far = (back: number): number =>
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.subtract(
+              middle,
+              AutoMovieEngineVector3.scale(axis, back),
+            ),
+            shoulder,
+          ),
+        );
+      // The least slide back along the fore-end that brings the grip within
+      // the arm's reach, in closed form (`rise`).
+      const back: number | undefined = rise(
+        AutoMovieEngineVector3.subtract(middle, shoulder),
+        AutoMovieEngineVector3.scale(axis, -1),
+        limit,
+      );
+      if (back !== undefined && back <= s.slide)
+        return { ...support, offset: { ...offset, x: offset.x - back } };
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "gun",
+        value: far(s.slide),
+        feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
+        reason: `the fore-end's nearest hold is ${far(s.slide).toFixed(3)} m from the ${other} shoulder, beyond the ${limit.toFixed(3)} m that arm holds at`,
+        fix: "present a shorter weapon, or a handgun",
+      });
+    };
   }
 
   /*

@@ -439,11 +439,11 @@ export namespace StrikingBlade {
         prepared = anchor();
       },
       posture: (
-        t: number,
+        asked: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        t = Math.min(duration, Math.max(0, t));
+        const t: number = Math.min(duration, Math.max(0, asked));
         const weight: number = present(t);
         const posture: IAutoMovieMotionHumanPosture = turnedBy(
           base.posture(t, undefined, projection),

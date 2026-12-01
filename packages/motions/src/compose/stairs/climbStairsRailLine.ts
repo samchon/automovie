@@ -15,7 +15,7 @@ import type {
  * Returns: The line, or null for a bar that does not run along the flight, its
  * axis within 60 degrees of the vertical.
  */
-export function climbStairsRailLine(
+export function prepareClimbStairsRailLine(
   model: IAutoMovieRigidTransform,
   bar: Pick<IAutoMovieAffordance, "frame" | "aperture"> & { length: number },
 ): IClimbStairsRailLineLine | null {
@@ -40,19 +40,31 @@ export function climbStairsRailLine(
     along,
     normal: AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
     end,
-    point: (root: IAutoMovieVector3): IAutoMovieVector3 => {
-      const z: number =
-        ((root.x - center.x) * along.x + (root.z - center.z) * along.z) / level;
-      return AutoMovieEngineVector3.add(
-        center,
-        AutoMovieEngineVector3.scale(along, Math.max(-end, Math.min(end, z))),
-      );
-    },
+    point: preparePoint(center, along, level, end),
   };
 }
 
 /*
- * Companion constants and types of climbStairsRailLine.
+ * Where on the rail a hand holds for a root.
+ */
+function preparePoint(
+  center: IAutoMovieVector3,
+  along: IAutoMovieVector3,
+  level: number,
+  end: number,
+): (root: IAutoMovieVector3) => IAutoMovieVector3 {
+  return (root: IAutoMovieVector3): IAutoMovieVector3 => {
+    const z: number =
+      ((root.x - center.x) * along.x + (root.z - center.z) * along.z) / level;
+    return AutoMovieEngineVector3.add(
+      center,
+      AutoMovieEngineVector3.scale(along, Math.max(-end, Math.min(end, z))),
+    );
+  };
+}
+
+/*
+ * Companion constants and types of prepareClimbStairsRailLine.
  */
 
 /*

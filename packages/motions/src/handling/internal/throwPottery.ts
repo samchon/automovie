@@ -120,18 +120,21 @@ function plan(
   const start: number = wheel.state?.(context.start)?.["raise"] ?? 0;
   const rise: number = throwPotteryRise(p.rise, travel, start);
   const frame: IAutoMovieRigidTransform = wheel.frame(context.start);
-  function face(id: string, lift: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        AutoMovieEngineVector3.add(site(id).frame.translation, {
-          x: 0,
-          y: start + lift,
-          z: 0,
-        }),
-      ),
-    );
+  // A wall face at a lift of the wall: its affordance is read once.
+  function prepareFace(id: string): (lift: number) => IAutoMovieVector3 {
+    const translation: IAutoMovieVector3 = site(id).frame.translation;
+    return (lift: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          AutoMovieEngineVector3.add(translation, {
+            x: 0,
+            y: start + lift,
+            z: 0,
+          }),
+        ),
+      );
   }
   const bones: IAutoMovieResolvedBones = poseBones(
     context.body,
@@ -143,16 +146,25 @@ function plan(
   function local(side: AutoMovieHumanSide): IAutoMovieVector3 {
     return HumanHand.offset(context.body, side, "palm").point;
   }
-  function wrist(
+  // One hand's wrist at a lift of the wall: the face, and the palm's offset
+  // turned with the hand, are the hand's own.
+  function prepareWrist(
     side: AutoMovieHumanSide,
     id: string,
-    lift: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
-      face(id, lift),
-      AutoMovieEngineQuaternion.rotateVector(turn(side), local(side)),
+  ): (lift: number) => IAutoMovieVector3 {
+    const face: (lift: number) => IAutoMovieVector3 = prepareFace(id);
+    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      turn(side),
+      local(side),
     );
+    return (lift: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(face(lift), offset);
   }
+  const wrists: Record<AutoMovieHumanSide, (lift: number) => IAutoMovieVector3> =
+    {
+      right: prepareWrist("right", "outside"),
+      left: prepareWrist("left", "inside"),
+    };
   // The trunk leans over the wheel as little as brings both palms' places,
   // from the wall's start to its top, within the arms.
   const forward: number = humanTrunkPoseLeast(
@@ -162,7 +174,7 @@ function plan(
         [0, rise].map(
           (lift: number): IHumanTrunkPoseWrist => ({
             side: pair.side,
-            point: wrist(pair.side, pair.face, lift),
+            point: wrists[pair.side](lift),
             rotation: turn(pair.side),
           }),
         ),
@@ -170,10 +182,10 @@ function plan(
   );
 
   const tempo: number = context.tempo ?? 1;
-  function reachOf(side: AutoMovieHumanSide, id: string): number {
+  function reachOf(side: AutoMovieHumanSide): number {
     return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        wrist(side, id, 0),
+        wrists[side](0),
         bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
       ),
     );
@@ -181,7 +193,7 @@ function plan(
   const transport: number =
     tempo *
     humanTimingTransport(
-      Math.max(reachOf("right", "outside"), reachOf("left", "inside")),
+      Math.max(reachOf("right"), reachOf("left")),
     );
   const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: transport,
@@ -190,17 +202,19 @@ function plan(
   });
   const ready: number = clock.at("strokeStart");
   const done: number = clock.at("strokeEnd");
-  function lift(seconds: number): number {
-    const u: number = Math.min(
-      1,
-      Math.max(0, (seconds - ready) / (done - ready)),
-    );
+  const stroke: number = done - ready;
+  function lift(t: number): number {
+    const u: number = Math.min(1, Math.max(0, (t - ready) / stroke));
     return rise * u * u * (3 - 2 * u);
   }
-  function arm(
-    side: AutoMovieHumanSide,
-    id: string,
-  ): IAutoMovieMotionHumanPrimitive {
+  const envelope: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
+  function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    const wristAt: (lift: number) => IAutoMovieVector3 = wrists[side];
+    const turned: IAutoMovieQuaternion = turn(side);
+    const palm: IAutoMovieVector3 = local(side);
     return humanArmCarryCarried({
       body: context.body,
       side,
@@ -210,15 +224,14 @@ function plan(
       // The whole clock is the law's own, lengthened by a slower tempo.
       together: humanArmPlannedTogether(context.handover, true, context.tempo),
       rest: humanArmAnglesAngles(context.entry.pose, side),
-      weight: (seconds: number): number =>
-        clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+      weight: envelope,
       goal: (
         _posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieHumanLimbGoal => ({
-        point: wrist(side, id, lift(seconds)),
-        rotation: turn(side),
-        contact: local(side),
+        point: wristAt(lift(t)),
+        rotation: turned,
+        contact: palm,
         bend: AutoMovieMotionHumanBend.hang(
           context.body,
           context.entry.posture,
@@ -233,17 +246,13 @@ function plan(
   );
   const base: IAutoMovieMotionHumanActionPlan = {
     ...humanTrunkPoseMoving(under, forward),
-    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-      humanTrunkPoseLean(
-        context.body,
-        under.posture(seconds),
-        forward * clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-      ),
+    posture: (t: number): IAutoMovieMotionHumanPosture =>
+      humanTrunkPoseLean(context.body, under.posture(t), forward * envelope(t)),
   };
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base,
     clock,
-    primitives: [arm("right", "outside"), arm("left", "inside")],
+    primitives: [arm("right"), arm("left")],
     contact: "strokeStart",
   });
   const spin: number = ((p.rpm ?? ThrowPotteryData.RPM) * 360) / 60;
@@ -254,14 +263,14 @@ function plan(
       articulation: "head",
       from: 0,
       to: 1,
-      travel: (seconds: number): number => head + spin * seconds,
+      travel: (t: number): number => head + spin * t,
     },
     {
       prop: p.wheel,
       articulation: "raise",
       from: ready / clock.duration,
       to: done / clock.duration,
-      travel: (seconds: number): number => start + lift(seconds),
+      travel: (t: number): number => start + lift(t),
     },
   ];
   return {

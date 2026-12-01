@@ -62,19 +62,22 @@ export function prepareInitialHoldingArm(
     standing.limbs,
     [left ? "leftArm" : "rightArm"],
   );
-  // By the bone, whether it is the forearm or the hand, and whether it is of
-  // the rest of the body.
+  // Each bone's part: the forearm and the hand, another bone of the holding arm,
+  // or the rest of the body.
+  const lower: AutoMovieHumanoidBone = left ? "leftLowerArm" : "rightLowerArm";
+  const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
   const own: RegExp = new RegExp(
     `^${side}(Shoulder$|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
   );
-  const rest: readonly boolean[] = AutoMovieEngineBoneNames.map(
-    (bone: AutoMovieHumanoidBone): boolean => !own.test(bone),
-  );
-  const ahead: readonly boolean[] = AutoMovieEngineBoneNames.map(
-    (bone: AutoMovieHumanoidBone): boolean =>
-      bone === (left ? "leftLowerArm" : "rightLowerArm") ||
-      bone === (left ? "leftHand" : "rightHand"),
-  );
+  const parts: readonly ("ahead" | "arm" | "rest")[] =
+    AutoMovieEngineBoneNames.map(
+      (bone: AutoMovieHumanoidBone): "ahead" | "arm" | "rest" =>
+        bone === lower || bone === hand
+          ? "ahead"
+          : own.test(bone)
+            ? "arm"
+            : "rest",
+    );
   function reading(abduction: number): IReading {
     const bones: IAutoMovieResolvedBones =
       poseBones(
@@ -96,9 +99,9 @@ export function prepareInitialHoldingArm(
       HumanColliderPlacement(body, bones);
     let least: IAutoMoviePhysicalShapePairContact | undefined;
     for (const a of placed)
-      if (ahead[AutoMovieEngineBoneIndex[a.bone]]!)
+      if (parts[AutoMovieEngineBoneIndex[a.bone]] === "ahead")
         for (const b of placed)
-          if (rest[AutoMovieEngineBoneIndex[b.bone]]!)
+          if (parts[AutoMovieEngineBoneIndex[b.bone]] === "rest")
             for (const sa of a.shapes)
               for (const sb of b.shapes) {
                 const contact: IAutoMoviePhysicalShapePairContact =

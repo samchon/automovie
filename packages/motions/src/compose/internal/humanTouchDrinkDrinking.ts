@@ -63,6 +63,10 @@ export function prepareHumanTouchDrinkDrinking(
   pool: IHumanDrinkingPool,
   nearest?: IAutoMovieMotionHumanDrinkingArm.INearest,
 ) => IDrinking {
+  const nearer: ReturnType<typeof prepareHumanDrinkingArmNearer> =
+    prepareHumanDrinkingArmNearer(HUMAN_TOUCH_DRINK_LEAN_STEP);
+  const axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis> =
+    prepareHumanTouchEffectorAxis(side);
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
@@ -83,6 +87,8 @@ export function prepareHumanTouchDrinkDrinking(
         body,
         side,
         effector,
+        nearer,
+        axisOf,
         posture,
         place,
         hint,
@@ -134,6 +140,8 @@ function prepareTrial(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+  nearer: ReturnType<typeof prepareHumanDrinkingArmNearer>,
+  axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis>,
   posture: IAutoMovieMotionHumanPosture,
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   hint: IAutoMovieVector3,
@@ -144,9 +152,6 @@ function prepareTrial(
   lean: number,
   nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,
 ) => ITrial {
-  const nearer: ReturnType<typeof prepareHumanDrinkingArmNearer> =
-    prepareHumanDrinkingArmNearer(HUMAN_TOUCH_DRINK_LEAN_STEP);
-
   // The vessel's axis in the hand: the effector's along axis, which an
   // upright lay stands on the leaned axis.
   const axis: IAutoMovieVector3 = prepareHumanTouchEffectorLocal(
@@ -155,8 +160,6 @@ function prepareTrial(
   )(effector).forward;
 
   // The vessel's axis read on the hand's anatomical axes, for the refusal.
-  const axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis> =
-    prepareHumanTouchEffectorAxis(side);
   const anatomy: string = `(fingers ${AutoMovieEngineVector3.dot(axis, axisOf("fingers")).toFixed(2)}, palm ${AutoMovieEngineVector3.dot(axis, axisOf("palm")).toFixed(2)}, thumb ${AutoMovieEngineVector3.dot(axis, axisOf("thumb")).toFixed(2)})`;
   const laid: ReturnType<typeof prepareHumanTouchLaidRest> =
     prepareHumanTouchLaidRest(body, side, effector, "up", "upright");

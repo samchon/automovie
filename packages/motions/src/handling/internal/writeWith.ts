@@ -169,11 +169,10 @@ export namespace writeWith {
         },
         rest: humanArmAnglesAngles(context.entry.pose, other),
         disc: radius,
-        weight: (seconds: number): number =>
-          clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        weight: clock.envelope(["start", "ready"], ["relax", "end"]),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
-          _seconds: number,
+          _t: number,
         ): IAutoMovieHumanLimbGoal => ({
           point: AutoMovieEngineVector3.subtract(target, lever),
           rotation,

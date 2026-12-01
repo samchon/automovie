@@ -111,12 +111,12 @@ function prepareRefine(
 ): (from: IStop, to: IStop) => IStop[] {
   const refine = (from: IStop, to: IStop): IStop[] => {
     const middle: IStop = stopAt((from.distance + to.distance) / 2);
+    const gap: (point: IAutoMovieVector3) => number =
+      AutoMovieEngineMath.preparePointSegmentDistance(from.point, to.point);
     const off: boolean = [0.25, 0.5, 0.75].some(
       (ratio: number): boolean =>
-        AutoMovieEngineMath.pointSegmentDistance(
+        gap(
           stopAt(from.distance + ratio * (to.distance - from.distance)).point,
-          from.point,
-          to.point,
         ) > AutoMovieEngineFilmTolerance.REFINEMENT,
     );
     return off

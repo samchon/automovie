@@ -21,8 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { stillStairsCarry } from "./internal/stillStairsCarry";
-import { STAIRS_CARRY_LIMBS } from "./internal/STAIRS_CARRY_LIMBS";
+import { prepareStillStairsCarry } from "./internal/stillStairsCarry";
 
 /*
  * A flight climbed onto a moving prop, carried footprint by footprint: the
@@ -38,166 +37,89 @@ import { STAIRS_CARRY_LIMBS } from "./internal/STAIRS_CARRY_LIMBS";
  * Parameter prop: The moving prop the flight belongs to.
  * Returns: The carried plan.
  */
-export function climbStairsCarry(
+export function prepareClimbStairsCarry(
   context: IClimbStairsCarryContext,
   plan: IAutoMovieMotionHumanActionPlan,
   prop: string,
 ): IAutoMovieMotionHumanActionPlan {
-  function frame(seconds: number): IAutoMovieRigidTransform {
-    return context.prop(prop).frame(seconds);
-  }
+  const reader: ReturnType<IClimbStairsCarryContext["prop"]> =
+    context.prop(prop);
   const duration: number = plan.duration;
-  const plants: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanContactWindow[]
-  > = {
-    left: footPlants(plan.contacts, "leftFoot"),
-    right: footPlants(plan.contacts, "rightFoot"),
-  };
-  function closing(
-    list: readonly IAutoMovieMotionHumanContactWindow[],
-  ): number[] {
-    let last: number = -Infinity;
-    return list.map((window: IAutoMovieMotionHumanContactWindow): number => {
-      last = Math.max(last, window.to);
-      return last;
-    });
-  }
-  const endings: Record<AutoMovieHumanSide, number[]> = {
-    left: closing(plants.left),
-    right: closing(plants.right),
-  };
-  function onProp(w: IAutoMovieMotionHumanContactWindow): boolean {
-    return w.support.kind === "prop" && w.support.subject === prop;
-  }
+  const still: IAutoMovieMotionHumanSupportCarry.ICarry =
+    prepareStillStairsCarry();
+  const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
+    HumanSupportCarry.prepareOf(
+      (t: number): IAutoMovieRigidTransform => reader.frame(t),
+      context.start,
+    );
   // The prop's carry of a plan-start point to a second, from the later of
   // that second and a touchdown.
   function carried(
-    at: number,
+    t: number,
     down: number,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return HumanSupportCarry.of(
-      frame,
-      context.start,
-      context.start + Math.max(at, down),
+    return carry(context.start + Math.max(t, down));
+  }
+  function prepareBorne(
+    part: IAutoMovieMotionHumanContactWindow["part"],
+  ): IBorne[] {
+    return footPlants(plan.contacts, part).map(
+      ({ support, from, to }: IAutoMovieMotionHumanContactWindow): IBorne => {
+        const onProp: boolean =
+          support.kind === "prop" && support.subject === prop;
+        const down: number = from * duration;
+        return {
+          start: from,
+          end: to,
+          onProp,
+          carry: onProp
+            ? (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
+                carried(t, down)
+            : (): IAutoMovieMotionHumanSupportCarry.ICarry => still,
+        };
+      },
     );
   }
-  function borne(
-    w: IAutoMovieMotionHumanContactWindow,
-    at: number,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return onProp(w)
-      ? carried(at, w.from * duration)
-      : stillStairsCarry();
-  }
-  function footCarry(
-    side: AutoMovieHumanSide,
-    at: number,
-    anchor: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    const list: IAutoMovieMotionHumanContactWindow[] = plants[side];
-    if (list.length === 0) return stillStairsCarry();
-    const share: number = at / duration;
-    const end: number[] = endings[side];
-    const k: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-      end.length,
-      (index: number): number => end[index]!,
-      share,
-    );
-    if (k === list.length) return borne(list[k - 1]!, at);
-    const next: IAutoMovieMotionHumanContactWindow = list[k]!;
-    if (k === 0 || share >= next.from) return borne(next, at);
-    const before: IAutoMovieMotionHumanContactWindow = list[k - 1]!;
-    return HumanSupportCarry.blend(
-      borne(before, at),
-      borne(next, at),
-      anchor,
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        (share - before.to) / (next.from - before.to),
-      ),
-    );
-  }
+  const left: IBorne[] = prepareBorne("leftFoot");
+  const right: IBorne[] = prepareBorne("rightFoot");
+  const leftFoot: FootCarry = prepareFootCarry(left, still, duration);
+  const rightFoot: FootCarry = prepareFootCarry(right, still, duration);
   // The weight passes onto the prop from the first tread touchdown to the
   // last floor print's lift.
-  const all: IAutoMovieMotionHumanContactWindow[] = [
-    ...plants.left,
-    ...plants.right,
-  ];
+  const all: IBorne[] = [...left, ...right];
   const first: number = Math.min(
     1,
-    ...all
-      .filter(onProp)
-      .map((w: IAutoMovieMotionHumanContactWindow): number => w.from),
+    ...all.map(({ onProp, start }: IBorne): number => (onProp ? start : 1)),
   );
   const last: number = Math.max(
     first,
-    ...all
-      .filter((w: IAutoMovieMotionHumanContactWindow): boolean => !onProp(w))
-      .map((w: IAutoMovieMotionHumanContactWindow): number => w.to),
+    ...all.map(({ onProp, end }: IBorne): number => (onProp ? first : end)),
   );
-  function leg(
-    goal: IAutoMovieHumanLimbGoal,
-    carry: IAutoMovieMotionHumanSupportCarry.ICarry,
-  ): IAutoMovieHumanLimbGoal {
-    if (goal.on !== undefined) return goal;
-    const rotation: IAutoMovieQuaternion | undefined = goal.rotation;
-    return {
-      ...goal,
-      point: carry.point(goal.point),
-      bend: carry.point(goal.bend),
-      ...(rotation === undefined
-        ? {}
-        : {
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(carry.turn, rotation),
-            ),
-          }),
-    };
-  }
+  const passed: (ratio: number) => number = preparePassed(first, last);
+  const turning: (ratio: number) => number = prepareTurning(last);
   const { still: _still, legsStill: _legsStill, ...moving } = plan;
   return {
     ...moving,
     posture: (
-      seconds: number,
+      time: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const at: number = Math.max(0, Math.min(duration, seconds));
+      const t: number = Math.max(0, Math.min(duration, time));
       const made: IAutoMovieMotionHumanPosture = plan.posture(
-        seconds,
+        time,
         channels,
         projection,
       );
-      const share: number = at / duration;
-      const weight: number =
-        last > first
-          ? AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.max(0, Math.min(1, (share - first) / (last - first))),
-            )
-          : share >= first
-            ? 1
-            : 0;
+      const ratio: number = t / duration;
+      const now: IAutoMovieMotionHumanSupportCarry.ICarry = carried(t, 0);
+      const moved: IAutoMovieMotionHumanSupportCarry.ICarry =
+        HumanSupportCarry.blend(still, now, made.root, passed(ratio));
       // The root moves with the weight onto the prop; the trunk turns with it
       // only once the floor foot has lifted, so a planted floor leg is not
       // twisted under a trunk the disc turns.
-      const turning: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, Math.min(1, (share - last) / Math.max(1e-9, 1 - last))),
-      );
-      const now: IAutoMovieMotionHumanSupportCarry.ICarry = carried(at, 0);
-      const moved: IAutoMovieMotionHumanSupportCarry.ICarry =
-        HumanSupportCarry.blend(
-          stillStairsCarry(),
-          now,
-          made.root,
-          weight,
-        );
       const turned: IAutoMovieMotionHumanSupportCarry.ICarry =
-        HumanSupportCarry.blend(
-          stillStairsCarry(),
-          now,
-          made.root,
-          turning,
-        );
+        HumanSupportCarry.blend(still, now, made.root, turning(ratio));
       const anchor: IAutoMovieVector3 = moved.point(made.root);
       const body: IAutoMovieMotionHumanSupportCarry.ICarry = {
         point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -211,34 +133,177 @@ export function climbStairsCarry(
         turn: turned.turn,
         yaw: turned.yaw,
       };
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-      for (const limb of STAIRS_CARRY_LIMBS) {
-        const goal: IAutoMovieHumanLimbGoal | undefined = made.limbs[limb];
-        if (goal === undefined) continue;
-        limbs[limb] =
-          limb === "leftLeg" || limb === "rightLeg"
-            ? leg(
-                goal,
-                footCarry(
-                  limb === "leftLeg" ? "left" : "right",
-                  at,
-                  goal.point,
-                ),
-              )
-            : leg(goal, body);
-      }
+      const { leftArm, rightArm, leftLeg, rightLeg } = made.limbs;
       return {
         ...made,
         root: body.point(made.root),
         yaw: made.yaw + body.yaw,
-        limbs,
+        limbs: {
+          ...(leftArm === undefined
+            ? {}
+            : { leftArm: carriedGoal(leftArm, body) }),
+          ...(rightArm === undefined
+            ? {}
+            : { rightArm: carriedGoal(rightArm, body) }),
+          ...(leftLeg === undefined
+            ? {}
+            : { leftLeg: carriedGoal(leftLeg, leftFoot(t, leftLeg.point)) }),
+          ...(rightLeg === undefined
+            ? {}
+            : {
+                rightLeg: carriedGoal(rightLeg, rightFoot(t, rightLeg.point)),
+              }),
+        },
       };
     },
   };
 }
 
 /*
- * Companions of climbStairsCarry.
+ * A limb's goal moved by a carry; one attached to a bone rides it already.
+ */
+function carriedGoal(
+  goal: IAutoMovieHumanLimbGoal,
+  carry: IAutoMovieMotionHumanSupportCarry.ICarry,
+): IAutoMovieHumanLimbGoal {
+  if (goal.on !== undefined) return goal;
+  const rotation: IAutoMovieQuaternion | undefined = goal.rotation;
+  return {
+    ...goal,
+    point: carry.point(goal.point),
+    bend: carry.point(goal.bend),
+    ...(rotation === undefined
+      ? {}
+      : {
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(carry.turn, rotation),
+          ),
+        }),
+  };
+}
+
+/*
+ * How far the weight has passed onto the prop at a ratio of the climb, from the
+ * first tread touchdown to the last floor print's lift.
+ */
+function preparePassed(
+  first: number,
+  last: number,
+): (ratio: number) => number {
+  if (last <= first)
+    return (ratio: number): number => (ratio >= first ? 1 : 0);
+  const ease: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const span: number = last - first;
+  return (ratio: number): number =>
+    ease(Math.max(0, Math.min(1, (ratio - first) / span)));
+}
+
+/*
+ * How far the trunk turns with the prop at a ratio of the climb, from the last
+ * floor print's lift to the end.
+ */
+function prepareTurning(last: number): (ratio: number) => number {
+  const ease: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const span: number = Math.max(1e-9, 1 - last);
+  return (ratio: number): number =>
+    ease(Math.max(0, Math.min(1, (ratio - last) / span)));
+}
+
+/*
+ * The carry of a foot at a second, of a goal's point there.
+ */
+type FootCarry = (
+  t: number,
+  anchor: IAutoMovieVector3,
+) => IAutoMovieMotionHumanSupportCarry.ICarry;
+
+/*
+ * A foot's plant, its ends ratios of the climb, and what carries it.
+ */
+interface IBorne {
+  start: number;
+  end: number;
+  onProp: boolean;
+  carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry;
+}
+
+/*
+ * A foot's carry: its plants', and between two of them from the one to the
+ * other.
+ */
+function prepareFootCarry(
+  plants: readonly IBorne[],
+  still: IAutoMovieMotionHumanSupportCarry.ICarry,
+  duration: number,
+): FootCarry {
+  if (plants.length === 0)
+    return (): IAutoMovieMotionHumanSupportCarry.ICarry => still;
+  const ends: number[] = [];
+  for (const { end } of plants)
+    ends.push(Math.max(ends.at(-1) ?? -Infinity, end));
+  const find: (ratio: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      ends.length,
+      (index: number): number => ends[index]!,
+    );
+  const final: IBorne = plants.at(-1)!;
+  const carries: readonly FootStep[] = plants.map(
+    (plant: IBorne, index: number): FootStep => {
+      const before: IBorne | undefined = plants[index - 1];
+      return before === undefined
+        ? (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
+            plant.carry(t)
+        : prepareFootSwing(before, plant);
+    },
+  );
+  return (
+    t: number,
+    anchor: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanSupportCarry.ICarry => {
+    const ratio: number = t / duration;
+    const index: number = find(ratio);
+    return index === carries.length
+      ? final.carry(t)
+      : carries[index]!(t, ratio, anchor);
+  };
+}
+
+/*
+ * The carry of a foot by one of its plants and over the swing that brings it
+ * there.
+ */
+type FootStep = (
+  t: number,
+  ratio: number,
+  anchor: IAutoMovieVector3,
+) => IAutoMovieMotionHumanSupportCarry.ICarry;
+
+/*
+ * A foot passing from one plant's carry to the next's over its swing.
+ */
+function prepareFootSwing(before: IBorne, next: IBorne): FootStep {
+  const ease: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const span: number = next.start - before.end;
+  return (
+    t: number,
+    ratio: number,
+    anchor: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanSupportCarry.ICarry =>
+    ratio >= next.start
+      ? next.carry(t)
+      : HumanSupportCarry.blend(
+          before.carry(t),
+          next.carry(t),
+          anchor,
+          ease((ratio - before.end) / span),
+        );
+}
+
+/*
+ * Companions of prepareClimbStairsCarry.
  */
 
 /*
@@ -322,10 +387,10 @@ function footPlants(
  * Parameter context: The action's context.
  * Returns: Whether the feet stand above the world floor.
  */
-export function climbStairsCarryBoarded(context: IClimbStairsCarryBoarding): boolean {
-  return (["left", "right"] as const).every(
-    (side: AutoMovieHumanSide): boolean =>
-      context.entry.feet[side].ankle.y >
-      context.body.measure.ankleHeight + CLIMB_STAIRS_CARRY_FLOOR,
-  );
+export function climbStairsCarryBoarded({
+  entry: { feet },
+  body,
+}: IClimbStairsCarryBoarding): boolean {
+  const floor: number = body.measure.ankleHeight + CLIMB_STAIRS_CARRY_FLOOR;
+  return feet.left.ankle.y > floor && feet.right.ankle.y > floor;
 }

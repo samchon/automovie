@@ -30,9 +30,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanGraspHand } from "../../compose/internal/HumanGrasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -422,8 +420,10 @@ export function operateLongInsert(
   // The two arms, each translating along the axis with its fixed attitude.
   const ready: number = clock.at("ready");
   const relax: number = clock.at("relax");
-  const weight: ReturnType<typeof prepareMotionClockEnvelope> =
-    prepareMotionClockEnvelope(clock, ["start", "ready"], ["relax", "end"]);
+  const weight: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
   function arm(
     side: AutoMovieHumanSide,
     goal: (t: number) => IAutoMovieMotionHumanArmTarget.ITarget,

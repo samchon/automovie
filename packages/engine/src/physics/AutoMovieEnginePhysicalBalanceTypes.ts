@@ -134,7 +134,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      * at its planned swing attitude than at its planted pose: its carriers at
      * their authored attitude, the level foot the swing holds, carried with the
      * endpoint to where it stands
-     * (`AutoMovieEnginePhysicalSwingReference.hang`).
+     * (`AutoMovieEnginePhysicalSwingReference.prepareHang`).
      */
     hang(limb: ILimb): number;
     /**
@@ -459,7 +459,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     kind: "push" | "trigger" | "touchdown" | "standing" | "end" | "fall";
 
     /** When, local seconds. */
-    seconds: number;
+    time: number;
 
     /** The stepping foot, at a trigger or touchdown. */
     bone?: string;
@@ -546,16 +546,16 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
      * after its last branch point, or falls, local seconds: where the body is
      * handed back to the physics.
      */
-    until: number;
+    end: number;
 
     /**
      * The response at a time: pure, in any order; before the push, the state
      * just after it.
      *
-     * @param seconds Local seconds.
+     * @param t Local seconds.
      * @returns The response.
      */
-    sample(seconds: number): IPrepareDisturbanceSpanSample;
+    sample(t: number): IPrepareDisturbanceSpanSample;
   }
 
   /** The footstep object of {@link IPrepareDisturbanceSpanResult}. */

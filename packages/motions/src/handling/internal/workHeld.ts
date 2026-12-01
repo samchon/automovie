@@ -151,7 +151,7 @@ function plan(
       : [push.arm(clock, toolDrives), ...push.holder(clock)]),
   ];
   const digits: (
-    seconds: number,
+    t: number,
   ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
     heldDigits(context, held, p.drive ?? [], toolDrives);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
@@ -161,12 +161,12 @@ function plan(
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
       ...base,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(t);
         return {
           ...posture,
           joints: { ...posture.joints, ...kept.fingers },
-          digits: { ...posture.digits, ...digits(seconds) },
+          digits: { ...posture.digits, ...digits(t) },
         };
       },
     },
@@ -229,6 +229,8 @@ function place(
   // A level prop keeps its declared up on the world's up at whichever
   // heading the arm holds it exactly (`humanGraspReachable`), as a level
   // put down does; another keeps its attitude in the hand.
+  const aboutUp: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function holding(
     rest: IAutoMovieQuaternion,
   ): IAutoMovieMotionHumanHand.IWrist {
@@ -260,15 +262,7 @@ function place(
           side,
           AutoMovieMotionHumanBend.hang(context.body, posture, side),
           (turn: number): IAutoMovieMotionHumanHand.IWrist =>
-            holding(
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle(
-                  { x: 0, y: 1, z: 0 },
-                  turn,
-                ),
-                declared,
-              ),
-            ),
+            holding(AutoMovieEngineQuaternion.multiply(aboutUp(turn), declared)),
           undefined,
           undefined,
           undefined,
@@ -396,6 +390,14 @@ function taking(
     context.entry.posture,
     side,
   );
+  // The ease into the hold: none to ease over when the hold is at the start.
+  const weight: (t: number) => number =
+    ready > 0
+      ? (t: number): number => {
+          const u: number = Math.min(1, Math.max(0, t / ready));
+          return u * u * (3 - 2 * u);
+        }
+      : (): number => 1;
   return humanArmCarryCarried({
     body: context.body,
     side,
@@ -405,14 +407,10 @@ function taking(
     // The whole clock is the law's own, lengthened by a slower tempo.
     together: humanArmPlannedTogether(context.handover, true, context.tempo),
     rest: humanArmAnglesAngles(context.entry.pose, side),
-    weight: (seconds: number): number => {
-      const u: number =
-        ready > 0 ? Math.min(1, Math.max(0, seconds / ready)) : 1;
-      return u * u * (3 - 2 * u);
-    },
+    weight,
     goal: (
       _posture: IAutoMovieMotionHumanPosture,
-      _seconds: number,
+      _t: number,
     ): IAutoMovieHumanLimbGoal => ({
       point: goal.wrist,
       rotation: goal.rotation,

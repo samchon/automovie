@@ -4,21 +4,26 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanCollidersDistanceToSegment } from "./humanCollidersDistanceToSegment";
+import { prepareHumanCollidersDistanceToSegment } from "./humanCollidersDistanceToSegment";
 
 /*
  * The signed distance from a point to a posed body.
  * Parameter body: The body.
- * Parameter bones: Its posed bones, world frame.
- * Parameter point: The point, world metres.
- * Returns: The distance to the nearest collider and its bone.
+ * Returns: The stage of its posed bones, world frame, giving the reader of the
+ * distance to the nearest collider and its bone from the point, world metres.
  * When the reduction remains positive Infinity, including an
  * empty observed profile.
  */
-export function humanCollidersDistance(
+export function prepareHumanCollidersDistance(
   body: IAutoMovieMotionHumanBody,
+): (
   bones: IAutoMovieResolvedBones,
-  point: IAutoMovieVector3,
-): IAutoMovieMotionHumanColliders.IDistance {
-  return humanCollidersDistanceToSegment(body, bones, point, point);
+) => (point: IAutoMovieVector3) => IAutoMovieMotionHumanColliders.IDistance {
+  const segment: ReturnType<typeof prepareHumanCollidersDistanceToSegment> =
+    prepareHumanCollidersDistanceToSegment(body);
+  return (bones: IAutoMovieResolvedBones) => {
+    const distance: ReturnType<typeof segment> = segment(bones);
+    return (point: IAutoMovieVector3): IAutoMovieMotionHumanColliders.IDistance =>
+      distance(point, point);
+  };
 }

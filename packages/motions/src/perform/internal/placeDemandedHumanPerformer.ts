@@ -51,12 +51,13 @@ export function preparePlaceDemandedHumanPerformer(
   axis: DemandAxis,
   meeting: boolean,
 ): (t: number) => boolean {
+  const { intended, segments }: IAutoMovieMotionHumanSegment.IPerson = person;
   return (t: number): boolean => {
     function unplaced(): boolean {
       return (
         self.resolving &&
-        person.intended.length - person.segments.length > 0 &&
-        t > (person.segments.at(-1)?.end ?? 0) + 1e-9
+        intended.length - segments.length > 0 &&
+        t > (segments.at(-1)?.end ?? 0) + 1e-9
       );
     }
     while (unplaced() && self.demand !== undefined) {

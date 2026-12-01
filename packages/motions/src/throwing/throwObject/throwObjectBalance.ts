@@ -16,7 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -48,15 +49,12 @@ export function throwObjectBalance(
       side,
       from: 0,
       to: clock.duration,
-      origin: humanArmTargetOrigin(
-        body,
+      origin: prepareHumanArmTargetOrigin(body, side, "palm")(
         preparePoseBones(body, [handBone])(context.entry.pose),
         {
           origin: context.entry.posture.root,
           yaw: context.entry.posture.yaw,
         },
-        side,
-        "palm",
       ),
       target: prepareTarget(body, side),
       weight: prepareWeight(clock),
@@ -88,6 +86,8 @@ function prepareTarget(
   };
   const aside: IAutoMovieVector3 = { x: out, y: 0, z: 0 };
   const under: IAutoMovieVector3 = { x: 0, y: -0.15 * arm, z: -0.15 * arm };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanArmTarget.ITarget => {
@@ -98,18 +98,12 @@ function prepareTarget(
       origin: shoulder,
       yaw: posture.yaw,
     })(reach);
-    const direction = prepareHumanFramePoint({
-      origin: { x: 0, y: 0, z: 0 },
-      yaw: posture.yaw,
-    });
+    const direction = prepareHumanFramePoint({ origin: zero, yaw: posture.yaw });
     return {
       surface: "palm",
       shape: "relaxed",
       point,
-      rotation: rotation({
-        fingers: direction(aside),
-        palm: { x: 0, y: -1, z: 0 },
-      }),
+      rotation: rotation({ fingers: direction(aside), palm: down }),
       // The elbow halfway out, a little below and behind the line.
       bend: AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.prepareLerp(shoulder, point)(0.5),
@@ -123,14 +117,10 @@ function prepareTarget(
  * The balance hand's weight: in over the windup and out over the recovery.
  */
 function prepareWeight(clock: IAutoMovieMotionClock): (t: number) => number {
-  return (t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(
-      clock.linear("windup", "cocked", t),
-    ) *
-    (1 -
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        clock.linear("recover", "end", t),
-      ));
+  const rise = prepareMotionClock(clock, "windup", "cocked").linear;
+  const fall = prepareMotionClock(clock, "recover", "end").linear;
+  const jerk = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  return (t: number): number => jerk(rise(t)) * (1 - jerk(fall(t)));
 }
 
 /*

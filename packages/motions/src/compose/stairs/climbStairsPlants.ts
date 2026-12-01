@@ -1,8 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+
+import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";
 
 /*
  * A stair climb's plant windows: each foot bears between its swings, from the
@@ -10,7 +11,6 @@ import type {
  * on the floor at level 0 and on the flight above it, a flight on a named prop
  * bearing on that prop.
  * Parameter prints: Each foot's prints in order, with the step that brings it.
- * Parameter clock: The climb's clock.
  * Parameter duration: The climb's length, seconds.
  * Parameter flight: The flight's floor height, its riser, its direction's sign and
  * the prop it belongs to.
@@ -18,60 +18,49 @@ import type {
  */
 export function climbStairsPlants(
   prints: Readonly<
-    Record<AutoMovieHumanSide, readonly IClimbStairsPlantsPrinted[]>
+    Record<AutoMovieHumanSide, readonly IClimbStairsPrintsEntry[]>
   >,
-  clock: IAutoMovieMotionClock,
   duration: number,
   flight: IClimbStairsPlantsFlight,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-  for (const side of ["left", "right"] as const) {
-    const list: readonly IClimbStairsPlantsPrinted[] = prints[side];
-    for (let i: number = 0; i < list.length; i++) {
-      const level: number = list[i]!.print.level;
-      const from: number =
-        i === 0 ? 0 : clock.at(`treadContact${list[i]!.step}`) / duration;
-      const to: number =
-        i + 1 < list.length
-          ? clock.at(`toeOff${list[i + 1]!.step}`) / duration
-          : 1;
-      contacts.push({
-        part: side === "left" ? "leftFoot" : "rightFoot",
+  return [
+    ...footPlants("leftFoot", prints.left, duration, flight),
+    ...footPlants("rightFoot", prints.right, duration, flight),
+  ];
+}
+
+/*
+ * One foot's plant windows.
+ */
+function footPlants(
+  part: IAutoMovieMotionHumanContactWindow["part"],
+  prints: readonly IClimbStairsPrintsEntry[],
+  duration: number,
+  flight: IClimbStairsPlantsFlight,
+): IAutoMovieMotionHumanContactWindow[] {
+  return prints.map(
+    (
+      { print, move }: IClimbStairsPrintsEntry,
+      i: number,
+    ): IAutoMovieMotionHumanContactWindow => {
+      const leaving: number | undefined = prints[i + 1]?.move?.start;
+      return {
+        part,
         kind: "plant",
-        from,
-        to,
+        from: move === undefined ? 0 : move.end / duration,
+        to: leaving === undefined ? 1 : leaving / duration,
         support:
-          level === 0
+          print.level === 0
             ? { kind: "ground" }
             : flight.on === undefined
               ? {
                   kind: "ground",
-                  height: flight.floor + flight.sign * level * flight.riser,
+                  height: flight.floor + flight.sign * print.level * flight.riser,
                 }
               : { kind: "prop", subject: flight.on },
-      });
-    }
-  }
-  return contacts;
-}
-
-/*
- * What a climb's plant windows read.
- */
-
-/*
- * A print and the step that brings a foot to it.
- */
-export interface IClimbStairsPlantsPrinted {
-  /*
-   * The print's level on the flight.
-   */
-  print: IClimbStairsPlantsPrintedPrint;
-
-  /*
-   * The step, 0 for the entry's print.
-   */
-  step: number;
+      };
+    },
+  );
 }
 
 /*
@@ -97,9 +86,4 @@ export interface IClimbStairsPlantsFlight {
    * The prop the flight belongs to; none on a fixed flight.
    */
   on?: string;
-}
-
-/** The `print` of `IPrinted`. */
-export interface IClimbStairsPlantsPrintedPrint {
-  level: number;
 }

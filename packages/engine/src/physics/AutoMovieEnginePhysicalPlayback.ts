@@ -19,7 +19,7 @@ import {
   physicalPlaybackInterpolation,
 } from "./internal/physicalPlaybackInterpolation";
 import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
-import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { prepareSamplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
  * Compact precomputed playback, loaded without initializing the native solver.
@@ -50,14 +50,28 @@ export class AutoMovieEnginePhysicalPlayback {
   private static readonly stride: number = 13 * 8;
 
   /*
-   * Each segment's first record index, in segment-major order.
+   * Each segment's stored records, in the header's order.
    */
-  private readonly bases: number[];
+  private readonly segments: ISegmentRecords[];
 
   /*
-   * Each segment's held runs, in frame order.
+   * Whether a segment reads a cached interval as a chord.
    */
-  private readonly runs: IAutoMoviePhysicalPlayback.IHeld[][];
+  private readonly breaks: ReturnType<
+    typeof physicalPlaybackInterpolation.prepareBreaks
+  >;
+
+  /*
+   * A segment's state between two stored records.
+   */
+  private readonly between: ReturnType<
+    typeof physicalPlaybackInterpolation.prepareSegment
+  >;
+
+  /*
+   * A segment's recorded authority.
+   */
+  private readonly owned: ReturnType<typeof prepareSamplePhysicalOwnership>;
 
   /*
    * Only an admitted owned archive can construct a playback reader.
@@ -65,29 +79,48 @@ export class AutoMovieEnginePhysicalPlayback {
   private constructor(
     /*
      * Owned bytes, retained for this reader's lifetime.
-     */ private readonly bytes: Uint8Array<ArrayBuffer>,
+     */ bytes: Uint8Array<ArrayBuffer>,
     /*
      * Admitted immutable metadata.
      */ private readonly header: IAutoMoviePhysicalPlayback.IHeader,
     /*
      * Aligned first Float64 record byte.
-     */ private readonly offset: number,
+     */ offset: number,
   ) {
+    const { stride } = AutoMovieEnginePhysicalPlayback;
     const frames: number = Math.round(header.duration * header.rate) + 1;
-    this.runs = header.segments.map(
+    const runs: IAutoMoviePhysicalPlayback.IHeld[][] = header.segments.map(
       (): IAutoMoviePhysicalPlayback.IHeld[] => [],
     );
-    for (const run of header.held) this.runs[run.segment]!.push(run);
-    this.bases = [];
+    for (const run of header.held) runs[run.segment]!.push(run);
+    const view: DataView = new DataView(bytes.buffer);
+    this.segments = [];
     let base: number = 0;
-    for (const runs of this.runs) {
-      this.bases.push(base);
-      base += runs.reduce(
+    for (const [index, held] of runs.entries()) {
+      const [body, bone] = header.segments[index]!;
+      this.segments.push({
+        body,
+        bone,
+        read: prepareRecord(view, offset + base * stride, stride, held),
+      });
+      base += held.reduce(
         (stored: number, run: IAutoMoviePhysicalPlayback.IHeld): number =>
           stored - (run.to - run.from),
         frames,
       );
     }
+    this.breaks = physicalPlaybackInterpolation.prepareBreaks(
+      header.contacts,
+      header.impulses,
+      header.rate,
+    );
+    this.between = physicalPlaybackInterpolation.prepareSegment(
+      1 / header.rate,
+    );
+    this.owned = prepareSamplePhysicalOwnership(
+      header.ownership,
+      header.duration,
+    );
   }
 
   /** Exact sampled-input identity retained by the producer. */
@@ -136,15 +169,9 @@ export class AutoMovieEnginePhysicalPlayback {
   public ownershipAt(
     body: string,
     bone: string,
-    seconds: number,
+    t: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return samplePhysicalOwnership(
-      this.header.ownership,
-      this.duration,
-      body,
-      bone,
-      seconds,
-    );
+    return this.owned(body, bone)(t);
   }
 
   /**
@@ -206,65 +233,84 @@ export class AutoMovieEnginePhysicalPlayback {
    * contact episode or after an impulse (`IAutoMoviePhysicsCache.at`). Returns
    * a fresh frame without advancing a solver.
    */
-  public at(seconds: number): IAutoMoviePhysicalFrame {
-    if (seconds < 0 || seconds > this.duration)
+  public at(t: number): IAutoMoviePhysicalFrame {
+    if (t < 0 || t > this.duration)
       throw new Error("Physical playback seek outside completed film");
-    const step: number = seconds * this.rate;
+    const step: number = t * this.rate;
     const low: number = Math.floor(step);
     const high: number = Math.ceil(step);
-    const fraction: number = step - low;
-    const view: DataView = new DataView(this.bytes.buffer);
-    const read = (
-      frame: number,
-      index: number,
-    ): IAutoMoviePhysicalSegmentState => {
-      const offset: number =
-        this.offset +
-        (this.bases[index]! + this.stored(index, frame)) *
-          AutoMovieEnginePhysicalPlayback.stride;
-      function number(field: number): number {
-        return view.getFloat64(offset + field * 8, true);
-      }
-      return {
-        position: { x: number(0), y: number(1), z: number(2) },
-        rotation: { x: number(3), y: number(4), z: number(5), w: number(6) },
-        velocity: { x: number(7), y: number(8), z: number(9) },
-        angularVelocity: { x: number(10), y: number(11), z: number(12) },
-      };
-    };
-    const breaks: physicalPlaybackInterpolation.IBreaks = physicalPlaybackInterpolation.breaks(
-      this.header.contacts,
-      this.header.impulses,
-      this.rate,
-      low,
-    );
+    const u: number = step - low;
+    const broken: (body: string, bone: string) => boolean = this.breaks(low);
     const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
-    for (const [index, [body, bone]] of this.header.segments.entries()) {
+    for (const { body, bone, read } of this.segments) {
       if (bodies[body] === undefined) bodies[body] = {};
-      bodies[body][bone] = physicalPlaybackInterpolation.segment(
-        read(low, index),
-        read(high, index),
-        1 / this.rate,
-        fraction,
-        physicalPlaybackInterpolation.broken(breaks, body, bone),
+      bodies[body][bone] = this.between(
+        read(low),
+        read(high),
+        u,
+        broken(body, bone),
       );
     }
-    return { seconds, bodies };
+    return { seconds: t, bodies };
   }
+}
 
-  /*
-   * A frame's record index within its segment's stored records: a held frame
-   * reads its run's first record, and every earlier run's omitted frames
-   * shift the later ones.
-   */
-  private stored(segment: number, frame: number): number {
+/*
+ * A segment's identity and the reader of its stored state at a frame.
+ */
+interface ISegmentRecords {
+  body: string;
+  bone: string;
+  read: (frame: number) => IAutoMoviePhysicalSegmentState;
+}
+
+/*
+ * Prepare a segment's stored records.
+ * Parameter view: The archive's bytes.
+ * Parameter first: The segment's first record byte.
+ * Parameter stride: Bytes per record.
+ * Parameter runs: The segment's held runs, in frame order.
+ * Returns: The reader of the segment's state at a frame.
+ */
+function prepareRecord(
+  view: DataView,
+  first: number,
+  stride: number,
+  runs: readonly IAutoMoviePhysicalPlayback.IHeld[],
+): (frame: number) => IAutoMoviePhysicalSegmentState {
+  const stored: (frame: number) => number = prepareStored(runs);
+  return (frame: number): IAutoMoviePhysicalSegmentState => {
+    const offset: number = first + stored(frame) * stride;
+    function number(field: number): number {
+      return view.getFloat64(offset + field * 8, true);
+    }
+    return {
+      position: { x: number(0), y: number(1), z: number(2) },
+      rotation: { x: number(3), y: number(4), z: number(5), w: number(6) },
+      velocity: { x: number(7), y: number(8), z: number(9) },
+      angularVelocity: { x: number(10), y: number(11), z: number(12) },
+    };
+  };
+}
+
+/*
+ * Prepare a frame's record index within its segment's stored records: a held
+ * frame reads its run's first record, and every earlier run's omitted frames
+ * shift the later ones.
+ * Parameter runs: The segment's held runs, in frame order.
+ * Returns: The reader of a frame's record index.
+ */
+function prepareStored(
+  runs: readonly IAutoMoviePhysicalPlayback.IHeld[],
+): (frame: number) => number {
+  return (frame: number): number => {
     let index: number = frame;
-    for (const run of this.runs[segment]!) {
+    for (const run of runs) {
       if (frame <= run.from) break;
       index -= Math.min(frame, run.to) - run.from;
     }
     return index;
-  }
+  };
 }
 
 /** Named shapes of `AutoMovieEnginePhysicalPlayback`. */

@@ -24,13 +24,15 @@ export function fitSeatedAnkleCrossSweep(
   carrying: readonly fitSeatedAnkleCrossShape.IShape[],
   contactNormal: IAutoMovieVector3,
 ): (
-  fixed: fitSeatedAnkleCrossShape.IShape,
+  index: number,
   moving: fitSeatedAnkleCrossShape.IShape,
   sweep: number,
 ) => number {
   const contact = carrying.map((shape) => sweepPlane(contactNormal, shape));
-  return (fixed, moving, sweep) => {
-    const retained = projectedGap(contact[carrying.indexOf(fixed)], moving);
+  return (index, moving, sweep) => {
+    // The fixed shape is the carrying leg's at its place in the list.
+    const fixed = carrying[index]!;
+    const retained = projectedGap(contact[index], moving);
     if (retained > sweep) return retained;
 
     const center = AutoMovieEngineVector3.scale(

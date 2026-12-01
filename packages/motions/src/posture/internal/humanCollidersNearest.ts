@@ -5,8 +5,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
-import { HumanColliderDistance } from "./HumanColliderDistance";
+import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanPlacedColliderDistance } from "./HumanColliderDistance";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 
 /*
@@ -16,36 +16,52 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
  * one proximity owner (`physicalShapeNearest`). A flight's contact reads
  * where it struck and which way the surface faced.
  * Parameter body: The body.
- * Parameter bones: Its posed bones, world frame.
- * Parameter a: One end, world metres.
- * Parameter b: The other end, world metres.
- * Returns: The distance, the bone, the surface point and its outward normal.
+ * Returns: The stage of its posed bones, world frame, giving the reader of the
+ * distance, the bone, the surface point and its outward normal from the
+ * segment's ends, world metres.
  * When the reduction remains positive Infinity, including an
  * empty observed profile.
  */
-export function humanCollidersNearest(
+export function prepareHumanCollidersNearest(
   body: IAutoMovieMotionHumanBody,
+): (
   bones: IAutoMovieResolvedBones,
+) => (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-): IAutoMovieMotionHumanColliders.INearestResult {
-  const placements: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliderPlacement(body, bones);
-  const found: IAutoMovieMotionHumanColliders.IDistance =
-    HumanColliderDistance(placements, a, b, undefined, 0);
-  let best: IAutoMoviePhysicalShapeNearest.IResult | undefined;
-  for (const { bone, pose, shapes } of placements) {
-    if (bone !== found.bone) continue;
-    for (const shape of shapes) {
-      const near: IAutoMoviePhysicalShapeNearest.IResult =
-        AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, a, b);
-      if (best === undefined || near.distance < best.distance) best = near;
-    }
-  }
-  return {
-    distance: found.distance,
-    bone: found.bone,
-    point: best!.point,
-    normal: best!.normal,
+) => IAutoMovieMotionHumanColliders.INearestResult {
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  return (bones: IAutoMovieResolvedBones) => {
+    const placements: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+      place(bones);
+    const distance: ReturnType<typeof prepareHumanPlacedColliderDistance> =
+      prepareHumanPlacedColliderDistance(placements);
+    return (
+      a: IAutoMovieVector3,
+      b: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanColliders.INearestResult => {
+      const found: IAutoMovieMotionHumanColliders.IDistance = distance(
+        a,
+        b,
+        undefined,
+        0,
+      );
+      let best: IAutoMoviePhysicalShapeNearest.IResult | undefined;
+      for (const { bone, pose, shapes } of placements) {
+        if (bone !== found.bone) continue;
+        for (const shape of shapes) {
+          const near: IAutoMoviePhysicalShapeNearest.IResult =
+            AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, a, b);
+          if (best === undefined || near.distance < best.distance) best = near;
+        }
+      }
+      return {
+        distance: found.distance,
+        bone: found.bone,
+        point: best!.point,
+        normal: best!.normal,
+      };
+    };
   };
 }

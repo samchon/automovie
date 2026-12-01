@@ -12,11 +12,9 @@ export function admitHumanTools(
     (part: IAutoMovieMotionHumanPreparedPart): boolean =>
       part.wields !== undefined,
   );
+  const tool: string | undefined = JSON.stringify(first?.wields);
   parts.forEach((part: IAutoMovieMotionHumanPreparedPart, i: number): void => {
-    if (
-      part.wields !== undefined &&
-      JSON.stringify(part.wields) !== JSON.stringify(first!.wields)
-    )
+    if (part.wields !== undefined && JSON.stringify(part.wields) !== tool)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: i === 0 ? "base.wields" : `parts[${i - 1}].wields`,

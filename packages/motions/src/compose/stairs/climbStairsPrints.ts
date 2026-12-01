@@ -60,16 +60,16 @@ export interface IClimbStairsPrintsPrints {
   /*
    * The footprint of a foot on a tread.
    */
-  print(side: AutoMovieHumanSide, level: number): IClimbStairsPrintsPrint;
+  print: Record<AutoMovieHumanSide, (level: number) => IClimbStairsPrintsPrint>;
 
   /*
    * The least ankle height, metres, at a position along the flight that keeps
    * every sole point of the foot on or above the given surface profile.
    */
-  required(
-    side: AutoMovieHumanSide,
-    profile: (z: number) => number,
-  ): (z: number) => number;
+  required: Record<
+    AutoMovieHumanSide,
+    (profile: (z: number) => number) => (z: number) => number
+  >;
 }
 
 /*
@@ -85,6 +85,36 @@ export interface IClimbStairsPrintsStep {
    * The tread it goes to, 1 the first.
    */
   level: number;
+}
+
+/*
+ * A step of the schedule over its swing.
+ */
+export interface IClimbStairsPrintsMove extends IClimbStairsPrintsStep {
+  /*
+   * Its toe-off, seconds.
+   */
+  start: number;
+
+  /*
+   * Its tread contact, seconds.
+   */
+  end: number;
+}
+
+/*
+ * A footprint and the step that set it, none for the entry.
+ */
+export interface IClimbStairsPrintsEntry {
+  /*
+   * The footprint.
+   */
+  print: IClimbStairsPrintsPrint;
+
+  /*
+   * The step.
+   */
+  move?: IClimbStairsPrintsMove;
 }
 
 /*
@@ -123,20 +153,25 @@ export function climbStairsPrintsSchedule(
 
 /*
  * Centre a fitting sole or place its overhang on the permitted nosing.
+ * Returns: Where the heel stands along the flight on a tread, metres.
  */
-export function climbStairsPrintsHeelOnTread(
+export function prepareClimbStairsPrintsHeelOnTread(
   stairs: IClimbStairsPrintsRun,
-  level: number,
   length: number,
   margin: number,
   sign: number,
-): number {
-  const edge: number = stairs.first + (level - 1) * stairs.tread;
-  if (length <= stairs.tread - 2 * margin)
-    return edge + (stairs.tread - length) / 2;
-  // The last tread is the landing: it has no far edge to keep from.
-  if (level === stairs.count) return edge + margin;
-  return sign > 0 ? edge - margin : edge + stairs.tread + margin - length;
+): (level: number) => number {
+  const { first, tread, count }: IClimbStairsPrintsRun = stairs;
+  if (length <= tread - 2 * margin) {
+    const ahead: number = (tread - length) / 2;
+    return (level: number): number => first + (level - 1) * tread + ahead;
+  }
+  return (level: number): number => {
+    const edge: number = first + (level - 1) * tread;
+    // The last tread is the landing: it has no far edge to keep from.
+    if (level === count) return edge + margin;
+    return sign > 0 ? edge - margin : edge + tread + margin - length;
+  };
 }
 
 /*
@@ -159,81 +194,91 @@ export function prepareClimbStairsPrints(
   sign: number,
   margin: number,
 ): IClimbStairsPrintsPrints {
-  const goals: Record<
-    AutoMovieHumanSide,
-    (
-  posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
-  placement: IAutoMovieMotionHumanFoot.IPlacement,
-  planted: boolean,
-) => IAutoMovieHumanLimbGoal
-  > = {
-    left: prepareHumanLegPlacement(
-      body,
-      "left",
-      flats.left.rotation,
-    ),
-    right: prepareHumanLegPlacement(
-      body,
-      "right",
-      flats.right.rotation,
-    ),
+  function foot(
+    side: AutoMovieHumanSide,
+    entry: IAutoMovieMotionHumanFoot.IPlacement,
+    flat: IAutoMovieMotionHumanFoot.IPlacement,
+  ): IFoot {
+    return prepareFoot(body, side, entry, flat, stairs, framed, sign, margin);
+  }
+  const left: IFoot = foot("left", entered.left, flats.left);
+  const right: IFoot = foot("right", entered.right, flats.right);
+  return {
+    goals: { left: left.goal, right: right.goal },
+    soles: { left: left.sole, right: right.sole },
+    print: { left: left.print, right: right.print },
+    required: { left: left.required, right: right.required },
   };
+}
+
+/*
+ * One foot's share of the prepared footprints.
+ */
+interface IFoot {
+  goal: IClimbStairsPrintsPrints["goals"]["left"];
+  sole: IAutoMovieMotionHumanClearance.IPoint[];
+  print: IClimbStairsPrintsPrints["print"]["left"];
+  required: IClimbStairsPrintsPrints["required"]["left"];
+}
+
+/*
+ * Prepare one foot's footprints.
+ */
+function prepareFoot(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  entered: IAutoMovieMotionHumanFoot.IPlacement,
+  flat: IAutoMovieMotionHumanFoot.IPlacement,
+  stairs: IAutoMovieMotionHumanClimbStairsFlight.IFlight,
+  framed: IHumanFramePrepared,
+  sign: number,
+  margin: number,
+): IFoot {
+  const ankle: IAutoMovieVector3 = flat.ankle;
+  const local: IAutoMovieVector3 = framed.local(ankle);
   // The sole's heel, ball and toe about the ankle of a flat foot, along
   // the flight and in height.
   function soleOf(
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanClearance.IPoint[] {
-    return (["heel", "ball", "toe"] as const).map(
-      (point: "heel" | "ball" | "toe"): IAutoMovieMotionHumanClearance.IPoint => {
-        const at: IAutoMovieVector3 = prepareHumanFootPoint(body, side, point)(flats[side]);
-        return {
-          z: framed.local(at).z - framed.local(flats[side].ankle).z,
-          y: at.y - flats[side].ankle.y,
-        };
-      },
+    point: "heel" | "ball" | "toe",
+  ): IAutoMovieMotionHumanClearance.IPoint {
+    const at: IAutoMovieVector3 = prepareHumanFootPoint(body, side, point)()(
+      flat,
     );
+    return { z: framed.local(at).z - local.z, y: at.y - ankle.y };
   }
-  const soles: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanClearance.IPoint[]
-  > = {
-    left: soleOf("left"),
-    right: soleOf("right"),
+  const heel: IAutoMovieMotionHumanClearance.IPoint = soleOf("heel");
+  const ball: IAutoMovieMotionHumanClearance.IPoint = soleOf("ball");
+  const toe: IAutoMovieMotionHumanClearance.IPoint = soleOf("toe");
+  const heelOn: (level: number) => number = prepareClimbStairsPrintsHeelOnTread(
+    stairs,
+    toe.z - heel.z,
+    margin,
+    sign,
+  );
+  return {
+    goal: prepareHumanLegPlacement(body, side, flat.rotation),
+    sole: [heel, ball, toe],
+    print: (level: number): IClimbStairsPrintsPrint =>
+      level === 0
+        ? { placement: entered, level: 0 }
+        : {
+            placement: {
+              ankle: framed.point({
+                x: local.x,
+                y: ankle.y + sign * level * stairs.riser,
+                z: heelOn(level) - heel.z,
+              }),
+              rotation: flat.rotation,
+            },
+            level,
+          },
+    required:
+      (profile: (z: number) => number): ((z: number) => number) =>
+      (z: number): number =>
+        Math.max(
+          profile(z + heel.z) - heel.y,
+          profile(z + ball.z) - ball.y,
+          profile(z + toe.z) - toe.y,
+        ),
   };
-  const print: IClimbStairsPrintsPrints["print"] = (
-    side: AutoMovieHumanSide,
-    level: number,
-  ): IClimbStairsPrintsPrint => {
-    if (level === 0) return { placement: entered[side], level: 0 };
-    const [heel, , toe]: IAutoMovieMotionHumanClearance.IPoint[] =
-      soles[side];
-    const length: number = toe!.z - heel!.z;
-    const heelAt: number = climbStairsPrintsHeelOnTread(stairs, level, length, margin, sign);
-    const ankle: IAutoMovieVector3 = flats[side].ankle;
-    return {
-      placement: {
-        ankle: framed.point({
-          x: framed.local(ankle).x,
-          y: ankle.y + sign * level * stairs.riser,
-          z: heelAt - heel!.z,
-        }),
-        rotation: flats[side].rotation,
-      },
-      level,
-    };
-  };
-  const required: IClimbStairsPrintsPrints["required"] = (
-    side: AutoMovieHumanSide,
-    profile: (z: number) => number,
-  ): ((z: number) => number) => {
-    const points: readonly IAutoMovieMotionHumanClearance.IPoint[] =
-      soles[side];
-    return (z: number): number => {
-      let height: number = -Infinity;
-      for (const point of points)
-        height = Math.max(height, profile(z + point.z) - point.y);
-      return height;
-    };
-  };
-  return { goals, soles, print, required };
 }

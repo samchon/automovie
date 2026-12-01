@@ -131,8 +131,8 @@ function plan(
     back: 0,
     turn: sign * beat.turn,
     path: (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
-      const share: number = Math.min(1, Math.max(0, ratio));
-      const pose: humanStagePropBeat.IPose = beat.sample(share);
+      const u: number = Math.min(1, Math.max(0, ratio));
+      const pose: humanStagePropBeat.IPose = beat.sample(u);
       const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         shoulder,
         AutoMovieEngineVector3.scale(world(pose.grip), arm),
@@ -161,7 +161,7 @@ function plan(
         frame.point,
       );
       return {
-        point: AutoMovieEngineVector3.lerp(centred, markGrip, share * share),
+        point: AutoMovieEngineVector3.lerp(centred, markGrip, u * u),
         rotation: frame.rotation,
       };
     },

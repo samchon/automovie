@@ -13,19 +13,18 @@ export function admitHumanClaims(
   part: IAutoMovieMotionHumanPreparedPart,
   earlier: readonly IAutoMovieMotionHumanPreparedPart[],
 ): void {
+  const held: readonly IAutoMovieMotionSlot.IClaim[] = earlier.flatMap(
+    (
+      before: IAutoMovieMotionHumanPreparedPart,
+    ): readonly IAutoMovieMotionSlot.IClaim[] => before.claims,
+  );
   part.claims.forEach((claim: IAutoMovieMotionSlot.IClaim, j: number): void => {
-    const clash: IAutoMovieMotionSlot.IClaim | undefined = earlier
-      .flatMap(
-        (
-          before: IAutoMovieMotionHumanPreparedPart,
-        ): readonly IAutoMovieMotionSlot.IClaim[] => before.claims,
-      )
-      .find(
-        (other: IAutoMovieMotionSlot.IClaim): boolean =>
-          other.entity === claim.entity &&
-          other.site === claim.site &&
-          Math.max(other.from, claim.from) < Math.min(other.to, claim.to),
-      );
+    const clash: IAutoMovieMotionSlot.IClaim | undefined = held.find(
+      (other: IAutoMovieMotionSlot.IClaim): boolean =>
+        other.entity === claim.entity &&
+        other.site === claim.site &&
+        Math.max(other.from, claim.from) < Math.min(other.to, claim.to),
+    );
     if (clash !== undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",

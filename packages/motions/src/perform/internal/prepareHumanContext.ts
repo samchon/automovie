@@ -8,11 +8,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionJointTiming,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionMeeting,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
   IAutoMovieScheduleEntry,
@@ -166,10 +168,82 @@ export function prepareHumanContext(
           ),
         }),
     ...(cut === undefined ? {} : { cut }),
-    entity: (id: string): IAutoMovieMotionEntityReader =>
-      entity(self, playing, riding, id),
+    entity: prepareEntity(self, playing, riding),
   };
 }
+
+/*
+ * A placed action's context, for preparing it again on the placed film: a
+ * mutual act reads the meeting and the timing its roles agreed while they were
+ * placed, the first recorded that lies ahead of its own start, and records
+ * none.
+ */
+export function settleHumanContext(
+  self: IAutoMovieMotionHumanPerformanceState,
+  context: IAutoMovieMotionHumanActionContext,
+): IAutoMovieMotionHumanActionContext {
+  const { subject, start, timing }: IAutoMovieMotionHumanActionContext =
+    context;
+  function cast(partner: Partner): readonly string[] {
+    return HumanPerformanceMeeting.cast([
+      subject,
+      ...("subject" in partner ? [partner] : partner).map(
+        (
+          other: IAutoMovieMotionHumanActionContext.IPartner,
+        ): string => other.subject,
+      ),
+    ]);
+  }
+  return {
+    ...context,
+    meeting: (
+      ...[kind, role, partner, window]: Parameters<
+        IAutoMovieMotionHumanActionContext["meeting"]
+      >
+    ): IAutoMovieMotionMeeting => {
+      const played: readonly string[] =
+        partner === undefined ? [subject] : cast(partner);
+      return (
+        self.meetings.find(
+          (
+            record: IAutoMovieMotionHumanPerformanceState.IMeetingRecord,
+          ): boolean =>
+            record.act === kind.name &&
+            HumanPerformanceMeeting.plays(record.cast, played) &&
+            record.window?.from === window?.from &&
+            record.window?.to === window?.to &&
+            record.meeting.instants.relax > start,
+        )?.meeting ?? context.meeting(kind, role, partner, window)
+      );
+    },
+    ...(timing === undefined
+      ? {}
+      : {
+          timing: (
+            ...[act, role, partner, needs]: Parameters<typeof timing>
+          ): IAutoMovieMotionJointTiming => {
+            const played: readonly string[] = cast(partner);
+            return (
+              self.timings.find(
+                (
+                  record: IAutoMovieMotionHumanPerformanceState.IJointTimingRecord,
+                ): boolean =>
+                  record.act === act &&
+                  HumanPerformanceMeeting.plays(record.cast, played) &&
+                  (record.agreed?.phases.at(-1)?.to ?? -Infinity) > start,
+              )?.agreed ?? timing(act, role, partner, needs)
+            );
+          },
+        }),
+  };
+}
+
+/*
+ * The other performers of a mutual act.
+ */
+type Partner = NonNullable<
+  Parameters<IAutoMovieMotionHumanActionContext["meeting"]>[2]
+>;
 
 export namespace prepareHumanContext {
   /* What a context is built from. */
@@ -254,27 +328,28 @@ function beneath(
  * A planned entity's own reader, which the playing must declare it reads; any
  * other entity as the engine's frame reader takes it.
  */
-function entity(
+function prepareEntity(
   self: IAutoMovieMotionHumanPerformanceState,
   playing: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
-  id: string,
-): IAutoMovieMotionEntityReader {
-  const planned: IAutoMovieMotionEntityReader | undefined =
-    self.entities.find(
-      (
-        each: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
-      ): boolean => each.entity.id === id,
-    )?.reader;
-  if (planned === undefined) return humanFrameScope(context).reader(id);
-  if (playing.reads !== undefined && !playing.reads.includes(id))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "reads",
-      value: id,
-      feasible: { kind: "alternatives", values: [...playing.reads] },
-      reason: `the template reads the entity "${id}" without declaring it`,
-      fix: "name the entity in the playing's reads, so the performance plans it first",
-    });
-  return planned;
+): (id: string) => IAutoMovieMotionEntityReader {
+  return (id: string): IAutoMovieMotionEntityReader => {
+    const planned: IAutoMovieMotionEntityReader | undefined =
+      self.entities.find(
+        (
+          each: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
+        ): boolean => each.entity.id === id,
+      )?.reader;
+    if (planned === undefined) return humanFrameScope(context).reader(id);
+    if (playing.reads !== undefined && !playing.reads.includes(id))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "reads",
+        value: id,
+        feasible: { kind: "alternatives", values: [...playing.reads] },
+        reason: `the template reads the entity "${id}" without declaring it`,
+        fix: "name the entity in the playing's reads, so the performance plans it first",
+      });
+    return planned;
+  };
 }

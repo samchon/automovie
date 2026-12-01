@@ -231,20 +231,18 @@ function planPlaceOverHead(
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // Like Godot AnimationMixer's track cache, bind fixed targets before sampling.
-  const holding: ReturnType<typeof HumanWornItem.prepareHolding> =
+  const holding: ReturnType<ReturnType<typeof HumanWornItem.prepareHolding>> =
     HumanWornItem.prepareHolding(
       body,
       side,
       held,
-      AutoMovieMotionHumanBend.hang(body, entry, side),
-    );
-  const grasping: ReturnType<typeof HumanWornItem.prepareGrasping> =
+    )(AutoMovieMotionHumanBend.hang(body, entry, side));
+  const grasping: ReturnType<ReturnType<typeof HumanWornItem.prepareGrasping>> =
     HumanWornItem.prepareGrasping(
       body,
       other,
       taken,
-      AutoMovieMotionHumanBend.hang(body, entry, other),
-    );
+    )(AutoMovieMotionHumanBend.hang(body, entry, other));
 
   // The hands' highest places, above the crown, within each arm's reach.
   const pose: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
@@ -322,7 +320,7 @@ function planPlaceOverHead(
   const release: number | undefined =
     path.assistUntil === undefined
       ? undefined
-      : prepareAssistRelease(phrase)(path.assistUntil);
+      : assistRelease(phrase, path.assistUntil);
   const clock: IAutoMovieMotionClock =
     release === undefined
       ? phrase
@@ -403,21 +401,19 @@ function planPlaceOverHead(
 /*
  * Locate the path's release key on the monotone minimum-jerk stroke clock.
  */
-function prepareAssistRelease(
-  clock: IAutoMovieMotionClock,
-): (ratio: number) => number {
-  const start: number = clock.at("strokeStart");
-  const end: number = clock.at("strokeEnd");
-  return (ratio: number): number => {
-    let lo: number = start;
-    let hi: number = end;
-    for (let i: number = 0; i < 40; ++i) {
-      const mid: number = (lo + hi) / 2;
-      if (clock.progress("strokeStart", "strokeEnd", mid) < ratio) lo = mid;
-      else hi = mid;
-    }
-    return hi;
-  };
+function assistRelease(clock: IAutoMovieMotionClock, share: number): number {
+  const progress: (t: number) => number = clock.progress(
+    "strokeStart",
+    "strokeEnd",
+  );
+  let lo: number = clock.at("strokeStart");
+  let hi: number = clock.at("strokeEnd");
+  for (let i: number = 0; i < 40; ++i) {
+    const mid: number = (lo + hi) / 2;
+    if (progress(mid) < share) lo = mid;
+    else hi = mid;
+  }
+  return hi;
 }
 
 /*

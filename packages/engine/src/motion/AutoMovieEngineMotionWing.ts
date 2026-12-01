@@ -72,10 +72,10 @@ export namespace AutoMovieEngineMotionWing {
     period: number;
 
     /** The wings at a film second, starting at the top of a downstroke. */
-    at: (seconds: number) => IState;
+    at: (t: number) => IState;
 
     /** The stroke's cycle count at a film second, turns. */
-    turns: (seconds: number) => number;
+    turns: (t: number) => number;
   }
 
   /** Why a wing is refused. */

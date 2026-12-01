@@ -4,15 +4,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetSurface,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEffectorPelvis,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
@@ -22,7 +18,6 @@ import type {
 } from "@automovie/interface";
 import { planHangBraced } from "../locomotion/hangBraced";
 import type {
-  HangBracedLimb,
   IHangBracedHold,
   IHangBracedStance,
 } from "../locomotion/hangBraced";
@@ -49,60 +44,7 @@ export function planHumanHang(
       reason: "a hang needs a stance to hang in",
       fix: "give at least one stance with its holds",
     });
-  // Each hold's place is staged under its own name, read by the frame owner,
-  // so a rung, a rail, a branch (an affordance) or a point offset from one is
-  // aimed at like a named contact point; its outward normal is +Y.
-  const staged: Record<string, IAutoMovieMotionFrameTarget> = {};
-  let opened: number = 0;
-  const stances: IAutoMovieMotionHumanSupport.IStance[] = props.stances.map(
-    (
-      stance: IAutoMovieMotionHumanBase.IHangStance<string>,
-      i: number,
-    ): IAutoMovieMotionHumanSupport.IStance => {
-      const at: number = props.phases.at(stance.at);
-      if (!(at > opened))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: `stances[${i}].at`,
-          value: stance.at,
-          feasible: {
-            kind: "range",
-            minimum: opened,
-            maximum: null,
-            unit: "s",
-            open: "minimum",
-          },
-          reason: `"${stance.at}" falls at ${at.toFixed(3)} s, not after ${opened.toFixed(3)} s`,
-          fix: "order the stances by their instants",
-        });
-      if (stance.holds.length === 0)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: `stances[${i}].holds`,
-          value: 0,
-          reason: "a stance bears on nothing",
-          fix: "give each stance at least one hold",
-        });
-      const seconds: number = at - opened;
-      opened = at;
-      return {
-        contacts: stance.holds.map(
-          (
-            hold: IAutoMovieMotionHumanBase.IHold,
-            j: number,
-          ): IAutoMovieMotionHumanSupport.IContact =>
-            held(context, hold, `stances[${i}].holds[${j}].target`, staged),
-        ),
-        seconds,
-        event: stance.at,
-        ...(stance.free === undefined
-          ? {}
-          : { free: stance.free.map(holdPart) }),
-        ...(stance.prefer === undefined ? {} : { prefer: stance.prefer }),
-        ...(stance.turn === undefined ? {} : { turn: stance.turn }),
-      };
-    },
-  );
+  const { stances, staged, end }: IStanced = stanced(context, props);
   // A rigid frame braced by both hands and both feet in every stance is
   // planned in closed form; any other hang by the support law's keys.
   if (props.braced === true) {
@@ -120,7 +62,7 @@ export function planHumanHang(
   }
   // The last stance holds to the phases' end as one more stance on the same
   // holds, so the support law's own clock lasts the phases.
-  const rest: number = props.phases.duration - opened;
+  const rest: number = props.phases.duration - end;
   const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
   return frictional(
     context,
@@ -130,18 +72,13 @@ export function planHumanHang(
         ...context,
         aim: (
           target: IAutoMovieMotionTarget,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-          if (target.kind !== "prop") return context.aim(target, seconds);
-          const place: IAutoMovieMotionFrameTarget | undefined =
-            staged[target.point];
-          if (place === undefined) return context.aim(target, seconds);
-          const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-            context,
-            {
-              target: place,
-              seconds: seconds - context.start,
-            },
+          if (target.kind !== "prop") return context.aim(target, t);
+          const place: IStaged | undefined = stagedAt(staged, target.point);
+          if (place === undefined) return context.aim(target, t);
+          const frame: IAutoMovieRigidTransform = place.frame(
+            t - context.start,
           );
           return {
             point: frame.position,
@@ -181,6 +118,104 @@ export function planHumanHang(
 }
 
 /*
+ * A hang's stances as the support law's, the places their holds are staged at,
+ * and the second the last one is taken.
+ */
+interface IStanced {
+  stances: readonly IAutoMovieMotionHumanSupport.IStance[];
+  staged: readonly IStaged[];
+  end: number;
+}
+
+/*
+ * A hold's place, staged under its own name and read by the frame owner, so a
+ * rung, a rail, a branch (an affordance) or a point offset from one is aimed at
+ * like a named contact point; its outward normal is +Y. The last hold staged
+ * under a name gives its place.
+ */
+interface IStaged {
+  name: string;
+  frame: (t: number) => IAutoMovieRigidTransform;
+}
+
+/*
+ * The place staged under a name.
+ */
+function stagedAt(
+  staged: readonly IStaged[],
+  name: string,
+): IStaged | undefined {
+  return staged.reduce(
+    (held: IStaged | undefined, next: IStaged): IStaged | undefined =>
+      next.name === name ? next : held,
+    undefined,
+  );
+}
+
+/*
+ * A hang's stances in the order of their instants, each on its holds.
+ */
+function stanced(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IHang<string>,
+): IStanced {
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = [];
+  const staged: IStaged[] = [];
+  let opened: number = 0;
+  for (const [i, stance] of props.stances.entries()) {
+    const at: number = props.phases.at(stance.at);
+    if (!(at > opened))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `stances[${i}].at`,
+        value: stance.at,
+        feasible: {
+          kind: "range",
+          minimum: opened,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: `"${stance.at}" falls at ${at.toFixed(3)} s, not after ${opened.toFixed(3)} s`,
+        fix: "order the stances by their instants",
+      });
+    if (stance.holds.length === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `stances[${i}].holds`,
+        value: 0,
+        reason: "a stance bears on nothing",
+        fix: "give each stance at least one hold",
+      });
+    const holds: readonly IHeld[] = stance.holds.map(
+      (hold: IAutoMovieMotionHumanBase.IHold, j: number): IHeld =>
+        held(context, hold, `stances[${i}].holds[${j}].target`),
+    );
+    for (const { place } of holds) if (place !== undefined) staged.push(place);
+    stances.push({
+      contacts: holds.map(
+        ({ contact }: IHeld): IAutoMovieMotionHumanSupport.IContact => contact,
+      ),
+      seconds: at - opened,
+      event: stance.at,
+      ...(stance.free === undefined
+        ? {}
+        : { free: stance.free.map(holdPart) }),
+      ...(stance.prefer === undefined ? {} : { prefer: stance.prefer }),
+      ...(stance.turn === undefined ? {} : { turn: stance.turn }),
+    });
+    opened = at;
+  }
+  return { stances, staged, end: opened };
+}
+
+/* A hold as the support law's contact, and the place staged for it. */
+interface IHeld {
+  contact: IAutoMovieMotionHumanSupport.IContact;
+  place?: IStaged;
+}
+
+/*
  * A hang's hold as the support law's contact: its part, its place staged under
  * a name of its own on the entity that owns the site, and how it touches. A
  * hold bears on another entity's site; the performer's own body is no hold.
@@ -189,8 +224,7 @@ function held(
   context: IAutoMovieMotionHumanActionContext,
   hold: IAutoMovieMotionHumanBase.IHold,
   axis: string,
-  staged: Record<string, IAutoMovieMotionFrameTarget>,
-): IAutoMovieMotionHumanSupport.IContact {
+): IHeld {
   const kind: "grip" | "bear" =
     hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
   const target: IAutoMovieMotionHumanBase.IHoldTarget = hold.target;
@@ -198,20 +232,20 @@ function held(
   // The floor under a point, or a frame offset from it (an inclined plate),
   // is a fixed world point with its normal, read once.
   if (anchor.type === "surface") {
-    const ground: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      { target, seconds: 0 },
-    );
+    const ground: IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
     return {
-      part: holdPart(hold.effector),
-      target: {
-        kind: "point",
-        frame: "world",
-        at: ground.position,
-        normal: AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP),
+      contact: {
+        part: holdPart(hold.effector),
+        target: {
+          kind: "point",
+          frame: "world",
+          at: ground.position,
+          normal: AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP),
+        },
+        kind,
+        ...(hold.step === true ? { step: true } : {}),
       },
-      kind,
-      ...(hold.step === true ? { step: true } : {}),
     };
   }
   if (anchor.entity === undefined || anchor.entity === context.subject)
@@ -223,12 +257,17 @@ function held(
       fix: "name the entity whose rung, rail, branch or rope the hold takes",
     });
   const name: string = stagedName(anchor.site, target);
-  staged[name] = target;
   return {
-    part: holdPart(hold.effector),
-    target: { kind: "prop", subject: anchor.entity, point: name },
-    kind,
-    ...(hold.step === true ? { step: true } : {}),
+    contact: {
+      part: holdPart(hold.effector),
+      target: { kind: "prop", subject: anchor.entity, point: name },
+      kind,
+      ...(hold.step === true ? { step: true } : {}),
+    },
+    place: {
+      name,
+      frame: AutoMovieMotionHumanFrame.prepareAt(context, { target }),
+    },
   };
 }
 
@@ -240,61 +279,68 @@ function held(
 function bracedStances(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IHang<string>,
-  staged: Readonly<Record<string, IAutoMovieMotionFrameTarget>>,
+  staged: readonly IStaged[],
 ): IHangBracedStance[] | null {
   const out: IHangBracedStance[] = [];
   for (const stance of props.stances) {
-    const holds: Partial<Record<HangBracedLimb, IHangBracedHold>> = {};
-    for (const hold of stance.holds) {
-      if (hold.effector.type !== "hand" && hold.effector.type !== "foot")
-        return null;
-      const limb: HangBracedLimb = `${hold.effector.side}${hold.effector.type === "hand" ? "Hand" : "Foot"}`;
-      const anchor: HoldAnchor = holdAnchor(hold.target);
-      const name: string | undefined =
-        anchor.type === "site"
-          ? stagedName(anchor.site, hold.target)
-          : undefined;
-      const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-        context,
-        {
-          target:
-            name === undefined ? hold.target : (staged[name] ?? hold.target),
-          seconds: 0,
-        },
-      );
-      holds[limb] = {
-        point: frame.position,
-        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
-        along: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-          x: 1,
-          y: 0,
-          z: 0,
-        }),
-        floor: hold.target.type === "surface",
-        support:
-          anchor.type === "surface"
-            ? { kind: "ground" }
-            : { kind: "prop", subject: anchor.entity!, point: name! },
-      };
+    let leftHand: IHangBracedHold | undefined;
+    let rightHand: IHangBracedHold | undefined;
+    let leftFoot: IHangBracedHold | undefined;
+    let rightFoot: IHangBracedHold | undefined;
+    for (const { effector, target } of stance.holds) {
+      if (effector.type !== "hand" && effector.type !== "foot") return null;
+      const held: IHangBracedHold = bracedHold(context, target, staged);
+      if (effector.type === "hand")
+        if (effector.side === "left") leftHand = held;
+        else rightHand = held;
+      else if (effector.side === "left") leftFoot = held;
+      else rightFoot = held;
     }
     if (
-      holds.leftHand === undefined ||
-      holds.rightHand === undefined ||
-      holds.leftFoot === undefined ||
-      holds.rightFoot === undefined
+      leftHand === undefined ||
+      rightHand === undefined ||
+      leftFoot === undefined ||
+      rightFoot === undefined
     )
       return null;
     out.push({
-      seconds: props.phases.at(stance.at),
-      holds: {
-        leftHand: holds.leftHand,
-        rightHand: holds.rightHand,
-        leftFoot: holds.leftFoot,
-        rightFoot: holds.rightFoot,
-      },
+      time: props.phases.at(stance.at),
+      holds: { leftHand, rightHand, leftFoot, rightFoot },
     });
   }
   return out;
+}
+
+/*
+ * A braced hold's place and frame as the action starts.
+ */
+function bracedHold(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionHumanBase.IHoldTarget,
+  staged: readonly IStaged[],
+): IHangBracedHold {
+  const anchor: HoldAnchor = holdAnchor(target);
+  const name: string | undefined =
+    anchor.type === "site" ? stagedName(anchor.site, target) : undefined;
+  const place: IStaged | undefined =
+    name === undefined ? undefined : stagedAt(staged, name);
+  const frame: IAutoMovieRigidTransform = (
+    place?.frame ?? AutoMovieMotionHumanFrame.prepareAt(context, { target })
+  )(0);
+  return {
+    point: frame.position,
+    normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
+    along: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+    }),
+    floor: target.type === "surface",
+    support:
+      anchor.type === "surface"
+        ? { kind: "ground" }
+        : { kind: "prop", subject: anchor.entity!, point: name! },
+  };
 }
 
 /*
@@ -324,24 +370,20 @@ function holdAnchor(target: IAutoMovieMotionHumanBase.IHoldTarget): HoldAnchor {
 function holdPart(
   effector: IAutoMovieMotionHumanBase.IHoldEffector,
 ): IAutoMovieMotionHumanSupport.Part {
-  return effector.type === "pelvis"
-    ? "seat"
-    : HOLD_PARTS[effector.type][effector.side];
+  if (effector.type === "pelvis") return "seat";
+  const left: boolean = effector.side === "left";
+  return effector.type === "hand"
+    ? left
+      ? "leftHand"
+      : "rightHand"
+    : effector.type === "foot"
+      ? left
+        ? "leftFoot"
+        : "rightFoot"
+      : left
+        ? "leftKnee"
+        : "rightKnee";
 }
-
-/*
- * Each sided hold effector's support part, by side.
- */
-const HOLD_PARTS: Readonly<
-  Record<
-    Exclude<IAutoMovieMotionHumanBase.IHoldEffector["type"], "pelvis">,
-    Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanSupport.Part>>
-  >
-> = {
-  hand: { left: "leftHand", right: "rightHand" },
-  foot: { left: "leftFoot", right: "rightFoot" },
-  knee: { left: "leftKnee", right: "rightKnee" },
-};
 
 /*
  * The event of the stance that holds a hang's last holds to the phases' end.
@@ -369,16 +411,24 @@ function frictional(
   props: IAutoMovieMotionHumanBase.IHang<string>,
   plan: IHumanPlan,
 ): IHumanPlan {
-  const rubbing: IRubbing[] = props.stances.flatMap(
-    (stance: IAutoMovieMotionHumanBase.IHangStance<string>, i: number) =>
+  const rubbing: readonly IRubbing[] = props.stances.flatMap(
+    (
+      stance: IAutoMovieMotionHumanBase.IHangStance<string>,
+      i: number,
+    ): IRubbing[] =>
       stance.holds.flatMap(
-        (hold: IAutoMovieMotionHumanBase.IHold, j: number) =>
+        (hold: IAutoMovieMotionHumanBase.IHold, j: number): IRubbing[] =>
           hold.friction === undefined
             ? []
             : [
                 {
-                  at: props.phases.at(stance.at),
-                  hold,
+                  time: props.phases.at(stance.at),
+                  part: holdPart(hold.effector),
+                  bone: frictionBone(hold.effector),
+                  friction: hold.friction,
+                  frame: AutoMovieMotionHumanFrame.prepareAt(context, {
+                    target: hold.target,
+                  }),
                   axis: `stances[${i}].holds[${j}].friction`,
                 },
               ],
@@ -387,49 +437,40 @@ function frictional(
   if (rubbing.length === 0) return plan;
   // Once a grip holds the body, the line to the hips is no longer the bearing
   // effector's force.
-  const gripped: number = Math.min(
+  const gripped: number = plan.contacts.reduce(
+    (least: number, window: IAutoMovieMotionHumanContactWindow): number =>
+      window.kind === "grip" ? Math.min(least, window.from) : least,
     1,
-    ...plan.contacts
-      .filter(
-        (w: IAutoMovieMotionHumanContactWindow): boolean => w.kind === "grip",
-      )
-      .map((w: IAutoMovieMotionHumanContactWindow): number => w.from),
   );
   for (const window of plan.contacts) {
     if (window.kind === "grip" || window.from >= gripped) continue;
     const middle: number =
       ((window.from + Math.min(window.to, gripped)) / 2) * plan.duration;
     // The rubbing hold this window bears: its part's, stanced nearest.
-    const own: IRubbing | undefined = rubbing
-      .filter(
-        (r: IRubbing): boolean => holdPart(r.hold.effector) === window.part,
-      )
-      .sort(
-        (a: IRubbing, b: IRubbing): number =>
-          Math.abs(a.at - middle) - Math.abs(b.at - middle),
-      )[0];
+    const own: IRubbing | undefined = rubbing.reduce(
+      (
+        nearest: IRubbing | undefined,
+        next: IRubbing,
+      ): IRubbing | undefined =>
+        next.part === window.part &&
+        (nearest === undefined ||
+          Math.abs(next.time - middle) < Math.abs(nearest.time - middle))
+          ? next
+          : nearest,
+      undefined,
+    );
     // A seat bears the pelvis itself: no limb leans off its normal.
-    if (own === undefined || own.hold.effector.type === "pelvis") continue;
-    const effector: Exclude<
-      IAutoMovieMotionHumanBase.IHoldEffector,
-      IAutoMovieMotionHumanEffectorPelvis
-    > = own.hold.effector;
+    if (own === undefined || own.bone === undefined) continue;
     const bones: IAutoMovieResolvedBones = poseBones(
       context.body,
       resolveHumanPosture(context.body, plan.posture(middle)).pose,
     );
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
-      bones[
-        AutoMovieEngineBoneIndex[FRICTION_BONES[effector.type][effector.side]]
-      ]!.worldPosition,
-    );
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      { target: own.hold.target, seconds: middle },
+      bones[own.bone]!.worldPosition,
     );
     const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
+      own.frame(middle).rotation,
       UP,
     );
     const along: number = AutoMovieEngineVector3.dot(line, normal);
@@ -440,18 +481,18 @@ function frictional(
       ),
     );
     const lean: number = (Math.atan2(across, along) * 180) / Math.PI;
-    if (along <= 0 || across / along > own.hold.friction!)
+    if (along <= 0 || across / along > own.friction)
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis: own.axis,
-        value: own.hold.friction!,
+        value: own.friction,
         feasible: {
           kind: "range",
           minimum: across / Math.max(along, Number.MIN_VALUE),
           maximum: null,
           unit: "",
         },
-        reason: `the ${window.part} leans ${lean.toFixed(1)} degrees off its hold's normal, outside its friction cone of ${((Math.atan(own.hold.friction!) * 180) / Math.PI).toFixed(1)} degrees`,
+        reason: `the ${window.part} leans ${lean.toFixed(1)} degrees off its hold's normal, outside its friction cone of ${((Math.atan(own.friction) * 180) / Math.PI).toFixed(1)} degrees`,
         fix: "set the hold nearer under the hips, or bear on a rougher surface",
       });
   }
@@ -459,26 +500,37 @@ function frictional(
 }
 
 /*
- * The bone each hold effector bears through for its friction cone: the toes'
- * joint of a foot, the shin of a knee, the hand.
+ * The index of the bone a hold's effector bears through for its friction cone:
+ * the toes' joint of a foot, the shin of a knee, the hand; none for the pelvis.
  */
-const FRICTION_BONES: Readonly<
-  Record<
-    Exclude<IAutoMovieMotionHumanBase.IHoldEffector["type"], "pelvis">,
-    Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidBone>>
-  >
-> = {
-  foot: { left: "leftToes", right: "rightToes" },
-  knee: { left: "leftLowerLeg", right: "rightLowerLeg" },
-  hand: { left: "leftHand", right: "rightHand" },
-};
+function frictionBone(
+  effector: IAutoMovieMotionHumanBase.IHoldEffector,
+): number | undefined {
+  if (effector.type === "pelvis") return undefined;
+  const left: boolean = effector.side === "left";
+  return effector.type === "foot"
+    ? left
+      ? AutoMovieEngineBoneIndex.leftToes
+      : AutoMovieEngineBoneIndex.rightToes
+    : effector.type === "knee"
+      ? left
+        ? AutoMovieEngineBoneIndex.leftLowerLeg
+        : AutoMovieEngineBoneIndex.rightLowerLeg
+      : left
+        ? AutoMovieEngineBoneIndex.leftHand
+        : AutoMovieEngineBoneIndex.rightHand;
+}
 
 /*
  * A hold whose friction lets it rub along its rail: the second its stance
- * takes it, the hold, and the axis it slides along.
+ * takes it, its part, the bone it bears through, its friction, its place's
+ * frame at a second, and the axis it is refused on.
  */
 interface IRubbing {
-  at: number;
-  hold: IAutoMovieMotionHumanBase.IHold;
+  time: number;
+  part: IAutoMovieMotionHumanSupport.Part;
+  bone: number | undefined;
+  friction: number;
+  frame: (t: number) => IAutoMovieRigidTransform;
   axis: string;
 }

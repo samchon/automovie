@@ -100,6 +100,9 @@ export namespace humanAidWalkGrip {
     const approach: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, angle);
     const radius: number = (contact.aperture ?? 0) / 2;
+    const along: IAutoMovieVector3 = { x: 0, y: 0, z: offset };
+    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const rod: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
     return (world: IAutoMovieRigidTransform): HumanRideHands.IMaterialGrip => {
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         world.rotation,
@@ -114,21 +117,13 @@ export namespace humanAidWalkGrip {
               contact.frame.translation,
             ),
           ),
-          AutoMovieEngineQuaternion.rotateVector(rotation, {
-            x: 0,
-            y: 0,
-            z: offset,
-          }),
+          AutoMovieEngineQuaternion.rotateVector(rotation, along),
         ),
         normal: AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.multiply(rotation, approach),
-          { x: 0, y: 1, z: 0 },
+          up,
         ),
-        axis: AutoMovieEngineQuaternion.rotateVector(rotation, {
-          x: 0,
-          y: 0,
-          z: 1,
-        }),
+        axis: AutoMovieEngineQuaternion.rotateVector(rotation, rod),
         radius,
 
         // The existing surface-aligned hand fit reads this wrist-relative frame.

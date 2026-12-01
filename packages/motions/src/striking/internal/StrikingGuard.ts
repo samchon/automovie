@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGuard,
@@ -15,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
-import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingStance } from "./StrikingStance";
 
 /*
@@ -24,49 +24,69 @@ import { StrikingStance } from "./StrikingStance";
  * outside its ear and the lead glove before its own shoulder (`StrikingStance`
  * gives the sources).
  * Parameter body: The unchanged canonical body.
- * Parameter posture: The current base carrying the guard.
  * Parameter stance: The leading side.
  * Parameter drop: Each glove's downward displacement, metres.
- * Parameter posed: Optional trunk frames already read from this exact body/posture.
  * Parameter style: The authored sporting guard. When absent, use the original open
  * guard.
- * Parameter leadBlend: From the named lead (zero) to the other lead (one).
- * Returns: The two actual world-metre glove goals.
+ * Returns: A reader of the two actual world-metre glove goals, at the trunk
+ * frames read from this exact body and posture and a blend from the named lead
+ * (zero, as absent) to the other lead (one).
  */
-export function StrikingGuard(
+export function prepareStrikingGuard(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   stance: Pick<IAutoMovieMotionHumanStrikingStance.IStance, "lead">,
   drop: Partial<Record<AutoMovieHumanSide, number>>,
-  posed?: IAutoMovieResolvedBones,
   style?: IAutoMovieMotionHumanGuard.Style,
-  leadBlend: number = 0,
-): Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardResult> {
-  const bones: IAutoMovieResolvedBones =
-    posed ?? StrikingBody.trunk(body, posture, StrikingGuardBones(body));
+): (
+  bones: IAutoMovieResolvedBones,
+  leadBlend?: number,
+) => Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardResult> {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const faceFrame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
     body,
     "face",
   );
-  const forward: IAutoMovieVector3 = horizontal(
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
-      faceFrame,
-      bones[AutoMovieEngineBoneIndex[faceFrame.bone]]!,
-    ),
+  const faceBone: number = AutoMovieEngineBoneIndex[faceFrame.bone];
+  const boxing: boolean = style === "boxing";
+  // The elbow's hint hangs this far below the shoulder.
+  const hung: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    { x: 0, y: 1, z: 0 },
+    -0.8 * m.upperArm,
   );
-  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const out: Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardOut> = {};
-  for (const side of ["left", "right"] as const) {
-    const lead: boolean = side === stance.lead;
-    const jaw: ReturnType<typeof StrikingBody.region> = StrikingBody.region(
-      body,
-      bones,
-      side === "left" ? "jawLeft" : "jawRight",
+  const sides: IGuardSide[] = (["left", "right"] as const).map(
+    (side: AutoMovieHumanSide): IGuardSide => ({
+      lead: side === stance.lead,
+      jaw: StrikingBody.prepareRegion(
+        body,
+        side === "left" ? "jawLeft" : "jawRight",
+      ),
+      ear: StrikingBody.prepareRegion(
+        body,
+        side === "left" ? "earLeft" : "earRight",
+      ),
+      upperArm:
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm,
+      drop: drop[side] ?? 0,
+      glove: StrikingStance.prepareGlove(body, side),
+    }),
+  );
+  return (
+    bones: IAutoMovieResolvedBones,
+    leadBlend: number = 0,
+  ): Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardResult> => {
+    const forward: IAutoMovieVector3 = horizontal(
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
+        faceFrame,
+        bones[faceBone]!,
+      ),
     );
+    const arms: IAutoMovieHumanLimbGoal[] = sides.map(
+      (one: IGuardSide): IAutoMovieHumanLimbGoal => {
+    const jaw: ReturnType<typeof one.jaw> = one.jaw(bones);
     const outward: IAutoMovieVector3 = horizontal(jaw.normal);
-    const shoulder: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const shoulder: IAutoMovieVector3 = bones[one.upperArm]!.worldPosition;
 
     // The guard of a striker who faces kicks as well as punches: the rear
     // hand "as if holding a phone to your ear and then pushed forward just in
@@ -93,11 +113,7 @@ export function StrikingGuard(
     //   ones they stood at 1.14 to 1.17 m and stopped every staged kick;
     // - neither glove is carried beyond `near`, or the two guards stand
     //   inside each other at the kick's range.
-    const ear: IAutoMovieVector3 = StrikingBody.region(
-      body,
-      bones,
-      side === "left" ? "earLeft" : "earRight",
-    ).point;
+    const ear: IAutoMovieVector3 = one.ear(bones).point;
     const sag: IAutoMovieVector3 = StrikingGuard.fist({
       jaw: jaw.point,
       outward,
@@ -106,25 +122,22 @@ export function StrikingGuard(
       forward,
       forearmRadius: m.forearmRadius,
       forearm: m.forearm,
-      leading: lead ? 1 - leadBlend : leadBlend,
-      boxing: style === "boxing",
-      drop: drop[side] ?? 0,
+      leading: one.lead ? 1 - leadBlend : leadBlend,
+      boxing,
+      drop: one.drop,
     });
     const bend: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       shoulder,
       AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(up, -0.8 * m.upperArm),
+        hung,
         AutoMovieEngineVector3.scale(forward, 0.5 * m.upperArm),
       ),
     );
-    out[side === "left" ? "leftArm" : "rightArm"] = StrikingStance.glove(
-      body,
-      side,
-      sag,
-      bend,
+    return one.glove(sag, bend);
+      },
     );
-  }
-  return out;
+    return { leftArm: arms[0]!, rightArm: arms[1]! };
+  };
 }
 
 /*
@@ -247,9 +260,40 @@ function horizontal(v: IAutoMovieVector3): IAutoMovieVector3 {
 }
 
 /*
- * The alternatives of `StrikingGuardOut`'s site.
+ * What one side of the guard reads, fixed by the body and the stance.
  */
-type StrikingGuardOut = "leftArm" | "rightArm";
+interface IGuardSide {
+  /*
+   * Whether this side is the named lead.
+   */
+  lead: boolean;
+
+  /*
+   * The jaw's region on this side.
+   */
+  jaw: ReturnType<typeof StrikingBody.prepareRegion>;
+
+  /*
+   * The ear's region on this side.
+   */
+  ear: ReturnType<typeof StrikingBody.prepareRegion>;
+
+  /*
+   * The shoulder's bone index.
+   */
+  upperArm: number;
+
+  /*
+   * How far this fist drops, metres.
+   */
+  drop: number;
+
+  /*
+   * This side's glove goal at a fist and an elbow hint.
+   */
+  glove: ReturnType<typeof StrikingStance.prepareGlove>;
+}
+
 /*
  * The alternatives of `StrikingGuardResult`'s site.
  */

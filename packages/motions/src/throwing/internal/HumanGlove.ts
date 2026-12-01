@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
@@ -83,11 +83,9 @@ export namespace HumanGlove {
         pocket.frame.translation,
       ),
     );
-    const bones: IAutoMovieResolvedBones = poseBones(
-      context.body,
-      context.entry.pose,
-      [`${side}Hand`],
-    );
+    const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [
+      `${side}Hand`,
+    ])(context.entry.pose);
     const palm: IAutoMovieVector3 = HumanHand.preparePoint(
       context.body,
       side,

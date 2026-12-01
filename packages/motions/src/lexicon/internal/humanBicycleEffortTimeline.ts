@@ -22,17 +22,17 @@ export function humanBicycleEffortTimeline(
     "duration" | "seatOff" | "up" | "lower" | "seatOn" | "lift"
   >,
 ): IAutoMovieMotionEvent[] {
-  const { duration: seconds, seatOff, up, lower, seatOn, lift } = params;
-  AutoMovieMotionHumanRefusal.Bound.above("duration", seconds, HumanRide.TAKE, "s");
+  const { duration, seatOff, up, lower, seatOn, lift } = params;
+  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, HumanRide.TAKE, "s");
   AutoMovieMotionHumanRefusal.Bound.least("seatOff", seatOff, HumanRide.TAKE, "s");
   AutoMovieMotionHumanRefusal.Bound.above("up", up, seatOff, "s");
   AutoMovieMotionHumanRefusal.Bound.least("lower", lower, up, "s");
-  AutoMovieMotionHumanRefusal.Bound.within("seatOn", seatOn, lower, seconds, "s", "minimum");
+  AutoMovieMotionHumanRefusal.Bound.within("seatOn", seatOn, lower, duration, "s", "minimum");
   AutoMovieMotionHumanRefusal.Bound.above("lift", lift, 0, "m");
   return [
-    { name: "seatOff", share: seatOff / seconds },
-    { name: "standing", share: up / seconds },
-    { name: "lower", share: lower / seconds },
-    { name: "seatOn", share: seatOn / seconds },
+    { name: "seatOff", share: seatOff / duration },
+    { name: "standing", share: up / duration },
+    { name: "lower", share: lower / duration },
+    { name: "seatOn", share: seatOn / duration },
   ];
 }

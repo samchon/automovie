@@ -117,25 +117,11 @@ export namespace throwObjectRelease {
     const outward: number = side === "left" ? 1 : -1;
     const place: IAutoMovieVector3 = throwObjectForm.PLACES[style].release;
     const flexion: number | undefined = throwObjectForm.ELBOW[style];
-    const arm: number = m.upperArm + m.forearm;
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-      x: outward * place.x,
-      y: place.y,
-      z: place.z,
-    });
-    const reach: number = Math.sqrt(
-      m.upperArm ** 2 +
-        m.forearm ** 2 +
-        2 *
-          m.upperArm *
-          m.forearm *
-          Math.cos(((flexion ?? 0) * Math.PI) / 180),
-    );
-    const grip = HumanHand.preparePlace(body, side, "grip", "relaxed");
-    return (
-      standing: IAutoMovieMotionHumanPosture,
-      held: IAutoMovieQuaternion,
-    ): IAutoMovieVector3 => {
+    function read(standing: IAutoMovieMotionHumanPosture): {
+      bones: IAutoMovieResolvedBones;
+      shoulder: IAutoMovieVector3;
+      world: (local: IAutoMovieVector3) => IAutoMovieVector3;
+    } {
       const frame: IAutoMovieMotionHumanFrame = {
         origin: standing.root,
         yaw: standing.yaw,
@@ -146,25 +132,50 @@ export namespace throwObjectRelease {
           joints: trunk(standing.joints, 0, tilt),
         }).pose,
       );
-      const shoulder: IAutoMovieVector3 = prepareHumanFrameLocal(frame)(
-        bones[armIndex]!.worldPosition,
-      );
-      const world = prepareHumanFramePoint(frame);
-      if (flexion === undefined) {
-        const point: IAutoMovieVector3 = world({
-          x: shoulder.x + outward * place.x * arm,
-          y: shoulder.y + place.y * arm,
-          z: shoulder.z + place.z * arm,
-        });
+      return {
+        bones,
+        shoulder: prepareHumanFrameLocal(frame)(bones[armIndex]!.worldPosition),
+        world: prepareHumanFramePoint(frame),
+      };
+    }
+    if (flexion === undefined) {
+      const arm: number = m.upperArm + m.forearm;
+      const from: IAutoMovieVector3 = {
+        x: outward * place.x * arm,
+        y: place.y * arm,
+        z: place.z * arm,
+      };
+      return (standing: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+        const { bones, shoulder, world } = read(standing);
+        const point: IAutoMovieVector3 = world(
+          AutoMovieEngineVector3.add(shoulder, from),
+        );
         return style === "underarm"
           ? { ...point, y: bones[legIndex]!.worldPosition.y }
           : point;
-      }
+      };
+    }
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: outward * place.x,
+      y: place.y,
+      z: place.z,
+    });
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      along,
+      Math.sqrt(
+        m.upperArm ** 2 +
+          m.forearm ** 2 +
+          2 * m.upperArm * m.forearm * Math.cos((flexion * Math.PI) / 180),
+      ),
+    );
+    const grip = HumanHand.preparePlace(body, side, "grip", "relaxed");
+    return (
+      standing: IAutoMovieMotionHumanPosture,
+      held: IAutoMovieQuaternion,
+    ): IAutoMovieVector3 => {
+      const { shoulder, world } = read(standing);
       const wrist: IAutoMovieVector3 = world(
-        AutoMovieEngineVector3.add(
-          shoulder,
-          AutoMovieEngineVector3.scale(along, reach),
-        ),
+        AutoMovieEngineVector3.add(shoulder, reach),
       );
       return AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.scale(wrist, 2),

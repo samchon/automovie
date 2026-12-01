@@ -270,8 +270,8 @@ export function prepareSupportTrajectorySwings(
               side: side(contact),
               yaw: yaw(side(contact)),
               waypoints,
-              from: from(previous),
-              to: to(contact),
+              previous,
+              contact,
             },
           ],
   );
@@ -279,11 +279,11 @@ export function prepareSupportTrajectorySwings(
     swinging.flatMap((leg: ISwinging): ISupportTrajectoryLeg[] => {
       const start: IAutoMovieVector3 | null =
         index === 0
-          ? leg.from
+          ? from(leg.previous)
           : leg.waypoints[Math.min(index, leg.waypoints.length) - 1]!;
       const end: IAutoMovieVector3 | null =
         index === steps
-          ? leg.to
+          ? to(leg.contact)
           : leg.waypoints[Math.min(index, leg.waypoints.length - 1)]!;
       return start === null || end === null
         ? []
@@ -292,14 +292,14 @@ export function prepareSupportTrajectorySwings(
 }
 
 /*
- * A foot that swings over its waypoints, between its places.
+ * A foot that swings over its waypoints, between its contacts.
  */
 interface ISwinging {
   side: AutoMovieHumanSide;
   yaw: number;
   waypoints: readonly IAutoMovieVector3[];
-  from: IAutoMovieVector3 | null;
-  to: IAutoMovieVector3 | null;
+  previous: ISupportContactPlaced;
+  contact: ISupportContactPlaced;
 }
 
 /*
@@ -371,32 +371,32 @@ export function supportTrajectoryBearings(
     prepareSupportTrajectoryFootHeading(body, "left");
   const right: ReturnType<typeof prepareSupportTrajectoryFootHeading> =
     prepareSupportTrajectoryFootHeading(body, "right");
+  const firsts: ILevel[] = [];
   const levels: readonly (readonly ILevel[])[] = keys.map(
     (key: ISupportTrajectoryKey): ILevel[] =>
       key.contacts.flatMap((contact: ISupportContactPlaced): ILevel[] => {
         if (!foot(contact) || !level(contact)) return [];
         const point: IAutoMovieVector3 | null = key.place(contact);
-        return point === null ? [] : [{ key, contact, point }];
+        if (point === null) return [];
+        const first: ILevel | undefined = firsts.find(
+          (one: ILevel): boolean => one.contact.identity === contact.identity,
+        );
+        if (first !== undefined)
+          return [{ contact, point, heading: first.heading }];
+        const opened: ILevel = {
+          contact,
+          point,
+          heading:
+            side(contact) === "left" ? left(key.posture) : right(key.posture),
+        };
+        firsts.push(opened);
+        return [opened];
       }),
-  );
-  const firsts: (ILevel | undefined)[] = [];
-  for (const bearing of levels)
-    for (const one of bearing)
-      if (firsts[one.contact.identity] === undefined)
-        firsts[one.contact.identity] = one;
-  const headings: readonly (number | undefined)[] = Array.from(
-    firsts,
-    (first: ILevel | undefined): number | undefined =>
-      first === undefined
-        ? undefined
-        : side(first.contact) === "left"
-          ? left(first.key.posture)
-          : right(first.key.posture),
   );
   const placed: IPlacedBearing[][] = levels.map(
     (bearing: readonly ILevel[]): IPlacedBearing[] =>
       bearing.map(
-        ({ contact, point }: ILevel): IPlacedBearing => ({
+        ({ contact, point, heading }: ILevel): IPlacedBearing => ({
           contact,
           // The foot keeps the heading its key solved it to (turned out
           // from the body's), so writing it flat does not swing its
@@ -404,7 +404,7 @@ export function supportTrajectoryBearings(
           write: prepareSupportFootTrajectory(
             body,
             side(contact),
-            headings[contact.identity]!,
+            heading,
             point,
             point,
             true,
@@ -432,12 +432,13 @@ export function supportTrajectoryBearings(
 }
 
 /*
- * A key's level contact and where it is.
+ * A key's level contact, where it is and the heading its first bearing there
+ * solved, degrees.
  */
 interface ILevel {
-  key: ISupportTrajectoryKey;
   contact: ISupportContactPlaced;
   point: IAutoMovieVector3;
+  heading: number;
 }
 
 /*

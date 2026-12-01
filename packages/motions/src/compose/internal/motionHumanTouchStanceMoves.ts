@@ -1,4 +1,4 @@
-import { checkHumanReach } from "./checkHumanReach";
+import { prepareCheckHumanReach } from "./checkHumanReach";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanLegGoal } from "./humanLegGoal";
-import { humanRangeDegrees } from "./humanRangeDegrees";
-import { humanRiseFoot } from "./humanRiseFoot";
-import { humanRiseLift } from "./humanRiseLift";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanLegGoal } from "./humanLegGoal";
+import { prepareHumanRangeDegrees } from "./humanRangeDegrees";
+import { prepareHumanRiseFoot } from "./humanRiseFoot";
+import { prepareHumanRiseLift } from "./humanRiseLift";
 import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 
@@ -33,77 +33,83 @@ import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
  * Parameter scope: What the stance builds the moves from.
  * Returns: The moves.
  */
-export function motionHumanTouchStanceMoves(
+export function prepareMotionHumanTouchStanceMoves(
   scope: IHumanTouchStanceMovesScope,
 ): IHumanTouchStanceMoves {
   const { props, body, feet, shoulder }: IHumanTouchStanceMovesScope = scope;
   // A posture with the working girdle lifted and the heels raised.
   function moved(
-    posture: IAutoMovieMotionHumanPosture,
-    girdle: number,
-    degrees: number,
     ankles: IAutoMovieMotionHumanRise.Stance | undefined = feet,
-    share: number = 1,
-  ): IAutoMovieMotionHumanPosture {
-    posture = props.girdles?.(posture, share) ?? posture;
-    const was: readonly [number, number, number] = posture.joints[shoulder] ?? [
-      0, 0, 0,
-    ];
-    return {
-      ...posture,
-      root:
-        ankles === undefined || degrees === 0
-          ? posture.root
-          : AutoMovieEngineVector3.add(
-              posture.root,
-              humanRiseLift(body, ankles, degrees),
-            ),
-      joints:
-        girdle === 0
-          ? posture.joints
-          : {
-              ...posture.joints,
-              [shoulder]: [was[0], was[1] + girdle, was[2]],
-            },
+  ): ReturnType<IHumanTouchStanceMoves["moved"]> {
+    const lift: ReturnType<typeof prepareHumanRiseLift> | undefined =
+      ankles === undefined ? undefined : prepareHumanRiseLift(body, ankles);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      girdle: number,
+      degrees: number,
+      weight: number = 1,
+    ): IAutoMovieMotionHumanPosture => {
+      posture = props.girdles?.(posture, weight) ?? posture;
+      const was: readonly [number, number, number] = posture.joints[
+        shoulder
+      ] ?? [0, 0, 0];
+      return {
+        ...posture,
+        root:
+          lift === undefined || degrees === 0
+            ? posture.root
+            : AutoMovieEngineVector3.add(posture.root, lift(degrees)),
+        joints:
+          girdle === 0
+            ? posture.joints
+            : {
+                ...posture.joints,
+                [shoulder]: [was[0], was[1] + girdle, was[2]],
+              },
+      };
     };
   }
 
   // The trunk turned about its long axis, the lumbar and the thoracic spine
   // each taking the share of the turn their own twist range holds.
+  const external: ITwist = prepareTwist("external");
+  const internal: ITwist = prepareTwist("internal");
   function twisted(
     posture: IAutoMovieMotionHumanPosture,
     degrees: number,
   ): IAutoMovieMotionHumanPosture {
     if (degrees === 0) return posture;
-    const motion: IAutoMovieMotionHumanRange.Motion =
-      degrees > 0 ? "external" : "internal";
-    const spans: readonly number[] = TWISTED.map((bone: TwistedBone): number =>
-      humanRangeDegrees(bone, motion, "full"),
-    );
-    const total: number = spans.reduce(
-      (sum: number, span: number): number => sum + span,
-      0,
-    );
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...posture.joints,
+    const { spine, chest, total }: ITwist = degrees > 0 ? external : internal;
+    const lumbar: readonly [number, number, number] = posture.joints.spine ?? [
+      0, 0, 0,
+    ];
+    const thoracic: readonly [number, number, number] = posture.joints
+      .chest ?? [0, 0, 0];
+    return {
+      ...posture,
+      joints: {
+        ...posture.joints,
+        spine: [lumbar[0], lumbar[1], lumbar[2] + (degrees * spine) / total],
+        chest: [
+          thoracic[0],
+          thoracic[1],
+          thoracic[2] + (degrees * chest) / total,
+        ],
+      },
     };
-    TWISTED.forEach((bone: TwistedBone, k: number): void => {
-      const was: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-      joints[bone] = [was[0], was[1], was[2] + (degrees * spans[k]!) / total];
-    });
-    return { ...posture, joints };
   }
 
   // The turn toward a wrist off to the side: the heading's angle to the
   // line from the shoulder to the wrist across the floor, positive toward
   // the left as the spine's twist is, within the two bones' whole range.
+  const check: ReturnType<typeof prepareCheckHumanReach> =
+    prepareCheckHumanReach(
+      body,
+      props.side === "left" ? "leftArm" : "rightArm",
+    );
   function toward(posture: IAutoMovieMotionHumanPosture): number {
     const wrist: IAutoMovieVector3 = props.wrist(posture, 0);
-    return angleTo(
-      posture,
-      checkHumanReach(body, posture, `${props.side}Arm`, wrist).root,
-      wrist,
-    );
+    return angleTo(posture, check(posture, wrist).root, wrist);
   }
 
   // The heading's angle to the line from a point to another across the
@@ -119,23 +125,20 @@ export function motionHumanTouchStanceMoves(
     const left: number = dx * Math.cos(yaw) - dz * Math.sin(yaw);
     const ahead: number = dx * Math.sin(yaw) + dz * Math.cos(yaw);
     const angle: number = (Math.atan2(left, ahead) * 180) / Math.PI;
-    const range: number = TWISTED.reduce(
-      (sum: number, bone: TwistedBone): number =>
-        sum +
-        Math.abs(
-          humanRangeDegrees(bone, angle > 0 ? "external" : "internal", "full"),
-        ),
-      0,
-    );
+    const { range }: ITwist = angle > 0 ? external : internal;
     return Math.max(-range, Math.min(range, angle));
   }
 
   // The middle of the shoulder joints on a posture, world metres.
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const shoulderBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_SHOULDERS,
+  );
   function shoulders(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
-      HUMAN_BONES_SHOULDERS,
+    const bones: IAutoMovieResolvedBones = shoulderBones(
+      resolve(posture).pose,
     );
     return AutoMovieEngineVector3.lerp(
       bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
@@ -147,53 +150,72 @@ export function motionHumanTouchStanceMoves(
   /*
    * Fits the same raised feet for the planned key and for display.
    */
-  function planted(
+  const leftGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    body,
+    "left",
+  );
+  const rightGoal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    body,
+    "right",
+  );
+  const lower: (
     posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
+  function planted(
     ankles: IAutoMovieMotionHumanRise.Stance,
-    degrees: number,
-  ): IAutoMovieMotionHumanPosture {
-    const left: IAutoMovieHumanLimbGoal = humanLegGoal(
-      body,
-      posture,
-      "left",
-      humanRiseFoot(body, "left", ankles.left, degrees),
-      true,
-    );
-    const right: IAutoMovieHumanLimbGoal = humanLegGoal(
-      body,
-      posture,
-      "right",
-      humanRiseFoot(body, "right", ankles.right, degrees),
-      true,
-    );
-    const raised: IAutoMovieMotionHumanPosture = {
-      ...posture,
-      joints: {
-        ...posture.joints,
-        leftToes: [degrees, 0, 0],
-        rightToes: [degrees, 0, 0],
-      },
-      limbs: { ...posture.limbs, leftLeg: left, rightLeg: right },
-    };
-    return {
-      ...raised,
-      root: lowerHumanPosture(body, raised, undefined).root,
+  ): ReturnType<IHumanTouchStanceMoves["planted"]> {
+    const leftFoot: ReturnType<typeof prepareHumanRiseFoot> =
+      prepareHumanRiseFoot(body, "left", ankles.left);
+    const rightFoot: ReturnType<typeof prepareHumanRiseFoot> =
+      prepareHumanRiseFoot(body, "right", ankles.right);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      degrees: number,
+    ): IAutoMovieMotionHumanPosture => {
+      const left: IAutoMovieHumanLimbGoal = leftGoal(
+        posture,
+        leftFoot(degrees),
+        true,
+      );
+      const right: IAutoMovieHumanLimbGoal = rightGoal(
+        posture,
+        rightFoot(degrees),
+        true,
+      );
+      const raised: IAutoMovieMotionHumanPosture = {
+        ...posture,
+        joints: {
+          ...posture.joints,
+          leftToes: [degrees, 0, 0],
+          rightToes: [degrees, 0, 0],
+        },
+        limbs: { ...posture.limbs, leftLeg: left, rightLeg: right },
+      };
+      return { ...raised, root: lower(raised).root };
     };
   }
   return { moved, twisted, toward, angleTo, shoulders, planted };
 }
 
 /*
- * What the posture moves of a touch stance read and what they are.
+ * The spine's bones a turn of the trunk toward a wrist off to the side twists,
+ * the lumbar and the thoracic spine: the full range of each in one sense, their
+ * sum, and the sum of their sizes.
  */
+interface ITwist {
+  spine: number;
+  chest: number;
+  total: number;
+  range: number;
+}
 
-/*
- * The spine's bones a turn of the trunk toward a wrist off to the side twists:
- * the lumbar and the thoracic spine.
- */
-const TWISTED: readonly TwistedBone[] = ["spine", "chest"];
-
-/*
- * A spine bone the trunk's turn twists.
- */
-type TwistedBone = "spine" | "chest";
+function prepareTwist(motion: IAutoMovieMotionHumanRange.Motion): ITwist {
+  const spine: number = prepareHumanRangeDegrees("spine", motion)("full");
+  const chest: number = prepareHumanRangeDegrees("chest", motion)("full");
+  return {
+    spine,
+    chest,
+    total: 0 + spine + chest,
+    range: 0 + Math.abs(spine) + Math.abs(chest),
+  };
+}

@@ -10,7 +10,7 @@ export interface IAutoMovieEngineMotionFlightTakeoff {
   pitch: number;
 
   /** Seconds the rotation takes, positive. */
-  seconds: number;
+  duration: number;
 
   /** The path's angle above level after lift-off, degrees, positive. */
   climb: number;

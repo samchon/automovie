@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
@@ -54,6 +54,17 @@ export function placeOverHeadLean(
     holding,
     grasping,
   }: placeOverHeadLean.IScope = scope;
+  // The stroke's progress and the step's envelope on the clock, read at a
+  // second; the second hand lets go of the loop at `assisted` of its path.
+  const stroke: (t: number) => number = clock.progress(
+    "strokeStart",
+    "strokeEnd",
+  );
+  const envelope: (t: number) => number = clock.envelope(
+    ["start", "ready"],
+    ["relax", "end"],
+  );
+  const assisted: number = path.assistUntil ?? 1;
   // A stepped stance is the base: the foot steps in over the reach and
   // back over the return, on the pick-up's minimum-jerk share
   // (`pickUpAdjust.plants`), as a touch's step is.
@@ -75,7 +86,7 @@ export function placeOverHeadLean(
             t: number,
             _channels?: readonly AutoMovieMotionHumanChannel[],
           ): IAutoMovieMotionHumanPosture =>
-            stride.at(clock.envelope(["start", "ready"], ["relax", "end"], t)),
+            stride.at(envelope(t)),
         };
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base,
@@ -94,7 +105,7 @@ export function placeOverHeadLean(
           ): IAutoMovieMotionHumanArmTarget.ITarget =>
             arm === side
               ? holding(path.at(ratio))
-              : grasping(path.at(Math.min(ratio, path.assistUntil ?? 1))),
+              : grasping(path.at(Math.min(ratio, assisted))),
         }),
         // The holding hand keeps the fingers it holds the loop with.
         ...(arm === side ? { channels: [`${arm}Arm`] } : {}),
@@ -119,13 +130,18 @@ export function placeOverHeadLean(
   // the reach and goes out over the return on the minimum-jerk profile
   // (Flash and Hogan 1985). The crown itself is reached standing, its
   // refusal above naming the partner.
+  const holdGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(body, side);
+  const graspGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(body, other);
   function wrist(
     arm: AutoMovieHumanSide,
+    goal: ReturnType<typeof prepareHumanArmTargetGoal>,
     target: IAutoMovieMotionHumanArmTarget.ITarget,
   ): IHumanTrunkPoseWrist {
     return {
       side: arm,
-      point: humanArmTargetGoal(body, arm, target).point,
+      point: goal(target).point,
       rotation: target.rotation,
     };
   }
@@ -137,9 +153,11 @@ export function placeOverHeadLean(
     (_: unknown, k: number): number => {
       const ratio: number = k / HINGES;
       const at: IAutoMovieRigidTransform = path.at(ratio);
-      const wrists: IHumanTrunkPoseWrist[] = [wrist(side, holding(at))];
-      if (ratio <= (path.assistUntil ?? 1))
-        wrists.push(wrist(other, grasping(at)));
+      const wrists: IHumanTrunkPoseWrist[] = [
+        wrist(side, holdGoal, holding(at)),
+      ];
+      if (ratio <= assisted)
+        wrists.push(wrist(other, graspGoal, grasping(at)));
       return humanTrunkPoseLeast(on(stance.posture), wrists);
     },
   );
@@ -156,7 +174,7 @@ export function placeOverHeadLean(
             span.ready > 0 ? Math.max(0, t / span.ready) : 1,
           )
       : t < span.relax
-        ? hinged(clock.progress("strokeStart", "strokeEnd", t))
+        ? hinged(stroke(t))
         : hinged(1) *
           (1 -
             AutoMovieEngineMotionSampling.minimumJerkShare(

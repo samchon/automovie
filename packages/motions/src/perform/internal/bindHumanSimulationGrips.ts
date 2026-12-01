@@ -90,7 +90,6 @@ export function bindHumanSimulationGrips(
             ? []
             : [carried]),
         ];
-        const hand: readonly boolean[] = subtree(body, arm.hand);
         const destination: ReturnType<typeof personContactSupport> =
           personContactSupport(support);
         const held: AutoMovieHumanoidBone =
@@ -99,12 +98,12 @@ export function bindHumanSimulationGrips(
             : destination.bone;
         const receiver: AutoMovieHumanoidBone = partner.carrier(held);
         const first: readonly [string, string] = nearest(
-          prepareColliders(own, carried, (rider: number): boolean =>
+          colliders(own, carried, span[0], (rider: number): boolean =>
             carried === arm.hand
               ? true
-              : hand[rider < 0 ? carriedIndex : rider] === true,
-          )(span[0]),
-          prepareColliders(partner, receiver, (): boolean => true)(span[0]),
+              : rides(body, rider < 0 ? carriedIndex : rider, arm.hand),
+          ),
+          colliders(partner, receiver, span[0], (): boolean => true),
         );
         grips.push({
           gripper,
@@ -239,15 +238,9 @@ function steps(
  * A performer with their profile's segments by bone.
  */
 function prepareGripping(member: IHumanSimulationMember): IGripping {
-  const places: (number | undefined)[] = [];
-  member.profile.segments.forEach(
-    ({ bone }: IAutoMoviePhysicalSegment, i: number): void => {
-      places[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] = i;
-    },
-  );
   return {
     member,
-    places,
+    places: placeHumanSimulationImpulses.places(member.profile),
     carrier: placeHumanSimulationImpulses.prepareCarrier(
       member.body,
       member.profile,
@@ -256,48 +249,42 @@ function prepareGripping(member: IHumanSimulationMember): IGripping {
 }
 
 /*
- * By the bone's index, whether it is a bone or one below it.
+ * Whether a bone is another one or lies below it.
  */
-function subtree(
+function rides(
   body: IAutoMovieMotionHumanBody,
+  index: number,
   root: AutoMovieHumanoidBone,
-): readonly boolean[] {
-  const below: boolean[] = [];
-  const bones: AutoMovieHumanoidBone[] = [root];
-  for (const bone of bones) {
-    const index: number = AutoMovieEngineBoneIndex[bone];
-    below[index] = true;
-    bones.push(
-      ...(body.topology.children[index] ?? []).map(
-        (child: IAutoMovieBone): AutoMovieHumanoidBone => child.bone,
-      ),
-    );
-  }
-  return below;
+): boolean {
+  const { bone, parent }: IAutoMovieBone = body.bones[index]!;
+  return (
+    bone === root ||
+    (parent !== null && rides(body, AutoMovieEngineBoneIndex[parent], root))
+  );
 }
 
 /*
- * The colliders of a performer's segment that `keep` admits by the bone each
- * came from.
+ * The colliders of a performer's segment at a step that `keep` admits by the
+ * bone each came from.
  */
-function prepareColliders(
+function colliders(
   { member, places }: IGripping,
   bone: AutoMovieHumanoidBone,
+  step: number,
   keep: (rider: number) => boolean,
-): (step: number) => IColliders {
+): IColliders {
   const { profile, riders, targets }: IHumanSimulationMember = member;
   const place: number = places[AutoMovieEngineBoneIndex[bone]]!;
   const own: readonly number[] = riders[place]!;
-  const shapes: IColliders["shapes"] = profile.segments[place]!.shapes.filter(
-    (
-      _shape: IAutoMoviePhysicalProfile["segments"][number]["shapes"][number],
-      i: number,
-    ): boolean => keep(own[i]!),
-  );
-  return (step: number): IColliders => ({
+  return {
     pose: targets[step]![bone]!,
-    shapes,
-  });
+    shapes: profile.segments[place]!.shapes.filter(
+      (
+        _shape: IAutoMoviePhysicalProfile["segments"][number]["shapes"][number],
+        i: number,
+      ): boolean => keep(own[i]!),
+    ),
+  };
 }
 
 /*

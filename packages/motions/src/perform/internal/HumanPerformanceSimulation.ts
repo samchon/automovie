@@ -19,7 +19,6 @@ import type {
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePose,
-  IAutoMoviePoseJointCodec,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
@@ -30,7 +29,7 @@ import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
 import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 import { planHumanSimulationBody } from "./planHumanSimulationBody";
 import { reachHumanSimulation } from "./reachHumanSimulation";
-import { readHumanSimulatedPose } from "./readHumanSimulatedPose";
+import { prepareReadHumanSimulatedPose } from "./readHumanSimulatedPose";
 import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
 
 /*
@@ -303,16 +302,21 @@ export namespace HumanPerformanceSimulation {
         simulation,
       },
       end: window.from + duration,
+      last: end === count,
       performers: members.map(
         ({ subject, body, profile }: IHumanSimulationMember): IPerformer => ({
           subject,
           body,
           profile,
-          codec: AutoMovieEngineKinematics.poseJointCodec({
-            skeleton: body.skeleton,
-            jointAxes: AutoMovieEngineHumanoidJointAxes,
-            restFrames: AutoMovieEngineHumanoidRestFrame,
-          }),
+          read: prepareReadHumanSimulatedPose(
+            body,
+            AutoMovieEngineKinematics.poseJointCodec({
+              skeleton: body.skeleton,
+              jointAxes: AutoMovieEngineHumanoidJointAxes,
+              restFrames: AutoMovieEngineHumanoidRestFrame,
+            }),
+            profile,
+          ),
         }),
       ),
     };
@@ -322,19 +326,19 @@ export namespace HumanPerformanceSimulation {
    * Whether a reading shows a performer at a film second.
    * Parameter reading: The baked window.
    * Parameter subject: The performer.
-   * Parameter seconds: Film seconds.
-   * Returns: True inside the window for a simulated performer.
+   * Returns: The reader: true inside the window for a simulated performer.
    */
-  export function covers(
+  export function prepareCovers(
     reading: IReading,
     subject: string,
-    seconds: number,
-  ): boolean {
-    return (
-      performer(reading, subject) !== undefined &&
-      reading.record.window.from <= seconds &&
-      seconds <= reading.end
-    );
+  ): (t: number) => boolean {
+    if (performer(reading, subject) === undefined)
+      return (): boolean => false;
+    const { end, last }: IReading = reading;
+    const start: number = reading.record.window.from;
+    return last
+      ? (t: number): boolean => start <= t
+      : (t: number): boolean => start <= t && t < end;
   }
 
   /*
@@ -353,39 +357,28 @@ export namespace HumanPerformanceSimulation {
    * A performer's displayed pose inside a baked window.
    * Parameter reading: The baked window.
    * Parameter subject: The performer, simulated by the window.
-   * Parameter seconds: Film seconds inside the window.
-   * Parameter kinematic: The pose the performance shows there without the window.
-   * Returns: The pose: the solver's bones where it owns them, the kinematic
-   * pose's elsewhere.
+   * Returns: The reader at a film second inside the window, with the pose the
+   * performance shows there without it: the solver's bones where it owns them,
+   * the kinematic pose's elsewhere.
    */
-  export function pose(
+  export function preparePose(
     reading: IReading,
     subject: string,
-    seconds: number,
-    kinematic: IAutoMoviePose,
-  ): IAutoMoviePose {
-    const { body, codec, profile }: IPerformer = performer(reading, subject)!;
+  ): (t: number, kinematic: IAutoMoviePose) => IAutoMoviePose {
+    const { profile, read }: IPerformer = performer(reading, subject)!;
     const cache: IAutoMovieMotionHumanSimulation["simulation"]["cache"] =
       reading.record.simulation.cache;
-    const local: number = Math.min(
-      cache.duration,
-      Math.max(0, seconds - reading.record.window.from),
-    );
-    const owned: readonly string[] = profile.segments
-      .map((segment: IAutoMoviePhysicalSegment): string => segment.bone)
-      .filter(
-        (bone: string): boolean =>
-          cache.ownershipAt(subject, bone, local) !== "authored",
+    const start: number = reading.record.window.from;
+    return (t: number, kinematic: IAutoMoviePose): IAutoMoviePose => {
+      const time: number = Math.min(cache.duration, Math.max(0, t - start));
+      const owned: readonly boolean[] = profile.segments.map(
+        ({ bone }: IAutoMoviePhysicalSegment): boolean =>
+          cache.ownershipAt(subject, bone, time) !== "authored",
       );
-    if (owned.length === 0) return kinematic;
-    return readHumanSimulatedPose(
-      body,
-      codec,
-      profile,
-      kinematic,
-      cache.at(local).bodies[subject]!,
-      owned,
-    );
+      return owned.every((own: boolean): boolean => !own)
+        ? kinematic
+        : read(kinematic, cache.at(time).bodies[subject]!, owned);
+    };
   }
 
   /*
@@ -412,8 +405,8 @@ export namespace HumanPerformanceSimulation {
    */
   function falls(
     segments: readonly IAutoMovieMotionHumanSegment[],
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): boolean {
     return segments.some((segment: IAutoMovieMotionHumanSegment): boolean =>
       segment.motion.contacts.some(
@@ -426,8 +419,8 @@ export namespace HumanPerformanceSimulation {
             contact.kind === "lie" &&
             segment.entryTime <= opens &&
             opens <= segment.end &&
-            from <= opens &&
-            opens <= to
+            start <= opens &&
+            opens < end
           );
         },
       ),

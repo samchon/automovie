@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanImpulse,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -117,18 +118,32 @@ export namespace placeHumanSimulationImpulses {
     body: IAutoMovieMotionHumanBody,
     profile: IAutoMoviePhysicalProfile,
   ): (bone: AutoMovieHumanoidBone) => AutoMovieHumanoidBone {
-    const carries: boolean[] = [];
-    for (const { bone } of profile.segments)
-      carries[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] = true;
+    const segments: readonly (number | undefined)[] = places(profile);
     return (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone => {
       let index: number = AutoMovieEngineBoneIndex[bone];
       let at: IAutoMovieBone = body.bones[index]!;
-      while (carries[index] !== true && at.parent !== null) {
+      while (segments[index] === undefined && at.parent !== null) {
         index = AutoMovieEngineBoneIndex[at.parent];
         at = body.bones[index]!;
       }
       return at.bone;
     };
+  }
+
+  /*
+   * By the bone's index, the place of its segment in a profile; none for a bone
+   * without one.
+   */
+  export function places(
+    profile: IAutoMoviePhysicalProfile,
+  ): readonly (number | undefined)[] {
+    const out: (number | undefined)[] = [];
+    profile.segments.forEach(
+      ({ bone }: IAutoMoviePhysicalSegment, i: number): void => {
+        out[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] = i;
+      },
+    );
+    return out;
   }
 }
 

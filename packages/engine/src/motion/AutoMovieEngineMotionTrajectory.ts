@@ -103,10 +103,10 @@ export namespace AutoMovieEngineMotionTrajectory {
       if (end < 0) fail(`stretch ${k}'s speed ${end} is negative`);
       if (stretch.kind === "seconds") {
         // One constant rate from the entry speed to the mark over the stated time.
-        const seconds: number = stretch.seconds;
-        if (seconds <= 0)
-          fail(`stretch ${k}'s duration ${seconds} is not positive`);
-        const change: number = (end - v) / seconds;
+        const duration: number = stretch.seconds;
+        if (duration <= 0)
+          fail(`stretch ${k}'s duration ${duration} is not positive`);
+        const change: number = (end - v) / duration;
         if (change > 0 && change > accelerationFor(k))
           fail(
             `stretch ${k} speeds up at ${change} m/s squared, past the acceleration ${props.acceleration}`,
@@ -115,10 +115,10 @@ export namespace AutoMovieEngineMotionTrajectory {
           fail(
             `stretch ${k} slows at ${-change} m/s squared, past the deceleration ${props.deceleration}`,
           );
-        const to: number = s + ((v + end) * seconds) / 2;
+        const to: number = s + ((v + end) * duration) / 2;
         phases.push({
           start: t,
-          end: t + seconds,
+          end: t + duration,
           from: s,
           to,
           speed: v,
@@ -128,15 +128,15 @@ export namespace AutoMovieEngineMotionTrajectory {
         });
         stretches.push({
           start: t,
-          end: t + seconds,
+          end: t + duration,
           from: s,
           to,
           peak: Math.max(v, end),
-          up: change > 0 ? seconds : 0,
-          level: change === 0 ? seconds : 0,
-          down: change < 0 ? seconds : 0,
+          up: change > 0 ? duration : 0,
+          level: change === 0 ? duration : 0,
+          down: change < 0 ? duration : 0,
         });
-        t += seconds;
+        t += duration;
         s = to;
         v = end;
         continue;
@@ -235,7 +235,6 @@ export namespace AutoMovieEngineMotionTrajectory {
 
     const length: number = s;
     const first: number = props.start;
-    const last: number = t;
     const last: number = t;
     const moving: readonly IMoving[] = phases.map(prepareMoving);
     const arrivals: readonly ((distance: number) => number)[] =

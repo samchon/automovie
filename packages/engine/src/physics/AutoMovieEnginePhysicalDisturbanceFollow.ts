@@ -485,19 +485,17 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
           capture: xi.position,
           captureVelocity: xi.velocity,
           pivot: cmp,
-          center: { x: c.x, y: input.input.center.y, z: c.z },
+          center: { x: c.x, y: height, z: c.z },
           centerVelocity: {
             x: omega * (xi.position.x - c.x),
             y: 0,
             z: omega * (xi.position.z - c.z),
           },
           feet: Object.fromEntries(
-            Object.entries(feet).map(
-              ([bone, p]: [string, AutoMovieEnginePhysicalIcpPlannerTools.IFloor]): [
-                string,
-                IAutoMovieVector3,
-              ] => [bone, { x: p.x, y: floor, z: p.z }],
-            ),
+            feet.map((p, place: number): [string, IAutoMovieVector3] => [
+              bones[place]!,
+              { x: p.x, y: floor, z: p.z },
+            ]),
           ),
           reaction: {
             point: { x: cmp.x, y: floor, z: cmp.z },
@@ -507,15 +505,33 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
               z: mass * omega * omega * (c.z - cmp.z),
             },
           },
-          loads,
+          loads: Object.fromEntries(loads),
         };
       },
     };
   }
 
+  /*
+   * A piece of the span with its capture point's and centre of mass's readers.
+   */
+  interface ISpanPiece {
+    piece: AutoMovieEnginePhysicalDisturbanceForm.IPiece;
+    capture: (t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IState;
+    center: (t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
+  }
+
+  /** The result of `follow`. */
+  export interface IFollowResult {
+    /** The interval's pieces in time order. */
+    pieces: AutoMovieEnginePhysicalDisturbanceForm.IPiece[];
+
+    /** The state at the interval's end. */
+    state: AutoMovieEnginePhysicalDisturbanceForm.IState;
+  }
+
   /** The `input` argument of `follow`. */
   export interface IFollowInput {
-    /** The walking state every pushed piece carries. */
+    /** The walking state every piece carries. */
     phase: AutoMovieEnginePhysicalDisturbanceForm.IPiece["phase"];
 
     /** The plan's capture point the controller tracks. */
@@ -549,7 +565,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     gain: number;
   }
 
-  /** One element of the `split` argument of `crossing`. */
+  /** One element of the `split` argument of `prepareCrossing`'s reader. */
   export interface ICrossingSplitItem {
     /** The error term's direction and size (`decompose`). */
     b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
@@ -558,7 +574,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     gain: number;
   }
 
-  /** One element of the `split` argument of `reentry`. */
+  /** One element of the `split` argument of `prepareReentry`'s reader. */
   export interface IReentrySplitItem {
     /** The error term's direction and size (`decompose`). */
     b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
@@ -572,7 +588,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     k: number;
   }
 
-  /** The `input` argument of `span`. */
+  /** The `input` argument of `prepareSpan`. */
   export interface ISpanInput {
     /** The response's closed-form pieces in time order. */
     pieces: readonly AutoMovieEnginePhysicalDisturbanceForm.IPiece[];
@@ -587,16 +603,21 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     input: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanInput;
 
     /** When the body is handed back to the physics, local seconds. */
-    until: number;
+    end: number;
 
-    /** Each foot's endpoint on the floor at a time, by bone. */
-    feet: (seconds: number) => Record<string, AutoMovieEnginePhysicalIcpPlannerTools.IFloor>;
+    /** Each foot's endpoint on the floor at a time, in the feet's order. */
+    feet: readonly ((t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor)[];
 
-    /** The planted feet's bones at a time. */
-    contacts: (seconds: number) => string[];
+    /** The planted feet's places at a time. */
+    contacts: (t: number) => readonly number[];
 
-    /** A planted foot's outline on the floor with its endpoint at a point. */
-    outline: (bone: string, at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor[];
+    /**
+     * Each foot's outline on the floor with its endpoint at a point, in the
+     * feet's order.
+     */
+    outlines: readonly ((
+      at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor[])[];
   }
 }
 

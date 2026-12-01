@@ -11,7 +11,7 @@ import type {
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
-import { humanFitBalanceDistance } from "./humanFitBalanceDistance";
+import { prepareHumanFitBalanceDistance } from "./humanFitBalanceDistance";
 
 /*
  * A half-plane's signed distance of a centre at another posture, its base's
@@ -21,62 +21,74 @@ import { humanFitBalanceDistance } from "./humanFitBalanceDistance";
  * reading's own, fixed.
  * Parameter reading: The balance read at the linearisation.
  * Parameter k: The half-plane.
- * Parameter bones: The other posture's resolved bones.
- * Parameter com: The centre at the other posture, world metres.
- * Returns: Metres, positive inside.
+ * Returns: The reader of the metres, positive inside, from the other posture's
+ * resolved bones and its centre, world metres.
  */
-export function humanFitBalanceAt(
+export function prepareHumanFitBalanceAt(
   reading: IHumanFitBalanceReading,
   k: number,
-  bones: IAutoMovieResolvedBones,
-  com: IAutoMovieVector3,
-): number {
+): (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3) => number {
+  const n: IAtN = reading.normals[k]!;
   const through: IHumanFitBalanceBaseThrough | undefined =
     reading.through?.[k];
-  if (reading.riders === undefined || through === undefined)
-    return humanFitBalanceDistance(reading.anchors, k, com, reading.normals[k]!);
-  function placed(r: IHumanFitBalanceRider): IAutoMovieVector3 {
-    const b: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[r.bone]]!;
-    return AutoMovieEngineVector3.add(
-      b.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(b.worldRotation, r.local),
-    );
+  if (reading.riders === undefined || through === undefined) {
+    const distance: (point: IAutoMovieVector3) => number =
+      prepareHumanFitBalanceDistance(reading.anchors[k]!, n);
+    return (_: IAutoMovieResolvedBones, com: IAutoMovieVector3): number =>
+      distance(com);
   }
-  const p: IAutoMovieVector3 = placed(reading.riders[through.p]!);
-  const n: IAtN = reading.normals[k]!;
+  const first: IHumanFitBalanceRider = reading.riders[through.p]!;
+  const placedP: ReturnType<typeof preparePlaced> = preparePlaced(first);
   if (through.kind === "point")
-    return n.x * (com.x - p.x) + n.z * (com.z - p.z);
-  const q: IAutoMovieVector3 = placed(reading.riders[through.q]!);
-  const length: number = Math.hypot(q.x - p.x, q.z - p.z);
-  const t: IAtT = {
-    x: (q.x - p.x) / length,
-    z: (q.z - p.z) / length,
-  };
+    return (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3): number => {
+      const p: IAutoMovieVector3 = placedP(bones);
+      return n.x * (com.x - p.x) + n.z * (com.z - p.z);
+    };
+  const second: IHumanFitBalanceRider = reading.riders[through.q]!;
+  const placedQ: ReturnType<typeof preparePlaced> = preparePlaced(second);
   if (through.kind === "cap")
-    return t.x * (com.x - p.x) + t.z * (com.z - p.z);
+    return (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3): number => {
+      const p: IAutoMovieVector3 = placedP(bones);
+      const t: IAtT = direction(p, placedQ(bones));
+      return t.x * (com.x - p.x) + t.z * (com.z - p.z);
+    };
 
   // A side keeps the reading's inward orientation of its line.
-  const was: IAtWas = side(reading, through);
+  const was: IAtT = direction(first.world, second.world);
   const sign: number = n.x * -was.z + n.z * was.x >= 0 ? 1 : -1;
-  return sign * (-t.z * (com.x - p.x) + t.x * (com.z - p.z));
+  return (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3): number => {
+    const p: IAutoMovieVector3 = placedP(bones);
+    const t: IAtT = direction(p, placedQ(bones));
+    return sign * (-t.z * (com.x - p.x) + t.x * (com.z - p.z));
+  };
 }
 
 /*
- * A side's unit direction from its first corner to its second at the reading.
+ * A corner riding its bone.
+ * Parameter rider: The corner.
+ * Returns: The reader of its world point on posed bones.
  */
-function side(
-  reading: IHumanFitBalanceReading,
-  through: IHumanFitBalanceBaseThrough,
-): ISideResult {
-  const p: IAutoMovieVector3 = reading.riders![through.p]!.world;
-  const q: IAutoMovieVector3 = reading.riders![through.q]!.world;
+function preparePlaced({
+  bone,
+  local,
+}: IHumanFitBalanceRider): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+  const index: number = AutoMovieEngineBoneIndex[bone];
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
+    const b: IAutoMovieResolvedBone = bones[index]!;
+    return AutoMovieEngineVector3.add(
+      b.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(b.worldRotation, local),
+    );
+  };
+}
+
+/*
+ * The unit direction on the floor from one point to another.
+ */
+function direction(p: IAutoMovieVector3, q: IAutoMovieVector3): IAtT {
   const length: number = Math.hypot(q.x - p.x, q.z - p.z);
   return { x: (q.x - p.x) / length, z: (q.z - p.z) / length };
 }
-
-type ISideResult = { x: number; z: number };
-
-type IAtWas = { x: number; z: number };
 
 type IAtT = { x: number; z: number };
 

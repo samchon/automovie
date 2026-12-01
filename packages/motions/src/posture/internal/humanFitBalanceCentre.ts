@@ -8,15 +8,14 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
 /*
  * The body's segmental centre in world metres.
  * Parameter body: The body and its physical profile.
- * Parameter bones: The resolved bones.
- * Returns: World metres.
+ * Returns: The reader of the world metres from the resolved bones.
  */
-export function humanFitBalanceCentre(
+export function prepareHumanFitBalanceCentre(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-): IAutoMovieVector3 {
-  return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    body.massModel,
-    bones,
-  );
+): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
+    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+      body.massModel,
+      bones,
+    );
 }

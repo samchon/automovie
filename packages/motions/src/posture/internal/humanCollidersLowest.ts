@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { lowestHumanColliders } from "./lowestHumanColliders";
+import { prepareLowestHumanColliders } from "./lowestHumanColliders";
 
 /*
  * The lowest world height any of a posed body's colliders reaches, metres:
@@ -11,17 +11,20 @@ import { lowestHumanColliders } from "./lowestHumanColliders";
  * it is synchronous, unlike the engine's physics geometry, which needs the
  * physics runtime initialised.
  * Parameter body: The body.
- * Parameter bones: Its posed bones, world frame.
- * Returns: The least world Y of every collider, metres.
+ * Returns: The reader of the least world Y of every collider, metres, from its
+ * posed bones, world frame.
  * When the reduction remains positive Infinity, including an
  * empty observed profile.
  */
-export function humanCollidersLowest(
+export function prepareHumanCollidersLowest(
   body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-): number {
-  const low: number = lowestHumanColliders(body, bones);
-  if (low === Infinity)
-    throw new Error("A body without colliders has no lowest point");
-  return low;
+): (bones: IAutoMovieResolvedBones) => number {
+  const lowest: ReturnType<typeof prepareLowestHumanColliders> =
+    prepareLowestHumanColliders(body);
+  return (bones: IAutoMovieResolvedBones): number => {
+    const low: number = lowest(bones);
+    if (low === Infinity)
+      throw new Error("A body without colliders has no lowest point");
+    return low;
+  };
 }

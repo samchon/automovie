@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanCollidersReading } from "./HumanColliders";
+import { prepareHumanCollidersReading } from "./HumanColliders";
 
 /*
  * The first point of a posed body's colliders along a ray, by sphere tracing:
@@ -14,21 +14,22 @@ import { humanCollidersReading } from "./HumanColliders";
  * start. A hand surface laid on the trunk takes its place and facing from
  * this, on the colliders themselves.
  * Parameter body: The body.
- * Parameter bones: The posed bones to test, world frame; a segment whose bone is
- * absent is not tested.
- * Parameter from: The ray's start, world metres.
- * Parameter direction: Where it runs; any non-zero vector.
- * Parameter reach: How far it runs, metres.
- * Returns: The hit, or `undefined` when the ray misses within its reach or
- * exhausts the trace step budget.
+ * Returns: The stage of the posed bones to test, world frame, a segment whose bone
+ * is absent not tested, giving the reader of the hit, or `undefined` when the ray
+ * misses within its reach or exhausts the trace step budget, from the ray's
+ * start, world metres, where it runs, any non-zero vector, and how far, metres.
  * When no tested segment has a shape.
  */
-export function humanCollidersCast(
+export function prepareHumanCollidersCast(
   body: IAutoMovieMotionHumanBody,
+): (
   bones: IAutoMovieResolvedBones,
+) => (
   from: IAutoMovieVector3,
   direction: IAutoMovieVector3,
   reach: number,
-): IAutoMovieMotionHumanColliders.IHit | undefined {
-  return humanCollidersReading(body, bones).cast(from, direction, reach);
+) => IAutoMovieMotionHumanColliders.IHit | undefined {
+  const reading: ReturnType<typeof prepareHumanCollidersReading> =
+    prepareHumanCollidersReading(body);
+  return (bones: IAutoMovieResolvedBones) => reading(bones).cast;
 }

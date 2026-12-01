@@ -39,7 +39,6 @@ import {
 } from "./humanWeaponFireRecoil";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 
 /*
  * Fire one shot from where the weapon is held: the trigger breaks at
@@ -146,11 +145,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
       const envelope: ((t: number) => number) | undefined =
         trigger === undefined || full === undefined
           ? undefined
-          : prepareMotionClockEnvelope(
-              clock,
-              ["start", "strokeStart"],
-              ["strokeEnd", "end"],
-            );
+          : clock.envelope(["start", "strokeStart"], ["strokeEnd", "end"]);
       const drives: IAutoMovieMotionPropDrive[] =
         trigger === undefined || full === undefined || envelope === undefined
           ? []

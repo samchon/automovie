@@ -87,12 +87,11 @@ export function fitSeatedAnkleCross(
     `${carried}Foot`,
     `${carried}Toes`,
   ])(before);
-  const surface = upperSurface(
-    carry.filter(
-      (item) => item.bone === otherUpper || item.bone === otherLower,
-    ),
-    bearing,
+  // The carrying leg's thigh and shin, the shapes the ankle crosses over.
+  const carriedLegs = carry.filter(
+    (item) => item.bone === otherUpper || item.bone === otherLower,
   );
+  const surface = upperSurface(carriedLegs, bearing);
   const moving: readonly AutoMovieHumanoidBone[] = [
     upper,
     lower,
@@ -160,7 +159,7 @@ export function fitSeatedAnkleCross(
     let nearest = reading.order;
     for (const moving of reading.moving) {
       nearest = Math.min(nearest, moving.bounds.min.y);
-      for (const fixed of carry) {
+      for (const [index, fixed] of carry.entries()) {
         if (moving.bone === upper && fixed.bone === otherUpper) continue;
         const separated = fitSeatedAnkleCrossShape.boundsGap(
           fixed.bounds,
@@ -168,7 +167,7 @@ export function fitSeatedAnkleCross(
         );
         nearest = Math.min(
           nearest,
-          separated > 0 ? separated : pairClearance(fixed, moving, sweep),
+          separated > 0 ? separated : pairClearance(index, moving, sweep),
         );
       }
     }
@@ -269,9 +268,10 @@ export function fitSeatedAnkleCross(
       FitSeatedAnkleCrossData.RAD *
       (hipRadius * angleTravel(a.hip, b.hip) +
         kneeRadius * angleTravel(a.knee, b.knee));
+    const between = fitSeatedAnkleCross.prepareInterpolate(a, b);
     function visit(from: number, to: number): boolean {
       const middle = (from + to) / 2;
-      const placed = interpolateSeatedAnkleCross(a, b, middle);
+      const placed = between(middle);
       if (!admits(placed)) return false;
       const allowance = (bound * (to - from)) / 2;
       const gap = clearance(read(placed), allowance);
@@ -302,8 +302,7 @@ export function fitSeatedAnkleCross(
       )
         break;
       const contact = Math.min(
-        ...carry
-          .filter((row) => row.bone === otherUpper || row.bone === otherLower)
+        ...carriedLegs
           .flatMap((fixed) =>
             positioned.moving
               .filter((row) => row.bone === lower || row.bone === foot)
@@ -356,9 +355,40 @@ export function fitSeatedAnkleCross(
  */
 export namespace fitSeatedAnkleCross {
   /*
-   * Sample one fitted segment independently of its downstream timing.
+   * Prepare the sampling of one fitted segment independently of its downstream
+   * timing: each angle's start and its change to the segment's end are fixed.
+   * Timing is a separate concern from the certified segment's angle curve.
    */
-  export const interpolate = interpolateSeatedAnkleCross;
+  export function prepareInterpolate(
+    a: ILegPose,
+    b: ILegPose,
+  ): (t: number) => ILegPose {
+    function between(
+      from: IAutoMovieJointPose,
+      to: IAutoMovieJointPose,
+    ): (t: number) => IAutoMovieJointPose {
+      // An angle's start and its change to the end.
+      const start = {
+        flexion: from.flexion ?? 0,
+        abduction: from.abduction ?? 0,
+        twist: from.twist ?? 0,
+      };
+      const change = {
+        flexion: (to.flexion ?? 0) - (from.flexion ?? 0),
+        abduction: (to.abduction ?? 0) - (from.abduction ?? 0),
+        twist: (to.twist ?? 0) - (from.twist ?? 0),
+      };
+      return (t: number): IAutoMovieJointPose => ({
+        bone: from.bone,
+        flexion: start.flexion + change.flexion * t,
+        abduction: start.abduction + change.abduction * t,
+        twist: start.twist + change.twist * t,
+      });
+    }
+    const hip = between(a.hip, b.hip);
+    const knee = between(a.knee, b.knee);
+    return (t: number): ILegPose => ({ hip: hip(t), knee: knee(t) });
+  }
 }
 
 function angleTravel(a: IAutoMovieJointPose, b: IAutoMovieJointPose): number {
@@ -366,31 +396,6 @@ function angleTravel(a: IAutoMovieJointPose, b: IAutoMovieJointPose): number {
     (total, angle) => total + Math.abs((a[angle] ?? 0) - (b[angle] ?? 0)),
     0,
   );
-}
-
-/*
- * Timing is a separate concern from the certified segment's angle curve.
- */
-function interpolateSeatedAnkleCross(
-  a: ILegPose,
-  b: ILegPose,
-  t: number,
-): ILegPose {
-  function angle(a: number | null, b: number | null): number {
-    return (a ?? 0) + ((b ?? 0) - (a ?? 0)) * t;
-  }
-  function between(
-    from: IAutoMovieJointPose,
-    to: IAutoMovieJointPose,
-  ): IAutoMovieJointPose {
-    return {
-      bone: from.bone,
-      flexion: angle(from.flexion, to.flexion),
-      abduction: angle(from.abduction, to.abduction),
-      twist: angle(from.twist, to.twist),
-    };
-  }
-  return { hip: between(a.hip, b.hip), knee: between(a.knee, b.knee) };
 }
 
 function upperSurface(

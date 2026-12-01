@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHoldInfant,
   IAutoMovieVector3,
@@ -30,14 +29,20 @@ export function holdInfantCrook(
   forward: IAutoMovieVector3,
   toward: IAutoMovieVector3,
 ): holdInfantCrook.ICrook {
-  function length(
-    from: AutoMovieHumanoidBone,
-    to: AutoMovieHumanoidBone,
-  ): number {
-    return AutoMovieEngineVector3.distance(
-      body.rest[AutoMovieEngineBoneIndex[from]]!,
-      body.rest[AutoMovieEngineBoneIndex[to]]!,
-    );
+  const upper: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm;
+  const lower: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftLowerArm
+      : AutoMovieEngineBoneIndex.rightLowerArm;
+  const wristBone: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  function length(from: number, to: number): number {
+    return AutoMovieEngineVector3.distance(body.rest[from]!, body.rest[to]!);
   }
   function radians(degrees: number): number {
     return (degrees * Math.PI) / 180;
@@ -55,7 +60,7 @@ export function holdInfantCrook(
           Math.sin(radians(HoldInfantCrookData.FLEXION)),
         ),
       ),
-      length(`${side}UpperArm`, `${side}LowerArm`),
+      length(upper, lower),
     ),
   );
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -83,7 +88,7 @@ export function holdInfantCrook(
             -Math.sin(radians(holdInfantCrook.RISE[hold])),
           ),
         ),
-        length(`${side}LowerArm`, `${side}Hand`),
+        length(lower, wristBone),
       ),
     ),
   };

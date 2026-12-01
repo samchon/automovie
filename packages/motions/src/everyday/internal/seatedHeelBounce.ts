@@ -24,7 +24,7 @@ import type {
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { seated } from "./seated";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
@@ -131,20 +131,18 @@ export namespace seatedHeelBounce {
 
     const part: PlanPart = `${side}Foot`;
     const toes: PlanToes = `${side}Toes`;
-    const limb: PlanLimb = `${side}Leg`;
     const seat: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       entry.supports.find(
         (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
           s.part === "seat" && s.kind === "seat",
       );
-    const floor: number = seated.floor(body, entry);
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      entry.pose,
-    );
+    const floor: number = HumanSupportFrame.floor(body, entry);
+    const readBones: ReturnType<typeof preparePoseBones> =
+      preparePoseBones(body);
+    const bones: IAutoMovieResolvedBones = readBones(entry.pose);
     function flat(foot: AutoMovieHumanSide): boolean {
       return (
-        entry.feet[foot].planted &&
+        (foot === "left" ? entry.feet.left : entry.feet.right).planted &&
         humanFootSockets(body, bones, foot).every(
           (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
             Math.abs(socket.point.y - floor) <= HUMAN_FOOT_BEARING,
@@ -163,9 +161,18 @@ export namespace seatedHeelBounce {
     );
 
     const neutral: IAutoMovieMotionHumanPosture = entry.posture;
-    const foot: IAutoMovieMotionHumanFoot.IPlacement = entry.feet[side];
-    const bend: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
-    const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "ball")(foot);
+    const foot: IAutoMovieMotionHumanFoot.IPlacement =
+      side === "left" ? entry.feet.left : entry.feet.right;
+    const bend: IAutoMovieVector3 = bones[
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftLowerLeg
+        : AutoMovieEngineBoneIndex.rightLowerLeg
+    ]!.worldPosition;
+    const ball: IAutoMovieVector3 = prepareHumanFootPoint(
+      body,
+      side,
+      "ball",
+    )(foot);
     const heading: number = humanFootHeading(foot.rotation);
     const pitch: number = humanFootPitch(foot.rotation);
     const roll: number = humanFootRoll(foot.rotation);
@@ -214,6 +221,8 @@ export namespace seatedHeelBounce {
     /*
      * Rock about the sole's ball and keep the toe at its original height.
      */
+    const mtpOf: ReturnType<typeof prepareHumanFootPoint> =
+      prepareHumanFootPoint(body, side, "mtp");
     function at(angle: number): IAutoMovieMotionHumanPosture {
       if (angle === 0) return neutral;
       const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
@@ -229,7 +238,7 @@ export namespace seatedHeelBounce {
       // With the rocker subtracted at the toe joint, its own vector keeps
       // the entry orientation. A second, small turn compensates for the MTP
       // joint dropping by a chord as the foot rocks around the sole.
-      const centre: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placed);
+      const centre: IAutoMovieVector3 = mtpOf(placed);
       const correction: number = jointed
         ? ((Math.asin((toeWorld.y - centre.y - toeLateral) / toeRadius) -
             toePhase) *
@@ -243,13 +252,21 @@ export namespace seatedHeelBounce {
         planted: true,
         contact: footContact,
       };
+      const rocked: readonly [number, number, number] = [
+        toeEntry + angle + correction,
+        0,
+        0,
+      ];
       return {
         ...neutral,
-        joints: {
-          ...neutral.joints,
-          [toes]: [toeEntry + angle + correction, 0, 0],
-        },
-        limbs: { ...neutral.limbs, [limb]: goal },
+        joints:
+          side === "left"
+            ? { ...neutral.joints, leftToes: rocked }
+            : { ...neutral.joints, rightToes: rocked },
+        limbs:
+          side === "left"
+            ? { ...neutral.limbs, leftLeg: goal }
+            : { ...neutral.limbs, rightLeg: goal },
       };
     }
 
@@ -278,9 +295,15 @@ export namespace seatedHeelBounce {
       const posture: IAutoMovieMotionHumanPosture = at(angle);
       const toeAngle: number = posture.joints[toes]![0];
       if (toeAngle > (toeRange?.max ?? 0)) return false;
-      const shown: IAutoMovieResolvedBones =
-        poseBones(body, resolveHumanPosture(body, posture).pose);
-      const actual: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex[part]]!;
+      const shown: IAutoMovieResolvedBones = readBones(
+        resolveHumanPosture(body, posture).pose,
+      );
+      const actual: IAutoMovieResolvedBone =
+        shown[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftFoot
+            : AutoMovieEngineBoneIndex.rightFoot
+        ]!;
       const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
         body,
         shown,
@@ -363,11 +386,11 @@ export namespace seatedHeelBounce {
         { name: "heelDown", share: 1 },
       ],
       contacts,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, Math.min(seconds, duration));
-        const phase: number = (t * cadence) % 1;
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const clamped: number = Math.max(0, Math.min(t, duration));
+        const phase: number = (clamped * cadence) % 1;
         const angle: number =
-          t === duration
+          clamped === duration
             ? 0
             : amplitude *
               AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -381,11 +404,6 @@ export namespace seatedHeelBounce {
       : HumanSupportCarry.on(context, plan, prop);
   }
 }
-
-/*
- * The alternatives of `PlanLimb`'s site.
- */
-type PlanLimb = "leftLeg" | "rightLeg";
 
 /*
  * The alternatives of `PlanToes`'s site.

@@ -40,6 +40,11 @@ export function crutchSitKit(
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const injured: AutoMovieHumanSide = p.injured ?? "left";
+  // The injured leg's limb and its two joints, fixed by the side.
+  const bones: IInjuredLeg =
+    injured === "left"
+      ? { limb: "leftLeg", upper: "leftUpperLeg", lower: "leftLowerLeg" }
+      : { limb: "rightLeg", upper: "rightUpperLeg", lower: "rightLowerLeg" };
   function subject(side: AutoMovieHumanSide): string {
     return side === "left" ? p.left : p.right;
   }
@@ -95,53 +100,41 @@ export function crutchSitKit(
         };
       };
     },
-    write:
-      injured === "left"
-        ? (
-            posture: IAutoMovieMotionHumanPosture,
-            arms: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>,
-            leg: IAutoMovieHumanLimbReference,
-          ): IAutoMovieMotionHumanPosture => {
-            const { leftLeg: dropped, ...limbs } = {
-              ...posture.limbs,
-              leftArm: arms.left,
-              rightArm: arms.right,
-            };
-            return {
-              ...posture,
-              limbs,
-              joints: {
-                ...posture.joints,
-                leftUpperLeg: [...leg.upper],
-                leftLowerLeg: [...leg.lower],
-              },
-            };
-          }
-        : (
-            posture: IAutoMovieMotionHumanPosture,
-            arms: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>,
-            leg: IAutoMovieHumanLimbReference,
-          ): IAutoMovieMotionHumanPosture => {
-            const { rightLeg: dropped, ...limbs } = {
-              ...posture.limbs,
-              leftArm: arms.left,
-              rightArm: arms.right,
-            };
-            return {
-              ...posture,
-              limbs,
-              joints: {
-                ...posture.joints,
-                rightUpperLeg: [...leg.upper],
-                rightLowerLeg: [...leg.lower],
-              },
-            };
-          },
+    write: (
+      posture: IAutoMovieMotionHumanPosture,
+      arms: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>,
+      leg: IAutoMovieHumanLimbReference,
+    ): IAutoMovieMotionHumanPosture => {
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+        ...posture.limbs,
+        leftArm: arms.left,
+        rightArm: arms.right,
+      };
+      delete limbs[bones.limb];
+      return {
+        ...posture,
+        limbs,
+        joints: {
+          ...posture.joints,
+          [bones.upper]: [...leg.upper],
+          [bones.lower]: [...leg.lower],
+        },
+      };
+    },
     at: (plan: IAutoMovieMotionHumanActionPlan, name: string): number =>
       plan.duration *
       (plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)
         ?.share ?? 1),
   };
+}
+
+/*
+ * The injured leg's limb and its upper and lower joints.
+ */
+interface IInjuredLeg {
+  limb: "leftLeg" | "rightLeg";
+  upper: "leftUpperLeg" | "rightUpperLeg";
+  lower: "leftLowerLeg" | "rightLowerLeg";
 }
 
 /*

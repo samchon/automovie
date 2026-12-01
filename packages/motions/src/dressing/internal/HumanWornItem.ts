@@ -53,16 +53,14 @@ export namespace HumanWornItem {
    * Parameter body: The body.
    * Parameter side: The holding hand.
    * Parameter held: The item in that hand's grip frame.
-   * Parameter bend: The elbow's bend hint, world metres.
-   * Returns: A reader of the grip socket's target and the hand's rotation for
-   * the item's world frame asked.
+   * Returns: For the elbow's bend hint (world metres), a reader of the grip
+   * socket's target and the hand's rotation for the item's world frame asked.
    */
   export function prepareHolding(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     held: IAutoMovieMotionHumanHeld.IHeld,
-    bend: IAutoMovieVector3,
-  ): ReadGrip {
+  ): ReadBend {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       held.frame.rotation,
     );
@@ -72,25 +70,24 @@ export namespace HumanWornItem {
       "grip",
     ).point;
     const position: IAutoMovieVector3 = held.frame.position;
-    return (
-      frame: IAutoMovieRigidTransform,
-    ): IAutoMovieMotionHumanArmTarget.ITarget => {
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(frame.rotation, inverse),
-        );
-      return {
-        surface: "grip",
-        shape: "relaxed",
-        point: AutoMovieEngineVector3.subtract(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(rotation, position),
-        ),
-        rotation,
-        bend,
-        offset,
+    return (bend: IAutoMovieVector3): ReadGrip =>
+      (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(frame.rotation, inverse),
+          );
+        return {
+          surface: "grip",
+          shape: "relaxed",
+          point: AutoMovieEngineVector3.subtract(
+            frame.position,
+            AutoMovieEngineQuaternion.rotateVector(rotation, position),
+          ),
+          rotation,
+          bend,
+          offset,
+        };
       };
-    };
   }
 
   /*
@@ -101,8 +98,7 @@ export namespace HumanWornItem {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     handle: IAutoMovieAffordance,
-    bend: IAutoMovieVector3,
-  ): ReadGrip {
+  ): ReadBend {
     const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
       body,
       side,
@@ -110,35 +106,40 @@ export namespace HumanWornItem {
     );
     const align: ReturnType<typeof prepareHumanHandAlignment> =
       prepareHumanHandAlignment(rest);
-    return (
-      frame: IAutoMovieRigidTransform,
-    ): IAutoMovieMotionHumanArmTarget.ITarget => {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        frame.rotation,
-        handle.frame.rotation,
-      );
-      return {
-        surface: "grip",
-        shape: "relaxed",
-        point: point(frame, handle.frame.translation),
-        rotation: align({
-          normal: AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
-            -1,
-          ),
-          forward: AutoMovieEngineQuaternion.rotateVector(turn, {
-            x: 1,
-            y: 0,
-            z: 0,
+    return (bend: IAutoMovieVector3): ReadGrip =>
+      (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
+        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          handle.frame.rotation,
+        );
+        return {
+          surface: "grip",
+          shape: "relaxed",
+          point: point(frame, handle.frame.translation),
+          rotation: align({
+            normal: AutoMovieEngineVector3.scale(
+              AutoMovieEngineQuaternion.rotateVector(turn, {
+                x: 0,
+                y: 1,
+                z: 0,
+              }),
+              -1,
+            ),
+            forward: AutoMovieEngineQuaternion.rotateVector(turn, {
+              x: 1,
+              y: 0,
+              z: 0,
+            }),
           }),
-        }),
-        bend,
-        offset: rest.point,
+          bend,
+          offset: rest.point,
+        };
       };
-    };
   }
 }
 
 type ReadGrip = (
   frame: IAutoMovieRigidTransform,
 ) => IAutoMovieMotionHumanArmTarget.ITarget;
+
+type ReadBend = (bend: IAutoMovieVector3) => ReadGrip;

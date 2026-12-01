@@ -65,6 +65,16 @@ export type SupportKeyResidual =
   IAutoMovieMotionHumanBodyFitTypes.IResult["residuals"][number];
 
 /*
+ * A joint's clinical angles, degrees.
+ */
+type JointAngles = readonly [number, number, number];
+
+/*
+ * A posture's joint and its angles.
+ */
+type Joint = [AutoMovieHumanoidBone, JointAngles | undefined];
+
+/*
  * One fixed union joint; absent tuples keep their original fresh-zero rule.
  */
 export interface ISupportKeyBlendPair {
@@ -421,28 +431,23 @@ export function prepareSupportKeyBlended(
   a: IAutoMovieMotionHumanPosture,
   b: IAutoMovieMotionHumanPosture,
 ): (ratio: number) => IAutoMovieMotionHumanPosture {
-  const bones: AutoMovieHumanoidBone[] = [
-    ...(Object.keys(a.joints) as AutoMovieHumanoidBone[]),
-    ...(Object.keys(b.joints) as AutoMovieHumanoidBone[]).filter(
-      (bone: AutoMovieHumanoidBone): boolean => !(bone in a.joints),
-    ),
-  ];
   const blend: ReturnType<typeof prepareBlendHumanJoint> =
     prepareBlendHumanJoint(body);
-  const pairs: ISupportKeyBlendPair[] = bones.map(
-    (bone: AutoMovieHumanoidBone): ISupportKeyBlendPair => {
-      const from: readonly [number, number, number] | undefined =
-        a.joints[bone];
-      const to: readonly [number, number, number] | undefined = b.joints[bone];
-      return {
-        bone,
-        read:
-          from !== undefined && to !== undefined
-            ? blendHumanJointBetween(body, bone, from, to)
-            : blend(bone)(from ?? [0, 0, 0], to ?? [0, 0, 0]),
-      };
-    },
-  );
+  const pairs: ISupportKeyBlendPair[] = [];
+  for (const [bone, from] of Object.entries(a.joints) as Joint[]) {
+    const to: JointAngles | undefined = b.joints[bone];
+    pairs.push({
+      bone,
+      read:
+        from !== undefined && to !== undefined
+          ? blendHumanJointBetween(body, bone, from, to)
+          : blend(bone)(from ?? [0, 0, 0], to ?? [0, 0, 0]),
+    });
+  }
+  // The second key's own joints leave their rest.
+  for (const [bone, to] of Object.entries(b.joints) as Joint[])
+    if (a.joints[bone] === undefined)
+      pairs.push({ bone, read: blend(bone)([0, 0, 0], to ?? [0, 0, 0]) });
   const root: (u: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(a.root, b.root);
   const yaw: number = AutoMovieEngineMath.wrapDegrees(b.yaw - a.yaw);

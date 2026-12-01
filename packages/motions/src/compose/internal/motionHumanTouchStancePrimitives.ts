@@ -7,7 +7,8 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import type { IHumanTouchStancePrimitivesScope } from "./IHumanTouchStancePrimitivesScope";
 
 /*
@@ -19,7 +20,7 @@ import type { IHumanTouchStancePrimitivesScope } from "./IHumanTouchStancePrimit
  * Parameter scope: What the stance solved.
  * Returns: The stance's primitives on a clock.
  */
-export function motionHumanTouchStancePrimitives(
+export function prepareMotionHumanTouchStancePrimitives(
   scope: IHumanTouchStancePrimitivesScope,
 ): IAutoMovieMotionHumanTouchStance.IStance["primitives"] {
   const {
@@ -36,6 +37,12 @@ export function motionHumanTouchStancePrimitives(
     twisted,
     planted,
   }: IHumanTouchStancePrimitivesScope = scope;
+  const standing: ReturnType<IHumanTouchStanceMoves["moved"]> = moved(feet);
+  const plantedFeet: ReturnType<IHumanTouchStanceMoves["planted"]> | undefined =
+    feet === undefined ? undefined : planted(feet);
+  const lower: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
   return (
     clock: IAutoMovieMotionClock,
     correction?: IAutoMovieMotionHumanTouchStance.ICorrection,
@@ -66,16 +73,16 @@ export function motionHumanTouchStancePrimitives(
               write: correction.write,
             },
           ];
-    function share(seconds: number): number {
-      return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-    }
     const channels: AutoMovieMotionHumanChannel[] =
       raise > 0
         ? ["root", "trunk", "leftLeg", "rightLeg"]
         : leaning
           ? ["root", "trunk"]
           : ["trunk"];
-    if (correction !== undefined && !channels.includes(correction.channel))
+    if (
+      correction !== undefined &&
+      channels.every((channel): boolean => channel !== correction.channel)
+    )
       channels.push(correction.channel);
     return [
       {
@@ -84,51 +91,56 @@ export function motionHumanTouchStancePrimitives(
         to: clock.duration,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
           _before?: IAutoMovieMotionHumanPrimitive.Reader,
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture => {
-          const k: number = share(seconds);
-          const degrees: number = raise * (props.heels?.(clock, seconds) ?? k);
-          const ankles: IAutoMovieMotionHumanRise.Stance | undefined =
-            degrees === 0 ? undefined : (props.placements?.(posture) ?? feet);
+          const weight: number = clock.envelope(
+            ["start", "ready"],
+            ["relax", "end"],
+            t,
+          );
+          const degrees: number = raise * (props.heels?.(clock, t) ?? weight);
+          const placed: IAutoMovieMotionHumanRise.Stance | undefined =
+            degrees === 0 ? undefined : props.placements?.(posture);
+          const rise: ReturnType<IHumanTouchStanceMoves["moved"]> =
+            placed === undefined ? standing : moved(placed);
           const up: IAutoMovieMotionHumanPosture = twisted(
-            moved(posture, girdle * k, degrees, ankles, k),
-            turn * k,
+            rise(posture, girdle * weight, degrees, weight),
+            turn * weight,
           );
 
           // The lean is read at the full rise, so its angle does not
-          // change with the share of the rise shown.
+          // change with the part of the rise shown.
           const leaned: IAutoMovieMotionHumanPosture = leaning
             ? lean.tip(
                 up,
-                k *
+                weight *
                   (props.fixed === true
                     ? arrival
                     : lean.pitch(
-                        twisted(moved(posture, girdle, raise, ankles), turn),
-                        clock.progress("strokeStart", "strokeEnd", seconds),
+                        twisted(rise(posture, girdle, raise), turn),
+                        clock.progress("strokeStart", "strokeEnd", t),
                       )),
               )
             : up;
+          const settle:
+            | ReturnType<IHumanTouchStanceMoves["planted"]>
+            | undefined =
+            degrees === 0
+              ? undefined
+              : placed === undefined
+                ? plantedFeet
+                : planted(placed);
           const settled: IAutoMovieMotionHumanPosture =
-            ankles !== undefined
-              ? planted(leaned, ankles, degrees)
+            settle !== undefined
+              ? settle(leaned, degrees)
               : leaning
-                ? {
-                    ...leaned,
-                    root: lowerHumanPosture(body, leaned, undefined)
-                      .root,
-                  }
+                ? { ...leaned, root: lower(leaned).root }
                 : leaned;
           return correction === undefined
             ? settled
-            : correction.write(
-                settled,
-                seconds,
-                _before,
-                projection,
-              );
+            : correction.write(settled, t, _before, projection);
         },
       },
     ];

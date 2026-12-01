@@ -6,49 +6,47 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 /*
  * Assemble a full hand target with its original default or authored elbow.
  */
-export function assembleHumanHandTarget(
+export function prepareAssembleHumanHandTarget(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   side: AutoMovieHumanSide,
-  point: IAutoMovieVector3,
   options: IAutoMovieMotionHumanTarget.IHand,
   surface: IAutoMovieMotionHumanHand.Surface,
   shape: IAutoMovieMotionHumanHand.Shape,
+  emit?: ITargetEmitter,
+): (
+  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
+  point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   wrist: () => IAutoMovieVector3,
-  emit?: ITargetEmitter,
-): IAutoMovieMotionHumanArmTarget.ITarget {
-  const bend: IAutoMovieVector3 =
-    options.bend === undefined && options.out === undefined
-      ? AutoMovieMotionHumanBend.solve({
+) => IAutoMovieMotionHumanArmTarget.ITarget {
+  const authored: boolean =
+    options.bend !== undefined || options.out !== undefined;
+  const curl: Pick<IAutoMovieMotionHumanArmTarget.ITarget, "curl"> =
+    options.curl === undefined ? {} : { curl: options.curl };
+  return (
+    posture: IAutoMovieMotionHumanBend.ISolve["posture"],
+    point: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    wrist: () => IAutoMovieVector3,
+  ): IAutoMovieMotionHumanArmTarget.ITarget => {
+    const bend: IAutoMovieVector3 = authored
+      ? AutoMovieMotionHumanBend.arm(
+          body,
+          posture,
+          side,
+          options.bend,
+          options.out ?? 0,
+        )
+      : AutoMovieMotionHumanBend.solve({
           body,
           posture,
           side,
           point: wrist(),
           rotation,
           fallback: "hang",
-        })
-      : AutoMovieMotionHumanBend.arm(
-          body,
-          posture,
-          side,
-          options.bend,
-          options.out ?? 0,
-        );
-  if (emit !== undefined)
-    return emit({
-      point,
-      rotation,
-      bend,
-      ...(options.curl === undefined ? {} : { curl: options.curl }),
-    });
-  return {
-    surface,
-    shape,
-    point,
-    rotation,
-    bend,
-    ...(options.curl === undefined ? {} : { curl: options.curl }),
+        });
+    if (emit !== undefined) return emit({ point, rotation, bend, ...curl });
+    return { surface, shape, point, rotation, bend, ...curl };
   };
 }
 

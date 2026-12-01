@@ -73,7 +73,7 @@ function planCoatPartner(
     transform: wardrobeCollar(context, params.partner),
   };
   const reach: number = AutoMovieMotionHumanReach.measure(context, {
-    limb: `${side}Arm`,
+    limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: collar,
     seconds: 0,

@@ -153,9 +153,10 @@ export function prepareHumanForceExchangeAnswer(
   // The whole body moved by an offset of its centre along a direction: the
   // part along the facing tips it about the ankles, the part across moves
   // its root (`prepareHumanTrunkPoseAbout`). Only a direction with a part
-  // across reads the root's share.
+  // across, whose offset moves, reads the root's share.
   function prepareShifted(
     along: IAutoMovieVector3,
+    moves: boolean,
   ): (
     posture: IAutoMovieMotionHumanPosture,
     offset: number,
@@ -178,7 +179,7 @@ export function prepareHumanForceExchangeAnswer(
         roll: 0,
       });
     }
-    if (alongRight === 0) return tipped;
+    if (alongRight === 0 || !moves) return tipped;
     const across: number = acrossShare();
     return (posture, offset) => {
       const tip: IAutoMovieMotionHumanPosture = tipped(posture, offset);
@@ -221,7 +222,7 @@ export function prepareHumanForceExchangeAnswer(
     const lean: (
       posture: IAutoMovieMotionHumanPosture,
       offset: number,
-    ) => IAutoMovieMotionHumanPosture = prepareShifted(back);
+    ) => IAutoMovieMotionHumanPosture = prepareShifted(back, shift !== 0);
     return {
       outcome,
       onset: opened,
@@ -264,12 +265,17 @@ export function prepareHumanForceExchangeAnswer(
       reason: `a pull of ${force.toFixed(0)} N for ${span.toFixed(3)} s breaks the base only after ${broken.toFixed(3)} s`,
       fix: "pull harder or for longer, or let the body resist",
     });
+  const drawn: ReturnType<typeof prepareHumanForceExchangeDrawn> =
+    prepareHumanForceExchangeDrawn({ mass, frequency: w, force });
+  // The farthest state: the pull's at the break, where the read stops.
+  const last: IAutoMovieMotionHumanForce.IDrawnResult = drawn(broken);
   const draw: (
     posture: IAutoMovieMotionHumanPosture,
     offset: number,
-  ) => IAutoMovieMotionHumanPosture = prepareShifted(direction);
-  const drawn: ReturnType<typeof prepareHumanForceExchangeDrawn> =
-    prepareHumanForceExchangeDrawn({ mass, frequency: w, force });
+  ) => IAutoMovieMotionHumanPosture = prepareShifted(
+    direction,
+    last.offset !== 0,
+  );
   return {
     outcome,
     onset: opened,
@@ -280,7 +286,7 @@ export function prepareHumanForceExchangeAnswer(
     grip,
     span,
     stance,
-    speed: drawn(broken).speed,
+    speed: last.speed,
     move: (posture, t) =>
       draw(posture, drawn(Math.min(broken, t - opened)).offset),
   };

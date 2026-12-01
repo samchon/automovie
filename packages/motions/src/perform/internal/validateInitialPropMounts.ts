@@ -27,27 +27,26 @@ export function validateInitialPropMounts(
               subject === mounted.prop,
           ),
   );
-  const verified: boolean[] = props.map((): boolean => false);
   for (let first: number = 0; first < props.length; ++first) {
-    const path: string[] = [];
-    const visited: boolean[] = props.map((): boolean => false);
+    const path: number[] = [];
     let place: number = first;
-    while (!verified[place]!) {
+    for (;;) {
       const prop: IAutoMovieMotionHumanProp = props[place]!;
       const mount: IAutoMovieMotionHumanProp.IMounted | undefined =
         prop.mounted;
       if (mount === undefined) break;
       const axis: string = `props.${prop.subject}.mounted`;
-      if (visited[place]!)
+      if (path.includes(place))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
-          value: [...path, prop.subject],
+          value: [...path, place].map(
+            (i: number): string => props[i]!.subject,
+          ),
           reason: `initial mounts return to ${prop.subject}`,
           fix: "break the chain at a prop with an independent placement",
         });
-      path.push(prop.subject);
-      visited[place] = true;
+      path.push(place);
 
       if (
         prop.worn !== undefined ||
@@ -106,8 +105,5 @@ export function validateInitialPropMounts(
         });
       place = parents[place]!;
     }
-    visited.forEach((seen: boolean, i: number): void => {
-      if (seen) verified[i] = true;
-    });
   }
 }

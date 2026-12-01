@@ -12,23 +12,27 @@ import type { IHumanPostureReach } from "./IHumanPostureReach";
  * band's start, so a hip rising through full extension straightens the knee
  * continuously, and measures slack to the band's start below it.
  * Parameter reach: The leg's reach.
- * Parameter hip: The hip joint, world metres.
- * Parameter ankle: The ankle, world metres.
- * Returns: Metres; `-Infinity` for an ankle horizontally at or beyond reach.
+ * Returns: The reader of the metres from the hip joint and the ankle, world
+ * metres; `-Infinity` for an ankle horizontally at or beyond reach.
  */
-export function dropHumanPostureReach(
-  reach: IHumanPostureReach,
+export function prepareDropHumanPostureReach({
+  limit,
+  limitSquared,
+  width,
+}: IHumanPostureReach): (
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
-): number {
-  const dh: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
-  if (dh >= reach.limit) return -Infinity;
-  const vertical: number = Math.sqrt(reach.limitSquared - dh * dh);
-  const v: number = hip.y - ankle.y;
-  if (reach.width <= 0) return v - vertical;
-  const w: number = Math.min(reach.width, vertical);
-  const start: number = vertical - w;
-  return v <= start
-    ? v - start
-    : v - (start + w * (1 - Math.exp(-(v - start) / w)));
+) => number {
+  return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number => {
+    const dh: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
+    if (dh >= limit) return -Infinity;
+    const vertical: number = Math.sqrt(limitSquared - dh * dh);
+    const v: number = hip.y - ankle.y;
+    if (width <= 0) return v - vertical;
+    const w: number = Math.min(width, vertical);
+    const start: number = vertical - w;
+    return v <= start
+      ? v - start
+      : v - (start + w * (1 - Math.exp(-(v - start) / w)));
+  };
 }

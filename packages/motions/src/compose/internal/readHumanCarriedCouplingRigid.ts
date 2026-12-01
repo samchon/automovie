@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
@@ -16,88 +15,107 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "./resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
-import { humanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
+import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
+import { prepareHumanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
 import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigidRead";
 
 /*
  * Place the borne key posture's resting region on the bearer's and fit its
  * turn to the row's hold places.
  * Parameter bearer: The bearer's body.
- * Parameter theirs: Its bones in the fitted stance at the origin.
  * Parameter borne: The borne body.
  * Parameter row: The carry's row.
  * Parameter held: The borne region held by each hand, left then right.
- * Parameter legs: The borne legs' three angles, degrees.
- * Parameter stance: The bearer's inclination in degrees and fractional squat
- * depth.
- * Parameter swivel: Rotation in degrees about the support normal through the
- * fixed resting point.
- * Returns: The placement and the borne key pose's bones it was read on.
+ * Parameter keyBones: The borne key pose's bones; all of them when absent.
+ * Returns: The reader, at the bearer's bones in the fitted stance at the origin,
+ * the borne legs' three angles, degrees, the bearer's inclination in degrees and
+ * fractional squat depth, and the rotation in degrees about the support normal
+ * through the fixed resting point, of the placement and the borne key pose's
+ * bones it was read on.
  */
-export function readHumanCarriedCouplingRigid(
+export function prepareReadHumanCarriedCouplingRigid(
   bearer: IAutoMovieMotionHumanBody,
-  theirs: IAutoMovieResolvedBones,
   borne: IAutoMovieMotionHumanBody,
   row: IAutoMovieMotionHumanCarried.IRow,
   held: readonly [
     AutoMovieHumanoidRegion | null,
     AutoMovieHumanoidRegion | null,
   ],
-  legs: readonly [number, number, number],
-  stance: IAutoMovieMotionHumanCarriedCouplingFit.IFit["stance"],
-  swivel: number = 0,
-  keyBones?: (
+  keyBones: (
     posture: IAutoMovieMotionHumanPosture,
     joints?: IAutoMovieMotionHumanPosture["joints"],
-  ) => IAutoMovieResolvedBones,
-): IHumanCarriedCouplingRigidRead {
-  const keyed: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
-    row,
-    legs,
-  );
-  const mine: IAutoMovieResolvedBones =
-    keyBones === undefined ? resolveHumanTrunk(borne, keyed) : keyBones(keyed);
+  ) => IAutoMovieResolvedBones = prepareResolveHumanTrunk(borne),
+): (
+  theirs: IAutoMovieResolvedBones,
+  legs: readonly [number, number, number],
+  stance: IAutoMovieMotionHumanCarriedCouplingFit.IFit["stance"],
+  swivel?: number,
+) => IHumanCarriedCouplingRigidRead {
+  const key: ReturnType<typeof prepareHumanCarriedCouplingPoseKey> =
+    prepareHumanCarriedCouplingPoseKey(row);
   const arm: number = bearer.measure.upperArm + bearer.measure.forearm;
+  const rise: IAutoMovieVector3 = { x: 0, y: (row.rise ?? 0) * arm, z: 0 };
+  const resting: Region = prepareHumanCarriedCouplingPoseRegion(
+    bearer,
+    row.theirs,
+  );
+  const rested: Region = prepareHumanCarriedCouplingPoseRegion(borne, row.mine);
+  function prepareHold(
+    hold: IAutoMovieMotionHumanCarried.IHold | null,
+    region: AutoMovieHumanoidRegion | null,
+    out: number,
+  ): readonly IHold[] {
+    return hold === null || region === null
+      ? []
+      : [
+          {
+            theirs: prepareHumanCarriedCouplingPoseRegion(bearer, hold.region),
+            mine: prepareHumanCarriedCouplingPoseRegion(borne, region),
+            offset: {
+              x: out * hold.offset.out * arm,
+              y: hold.offset.up * arm,
+              z: hold.offset.forward * arm,
+            },
+          },
+        ];
+  }
+  const holds: readonly IHold[] = [
+    ...prepareHold(row.holds[0] ?? null, held[0] ?? null, 1),
+    ...prepareHold(row.holds[1] ?? null, held[1] ?? null, -1),
+  ];
+  const support: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+    bearer.surfaces.regions[row.theirs];
+  const supported: number = AutoMovieEngineBoneIndex[support.bone];
+  return (
+    theirs: IAutoMovieResolvedBones,
+    legs: readonly [number, number, number],
+    stance: IAutoMovieMotionHumanCarriedCouplingFit.IFit["stance"],
+    swivel: number = 0,
+  ): IHumanCarriedCouplingRigidRead => {
+  const keyed: IAutoMovieMotionHumanPosture = key(legs);
+  const mine: IAutoMovieResolvedBones = keyBones(keyed);
   const restT: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    humanCarriedCouplingPoseRegion(bearer, theirs, row.theirs),
-    { x: 0, y: (row.rise ?? 0) * arm, z: 0 },
+    resting(theirs),
+    rise,
   );
-  const restB: IAutoMovieVector3 = humanCarriedCouplingPoseRegion(
-    borne,
-    mine,
-    row.mine,
-  );
-  const from: IAutoMovieVector3[] = [];
-  const to: IAutoMovieVector3[] = [];
-  (["left", "right"] as const).forEach(
-    (side: AutoMovieHumanSide, index: number): void => {
-      const hold: IAutoMovieMotionHumanCarried.IHold | null =
-        row.holds[index] ?? null;
-      const region0: AutoMovieHumanoidRegion | null = held[index] ?? null;
-      if (hold === null || region0 === null) return;
+  const restB: IAutoMovieVector3 = rested(mine);
+  const directions: IDirection[] = holds.map(
+    (hold: IHold): IDirection => {
       const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        humanCarriedCouplingPoseRegion(bearer, theirs, hold.region),
-        {
-          x: (side === "left" ? 1 : -1) * hold.offset.out * arm,
-          y: hold.offset.up * arm,
-          z: hold.offset.forward * arm,
-        },
+        hold.theirs(theirs),
+        hold.offset,
       );
-      from.push(
-        AutoMovieEngineVector3.subtract(
-          humanCarriedCouplingPoseRegion(borne, mine, region0),
-          restB,
-        ),
-      );
-      to.push(AutoMovieEngineVector3.subtract(target, restT));
+      return {
+        mine: AutoMovieEngineVector3.subtract(hold.mine(mine), restB),
+        theirs: AutoMovieEngineVector3.subtract(target, restT),
+      };
     },
   );
 
   // One direction cannot decide the full orientation.
-  if (from.length < 2) {
+  if (directions.length < 2) {
     const heading: IAutoMovieQuaternion = humanPostureHeading(keyed);
     for (const axis of [
       { x: arm, y: 0, z: 0 },
@@ -107,43 +125,33 @@ export function readHumanCarriedCouplingRigid(
         heading,
         axis,
       );
-      from.push(turned);
-      to.push(turned);
+      directions.push({ mine: turned, theirs: turned });
     }
-  }
-  function mirrored(
-    origin: IAutoMovieVector3,
-    directions: readonly IAutoMovieVector3[],
-  ): number[] {
-    return directions.flatMap((d: IAutoMovieVector3): number[] => {
-      const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, d);
-      const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(origin, d);
-      return [a.x, a.y, a.z, b.x, b.y, b.z];
-    });
   }
   const registered: IAutoMovieQuaternion =
     AutoMovieEngineMath.fitRigidMeshTransform({
-      reference: mirrored(restB, from),
-      target: mirrored(restT, to),
+      reference: directions.flatMap((d: IDirection): number[] =>
+        mirrored(restB, d.mine),
+      ),
+      target: directions.flatMap((d: IDirection): number[] =>
+        mirrored(restT, d.theirs),
+      ),
       vertices: Array.from(
-        { length: 2 * from.length },
+        { length: 2 * directions.length },
         (_: unknown, i: number): number => i,
       ),
     }).rotation;
-  const support: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-    bearer.surfaces.regions[row.theirs];
   const turn: IAutoMovieQuaternion =
     swivel === 0
       ? registered
       : AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
+            AutoMovieEngineQuaternion.prepareAxisAngle(
               AutoMovieEngineQuaternion.rotateVector(
-                theirs[AutoMovieEngineBoneIndex[support.bone]]!.worldRotation,
+                theirs[supported]!.worldRotation,
                 support.normal,
               ),
-              swivel,
-            ),
+            )(swivel),
             registered,
           ),
         );
@@ -161,4 +169,34 @@ export function readHumanCarriedCouplingRigid(
       ),
   };
   return { fit, bones: mine };
+  };
+}
+
+/*
+ * A direction's two ends about an origin.
+ */
+function mirrored(origin: IAutoMovieVector3, d: IAutoMovieVector3): number[] {
+  const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, d);
+  const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(origin, d);
+  return [a.x, a.y, a.z, b.x, b.y, b.z];
+}
+
+type Region = ReturnType<typeof prepareHumanCarriedCouplingPoseRegion>;
+
+/*
+ * A hold: where the bearer describes it, the borne region held there and how
+ * far off the described region it lies.
+ */
+interface IHold {
+  theirs: Region;
+  mine: Region;
+  offset: IAutoMovieVector3;
+}
+
+/*
+ * A direction from the resting point, on the borne body and on the bearer.
+ */
+interface IDirection {
+  mine: IAutoMovieVector3;
+  theirs: IAutoMovieVector3;
 }

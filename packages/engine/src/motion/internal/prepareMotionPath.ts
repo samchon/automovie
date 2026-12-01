@@ -210,9 +210,6 @@ function runOn(
   };
 }
 
-
-
-
 function prepareLeafSample(
   bake: IPathBake,
   tilt: readonly number[],
@@ -220,8 +217,10 @@ function prepareLeafSample(
   leaf: IPathLeaf,
 ): ILeafSample {
   const cubic: IPreparedCubic = bake.cubics[leaf.segment]!;
-  const from: number = tilt[leaf.segment]!;
-  const to: number = tilt[(leaf.segment + 1) % tilt.length]!;
+  const tilted: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
+    tilt[leaf.segment]!,
+    tilt[(leaf.segment + 1) % tilt.length]!,
+  );
   return (u: number, distance: number): AutoMovieEngineMotionPath.ISample => {
     const velocity: IAutoMovieVector3 = cubic.first(u);
     const bend: IAutoMovieVector3 = cubic.second(u);
@@ -229,8 +228,7 @@ function prepareLeafSample(
       AutoMovieEngineVector3.normalize(velocity);
     const square: number = AutoMovieEngineVector3.dot(velocity, velocity);
     const turn: number =
-      AutoMovieEngineEnvelope.lerp(from, to, u) +
-      (twist * distance) / bake.length;
+      tilted(u) + (twist * distance) / bake.length;
     return {
       distance,
       point: cubic.point(u),

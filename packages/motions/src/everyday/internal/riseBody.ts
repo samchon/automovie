@@ -76,6 +76,10 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
     STOOD,
     LAG,
   }: riseBody.IScope = scope;
+  const rootOf: ReturnType<typeof seated.prepareRoot> =
+    seated.prepareRoot(body);
+  const lower: ReturnType<typeof prepareLowerHumanPosture> =
+    prepareLowerHumanPosture(body);
   // The rising body with its legs' goals at a second, before the hands.
   function bodyAt(t: number): IAutoMovieMotionHumanPosture {
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...relaxed };
@@ -119,12 +123,12 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
       pitch,
       humanTrunkPosePelvisLimit(
         body,
-        seated.root(body, socket, { yaw, pitch: 0, roll: 0 }),
+        rootOf(socket, { yaw, pitch: 0, roll: 0 }),
         yaw,
         drawn,
       ),
     );
-    const root: IAutoMovieVector3 = seated.root(body, socket, {
+    const root: IAutoMovieVector3 = rootOf(socket, {
       yaw,
       pitch: tilt.pitch,
       roll: 0,
@@ -143,22 +147,26 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   // places the thighs the hands lie on alike.
   const legs: TrajectoryHumanLegsSeeded = trajectoryHumanLegs({
     body,
-    posture: (t: number): IAutoMovieMotionHumanPosture =>
-      lowerHumanPosture(body, bodyAt(t)),
+    posture: (t: number): IAutoMovieMotionHumanPosture => lower(bodyAt(t)),
     span: { start: 0, end: duration },
     instants: [prepared, seatOff],
     entry: context.entry.pose,
   });
-  // The palms bear where they lie as the rise begins (`seated.entered`) and
-  // stay there as the trunk leans over them: a bearing hand does not slide
-  // along its thigh.
-  const entered: seatedHandsThighs.Slides = {};
-  for (const side of ["left", "right"] as const)
-    if (rests?.[side] === undefined)
-      entered[side] = Math.max(
-        0,
-        seated.entered(body, context.entry.pose, side),
-      );
+  // The palms bear where they lie as the rise begins
+  // (`seated.prepareEntered`) and stay there as the trunk leans over them: a
+  // bearing hand does not slide along its thigh.
+  const enteredAt: ReturnType<typeof seated.prepareEntered> | undefined =
+    rests?.left === undefined || rests?.right === undefined
+      ? seated.prepareEntered(body, context.entry.pose)
+      : undefined;
+  const enteredLeft: number | undefined =
+    rests?.left === undefined ? Math.max(0, enteredAt!("left")) : undefined;
+  const enteredRight: number | undefined =
+    rests?.right === undefined ? Math.max(0, enteredAt!("right")) : undefined;
+  const entered: seatedHandsThighs.Slides = {
+    ...(enteredLeft === undefined ? {} : { left: enteredLeft }),
+    ...(enteredRight === undefined ? {} : { right: enteredRight }),
+  };
   // A palm resting on its thigh is laid where its flat hand reaches past the
   // palm toward the thigh, and that reach is the flat shape's alone; the
   // thigh's skin rides its bone. Both are measured once for the rise, as a
@@ -181,95 +189,132 @@ export function riseBody(scope: riseBody.IScope): riseBody.IBody {
   // feet drawn (`prepared`), before the trunk leans.
   const reached: seatedHandsThighs.Slides = reachable();
   function reachable(): seatedHandsThighs.Slides {
-    const out: seatedHandsThighs.Slides = { ...entered };
-    const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => (entered[side] ?? 0) > 0,
-    );
-    if (sides.length === 0) return out;
-    const lowered: IAutoMovieMotionHumanPosture = riseRested(
-      body,
+    const leftNear: boolean = (entered.left ?? 0) > 0;
+    const rightNear: boolean = (entered.right ?? 0) > 0;
+    if (!leftNear && !rightNear) return { ...entered };
+    const lowered: IAutoMovieMotionHumanPosture = lower(
       legs(bodyAt(prepared), prepared),
-      rests,
-      yaw,
-      0,
     );
-    const drawnBones: IAutoMovieResolvedBones = poseBones(
-      body,
+    const drawnBones: IAutoMovieResolvedBones = preparePoseBones(body)(
       resolveHumanPosture(body, lowered).pose,
     );
-    for (const side of sides) {
-      const shoulder: IAutoMovieVector3 = drawnBones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-      const elbow: IAutoMovieVector3 = drawnBones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
+    // The farthest slide of one palm whose wrist lies within the softened
+    // reach of its shoulder, from the slide it is entered with.
+    function slideOf(side: AutoMovieHumanSide, from: number): number {
+      const left: boolean = side === "left";
+      const shoulder: IAutoMovieVector3 =
+        drawnBones[
+          left
+            ? AutoMovieEngineBoneIndex.leftUpperArm
+            : AutoMovieEngineBoneIndex.rightUpperArm
+        ]!.worldPosition;
+      const elbow: IAutoMovieVector3 =
+        drawnBones[
+          left
+            ? AutoMovieEngineBoneIndex.leftLowerArm
+            : AutoMovieEngineBoneIndex.rightLowerArm
+        ]!.worldPosition;
       const span: number =
         SOFTEN *
         (AutoMovieEngineVector3.distance(shoulder, elbow) +
           AutoMovieEngineVector3.distance(
             elbow,
-            drawnBones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
+            drawnBones[
+              left
+                ? AutoMovieEngineBoneIndex.leftHand
+                : AutoMovieEngineBoneIndex.rightHand
+            ]!.worldPosition,
           ));
+      const placed: ReturnType<typeof seatedHands.prepareHands> =
+        seatedHands.prepareHands(body, side, palms);
       // Whether the wrist laid at a slide lies beyond the softened reach.
-      const far = (slide: number): boolean =>
-        AutoMovieEngineVector3.distance(
-          seatedHands.hands(body, lowered, side, undefined, palms, {
-            [side]: slide,
-          })[`${side}Arm`]!.point,
-          shoulder,
-        ) > span;
+      const far = (slide: number): boolean => {
+        const arms: IAutoMovieMotionHumanPosture["limbs"] = placed(
+          lowered,
+          left ? { left: slide } : { right: slide },
+        );
+        return (
+          AutoMovieEngineVector3.distance(
+            (left ? arms.leftArm : arms.rightArm)!.point,
+            shoulder,
+          ) > span
+        );
+      };
       let near: number = 0;
-      let beyond: number = entered[side]!;
-      if (!far(beyond)) continue;
-      if (far(near)) {
-        out[side] = 0;
-        continue;
-      }
+      let beyond: number = from;
+      if (!far(beyond)) return from;
+      if (far(near)) return 0;
       while (beyond - near > SLIDE_RESOLUTION) {
         const middle: number = (near + beyond) / 2;
         if (far(middle)) beyond = middle;
         else near = middle;
       }
-      out[side] = near;
+      return near;
     }
-    return out;
+    return {
+      ...entered,
+      ...(leftNear ? { left: slideOf("left", entered.left!) } : {}),
+      ...(rightNear ? { right: slideOf("right", entered.right!) } : {}),
+    };
   }
-  // Each palm's slide at a second: where it rested, eased over its own foot's
+  // A palm's slide at a second: where it rested, eased over its own foot's
   // swing to the slide its arm reaches.
-  function kept(t: number): seatedHandsThighs.Slides {
-    const out: seatedHandsThighs.Slides = {};
-    for (const side of ["left", "right"] as const) {
-      const from: number | undefined = entered[side];
-      if (from === undefined) continue;
-      const to: number = reached[side] ?? from;
-      const [start, end]: readonly [number, number] = swings[side] ?? [
-        0,
-        prepared,
-      ];
-      out[side] =
-        to === from || end <= start
-          ? from
-          : from +
-            (to - from) *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - start) / (end - start),
-              );
-    }
-    return out;
+  function slideAt(
+    t: number,
+    from: number,
+    to: number,
+    swing: readonly [number, number] | undefined,
+  ): number {
+    const [start, end]: readonly [number, number] = swing ?? [0, prepared];
+    return to === from || end <= start
+      ? from
+      : from +
+          (to - from) *
+            AutoMovieEngineMotionSampling.minimumJerkShare(
+              (t - start) / (end - start),
+            );
   }
-  function risingPosture(seconds: number): IAutoMovieMotionHumanPosture {
-    const t: number = Math.min(duration, Math.max(0, seconds));
-    return riseRested(
-      body,
-      legs(bodyAt(t), t),
-      rests,
-      yaw,
-      t < prepared
+  function kept(t: number): seatedHandsThighs.Slides {
+    return {
+      ...(entered.left === undefined
+        ? {}
+        : {
+            left: slideAt(
+              t,
+              entered.left,
+              reached.left ?? entered.left,
+              swings.left,
+            ),
+          }),
+      ...(entered.right === undefined
+        ? {}
+        : {
+            right: slideAt(
+              t,
+              entered.right,
+              reached.right ?? entered.right,
+              swings.right,
+            ),
+          }),
+    };
+  }
+  const rested: ReturnType<typeof prepareRiseRested> = prepareRiseRested(
+    body,
+    rests,
+    yaw,
+    palms,
+  );
+  function risingPosture(t: number): IAutoMovieMotionHumanPosture {
+    const clamped: number = Math.min(duration, Math.max(0, t));
+    return rested(
+      legs(bodyAt(clamped), clamped),
+      clamped < prepared
         ? 1
         : 1 -
             AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - prepared - away) / releasing,
+              (clamped - prepared - away) / releasing,
             ),
-      undefined,
-      kept(t),
-      palms,
+      kept(clamped),
     );
   }
   const palmRoll: ReturnType<typeof prepareRisePalmRoll> = prepareRisePalmRoll(

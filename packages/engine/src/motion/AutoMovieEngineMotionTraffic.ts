@@ -118,7 +118,7 @@ export namespace AutoMovieEngineMotionTraffic {
     distance: number;
 
     /** The light at a film second. */
-    light: (seconds: number) => "green" | "yellow" | "red";
+    light: (t: number) => "green" | "yellow" | "red";
   }
 
   /** A crossing lanes share, entered by one direction at a time. */
@@ -157,10 +157,10 @@ export namespace AutoMovieEngineMotionTraffic {
     crossings?: readonly ICrossing[];
 
     /** The first film second. */
-    from: number;
+    start: number;
 
-    /** The last film second, after `from`. */
-    to: number;
+    /** The last film second, after `start`. */
+    end: number;
 
     /** Seconds between the planned keys; 0.1 when absent. */
     step?: number;
@@ -178,13 +178,13 @@ export namespace AutoMovieEngineMotionTraffic {
     id: string;
 
     /** Its lane at a film second. */
-    lane: (seconds: number) => string;
+    lane: (t: number) => string;
 
     /** Its front's distance along that lane, metres. */
-    distance: (seconds: number) => number;
+    distance: (t: number) => number;
 
     /** Its gap to the vehicle ahead, metres; `Infinity` with none. */
-    gap: (seconds: number) => number;
+    gap: (t: number) => number;
 
     /** Its lane changes, stops and departures, by kind. */
     events: readonly IEvent[];
@@ -193,7 +193,7 @@ export namespace AutoMovieEngineMotionTraffic {
   /** Something a driver does. */
   export interface IEvent {
     /** Film seconds. */
-    seconds: number;
+    time: number;
 
     /** What it does. */
     type: "changeLeft" | "changeRight" | "stop" | "go" | "brake" | "leave";

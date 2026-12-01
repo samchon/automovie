@@ -96,14 +96,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
       launch.sphere !== undefined &&
       context.params.glove === undefined &&
       context.params.hands !== "one";
-    const model: IAutoMovieMotionHumanPropReader["prop"] = reader.prop;
-    function centre(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
-      return HumanBall.placed(
-        model,
-        (): IAutoMovieRigidTransform => frame,
-        "ball",
-      ).centre;
-    }
+    let met: ReturnType<typeof prepareCentre> | undefined;
     let interception: catchObject.IInterception | undefined;
     let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
     if (specified !== undefined) {
@@ -133,6 +126,8 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
           reason: "the anchored launch must own the prop at interception",
           fix: "place the catch before another grip or launch takes the prop",
         });
+      const centre = prepareCentre(reader.prop);
+      met = centre;
       const expected: IAutoMovieVector3 = centre(reading.frame);
       const movement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         expected,
@@ -146,16 +141,15 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
           reason: "the ball has already come to rest at interception",
           fix: "intercept the ball in motion, or pick it up after it settles",
         });
+      const contact: number = at - context.start;
       interception = {
-        contact: at - context.start,
+        contact,
         ...(sphereHands ? { sphereHands: true } : {}),
         speed: AutoMovieEngineVector3.scale(movement, 1 / (at - previous)),
-        before: (seconds: number): IAutoMovieVector3 =>
-          seconds >= at - context.start
-            ? expected
-            : centre(
-                reading.sample(Math.max(released, context.start + seconds)),
-              ),
+        before: (t: number): IAutoMovieVector3 =>
+          t < contact
+            ? centre(reading.sample(Math.max(released, context.start + t)))
+            : expected,
       };
     }
     const plan: IAutoMovieMotionHumanCatchObject.IPlan = catchObject.plan(
@@ -208,6 +202,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     // palms and every digit at that instant.
     const reception: IAutoMovieMotionPropHold.Reception | undefined =
       sphereHands ? "palms" : undefined;
+    const centre = met ?? prepareCentre(reader.prop);
     const capture: NonNullable<IAutoMovieMotionPropHold["capture"]> = {
       launch,
       ...(prepare === undefined
@@ -253,6 +248,17 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     };
   },
 };
+
+/*
+ * The ball's centre in a frame of its prop.
+ */
+function prepareCentre(
+  prop: IAutoMovieMotionHumanPropReader["prop"],
+): (frame: IAutoMovieRigidTransform) => IAutoMovieVector3 {
+  const { read } = HumanBall.preparePlaced(prop, "ball");
+  return (frame: IAutoMovieRigidTransform): IAutoMovieVector3 =>
+    read(frame).centre;
+}
 
 /*
  * The ball a staged catch takes and its catching hands, from its parameters:

@@ -79,16 +79,6 @@ export const dress: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDress.IP
     plan: planDress,
   });
 
-/*
- * The head region each item is worn on.
- */
-const WORN: Readonly<
-  Record<IAutoMovieMotionHumanDress.Item, AutoMovieHumanoidRegion>
-> = {
-  hat: "crown",
-  glasses: "noseBridge",
-};
-
 function planDress(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
@@ -101,9 +91,13 @@ function planDress(
       : "right");
   const other: AutoMovieHumanSide = holder === "left" ? "right" : "left";
   const Other: "Left" | "Right" = other === "left" ? "Left" : "Right";
+  // The head region the item is worn on: a hat on the crown, glasses on the
+  // nose's bridge.
+  const region: AutoMovieHumanoidRegion =
+    params.item === "hat" ? "crown" : "noseBridge";
   const worn: IAutoMovieMotionFrameTargetSite = {
     type: "site",
-    site: WORN[params.item],
+    site: region,
   };
   // The steadying hand's place on the head: a hat's palm on the temple, its
   // fingers up along the head (the temple's +Z, which a contact lays the

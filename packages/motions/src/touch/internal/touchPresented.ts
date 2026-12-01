@@ -19,7 +19,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { humanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -119,11 +118,7 @@ export namespace touchPresented {
       to: clock.duration,
       rest: humanArmAnglesAngles(entry, shown.side),
       goal: (): IAutoMovieHumanLimbGoal => shown.goal,
-      weight: prepareMotionClockEnvelope(
-        clock,
-        ["start", "ready"],
-        ["relax", "end"],
-      ),
+      weight: clock.envelope(["start", "ready"], ["relax", "end"]),
       span: {
         start: clock.at("start"),
         ready: clock.at("ready"),

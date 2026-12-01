@@ -1,5 +1,5 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { blendHumanJointBetween } from "./blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "./blendHumanJointBetween";
 
 /*
  * A joint's clinical angles part of the way between two readings of them,
@@ -45,18 +45,23 @@ import { blendHumanJointBetween } from "./blendHumanJointBetween";
  * where both ends hold it.
  * Parameter body: The body, for the joint's axes and range.
  * Parameter bone: The joint.
- * Parameter from: The `[flexion, abduction, twist]` at share 0, degrees.
- * Parameter to: The same at share 1.
- * Parameter share: How far from `from` to `to`, clamped to [0, 1].
- * Returns: The blended `[flexion, abduction, twist]`, degrees; an end is
- * returned as given.
+ * Returns: The reader of the blended `[flexion, abduction, twist]`, degrees, an
+ * end returned as given, from the triples at ratio 0 and at ratio 1, degrees, and
+ * how far from the one to the other, clamped to [0, 1].
  */
-export function blendHumanJoint(
+export function prepareBlendHumanJoint(
   body: Pick<IAutoMovieMotionHumanBody, "bones" | "skeleton">,
   bone: AutoMovieHumanoidBone,
+): (
   from: readonly [number, number, number],
   to: readonly [number, number, number],
-  share: number,
-): readonly [number, number, number] {
-  return blendHumanJointBetween(body, bone, from, to)(share);
+  ratio: number,
+) => readonly [number, number, number] {
+  const between: ReturnType<typeof prepareBlendHumanJointBetween> =
+    prepareBlendHumanJointBetween(body, bone);
+  return (
+    from: readonly [number, number, number],
+    to: readonly [number, number, number],
+    ratio: number,
+  ): readonly [number, number, number] => between(from, to)(ratio);
 }

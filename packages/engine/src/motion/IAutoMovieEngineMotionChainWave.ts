@@ -39,13 +39,13 @@ export namespace IAutoMovieEngineMotionChainWave {
     advance: number;
 
     /** Each link's frame at a film second, its leading point and +Z ahead. */
-    at: (seconds: number) => IAutoMovieRigidTransform[];
+    at: (t: number) => IAutoMovieRigidTransform[];
 
     /** Each link's length at a film second over its rest length. */
-    stretch: (seconds: number) => number[];
+    stretch: (t: number) => number[];
 
     /** Each link's leading point's velocity, metres per second. */
-    rate: (seconds: number) => IAutoMovieVector3[];
+    rate: (t: number) => IAutoMovieVector3[];
   }
 
   /** Why a wave is refused. */

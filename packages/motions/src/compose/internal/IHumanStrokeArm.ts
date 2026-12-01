@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRepeat,
@@ -23,6 +22,4 @@ export interface IHumanStrokeArm {
   reader: (
     goal: IAutoMovieMotionHumanEffectorGoal,
   ) => HumanReachTrajectoryRead;
-  /* Where the defaults the stroke reads are reported (a trace's limits). */
-  uses?: IAutoMovieMotionHumanDefault.IUse[];
 }

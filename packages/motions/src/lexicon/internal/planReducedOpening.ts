@@ -329,6 +329,8 @@ function planReducedWalk(
     0,
     Math.min(DROP * leg, context.body.measure.stature - height + HEAD_ROOM),
   );
+  const sideStep: ReturnType<typeof prepareSideStepPosture> | undefined =
+    sideOn ? prepareSideStepPosture(context.body) : undefined;
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
   ): IAutoMovieMotionHumanPosture => {
@@ -338,7 +340,7 @@ function planReducedWalk(
     const lowered: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, Math.max(0, (fringe - outside) / (fringe * 0.5))),
     );
-    if (sideOn) return sideStepPosture(context.body, base, lowered);
+    if (sideStep !== undefined) return sideStep(base, lowered);
     return lowered === 0
       ? base
       : {
@@ -354,36 +356,50 @@ function planReducedWalk(
 /*
  * Ease a side step out of the normal forward gait's knee bend.
  */
-function sideStepPosture(
+function prepareSideStepPosture(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   weight: number,
-): IAutoMovieMotionHumanPosture {
-  if (weight === 0) return posture;
-  const hips: ReturnType<typeof hipJoints> = hipJoints(
-    body,
-    posture.root,
-    humanPostureHeading(posture),
-    posture.joints.hips,
-  );
+) => IAutoMovieMotionHumanPosture {
   const length: number = (body.measure.thigh + body.measure.shank) * STRAIGHT;
-  let rise: number = SIDE_RISE * body.measure.hipHeight;
-  for (const side of ["left", "right"] as const) {
-    const ankle: IAutoMovieVector3 | undefined =
-      posture.limbs[`${side}Leg`]?.point;
-    if (ankle === undefined) continue;
-    const hip: IAutoMovieVector3 = hips[side];
-    const horizontalSquared: number =
-      (ankle.x - hip.x) ** 2 + (ankle.z - hip.z) ** 2;
-    const reach: number = Math.sqrt(
-      Math.max(0, length * length - horizontalSquared),
+  const rise: number = SIDE_RISE * body.measure.hipHeight;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    weight: number,
+  ): IAutoMovieMotionHumanPosture => {
+    if (weight === 0) return posture;
+    const hips: ReturnType<typeof hipJoints> = hipJoints(
+      body,
+      posture.root,
+      humanPostureHeading(posture),
+      posture.joints.hips,
     );
-    rise = Math.min(rise, ankle.y + reach - hip.y);
-  }
-  return rise <= 0
-    ? posture
-    : {
-        ...posture,
-        root: { ...posture.root, y: posture.root.y + rise * weight },
-      };
+    // The most the root may rise, as far as the foot of each leg that has a
+    // goal still reaches from its hip.
+    function limited(
+      rise: number,
+      ankle: IAutoMovieVector3 | undefined,
+      hip: IAutoMovieVector3,
+    ): number {
+      if (ankle === undefined) return rise;
+      const horizontalSquared: number =
+        (ankle.x - hip.x) ** 2 + (ankle.z - hip.z) ** 2;
+      const reach: number = Math.sqrt(
+        Math.max(0, length * length - horizontalSquared),
+      );
+      return Math.min(rise, ankle.y + reach - hip.y);
+    }
+    const lifted: number = limited(
+      limited(rise, posture.limbs.leftLeg?.point, hips.left),
+      posture.limbs.rightLeg?.point,
+      hips.right,
+    );
+    return lifted <= 0
+      ? posture
+      : {
+          ...posture,
+          root: { ...posture.root, y: posture.root.y + lifted * weight },
+        };
+  };
 }

@@ -116,42 +116,47 @@ export namespace AutoMovieEnginePhysicalBalance {
    * - The assessment is the capture point against the planted contacts' hull
    *   (`AutoMovieEnginePhysicalSupportSpanContacts.hull`).
    *
-   * @param input The recovery's state after the ramp phase, the body's
-   *   readings, the stance read from that state and the trace to record into,
-   *   if any.
-   * @returns The state after the plan, a new one; no held goals; and the
-   *   assessment the settle phase reads. The input is never written.
+   * @param trace The trace to record into, if any.
+   * @returns The reader of the plan, from the recovery's state after the ramp
+   *   phase, the body's readings and the stance read from that state: the state
+   *   after the plan, a new one; no held goals; and the assessment the settle
+   *   phase reads. The input is never written.
    */
-  export function plan(input: IPlanInput): IPlanResult {
-    return physicalBalancePlanImplementation(input);
+  export function preparePlan(
+    trace: IPlanInput["trace"],
+  ): (input: Omit<IPlanInput, "trace">) => IPlanResult {
+    return preparePhysicalBalancePlanImplementation(trace);
   }
 
   /**
    * The pendulum's rate, IHMC's omega0: sqrt(g / z0), z0 the authored centre of
-   * mass's height over the floor (`physicalAuthoredCapture.center`).
+   * mass's height over the floor (`physicalAuthoredCapture.prepareCenter`).
    *
-   * @param sense The body's readings.
-   * @param state The recovery's state.
-   * @returns The rate, per second.
+   * @param profile The body's segments and mass.
+   * @returns The reader of the rate, per second, from the body's readings and
+   *   the recovery's state.
    */
-  export function planOmega(
+  export function preparePlanOmega(
+    profile: AutoMovieEnginePhysicalBalance.IPlanSense["profile"],
+  ): (
     sense: AutoMovieEnginePhysicalBalance.IPlanSense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
-  ): number {
+  ) => number {
     /*
      * The pendulum's rate, IHMC's omega0: sqrt(g / z0), z0 the authored centre of
-     * mass's height over the floor (`physicalAuthoredCapture.center`).
-     * Parameter sense: The body's readings.
-     * Parameter state: The recovery's state.
-     * Returns: The rate, per second.
+     * mass's height over the floor (`physicalAuthoredCapture.prepareCenter`).
+     * Parameter profile: The body's segments and mass.
+     * Returns: The reader of the rate, per second.
      */
-    return Math.sqrt(
-      sense.gravity /
-        Math.max(
-          1e-6,
-          physicalAuthoredCapture.center(sense, state).y - sense.floor,
-        ),
-    );
+    const centerOf: ReturnType<typeof physicalAuthoredCapture.prepareCenter> =
+      physicalAuthoredCapture.prepareCenter(profile);
+    return (
+      sense: AutoMovieEnginePhysicalBalance.IPlanSense,
+      state: Readonly<IAutoMoviePhysicalRecoveryState>,
+    ): number =>
+      Math.sqrt(
+        sense.gravity / Math.max(1e-6, centerOf(sense, state).y - sense.floor),
+      );
   }
 
   /**
@@ -168,15 +173,17 @@ export namespace AutoMovieEnginePhysicalBalance {
    * has lasted its policy's duration (`physicalBalanceExhaustion`), or set by
    * the bracing policy where one is declared (`physicalBalanceBracing`).
    *
-   * @param input The recovery's state after the swing phase, the body's
-   *   readings, the goals the plan and swing phases set and the stance's
-   *   assessment.
-   * @returns The state with its loss timer advanced, a new one; every goal,
-   *   those given first; and the root's strength and bracing shift. The input
-   *   is never written.
+   * @param fixed The body's policy.
+   * @returns The reader, from the recovery's state after the swing phase, the
+   *   body's readings, the goals the plan and swing phases set and the stance's
+   *   assessment, of the state with its loss timer advanced, a new one; every
+   *   goal, those given first; and the root's strength and bracing shift. The
+   *   input is never written.
    */
-  export function settle(input: ISettleInput): ISettleResult {
-    return physicalBalanceSettleImplementation(input);
+  export function prepareSettle(
+    fixed: Pick<AutoMovieEnginePhysicalBalanceTypes.ISense, "policy">,
+  ): (input: ISettleInput) => ISettleResult {
+    return preparePhysicalBalanceSettleImplementation(fixed);
   }
 
   /**
@@ -195,12 +202,18 @@ export namespace AutoMovieEnginePhysicalBalance {
    * a tipping body has lifted it for a moment, so the classification does not
    * flicker with momentary contact.
    *
-   * @param input The recovery's state after the lift phase and the body's
-   *   readings.
-   * @returns The stance; nothing is written.
+   * @param fixed The body's limbs, their masses, its policy and gravity's
+   *   magnitude.
+   * @returns The reader of the stance, from the recovery's state after the lift
+   *   phase and the body's readings; nothing is written.
    */
-  export function stance(input: IStanceInput): IStance {
-    return physicalBalanceStanceImplementation(input);
+  export function prepareStance(
+    fixed: Pick<
+      AutoMovieEnginePhysicalBalanceTypes.ISense,
+      "limbs" | "legMass" | "policy" | "gravity"
+    >,
+  ): (input: IStanceInput) => IStance {
+    return preparePhysicalBalanceStanceImplementation(fixed);
   }
 
   /**
@@ -225,15 +238,22 @@ export namespace AutoMovieEnginePhysicalBalance {
    * quadruped by a blended two-waypoint one (`QuadrupedSwingState`), each
    * tracked by a whole-body task in space, which this engine does not have.
    *
-   * @param input The recovery's state after the plan phase, the body's readings
-   *   and the trace to record into, if any.
-   * @returns The state, the input itself; each lifted limb's endpoint goal; the
-   *   drives to apply, in the swings' order; and the path the joints' reference
-   *   fits (`trackPhysicalBalanceTargets`), the first swing's and a second's as
+   * @param fixed The body's profile, segments, limbs and policy and gravity's
+   *   magnitude.
+   * @returns The reader, from the recovery's state after the plan phase, the
+   *   body's readings and the trace to record into, if any, of the state, the
+   *   input itself; each lifted limb's endpoint goal; the drives to apply, in
+   *   the swings' order; and the path the joints' reference fits
+   *   (`trackPhysicalBalanceTargets`), the first swing's and a second's as
    *   `pair`. The input is never written.
    */
-  export function swingPhase(input: ISwingInput): ISwingResult {
-    return physicalBalanceSwingImplementation(input);
+  export function prepareSwingPhase(
+    fixed: Pick<
+      AutoMovieEnginePhysicalBalanceTypes.ISense,
+      "profile" | "segments" | "limbs" | "policy" | "gravity"
+    >,
+  ): (input: ISwingInput) => ISwingResult {
+    return preparePhysicalBalanceSwingImplementation(fixed);
   }
 
   /**
@@ -252,16 +272,42 @@ export namespace AutoMovieEnginePhysicalBalance {
    * (`AutoMovieEnginePhysicalBalance.plan`), the swing
    * (`AutoMovieEnginePhysicalBalance.swingPhase`) and settling
    * (`AutoMovieEnginePhysicalBalance.settle`). The swing's drives are applied
-   * here, and the caller's state becomes the last phase's.
+   * here, and the caller keeps the last phase's state.
    *
    * One machine serves every body whatever its contacts: the plan balances on
    * the planted contacts' hull, and a step out of a fall is the disturbance's
    * prepared response (`preparePhysicalDisturbanceSpan`), its inputs recorded
    * here on the substep after a stated push.
    */
-  export function advance(
-    input: AutoMovieEnginePhysicalBalance.IAdvanceInput,
-  ): IAutoMovieAdvancePhysicalBalance.IResult {
+  export function prepareAdvance(
+    fixed: Pick<
+      AutoMovieEnginePhysicalBalance.IAdvanceInput,
+      | "world"
+      | "body"
+      | "profile"
+      | "segments"
+      | "colliders"
+      | "policy"
+      | "dt"
+      | "gravity"
+      | "floor"
+      | "trace"
+    >,
+  ): (
+    moment: Omit<
+      AutoMovieEnginePhysicalBalance.IAdvanceInput,
+      | "world"
+      | "body"
+      | "profile"
+      | "segments"
+      | "colliders"
+      | "policy"
+      | "dt"
+      | "gravity"
+      | "floor"
+      | "trace"
+    >,
+  ) => IAdvanceResult {
     /*
      * Advance one body's generic recovery controller from actual floor manifolds.
      * Root tracking is withdrawn on unrecoverable support loss. Recovery requests
@@ -276,105 +322,164 @@ export namespace AutoMovieEnginePhysicalBalance {
      * (`physicalBalanceRamp`), the stance (`physicalBalanceStance`), the plan
      * (`physicalBalancePlan`), the swing (`physicalBalanceSwing`) and settling
      * (`physicalBalanceSettle`). The swing's drives are applied here, and the
-     * caller's state becomes the last phase's.
+     * caller keeps the last phase's state.
      *
      * One machine serves every body whatever its contacts: the plan balances on the
      * planted contacts' hull, and a step out of a fall is the disturbance's
      * prepared response (`preparePhysicalDisturbanceSpan`), its inputs recorded
      * here on the substep after a stated push.
      */
-    const supports: readonly IAutoMovieCollectPhysicalSupports.ISupport[] =
-      input.supports ??
-      AutoMovieEnginePhysicalSupportCollector.collect({
-        ...input,
-        pattern: input.policy.pattern,
+    const { world, body, profile, segments, colliders, policy, dt, gravity } =
+      fixed;
+    const collect: ReturnType<
+      typeof AutoMovieEnginePhysicalSupportCollector.prepareCollect
+    > = AutoMovieEnginePhysicalSupportCollector.prepareCollect({
+      world,
+      body,
+      profile,
+      pattern: policy.pattern,
+      segments,
+      colliders,
+      dt,
+    });
+    const { limbs, legMass, read }: IPreparedSense =
+      AutoMovieEnginePhysicalBalance.prepareSense({
+        profile,
+        segments,
+        policy,
+        dt,
+        gravity,
+        floor: fixed.floor,
       });
-    const sense: AutoMovieEnginePhysicalBalanceTypes.ISense =
-      AutoMovieEnginePhysicalBalance.sense({
-        profile: input.profile,
-        segments: input.segments,
-        policy: input.policy,
-        targets: input.targets,
-        ...(input.velocities ? { velocities: input.velocities } : {}),
-        ...(input.unavailable ? { unavailable: input.unavailable } : {}),
-        seconds: input.seconds,
-        dt: input.dt,
-        gravity: input.gravity,
-        floor: input.floor,
-        supports,
-        ...(input.command ? { command: input.command } : {}),
-      });
-    const trace: IAdvancePhysicalBalanceTrace = input.trace
-      ? { trace: input.trace }
+    const trace: IAdvancePhysicalBalanceTrace = fixed.trace
+      ? { trace: fixed.trace }
       : {};
-    const handoff: IAutoMoviePhysicalRecoveryState = AutoMovieEnginePhysicalBalance.handoff({
+    const handoffOf: ReturnType<typeof prepareHandoff> = prepareHandoff(
+      fixed.trace,
+    );
+    const disturbanceOf: ReturnType<typeof prepareDisturbance> =
+      prepareDisturbance(profile, limbs);
+    const rampOf: ReturnType<typeof prepareRamp> = prepareRamp({
+      limbs,
+      weight: profile.mass * gravity,
+      dt,
+    });
+    const stanceOf: ReturnType<typeof prepareStance> = prepareStance({
+      limbs,
+      legMass,
+      policy,
+      gravity,
+    });
+    const planOf: ReturnType<typeof preparePlan> = preparePlan(fixed.trace);
+    const swingOf: ReturnType<typeof prepareSwingPhase> = prepareSwingPhase({
+      profile,
+      segments,
+      limbs,
+      policy,
+      gravity,
+    });
+    const settleOf: ReturnType<typeof prepareSettle> = prepareSettle({ policy });
+    const rigids: AutoMovieEngineXpbdBody[] = limbs.map(
+      (
+        limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,
+      ): AutoMovieEngineXpbdBody =>
+        segments[physicalSegmentIndex(profile, limb.bone)]!,
+    );
+    const accumulates: ReturnType<
+      typeof AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques
+    >[] = limbs.map((limb: AutoMovieEnginePhysicalBalanceTypes.ILimb) =>
+      AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques({
+        profile,
+        chain: limb.chain,
+        carrier: limb.bone,
+      }),
+    );
+    return (
+      input: Omit<
+        AutoMovieEnginePhysicalBalance.IAdvanceInput,
+        | "world"
+        | "body"
+        | "profile"
+        | "segments"
+        | "colliders"
+        | "policy"
+        | "dt"
+        | "gravity"
+        | "floor"
+        | "trace"
+      >,
+    ): IAdvanceResult => {
+    const t: number = input.time;
+    const supports: readonly IAutoMovieCollectPhysicalSupports.ISupport[] =
+      input.supports ?? collect(input.contacts, t);
+    const sense: AutoMovieEnginePhysicalBalanceTypes.ISense = read({
+      targets: input.targets,
+      ...(input.velocities ? { velocities: input.velocities } : {}),
+      ...(input.unavailable ? { unavailable: input.unavailable } : {}),
+      time: t,
+      supports,
+      ...(input.command ? { command: input.command } : {}),
+    });
+    const handoff: IAutoMoviePhysicalRecoveryState = handoffOf({
       state: input.state,
       ...(input.unavailable ? { unavailable: input.unavailable } : {}),
-      seconds: input.seconds,
-      ...trace,
+      time: t,
     });
 
     // A stated disturbance's first push: the body's response prepared once from
     // the state just after it, its inputs recorded for a resume
     // (`preparePhysicalDisturbanceSpan`); the caller plays it.
     const handed: IAutoMoviePhysicalRecoveryState = input.disturbance
-      ? { ...handoff, span: disturbance(handoff, sense, input.disturbance) }
+      ? { ...handoff, span: disturbanceOf(handoff, sense, input.disturbance) }
       : handoff;
 
-    const seated: IAutoMoviePhysicalRecoveryState = AutoMovieEnginePhysicalBalance.ramp({
+    const seated: IAutoMoviePhysicalRecoveryState = rampOf({
       state: handed,
       sense,
     });
-    const stance: AutoMovieEnginePhysicalBalance.IStance =
-      physicalBalanceStanceImplementation({
-        state: seated,
-        sense,
-      });
-    const plan: AutoMovieEnginePhysicalBalance.IPlanResult =
-      physicalBalancePlanImplementation({
-        state: seated,
-        sense,
-        stance,
-        ...trace,
-      });
-    const swing: AutoMovieEnginePhysicalBalance.ISwingResult =
-      physicalBalanceSwingImplementation({
-        state: plan.state,
-        sense,
-        ...trace,
-      });
+    const stance: AutoMovieEnginePhysicalBalance.IStance = stanceOf({
+      state: seated,
+      sense,
+    });
+    const plan: AutoMovieEnginePhysicalBalance.IPlanResult = planOf({
+      state: seated,
+      sense,
+      stance,
+    });
+    const swing: AutoMovieEnginePhysicalBalance.ISwingResult = swingOf({
+      state: plan.state,
+      sense,
+      ...trace,
+    });
 
     // Keep recovery forces on the declared actuator path, including internal
     // actuation.
+    let actuation: IAdvanceResult["actuation"] = input.actuation;
     for (const drive of swing.drives)
-      if (input.actuation)
-        AutoMovieEnginePhysics.accumulatePhysicalMotorTorques({
-          profile: input.profile,
-          segments: input.segments,
-          chain: sense.limb(drive.bone).chain,
-          carrier: drive.bone,
+      if (actuation)
+        actuation = accumulates[drive.limb]!({
+          segments,
           point: drive.point,
           force: drive.force,
           torque: { x: 0, y: 0, z: 0 },
           reverse: false,
-          torques: input.actuation,
+          torques: actuation,
         });
-      else
-        input.segments[physicalSegmentIndex(input.profile, drive.bone)]!.addForceAtPoint(drive.force, drive.point);
-    const settled: AutoMovieEnginePhysicalBalance.ISettleResult =
-      physicalBalanceSettleImplementation({
-        state: swing.state,
-        sense,
-        goals: { ...plan.goals, ...swing.goals },
-        assessment: plan.assessment,
-      });
-    adopt(input.state, settled.state);
+      else rigids[drive.limb]!.addForceAtPoint(drive.force, drive.point);
+    const settled: AutoMovieEnginePhysicalBalance.ISettleResult = settleOf({
+      state: swing.state,
+      sense,
+      goals: { ...plan.goals, ...swing.goals },
+      assessment: plan.assessment,
+    });
     return {
       rootStrength: settled.rootStrength,
       ...(settled.rootShift ? { rootShift: settled.rootShift } : {}),
-      state: input.state,
+      state: settled.state,
       goals: settled.goals,
       ...(swing.path ? { swing: swing.path } : {}),
+      ...(actuation ? { actuation } : {}),
+    };
     };
   }
 
@@ -386,25 +491,30 @@ export namespace AutoMovieEnginePhysicalBalance {
    * fall; an endpoint's retained landing offset is handed back to the authored
    * motion and the handoff recorded.
    *
-   * @param input The recovery's state, the endpoints authored motion owns this
-   *   substep, the present local seconds and the trace to record into, if any.
-   * @returns The state after the handoff, a new one, or the input itself when
-   *   nothing is handed back; the input is never written.
+   * @param trace The trace to record into, if any.
+   * @returns The reader, from the recovery's state, the endpoints authored
+   *   motion owns this substep and the present time, of the state after the
+   *   handoff, a new one, or the input itself when nothing is handed back; the
+   *   input is never written.
    */
-  export function handoff(
-    input: AutoMovieEnginePhysicalBalance.IHandoffInput,
-  ): IAutoMoviePhysicalRecoveryState {
+  export function prepareHandoff(
+    trace: AutoMovieEnginePhysicalBalance.IHandoffInput["trace"],
+  ): (
+    input: Omit<AutoMovieEnginePhysicalBalance.IHandoffInput, "trace">,
+  ) => IAutoMoviePhysicalRecoveryState {
     /*
      * The balance controller's handoff phase (`advancePhysicalBalance`): authored
      * motion taking endpoints back. A step under way on an endpoint the authored
      * motion now owns cancels every step under way, counted neither as a landing
      * nor as a fall; an endpoint's retained landing offset is handed back to the
      * authored motion and the handoff recorded.
-     * Parameter input: The recovery's state, the endpoints authored motion owns this
-     * substep, the present local seconds and the trace to record into, if any.
-     * Returns: The state after the handoff, a new one, or the input itself when
-     * nothing is handed back; the input is never written.
+     * Parameter trace: The trace to record into, if any.
+     * Returns: The reader of the state after the handoff, a new one, or the input
+     * itself when nothing is handed back; the input is never written.
      */
+    return (
+      input: Omit<AutoMovieEnginePhysicalBalance.IHandoffInput, "trace">,
+    ): IAutoMoviePhysicalRecoveryState => {
     let state: IAutoMoviePhysicalRecoveryState = input.state;
     const owned: IAutoMovieStepPlanner.IStep[] = AutoMovieEnginePhysics.physicalRecoverySwing(state);
     if (
@@ -424,7 +534,7 @@ export namespace AutoMovieEnginePhysicalBalance {
             step: IAutoMovieStepPlanner.IStep,
           ): IAutoMoviePhysicalRecoveryState["steps"] =>
             AutoMovieEnginePhysics.resolvePhysicalRecoveryStep(steps, step.bone, {
-              seconds: input.seconds,
+              seconds: input.time,
               status: "cancelled",
             }),
           state.steps,
@@ -436,9 +546,9 @@ export namespace AutoMovieEnginePhysicalBalance {
       };
       delete next.swings;
       state = next;
-      input.trace?.push({
+      trace?.push({
         kind: "cancelled",
-        seconds: input.seconds,
+        seconds: input.time,
         bones: owned.map(
           (step: IAutoMovieStepPlanner.IStep): string => step.bone,
         ),
@@ -451,11 +561,12 @@ export namespace AutoMovieEnginePhysicalBalance {
         state = {
           ...state,
           offsets,
-          handoffs: [...(state.handoffs ?? []), { bone, seconds: input.seconds }],
+          handoffs: [...(state.handoffs ?? []), { bone, seconds: input.time }],
           revision: (state.revision ?? 0) + 1,
         };
       }
     return state;
+    };
   }
 
   /**
@@ -479,14 +590,20 @@ export namespace AutoMovieEnginePhysicalBalance {
    * lifting raises the spread (Coros, Beaudoin and van de Panne 2010, Section
    * 3.3). The plant only names which vertices form the sole.
    *
-   * @param input The recovery's state and the body's readings.
-   * @returns The state with every limb not asked to step seated, a new one, or
-   *   the input itself when every limb is asked to step; the input is never
+   * @param fixed The body's limbs and weight and the substep.
+   * @returns The reader, from the recovery's state and the body's readings, of
+   *   the state with every limb not asked to step seated, a new one, or the
+   *   input itself when every limb is asked to step; the input is never
    *   written.
    */
-  export function ramp(
+  export function prepareRamp(
+    fixed: Pick<
+      AutoMovieEnginePhysicalBalanceTypes.ISense,
+      "limbs" | "weight" | "dt"
+    >,
+  ): (
     input: AutoMovieEnginePhysicalBalance.IRampInput,
-  ): IAutoMoviePhysicalRecoveryState {
+  ) => IAutoMoviePhysicalRecoveryState {
     /*
      * The balance controller's landing-ramp phase (`advancePhysicalBalance`): each
      * stance foot's seating advanced by one substep (`AutoMovieEnginePhysicalStanceSeat`), its
@@ -507,47 +624,72 @@ export namespace AutoMovieEnginePhysicalBalance {
      * segment of their own) left out: a flat foot's sole lies level, an edge
      * lifting raises the spread (Coros, Beaudoin and van de Panne 2010, Section
      * 3.3). The plant only names which vertices form the sole.
-     * Parameter input: The recovery's state and the body's readings.
-     * Returns: The state with every limb not asked to step seated, a new one, or
-     * the input itself when every limb is asked to step; the input is never
-     * written.
+     * Parameter fixed: The body's limbs and weight and the substep.
+     * Returns: The reader of the state with every limb not asked to step seated, a
+     * new one, or the input itself when every limb is asked to step; the input is
+     * never written.
      */
+    const share: number = fixed.weight / fixed.limbs.length;
+    const seat: ReturnType<
+      typeof AutoMovieEnginePhysicalStanceSeat.prepareAdvance
+    > = AutoMovieEnginePhysicalStanceSeat.prepareAdvance({
+      weight: fixed.weight,
+      dt: fixed.dt,
+    });
+    const limbs: IRampLimb[] = fixed.limbs.map(
+      ({ bone }: AutoMovieEnginePhysicalBalanceTypes.ILimb): IRampLimb => ({
+        bone,
+        swinging:
+          AutoMovieEnginePhysics.preparePhysicalRecoveryLimbSwing(bone),
+      }),
+    );
+    return (
+      input: AutoMovieEnginePhysicalBalance.IRampInput,
+    ): IAutoMoviePhysicalRecoveryState => {
     const { state, sense } = input;
     const first: boolean = state.seating === undefined;
     let seating: IAutoMoviePhysicalRecoveryState["seating"] = state.seating;
-    for (const limb of sense.limbs) {
-      if (AutoMovieEnginePhysics.physicalRecoveryLimbSwing(state, limb.bone)) continue;
-      const spread: number = sense.spread(limb.bone);
+    for (const [place, { bone, swinging }] of limbs.entries()) {
+      if (swinging(state)) continue;
+      const spread: number = sense.spread(place);
       const existing: AutoMovieEnginePhysicalStanceSeat.ISeat | undefined =
-        seating?.[limb.bone];
-      const seat: AutoMovieEnginePhysicalStanceSeat.ISeat = existing
-        ? { ...existing }
-        : {
-            seated: first,
-            since: sense.seconds,
-            bearing: first ? 1 : 0,
-            flat: first ? 1 : 0,
-            load: first ? sense.weight / sense.limbs.length : 0,
-            entry: first ? 1 : 0,
-            relief: spread,
-            anchor: sense.latch(limb),
-          };
-      if (
-        AutoMovieEnginePhysicalStanceSeat.advance({
-          seat,
-          spread,
-          load: sense.load(limb.bone),
-          grounded: sense.grounded(limb),
-          touching: sense.touching(limb.bone),
-          weight: sense.weight,
-          seconds: sense.seconds,
-          dt: sense.dt,
-        })
-      )
-        seat.anchor = sense.latch(limb);
-      seating = { ...seating, [limb.bone]: seat };
+        seating?.[bone];
+      const advanced: AutoMovieEnginePhysicalStanceSeat.IResult = seat({
+        seat: existing ?? {
+          seated: first,
+          since: sense.time,
+          bearing: first ? 1 : 0,
+          flat: first ? 1 : 0,
+          load: first ? share : 0,
+          entry: first ? 1 : 0,
+          relief: spread,
+          anchor: sense.latch(place),
+        },
+        spread,
+        load: sense.load(place),
+        grounded: sense.grounded(place),
+        touching: sense.touching(place),
+        t: sense.time,
+      });
+      seating = {
+        ...seating,
+        [bone]: advanced.entered
+          ? { ...advanced.seat, anchor: sense.latch(place) }
+          : advanced.seat,
+      };
     }
     return seating === state.seating ? state : { ...state, seating };
+    };
+  }
+
+  /*
+   * A limb of the landing ramp and the reader of its step under way.
+   */
+  interface IRampLimb {
+    bone: string;
+    swinging: (
+      state: IAutoMoviePhysicalRecoveryState | undefined,
+    ) => IAutoMovieStepPlanner.IStep | undefined;
   }
 
   /**
@@ -573,62 +715,71 @@ export namespace AutoMovieEnginePhysicalBalance {
    * How far a point lies outside a convex floor polygon, metres: zero inside,
    * else its distance to the nearest edge; a polygon of fewer than three
    * vertices has no inside.
+   *
+   * @param polygon The convex polygon, world metres.
+   * @returns The reader of how far a point lies outside it.
    */
-  export function excess(
+  export function prepareExcess(
     polygon: readonly IAutoMovieVector3[],
-    point: IAutoMovieVector3,
-  ): number {
-    let inside: boolean = polygon.length >= 3;
-    let outside: number = Infinity;
-    for (let i: number = 0; i < polygon.length; i++) {
-      const a: IAutoMovieVector3 = polygon[i]!;
-      const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
-      const dx: number = b.x - a.x;
-      const dz: number = b.z - a.z;
-      const denominator: number = dx * dx + dz * dz;
-      const t: number =
-        denominator === 0
-          ? 0
-          : Math.max(
-              0,
-              Math.min(
-                1,
-                ((point.x - a.x) * dx + (point.z - a.z) * dz) / denominator,
-              ),
-            );
-      outside = Math.min(
-        outside,
-        Math.hypot(point.x - a.x - dx * t, point.z - a.z - dz * t),
-      );
-      if (dx * (point.z - a.z) - dz * (point.x - a.x) < 0) inside = false;
-    }
-    return inside ? 0 : outside;
+  ): (point: IAutoMovieVector3) => number {
+    const edges: IFloorEdge[] = prepareFloorEdges(polygon);
+    return (point: IAutoMovieVector3): number => {
+      let inside: boolean = edges.length >= 3;
+      let outside: number = Infinity;
+      for (const { a, dx, dz, denominator } of edges) {
+        const u: number =
+          denominator === 0
+            ? 0
+            : Math.max(
+                0,
+                Math.min(
+                  1,
+                  ((point.x - a.x) * dx + (point.z - a.z) * dz) / denominator,
+                ),
+              );
+        outside = Math.min(
+          outside,
+          Math.hypot(point.x - a.x - dx * u, point.z - a.z - dz * u),
+        );
+        if (dx * (point.z - a.z) - dz * (point.x - a.x) < 0) inside = false;
+      }
+      return inside ? 0 : outside;
+    };
   }
 
   /**
    * The outline the stance holds its centre of pressure inside: the support
    * shrunk by the inset (Koolen et al., Corollary 3).
+   *
+   * @param scope The assessment, whose inset is read.
+   * @returns The reader of a support's outline shrunk by it.
    */
-  export function held(
+  export function prepareHeld(
     scope: Pick<AutoMovieEnginePhysicalBalance.IAssessment, "inset">,
-    outline: IAutoMovieVector3[],
-  ): IAutoMovieVector3[] {
-    return scope.inset > 0
-      ? AutoMovieEnginePhysicalStanceSupport.shrink(outline, scope.inset)
-      : outline;
+  ): (outline: IAutoMovieVector3[]) => IAutoMovieVector3[] {
+    if (!(scope.inset > 0))
+      return (outline: IAutoMovieVector3[]): IAutoMovieVector3[] => outline;
+    return AutoMovieEnginePhysicalStanceSupport.prepareShrink(scope.inset);
   }
 
   /**
    * A swing over distance d lands after the unloading ramp and the quickest
    * minimum-jerk transfer the leg's acceleration bound allows.
+   *
+   * @param scope The assessment.
+   * @returns The reader of a swing's duration from its distance.
    */
-  export function swing(
+  export function prepareSwing(
     scope: AutoMovieEnginePhysicalBalance.IAssessment,
-    distance: number,
-  ): number {
-    return scope.timing
-      ? AutoMovieEnginePhysicalBalance.duration(distance, scope.timing.height, scope.timing.acceleration)
-      : (scope.input.swingSeconds ?? 0);
+  ): (distance: number) => number {
+    const { timing } = scope;
+    if (!timing) {
+      const seconds: number = scope.input.swingSeconds ?? 0;
+      return (): number => seconds;
+    }
+    const { height, acceleration } = timing;
+    return (distance: number): number =>
+      AutoMovieEnginePhysicalBalance.duration(distance, height, acceleration);
   }
 
   /**
@@ -636,18 +787,20 @@ export namespace AutoMovieEnginePhysicalBalance {
    * landed foot's ramp-in, less what a swing under way has spent: the target is
    * where it will be once the new foot bears (Khadiv et al. 2017, Section
    * III-B; Herzog et al. 2016, Section 5.3).
+   *
+   * @param scope The assessment.
+   * @returns The reader of that time from the step's distance.
    */
-  export function until(
+  export function prepareUntil(
     scope: AutoMovieEnginePhysicalBalance.IAssessment,
-    distance: number,
-  ): number {
-    return Math.max(
-      0,
-      (scope.timing?.ramp ?? 0) +
-        AutoMovieEnginePhysicalBalance.swing(scope, distance) +
-        (scope.timing?.landing ?? 0) -
-        scope.spent,
-    );
+  ): (distance: number) => number {
+    const ramp: number = scope.timing?.ramp ?? 0;
+    const landing: number = scope.timing?.landing ?? 0;
+    const { spent } = scope;
+    const swing: (distance: number) => number =
+      AutoMovieEnginePhysicalBalance.prepareSwing(scope);
+    return (distance: number): number =>
+      Math.max(0, ramp + swing(distance) + landing - spent);
   }
   /**
    * Choose the recovery step once the capture point leaves the shrunken
@@ -663,18 +816,57 @@ export namespace AutoMovieEnginePhysicalBalance {
    * four-support body none of whose capturing steps can be unloaded at once
    * steps the chosen limb with its diagonal, when that pair captures (Chen et
    * al. 2022, Section 2.1, Example 1).
+   *
+   * @param fixed The body's pattern, limits and gravity's magnitude.
+   * @returns The reader of the assessment.
    */
-  export function assess(
-    input: IAutoMoviePhysicalBalance.IAssessInput,
-  ): IAutoMoviePhysicalBalance.IResult {
+  export function prepareAssess(
+    fixed: Pick<
+      IAutoMoviePhysicalBalance.IAssessInput,
+      | "gravity"
+      | "pattern"
+      | "maximumStep"
+      | "margin"
+      | "inset"
+      | "swingSeconds"
+    >,
+  ): (
+    moment: Omit<
+      IAutoMoviePhysicalBalance.IAssessInput,
+      | "gravity"
+      | "pattern"
+      | "maximumStep"
+      | "margin"
+      | "inset"
+      | "swingSeconds"
+    >,
+  ) => IAutoMoviePhysicalBalance.IResult {
+    const refused: boolean =
+      fixed.gravity <= 0 ||
+      fixed.maximumStep <= 0 ||
+      fixed.margin < 0 ||
+      (fixed.inset !== undefined && fixed.inset < 0);
+    // The capture point needs a step once it leaves the outline the stance
+    // holds its centre of pressure inside (Koolen et al., Corollary 3).
+    const inset: number = fixed.inset ?? 0;
+    const held: ReturnType<typeof prepareHeld> = prepareHeld({ inset });
+    return (
+      moment: Omit<
+        IAutoMoviePhysicalBalance.IAssessInput,
+        | "gravity"
+        | "pattern"
+        | "maximumStep"
+        | "margin"
+        | "inset"
+        | "swingSeconds"
+      >,
+    ): IAutoMoviePhysicalBalance.IResult => {
+    const input: IAutoMoviePhysicalBalance.IAssessInput = {
+      ...fixed,
+      ...moment,
+    };
     const height: number = input.center.y - input.floor;
-    if (
-      input.gravity <= 0 ||
-      input.maximumStep <= 0 ||
-      input.margin < 0 ||
-      (input.inset !== undefined && input.inset < 0)
-    )
-      throw new Error("Invalid physical balance state or limits");
+    if (refused) throw new Error("Invalid physical balance state or limits");
     const omega: number =
       height > 0 ? Math.sqrt(input.gravity / height) : Infinity;
     const capturePoint: IAutoMovieVector3 = {
@@ -688,14 +880,8 @@ export namespace AutoMovieEnginePhysicalBalance {
           support.points,
       ),
     );
-    // The capture point needs a step once it leaves the outline the stance
-    // holds its centre of pressure inside (Koolen et al., Corollary 3).
-    const inset: number = input.inset ?? 0;
-    const outside: number = AutoMovieEnginePhysicalBalance.excess(polygon, capturePoint);
-    const beyond: number = AutoMovieEnginePhysicalBalance.excess(
-      AutoMovieEnginePhysicalBalance.held({ inset }, polygon),
-      capturePoint,
-    );
+    const outside: number = prepareExcess(polygon)(capturePoint);
+    const beyond: number = prepareExcess(held(polygon))(capturePoint);
     const result: IAutoMoviePhysicalBalance.IResult = {
       state: "unrecoverable",
       capturePoint,
@@ -744,7 +930,12 @@ export namespace AutoMovieEnginePhysicalBalance {
       denominator,
       timing,
       spent: Math.max(0, timing?.elapsed ?? 0),
-    }; // A pair under way is planned again as that pair.
+    };
+    const pair: ReturnType<typeof physicalBalancePair.preparePair> =
+      physicalBalancePair.preparePair(scope);
+    const paired: ReturnType<typeof physicalBalancePair.preparePaired> =
+      physicalBalancePair.preparePaired(scope);
+    // A pair under way is planned again as that pair.
     if (input.pair) {
       const lead: IAutoMoviePhysicalSupportPatch | undefined =
         input.supports.find(
@@ -757,12 +948,15 @@ export namespace AutoMovieEnginePhysicalBalance {
             support.bone === input.pair![1],
         );
       return lead && partner && lead !== partner
-        ? physicalBalancePair.paired(scope, lead, partner, physicalBalancePair.pair(scope, lead, partner))
+        ? paired(lead, partner, pair(lead, partner))
         : result;
     }
+    const candidate: ReturnType<
+      typeof physicalBalanceCandidate.prepareCandidate
+    > = physicalBalanceCandidate.prepareCandidate(scope);
     const candidates: physicalBalanceCandidate.ICandidate[] = input.supports.flatMap(
       (support: (typeof input.supports)[number]): physicalBalanceCandidate.ICandidate[] =>
-        physicalBalanceCandidate.candidate(scope, support),
+        candidate(support),
     );
     candidates.sort(
       (a: (typeof candidates)[number], b: (typeof candidates)[number]): number =>
@@ -807,18 +1001,10 @@ export namespace AutoMovieEnginePhysicalBalance {
           candidate.viable && candidate.unloadable,
       )
     ) {
-      function across(other: IAutoMoviePhysicalSupportPatch): number {
-        const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          chosen.support.position,
-          centroid,
-        );
-        const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          other.position,
-          centroid,
-        );
-        const lengths: number = Math.hypot(a.x, a.z) * Math.hypot(b.x, b.z);
-        return lengths > 0 ? (a.x * b.x + a.z * b.z) / lengths : 1;
-      }
+      const across: ReturnType<typeof prepareAcross> = prepareAcross(
+        chosen.support,
+        centroid,
+      );
       const partner: IAutoMoviePhysicalSupportPatch | undefined = input.supports
         .filter(
           (other: (typeof input.supports)[number]): boolean =>
@@ -836,12 +1022,12 @@ export namespace AutoMovieEnginePhysicalBalance {
           ): number => across(a) - across(b),
         )[0];
       const planned: physicalBalancePair.IPair | undefined = partner
-        ? physicalBalancePair.pair(scope, chosen.support, partner)
+        ? pair(chosen.support, partner)
         : undefined;
       if (partner && planned?.viable)
-        return planned.distance < (input.inset ?? 0)
+        return planned.distance < inset
           ? { ...result, state: "supported" }
-          : physicalBalancePair.paired(scope, chosen.support, partner, planned);
+          : paired(chosen.support, partner, planned);
       // With no step capturing, the pair is taken when it leaves the capture
       // point less past its new support than the best single step (Khadiv et
       // al. 2017, Section III-B).
@@ -851,12 +1037,12 @@ export namespace AutoMovieEnginePhysicalBalance {
         !chosen.viable &&
         planned.violation < chosen.violation
       )
-        return physicalBalancePair.paired(scope, chosen.support, partner, planned);
+        return paired(chosen.support, partner, planned);
     }
     // A capturing step shorter than the margin is no step: the margin is the
     // centre-of-pressure law's buffer, so the body holds in double support
     // (Pratt et al., M2V2, Section VII-E1: stop in double support).
-    if (timing && chosen.viable && chosen.distance < (input.inset ?? 0))
+    if (timing && chosen.viable && chosen.distance < inset)
       return { ...result, state: "supported" };
     return {
       ...result,
@@ -872,6 +1058,7 @@ export namespace AutoMovieEnginePhysicalBalance {
             }
           : {}),
       },
+    };
     };
   }
 
@@ -909,25 +1096,25 @@ export namespace AutoMovieEnginePhysicalBalance {
    * @param capture The present capture point, world metres.
    * @param polygon The supports' convex hull; empty leaves the capture point
    *   where it is.
-   * @param elapsed The time ahead times the pendulum frequency, dimensionless.
-   * @returns The capture point then, world metres, at the capture point's
-   *   height.
+   * @returns The reader, from the time ahead times the pendulum frequency,
+   *   dimensionless, of the capture point then, world metres, at the capture
+   *   point's height.
    */
-  export function diverge(
+  export function prepareDiverge(
     capture: IAutoMovieVector3,
     polygon: readonly IAutoMovieVector3[],
-    elapsed: number,
-  ): IAutoMovieVector3 {
-    if (polygon.length === 0 || elapsed <= 0) return { ...capture };
-    const pressure: IAutoMovieVector3 = AutoMovieEnginePhysicalBalance.nearest(
-      polygon,
-      capture,
-    );
-    const growth: number = Math.exp(elapsed);
-    return {
-      x: pressure.x + (capture.x - pressure.x) * growth,
-      y: capture.y,
-      z: pressure.z + (capture.z - pressure.z) * growth,
+  ): (ahead: number) => IAutoMovieVector3 {
+    if (polygon.length === 0)
+      return (): IAutoMovieVector3 => ({ ...capture });
+    const pressure: IAutoMovieVector3 = prepareNearest(polygon)(capture);
+    return (ahead: number): IAutoMovieVector3 => {
+      if (ahead <= 0) return { ...capture };
+      const growth: number = Math.exp(ahead);
+      return {
+        x: pressure.x + (capture.x - pressure.x) * growth,
+        y: capture.y,
+        z: pressure.z + (capture.z - pressure.z) * growth,
+      };
     };
   }
 
@@ -936,44 +1123,47 @@ export namespace AutoMovieEnginePhysicalBalance {
    * inside, else its projection on the nearest edge.
    *
    * @param polygon The counter-clockwise hull, world metres.
-   * @param point The point, world metres.
-   * @returns The nearest polygon point at the given point's height.
+   * @returns The reader of the polygon point nearest a point, world metres, at
+   *   that point's height.
    */
-  export function nearest(
+  export function prepareNearest(
     polygon: readonly IAutoMovieVector3[],
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    if (polygon.length === 1)
-      return { x: polygon[0]!.x, y: point.y, z: polygon[0]!.z };
-    let inside: boolean = polygon.length >= 3;
-    let best: IAutoMovieVector3 = { ...point };
-    let distance: number = Infinity;
-    for (let i: number = 0; i < polygon.length; i++) {
-      const a: IAutoMovieVector3 = polygon[i]!;
-      const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
-      const dx: number = b.x - a.x;
-      const dz: number = b.z - a.z;
-      const denominator: number = dx * dx + dz * dz;
-      const t: number =
-        denominator === 0
-          ? 0
-          : Math.max(
-              0,
-              Math.min(
-                1,
-                ((point.x - a.x) * dx + (point.z - a.z) * dz) / denominator,
-              ),
-            );
-      const x: number = a.x + dx * t;
-      const z: number = a.z + dz * t;
-      const gap: number = Math.hypot(point.x - x, point.z - z);
-      if (gap < distance) {
-        distance = gap;
-        best = { x, y: point.y, z };
-      }
-      if (dx * (point.z - a.z) - dz * (point.x - a.x) < 0) inside = false;
+  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    if (polygon.length === 1) {
+      const { x, z } = polygon[0]!;
+      return (point: IAutoMovieVector3): IAutoMovieVector3 => ({
+        x,
+        y: point.y,
+        z,
+      });
     }
-    return inside ? { ...point } : best;
+    const edges: IFloorEdge[] = prepareFloorEdges(polygon);
+    return (point: IAutoMovieVector3): IAutoMovieVector3 => {
+      let inside: boolean = edges.length >= 3;
+      let best: IAutoMovieVector3 = { ...point };
+      let distance: number = Infinity;
+      for (const { a, dx, dz, denominator } of edges) {
+        const u: number =
+          denominator === 0
+            ? 0
+            : Math.max(
+                0,
+                Math.min(
+                  1,
+                  ((point.x - a.x) * dx + (point.z - a.z) * dz) / denominator,
+                ),
+              );
+        const x: number = a.x + dx * u;
+        const z: number = a.z + dz * u;
+        const gap: number = Math.hypot(point.x - x, point.z - z);
+        if (gap < distance) {
+          distance = gap;
+          best = { x, y: point.y, z };
+        }
+        if (dx * (point.z - a.z) - dz * (point.x - a.x) < 0) inside = false;
+      }
+      return inside ? { ...point } : best;
+    };
   }
 
   /**
@@ -1014,10 +1204,21 @@ export namespace AutoMovieEnginePhysicalBalance {
    * never an extra force or a pose write. A failed step alone cannot turn off
    * remaining effort: withdrawal additionally requires the declared measured
    * COM-height recovery limit. The provider owns that limit and its meaning.
+   *
+   * @param fixed The policy's limits.
+   * @returns The reader of one tick's bracing.
    */
-  export function bracing(
-    input: IAutoMoviePhysicalBalanceBracing.IInput,
-  ): IAutoMoviePhysicalBalanceBracing.IResult {
+  export function prepareBracing(
+    fixed: Pick<
+      IAutoMoviePhysicalBalanceBracing.IInput,
+      "minimumCenterHeight" | "maximumRootShift"
+    >,
+  ): (
+    moment: Omit<
+      IAutoMoviePhysicalBalanceBracing.IInput,
+      "minimumCenterHeight" | "maximumRootShift"
+    >,
+  ) => IAutoMoviePhysicalBalanceBracing.IResult {
     /*
      * Capture-point feedback toward the actual support hull under an explicit
      * root-target travel bound. This requests a bounded motor target adjustment,
@@ -1025,8 +1226,15 @@ export namespace AutoMovieEnginePhysicalBalance {
      * remaining effort: withdrawal additionally requires the declared measured
      * COM-height recovery limit. The provider owns that limit and its meaning.
      */
-    if (input.minimumCenterHeight <= 0 || input.maximumRootShift <= 0)
-      throw new Error("Invalid physical bracing policy");
+    const { minimumCenterHeight, maximumRootShift } = fixed;
+    const refused: boolean = minimumCenterHeight <= 0 || maximumRootShift <= 0;
+    return (
+      input: Omit<
+        IAutoMoviePhysicalBalanceBracing.IInput,
+        "minimumCenterHeight" | "maximumRootShift"
+      >,
+    ): IAutoMoviePhysicalBalanceBracing.IResult => {
+    if (refused) throw new Error("Invalid physical bracing policy");
     const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     if (input.assessment.outside > 0 && input.assessment.polygon.length) {
       const capture: IAutoMovieVector3 = input.assessment.capturePoint;
@@ -1044,7 +1252,7 @@ export namespace AutoMovieEnginePhysicalBalance {
         const dx: number = b.x - a.x;
         const dz: number = b.z - a.z;
         const denominator: number = dx * dx + dz * dz;
-        const fraction: number =
+        const u: number =
           denominator === 0
             ? 0
             : Math.max(
@@ -1054,14 +1262,14 @@ export namespace AutoMovieEnginePhysicalBalance {
                   ((capture.x - a.x) * dx + (capture.z - a.z) * dz) / denominator,
                 ),
               );
-        const x: number = a.x + dx * fraction - capture.x;
-        const z: number = a.z + dz * fraction - capture.z;
+        const x: number = a.x + dx * u - capture.x;
+        const z: number = a.z + dz * u - capture.z;
         const length: number = Math.hypot(x, z);
         if (length >= distance) continue;
         distance = length;
         const scale: number = Math.min(
           1,
-          input.maximumRootShift / Math.max(length, Number.MIN_VALUE),
+          maximumRootShift / Math.max(length, Number.MIN_VALUE),
         );
         shift.x = x * scale;
         shift.z = z * scale;
@@ -1069,11 +1277,11 @@ export namespace AutoMovieEnginePhysicalBalance {
     }
     return {
       rootStrength:
-        input.exhausted &&
-        input.center.y - input.floor < input.minimumCenterHeight
+        input.exhausted && input.center.y - input.floor < minimumCenterHeight
           ? 0
           : 1,
       shift,
+    };
     };
   }
 
@@ -1083,10 +1291,15 @@ export namespace AutoMovieEnginePhysicalBalance {
    * starts from the previous plan's endpoint; a revision inside the interval
    * starts at the preceding native tick of the previous plan. Without a
    * contiguous previous plan there is no completed reference.
+   *
+   * @param fixed The body and the cache rate.
+   * @returns The reader of the reference at a replan boundary.
    */
-  export function reference(
-    input: IAutoMoviePhysicalBalanceReference.IInput,
-  ): IAutoMoviePhysicalBalanceReference.IResult {
+  export function prepareReference(
+    fixed: Pick<IAutoMoviePhysicalBalanceReference.IInput, "body" | "rate">,
+  ): (
+    moment: Omit<IAutoMoviePhysicalBalanceReference.IInput, "body" | "rate">,
+  ) => IAutoMoviePhysicalBalanceReference.IResult {
     /*
      * The completed fitted balance reference at a replan boundary and the authored
      * placements at that same boundary. A replan in the next interval starts from
@@ -1094,21 +1307,29 @@ export namespace AutoMovieEnginePhysicalBalance {
      * preceding native tick of the previous plan. Without a contiguous previous
      * plan there is no completed reference.
      */
+    const { rate } = fixed;
+    const { targets } = fixed.body;
+    const bones: string[] = fixed.body.profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment): string => segment.bone,
+    );
+    return (
+      input: Omit<IAutoMoviePhysicalBalanceReference.IInput, "body" | "rate">,
+    ): IAutoMoviePhysicalBalanceReference.IResult => {
     const previous: IAutoMoviePhysicalTargetInterval.IPlan | undefined =
       input.previous;
     if (previous?.step === input.step - 1)
       return {
         completed: previous.targets,
-        before: input.body.targets[input.step - 1]!.segments,
+        before: targets[input.step - 1]!.segments,
       };
     if (previous?.step !== input.step) return undefined;
-    const fraction: number = Math.max(
+    const ratio: number = Math.max(
       0,
-      Math.min(1, input.start * input.rate - (input.step - 1)),
+      Math.min(1, input.start * rate - (input.step - 1)),
     );
     return {
       completed: Object.fromEntries(
-        Object.entries(AutoMovieEnginePhysicalTargetInterval.sample(previous, input.start, input.rate)).map(
+        Object.entries(AutoMovieEnginePhysicalTargetInterval.prepareSample(previous, rate)(input.start)).map(
           ([bone, goal]: [string, IAutoMovieSamplePhysicalTarget.IResult]): [
             string,
             IAutoMovieRigidTransform,
@@ -1116,20 +1337,16 @@ export namespace AutoMovieEnginePhysicalBalance {
         ),
       ),
       before: Object.fromEntries(
-        input.body.profile.segments.map(
-          (
-            segment: IAutoMoviePhysicalSegment,
-          ): [string, IAutoMovieRigidTransform] => [
-            segment.bone,
-            samplePhysicalTarget(
-              input.body.targets[input.step - 1]!.segments[segment.bone]!,
-              input.target.segments[segment.bone]!,
-              fraction,
-              input.rate,
-            ).pose,
-          ],
-        ),
+        bones.map((bone: string): [string, IAutoMovieRigidTransform] => [
+          bone,
+          preparePhysicalTargetSampler(
+            targets[input.step - 1]!.segments[bone]!,
+            input.target.segments[bone]!,
+            rate,
+          )(ratio).pose,
+        ]),
       ),
+    };
     };
   }
 
@@ -1137,57 +1354,113 @@ export namespace AutoMovieEnginePhysicalBalance {
    * Fit world support intent in the measured floating-base frame. Reach-derived
    * lowering remains a separate root motor request; no lowered virtual root is
    * passed off as the actual stance frame.
+   *
+   * @param fixed The profile, pattern, root's bone, floor and budgets.
+   * @returns The reader of the fitted targets from the root's actual pose, the
+   *   targets and goals and the planted endpoints.
    */
-  export function planTargets(
-    input: IAutoMoviePlanPhysicalBalanceTargets.IInput,
-  ): IAutoMoviePlanPhysicalSupportTargets.IResult {
+  export function preparePlanTargets(
+    fixed: IPlanTargetsFixed,
+  ): (moment: IPlanTargetsMoment) => IAutoMoviePlanPhysicalSupportTargets.IResult {
     /*
      * Fit world support intent in the measured floating-base frame. Reach-derived
      * lowering remains a separate root motor request; no lowered virtual root is
      * passed off as the actual stance frame.
      */
-    const original: IAutoMovieRigidTransform = input.targets[input.root.bone]!;
-    const targets: Record<string, IAutoMovieRigidTransform> =
-      AutoMovieEnginePhysics.rebasePhysicalTargets(
-        input.seed ?? input.targets,
-        input.root.bone,
-        input.root.pose,
-      );
-    const goals: Record<string, IAutoMovieVector3> = Object.fromEntries(
-      input.pattern.limbs.map(
-        (
-          limb: IAutoMovieFootfallPattern["limbs"][number],
-        ): [string, IAutoMovieVector3] => [
-          limb.bone,
-          input.goals[limb.bone] ??
-            AutoMovieEnginePhysics.physicalSupportPoint(input.targets[limb.bone]!, limb.localPoint),
-        ],
-      ),
+    const { profile, pattern, root, maximumRootDrop } = fixed;
+    const rebase: ReturnType<
+      typeof AutoMovieEnginePhysics.prepareRebasePhysicalTargets
+    > = AutoMovieEnginePhysics.prepareRebasePhysicalTargets(root);
+    const limbs: IPlanTargetsLimb[] = pattern.limbs.map(
+      (limb: IAutoMovieFootfallPattern["limbs"][number]): IPlanTargetsLimb => ({
+        bone: limb.bone,
+        endpoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          limb.localPoint,
+        ),
+      }),
     );
-    const rootDrop: number = AutoMovieEnginePhysics.physicalSupportRootDrop({
-      ...input,
-      targets: AutoMovieEnginePhysics.rebasePhysicalTargets(
-        input.targets,
-        input.root.bone,
-        input.intent ?? original,
-      ),
+    const drop: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalSupportRootDrop
+    > = AutoMovieEnginePhysics.preparePhysicalSupportRootDrop({
+      profile,
+      pattern,
+    });
+    const fit: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePlanPhysicalFloorSupportTargets
+    > = AutoMovieEnginePhysics.preparePlanPhysicalFloorSupportTargets({
+      profile,
+      pattern,
+      floor: fixed.floor,
+      maximumRootDrop: 0,
+      passes: 1,
+      iterations: fixed.iterations,
+      tolerance: fixed.tolerance,
+    });
+    return (
+      input: IPlanTargetsMoment,
+    ): IAutoMoviePlanPhysicalSupportTargets.IResult => {
+    const original: IAutoMovieRigidTransform = input.targets[root]!;
+    const targets: Record<string, IAutoMovieRigidTransform> = rebase(
+      input.seed ?? input.targets,
+      input.pose,
+    );
+    const goals: Record<string, IAutoMovieVector3> = Object.fromEntries(
+      limbs.map(({ bone, endpoint }): [string, IAutoMovieVector3] => [
+        bone,
+        input.goals[bone] ?? endpoint(input.targets[bone]!),
+      ]),
+    );
+    const rootDrop: number = drop({
+      maximumRootDrop,
+      targets: rebase(input.targets, input.intent ?? original),
       goals,
     });
-    const fitted: IAutoMoviePlanPhysicalFloorSupportTargets.IResult =
-      AutoMovieEnginePhysics.planPhysicalFloorSupportTargets({
-        ...input,
-        targets,
-        goals,
-        endpointHeights: Object.fromEntries(
-          input.planted.map((bone: string): [string, number] => [
-            bone,
-            goals[bone]!.y,
-          ]),
-        ),
-        maximumRootDrop: 0,
-        passes: 1,
-      });
+    const fitted: IAutoMoviePlanPhysicalFloorSupportTargets.IResult = fit({
+      planted: input.planted,
+      targets,
+      goals,
+      endpointHeights: Object.fromEntries(
+        input.planted.map((bone: string): [string, number] => [
+          bone,
+          goals[bone]!.y,
+        ]),
+      ),
+    });
     return { targets: fitted.targets, residuals: fitted.residuals, rootDrop };
+    };
+  }
+
+  /** What every fit of a body's balance targets shares. */
+  export interface IPlanTargetsFixed
+    extends Pick<
+      IAutoMoviePlanPhysicalBalanceTargets.IInput,
+      | "profile"
+      | "pattern"
+      | "floor"
+      | "maximumRootDrop"
+      | "iterations"
+      | "tolerance"
+    > {
+    /** The root's bone. */
+    root: string;
+  }
+
+  /** One fit's targets, goals and planted endpoints. */
+  export interface IPlanTargetsMoment
+    extends Pick<
+      IAutoMoviePlanPhysicalBalanceTargets.IInput,
+      "targets" | "seed" | "goals" | "intent" | "planted"
+    > {
+    /** The root's actual pose, world. */
+    pose: IAutoMovieRigidTransform;
+  }
+
+  /*
+   * A limb of the pattern and its endpoint's reader.
+   */
+  interface IPlanTargetsLimb {
+    bone: string;
+    endpoint: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
   }
 
   /**
@@ -1198,16 +1471,19 @@ export namespace AutoMovieEnginePhysicalBalance {
    * here writes a body or the recovery's state, and a reading that depends on
    * the state takes the part of it that it reads as an argument.
    *
-   * @param input The body's profile, segments, policy, authored placements and
-   *   endpoint velocities, the endpoints authored motion owns, the present
-   *   local seconds, the substep, gravity's magnitude, the floor's height and
-   *   the supports.
-   * @returns The readings: the mass centre's position and velocity and the root
-   *   segment found now, the rest computed when asked for.
+   * @param fixed The body's profile, segments and policy, the substep, gravity's
+   *   magnitude and the floor's height.
+   * @returns The limbs, their masses and the reader of the readings from the
+   *   authored placements and endpoint velocities, the endpoints authored
+   *   motion owns, the present time and the supports: the mass centre's
+   *   position and velocity found now, the rest computed when asked for.
    */
-  export function sense(
-    input: AutoMovieEnginePhysicalBalanceTypes.ISenseInput,
-  ): AutoMovieEnginePhysicalBalanceTypes.ISense {
+  export function prepareSense(
+    fixed: Pick<
+      AutoMovieEnginePhysicalBalanceTypes.ISenseInput,
+      "profile" | "segments" | "policy" | "dt" | "gravity" | "floor"
+    >,
+  ): IPreparedSense {
     /*
      * What the balance controller reads of one body this substep, shared by its
      * phases (`advancePhysicalBalance`): the segments' actual state, the supports'
@@ -1215,19 +1491,109 @@ export namespace AutoMovieEnginePhysicalBalance {
      * is a function of the input alone; nothing here writes a body or the
      * recovery's state, and a reading that depends on the state takes the part of
      * it that it reads as an argument.
-     * Parameter input: The body's profile, segments, policy, authored placements and
-     * endpoint velocities, the endpoints authored motion owns, the present local
-     * seconds, the substep, gravity's magnitude, the floor's height and the
-     * supports.
-     * Returns: The readings: the mass centre's position and velocity and the root
-     * segment found now, the rest computed when asked for.
+     * Parameter fixed: The body's profile, segments and policy, the substep,
+     * gravity's magnitude and the floor's height.
+     * Returns: The limbs, their masses and the reader of the readings: the mass
+     * centre's position and velocity found now, the rest computed when asked for.
      */
+    const { profile, segments, dt, floor } = fixed;
     const limbs: readonly AutoMovieEnginePhysicalBalanceTypes.ILimb[] =
-      input.policy.pattern.limbs;
+      fixed.policy.pattern.limbs;
+    const shares: number[] = profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment): number =>
+        segment.mass / profile.mass,
+    );
+    const weight: number = profile.mass * fixed.gravity;
+    const native: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
+      preparePhysicalSupportFootprint.native(profile, segments);
+    const carried: ISenseLimb[] = limbs.map(
+      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISenseLimb => {
+        const { bone } = limb;
+        const index: number = physicalSegmentIndex(profile, bone);
+        const segment: IAutoMoviePhysicalSegment | undefined =
+          profile.segments[index];
+        const carriers: readonly string[] = limb.contacts ?? [bone];
+        return {
+          bone,
+          carriers,
+          rigid: segments[index],
+          endpoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+            limb.localPoint,
+          ),
+          footprint: preparePhysicalSupportFootprint(profile, limb, floor),
+          grounded: preparePhysicalSupportFootprint.prepareGrounded(
+            profile,
+            limb,
+            floor,
+          ),
+          vertices: (segment
+            ? preparePhysicalSupportFootprint.colliders(segment)
+            : []
+          )
+            .flatMap(
+              (shape: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] =>
+                preparePhysicalSupportFootprint.corners(shape) ?? [],
+            )
+            .map((vertex: IAutoMovieVector3) =>
+              AutoMovieEnginePhysics.preparePhysicalSupportPoint(vertex),
+            ),
+          hang: AutoMovieEnginePhysicalSwingReference.prepareHang({
+            profile,
+            carriers,
+          }),
+          mass: [...limb.chain, ...(limb.contacts ?? [])]
+            .filter((bone, index, list) => list.indexOf(bone) === index)
+            .reduce(
+              (sum: number, bone: string): number =>
+                sum +
+                (profile.segments.find(
+                  (candidate: IAutoMoviePhysicalSegment): boolean =>
+                    candidate.bone === bone,
+                )?.mass ?? 0),
+              0,
+            ),
+        };
+      },
+    );
+
+    // The root segment: the one no joint has as its child.
+    const rootAt: number = profile.segments.findIndex(
+      (segment: IAutoMoviePhysicalSegment): boolean =>
+        !profile.joints.some((joint) => joint.child === segment.bone),
+    );
+    const root: AutoMovieEnginePhysicalBalanceTypes.ISenseRoot = {
+      segment: profile.segments[rootAt]!,
+      body: segments[rootAt]!,
+    };
+    function actual(limb: number): IAutoMovieVector3 {
+      const { rigid, endpoint } = carried[limb]!;
+      return endpoint({
+        position: rigid!.translation(),
+        rotation: rigid!.rotation(),
+      });
+    }
+    function legMass(limb: number): number {
+      return carried[limb]!.mass;
+    }
+    function latch(
+      limb: number,
+    ): NonNullable<AutoMovieEnginePhysicalStanceSeat.ISeat["anchor"]> {
+      return {
+        point: actual(limb),
+        rotation: { ...carried[limb]!.rigid!.rotation() },
+      };
+    }
+    function grounded(limb: number): boolean {
+      return carried[limb]!.grounded(native);
+    }
+    function read(
+      input: ISenseMoment,
+    ): AutoMovieEnginePhysicalBalanceTypes.ISense {
+    const { targets } = input;
     let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const [index, segment] of input.profile.segments.entries()) {
-      const rigid: AutoMovieEngineXpbdBody = input.segments[index]!;
+    for (const [index, segment] of profile.segments.entries()) {
+      const rigid: AutoMovieEngineXpbdBody = segments[index]!;
       center = AutoMovieEngineVector3.add(
         center,
         AutoMovieEngineVector3.scale(
@@ -1238,7 +1604,7 @@ export namespace AutoMovieEnginePhysicalBalance {
               segment.centerOfMass,
             ),
           ),
-          segment.mass / input.profile.mass,
+          shares[index]!,
         ),
       );
       velocity = AutoMovieEngineVector3.add(
@@ -1253,36 +1619,25 @@ export namespace AutoMovieEnginePhysicalBalance {
               ),
             ),
           ),
-          segment.mass / input.profile.mass,
+          shares[index]!,
         ),
       );
     }
 
-    // The root segment: the one no joint has as its child.
-    const root: IAutoMoviePhysicalSegment = input.profile.segments.find(
-      (segment: IAutoMoviePhysicalSegment): boolean =>
-        !input.profile.joints.some((joint) => joint.child === segment.bone),
-    )!;
-
-    function limb(bone: string): AutoMovieEnginePhysicalBalanceTypes.ILimb {
-      return limbs.find(
-        (candidate: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
-          candidate.bone === bone,
-      )!;
-    }
-    function authored(bone: string): IAutoMovieVector3 {
-      return AutoMovieEnginePhysics.physicalSupportPoint(input.targets[bone]!, limb(bone).localPoint);
-    }
-    function actual(bone: string): IAutoMovieVector3 {
-      const rigid: AutoMovieEngineXpbdBody =
-        input.segments[physicalSegmentIndex(input.profile, bone)]!;
-      return AutoMovieEnginePhysics.physicalSupportPoint(
-        { position: rigid.translation(), rotation: rigid.rotation() },
-        limb(bone).localPoint,
+    // Each limb's support this substep, if it has one.
+    const supports: (IAutoMovieCollectPhysicalSupports.ISupport | undefined)[] =
+      carried.map(({ bone }: ISenseLimb) =>
+        input.supports.find(
+          (support: IAutoMovieCollectPhysicalSupports.ISupport): boolean =>
+            support.bone === bone,
+        ),
       );
+    function authored(limb: number): IAutoMovieVector3 {
+      const { bone, endpoint } = carried[limb]!;
+      return endpoint(targets[bone]!);
     }
     function footprint(
-      of: AutoMovieEnginePhysicalBalanceTypes.ILimb,
+      limb: number,
       state: Readonly<
         Pick<IAutoMoviePhysicalRecoveryState, "seating" | "offsets">
       >,
@@ -1292,17 +1647,17 @@ export namespace AutoMovieEnginePhysicalBalance {
       // pose moved by its landed offset. An unseated one bears on its face at
       // its present pose, the edge it rolled onto (`AutoMovieEnginePhysicalStanceBalance
     // .support`).
-      const seat = state.seating?.[of.bone];
+      const { bone, footprint: outline } = carried[limb]!;
+      const seat = state.seating?.[bone];
       const offset: IAutoMovieVector3 =
         at !== undefined
-          ? AutoMovieEngineVector3.subtract(at, authored(of.bone))
-          : (state.offsets[of.bone] ?? { x: 0, y: 0, z: 0 });
-      const points: IAutoMovieVector3[] = physicalSupportFootprint(
-        input.profile,
+          ? AutoMovieEngineVector3.subtract(at, authored(limb))
+          : (state.offsets[bone] ?? { x: 0, y: 0, z: 0 });
+      const points: IAutoMovieVector3[] = outline(
         at !== undefined || (seat && (seat.flat ?? 1) > 0)
           ? (carrier: string): IAutoMovieRigidTransform | undefined => {
               const pose: IAutoMovieRigidTransform | undefined =
-                input.targets[carrier];
+                targets[carrier];
               return pose === undefined
                 ? undefined
                 : {
@@ -1314,16 +1669,14 @@ export namespace AutoMovieEnginePhysicalBalance {
                     rotation: pose.rotation,
                   };
             }
-          : physicalSupportFootprint.native(input.profile, input.segments),
-        of,
-        input.floor,
+          : native,
       );
       if (points.length === 0) {
-        const standing: IAutoMovieVector3 = actual(of.bone);
-        points.push({ x: standing.x, y: input.floor, z: standing.z });
+        const standing: IAutoMovieVector3 = actual(limb);
+        points.push({ x: standing.x, y: floor, z: standing.z });
       }
       return {
-        bone: of.bone,
+        bone,
         points,
         position: AutoMovieEngineVector3.scale(
           points.reduce(
@@ -1339,50 +1692,24 @@ export namespace AutoMovieEnginePhysicalBalance {
     }
 
     return {
+      ...fixed,
       ...input,
       limbs,
       center,
       velocity,
-      weight: input.profile.mass * input.gravity,
-      root: { segment: root, body: input.segments[physicalSegmentIndex(input.profile, root.bone)]! },
-      limb,
-      load: (bone: string): number =>
-        (input.supports.find(
-          (support: IAutoMovieCollectPhysicalSupports.ISupport): boolean =>
-            support.bone === bone,
-        )?.impulse ?? 0) / input.dt,
-      touching: (bone: string): boolean =>
-        (input.supports.find(
-          (support: IAutoMovieCollectPhysicalSupports.ISupport): boolean =>
-            support.bone === bone,
-        )?.samples.length ?? 0) > 0,
-      grounded: (of: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
-        physicalSupportFootprint.grounded(
-          input.profile,
-          physicalSupportFootprint.native(input.profile, input.segments),
-          of,
-          input.floor,
-        ),
-      spread: (bone: string): number => {
-        const segment: IAutoMoviePhysicalSegment | undefined =
-          input.profile.segments.find(
-            (candidate: IAutoMoviePhysicalSegment): boolean =>
-              candidate.bone === bone,
-          );
-        const goal: IAutoMovieRigidTransform | undefined = input.targets[bone];
-        const rigid: AutoMovieEngineXpbdBody | undefined =
-          input.segments[physicalSegmentIndex(input.profile, bone)];
-        if (!segment || !goal || !rigid) return 0;
-        const vertices: IAutoMovieVector3[] = physicalSupportFootprint
-          .colliders(segment)
-          .flatMap(
-            (shape: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] =>
-              physicalSupportFootprint.corners(shape) ?? [],
-          );
+      weight,
+      root,
+      load: (limb: number): number => (supports[limb]?.impulse ?? 0) / dt,
+      touching: (limb: number): boolean =>
+        (supports[limb]?.samples.length ?? 0) > 0,
+      grounded,
+      spread: (limb: number): number => {
+        const { bone, rigid, vertices } = carried[limb]!;
+        const goal: IAutoMovieRigidTransform | undefined = targets[bone];
+        if (!goal || !rigid) return 0;
         if (vertices.length === 0) return 0;
         const planted: number[] = vertices.map(
-          (vertex: IAutoMovieVector3): number =>
-            AutoMovieEnginePhysics.physicalSupportPoint(goal, vertex).y,
+          (vertex): number => vertex(goal).y,
         );
         const lowest: number = Math.min(...planted);
         const pose: IAutoMovieRigidTransform = {
@@ -1391,48 +1718,29 @@ export namespace AutoMovieEnginePhysicalBalance {
         };
         const heights: number[] = vertices
           .filter(
-            (_: IAutoMovieVector3, index: number): boolean =>
+            (_, index: number): boolean =>
               planted[index]! <=
               lowest + AutoMovieEnginePhysicalStanceBalance.LIFT,
           )
-          .map(
-            (vertex: IAutoMovieVector3): number =>
-              AutoMovieEnginePhysics.physicalSupportPoint(pose, vertex).y,
-          );
+          .map((vertex): number => vertex(pose).y);
         return Math.max(...heights) - Math.min(...heights);
       },
       authored,
       actual,
-      latch: (
-        of: AutoMovieEnginePhysicalBalanceTypes.ILimb,
-      ): NonNullable<AutoMovieEnginePhysicalStanceSeat.ISeat["anchor"]> => ({
-        point: actual(of.bone),
-        rotation: { ...input.segments[physicalSegmentIndex(input.profile, of.bone)]!.rotation() },
-      }),
-      legMass: (of: AutoMovieEnginePhysicalBalanceTypes.ILimb): number =>
-        [...of.chain, ...(of.contacts ?? [])]
-          .filter((bone, index, list) => list.indexOf(bone) === index)
-          .reduce(
-          (sum: number, bone: string): number =>
-            sum +
-            (input.profile.segments.find(
-              (candidate: IAutoMoviePhysicalSegment): boolean =>
-                candidate.bone === bone,
-            )?.mass ?? 0),
-          0,
-        ),
-      hang: (of: AutoMovieEnginePhysicalBalanceTypes.ILimb): number => {
-        const at: IAutoMovieVector3 = actual(of.bone);
+      latch,
+      legMass,
+      hang: (limb: number): number => {
+        const { carriers, hang } = carried[limb]!;
+        const at: IAutoMovieVector3 = actual(limb);
+        const rest: IAutoMovieVector3 = authored(limb);
         const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           at,
-          authored(of.bone),
+          rest,
         );
-        return AutoMovieEnginePhysicalSwingReference.hang({
-          profile: input.profile,
-          carriers: of.contacts ?? [of.bone],
-          planned: (bone: string): IAutoMovieRigidTransform | undefined => {
+        return hang({
+          planned: (place: number): IAutoMovieRigidTransform | undefined => {
             const goal: IAutoMovieRigidTransform | undefined =
-              input.targets[bone];
+              targets[carriers[place]!];
             return goal
               ? {
                   position: AutoMovieEngineVector3.add(goal.position, shift),
@@ -1441,27 +1749,24 @@ export namespace AutoMovieEnginePhysicalBalance {
               : undefined;
           },
           endpoint: at,
-          planted: (bone: string): IAutoMovieRigidTransform | undefined =>
-            input.targets[bone],
-          rest: authored(of.bone),
+          planted: (place: number): IAutoMovieRigidTransform | undefined =>
+            targets[carriers[place]!],
+          rest,
         });
       },
       footprint,
       inset: (
-        bone: string,
+        limb: number,
         offsets: IAutoMoviePhysicalRecoveryState["offsets"],
       ): IAutoMovieVector3 => {
-        const patch: IAutoMoviePhysicalSupportPatch = footprint(
-          limb(bone),
-          { offsets },
-          AutoMovieEngineVector3.add(
-            authored(bone),
-            offsets[bone] ?? { x: 0, y: 0, z: 0 },
-          ),
-        );
         const endpoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          authored(bone),
-          offsets[bone] ?? { x: 0, y: 0, z: 0 },
+          authored(limb),
+          offsets[carried[limb]!.bone] ?? { x: 0, y: 0, z: 0 },
+        );
+        const patch: IAutoMoviePhysicalSupportPatch = footprint(
+          limb,
+          { offsets },
+          endpoint,
         );
         return {
           x: patch.position.x - endpoint.x,
@@ -1470,6 +1775,44 @@ export namespace AutoMovieEnginePhysicalBalance {
         };
       },
     };
+    }
+    return { limbs, legMass, read };
+  }
+
+  /** A body's prepared readings. */
+  export interface IPreparedSense {
+    /** The policy's supporting limbs, in pattern order. */
+    limbs: readonly AutoMovieEnginePhysicalBalanceTypes.ILimb[];
+
+    /** A limb's swinging mass, kilograms. */
+    legMass(limb: number): number;
+
+    /** The readings of one substep. */
+    read(moment: ISenseMoment): AutoMovieEnginePhysicalBalanceTypes.ISense;
+  }
+
+  /** What the readings are taken from at one substep. */
+  export type ISenseMoment = Omit<
+    AutoMovieEnginePhysicalBalanceTypes.ISenseInput,
+    "profile" | "segments" | "policy" | "dt" | "gravity" | "floor"
+  >;
+
+  /*
+   * A supporting limb as the readings read it: its carriers, its endpoint's body
+   * and the readers of its shapes.
+   */
+  interface ISenseLimb {
+    bone: string;
+    carriers: readonly string[];
+    rigid: AutoMovieEngineXpbdBody | undefined;
+    endpoint: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+    footprint: ReturnType<typeof preparePhysicalSupportFootprint>;
+    grounded: ReturnType<typeof preparePhysicalSupportFootprint.prepareGrounded>;
+    vertices: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3)[];
+    hang: ReturnType<
+      typeof AutoMovieEnginePhysicalSwingReference.prepareHang
+    >;
+    mass: number;
   }
 
   /**
@@ -1487,12 +1830,21 @@ export namespace AutoMovieEnginePhysicalBalance {
    * error read on the root body alone would leave the mass center free whenever
    * the limbs carry it while the root holds still.
    *
-   * @param input The body's segments, goals, gains and demands.
-   * @returns The task: the mass center, the force and the moment.
+   * @param fixed The body's profile and segments, its root and the native step.
+   * @returns The reader, from the goals, gains and demands, of the task: the
+   *   mass center, the force and the moment.
    */
-  export function centroidalTask(
-    input: AutoMovieEnginePhysicalBalanceTypes.ICentroidalTaskInput,
-  ): AutoMovieEngineXpbdWorld.IRootTask {
+  export function prepareCentroidalTask(
+    fixed: Pick<
+      AutoMovieEnginePhysicalBalanceTypes.ICentroidalTaskInput,
+      "profile" | "segments" | "root" | "dt"
+    >,
+  ): (
+    moment: Omit<
+      AutoMovieEnginePhysicalBalanceTypes.ICentroidalTaskInput,
+      "profile" | "segments" | "root" | "dt"
+    >,
+  ) => AutoMovieEngineXpbdWorld.IRootTask {
     /*
      * The whole-body momentum task of a root under internal actuation: the ground
      * reaction the supports should give, about the mass center.
@@ -1507,24 +1859,42 @@ export namespace AutoMovieEnginePhysicalBalance {
      * own shifts (recovery, lowering) move it with the root. A root error read on
      * the root body alone would leave the mass center free whenever the limbs carry
      * it while the root holds still.
-     * Parameter input: The body's segments, goals, gains and demands.
-     * Returns: The task: the mass center, the force and the moment.
+     * Parameter fixed: The body's profile and segments, its root and the native
+     * step.
+     * Returns: The reader of the task: the mass center, the force and the moment.
      */
-    let mass: number = 0;
+    const parts: ICentroidalPart[] = fixed.profile.segments.map(
+      (segment: IAutoMoviePhysicalSegment, index: number): ICentroidalPart => ({
+        segment,
+        rigid: fixed.segments[index]!,
+        aim: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          segment.centerOfMass,
+        ),
+      }),
+    );
+    const mass: number = fixed.profile.segments.reduce(
+      (sum: number, segment: IAutoMoviePhysicalSegment): number =>
+        sum + segment.mass,
+      0,
+    );
+    const forceOf: ReturnType<
+      typeof AutoMovieEnginePhysicalTracking.prepareForce
+    > = AutoMovieEnginePhysicalTracking.prepareForce(fixed.dt);
+    return (
+      input: Omit<
+        AutoMovieEnginePhysicalBalanceTypes.ICentroidalTaskInput,
+        "profile" | "segments" | "root" | "dt"
+      >,
+    ): AutoMovieEngineXpbdWorld.IRootTask => {
     let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let planned: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let plannedVelocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const [index, segment] of input.profile.segments.entries()) {
-      const rigid: AutoMovieEngineXpbdBody = input.segments[index]!;
+    for (const { segment, rigid, aim: aimOf } of parts) {
       const goal: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[segment.bone]!;
       const at: IAutoMovieVector3 = rigid.worldCom();
-      const aim: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-        goal.pose,
-        segment.centerOfMass,
-      );
-      mass += segment.mass;
+      const aim: IAutoMovieVector3 = aimOf(goal.pose);
       center = AutoMovieEngineVector3.add(center, AutoMovieEngineVector3.scale(at, segment.mass));
       velocity = AutoMovieEngineVector3.add(
         velocity,
@@ -1545,7 +1915,7 @@ export namespace AutoMovieEnginePhysicalBalance {
         ),
       );
     }
-    const root: IAutoMovieSamplePhysicalTarget.IResult = input.goals[input.root]!;
+    const root: IAutoMovieSamplePhysicalTarget.IResult = input.goals[fixed.root]!;
     const reference: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(planned, 1 / mass),
       AutoMovieEngineVector3.subtract(input.rootGoal, root.pose.position),
@@ -1556,14 +1926,13 @@ export namespace AutoMovieEnginePhysicalBalance {
     );
     const origin: IAutoMovieVector3 = AutoMovieEngineVector3.scale(center, 1 / mass);
     let force: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEnginePhysicalTracking.force(
+      forceOf(
         AutoMovieEngineVector3.subtract(reference, origin),
         AutoMovieEngineVector3.subtract(AutoMovieEngineVector3.scale(velocity, 1 / mass), referenceVelocity),
         mass,
         input.stiffness,
         input.damping,
         input.maximumForce,
-        input.dt,
       ),
       input.weight,
     );
@@ -1571,6 +1940,16 @@ export namespace AutoMovieEnginePhysicalBalance {
     if (magnitude > input.maximumForce)
       force = AutoMovieEngineVector3.scale(force, input.maximumForce / magnitude);
     return { origin, force, torque: input.torque };
+    };
+  }
+
+  /*
+   * A segment of the momentum task: its body and its mass center's reader.
+   */
+  interface ICentroidalPart {
+    segment: IAutoMoviePhysicalSegment;
+    rigid: AutoMovieEngineXpbdBody;
+    aim: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
   }
 
   /**
@@ -1589,14 +1968,17 @@ export namespace AutoMovieEnginePhysicalBalance {
    * A program the solver cannot solve gives null, as `solve()` returns false
    * then (l.871-882).
    *
-   * @param input The program's terms. Points and matrices are in the caller's
-   *   horizontal frame, metres; weights are the reference's, the rate weights
-   *   already divided by the control period squared.
-   * @returns The feedback pair, or null.
+   * @param fixed The program's weights, margin and control period; weights are
+   *   the reference's, the rate weights already divided by the control period
+   *   squared.
+   * @returns The solve of the program's terms, points and matrices in the
+   *   caller's horizontal frame, metres: the feedback pair, or null.
    */
-  export function icpControllerQp(
+  export function prepareIcpControllerQp(
+    fixed: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpFixed,
+  ): (
     input: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpInput,
-  ): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpSolution | null {
+  ) => AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpSolution | null {
     /*
      * One solve of IHMC's capture-point feedback program over x = (dCoP, dCMP): the
      * centre of pressure's offset from its feed-forward and the pivot's offset from
@@ -1612,10 +1994,11 @@ export namespace AutoMovieEnginePhysicalBalance {
      *
      * A program the solver cannot solve gives null, as `solve()` returns false then
      * (l.871-882).
-     * Parameter input: The program's terms. Points and matrices are in the caller's
-     * horizontal frame, metres; weights are the reference's, the rate weights
-     * already divided by the control period squared.
-     * Returns: The feedback pair, or null.
+     * Parameter fixed: The program's weights, margin and control period; weights are
+     * the reference's, the rate weights already divided by the control period
+     * squared.
+     * Returns: The solve of the program's terms, points and matrices in the caller's
+     * horizontal frame, metres: the feedback pair, or null.
      * ://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/4d2cfccb1e2307d7c98455d4bb942ca8742839c2/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/controller/ICPControllerQPSolver.java
      * ://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/4d2cfccb1e2307d7c98455d4bb942ca8742839c2/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/controller/ICPControllerQPInputCalculator.java
      * ://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/4d2cfccb1e2307d7c98455d4bb942ca8742839c2/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/controller/ICPControllerQPConstraintCalculator.java
@@ -1623,16 +2006,43 @@ export namespace AutoMovieEnginePhysicalBalance {
      * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/4d2cfccb1e2307d7c98455d4bb942ca8742839c2/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/controller/ICPControllerQPInputCalculator.java
      * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/4d2cfccb1e2307d7c98455d4bb942ca8742839c2/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/controller/ICPControllerQPConstraintCalculator.java
      */
-    const h: number[][] = Array.from({ length: 4 }, (): number[] =>
-      new Array<number>(4).fill(0),
+    const { dynamicsWeight, directionWeight } = fixed;
+    const empty: IProgramTerms = {
+      quadratic: Array.from({ length: 4 }, (): number[] =>
+        new Array<number>(4).fill(0),
+      ),
+      linear: new Array<number>(4).fill(0),
+    };
+    const cmpBlock: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+      diagonal(fixed.cmpWeight);
+    const rateBlock: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+      diagonal(fixed.rateWeight);
+    const copRate0: ReturnType<typeof prepareQuadraticTask> =
+      prepareQuadraticTask(0, fixed.copCmpRateWeight);
+    const copRate2: ReturnType<typeof prepareQuadraticTask> =
+      prepareQuadraticTask(2, fixed.copCmpRateWeight);
+    const rate0: ReturnType<typeof prepareQuadraticTask> =
+      prepareQuadraticTask(0, fixed.rateWeight);
+    const rate2: ReturnType<typeof prepareQuadraticTask> =
+      prepareQuadraticTask(2, fixed.rateWeight);
+    const copRows: ReturnType<typeof prepareCopRows> = prepareCopRows(
+      fixed.safeDistance,
     );
-    const g: number[] = new Array<number>(4).fill(0);
-
+    const rateRows: ReturnType<typeof prepareRateRows> = prepareRateRows(
+      fixed.dt,
+    );
+    return (
+      input: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpInput,
+    ): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpSolution | null => {
     // CoP feedback minimization dCoP^T Q dCoP (l.605-609; InputCalculator
     // l.35-38, l.216-224) and CMP feedback minimization dCMP^T Q dCMP
     // (l.614-618; l.50-53, l.234-242).
-    addBlock(h, 0, 0, input.copWeight);
-    addBlock(h, 2, 2, diagonal(input.cmpWeight));
+    const weighted: IProgramTerms = withBlock(
+      withBlock(empty, 0, 0, input.copWeight),
+      2,
+      2,
+      cmpBlock,
+    );
 
     // Feedback rate (l.623-633; InputCalculator l.65-102, l.177-192,
     // l.252-261): each feedback toward its previous solution at the CoP-CMP
@@ -1643,12 +2053,17 @@ export namespace AutoMovieEnginePhysicalBalance {
       x: input.previous.cop.x + input.previous.cmp.x,
       y: input.previous.cop.y + input.previous.cmp.y,
     };
-    quadraticTask(h, g, 0, input.copCmpRateWeight, input.previous.cop);
-    quadraticTask(h, g, 2, input.copCmpRateWeight, input.previous.cmp);
-    quadraticTask(h, g, 0, input.rateWeight, total);
-    quadraticTask(h, g, 2, input.rateWeight, total);
-    addBlock(h, 0, 2, diagonal(input.rateWeight));
-    addBlock(h, 2, 0, diagonal(input.rateWeight));
+    const separate: IProgramTerms = copRate2(
+      copRate0(weighted, input.previous.cop),
+      input.previous.cmp,
+    );
+    const together: IProgramTerms = rate2(rate0(separate, total), total);
+    const rated: IProgramTerms = withBlock(
+      withBlock(together, 0, 2, rateBlock),
+      2,
+      0,
+      rateBlock,
+    );
 
     // Dynamics (l.748-752; InputCalculator l.107-137, l.271-280): J x = e with
     // J = [K^-1, K^-1], weighted by w I: J^T w J into H and J^T w e into h.
@@ -1660,24 +2075,26 @@ export namespace AutoMovieEnginePhysicalBalance {
       inverse[r]![0],
       inverse[r]![1],
     ]);
-    const dynamicsH: number[][] = Array.from(
-      { length: 4 },
-      (_: unknown, i: number): number[] =>
-        Array.from(
-          { length: 4 },
-          (__: unknown, j: number): number =>
-            input.dynamicsWeight *
-            (jacobian[0]![i]! * jacobian[0]![j]! +
-              jacobian[1]![i]! * jacobian[1]![j]!),
-        ),
-    );
-    const dynamicsG: number[] = Array.from(
-      { length: 4 },
-      (_: unknown, i: number): number =>
-        input.dynamicsWeight *
-        (jacobian[0]![i]! * input.error.x + jacobian[1]![i]! * input.error.y),
-    );
-    submit(h, g, dynamicsH, dynamicsG);
+    const dynamics: IProgramTerms = {
+      quadratic: Array.from(
+        { length: 4 },
+        (_: unknown, i: number): number[] =>
+          Array.from(
+            { length: 4 },
+            (__: unknown, j: number): number =>
+              dynamicsWeight *
+              (jacobian[0]![i]! * jacobian[0]![j]! +
+                jacobian[1]![i]! * jacobian[1]![j]!),
+          ),
+      ),
+      linear: Array.from(
+        { length: 4 },
+        (_: unknown, i: number): number =>
+          dynamicsWeight *
+          (jacobian[0]![i]! * input.error.x + jacobian[1]![i]! * input.error.y),
+      ),
+    };
+    let program: IProgramTerms = submitted(rated, dynamics);
 
     // Feedback direction (l.765-772; InputCalculator l.143-165): the cross
     // product of the feedback with the desired direction, d_y (dCoP + dCMP)_x
@@ -1689,7 +2106,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     // does (l.500-505): a zero direction has no normal, where the reference's
     // division gives not a number and its program fails, so the program fails
     // here before dividing.
-    if (input.directionWeight !== 0) {
+    if (directionWeight !== 0) {
       const norm: number = Math.hypot(input.direction.x, input.direction.y);
       if (norm === 0) return null;
       const d: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
@@ -1697,20 +2114,25 @@ export namespace AutoMovieEnginePhysicalBalance {
         y: input.direction.y * (1 / norm),
       };
       const row: number[] = [d.y, -d.x, d.y, -d.x];
-      for (let i: number = 0; i < 4; i++)
-        for (let j: number = 0; j < 4; j++)
-          dynamicsH[i]![j]! += input.directionWeight * row[i]! * row[j]!;
-      submit(h, g, dynamicsH, dynamicsG);
+      program = submitted(program, {
+        quadratic: dynamics.quadratic.map((line, i: number): number[] =>
+          line.map(
+            (value: number, j: number): number =>
+              value + directionWeight * row[i]! * row[j]!,
+          ),
+        ),
+        linear: dynamics.linear,
+      });
     }
 
     const rows: AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] = [
-      ...copRows(input),
+      ...copRows(input.support, input.feedForwardCop),
       ...magnitudeRows(input.maximum),
-      ...rateRows(input.rate, total),
+      ...rateRows(input.rateLimit, total),
     ];
     const solution: number[] | null = AutoMovieEnginePhysics.solveDenseActiveSet({
-      quadratic: h,
-      linear: g,
+      quadratic: program.quadratic,
+      linear: program.linear,
       rows,
     });
     return solution
@@ -1719,6 +2141,7 @@ export namespace AutoMovieEnginePhysicalBalance {
           cmp: { x: solution[2]!, y: solution[3]! },
         }
       : null;
+    };
   }
 
   /**
@@ -1865,75 +2288,78 @@ export namespace AutoMovieEnginePhysicalBalance {
      * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/CapturePointTools.java
      * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/CoMIntegrationTools.java
      */
-    const scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse = AutoMovieEnginePhysicalDisturbanceResponse.create(input);
-    const { omega, t0, pieces, branches, tolerance, across, swings, contacts } =
-      scope;
-
-    AutoMovieEnginePhysicalDisturbanceResponse.test(scope);
+    let scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse =
+      AutoMovieEnginePhysicalDisturbanceResponse.test(
+        AutoMovieEnginePhysicalDisturbanceResponse.create(input),
+      );
+    const { omega, t0, tolerance, across } = scope;
     for (let guard: number = 0; guard < 256; ++guard) {
       const push: number = scope.pushes[0]?.seconds ?? Number.POSITIVE_INFINITY;
       const event: number =
         scope.mode === "single"
           ? scope.step!.touchdown
           : scope.trigger !== undefined
-            ? scope.trigger.at
+            ? scope.trigger.time
             : scope.hold !== undefined
               ? scope.hold.done
               : (scope.standingEnd ?? Number.POSITIVE_INFINITY);
       const next: number = Math.min(push, event);
-      scope.state = AutoMovieEnginePhysicalDisturbanceFollow.follow(pieces, {
-        phase: scope.mode,
-        reference: scope.reference,
-        support: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(AutoMovieEnginePhysicalDisturbanceResponse.planted(scope)),
-        start: scope.t,
-        end: next,
-        xi: scope.state.xi,
-        c: scope.state.c,
-        omega,
-      });
+      const followed: AutoMovieEnginePhysicalDisturbanceFollow.IFollowResult =
+        AutoMovieEnginePhysicalDisturbanceFollow.follow({
+          phase: scope.mode,
+          reference: scope.reference,
+          support: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(AutoMovieEnginePhysicalDisturbanceResponse.planted(scope)),
+          start: scope.t,
+          end: next,
+          xi: scope.state.xi,
+          c: scope.state.c,
+          omega,
+        });
+      scope = {
+        ...scope,
+        pieces: [...scope.pieces, ...followed.pieces],
+        state: followed.state,
+      };
       if (next === Infinity) break;
-      scope.t = next;
+      scope = { ...scope, t: next };
 
       // A push, the trigger, the touchdown, the transfer to standing's exit
       // and the standing cubic's end, in that order at one instant.
-      if (push <= event) {
-        if (AutoMovieEnginePhysicalDisturbanceBranches.push(scope)) break;
-        continue;
-      }
-      if (
+      if (push <= event)
+        scope = AutoMovieEnginePhysicalDisturbanceBranches.push(scope);
+      else if (
         scope.mode !== "single" &&
         scope.trigger !== undefined &&
-        scope.t >= scope.trigger.at
-      ) {
-        if (AutoMovieEnginePhysicalDisturbanceBranches.trigger(scope)) break;
-        continue;
-      }
-      if (scope.mode === "single") {
-        AutoMovieEnginePhysicalDisturbanceBranches.touchdown(scope);
-        continue;
-      }
-      if (scope.hold !== undefined) {
-        AutoMovieEnginePhysicalDisturbanceBranches.exit(scope);
-        continue;
-      }
-      AutoMovieEnginePhysicalDisturbanceBranches.end(scope);
+        scope.t >= scope.trigger.time
+      )
+        scope = AutoMovieEnginePhysicalDisturbanceBranches.trigger(scope);
+      else if (scope.mode === "single")
+        scope = AutoMovieEnginePhysicalDisturbanceBranches.touchdown(scope);
+      else if (scope.hold !== undefined)
+        scope = AutoMovieEnginePhysicalDisturbanceBranches.exit(scope);
+      else scope = AutoMovieEnginePhysicalDisturbanceBranches.end(scope);
+      if (scope.fallen !== undefined) break;
     }
-    const { t, mode, state, footstep, fallen } = scope;
+    const { t, mode, state, footstep, fallen, swings, contacts } = scope;
 
     // The response's settling: the last piece's error within the tolerance of
     // its plan, from its decay.
     // A response that falls at its first push has no moving span: it holds
     // the state just after the push.
-    if (pieces.length === 0)
-      pieces.push({
-        start: t0,
-        end: Number.POSITIVE_INFINITY,
-        phase: mode,
-        saturated: false,
-        form: { kind: "exp", start: t0, q: state.xi, r: { x: 0, z: 0 } },
-        errors: [],
-        c0: state.c,
-      });
+    const pieces: IPiece[] =
+      scope.pieces.length > 0
+        ? scope.pieces
+        : [
+            {
+              start: t0,
+              end: Number.POSITIVE_INFINITY,
+              phase: mode,
+              saturated: false,
+              form: { kind: "exp", start: t0, q: state.xi, r: { x: 0, z: 0 } },
+              errors: [],
+              c0: state.c,
+            },
+          ];
     const last: IPiece = pieces[pieces.length - 1]!;
     const residual: number = last.errors.reduce(
       (sum: number, error): number => sum + Math.hypot(error.b.x, error.b.z),
@@ -1947,43 +2373,57 @@ export namespace AutoMovieEnginePhysicalBalance {
           ? last.start + Math.log(residual / tolerance) / (omega * across)
           : last.start,
       );
-    if (
+    const branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[] =
       fallen === undefined &&
-      !branches.some((branch): boolean => branch.kind === "end")
-    )
-      branches.push({ kind: "end", seconds: settled });
-    return AutoMovieEnginePhysicalDisturbanceFollow.span({
+      !scope.branches.some((branch): boolean => branch.kind === "end")
+        ? [...scope.branches, { kind: "end", time: settled }]
+        : scope.branches;
+    return AutoMovieEnginePhysicalDisturbanceFollow.prepareSpan({
       pieces,
       branches,
       footstep,
       input,
-      until: settled,
-      feet: (seconds: number): Record<string, AutoMovieEnginePhysicalIcpPlannerTools.IFloor> =>
-        Object.fromEntries(
-          input.feet.map((foot: Foot): [string, AutoMovieEnginePhysicalIcpPlannerTools.IFloor] => [
+      end: settled,
+      feet: input.feet.map(
+        (
+          foot: Foot,
+          place: number,
+        ): ((t: number) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor) => {
+          const { origin } = foot.frame;
+          const starts: number[] = swings
+            .filter((swing: ISwing): boolean => swing.limb === place)
+            .map((swing: ISwing): number => swing.start);
+          const swingAt: ReturnType<
+            typeof AutoMovieEnginePhysicalDisturbanceFollow.prepareSwingAt
+          > = AutoMovieEnginePhysicalDisturbanceFollow.prepareSwingAt(
+            swings,
+            place,
             foot.bone,
-            swings.some(
-              (swing: ISwing): boolean =>
-                swing.bone === foot.bone && swing.start < seconds,
-            )
-              ? AutoMovieEnginePhysicalDisturbanceFollow.swingAt(swings, foot.bone, seconds).position
-              : foot.frame.origin,
-          ]),
-        ),
-      contacts: (seconds: number): string[] => {
-        let bones: string[] = contacts[0]!.bones;
-        for (const contact of contacts)
-          if (contact.start <= seconds) bones = contact.bones;
-        return bones;
-      },
+          );
+          return (t: number): AutoMovieEnginePhysicalIcpPlannerTools.IFloor =>
+            starts.some((start: number): boolean => start < t)
+              ? swingAt(t).position
+              : origin;
+        },
+      ),
+      contacts: (t: number): readonly number[] =>
+        (
+          contacts.findLast((contact): boolean => contact.start <= t) ??
+          contacts[0]!
+        ).feet,
       // A planted limb's outline where its endpoint stands, the weight being
       // split over the support the pivot is held on.
-      outline: (bone: string, at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor): AutoMovieEnginePhysicalIcpPlannerTools.IFloor[] => {
-        const foot: Foot = input.feet.find(
-          (f: Foot): boolean => f.bone === bone,
-        )!;
-        return AutoMovieEnginePhysicalDisturbanceForm.outline({ ...foot, frame: { ...foot.frame, origin: at } });
-      },
+      outlines: input.feet.map(
+        (
+          foot: Foot,
+        ): ((
+          at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+        ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor[]) =>
+          (
+            at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
+          ): AutoMovieEnginePhysicalIcpPlannerTools.IFloor[] =>
+            AutoMovieEnginePhysicalDisturbanceForm.outline({ ...foot, frame: { ...foot.frame, origin: at } }),
+      ),
     });
   }
 
@@ -1999,7 +2439,17 @@ export namespace AutoMovieEnginePhysicalBalance {
     best: NonNullable<IAutoMoviePhysicalBalance.IResult["step"]>;
   }
 
-  /** The inputs of one controller substep, {@link advance}. */
+  /** One controller substep's result, {@link prepareAdvance}. */
+  export interface IAdvanceResult
+    extends IAutoMovieAdvancePhysicalBalance.IResult {
+    /**
+     * The bounded joint motor demands with the recovery's accumulated, in the
+     * profile's joint order; absent when none are kept.
+     */
+    actuation?: (IAutoMovieVector3 | undefined)[];
+  }
+
+  /** The inputs of one controller substep, {@link prepareAdvance}. */
   export interface IAdvanceInput {
     /** The active solver, read before this step's integration. */
     world: AutoMovieEngineXpbdWorld;
@@ -2023,7 +2473,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     policy: IAutoMoviePhysicalRecoveryPolicy;
 
     /** The previous controller state; the caller keeps it in checkpoints. */
-    state: IAutoMoviePhysicalRecoveryState;
+    state: Readonly<IAutoMoviePhysicalRecoveryState>;
 
     /** The current authored world placements by segment. */
     targets: Readonly<Record<string, IAutoMovieRigidTransform>>;
@@ -2040,8 +2490,8 @@ export namespace AutoMovieEnginePhysicalBalance {
      */
     unavailable?: readonly string[];
 
-    /** The current film second. */
-    seconds: number;
+    /** The current film time, seconds. */
+    time: number;
 
     /** The fixed step, seconds. */
     dt: number;
@@ -2054,9 +2504,9 @@ export namespace AutoMovieEnginePhysicalBalance {
 
     /**
      * Bounded joint motor demands by joint, which the Cartesian endpoint
-     * demands accumulate into; absent, none are written.
+     * demands accumulate onto; absent, none are kept.
      */
-    actuation?: (IAutoMovieVector3 | undefined)[];
+    actuation?: (IAutoMovieVector3 | undefined)[] | undefined;
 
     /**
      * The supports already collected, with their measured load authority;
@@ -2086,7 +2536,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     pushes: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanPush[];
   }
 
-  /** The inputs of the authored handoff phase, {@link handoff}. */
+  /** The inputs of the authored handoff phase, {@link prepareHandoff}. */
   export interface IHandoffInput {
     /** The recovery's state. */
     state: Readonly<IAutoMoviePhysicalRecoveryState>;
@@ -2094,14 +2544,14 @@ export namespace AutoMovieEnginePhysicalBalance {
     /** The endpoints authored motion owns this substep; absent, none. */
     unavailable?: readonly string[];
 
-    /** The present local seconds. */
-    seconds: number;
+    /** The present local time, seconds. */
+    time: number;
 
     /** Where the handoff is recorded; absent, nowhere. */
     trace?: IAutoMovieEnginePhysicalBalanceTrace[];
   }
 
-  /** The inputs of the landing-ramp phase, {@link ramp}. */
+  /** The inputs of the landing-ramp phase, {@link prepareRamp}. */
   export interface IRampInput {
     /** The recovery's state. */
     state: Readonly<IAutoMoviePhysicalRecoveryState>;
@@ -2212,7 +2662,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     | "velocity"
     | "gravity"
     | "floor"
-    | "seconds"
+    | "time"
   > {
     /** The profile's segments and mass. */
     profile: Pick<
@@ -2221,7 +2671,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     >;
   }
 
-  /** The inputs of the plan phase, {@link plan}. */
+  /** The inputs of the plan phase, {@link preparePlan}. */
   export interface IPlanInput {
     /** The recovery's state after the ramp phase. */
     state: Readonly<IAutoMoviePhysicalRecoveryState>;
@@ -2248,7 +2698,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     assessment: IAutoMoviePhysicalBalance.IResult;
   }
 
-  /** The inputs of the swing phase, {@link swingPhase}. */
+  /** The inputs of the swing phase, {@link prepareSwingPhase}. */
   export interface ISwingInput {
     /** The recovery's state after the plan phase. */
     state: Readonly<IAutoMoviePhysicalRecoveryState>;
@@ -2262,8 +2712,8 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /** A drive's feed-forward: a force at a lifted limb's endpoint. */
   export interface IDrive {
-    /** The limb's endpoint bone. */
-    bone: string;
+    /** The limb's place in the readings' limbs. */
+    limb: number;
 
     /** Where the force acts, world metres. */
     point: IAutoMovieVector3;
@@ -2287,7 +2737,7 @@ export namespace AutoMovieEnginePhysicalBalance {
     path?: IAutoMovieAdvancePhysicalBalance.IResultSwing;
   }
 
-  /** The inputs of the settle phase, {@link settle}. */
+  /** The inputs of the settle phase, {@link prepareSettle}. */
   export interface ISettleInput {
     /** The recovery's state after the swing phase. */
     state: Readonly<IAutoMoviePhysicalRecoveryState>;
@@ -2359,38 +2809,50 @@ export namespace AutoMovieEnginePhysicalBalance {
  * A body's disturbance response's inputs from the state just after its first
  * push: the centre of mass and its velocity, the pendulum's rate the plan holds
  * (`physicalBalancePlan.omega`), the planted limbs as the planner reads them
- * (`AutoMovieEnginePhysicalSupportSole.foot`, each on its side), the authored capture point
- * and rate (`physicalAuthoredCapture`), the later pushes and the policy's step
- * range and reaction time.
+ * (`AutoMovieEnginePhysicalSupportSole.prepareFoot`, each on its side), the authored
+ * capture point and rate (`preparePhysicalAuthoredCapture`), the later pushes and
+ * the policy's step range and reaction time.
  */
-function disturbance(
+function prepareDisturbance(
+  profile: IAutoMoviePhysicalProfile,
+  limbs: readonly AutoMovieEnginePhysicalBalanceTypes.ILimb[],
+): (
   state: IAutoMoviePhysicalRecoveryState,
   sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
   stated: AutoMovieEnginePhysicalBalance.IDisturbance,
-): NonNullable<IAutoMoviePhysicalRecoveryState["span"]> {
-  const omega: number = state.omega ?? AutoMovieEnginePhysicalBalance.planOmega(sense, state);
-  const authored: physicalAuthoredCapture.IDesired = physicalAuthoredCapture(
+) => NonNullable<IAutoMoviePhysicalRecoveryState["span"]> {
+  const planOmega: ReturnType<
+    typeof AutoMovieEnginePhysicalBalance.preparePlanOmega
+  > = AutoMovieEnginePhysicalBalance.preparePlanOmega(profile);
+  const capture: ReturnType<typeof preparePhysicalAuthoredCapture> =
+    preparePhysicalAuthoredCapture(profile);
+  const feet: IDisturbanceFoot[] = limbs.map(
+    (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): IDisturbanceFoot => ({
+      foot: AutoMovieEnginePhysicalSupportSole.prepareFoot(profile, limb),
+      side: AutoMovieEnginePhysicalSupportSole.prepareSide(limbs, limb.bone),
+    }),
+  );
+  return (
+    state: IAutoMoviePhysicalRecoveryState,
+    sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
+    stated: AutoMovieEnginePhysicalBalance.IDisturbance,
+  ): NonNullable<IAutoMoviePhysicalRecoveryState["span"]> => {
+  const omega: number = state.omega ?? planOmega(sense, state);
+  const authored: physicalAuthoredCapture.IDesired = capture(
     sense,
     state,
     omega,
   );
   return {
-    seconds: sense.seconds,
+    seconds: sense.time,
     center: { ...sense.center },
     velocity: { ...sense.velocity },
     omega,
     mass: sense.profile.mass,
     gravity: sense.gravity,
-    feet: sense.limbs.map(
-      (
-        limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,
-      ): AutoMovieEnginePhysicalSupportSole.IFoot =>
-        AutoMovieEnginePhysicalSupportSole.foot(
-          sense,
-          state,
-          limb.bone,
-          AutoMovieEnginePhysicalSupportSole.side(sense, limb.bone),
-        ),
+    feet: feet.map(
+      ({ foot, side }): AutoMovieEnginePhysicalSupportSole.IFoot =>
+        foot(sense, state, side(sense)),
     ),
     authored: {
       position: { ...authored.position },
@@ -2410,22 +2872,63 @@ function disturbance(
       : {}),
     floor: sense.floor,
   };
+  };
 }
 
 /*
- * Make the caller's state the phases' result. The caller keeps one state object
- * across substeps and checkpoints, and the result shares it
- * (`IAutoMovieAdvancePhysicalBalance`), while each phase returns a new state
- * and never writes its input; the state's keys are replaced by the result's.
+ * A limb's planted foot and its side.
  */
-function adopt(
-  target: IAutoMoviePhysicalRecoveryState,
-  next: IAutoMoviePhysicalRecoveryState,
-): void {
-  if (target === next) return;
-  for (const key of Object.keys(target))
-    if (!Object.hasOwn(next, key)) Reflect.deleteProperty(target, key);
-  Object.assign(target, next);
+interface IDisturbanceFoot {
+  foot: ReturnType<typeof AutoMovieEnginePhysicalSupportSole.prepareFoot>;
+  side: ReturnType<typeof AutoMovieEnginePhysicalSupportSole.prepareSide>;
+}
+
+/*
+ * An edge of a convex floor polygon: its start, its direction and its squared
+ * length.
+ */
+interface IFloorEdge {
+  a: IAutoMovieVector3;
+  dx: number;
+  dz: number;
+  denominator: number;
+}
+
+/*
+ * A convex floor polygon's edges, in order.
+ */
+function prepareFloorEdges(
+  polygon: readonly IAutoMovieVector3[],
+): IFloorEdge[] {
+  return polygon.map((a: IAutoMovieVector3, i: number): IFloorEdge => {
+    const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
+    const dx: number = b.x - a.x;
+    const dz: number = b.z - a.z;
+    return { a, dx, dz, denominator: dx * dx + dz * dz };
+  });
+}
+
+/*
+ * Prepare how far a support lies across the supports' centroid from another: the
+ * cosine between their horizontal offsets from it.
+ */
+function prepareAcross(
+  chosen: IAutoMoviePhysicalSupportPatch,
+  centroid: IAutoMovieVector3,
+): (other: IAutoMoviePhysicalSupportPatch) => number {
+  const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    chosen.position,
+    centroid,
+  );
+  const length: number = Math.hypot(a.x, a.z);
+  return (other: IAutoMoviePhysicalSupportPatch): number => {
+    const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      other.position,
+      centroid,
+    );
+    const lengths: number = length * Math.hypot(b.x, b.z);
+    return lengths > 0 ? (a.x * b.x + a.z * b.z) / lengths : 1;
+  };
 }
 
 interface IAdvancePhysicalBalanceTrace {
@@ -2439,23 +2942,31 @@ interface IAdvancePhysicalBalanceTrace {
  * l.167-172, `addCoPLocationConstraint` l.643-658). An empty support adds none
  * (l.567-568, l.179-198).
  */
-function copRows(
-  input: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpInput,
-): AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] {
-  const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(input.support);
-  if (hull.length === 0) return [];
-  return AutoMovieEnginePhysicalPlanarPolygon.rows(AutoMovieEnginePhysicalPlanarPolygon.shrink(hull, input.safeDistance)).map(
-    (row: {
-      a: [number, number];
-      b: number;
-    }): AutoMovieEnginePhysics.ISolveDenseActiveSetRow => ({
-      a: [row.a[0], row.a[1], 0, 0],
-      b:
-        row.b -
-        row.a[0] * input.feedForwardCop.x -
-        row.a[1] * input.feedForwardCop.y,
-    }),
-  );
+function prepareCopRows(
+  safeDistance: number,
+): (
+  support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+  feedForwardCop: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+) => AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] {
+  return (
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+    feedForwardCop: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  ): AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] => {
+    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(support);
+    if (hull.length === 0) return [];
+    return AutoMovieEnginePhysicalPlanarPolygon.rows(AutoMovieEnginePhysicalPlanarPolygon.shrink(hull, safeDistance)).map(
+      (row: {
+        a: [number, number];
+        b: number;
+      }): AutoMovieEnginePhysics.ISolveDenseActiveSetRow => ({
+        a: [row.a[0], row.a[1], 0, 0],
+        b:
+          row.b -
+          row.a[0] * feedForwardCop.x -
+          row.a[1] * feedForwardCop.y,
+      }),
+    );
+  };
 }
 
 /*
@@ -2470,13 +2981,12 @@ function magnitudeRows(
   const x: number = Math.abs(maximum.x);
   const y: number = Math.abs(maximum.y);
   if (x === Infinity && y === Infinity) return [];
-  const t: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
-    maximum.transform;
+  const [[m00, m01], [m10, m11]] = maximum.transform;
   return [
-    { a: [t[0][0], t[0][1], t[0][0], t[0][1]], b: x },
-    { a: [t[1][0], t[1][1], t[1][0], t[1][1]], b: y },
-    { a: [-t[0][0], -t[0][1], -t[0][0], -t[0][1]], b: x },
-    { a: [-t[1][0], -t[1][1], -t[1][0], -t[1][1]], b: y },
+    { a: [m00, m01, m00, m01], b: x },
+    { a: [m10, m11, m10, m11], b: y },
+    { a: [-m00, -m01, -m00, -m01], b: x },
+    { a: [-m10, -m11, -m10, -m11], b: y },
   ].filter(
     (row: AutoMovieEnginePhysics.ISolveDenseActiveSetRow): boolean =>
       row.b !== Infinity,
@@ -2488,18 +2998,25 @@ function magnitudeRows(
  * `calculateMaxFeedbackRateConstraint` l.142-176): dCoP + dCMP within the
  * previous total plus or minus dt times the rate, per axis.
  */
-function rateRows(
-  rate: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpInput["rate"],
+function prepareRateRows(
+  dt: number,
+): (
+  limit: number,
   total: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-): AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] {
-  if (rate.limit === Infinity) return [];
-  const step: number = rate.dt * rate.limit;
-  return [
-    { a: [1, 0, 1, 0], b: total.x + step },
-    { a: [0, 1, 0, 1], b: total.y + step },
-    { a: [-1, 0, -1, 0], b: -(total.x - step) },
-    { a: [0, -1, 0, -1], b: -(total.y - step) },
-  ];
+) => AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] {
+  return (
+    limit: number,
+    total: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  ): AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] => {
+    if (limit === Infinity) return [];
+    const step: number = dt * limit;
+    return [
+      { a: [1, 0, 1, 0], b: total.x + step },
+      { a: [0, 1, 0, 1], b: total.y + step },
+      { a: [-1, 0, -1, 0], b: -(total.x - step) },
+      { a: [0, -1, 0, -1], b: -(total.y - step) },
+    ];
+  };
 }
 
 /*

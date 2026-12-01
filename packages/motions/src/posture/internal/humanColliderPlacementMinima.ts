@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
-  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -15,55 +14,60 @@ import type {
 import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPlacementMinimaSelection";
 
 /*
- * Stage the original placement phase, then reduce only the demanded scalar
- * bounds.
+ * Place the demanded segments and reduce their scalar bounds.
+ * Parameter segments: The neutral segments, in their order.
+ * Parameter selection: The groups the minima are of; the whole list when absent.
+ * Returns: The reader of each group's minimum from posed bones.
  */
-export function humanColliderPlacementMinima(
+export function prepareHumanColliderPlacementMinima(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
-  bones: IAutoMovieResolvedBones,
   selection?: IHumanColliderPlacementMinimaSelection,
-): number[] {
-  const names: AutoMovieHumanoidBone[] = [];
-  const positions: number[] = [];
-  const rotations: IAutoMovieRigidTransform["rotation"][] = [];
-  const shapes: (readonly IAutoMoviePhysicalShape[])[] = [];
+): (bones: IAutoMovieResolvedBones) => number[] {
+  const count: number = selection?.count ?? 1;
+  const demanded: IDemanded[] = [];
   for (const segment of segments) {
-    const posed: IAutoMovieResolvedBone | undefined =
-      bones[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]];
-    if (posed === undefined) continue;
-    const name: AutoMovieHumanoidBone = posed.bone;
-    const origin: IAutoMovieVector3 = posed.worldPosition;
-    const offset: number = AutoMovieEngineQuaternion.rotateVectorY(
-      posed.worldRotation,
-      segment.offset,
-    );
-    const position: number = origin.y + offset;
-    const rotation: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineQuaternion.multiply(posed.worldRotation, segment.rotation);
-    names.push(name);
-    positions.push(position);
-    rotations.push(rotation);
-    shapes.push(segment.shapes);
+    const index: number =
+      AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
+    const groups: readonly number[] | undefined = selection?.membership[index];
+    if (selection === undefined) demanded.push({ segment, index, groups: [0] });
+    else if (groups !== undefined) demanded.push({ segment, index, groups });
   }
-  const result: number[] = new Array<number>(selection?.count ?? 1).fill(
-    Infinity,
-  );
-  for (let i: number = 0; i < positions.length; i++) {
-    const groups: readonly number[] | undefined =
-      selection?.membership[AutoMovieEngineBoneIndex[names[i]!]];
-    if (selection !== undefined && groups === undefined) continue;
-    for (const shape of shapes[i]!) {
-      const low: number =
-        AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
-          positions[i]!,
-          rotations[i]!,
-          shape,
+  return (bones: IAutoMovieResolvedBones): number[] => {
+    const result: number[] = new Array<number>(count).fill(Infinity);
+    for (const { segment, index, groups } of demanded) {
+      const posed: IAutoMovieResolvedBone | undefined = bones[index];
+      if (posed === undefined) continue;
+      const origin: IAutoMovieVector3 = posed.worldPosition;
+      const offset: number = AutoMovieEngineQuaternion.rotateVectorY(
+        posed.worldRotation,
+        segment.offset,
+      );
+      const position: number = origin.y + offset;
+      const rotation: IAutoMovieRigidTransform["rotation"] =
+        AutoMovieEngineQuaternion.multiply(
+          posed.worldRotation,
+          segment.rotation,
         );
-      if (groups === undefined) result[0] = Math.min(result[0]!, low);
-      else
+      for (const shape of segment.shapes) {
+        const low: number =
+          AutoMovieEnginePhysics.physicalShapeBoundsLowestFromParent(
+            position,
+            rotation,
+            shape,
+          );
         for (const group of groups)
           result[group] = Math.min(result[group]!, low);
+      }
     }
-  }
-  return result;
+    return result;
+  };
+}
+
+/*
+ * A demanded segment, its bone's place in the posed list and its groups.
+ */
+interface IDemanded {
+  segment: IAutoMovieMotionHumanColliders.ISegment;
+  index: number;
+  groups: readonly number[];
 }

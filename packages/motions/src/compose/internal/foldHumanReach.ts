@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -10,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { HUMAN_REACH_DOWN } from "./HUMAN_REACH_DOWN";
@@ -33,52 +32,64 @@ import { HUMAN_REACH_DOWN } from "./HUMAN_REACH_DOWN";
  * is the middle joint's own place, so the solve bends the limb onto it. The
  * root joint and the hint are read on the posture so far at each second.
  */
-export function foldHumanReach(
+export function prepareFoldHumanReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
   limb: "arm" | "leg",
   share: number,
   frame: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieRigidTransform,
   toward: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieVector3,
-): HumanReachTrajectoryRead {
-  const side: AutoMovieHumanSide = props.side;
+): IFolded {
+  const left: boolean = props.side === "left";
   const lower: number =
     limb === "arm" ? context.body.measure.forearm : context.body.measure.shank;
   const middle: AutoMovieHumanoidBone =
-    limb === "arm" ? `${side}LowerArm` : `${side}LowerLeg`;
+    limb === "arm"
+      ? left
+        ? "leftLowerArm"
+        : "rightLowerArm"
+      : left
+        ? "leftLowerLeg"
+        : "rightLowerLeg";
   const root: AutoMovieHumanoidBone =
-    limb === "arm" ? `${side}UpperArm` : `${side}UpperLeg`;
-  const flexion: number = (() => {
-    if (share === 0)
-      return (
-        AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion
-          ?.maximum ?? 0
-      );
-    const least: IAutoMovieMotionHumanDefault.INumbered =
-      AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
-    props.uses.push(least.use);
-    return least.value;
-  })();
+    limb === "arm"
+      ? left
+        ? "leftUpperArm"
+        : "rightUpperArm"
+      : left
+        ? "leftUpperLeg"
+        : "rightUpperLeg";
+  const least: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    share === 0
+      ? undefined
+      : AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
+  const flexion: number =
+    least === undefined
+      ? (AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion
+          ?.maximum ?? 0)
+      : least.value;
   const fold: number = (flexion * Math.PI) / 180;
   const axial: number = Math.cos(fold);
   const lateral: number = Math.sin(fold);
-  return (
+  const linked: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+    context,
+    { type: "link", link: root },
+  );
+  function read(
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ): IAutoMovieHumanLimbGoal => {
-    const at: IAutoMovieVector3 = frame(posture, seconds).position;
-    const shoulder: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-      target: { type: "link", link: root },
-      seconds,
-      before: (): IAutoMovieMotionHumanPosture => posture,
-    }).position;
-    const pole: IAutoMovieVector3 = toward(posture, seconds);
+    t: number,
+  ): IAutoMovieHumanLimbGoal {
+    const at: IAutoMovieVector3 = frame(posture, t).position;
+    const shoulder: IAutoMovieVector3 = linked(
+      (): IAutoMovieMotionHumanPosture => posture,
+    ).at(t).position;
+    const pole: IAutoMovieVector3 = toward(posture, t);
     // The distal segment's direction with the middle joint at `joint`: the
     // upper segment's line turned by the fold, away from the hint.
     function distal(joint: IAutoMovieVector3): IAutoMovieVector3 {
@@ -132,5 +143,14 @@ export function foldHumanReach(
       ),
       bend: joint,
     };
-  };
+  }
+  return { read, uses: least === undefined ? [] : [least.use] };
+}
+
+/*
+ * A middle-joint goal's read and the default it used.
+ */
+interface IFolded {
+  read: HumanReachTrajectoryRead;
+  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
 }

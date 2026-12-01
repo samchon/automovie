@@ -335,7 +335,13 @@ function prepareDisplay(
     entering: number | undefined,
   ): ILaid {
     const carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = borne(t);
-    const built: IBuilt = build(t, carried, near, entering);
+    const built: IBuilt = build(
+      t,
+      carried,
+      near,
+      entering,
+      near === undefined ? segment.anchors?.(t) : undefined,
+    );
     if (none(built.contacts))
       return { ...built, carried, contact: undefined };
     const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
@@ -408,7 +414,7 @@ function prepareDisplay(
           )
         )
           continue;
-        extra[ARM[held.side]] = carriedGoal(held.carry);
+        extra[ARM[held.side]] = humanCarriedGoal(held.carry);
       }
 
       // A stopped weapon's limb holds its contact.
@@ -591,14 +597,21 @@ function prepareBuild(
     carried: readonly IAutoMovieMotionHumanSegment.IHeld[],
     near: IAutoMovieMotionHumanComposed.INear | undefined,
     entering: number | undefined,
+    anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
   ): IBuilt => {
-    if (!runs(t)) return without(t, carried, near, entering);
+    if (!runs(t)) return without(t, carried, near, entering, anchors);
     const coming: number = AutoMovieEngineMotionSampling.minimumJerkShare(
       Math.min(1, Math.max(0, (t - overlay.entryTime) / HumanSegmentClock.FADE)),
     );
     const release: IRelease = releaseAt.weight(t, entering);
     const weight: number = Math.min(coming, release.weight);
-    const shown: IBuilt = over(t, carried, inner(near, "over"), entering);
+    const shown: IBuilt = over(
+      t,
+      carried,
+      inner(near, "over"),
+      entering,
+      anchors?.over,
+    );
     const contacts: IAutoMovieMotionHumanPosture["limbs"] = {
       ...contactsAt(t, shown, weight),
       ...shown.contacts,
@@ -614,6 +627,7 @@ function prepareBuild(
       carried,
       inner(near, "without"),
       entering,
+      anchors?.without,
     );
     const joined: number =
       coming < 1 && handed.length !== 0
@@ -691,6 +705,8 @@ function prepareLeaf(props: IDisplay, used: readonly number[]): Build {
     t: number,
     carried: readonly IAutoMovieMotionHumanSegment.IHeld[],
     near: IAutoMovieMotionHumanComposed.INear | undefined,
+    _entering: number | undefined,
+    anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
   ): IBuilt => {
     const evaluated: ReturnType<Evaluate> = evaluate(t, undefined, near);
     const own: readonly IAutoMovieMotionHumanSegment.IHeld[] = carried.filter(
@@ -722,12 +738,14 @@ function prepareLeaf(props: IDisplay, used: readonly number[]): Build {
         body,
         posed(posture),
         limb,
-        carriedGoal(carry),
+        humanCarriedGoal(carry),
         BOTH,
         undefined,
         near === undefined
-          ? undefined
-          : continued(near.fits.carried, near.tolerance)[limb],
+          ? anchors?.carried[limb]
+          : near.placed === limb
+            ? placedAt(near.fits.carried, limb)
+            : continued(near.fits.carried, near.tolerance)[limb],
       );
       seeds[limb] = fitted.seed;
       admitCarry(body, side, carry, fitted.pose);
@@ -1068,7 +1086,7 @@ function omitted(
 /*
  * A carried hand's planted goal on its frame bone.
  */
-function carriedGoal(
+export function humanCarriedGoal(
   carry: IAutoMovieMotionHumanSegment.ICarry,
 ): IAutoMovieHumanLimbGoal {
   return {
@@ -1498,6 +1516,7 @@ type Build = (
   carried: readonly IAutoMovieMotionHumanSegment.IHeld[],
   near: IAutoMovieMotionHumanComposed.INear | undefined,
   entering: number | undefined,
+  anchors: IAutoMovieMotionHumanComposed.IAnchors | undefined,
 ) => IBuilt;
 
 /*

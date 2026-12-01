@@ -89,9 +89,9 @@ export function throwObjectSwing(
       // line enters, so the side turns continuously to straight ahead as
       // the line nears the axis.
       const ahead: IAutoMovieVector3 = prepareHumanFramePoint({
-        origin: { x: 0, y: 0, z: 0 },
+        origin: ORIGIN,
         yaw: posture.yaw,
-      })({ x: 0, y: 0, z: 1 });
+      })(AHEAD);
       const behind: number = Math.min(
         0,
         AutoMovieEngineVector3.dot(away, ahead),
@@ -146,9 +146,9 @@ function prepareElbow(
     goal: IAutoMovieHumanLimbGoal,
   ): IAutoMovieHumanLimbGoal => {
     const right: IAutoMovieVector3 = prepareHumanFramePoint({
-      origin: { x: 0, y: 0, z: 0 },
+      origin: ORIGIN,
       yaw: posture.yaw,
-    })({ x: -1, y: 0, z: 0 });
+    })(RIGHT);
     return place(
       posture,
       goal,
@@ -157,6 +157,21 @@ function prepareElbow(
     );
   };
 }
+
+/*
+ * The origin of a heading's directions.
+ */
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/*
+ * Straight ahead of the performer.
+ */
+const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+/*
+ * The performer's right.
+ */
+const RIGHT: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
 
 /*
  * The ball arm's way around the body.
@@ -186,18 +201,18 @@ export namespace throwObjectSwing {
   export interface ISwing {
     /*
      * The windup's grip point.
+     * Parameter posture: The posture the arm is written into.
+     * Parameter from: Where the grip starts, world metres.
      * Parameter to: The chamber, world metres.
-     * Returns: The reader of the point, world metres, from the posture the arm
-     * is written into, where the grip starts, world metres, and the windup's
-     * ratio, 0 to 1.
+     * Parameter ratio: The windup's ratio, 0 to 1.
+     * Returns: World metres.
      */
-    prepareWindup(
-      to: IAutoMovieVector3,
-    ): (
+    windup(
       posture: IAutoMovieMotionHumanPosture,
       from: IAutoMovieVector3,
+      to: IAutoMovieVector3,
       ratio: number,
-    ) => IAutoMovieVector3;
+    ): IAutoMovieVector3;
 
     /*
      * The ball arm's goal with its elbow placed for a bowl.
@@ -208,3 +223,6 @@ export namespace throwObjectSwing {
     elbow(
       posture: IAutoMovieMotionHumanPosture,
       goal: IAutoMovieHumanLimbGoal,
+    ): IAutoMovieHumanLimbGoal;
+  }
+}

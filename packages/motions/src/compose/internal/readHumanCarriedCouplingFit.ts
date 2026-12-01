@@ -14,20 +14,20 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanTrunkResolve } from "./prepareHumanTrunkResolve";
-import { resolveHumanTrunk } from "./resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
-import { humanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
-import { readHumanCarriedCouplingRigid } from "./readHumanCarriedCouplingRigid";
+import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
+import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
+import { prepareReadHumanCarriedCouplingRigid } from "./readHumanCarriedCouplingRigid";
 import type { IHumanCarriedCouplingRigidRead } from "./IHumanCarriedCouplingRigidRead";
 import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
-import { humanCarriedStraddleClear } from "./humanCarriedStraddleClear";
+import { prepareHumanCarriedStraddleClear } from "./humanCarriedStraddleClear";
 import type { IHumanQuadraticModelModel } from "../../posture/internal/IHumanQuadraticModelModel";
-import { HumanQuadraticValue } from "../../posture/internal/HumanQuadraticValue";
+import { prepareHumanQuadraticValue } from "../../posture/internal/HumanQuadraticValue";
 import { humanQuadraticProgramPrepare } from "../../posture/internal/humanQuadraticProgramPrepare";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import type { HumanCarriedCouplingFitBones } from "./HumanCarriedCouplingFitBones";
 
@@ -46,155 +46,158 @@ import type { HumanCarriedCouplingFitBones } from "./HumanCarriedCouplingFitBone
  * Parameter borne: The borne body.
  * Parameter row: The carry's row.
  * Parameter held: The borne region each bearer hand holds, left then right.
- * Parameter planted: The additional height fixed by a second bearer standing on
- * the common floor.
  * Parameter bends: Whether the bearer may leave upright: not when a second helper
  * shares the body, whose contacts a bend of the first would carry away.
- * Parameter grips: The borne region each hand grips where the bearer takes a
- * nearer grip than the row describes (`HumanCarriedCoupling.NEARER`), left
- * then right: the arms must reach these, while the turn stays fitted to the
- * described holds, so a grip never turns the borne body; the described
- * holds when absent.
- * Returns: The placement with the bones used to judge its reach.
+ * Parameter planted: The additional height fixed by a second bearer standing on
+ * the common floor.
+ * Returns: The reader, at the borne region each hand grips where the bearer takes
+ * a nearer grip than the row describes (`HumanCarriedCoupling.NEARER`), left then
+ * right (the arms must reach these, while the turn stays fitted to the described
+ * holds, so a grip never turns the borne body; the described holds when absent),
+ * of the placement with the bones used to judge its reach.
  * A `reach` refusal on `carry` when no stance and legs
  * within their ranges bring every held region within its arm.
  */
-export function readHumanCarriedCouplingFit(
+export function prepareReadHumanCarriedCouplingFit(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
   row: IAutoMovieMotionHumanCarried.IRow,
   held: Grip,
   bends: boolean,
-  grips: Grip = held,
   planted?: IHumanCarriedGripGapsPlantedContact,
-): IHumanCarriedCouplingFitRead {
+): (grips?: Grip) => IHumanCarriedCouplingFitRead {
   // The borne hip flexion, knee flexion and hip
   // abduction, the bearer's trunk inclination and lowering; each one's
   // bounds, and the swivel about the fixed resting contact normal.
-  const legRanges: IAutoMovieAngleRange[] = (
-    [
-      ["leftUpperLeg", "flexion"],
-      ["leftLowerLeg", "flexion"],
-      ["leftUpperLeg", "abduction"],
-    ] as const
-  ).map(
-    ([bone, axis]: LegCoordinate, k: number): IAutoMovieAngleRange =>
-      AutoMovieEngineKinematics.getConstraint(
-        bone,
-        readHumanBone(borne, bone)?.constraint ?? null,
-      )?.[axis] ?? { min: row.legs[k]!, max: row.legs[k]! },
+  const thigh: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+    AutoMovieEngineKinematics.getConstraint(
+      "leftUpperLeg",
+      readHumanBone(borne, "leftUpperLeg")?.constraint ?? null,
+    );
+  const shank: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+    AutoMovieEngineKinematics.getConstraint(
+      "leftLowerLeg",
+      readHumanBone(borne, "leftLowerLeg")?.constraint ?? null,
+    );
+  const legs: readonly ICoordinate[] = [
+    leg(thigh?.flexion ?? undefined, row.legs[0]!),
+    leg(shank?.flexion ?? undefined, row.legs[1]!),
+    leg(thigh?.abduction ?? undefined, row.legs[2]!),
+  ];
+  // A full turn spans every distinct orientation about the fixed support normal.
+  const coordinates: readonly ICoordinate[] = [
+    ...legs,
+    coordinate(0, 0, bends ? BENT : 0, BENT),
+    coordinate(0, 0, bends ? 1 : 0, 1),
+    coordinate(0, -180, 180, 360),
+  ];
+  const widest: number = Math.max(
+    ...coordinates.map(({ span }: ICoordinate): number => span),
   );
-  const start: number[] = [...row.legs, 0, 0, 0];
-  const sides: AutoMovieHumanSide[] = SIDES.filter(
-    (_: AutoMovieHumanSide, k: number): boolean =>
-      row.holds[k] !== null && grips[k] !== null,
+  const start: number[] = coordinates.map(
+    (c: ICoordinate): number => c.start,
   );
+  const n: number = coordinates.length;
+  // The change's curvature, diagonal, the same at every iterate.
+  const curvature: Float64Array[] = coordinates.map(
+    ({ weight }: ICoordinate): Float64Array => {
+      const diagonal: Float64Array = new Float64Array(n);
+      diagonal[0] = weight;
+      return diagonal;
+    },
+  );
+  const all: number[] = coordinates.map((_: ICoordinate, k: number) => k);
+  const key: ReturnType<typeof prepareHumanCarriedCouplingPoseKey> =
+    prepareHumanCarriedCouplingPoseKey(row);
+  const stood: ReturnType<typeof prepareHumanCarriedCouplingPoseStood> =
+    prepareHumanCarriedCouplingPoseStood(bearer);
+  const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(borne);
+  const whole: Registered = prepareReadHumanCarriedCouplingRigid(
+    bearer,
+    borne,
+    row,
+    held,
+    trunk,
+  );
+  const straddle: ReturnType<typeof prepareHumanCarriedStraddleClear> =
+    prepareHumanCarriedStraddleClear(bearer);
+  const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
+    borne.surfaces.regions;
+  function boneOf(
+    region: AutoMovieHumanoidRegion | null,
+  ): readonly AutoMovieHumanoidBone[] {
+    return region === null ? [] : [regions[region].bone];
+  }
+
   // A perturbation of the borne legs leaves the bearer's current stance exact.
   function at(
+    registered: Registered,
     x: readonly number[],
     sameStance?: HumanCarriedCouplingFitBones,
-    keyBones?: (
-      posture: IAutoMovieMotionHumanPosture,
-      joints?: IAutoMovieMotionHumanPosture["joints"],
-    ) => IAutoMovieResolvedBones,
   ): IHumanCarriedCouplingFitRead {
-    const theirs: HumanCarriedCouplingFitBones =
-      sameStance ??
-      humanCarriedCouplingPoseStood(bearer, {
-        incline: x[3]!,
-        depth: x[4]!,
-      });
-    const registration: IHumanCarriedCouplingRigidRead =
-      readHumanCarriedCouplingRigid(
-        bearer,
-        theirs,
-        borne,
-        row,
-        held,
-        [x[0]!, x[1]!, x[2]!],
-        {
-          incline: x[3]!,
-          depth: x[4]!,
-        },
-        x[5]!,
-        keyBones,
-      );
+    const stance: { incline: number; depth: number } = {
+      incline: x[3]!,
+      depth: x[4]!,
+    };
+    const theirs: HumanCarriedCouplingFitBones = sameStance ?? stood(stance);
+    const registration: IHumanCarriedCouplingRigidRead = registered(
+      theirs,
+      [x[0]!, x[1]!, x[2]!],
+      stance,
+      x[5]!,
+    );
     return { fit: registration.fit, mine: registration.bones, theirs };
   }
+  return (grips: Grip = held): IHumanCarriedCouplingFitRead => {
+  const sides: AutoMovieHumanSide[] = [];
+  if (row.holds[0] !== null && grips[0] !== null) sides.push("left");
+  if (row.holds[1] !== null && grips[1] !== null) sides.push("right");
   const gaps: (reading: IHumanCarriedCouplingFitRead) => number[] =
     prepareHumanCarriedGripGaps(bearer, borne, row, grips, sides, planted);
-  const keyed: IHumanCarriedCouplingFitRead = at(start);
+  const keyed: IHumanCarriedCouplingFitRead = at(whole, start);
   const keyGaps: number[] = gaps(keyed);
   if (
     keyGaps.every((g: number): boolean => g <= 0) &&
-    legRanges.every(
-      (range: IAutoMovieAngleRange, k: number): boolean =>
-        start[k]! >= range.min && start[k]! <= range.max,
+    legs.every(
+      (c: ICoordinate): boolean => c.start >= c.min && c.start <= c.max,
     )
   )
     return keyed;
 
-  const observed: AutoMovieHumanoidBone[] = [
-    borne.surfaces.regions[row.mine].bone,
-  ];
-  for (const region of [...held, ...grips])
-    if (
-      region !== null &&
-      !observed.includes(borne.surfaces.regions[region].bone)
-    )
-      observed.push(borne.surfaces.regions[region].bone);
-  if (
-    planted !== undefined &&
-    !observed.includes(borne.surfaces.regions[planted.region].bone)
-  )
-    observed.push(borne.surfaces.regions[planted.region].bone);
-  if (row.straddles === true) {
-    if (!observed.includes("leftLowerLeg")) observed.push("leftLowerLeg");
-    if (!observed.includes("rightLowerLeg")) observed.push("rightLowerLeg");
-  }
+  const observed: readonly AutoMovieHumanoidBone[] = distinct([
+    regions[row.mine].bone,
+    ...boneOf(held[0]),
+    ...boneOf(held[1]),
+    ...boneOf(grips[0]),
+    ...boneOf(grips[1]),
+    ...(planted === undefined ? [] : boneOf(planted.region)),
+    ...(row.straddles === true
+      ? (["leftLowerLeg", "rightLowerLeg"] as const)
+      : []),
+  ]);
   const keyBones: (
     posture: IAutoMovieMotionHumanPosture,
     joints?: IAutoMovieMotionHumanPosture["joints"],
   ) => IAutoMovieResolvedBones = prepareHumanTrunkResolve(borne, observed);
   // Only an inadmissible key needs to vary the legs or the bearer's stance.
-  const spans: number[] = [
-    ...legRanges.map((r: IAutoMovieAngleRange): number => r.max - r.min),
-    BENT,
-    1,
-    360,
-  ];
-  // A full turn spans every distinct orientation about the fixed support normal.
-  const widest: number = Math.max(...spans);
-  const ranges: IAutoMovieAngleRange[] = [
-    ...legRanges,
-    { min: 0, max: bends ? BENT : 0 },
-    { min: 0, max: bends ? 1 : 0 },
-    { min: -180, max: 180 },
-  ];
-  const weight: number[] = spans.map((s: number): number =>
-    s > 0 ? 1 / s ** 2 : 0,
-  );
-  const n: number = start.length;
-  // The change's curvature, diagonal, the same at every iterate.
-  const curvature: Float64Array[] = weight.map((w: number): Float64Array => {
-    const diagonal: Float64Array = new Float64Array(n);
-    diagonal[0] = w;
-    return diagonal;
-  });
-  const all: number[] = Array.from(
-    { length: n },
-    (_: unknown, k: number): number => k,
+  const partial: Registered = prepareReadHumanCarriedCouplingRigid(
+    bearer,
+    borne,
+    row,
+    held,
+    keyBones,
   );
   const origin: Float64Array = Float64Array.from(start);
   function evaluate(x: Float64Array): IReading {
     const read: IHumanCarriedCouplingFitRead =
-      x === origin ? keyed : at([...x], undefined, keyBones);
+      x === origin ? keyed : at(partial, [...x]);
     const g: number[] = x === origin ? keyGaps : gaps(read);
     return {
       read,
-      objective: all.reduce(
-        (s: number, k: number): number =>
-          s + (weight[k]! * (x[k]! - start[k]!) ** 2) / 2,
+      objective: coordinates.reduce(
+        (s: number, c: ICoordinate, k: number): number =>
+          s + (c.weight * (x[k]! - c.start) ** 2) / 2,
         0,
       ),
       violation: g.reduce(
@@ -208,42 +211,44 @@ export function readHumanCarriedCouplingFit(
   const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     Float64Array,
     IReading
-  > = humanSequentialConvexMinimise(
+  > = prepareHumanSequentialConvexMinimise<
+    Float64Array,
+    IReading,
+    IAutoMovieMotionHumanQuadraticProgram.IState
+  >(
     {
       // getClosestFeasiblePoint: each coordinate clamped into its range.
       closest: (x: Float64Array): Float64Array =>
         Float64Array.from(x, (v: number, k: number): number =>
-          Math.min(ranges[k]!.max, Math.max(ranges[k]!.min, v)),
+          Math.min(coordinates[k]!.max, Math.max(coordinates[k]!.min, v)),
         ),
       evaluate,
-      convexify: (
-        x: Float64Array,
-        e: IReading,
-        coefficient: number,
-      ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> => {
+      convexify: (x: Float64Array, e: IReading, coefficient: number) => {
         // Central differences at the step that balances their truncation
         // against round-off, one-sided at a range's end; an angle pinned
         // by its range has no slope.
-        const slope: number[][] = all.map((k: number): number[] => {
-          const h: number = spans[k]! * Number.EPSILON ** (1 / 3);
-          const up: number[] = [...x];
-          const down: number[] = [...x];
-          up[k] = Math.min(ranges[k]!.max, x[k]! + h);
-          down[k] = Math.max(ranges[k]!.min, x[k]! - h);
-          if (up[k]! <= down[k]!) return e.gaps.map((): number => 0);
-          const sameStance: HumanCarriedCouplingFitBones | undefined =
-            k < legRanges.length || k === 5 ? e.read.theirs : undefined;
-          const a: number[] =
-            up[k] === x[k] ? e.gaps : gaps(at(up, sameStance, keyBones));
-          const b: number[] =
-            down[k] === x[k] ? e.gaps : gaps(at(down, sameStance, keyBones));
-          return a.map(
-            (v: number, i: number): number => (v - b[i]!) / (up[k]! - down[k]!),
-          );
-        });
+        const slope: number[][] = coordinates.map(
+          (c: ICoordinate, k: number): number[] => {
+            const up: number[] = [...x];
+            const down: number[] = [...x];
+            up[k] = Math.min(c.max, x[k]! + c.step);
+            down[k] = Math.max(c.min, x[k]! - c.step);
+            if (up[k]! <= down[k]!) return e.gaps.map((): number => 0);
+            const sameStance: HumanCarriedCouplingFitBones | undefined =
+              k < legs.length || k === 5 ? e.read.theirs : undefined;
+            const a: number[] =
+              up[k] === x[k] ? e.gaps : gaps(at(partial, up, sameStance));
+            const b: number[] =
+              down[k] === x[k] ? e.gaps : gaps(at(partial, down, sameStance));
+            return a.map(
+              (v: number, i: number): number =>
+                (v - b[i]!) / (up[k]! - down[k]!),
+            );
+          },
+        );
         const q: Float64Array = Float64Array.from(
-          all,
-          (k: number): number => weight[k]! * (x[k]! - start[k]!),
+          coordinates,
+          (c: ICoordinate, k: number): number => c.weight * (x[k]! - c.start),
         );
 
         // The model's rows: the gaps priced at the coefficient, the ranges
@@ -269,50 +274,63 @@ export function readHumanCarriedCouplingFit(
                 weight: coefficient,
               }),
             ),
-            ...all.map(
-              (k: number): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
+            ...coordinates.map(
+              (
+                c: ICoordinate,
+                k: number,
+              ): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
                 key: `r|${k}`,
                 index: [k],
                 coef: [1],
-                l: ranges[k]!.min - x[k]!,
-                u: ranges[k]!.max - x[k]!,
+                l: c.min - x[k]!,
+                u: c.max - x[k]!,
               }),
             ),
           ],
         };
-        const trust: IAutoMovieMotionHumanQuadraticProgram.IRow[] = all.map(
-          (k: number): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
-            key: `t|${k}`,
-            index: [k],
-            coef: [1],
-            l: 0,
-            u: 0,
-          }),
-        );
-        const trusted: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
-          ...model,
-          rows: [...model.rows, ...trust],
-        };
+        const trust: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] =
+          all.map(
+            (k: number): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
+              key: `t|${k}`,
+              index: [k],
+              coef: [1],
+              l: 0,
+              u: 0,
+            }),
+          );
         const prepared: IHumanQuadraticModelModel =
-          humanQuadraticProgramPrepare(trusted);
-        const warm: IWarm = {};
+          humanQuadraticProgramPrepare({
+            ...model,
+            rows: [...model.rows, ...trust],
+          });
+        const value: ReturnType<typeof prepareHumanQuadraticValue> =
+          prepareHumanQuadraticValue(model);
         return {
           solve: (
             box: number,
-          ): IAutoMovieMotionHumanSequentialConvex.IStep<Float64Array> => {
-            all.forEach((k: number): void => {
-              trust[k]!.l = (-box * spans[k]!) / widest;
-              trust[k]!.u = (box * spans[k]!) / widest;
-            });
+            warm: IAutoMovieMotionHumanQuadraticProgram.IState | undefined,
+          ) => {
             const state: IAutoMovieMotionHumanQuadraticProgram.IState =
-              prepared.solve(trusted.rows, warm.state);
+              prepared.solve(
+                [
+                  ...model.rows,
+                  ...trust.map(
+                    (
+                      r: IAutoMovieMotionHumanQuadraticProgram.IRow,
+                      k: number,
+                    ): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
+                      ...r,
+                      l: (-box * coordinates[k]!.span) / widest,
+                      u: (box * coordinates[k]!.span) / widest,
+                    }),
+                  ),
+                ],
+                warm,
+              );
             // Only a converged state warms the next solve: an unfinished one
             // may hold a diverged iterate.
-            if (state.status !== "solved" && state.status !== "polished") {
-              warm.state = undefined;
+            if (state.status !== "solved" && state.status !== "polished")
               return { trial: x, merit: Infinity, failed: true };
-            }
-            warm.state = state;
 
             // The model merit at the solution: the change's quadratic about
             // the iterate and the priced linearised gaps, plus the change's
@@ -322,16 +340,16 @@ export function readHumanCarriedCouplingFit(
                 x,
                 (v: number, k: number): number => v + state.x[k]!,
               ),
-              merit: e.objective + HumanQuadraticValue(model, state.x),
+              merit: e.objective + value(state.x),
               failed: false,
+              state,
             };
           },
         };
       },
     },
-    origin,
     HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
-  );
+  )(origin);
   const met: IReading = solved.evaluation;
   const clear: boolean =
     met.greatest < HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance ||
@@ -341,23 +359,24 @@ export function readHumanCarriedCouplingFit(
         (_, index: number): boolean =>
           met.gaps[index]! < HUMAN_SEQUENTIAL_CONVEX_DEFAULTS.cntTolerance,
       ) &&
-      humanCarriedStraddleClear(bearer, met.read));
-  if (!clear)
+      straddle(met.read));
+  if (!clear) {
+    const widestGap: number = met.gaps.reduce(
+      (first: number, gap: number, i: number): number =>
+        first < 0 && gap === met.greatest ? i : first,
+      -1,
+    );
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "carry",
       value: solved.evaluation.greatest,
-      reason: `the ${row.mine}-to-${row.theirs} carry's ${sides[met.gaps.indexOf(met.greatest)] ?? "knee envelope"} clearance misses by ${(met.greatest * 1000).toFixed(2)} mm; the contact-preserving fit ended ${solved.status}`,
+      reason: `the ${row.mine}-to-${row.theirs} carry's ${sides[widestGap] ?? "knee envelope"} clearance misses by ${(met.greatest * 1000).toFixed(2)} mm; the contact-preserving fit ended ${solved.status}`,
       fix: "choose a carry whose holds lie within the bearer's arms, or a bearer of a longer reach",
     });
+  }
   // Downstream mass and contact consumers receive the full winning key.
   if (met.read === keyed) return keyed;
-  return {
-    ...met.read,
-    mine: resolveHumanTrunk(
-      borne,
-      humanCarriedCouplingPoseKey(row, met.read.fit.legs),
-    ),
+  return { ...met.read, mine: trunk(key(met.read.fit.legs)) };
   };
 }
 
@@ -367,6 +386,60 @@ export function readHumanCarriedCouplingFit(
  * the measure `HUMAN_TRUNK_RHYTHM` shares).
  */
 const BENT: number = 110;
+
+/*
+ * A coordinate the fit varies: where it starts, its range, the span its change
+ * and the box are measured in, the change's weight and the differences' step.
+ */
+interface ICoordinate {
+  start: number;
+  min: number;
+  max: number;
+  span: number;
+  weight: number;
+  step: number;
+}
+
+function coordinate(
+  start: number,
+  min: number,
+  max: number,
+  span: number,
+): ICoordinate {
+  return {
+    start,
+    min,
+    max,
+    span,
+    weight: span > 0 ? 1 / span ** 2 : 0,
+    step: span * Number.EPSILON ** (1 / 3),
+  };
+}
+
+/*
+ * A borne leg's coordinate within its joint's range, or fixed where it has none.
+ */
+function leg(
+  range: IAutoMovieAngleRange | undefined,
+  start: number,
+): ICoordinate {
+  const { min, max }: IAutoMovieAngleRange = range ?? {
+    min: start,
+    max: start,
+  };
+  return coordinate(start, min, max, max - min);
+}
+
+/*
+ * The bones, each once, in their order.
+ */
+function distinct(
+  bones: readonly AutoMovieHumanoidBone[],
+): readonly AutoMovieHumanoidBone[] {
+  return bones.filter((bone: AutoMovieHumanoidBone, i: number): boolean =>
+    bones.slice(0, i).every((before): boolean => before !== bone),
+  );
+}
 
 /*
  * A stance and legs' reading: the change, the summed and the greatest gap
@@ -384,20 +457,7 @@ interface IReading extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
   gaps: number[];
 }
 
-/*
- * The last solve of a model's rows, from which its next solve starts.
- */
-interface IWarm {
-  /*
-   * The last state; absent before the first solve.
-   */
-  state?: IAutoMovieMotionHumanQuadraticProgram.IState;
-}
-
-/*
- * Grip indices follow the carry row's left-to-right order.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+type Registered = ReturnType<typeof prepareReadHumanCarriedCouplingRigid>;
 
 /*
  * A borne region a hand holds, or no grip for that hand.
@@ -408,13 +468,3 @@ type HeldRegion = AutoMovieHumanoidRegion | null;
  * The borne regions held by the bearer's left and right hands.
  */
 type Grip = readonly [HeldRegion, HeldRegion];
-
-/*
- * The upper-leg coordinates used to vary the borne key pose.
- */
-type LegAxis = "flexion" | "abduction";
-
-/*
- * A clinical coordinate whose limits bound the key-pose fit.
- */
-type LegCoordinate = readonly [AutoMovieHumanoidBone, LegAxis];

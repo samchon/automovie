@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import { prepareHumanFrameScope } from "../../authoring/internal/humanFrameScope";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
@@ -44,13 +44,13 @@ export function planHumanRide(
       reason: `two foot sites carry a standing body, not a ${props.posture} one`,
       fix: "use posture stand with feet, or ride one site without feet",
     });
-  const scope: IAutoMovieMotionEntityReader.IScope = humanFrameScope(context);
-  const carrier: (film: number) => IAutoMovieRigidTransform = rideFrame(
+  const { start } = context;
+  const carrier: (t: number) => IAutoMovieRigidTransform = prepareRideFrame(
     context,
-    scope,
+    prepareHumanFrameScope(context)(),
     props,
   );
-  const site: IAutoMovieRigidTransform = carrier(context.start);
+  const site: IAutoMovieRigidTransform = carrier(start);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // The root's frame in the site's frame at the start: site⁻¹ · root.
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -69,24 +69,34 @@ export function planHumanRide(
         })
       : undefined;
   const share: number = props.share ?? leaned!.value;
+  const carry: (
+    site: IAutoMovieMotionFrameSample,
+  ) => IAutoMovieMotionRide.IResult = AutoMovieEngineMotionRide.prepareBase({
+    offset,
+    share,
+    gravity: AutoMovieEngineGravity.STANDARD,
+  });
   const h: number = AutoMovieEngineMotionFrame.STEP;
+  const perVelocity: number = 1 / (2 * h);
+  const perAcceleration: number = 1 / (h * h);
+  const attitude: number = props.attitude ?? 0;
   return {
     duration: props.phases.duration,
     events: [],
     contacts: rideContacts(context, props),
     ...(leaned === undefined ? {} : { defaults: [leaned.use] }),
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
       // The carrying frame's motion by central differences of the pure
       // frame read, so an averaged or two-footed site differentiates alike.
-      const film: number = context.start + seconds;
-      const before: IAutoMovieRigidTransform = carrier(film - h);
-      const now: IAutoMovieRigidTransform = carrier(film);
-      const after: IAutoMovieRigidTransform = carrier(film + h);
-      const sample: IAutoMovieMotionFrameSample = {
+      const time: number = start + t;
+      const before: IAutoMovieRigidTransform = carrier(time - h);
+      const now: IAutoMovieRigidTransform = carrier(time);
+      const after: IAutoMovieRigidTransform = carrier(time + h);
+      const carried: IAutoMovieMotionRide.IResult = carry({
         transform: now,
         velocity: AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(after.position, before.position),
-          1 / (2 * h),
+          perVelocity,
         ),
         angularVelocity: { x: 0, y: 0, z: 0 },
         acceleration: AutoMovieEngineVector3.scale(
@@ -94,20 +104,13 @@ export function planHumanRide(
             AutoMovieEngineVector3.subtract(after.position, now.position),
             AutoMovieEngineVector3.subtract(before.position, now.position),
           ),
-          1 / (h * h),
+          perAcceleration,
         ),
-      };
-      const carried: IAutoMovieMotionRide.IResult =
-        AutoMovieEngineMotionRide.base({
-          site: sample,
-          offset,
-          share,
-          gravity: AutoMovieEngineGravity.STANDARD,
-        });
+      });
       // The seat response: the share of the site's tilt since the start the
       // body leans back against, the tilt being the turn of the world's up.
       const tilt: IAutoMovieQuaternion =
-        props.attitude === undefined || props.attitude === 0
+        attitude === 0
           ? IDENTITY_TURN
           : AutoMovieEngineQuaternion.slerp(
               IDENTITY_TURN,
@@ -116,7 +119,7 @@ export function planHumanRide(
                   AutoMovieEngineQuaternion.multiply(now.rotation, inverse),
                 ),
               ),
-              props.attitude,
+              attitude,
             );
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         tilt,
@@ -148,27 +151,19 @@ export function planHumanRide(
 const IDENTITY_TURN: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /*
- * The world frame a carried base rides at a film second: the site, the
+ * Prepare the world frame a carried base rides at a film second: the site, the
  * midpoint frame of two foot sites, or either averaged over one period of the
  * carrier's cycle centred on the second. The average is a fixed eight-point
  * midpoint rule over the period, positions arithmetically and rotations by
  * the normalised sum on one hemisphere, so it is a pure function of the
  * second.
  */
-function rideFrame(
+function prepareRideFrame(
   context: IAutoMovieMotionHumanActionContext,
   scope: IAutoMovieMotionEntityReader.IScope,
   props: IAutoMovieMotionHumanBase.IRide<string>,
-): (film: number) => IAutoMovieRigidTransform {
-  function raw(film: number): IAutoMovieRigidTransform {
-    if (props.feet === undefined)
-      return AutoMovieEngineMotionFrame.transform(scope, props.site, film);
-    return mean([
-      AutoMovieEngineMotionFrame.transform(scope, props.feet.left, film),
-      AutoMovieEngineMotionFrame.transform(scope, props.feet.right, film),
-    ]);
-  }
-  if (props.average !== true) return raw;
+): (t: number) => IAutoMovieRigidTransform {
+  if (props.average !== true) return prepareRideSite(scope, props);
   const entity: string = props.site.entity ?? context.subject;
   const cycle: IAutoMovieMotionCycle | undefined = context
     .entity?.(entity)
@@ -181,16 +176,42 @@ function rideFrame(
       reason: `${entity} publishes no stride cycle to average over`,
       fix: "name a cycle the carrier's plan publishes, or ride the site as it moves",
     });
+  const site: (t: number) => IAutoMovieRigidTransform = prepareRideSite(
+    scope,
+    props,
+  );
   const SAMPLES: number = 8;
-  return (film: number): IAutoMovieRigidTransform => {
-    const period: number = cycle.period(film);
+  const ratios: readonly number[] = Array.from(
+    { length: SAMPLES },
+    (_: unknown, i: number): number => (i + 0.5) / SAMPLES - 0.5,
+  );
+  return (t: number): IAutoMovieRigidTransform => {
+    const period: number = cycle.period(t);
     // A carrier at rest has an infinite period: nothing to average over.
-    if (period === Infinity) return raw(film);
-    const frames: IAutoMovieRigidTransform[] = [];
-    for (let i: number = 0; i < SAMPLES; i++)
-      frames.push(raw(film + period * ((i + 0.5) / SAMPLES - 0.5)));
-    return mean(frames);
+    if (period === Infinity) return site(t);
+    return mean(
+      ratios.map(
+        (ratio: number): IAutoMovieRigidTransform => site(t + period * ratio),
+      ),
+    );
   };
+}
+
+/*
+ * Prepare the world frame of the ridden site, or the midpoint frame of two foot
+ * sites, at a film second.
+ */
+function prepareRideSite(
+  scope: IAutoMovieMotionEntityReader.IScope,
+  props: IAutoMovieMotionHumanBase.IRide<string>,
+): (t: number) => IAutoMovieRigidTransform {
+  if (props.feet === undefined)
+    return AutoMovieEngineMotionFrame.prepareTransform(scope, props.site);
+  const left: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieEngineMotionFrame.prepareTransform(scope, props.feet.left);
+  const right: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieEngineMotionFrame.prepareTransform(scope, props.feet.right);
+  return (t: number): IAutoMovieRigidTransform => mean([left(t), right(t)]);
 }
 
 /*

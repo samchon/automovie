@@ -165,7 +165,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
       );
 
     // The body's centroidal angular momentum, and the capture point's shift
-    // for it (`AutoMovieEnginePhysicalStanceSwing.momentum`, `spin`).
+    // for it (`AutoMovieEnginePhysicalStanceSwing.prepareMomentum`, `spin`).
     let whole: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const [index, share] of shares.entries())
       whole = AutoMovieEngineVector3.add(

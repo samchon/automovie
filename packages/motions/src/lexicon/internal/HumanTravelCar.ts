@@ -8,6 +8,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieHumanLimbGoal,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -799,8 +800,12 @@ export namespace HumanTravelCar {
             channels?: readonly AutoMovieMotionHumanChannel[],
             projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IAutoMovieMotionHumanPosture => {
-            const at: number = Math.min(duration, Math.max(0, t));
-            return ducked(undocked(at, channels, projection), duck(at), at);
+            const clamped: number = Math.min(duration, Math.max(0, t));
+            return ducked(
+              undocked(clamped, channels, projection),
+              duck(clamped),
+              clamped,
+            );
           },
         };
         return plan;

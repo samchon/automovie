@@ -176,15 +176,16 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   const turn: IAutoMovieRigidTransform = carrier(context.start + leave);
   const sign: number = side === "left" ? 1 : -1;
+  const pushes = HumanUnseatData.PUSHES[params.fall];
   const push: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineQuaternion.rotateVector(
       turn.rotation,
       AutoMovieEngineVector3.normalize({
-        ...HumanUnseatData.PUSHES[params.fall].direction,
-        x: sign * HumanUnseatData.PUSHES[params.fall].direction.x,
+        ...pushes.direction,
+        x: sign * pushes.direction.x,
       }),
     ),
-    params.push ?? HumanUnseatData.PUSHES[params.fall].speed,
+    params.push ?? pushes.speed,
   );
 
   // The lie it lands into and the height its root lies or stands at.
@@ -353,13 +354,12 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     ],
     contacts: [
       window("seat", "seat", 0, before, params.on),
-      ...(["left", "right"] as const)
-        .filter(
-          (s: AutoMovieHumanSide): boolean => context.entry.feet[s].planted,
-        )
-        .map((s: AutoMovieHumanSide) =>
-          window(`${s}Foot`, "plant", 0, before, params.on),
-        ),
+      ...(context.entry.feet.left.planted
+        ? [window("leftFoot", "plant", 0, before, params.on)]
+        : []),
+      ...(context.entry.feet.right.planted
+        ? [window("rightFoot", "plant", 0, before, params.on)]
+        : []),
       ...(standing
         ? (["leftFoot", "rightFoot"] as const).map((part) =>
             window(part, "plant", land / duration, 1),

@@ -71,18 +71,10 @@ export function humanResolveSwivel(
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(props.point, shoulder),
     );
-    function across(p: IAutoMovieVector3): IAutoMovieVector3 {
-      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, shoulder);
-      return AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(
-          v,
-          AutoMovieEngineVector3.scale(
-            axis,
-            AutoMovieEngineVector3.dot(v, axis),
-          ),
-        ),
-      );
-    }
+    const across: (p: IAutoMovieVector3) => IAutoMovieVector3 = prepareAcross(
+      shoulder,
+      axis,
+    );
     const angle: number =
       (Math.acos(
         Math.max(
@@ -111,6 +103,24 @@ export function humanResolveSwivel(
       [label, ...bodies.map((b): string => cell(b.body, place))].join("\t"),
     ),
   ].join("\n");
+}
+
+/*
+ * A point's direction from the shoulder, across the line to the wrist.
+ */
+function prepareAcross(
+  shoulder: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
+): (p: IAutoMovieVector3) => IAutoMovieVector3 {
+  return (p: IAutoMovieVector3): IAutoMovieVector3 => {
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, shoulder);
+    return AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)),
+      ),
+    );
+  };
 }
 
 /*

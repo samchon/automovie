@@ -19,48 +19,62 @@ import { poseBones } from "./poseBones";
  * and the pelvis joint, so a turned or listed pelvis counts and no other joint
  * needs posing.
  * Parameter body: The body.
- * Parameter root: The root, world metres.
- * Parameter rotation: The root's world rotation.
- * Parameter pelvis: The pelvis joint's clinical angles, degrees; rest when absent.
- * Returns: Each hip joint, world metres.
+ * Returns: The reader of each hip joint, world metres, from the root, world
+ * metres, its world rotation, and the pelvis joint's clinical angles, degrees;
+ * rest when absent.
  */
-export function hipJoints(
+export function prepareHipJoints(
   body: IAutoMovieMotionHumanBody,
+): (
   root: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   pelvis?: readonly [number, number, number],
-): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    {
-      skeleton: body.skeleton.id,
-      root: AutoMovieEngineTransform.of(root, rotation),
-      joints:
-        pelvis === undefined
-          ? []
-          : [
-              {
-                bone: "hips",
-                flexion: pelvis[0],
-                abduction: pelvis[1],
-                twist: pelvis[2],
-              },
-            ],
-    },
-    HUMAN_BONES_THIGHS,
-  );
-  return { left: hipOf(bones, "left"), right: hipOf(bones, "right") };
+) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
+  const skeleton: string = body.skeleton.id;
+  const left: ReturnType<typeof prepareHipOf> = prepareHipOf("left");
+  const right: ReturnType<typeof prepareHipOf> = prepareHipOf("right");
+  return (
+    root: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    pelvis?: readonly [number, number, number],
+  ): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
+    const bones: IAutoMovieResolvedBones = poseBones(
+      body,
+      {
+        skeleton,
+        root: AutoMovieEngineTransform.of(root, rotation),
+        joints:
+          pelvis === undefined
+            ? []
+            : [
+                {
+                  bone: "hips",
+                  flexion: pelvis[0],
+                  abduction: pelvis[1],
+                  twist: pelvis[2],
+                },
+              ],
+      },
+      HUMAN_BONES_THIGHS,
+    );
+    return { left: left(bones), right: right(bones) };
+  };
 }
 
 /*
- * Read one fresh hip origin without allocating a per-query side closure.
+ * One hip's origin.
+ * Parameter side: The side.
+ * Returns: The reader of the hip joint from posed bones.
  */
-function hipOf(
-  bones: IAutoMovieResolvedBones,
+function prepareHipOf(
   side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  const hip: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]];
-  if (hip === undefined)
-    throw new Error(`The rig lacks ${side}UpperLeg, so it has no hip joint`);
-  return hip.worldPosition;
+): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+  const thigh: "leftUpperLeg" | "rightUpperLeg" = `${side}UpperLeg`;
+  const index: number = AutoMovieEngineBoneIndex[thigh];
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
+    const hip: IAutoMovieResolvedBone | undefined = bones[index];
+    if (hip === undefined)
+      throw new Error(`The rig lacks ${thigh}, so it has no hip joint`);
+    return hip.worldPosition;
+  };
 }

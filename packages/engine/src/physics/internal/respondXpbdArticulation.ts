@@ -13,7 +13,6 @@ import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulat
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
 import { solveXpbdArticulation } from "./solveXpbdArticulation";
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";

@@ -2,13 +2,14 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanWeaponBones } from "./HumanWeaponBones";
+import { prepareHumanWeaponBones } from "./HumanWeaponBones";
+import type { IHumanWeaponBonesRead } from "./HumanWeaponBones";
+import type { IHumanWeaponTableRead } from "./IHumanWeaponTableRead";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
-import { humanWeaponPosed } from "./humanWeaponPosed";
+import { prepareHumanWeaponPosed } from "./humanWeaponPosed";
 import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
 
 /*
@@ -32,30 +33,31 @@ import { HUMAN_WEAPON_ENDS } from "./HUMAN_WEAPON_ENDS";
  * Parameter body: The performer's body.
  * Parameter trajectory: The action's free trajectory.
  * Parameter side: The arm's side.
- * Parameter seconds: Film seconds.
- * Returns: The four axis ends, world metres.
+ * Parameter prepared: The arm's endpoint reader, where its plan prepared one.
+ * Returns: The four axis ends, world metres, and the seeds their fits were
+ * chosen at, at a film second.
  */
-export function humanWeaponArm(
+export function prepareHumanWeaponArm(
   body: IAutoMovieMotionHumanBody,
   trajectory: HumanWeaponTrajectory,
   side: AutoMovieHumanSide,
-  seconds: number,
-  near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  kept?: (seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"]) => void,
   prepared?: IHumanPoseBones,
-): IAutoMovieVector3[] {
-  return humanWeaponPosed(
-    body,
-    HumanWeaponBones(
+): IHumanWeaponTableRead {
+  const bones: ReturnType<typeof prepareHumanWeaponBones> =
+    prepareHumanWeaponBones(
       body,
       trajectory,
-      seconds,
-      HUMAN_WEAPON_ENDS[`${side}Arm`],
+      side === "left" ? HUMAN_WEAPON_ENDS.leftArm : HUMAN_WEAPON_ENDS.rightArm,
       undefined,
-      near,
-      kept,
       prepared,
-    ),
-    side,
-  );
+    );
+  const posed: ReturnType<typeof prepareHumanWeaponPosed> =
+    prepareHumanWeaponPosed(body, side);
+  return (
+    t: number,
+    near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
+  ): ReturnType<IHumanWeaponTableRead> => {
+    const read: IHumanWeaponBonesRead = bones(t, near);
+    return { ends: posed(read.bones), seeds: read.seeds };
+  };
 }

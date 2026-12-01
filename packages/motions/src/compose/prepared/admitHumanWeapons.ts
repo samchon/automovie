@@ -13,16 +13,19 @@ export function admitHumanWeapons(
   part: IAutoMovieMotionHumanPreparedPart,
   earlier: readonly IAutoMovieMotionHumanPreparedPart[],
 ): void {
-  const ids: readonly string[] = [...earlier, part].flatMap(
-    (before: IAutoMovieMotionHumanPreparedPart): string[] =>
-      before.weapons.map(
-        (weapon: IAutoMovieMotionHumanPreparedWeapon): string => weapon.id,
-      ),
+  const named: readonly IAutoMovieMotionHumanPreparedWeapon[] = earlier.flatMap(
+    (
+      before: IAutoMovieMotionHumanPreparedPart,
+    ): readonly IAutoMovieMotionHumanPreparedWeapon[] => before.weapons,
   );
-  const first: number = ids.length - part.weapons.length;
   part.weapons.forEach(
     (weapon: IAutoMovieMotionHumanPreparedWeapon, j: number): void => {
-      if (ids.indexOf(weapon.id) < first + j)
+      if (
+        [...named, ...part.weapons.slice(0, j)].some(
+          (other: IAutoMovieMotionHumanPreparedWeapon): boolean =>
+            other.id === weapon.id,
+        )
+      )
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `${name}.weapons[${j}].id`,

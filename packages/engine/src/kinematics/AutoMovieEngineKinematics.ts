@@ -128,7 +128,10 @@ import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
 import type { IHingedArmScored } from "./internal/IHingedArmScored";
 import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
 import { boxRefusedArcs } from "./internal/boxRefusedArcs";
-import { descendDigitTasks } from "./internal/descendDigitTasks";
+import {
+  descendDigitTasks,
+  prepareDescendDigitTasks,
+} from "./internal/descendDigitTasks";
 import { hingedSwivelAhead } from "./internal/hingedSwivelAhead";
 import { hingedSwivelBounded } from "./internal/hingedSwivelBounded";
 import { hingedSwivelNear } from "./internal/hingedSwivelNear";
@@ -549,26 +552,24 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Prepare the reading of a pose's fresh clinical tuples by bone index, LAST
-   * duplicate wins. Null angles keep their clinical-zero reading. The caller
-   * owns the table and tuples; nothing is retained.
+   * Fresh clinical tuples by bone index, LAST duplicate wins. Null angles keep
+   * their clinical-zero reading. The caller owns the table and tuples; nothing
+   * is retained.
    *
-   * @returns The reader of the actual pose whose joint channels are read: fresh
-   *   indexed clinical-degree tuples.
+   * @param pose The actual pose whose joint channels are read.
+   * @returns Fresh indexed clinical-degree tuples.
    */
-  export function prepareIndexPoseJoints(): (
+  export function indexPoseJoints(
     pose: IAutoMoviePose,
-  ) => ([number, number, number] | undefined)[] {
-    return (pose: IAutoMoviePose): ([number, number, number] | undefined)[] => {
-      const table: ([number, number, number] | undefined)[] = [];
-      for (const joint of pose.joints)
-        table[AutoMovieEngineBoneIndex[joint.bone]] = [
-          joint.flexion ?? 0,
-          joint.abduction ?? 0,
-          joint.twist ?? 0,
-        ];
-      return table;
-    };
+  ): ([number, number, number] | undefined)[] {
+    const table: ([number, number, number] | undefined)[] = [];
+    for (const joint of pose.joints)
+      table[AutoMovieEngineBoneIndex[joint.bone]] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
+    return table;
   }
 
   /**
@@ -925,16 +926,26 @@ export namespace AutoMovieEngineKinematics {
    * trial and returns immediately. With no variables, the projected point and
    * empty-column primary Jacobian are the only possible result.
    *
+   * @param n The count of the variables.
    * @param props The residuals, the projection, the resolution and the primary's
    *   tolerance.
    * @returns The reader of the start: the variables where the descent stops,
    *   projected.
    */
   export function prepareFitDigitDescent(
+    n: number,
     props: Omit<IAutoMovieFitDigitDescent.IProps, "start">,
   ): (start: readonly number[]) => number[] {
+    const { read, project, step, tolerance, jacobian } = props;
+    const descend: ReturnType<typeof prepareDescendDigitTasks> =
+      prepareDescendDigitTasks(n, project, step);
     return (start: readonly number[]): number[] =>
-      descendDigitTasks({ ...props, start }).values;
+      descend({
+        start,
+        read,
+        tolerance,
+        ...(jacobian ? { jacobian } : {}),
+      }).values;
   }
 
   /**
@@ -1120,6 +1131,12 @@ export namespace AutoMovieEngineKinematics {
       (v: IDigitVariable): number =>
         v.range === null ? 0 : (v.range.min + v.range.max) / 2,
     );
+    const descendFrom: ReturnType<typeof prepareDescendDigitTasks> =
+      prepareDescendDigitTasks(
+        variables.length,
+        project,
+        AutoMovieEngineRomTolerance,
+      );
     const length: number = AutoMovieEngineVector3.length(input.effector.point);
 
     // The effector's motion for one resolution step of every joint: the
@@ -1257,13 +1274,7 @@ export namespace AutoMovieEngineKinematics {
       }
       const seed: number[] = seeded(posed.joints);
       function descend(start: readonly number[]): descendDigitTasks.IResult {
-        return descendDigitTasks({
-          start,
-          read,
-          project,
-          step: AutoMovieEngineRomTolerance,
-          tolerance,
-        });
+        return descendFrom({ start, read, tolerance });
       }
 
       // Continuation: the descent starts from the pose's own angles, so a
@@ -1487,9 +1498,14 @@ export namespace AutoMovieEngineKinematics {
       read: (
         joints: readonly (ArticulatedRotation | undefined)[] = [],
         root?: IAutoMovieTransform,
-        travels: readonly (number | undefined)[] = [],
-        order: readonly number[] = [],
+        ...given:
+          | []
+          | [
+              travels: readonly (number | undefined)[],
+              order: readonly number[],
+            ]
       ): readonly (IAutoMovieTransform | undefined)[] => {
+        const [travels = [], order = []] = given;
         for (let k: number = 0; k < joints.length; k++)
           if (
             joints[k] !== undefined &&
@@ -1821,27 +1837,19 @@ export namespace AutoMovieEngineKinematics {
    * region, with `e` the centre's distance to the base's edge along the push
    * and `lead` the current extrapolated centre's distance from the centre.
    *
-   * @param props The body's mass, length, reach, half foot length, step times
-   *   and gravity.
-   * @returns The reader of the body's state, the impulse and the support: the
-   *   outcome, the steps and the bounds.
-   * @throws {Error} When the mass, the length, the reach or the step time is
-   *   not positive, or there is no support point.
+   * @param props The body's mass, length, reach, half foot length, step time and
+   *   gravity.
+   * @returns The reader of the body's state, the impulse, the support and the
+   *   first foot's landing: the outcome, the steps and the bounds.
+   * @throws {Error} When the mass, the length, the reach or a step time is not
+   *   positive, or there is no support point, in that order, at the read.
    */
   export function prepareResolveAutoMovieBalanceOutcome(
     props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IBalanceMoment>,
   ): (moment: IBalanceMoment) => IAutoMovieResolveBalanceOutcome.IOutcome {
     const { mass, length, reach, step } = props;
-    if (
-      mass <= 0 ||
-      length <= 0 ||
-      reach <= 0 ||
-      step <= 0 ||
-      (props.first !== undefined && props.first <= 0)
-    )
-      throw new Error(
-        "The balance outcome needs a positive mass, pendulum length, reach and step time",
-      );
+    const invalid: boolean =
+      mass <= 0 || length <= 0 || reach <= 0 || step <= 0;
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
     const w0: number =
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
@@ -1866,14 +1874,18 @@ export namespace AutoMovieEngineKinematics {
     const a: number = Math.exp(w0 * step);
     const caught: number = reach + props.margin;
     const capturable: number = (caught * a) / (a - 1);
-    const first: number = props.first ?? step;
-    const diverged: number = Math.exp(w0 * first);
-    const converged: number = Math.exp(-w0 * first);
     return (
       moment: IBalanceMoment,
     ): IAutoMovieResolveBalanceOutcome.IOutcome => {
+    if (invalid || (moment.first !== undefined && moment.first <= 0))
+      throw new Error(
+        "The balance outcome needs a positive mass, pendulum length, reach and step time",
+      );
     if (moment.support.length === 0)
       throw new Error("The balance outcome needs a support point");
+    const first: number = moment.first ?? step;
+    const diverged: number = Math.exp(w0 * first);
+    const converged: number = Math.exp(-w0 * first);
     const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       moment.velocity,
       AutoMovieEngineVector3.scale(moment.impulse, 1 / mass),
@@ -1998,10 +2010,13 @@ export namespace AutoMovieEngineKinematics {
     };
   }
 
-  /** The body's state, the impulse and the support at one moment. */
+  /**
+   * The body's state, the impulse, the support and the first foot's landing at
+   * one moment.
+   */
   export type IBalanceMoment = Pick<
     IAutoMovieResolveBalanceOutcome.IProps,
-    "centre" | "velocity" | "impulse" | "at" | "support"
+    "centre" | "velocity" | "impulse" | "at" | "support" | "first"
   >;
 
   /**
@@ -4883,6 +4898,12 @@ export namespace AutoMovieEngineKinematics {
             overrides[index] ?? null,
           );
         return refusedOnUse<IPair>(
+          constraint === null ||
+            constraint.swingTwist === undefined ||
+            constraint.swingTwist === null
+            ? undefined
+            : axes[name],
+          "swingTwistRange axes",
           (): IPair =>
             prepareConstraintPair(
               name,
@@ -6714,15 +6735,12 @@ export namespace AutoMovieEngineKinematics {
         preparePosedSegmentBone(segment, indices[at]!),
     );
     const bones: AutoMovieHumanoidBone[] = [];
-    const listed: boolean[] = [];
     segments.forEach(
       (
         segment: IAutoMovieResolveCenterOfMass.ISegment,
         at: number,
       ): void => {
-        if (listed[indices[at]!] === true) return;
-        listed[indices[at]!] = true;
-        bones.push(segment.bone);
+        if (indices.indexOf(indices[at]!) === at) bones.push(segment.bone);
       },
     );
     return {
@@ -6761,10 +6779,6 @@ export namespace AutoMovieEngineKinematics {
             at: number,
           ): IAutoMovieVector3 => places[at]!(posed[at]!(resolved)),
         ),
-      between:
-        AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(model),
-      rates:
-        AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates(model),
     };
   }
   /**
@@ -6802,29 +6816,6 @@ export namespace AutoMovieEngineKinematics {
      * rigid-part records. A missing bone throws.
      */
     readonly place: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
-
-    /**
-     * Apply the two-pose momentum reduction to this model's ordered posed
-     * snapshots and a positive interval in seconds.
-     */
-    readonly between: (
-      before: AutoMovieEngineKinematics.IPosedBody,
-      after: AutoMovieEngineKinematics.IPosedBody,
-      duration: number,
-    ) => AutoMovieEngineKinematics.IMomentumMeasure;
-
-    /**
-     * Instantaneous momentum of this exact owned model and its current posed/rate
-     * snapshot. No source, rate map or result is retained.
-     */
-    readonly rates: (
-      posed: AutoMovieEngineKinematics.IPosedBody,
-      bones: IAutoMovieResolvedBones,
-      rates: readonly (
-        | AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-        | undefined
-      )[],
-    ) => IAutoMovieBodyMomentum;
   }
 
   /** A body's measure and its surfaces, read in one pass. */
@@ -7509,6 +7500,8 @@ function prepareJointComposer(
   frame: IAutoMovieRestFrame | undefined,
 ): IJointComposer {
   return refusedOnUse<IJointComposer>(
+    axes,
+    "jointToQuaternion axes",
     (): IJointComposer =>
       AutoMovieEngineKinematics.prepareJointToQuaternion(axes, frame),
     (refuse: () => never): IJointComposer => refuse,
@@ -7527,6 +7520,8 @@ function prepareJointReader(
   return refusedOnUse<
     (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles
   >(
+    axes,
+    "decomposeJointRotation axes",
     (): ((q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles) =>
       AutoMovieEngineKinematics.prepareDecomposeJointRotation(
         axes,
@@ -7540,20 +7535,24 @@ function prepareJointReader(
 }
 
 /*
- * A preparation, or where it refuses, the reader that throws that same refusal
- * where it is used.
+ * A preparation on a bone's axes, or where `normalizeJointAxes` refuses them,
+ * the reader that throws that same refusal where it is used.
  */
 function refusedOnUse<Prepared>(
+  axes: IAutoMovieJointAxes | undefined,
+  path: string,
   prepare: () => Prepared,
   refused: (refuse: () => never) => Prepared,
 ): Prepared {
-  try {
-    return prepare();
-  } catch (error) {
-    return refused((): never => {
-      throw error;
-    });
-  }
+  const issue: IAutoMovieJointAxesIssue | undefined =
+    axes === undefined
+      ? undefined
+      : AutoMovieEngineKinematics.validateJointAxesBasis(axes, path)[0];
+  return issue === undefined
+    ? prepare()
+    : refused((): never => {
+        throw new Error(`${issue.path} ${issue.expected}`);
+      });
 }
 
 /*

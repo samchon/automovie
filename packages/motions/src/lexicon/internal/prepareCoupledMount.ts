@@ -78,6 +78,10 @@ export function prepareCoupledMount(
     body,
     source,
     // The anchor's bone joins the side's hip and foot unless it is one of them.
+    // The two treads' lists may name one bone twice (both anchors on a bone
+    // above the legs): the demand takes each row once
+    // (`preparePoseBoneDemand`), so the resolved bones are those of the
+    // list that was deduped over both treads.
     treads.flatMap<AutoMovieHumanoidBone>(({ side, candidate }) => {
       const upper: AutoMovieHumanoidBone =
         side === "left" ? "leftUpperLeg" : "rightUpperLeg";

@@ -22,8 +22,8 @@ export interface IAutoMovieEngineMotionPlan {
    *
    * Reads before `from` and after `to` hold the nearer end at rest.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns A fresh sample, world metres and radians per second.
    */
-  at: (seconds: number) => IAutoMovieMotionFrameSample;
+  at: (t: number) => IAutoMovieMotionFrameSample;
 }

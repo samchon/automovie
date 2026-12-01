@@ -59,16 +59,10 @@ export function prepareCoupleHumanSimulationGrips(
       )
       .map(({ grip }: IPair): IHeld => grip);
     const group: number[] = [place];
-    const joined: boolean[] = members.map(
-      (_member: Pick<IHumanSimulationMember, "subject">, i: number): boolean =>
-        i === place,
-    );
     for (let i: number = 0; i < group.length; ++i)
       for (const { gripper, gripped } of active)
-        if (gripper === group[i] && !joined[gripped]!) {
-          joined[gripped] = true;
+        if (gripper === group[i] && !group.includes(gripped))
           group.push(gripped);
-        }
     return group.length === 1
       ? undefined
       : `grip:${group

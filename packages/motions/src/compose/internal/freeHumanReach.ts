@@ -4,28 +4,34 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { motionHumanContactFreedom } from "./motionHumanContactFreedom";
+import { prepareHumanContactFreedom } from "./motionHumanContactFreedom";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 
 /*
  * The goal's freedom as the planners read it at a second: a path resolved
- * into the cylinder it is then (`motionHumanContactFreedom`), any other as
+ * into the cylinder it is then (`prepareHumanContactFreedom`), any other as
  * authored, none when the goal states none.
  */
-export function freeHumanReach(
+export function prepareFreeHumanReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
-  seconds: number,
+): (
+  t: number,
   contact: IAutoMovieVector3,
   hand: IAutoMovieQuaternion,
-): { freedom?: IAutoMovieMotionContactFreedom } {
-  const freedom: IAutoMovieMotionContactFreedom | undefined =
-    motionHumanContactFreedom(
-      context,
-      props.goal.freedom,
-      seconds,
+) => { freedom?: IAutoMovieMotionContactFreedom } {
+  const read: ReturnType<typeof prepareHumanContactFreedom> =
+    prepareHumanContactFreedom(context, props.goal.freedom);
+  return (
+    t: number,
+    contact: IAutoMovieVector3,
+    hand: IAutoMovieQuaternion,
+  ): { freedom?: IAutoMovieMotionContactFreedom } => {
+    const freedom: IAutoMovieMotionContactFreedom | undefined = read(
+      t,
       contact,
       hand,
     );
-  return freedom === undefined ? {} : { freedom };
+    return freedom === undefined ? {} : { freedom };
+  };
 }

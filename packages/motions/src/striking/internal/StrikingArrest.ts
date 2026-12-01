@@ -23,26 +23,29 @@ export namespace StrikingArrest {
    * Parameter velocity: Its speed then, metres per second.
    * Parameter to: Where it comes to rest, metres.
    * Parameter span: How long the arrest takes, seconds; positive.
-   * Parameter elapsed: Seconds since the interruption; held at the ends outside [0,
-   * span].
-   * Returns: The travel, metres.
+   * Returns: A reader of the travel, metres, from the seconds since the
+   * interruption, held at the ends outside [0, span].
    * When the span is not positive.
    */
-  export function settle(
+  export function prepareSettle(
     from: number,
     velocity: number,
     to: number,
     span: number,
-    elapsed: number,
-  ): number {
+  ): (elapsed: number) => number {
     if (span <= 0) throw new Error("An arrest takes a positive time");
-    const u: number = Math.min(1, Math.max(0, elapsed / span));
-    const h: number = u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5;
-    return (
-      from +
-      velocity * span * h +
-      (to - from) * AutoMovieEngineMotionSampling.minimumJerkShare(u)
-    );
+    // The distance the speed would cover over the span, and the travel's change.
+    const coast: number = velocity * span;
+    const change: number = to - from;
+    return (elapsed: number): number => {
+      const u: number = Math.min(1, Math.max(0, elapsed / span));
+      const h: number = u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5;
+      return (
+        from +
+        coast * h +
+        change * AutoMovieEngineMotionSampling.minimumJerkShare(u)
+      );
+    };
   }
 
   /*

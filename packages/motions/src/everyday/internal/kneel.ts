@@ -289,11 +289,10 @@ export namespace kneel {
     // kneeling height as the knee comes to the floor. `along` asks the hips'
     // place for the trajectory's solve.
     type Trajectory = kneelWrite.Trajectory;
+    const windowWeight: ReturnType<typeof HumanPhysics.prepareWeightAt> =
+      HumanPhysics.prepareWeightAt(window);
     function weightAt(t: number): number {
-      return HumanPhysics.weightAt(
-        window,
-        t > settled ? t + stationary : t,
-      );
+      return windowWeight(t > settled ? t + stationary : t);
     }
     // The body writer, made again as the landed heights and the hips'
     // trajectories become known.
@@ -425,10 +424,9 @@ export namespace kneel {
       to: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
         _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      ): IAutoMovieMotionHumanPosture =>
-        write(posture, seconds, undefined),
+      ): IAutoMovieMotionHumanPosture => write(posture, t, undefined),
     };
 
     const { hand, open }: kneelHands.IHands = kneelHands({
@@ -471,17 +469,13 @@ export namespace kneel {
     // The settled kneel is prepared once and holds through the rest.
     const held: IAutoMovieMotionHumanPosture = trajectory.posture(settled);
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-      seconds,
+      t,
       channels,
       projection,
     ) =>
-      settled <= seconds && seconds <= release
+      settled <= t && t < release
         ? held
-        : trajectory.posture(
-            movingSecond(seconds),
-            channels,
-            projection,
-          );
+        : trajectory.posture(movingSecond(t), channels, projection);
     return prepareDryKneeSupport(context, {
       ...trajectory,
       ...HumanPhysics.declared(context.params, window),

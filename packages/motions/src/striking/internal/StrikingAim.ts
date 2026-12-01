@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanStrikingAim,
   IAutoMovieSuperposeMinimumJerk,
@@ -70,27 +73,27 @@ export namespace StrikingAim {
    * then plus its velocity (a backward difference over one step) times the time
    * left.
    * Parameter aim: The target's point at a film second.
-   * Parameter seconds: The observation second.
    * Parameter impact: The contact second.
    * Parameter step: The difference step, seconds.
-   * Returns: World metres.
+   * Returns: A reader of the point, world metres, from the observation time.
    */
-  export function predict(
-    aim: (seconds: number) => IAutoMovieVector3,
-    seconds: number,
+  export function preparePredict(
+    aim: (t: number) => IAutoMovieVector3,
     impact: number,
     step: number,
-  ): IAutoMovieVector3 {
-    const now: IAutoMovieVector3 = aim(seconds);
-    const before: IAutoMovieVector3 = aim(seconds - step);
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(now, before),
-      1 / step,
-    );
-    return AutoMovieEngineVector3.add(
-      now,
-      AutoMovieEngineVector3.scale(velocity, Math.max(0, impact - seconds)),
-    );
+  ): (t: number) => IAutoMovieVector3 {
+    return (t: number): IAutoMovieVector3 => {
+      const now: IAutoMovieVector3 = aim(t);
+      const before: IAutoMovieVector3 = aim(t - step);
+      const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(now, before),
+        1 / step,
+      );
+      return AutoMovieEngineVector3.add(
+        now,
+        AutoMovieEngineVector3.scale(velocity, Math.max(0, impact - t)),
+      );
+    };
   }
 
   /*
@@ -103,7 +106,7 @@ export namespace StrikingAim {
    * Returns: The tracker, every observation's prediction made when it is.
    */
   export function track(
-    aim: (seconds: number) => IAutoMovieVector3,
+    aim: (t: number) => IAutoMovieVector3,
     timing: IAutoMovieMotionHumanStrikingAim.ITiming,
     offset: IAutoMovieVector3,
   ): IAutoMovieMotionHumanStrikingAim.ITracker {
@@ -111,69 +114,50 @@ export namespace StrikingAim {
 
     // Every observation's prediction, made once here in observation order:
     // the knots of the corrections the tracker superposes.
+    const predict: (t: number) => IAutoMovieVector3 = preparePredict(
+      aim,
+      timing.impact,
+      timing.step,
+    );
     const predictions: readonly IAutoMovieVector3[] = times.map(
       (t: number): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          predict(aim, t, timing.impact, timing.step),
-          offset,
-        ),
+        AutoMovieEngineVector3.add(predict(t), offset),
     );
-    function prediction(k: number): IAutoMovieVector3 {
-      return predictions[k]!;
-    }
-    const planned: IAutoMovieVector3 = prediction(0);
-    function started(
-      seconds: number,
-      emit: (
-        displacement: IAutoMovieVector3,
-        start: number,
-        duration: number,
-      ) => void,
-    ): void {
-      for (let k: number = 1; k < times.length; k++) {
-        const start: number = times[k]! + timing.latency;
-        if (start > seconds) break;
-        emit(
-          AutoMovieEngineVector3.subtract(prediction(k), prediction(k - 1)),
+    const planned: IAutoMovieVector3 = predictions[0]!;
+    // Each correction after the first observation: the change of the
+    // prediction, starting one latency after its observation and lasting to
+    // the contact; and the goal once each of them has been added, in order.
+    const units: IAutoMovieSuperposeMinimumJerk.IUnit[] = times
+      .slice(1)
+      .map((time: number, i: number): IAutoMovieSuperposeMinimumJerk.IUnit => {
+        const start: number = time + timing.latency;
+        return {
+          displacement: AutoMovieEngineVector3.subtract(
+            predictions[i + 1]!,
+            predictions[i]!,
+          ),
           start,
-          timing.impact - start,
-        );
-      }
-    }
-    const units: IAutoMovieMotionHumanStrikingAim.ITracker["units"] = (
-      seconds: number,
-    ): IAutoMovieSuperposeMinimumJerk.IUnit[] => {
-      const out: IAutoMovieSuperposeMinimumJerk.IUnit[] = [];
-      started(
-        seconds,
-        (
-          displacement: IAutoMovieVector3,
-          start: number,
-          duration: number,
-        ): void => {
-          out.push({ displacement, start, duration });
-        },
+          duration: timing.impact - start,
+        };
+      });
+    const goals: IAutoMovieVector3[] = [planned];
+    for (const unit of units)
+      goals.push(
+        AutoMovieEngineVector3.add(goals[goals.length - 1]!, unit.displacement),
       );
-      return out;
-    };
+    // The corrections that have started by a time, whose starts ascend.
+    function started(t: number): number {
+      return AutoMovieEngineKeyframeSearch.firstAfter(
+        units.length,
+        (index: number): number => units[index]!.start,
+        t,
+      );
+    }
     return {
       planned,
-      units,
-      goal: (seconds: number): IAutoMovieVector3 => {
-        const displacements: IAutoMovieVector3[] = [];
-        started(seconds, (displacement: IAutoMovieVector3): void => {
-          displacements.push(displacement);
-        });
-
-        // Keep every opaque target observation before the original ordered fold.
-        return displacements.reduce(
-          (
-            g: IAutoMovieVector3,
-            displacement: IAutoMovieVector3,
-          ): IAutoMovieVector3 => AutoMovieEngineVector3.add(g, displacement),
-          planned,
-        );
-      },
+      units: (t: number): IAutoMovieSuperposeMinimumJerk.IUnit[] =>
+        units.slice(0, started(t)),
+      goal: (t: number): IAutoMovieVector3 => goals[started(t)]!,
     };
   }
 }

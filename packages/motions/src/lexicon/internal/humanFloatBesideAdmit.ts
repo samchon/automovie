@@ -21,8 +21,8 @@ export function humanFloatBesideAdmit(
     "duration" | "transition" | "side" | "blocked"
   >,
 ): IAutoMovieMotionEvent[] {
-  const { duration: seconds, transition, side, blocked = [] } = params;
-  if (transition <= 0 || transition >= seconds)
+  const { duration, transition, side, blocked = [] } = params;
+  if (transition <= 0 || transition >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -42,6 +42,6 @@ export function humanFloatBesideAdmit(
     });
   return [
     { name: "slideOff", share: 0 },
-    { name: "afloat", share: transition / seconds },
+    { name: "afloat", share: transition / duration },
   ];
 }

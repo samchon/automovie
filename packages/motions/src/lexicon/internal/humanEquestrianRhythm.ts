@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { IAutoMovieMotionHumanRide } from "@automovie/interface";
 
 /*
@@ -16,38 +19,47 @@ import type { IAutoMovieMotionHumanRide } from "@automovie/interface";
  * Returns: The saddle pitch and roll, degrees, the two-point rise, the flight's
  * fold and the look's turn, each 0 to 1 but the angles.
  */
-export function humanEquestrianRhythm(
-  input: humanEquestrianRhythm.IInput,
-): humanEquestrianRhythm.IResponse {
-  const { at, active, stride, jump, look } = input;
-  const cycle: number = (stride?.phase ?? 0) * 2 * Math.PI;
-  const rocking: boolean =
-    stride?.gait === "canter" || stride?.gait === "gallop";
-  return {
-    pitch:
-      stride === undefined
-        ? 0
-        : active *
-          Math.sin(rocking ? cycle : 2 * cycle) *
-          (1 - Math.cos(cycle)) *
-          (stride.gait === "walk" ? 1.5 : 2.5),
-    roll: rocking
-      ? (stride!.lead === "right" ? -1 : 1) *
-        active *
-        Math.sin(cycle) *
-        (1 - Math.cos(cycle))
-      : 0,
-    rise: humanEquestrianRhythm.jumping(jump, at),
-    airborne:
-      jump !== undefined && at > jump[1] && at < jump[2]
-        ? Math.sin(Math.PI * ((at - jump[1]) / (jump[2] - jump[1]))) ** 2
+export function prepareHumanEquestrianRhythm(
+  fixed: humanEquestrianRhythm.IFixed,
+): (input: humanEquestrianRhythm.IInput) => humanEquestrianRhythm.IResponse {
+  const { jump, look } = fixed;
+  const rise: (t: number) => number =
+    humanEquestrianRhythm.prepareJumping(jump);
+  const takeoff: number = jump === undefined ? 0 : jump[1];
+  const flight: number = jump === undefined ? 0 : jump[2] - jump[1];
+  return (
+    input: humanEquestrianRhythm.IInput,
+  ): humanEquestrianRhythm.IResponse => {
+    const { t, active, stride } = input;
+    const cycle: number = (stride?.phase ?? 0) * 2 * Math.PI;
+    const rocking: boolean =
+      stride?.gait === "canter" || stride?.gait === "gallop";
+    return {
+      pitch:
+        stride === undefined
+          ? 0
+          : active *
+            Math.sin(rocking ? cycle : 2 * cycle) *
+            (1 - Math.cos(cycle)) *
+            (stride.gait === "walk" ? 1.5 : 2.5),
+      roll: rocking
+        ? (stride!.lead === "right" ? -1 : 1) *
+          active *
+          Math.sin(cycle) *
+          (1 - Math.cos(cycle))
         : 0,
-    turn:
-      look === undefined
-        ? 0
-        : AutoMovieEngineMotionSampling.minimumJerkShare(
-            1 - Math.min(1, Math.abs(at - look.peak) / look.half),
-          ),
+      rise: rise(t),
+      airborne:
+        jump !== undefined && t > jump[1] && t < jump[2]
+          ? Math.sin(Math.PI * ((t - takeoff) / flight)) ** 2
+          : 0,
+      turn:
+        look === undefined
+          ? 0
+          : AutoMovieEngineMotionSampling.minimumJerkShare(
+              1 - Math.min(1, Math.abs(t - look.peak) / look.half),
+            ),
+    };
   };
 }
 
@@ -96,13 +108,28 @@ export namespace humanEquestrianRhythm {
   }
 
   /*
+   * What the rhythm reads of the ride before any second.
+   */
+  export interface IFixed {
+    /*
+     * The jump, if any.
+     */
+    jump?: Jump;
+
+    /*
+     * The look back, if any.
+     */
+    look?: ILook;
+  }
+
+  /*
    * What the rhythm reads at a second.
    */
   export interface IInput {
     /*
      * Ride seconds.
      */
-    at: number;
+    t: number;
 
     /*
      * The gait response's fade weight, 0 to 1.
@@ -113,16 +140,6 @@ export namespace humanEquestrianRhythm {
      * The stride under way, if any.
      */
     stride?: IStride;
-
-    /*
-     * The jump, if any.
-     */
-    jump?: Jump;
-
-    /*
-     * The look back, if any.
-     */
-    look?: ILook;
   }
 
   /*
@@ -156,38 +173,54 @@ export namespace humanEquestrianRhythm {
   }
 
   /*
-   * The phase between adjacent touchdowns, at rest outside the track.
+   * Prepare the phase between adjacent touchdowns, at rest outside the track.
    * Parameter touchdowns: The touchdowns, ride seconds, increasing.
-   * Parameter at: Ride seconds.
-   * Returns: 0 to 1.
+   * Returns: The reader of 0 to 1, from ride seconds.
    */
-  export function phase(touchdowns: readonly number[], at: number): number {
-    let low: number = 0;
-    let high: number = touchdowns.length - 1;
-    if (high < 1 || at <= touchdowns[low]! || at >= touchdowns[high]!) return 0;
-    while (high - low > 1) {
-      const middle: number = low + Math.floor((high - low) / 2);
-      if (touchdowns[middle]! <= at) low = middle;
-      else high = middle;
-    }
-    return (at - touchdowns[low]!) / (touchdowns[high]! - touchdowns[low]!);
+  export function preparePhase(
+    touchdowns: readonly number[],
+  ): (t: number) => number {
+    const last: number = touchdowns.length - 1;
+    if (last < 1) return (): number => 0;
+    const segment: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        touchdowns.length,
+        (index: number): number => touchdowns[index]!,
+        "next",
+      );
+    return (t: number): number => {
+      if (t <= touchdowns[0]! || t >= touchdowns[last]!) return 0;
+      const low: number = segment(t);
+      return (
+        (t - touchdowns[low]!) / (touchdowns[low + 1]! - touchdowns[low]!)
+      );
+    };
   }
 
   /*
-   * The two-point rise: approached smoothly, held in flight, settled after the
-   * landing.
+   * Prepare the two-point rise: approached smoothly, held in flight, settled
+   * after the landing.
    * Parameter jump: The jump, if any.
-   * Parameter at: Ride seconds.
-   * Returns: 0 to 1.
+   * Returns: The reader of 0 to 1, from ride seconds.
    */
-  export function jumping(jump: Jump | undefined, at: number): number {
-    if (jump === undefined) return 0;
+  export function prepareJumping(
+    jump: Jump | undefined,
+  ): (t: number) => number {
+    if (jump === undefined) return (): number => 0;
     const [approach, takeoff, landing, recovery]: Jump = jump;
-    if (at <= approach || at >= recovery) return 0;
-    if (at < takeoff)
-      return AutoMovieEngineMotionSampling.minimumJerkShare((at - approach) / (takeoff - approach));
-    if (at > landing)
-      return AutoMovieEngineMotionSampling.minimumJerkShare((recovery - at) / (recovery - landing));
-    return 1;
+    const up: number = takeoff - approach;
+    const down: number = recovery - landing;
+    return (t: number): number => {
+      if (t <= approach || t >= recovery) return 0;
+      if (t < takeoff)
+        return AutoMovieEngineMotionSampling.minimumJerkShare(
+          (t - approach) / up,
+        );
+      if (t > landing)
+        return AutoMovieEngineMotionSampling.minimumJerkShare(
+          (recovery - t) / down,
+        );
+      return 1;
+    };
   }
 }

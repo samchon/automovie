@@ -3,41 +3,56 @@ import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 /*
  * Each bearing part's lowest support candidate at a reading: the point the
  * part rests on, every other candidate of it kept out of the floor.
- * Parameter r: The reading.
- * Returns: Indices into the reading's heights, one per bearing part that has
- * a candidate.
+ * Parameter members: Each bearing part's shapes (`IReading.members`).
+ * Returns: The reader, from a reading, of indices into its heights, one per
+ * bearing part that has a candidate.
  */
-export function humanBodyFitLowest(r: IHumanBodyFitRowsReading): number[] {
-  if (r.members.length === 0) return [];
-  if (r.members.length === 1) {
-    if (r.members[0] === undefined) return [];
-    const mine: number[] = r.members[0];
-    let best: number = -1;
-    r.heights.forEach((h: number, c: number): void => {
-      if (mine.includes(r.of[c]!) && (best < 0 || h < r.heights[best]!))
-        best = c;
-    });
-    return best < 0 ? [] : [best];
+export function prepareHumanBodyFitLowest(
+  members: IHumanBodyFitRowsReading["members"],
+): (r: Pick<IHumanBodyFitRowsReading, "heights" | "of">) => number[] {
+  if (members.length === 0) return (): number[] => [];
+  if (members.length === 1) {
+    const mine: number[] | undefined = members[0];
+    if (mine === undefined) return (): number[] => [];
+    return ({
+      heights,
+      of,
+    }: Pick<IHumanBodyFitRowsReading, "heights" | "of">): number[] => {
+      let best: number = -1;
+      heights.forEach((h: number, c: number): void => {
+        if (
+          mine.some((shape: number): boolean => shape === of[c]) &&
+          (best < 0 || h < heights[best]!)
+        )
+          best = c;
+      });
+      return best < 0 ? [] : [best];
+    };
   }
 
   // Preserve every part's original candidate order while visiting a
   // candidate only for parts that actually own its shape.
   const owners: (number[] | undefined)[] = [];
-  const out: number[] = r.members.map((): number => -1);
-  r.members.forEach((shapes: number[], k: number): void => {
+  members.forEach((shapes: number[], k: number): void => {
     for (const shape of shapes) {
       const parts: number[] | undefined = owners[shape];
       if (parts === undefined) owners[shape] = [k];
       else if (parts[parts.length - 1] !== k) parts.push(k);
     }
   });
-  r.heights.forEach((h: number, c: number): void => {
-    const parts: number[] | undefined = owners[r.of[c]!];
-    if (parts === undefined) return;
-    for (const k of parts) {
-      const best: number = out[k]!;
-      if (best < 0 || h < r.heights[best]!) out[k] = c;
-    }
-  });
-  return out.filter((c: number): boolean => c >= 0);
+  return ({
+    heights,
+    of,
+  }: Pick<IHumanBodyFitRowsReading, "heights" | "of">): number[] => {
+    const out: number[] = members.map((): number => -1);
+    heights.forEach((h: number, c: number): void => {
+      const parts: number[] | undefined = owners[of[c]!];
+      if (parts === undefined) return;
+      for (const k of parts) {
+        const best: number = out[k]!;
+        if (best < 0 || h < heights[best]!) out[k] = c;
+      }
+    });
+    return out.filter((c: number): boolean => c >= 0);
+  };
 }

@@ -11,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBall } from "../../ballStrike/internal/HumanBall";
+import { prepareHumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { catchObject } from "./catchObject";
 import { readThrowObjectLaunch } from "./readThrowObjectLaunch";
 import { throwObject } from "./throwObject";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Where and when the throw is met.
@@ -50,14 +50,14 @@ export function catchObjectApproach(
       reason: `${context.params.partner} is a ${placed.name}, not a throw`,
       fix: "give the throw an anchor and name that anchor in from",
     });
-  // Bound after narrowing: the hoisted `centre` below reads it.
   const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch = read;
   const ahead: number =
-    humanFrameLocal(frame, launch.point).z - catchObjectApproach.REACH * arm;
-  const closing: number = -humanFrameLocal(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
-    launch.velocity,
-  ).z;
+    prepareHumanFrameLocal(frame)(launch.point).z -
+    catchObjectApproach.REACH * arm;
+  const closing: number = -prepareHumanFrameLocal({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: frame.yaw,
+  })(launch.velocity).z;
   const released: number = placed.start + launch.seconds - context.start;
 
   // The launch flies the prop's origin; the catch meets the ball's centre,
@@ -65,15 +65,10 @@ export function catchObjectApproach(
   // that offset as the ball leaves the hand, carried along the path.
   const leaving: number = placed.start + launch.seconds;
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    HumanBall(context, context.params.ball, leaving, "ball").centre,
+    prepareHumanBall(context, context.params.ball, "ball")(leaving).centre,
     context.prop(context.params.ball).frame(leaving).position,
   );
-  function centre(seconds: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      throwObject.path(launch, Math.max(0, seconds - released)),
-      offset,
-    );
-  }
+  const before = prepareCentre(launch, released, offset);
   // A toss of the catcher's own is met as it falls to the chest
   // (`TOSS` of the stature), within the arms wherever it rises.
   if (placed.subject === context.subject) {
@@ -89,7 +84,7 @@ export function catchObjectApproach(
     return {
       contact: released + flight,
       speed: { ...launch.velocity, y: vy - g * flight },
-      before: centre,
+      before,
     };
   }
   const flight: number = catchObjectApproach.meetFlight(
@@ -103,8 +98,21 @@ export function catchObjectApproach(
       ...launch.velocity,
       y: launch.velocity.y - AutoMovieEngineGravity.STANDARD * flight,
     },
-    before: centre,
+    before,
   };
+}
+
+/*
+ * The ball's centre along the launch's path, at seconds of the catch.
+ */
+function prepareCentre(
+  launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch,
+  released: number,
+  offset: IAutoMovieVector3,
+): (t: number) => IAutoMovieVector3 {
+  const path = throwObject.preparePath(launch);
+  return (t: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(path(Math.max(0, t - released)), offset);
 }
 
 /*

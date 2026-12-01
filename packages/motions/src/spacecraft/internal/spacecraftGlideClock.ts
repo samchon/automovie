@@ -29,8 +29,8 @@ export function spacecraftGlideClock(
       const rampDistance: number = 0.5 * speed * ramp;
       return {
         rampDistance,
-        sample: (seconds: number): spacecraftGlideClock.ISample => {
-          const time: number = Math.max(0, Math.min(duration, seconds));
+        sample: (t: number): spacecraftGlideClock.ISample => {
+          const time: number = Math.max(0, Math.min(duration, t));
           const coastShare: number = Math.max(
             0,
             Math.min(1, (time - ramp) / coast),
@@ -97,7 +97,7 @@ export namespace spacecraftGlideClock {
     /*
      * Read the pure path at the specified action second.
      */
-    sample(seconds: number): ISample;
+    sample(t: number): ISample;
   }
 
   /*

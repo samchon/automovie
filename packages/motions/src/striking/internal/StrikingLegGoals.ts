@@ -19,67 +19,37 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
  */
 export namespace StrikingLegGoals {
   /*
-   * The original fresh goals, borrowing each supplied ankle and rotation.
-   */
-  export function read(
-    body: IAutoMovieMotionHumanBody,
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-    planted: Record<AutoMovieHumanSide, boolean>,
-  ): Pick<IAutoMovieMotionHumanPosture["limbs"], ReadResult> {
-    const out: Pick<IAutoMovieMotionHumanPosture["limbs"], ReadOut> = {};
-    for (const side of ["left", "right"] as const) {
-      const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-      const hint: IAutoMovieVector3 = bend(body, foot);
-      const bearing: boolean = planted[side];
-      out[side === "left" ? "leftLeg" : "rightLeg"] = goal(
-        foot.ankle,
-        hint,
-        foot.rotation,
-        bearing,
-        bearing ? humanFootOffset(body, side, "mtp") : undefined,
-      );
-    }
-    return out;
-  }
-
-  /*
-   * Prepare one unchanged body, pair of feet and planted selection.
+   * Prepare one unchanged body, pair of feet and planted selection: each
+   * foot's ankle, knee hint, attitude and bearing contact are read once.
+   * Parameter body: The unchanged canonical body.
+   * Parameter feet: The unchanged world ankle placements and rotations.
+   * Parameter planted: The unchanged planted selection, both feet by default.
+   * Returns: A reader of the two goals, a fresh record each, over the vectors
+   * the preparation read.
    */
   export function prepare(
     body: IAutoMovieMotionHumanBody,
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-    planted: Record<AutoMovieHumanSide, boolean>,
+    planted: Record<AutoMovieHumanSide, boolean> = { left: true, right: true },
   ): () => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> {
-    let seeds: readonly ISeed[] | undefined;
-    return (): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult2> => {
-      if (seeds === undefined)
-        seeds = (["left", "right"] as const).map(
-          (side: AutoMovieHumanSide): ISeed => {
-            const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-            const bearing: boolean = planted[side];
-            return {
-              side,
-              point: { ...foot.ankle },
-              rotation: { ...foot.rotation },
-              bend: bend(body, foot),
-              planted: bearing,
-              contact: bearing
-                ? { ...humanFootOffset(body, side, "mtp") }
-                : undefined,
-            };
-          },
-        );
-      const out: Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareOut> = {};
-      for (const seed of seeds)
-        out[seed.side === "left" ? "leftLeg" : "rightLeg"] = goal(
-          { ...seed.point },
-          { ...seed.bend },
-          { ...seed.rotation },
-          seed.planted,
-          seed.contact === undefined ? undefined : { ...seed.contact },
-        );
-      return out;
-    };
+    const left: ISeed = seed(body, "left", feet.left, planted.left);
+    const right: ISeed = seed(body, "right", feet.right, planted.right);
+    return (): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> => ({
+      leftLeg: goal(
+        left.point,
+        left.bend,
+        left.rotation,
+        left.planted,
+        left.contact,
+      ),
+      rightLeg: goal(
+        right.point,
+        right.bend,
+        right.rotation,
+        right.planted,
+        right.contact,
+      ),
+    });
   }
 
   /*
@@ -145,14 +115,30 @@ export namespace StrikingLegGoals {
   }
 
   /*
+   * One foot's fixed geometric snapshot.
+   */
+  function seed(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+    bearing: boolean,
+  ): ISeed {
+    return {
+      point: { ...foot.ankle },
+      rotation: { ...foot.rotation },
+      bend: bend(body, foot),
+      planted: bearing,
+      contact: bearing
+        ? { ...humanFootOffset(body, side, "mtp") }
+        : undefined,
+    };
+  }
+
+  /*
    * A private fixed-foot geometric snapshot; never a fitted pose or query
    * result.
    */
   interface ISeed {
-    /*
-     * Which original output goal this describes.
-     */
-    side: AutoMovieHumanSide;
     /*
      * Fixed world ankle, metres.
      */
@@ -177,26 +163,6 @@ export namespace StrikingLegGoals {
 }
 
 /*
- * The alternatives of `PrepareOut`'s site.
- */
-type PrepareOut = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `PrepareResult2`'s site.
- */
-type PrepareResult2 = "leftLeg" | "rightLeg";
-
-/*
  * The alternatives of `PrepareResult`'s site.
  */
 type PrepareResult = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `ReadOut`'s site.
- */
-type ReadOut = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `ReadResult`'s site.
- */
-type ReadResult = "leftLeg" | "rightLeg";

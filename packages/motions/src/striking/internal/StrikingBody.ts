@@ -22,11 +22,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
@@ -43,34 +42,14 @@ import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurf
  */
 export namespace StrikingBody {
   /*
-   * World bones of a posture's trunk: the posture without its limb goals, so
+   * Prepare a fixed genuine bone demand for repeated complete trunk queries: the
+   * world bones of a posture's trunk, the posture without its limb goals, so
    * the shoulders and hips are where the root, the heading and the trunk joints
-   * put them, the points every limb solve starts from.
-   * Parameter body: The body with topology indexed from its same, unchanged
-   * skeleton.
-   * Parameter posture: The posture.
-   * Parameter requested: Optional output bones whose ancestry is needed; every
-   * authored joint is still admitted and clamped.
-   * Parameter projection: Optional genuine same-body ROM projector borrowed from
-   * this synchronous operation; the posture owner checks provenance and still
-   * projects every current joint.
-   * Returns: Resolved bones by rig bone.
-   */
-  export function trunk(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    requested?: readonly AutoMovieHumanoidBone[],
-  ): IAutoMovieResolvedBones {
-    const pose: IAutoMoviePose = trunkPose(body, posture);
-    return poseBones(body, pose, requested);
-  }
-
-  /*
-   * Prepare a fixed genuine bone demand for repeated complete trunk queries. No
-   * posed result or FK workspace is retained by the returned producer.
+   * put them, the points every limb solve starts from. No posed result or FK
+   * workspace is retained by the returned producer.
    * Parameter body: The unchanged canonical body and its existing rig producer.
    * Parameter requested: Optional real output demand, snapshotted once; all outputs
-   * when absent.
+   * when absent. Every authored joint is still admitted and clamped.
    * Returns: A reader of each actual posture, optional synchronous FK source
    * and optional genuine same-body ROM projector, neither retained by the
    * producer.
@@ -82,45 +61,50 @@ export namespace StrikingBody {
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieResolvedBones {
-    const frames: IHumanPoseBones | undefined =
-      requested === undefined ? undefined : preparePoseBones(body, requested);
+    const frames: IHumanPoseBones = preparePoseBones(body, requested);
+    const resolveAt: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieResolvedBones => {
-      const pose: IAutoMoviePose = trunkPose(body, posture);
-      return frames === undefined ? poseBones(body, pose) : frames(pose);
+      // The exact original complete admission/digit path with only limb goals
+      // cleared.
+      const pose: IAutoMoviePose = resolveAt({ ...posture, limbs: {} }).pose;
+      return frames(pose);
     };
   }
 
   /*
    * A region of a body at its resolved bones.
    * Parameter body: The body.
-   * Parameter bones: Its resolved bones.
    * Parameter region: The region.
    * Parameter tangent: A point of the region's surface beside its own point, as an
    * offset on its tangent plane; absent or zero, the region's own point.
-   * Returns: World point and outward normal.
+   * Returns: A reader of the world point and outward normal at the body's
+   * resolved bones.
    * When an offset is asked of a region the engine does not
    * place by a ray.
    */
-  export function region(
+  export function prepareRegion(
     body: IAutoMovieMotionHumanBody,
-    bones: IAutoMovieResolvedBones,
     region: AutoMovieHumanoidRegion,
     tangent?: IAutoMovieHumanoidSurfaces.ITangent,
-  ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => IAutoMovieMotionHumanStrikingBody.IRegionResult {
     const local: IAutoMovieHumanoidSurfaces.IFrame = frame(
       body,
       region,
       tangent,
     );
-    const placed: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal
-    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-      local,
-      bones[AutoMovieEngineBoneIndex[local.bone]]!,
-    );
-    return placed;
+    const bone: number = AutoMovieEngineBoneIndex[local.bone];
+    return (
+      bones: IAutoMovieResolvedBones,
+    ): IAutoMovieMotionHumanStrikingBody.IRegionResult =>
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
+        local,
+        bones[bone]!,
+      );
   }
   /*
    * A region's fixed bone-local frame, including an authored tangent offset.
@@ -172,18 +156,16 @@ export namespace StrikingBody {
    * rotation of that hand or foot.
    * Parameter body: The body.
    * Parameter socket: The socket.
-   * Parameter rotation: The hand's or foot's world rotation from its rest.
-   * Returns: The offset, world metres.
+   * Returns: A reader of the offset, world metres, at the hand's or foot's
+   * world rotation from its rest.
    */
-  export function socket(
+  export function prepareSocket(
     body: IAutoMovieMotionHumanBody,
     socket: AutoMovieHumanoidSocket,
-    rotation: IAutoMovieQuaternion,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      body.surfaces.sockets[socket].point,
-    );
+  ): (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 {
+    const point: IAutoMovieVector3 = body.surfaces.sockets[socket].point;
+    return (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(rotation, point);
   }
 
   /*
@@ -193,25 +175,38 @@ export namespace StrikingBody {
    * palm normal (down) toward `palm`.
    * Parameter body: The body.
    * Parameter side: The hand.
-   * Parameter knuckles: Where the fist's front faces, world direction.
-   * Parameter palm: Where the palm faces, world direction (not parallel to
-   * `knuckles`).
-   * Returns: The rotation.
+   * Returns: A reader of the rotation at where the fist's front faces, world
+   * direction, and where the palm faces, world direction (not parallel to the
+   * first).
    */
-  export function fist(
+  export function prepareFist(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     knuckles: IAutoMovieVector3,
     palm: IAutoMovieVector3,
-  ): IAutoMovieQuaternion {
+  ) => IAutoMovieQuaternion {
+    const left: boolean = side === "left";
     const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      body.rest[AutoMovieEngineBoneIndex[`${side}MiddleProximal`]]!,
-      body.rest[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
+      body.rest[
+        left
+          ? AutoMovieEngineBoneIndex.leftMiddleProximal
+          : AutoMovieEngineBoneIndex.rightMiddleProximal
+      ]!,
+      body.rest[
+        left
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand
+      ]!,
     );
-    return alignHumanHandSurface(
-      { normal: fingers, forward: { x: 0, y: -1, z: 0 } },
-      { normal: knuckles, forward: palm },
-    );
+    return (
+      knuckles: IAutoMovieVector3,
+      palm: IAutoMovieVector3,
+    ): IAutoMovieQuaternion =>
+      alignHumanHandSurface(
+        { normal: fingers, forward: { x: 0, y: -1, z: 0 } },
+        { normal: knuckles, forward: palm },
+      );
   }
 
   /*
@@ -246,17 +241,39 @@ export namespace StrikingBody {
   export function curl(
     side: AutoMovieHumanSide,
   ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
-    const out: Partial<
-      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
-    > = {};
-    for (const digit of ["Index", "Middle", "Ring", "Little"]) {
-      out[`${side}${digit}Proximal` as AutoMovieHumanoidBone] = [85, 0, 0];
-      out[`${side}${digit}Intermediate` as AutoMovieHumanoidBone] = [100, 0, 0];
-      out[`${side}${digit}Distal` as AutoMovieHumanoidBone] = [70, 0, 0];
-    }
-    out[`${side}ThumbProximal` as AutoMovieHumanoidBone] = [40, 0, 0];
-    out[`${side}ThumbDistal` as AutoMovieHumanoidBone] = [40, 0, 0];
-    return out;
+    return side === "left"
+      ? {
+          leftIndexProximal: [85, 0, 0],
+          leftIndexIntermediate: [100, 0, 0],
+          leftIndexDistal: [70, 0, 0],
+          leftMiddleProximal: [85, 0, 0],
+          leftMiddleIntermediate: [100, 0, 0],
+          leftMiddleDistal: [70, 0, 0],
+          leftRingProximal: [85, 0, 0],
+          leftRingIntermediate: [100, 0, 0],
+          leftRingDistal: [70, 0, 0],
+          leftLittleProximal: [85, 0, 0],
+          leftLittleIntermediate: [100, 0, 0],
+          leftLittleDistal: [70, 0, 0],
+          leftThumbProximal: [40, 0, 0],
+          leftThumbDistal: [40, 0, 0],
+        }
+      : {
+          rightIndexProximal: [85, 0, 0],
+          rightIndexIntermediate: [100, 0, 0],
+          rightIndexDistal: [70, 0, 0],
+          rightMiddleProximal: [85, 0, 0],
+          rightMiddleIntermediate: [100, 0, 0],
+          rightMiddleDistal: [70, 0, 0],
+          rightRingProximal: [85, 0, 0],
+          rightRingIntermediate: [100, 0, 0],
+          rightRingDistal: [70, 0, 0],
+          rightLittleProximal: [85, 0, 0],
+          rightLittleIntermediate: [100, 0, 0],
+          rightLittleDistal: [70, 0, 0],
+          rightThumbProximal: [40, 0, 0],
+          rightThumbDistal: [40, 0, 0],
+        };
   }
 
   /*
@@ -265,37 +282,31 @@ export namespace StrikingBody {
    * each with the posed frame of its segment as `HumanColliderPlacement`, the
    * single owner of collider placement, gives it.
    * Parameter body: The other body.
-   * Parameter bones: Its resolved bones.
-   * Returns: The colliders, named by bone.
+   * Returns: A reader of the colliders, named by bone, at its resolved bones.
    */
-  export function colliders(
+  export function prepareColliders(
     body: IAutoMovieMotionHumanBody,
+  ): (
     bones: IAutoMovieResolvedBones,
-  ): IAutoMovieMotionHumanStrikingContact.ICollider[] {
-    return HumanColliderPlacement(body, bones).flatMap(
-      (
-        segment: IAutoMovieMotionHumanColliders.IPlaced,
-      ): IAutoMovieMotionHumanStrikingContact.ICollider[] =>
-        segment.shapes.map(
-          (
-            shape: IAutoMoviePhysicalShape,
-          ): IAutoMovieMotionHumanStrikingContact.ICollider => ({
-            name: segment.bone,
-            pose: segment.pose,
-            shape,
-          }),
-        ),
-    );
-  }
-
-  /*
-   * The exact original complete admission/digit path with only limb goals
-   * cleared.
-   */
-  function trunkPose(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMoviePose {
-    return resolveHumanPosture(body, { ...posture, limbs: {} }).pose;
+  ) => IAutoMovieMotionHumanStrikingContact.ICollider[] {
+    const placement: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    return (
+      bones: IAutoMovieResolvedBones,
+    ): IAutoMovieMotionHumanStrikingContact.ICollider[] =>
+      placement(bones).flatMap(
+        (
+          segment: IAutoMovieMotionHumanColliders.IPlaced,
+        ): IAutoMovieMotionHumanStrikingContact.ICollider[] =>
+          segment.shapes.map(
+            (
+              shape: IAutoMoviePhysicalShape,
+            ): IAutoMovieMotionHumanStrikingContact.ICollider => ({
+              name: segment.bone,
+              pose: segment.pose,
+              shape,
+            }),
+          ),
+      );
   }
 }

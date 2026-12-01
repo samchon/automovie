@@ -131,31 +131,34 @@ export function HumanWeaponPose(
   // Both arms are judged where the presentation will put them. Leaving
   // the previous support goal here makes that old hand an obstacle to a
   // feasible two-handed presentation.
-  function supported(
+  const holding = HumanWeaponHeld.prepareSupported(context, s);
+  const supported = (
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-  ): IAutoMovieMotionHumanPosture {
-    return StrikingSupport.posture(
+  ): IAutoMovieMotionHumanPosture =>
+    StrikingSupport.posture(
       context.body,
       bladed,
       s.tool,
       frame,
       carriage === "recover" && s.lock !== undefined
         ? s.lock
-        : HumanWeaponHeld.supported(context, s, frame, bladed),
+        : holding(frame, bladed),
     );
-  }
   const bones: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
     context.body,
     bladed,
   );
+  const upper: number =
+    s.tool.side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm;
 
   // The eye's place on the sight line. Over a long gun the head comes
   // down to the stock, so the line lies `CHEEK` of the way from the
   // head's joint down to the firing shoulder's height.
   const head: IAutoMovieVector3 =
     bones[AutoMovieEngineBoneIndex.head]!.worldPosition;
-  const shoulder: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex[`${s.tool.side}UpperArm`]]!.worldPosition;
+  const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
   const anchor: IAutoMovieMotionHumanWeaponPresent.Anchor =
     p.anchor ?? (s.long ? "cheek" : "eye");
   const eye: IAutoMovieVector3 =
@@ -477,9 +480,7 @@ export function HumanWeaponPose(
         tool: s.tool,
         arm: s.arm,
         chest,
-        shoulder:
-          bones[AutoMovieEngineBoneIndex[`${s.tool.side}UpperArm`]]!
-            .worldPosition,
+        shoulder: bones[upper]!.worldPosition,
         line,
         low: carriage === "lowReady",
         posture: supported,

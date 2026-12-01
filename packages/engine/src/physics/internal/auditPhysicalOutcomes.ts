@@ -20,32 +20,32 @@ export function auditPhysicalOutcomes(
     input.actions.map(
       (action) =>
         (receipt): boolean =>
-        receipt.source === action.source &&
-        receipt.separation <= 0 &&
-        receipt.seconds <= action.seconds + action.tolerance &&
-        receipt.endSeconds >= action.seconds - action.tolerance &&
-        ((receipt.a.body === action.actor &&
-          receipt.b.body === action.target &&
-          action.actorShapes.includes(receipt.a.shape) &&
-          action.targetShapes.includes(receipt.b.shape)) ||
-          (receipt.b.body === action.actor &&
-            receipt.a.body === action.target &&
-            action.actorShapes.includes(receipt.b.shape) &&
-            action.targetShapes.includes(receipt.a.shape))) &&
-        (action.source !== "solver" ||
-          (receipt.samples
-            ? receipt.samples.some(
-                (
-                  sample: NonNullable<
-                    IAutoMovieContactReceipt["samples"]
-                  >[number],
-                ): boolean =>
-                  Math.abs(sample.seconds - action.seconds) <=
-                    action.tolerance &&
-                  sample.impulse > 0 &&
-                  sample.separation <= 0,
-              )
-            : (receipt.impulse ?? 0) > 0)),
+          receipt.source === action.source &&
+          receipt.separation <= 0 &&
+          receipt.seconds <= action.seconds + action.tolerance &&
+          receipt.endSeconds >= action.seconds - action.tolerance &&
+          ((receipt.a.body === action.actor &&
+            receipt.b.body === action.target &&
+            action.actorShapes.includes(receipt.a.shape) &&
+            action.targetShapes.includes(receipt.b.shape)) ||
+            (receipt.b.body === action.actor &&
+              receipt.a.body === action.target &&
+              action.actorShapes.includes(receipt.b.shape) &&
+              action.targetShapes.includes(receipt.a.shape))) &&
+          (action.source !== "solver" ||
+            (receipt.samples
+              ? receipt.samples.some(
+                  (
+                    sample: NonNullable<
+                      IAutoMovieContactReceipt["samples"]
+                    >[number],
+                  ): boolean =>
+                    Math.abs(sample.seconds - action.seconds) <=
+                      action.tolerance &&
+                    sample.impulse > 0 &&
+                    sample.separation <= 0,
+                )
+              : (receipt.impulse ?? 0) > 0)),
     );
   for (const [index, action] of input.actions.entries()) {
     const contacts: IAutoMovieContactReceipt[] = input.contacts.filter(
@@ -84,11 +84,13 @@ export function auditPhysicalOutcomes(
         message: `Action ${fall.id}: fall outside declared timing window`,
       });
   }
-  for (const receipt of input.contacts)
-    if (
-      !promises.some((promise): boolean => promise(receipt)) &&
-      !input.allowUnplanned(receipt)
+  const planned: readonly string[] = input.contacts
+    .filter((receipt): boolean =>
+      promises.some((promise): boolean => promise(receipt)),
     )
+    .map((receipt): string => receipt.id);
+  for (const receipt of input.contacts)
+    if (!planned.includes(receipt.id) && !input.allowUnplanned(receipt))
       findings.push({
         actionId: receipt.id,
         kind: "unplanned-contact",

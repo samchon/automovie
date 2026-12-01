@@ -47,8 +47,8 @@ export namespace IAutoMovieEngineMotionRetargetChains {
 
   /** A pose of a skeleton. */
   export interface IPose {
-    /** Each bone's local frame by id. */
-    bones: Readonly<Record<string, IAutoMovieRigidTransform>>;
+    /** Each bone's local frame, in the skeleton's order. */
+    bones: readonly IAutoMovieRigidTransform[];
   }
 
   /** One operation of the stack. */
@@ -73,7 +73,7 @@ export namespace IAutoMovieEngineMotionRetargetChains {
     operations: readonly IOperation[];
 
     /** The source's pose at a clip second. */
-    pose: (seconds: number) => IPose;
+    pose: (t: number) => IPose;
 
     /** The clip's length, seconds, positive. */
     duration: number;
@@ -91,22 +91,25 @@ export namespace IAutoMovieEngineMotionRetargetChains {
     point: IAutoMovieVector3;
 
     /** The clip second it begins. */
-    from: number;
+    start: number;
 
     /** The clip second it ends. */
-    to: number;
+    end: number;
   }
 
   /** A retargeted motion. */
   export interface IPrepared {
     /** The target's pose at a clip second. */
-    at: (seconds: number) => IPose;
+    at: (t: number) => IPose;
 
     /** The planted spans in time order. */
     plants: readonly IPlanted[];
 
-    /** Each inverse chain's greatest miss over the keys, metres. */
-    residuals: Readonly<Record<string, number>>;
+    /**
+     * Each chain's greatest miss over the keys, metres, in the chains' order;
+     * null for a chain no inverse operation brings.
+     */
+    residuals: readonly (number | null)[];
   }
 
   /** Why a retarget is refused. */

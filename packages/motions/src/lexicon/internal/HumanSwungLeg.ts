@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
@@ -118,7 +119,7 @@ export namespace HumanSwungLeg {
           projection,
         );
         for (const { keys: found, joints, omit } of swings) {
-          if (clamped <= found.start || clamped >= found.end) continue;
+          if (!(found.start <= clamped && clamped < found.end)) continue;
           out = {
             ...out,
             joints: {
@@ -197,15 +198,13 @@ export namespace HumanSwungLeg {
     supported: (seconds: number) => IAutoMovieMotionHumanPosture,
     middle: IAutoMovieMotionHumanPosture,
   ): IKeys {
+    const field: ILegField = prepareLegField(side);
     const fitted = (posture: IAutoMovieMotionHumanPosture): Joints =>
       angles(
         side,
         resolveHumanPosture(body, {
           ...posture,
-          limbs:
-            side === "left"
-              ? { leftLeg: posture.limbs.leftLeg }
-              : { rightLeg: posture.limbs.rightLeg },
+          limbs: field.only(posture.limbs),
         }).pose,
       );
     return {
@@ -354,20 +353,15 @@ export namespace HumanSwungLeg {
       landed?.planted === true || landed?.contact !== undefined;
     // The middle and the landing fit the swung leg on its own, the other
     // limbs continuing their fits.
-    const unswung = (seeds: Fitted): Fitted =>
-      seeds === undefined
-        ? undefined
-        : side === "left"
-          ? { ...seeds, leftLeg: undefined }
-          : { ...seeds, rightLeg: undefined };
-    const middle = fitted((start + end) / 2, unswung(seeds));
+    const unswung: ILegField = prepareLegField(side);
+    const middle = fitted((start + end) / 2, unswung.unseed(seeds));
     return {
       start,
       end,
       from: fits[open]!,
       apex: middle.joints,
       to: planted
-        ? fitted(end, unswung(middle.seeds)).joints
+        ? fitted(end, unswung.unseed(middle.seeds)).joints
         : fits[fits.length - 1]!,
     };
   }
@@ -391,7 +385,7 @@ export namespace HumanSwungLeg {
   ): (ratio: number) => Joints {
     // Each bone the keys hold, with its keys and each axis's bounds, fixed by the keys.
     const bones: IBoneKeys[] = [];
-    for (const bone of [...BONES.left, ...BONES.right]) {
+    for (const { bone, foot } of [...LEGS.left, ...LEGS.right]) {
       const first: readonly [number, number, number] | undefined =
         keys.from[bone];
       const last: readonly [number, number, number] | undefined =
@@ -407,7 +401,7 @@ export namespace HumanSwungLeg {
           axis,
         );
         const high: number =
-          axis === 0 && (bone === "leftFoot" || bone === "rightFoot")
+          axis === 0 && foot
             ? Math.min(
                 bound,
                 Math.max(HumanMountPush.DORSAL, first[0], last[0]),

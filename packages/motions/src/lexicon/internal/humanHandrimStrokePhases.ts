@@ -23,22 +23,9 @@ export function humanHandrimStrokePhases(
   const { approach, push, recovery } = params;
   const release: number = approach + push;
   const duration: number = release + recovery;
-  for (const [axis, value] of Object.entries({ approach, push, recovery }))
-    if (value <= 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis,
-        value,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: null,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: "the phase needs positive seconds",
-        fix: "give a positive duration in seconds for this phase",
-      });
+  positive("approach", approach);
+  positive("push", push);
+  positive("recovery", recovery);
   if (approach >= release || release >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -81,4 +68,25 @@ export namespace humanHandrimStrokePhases {
      */
     events: IAutoMovieMotionEvent[];
   }
+}
+
+/*
+ * Refuse a phase of no positive seconds.
+ */
+function positive(axis: string, value: number): void {
+  if (value <= 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis,
+      value,
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: null,
+        unit: "s",
+        open: "minimum",
+      },
+      reason: "the phase needs positive seconds",
+      fix: "give a positive duration in seconds for this phase",
+    });
 }

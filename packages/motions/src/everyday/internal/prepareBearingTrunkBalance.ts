@@ -55,17 +55,18 @@ export function prepareBearingTrunkBalance(
           (
             contact: IAutoMovieMotionHumanContactWindow,
           ): ReturnType<typeof HumanSupportPatch> =>
-            contact.from <= share && share <= contact.to
+            contact.from <= share && share < contact.to
               ? HumanSupportPatch(body, frames, contact)
               : [],
         ),
     });
+  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
   return (
     ...args: Parameters<IAutoMovieMotionHumanPrimitive["write"]>
   ): ReturnType<IAutoMovieMotionHumanPrimitive["write"]> => {
-    const [posture, seconds, , projection] = args;
-    const weight: number = HumanPhysics.weightAt(window, seconds);
+    const [posture, t, , projection] = args;
+    const weight: number = weightAt(t);
     if (weight === 0) return posture;
-    return trunk(posture, weight, projection, undefined, seconds / duration);
+    return trunk(posture, weight, projection, undefined, t / duration);
   };
 }

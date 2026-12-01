@@ -5,7 +5,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { refitHumanPosture } from "./refitHumanPosture";
-import { resolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 
 /*
  * The pose a posture displays, as a performance's evaluator shows it: the
@@ -17,27 +17,31 @@ import { resolveHumanPosture } from "./resolveHumanPosture";
  * exact (ozz-animation 744eb9d, samples/foot_ik/sample_foot_ik.cc, the foot
  * IK applied after the sampled and clamped pose).
  * Parameter body: The performer's body.
- * Parameter posture: The posture.
- * Parameter base: A pose whose joints stand for the bones the posture neither
- * sets nor solves; clinical zero when absent.
- * Returns: The displayed pose, a fresh pose.
+ * Returns: The reader of the displayed pose, a fresh pose, from the posture and a
+ * pose whose joints stand for the bones the posture neither sets nor solves;
+ * clinical zero when absent.
  */
-export function displayHumanPosture(
+export function prepareDisplayHumanPosture(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   base?: IAutoMoviePose,
-): IAutoMoviePose {
-  const resolved: IAutoMoviePose = resolveHumanPosture(
-    body,
-    posture, { base },
-  ).pose;
-  const clamped: IAutoMoviePose = body.projection(resolved);
-  const plants: IAutoMovieMotionHumanPosture["limbs"] = Object.fromEntries(
-    Object.entries(posture.limbs).filter(
-      ([, goal]: [string, IAutoMovieHumanLimbGoal]): boolean =>
-        goal.planted === true,
-    ),
-  );
-  if (Object.keys(plants).length === 0) return clamped;
-  return refitHumanPosture(body, clamped, plants, {}).pose;
+) => IAutoMoviePose {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    base?: IAutoMoviePose,
+  ): IAutoMoviePose => {
+    const resolved: IAutoMoviePose = resolve(posture, { base }).pose;
+    const clamped: IAutoMoviePose = body.projection(resolved);
+    const plants: IAutoMovieMotionHumanPosture["limbs"] = Object.fromEntries(
+      Object.entries(posture.limbs).filter(
+        ([, goal]: [string, IAutoMovieHumanLimbGoal]): boolean =>
+          goal.planted === true,
+      ),
+    );
+    if (Object.keys(plants).length === 0) return clamped;
+    return refitHumanPosture(body, clamped, plants, {}).pose;
+  };
 }

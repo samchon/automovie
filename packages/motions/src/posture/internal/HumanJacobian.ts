@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { readHumanJacobian } from "./readHumanJacobian";
+import { prepareReadHumanJacobian } from "./readHumanJacobian";
 
 /*
  * The motions of variables on a posed body.
@@ -20,9 +20,10 @@ export function prepareHumanJacobian(
   posture: IAutoMovieMotionHumanPosture,
   bones: readonly (IAutoMovieChainBone | undefined)[],
 ) => IAutoMovieMotionHumanJacobian.IMotion[] {
+  const { read }: ReturnType<typeof prepareReadHumanJacobian> =
+    prepareReadHumanJacobian(body, variables);
   return (
     posture: IAutoMovieMotionHumanPosture,
     bones: readonly (IAutoMovieChainBone | undefined)[],
-  ): IAutoMovieMotionHumanJacobian.IMotion[] =>
-    readHumanJacobian(body, posture, bones, variables).motions;
+  ): IAutoMovieMotionHumanJacobian.IMotion[] => read(posture, bones).motions;
 }

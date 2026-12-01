@@ -34,33 +34,33 @@ export function placeOverHeadPartner(
   partner: IAutoMovieMotionHumanPerformerReader,
   start: number,
 ): IAutoMovieMotionHumanActionPlan {
-  const regions = ["shoulderLeft", "shoulderRight"] as const;
-  const shoulders: ReturnType<typeof touchHoldRests>[] = regions.map(
-    (region): ReturnType<typeof touchHoldRests> =>
-      touchHoldRests(partner.body, region, body.measure.hand),
-  );
+  const shoulders: ReturnType<typeof touchHoldRests>[] = [
+    touchHoldRests(partner.body, "shoulderLeft", body.measure.hand),
+    touchHoldRests(partner.body, "shoulderRight", body.measure.hand),
+  ];
   // The resting surface can ride a bone without a collider. Read those
   // carriers together with the collision bones in one displayed pose.
   const collision = humanColliderBones(partner.body);
   const demand = collision.filter(
     (value, at, list): boolean => list.indexOf(value) === at,
   );
-  for (const region of regions) {
-    const carrier = partner.body.surfaces.regions[region]?.bone;
+  for (const carrier of [
+    partner.body.surfaces.regions.shoulderLeft?.bone,
+    partner.body.surfaces.regions.shoulderRight?.bone,
+  ])
     if (carrier !== undefined && !demand.includes(carrier))
       demand.push(carrier);
-  }
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(partner.body, collision);
   return {
     ...plan,
     posture: (
-      seconds: number,
+      t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const shown: IAutoMovieMotionHumanPosture = plan.posture(
-        seconds,
+        t,
         channels,
         projection,
       );
@@ -70,7 +70,7 @@ export function placeOverHeadPartner(
       )
         return shown;
       const now: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-        partner.bones(start + seconds, demand);
+        partner.bones(start + t, demand);
       const segments: IAutoMovieMotionHumanColliders.IPlaced[] = place(now);
       const lies: ReturnType<ReturnType<typeof touchHoldRests>>[] =
         shoulders.map(

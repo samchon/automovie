@@ -2,19 +2,19 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { humanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
-import { humanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
-import { humanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
+import { prepareHumanCarriedCouplingPoseKey } from "./humanCarriedCouplingPoseKey";
+import { prepareHumanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
+import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
 import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
-import { humanCarriedCouplingSeatReach } from "./humanCarriedCouplingSeatReach";
+import { prepareHumanCarriedCouplingSeatReach } from "./humanCarriedCouplingSeatReach";
 import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
 
 /*
@@ -22,46 +22,52 @@ import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
  * Parameter bearer: The first bearer.
  * Parameter borne: The borne body.
  * Parameter row: The carry's row, whose resting regions are not read.
- * Parameter seats: The first bearer's locks.
- * Parameter elbow: The elbow's carrying flexion, degrees.
- * Returns: The placement, the borne bones at the origin and the upright
- * bearer's bones.
+ * Returns: The reader, at the first bearer's locks and the elbow's carrying
+ * flexion, degrees, of the placement, the borne bones at the origin and the
+ * upright bearer's bones.
  */
-export function readHumanCarriedCouplingSeat(
+export function prepareReadHumanCarriedCouplingSeat(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
   row: IAutoMovieMotionHumanCarried.IRow,
+): (
   seats: readonly IHumanCarriedCouplingSeatSeat[],
   elbow: number,
-): IHumanCarriedCouplingFitRead {
-  const keyed: IAutoMovieMotionHumanPosture = humanCarriedCouplingPoseKey(
-    row,
-    row.legs,
+) => IHumanCarriedCouplingFitRead {
+  const mine: IAutoMovieResolvedBones = preparePoseBones(borne)(
+    prepareResolveHumanPosture(borne)(
+      prepareHumanCarriedCouplingPoseKey(row)(row.legs),
+    ).pose,
   );
-  const mine = poseBones(borne, resolveHumanPosture(borne, keyed).pose);
-  const theirs = humanCarriedCouplingPoseStood(bearer, {
-    incline: 0,
-    depth: 0,
-  });
-  const shift: IAutoMovieVector3 = humanCarriedCouplingSeatMean(
-    seats.map(
-      (seat: IHumanCarriedCouplingSeatSeat): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(
-          humanCarriedCouplingSeatReach(bearer, seat.hand, elbow),
-          humanCarriedCouplingPoseRegion(borne, mine, seat.at),
-        ),
-    ),
-  );
-  return {
-    fit: {
-      stance: { incline: 0, depth: 0 },
-      legs: row.legs,
-      turn: IDENTITY,
-      place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(point, shift),
-    },
-    mine,
-    theirs,
+  const theirs: IAutoMovieResolvedBones = prepareHumanCarriedCouplingPoseStood(
+    bearer,
+  )({ incline: 0, depth: 0 });
+  const reach: ReturnType<typeof prepareHumanCarriedCouplingSeatReach> =
+    prepareHumanCarriedCouplingSeatReach(bearer);
+  return (
+    seats: readonly IHumanCarriedCouplingSeatSeat[],
+    elbow: number,
+  ): IHumanCarriedCouplingFitRead => {
+    const shift: IAutoMovieVector3 = humanCarriedCouplingSeatMean(
+      seats.map(
+        ({ hand, at }: IHumanCarriedCouplingSeatSeat): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.subtract(
+            (hand === "left" ? reach.left : reach.right)(elbow),
+            prepareHumanCarriedCouplingPoseRegion(borne, at)(mine),
+          ),
+      ),
+    );
+    return {
+      fit: {
+        stance: { incline: 0, depth: 0 },
+        legs: row.legs,
+        turn: IDENTITY,
+        place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(point, shift),
+      },
+      mine,
+      theirs,
+    };
   };
 }
 

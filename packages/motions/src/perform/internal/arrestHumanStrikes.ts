@@ -173,7 +173,7 @@ function stopped(
       const strike: IStriking = struck(strikes, event);
       const { limb, weapon }: IStriking = strike;
       if (strike.person !== person) return segments;
-      const told: IAutoMovieMotionHumanPrepared | undefined = halted(
+      const told: IAutoMovieMotionHumanPrepared | undefined = haltHumanMotion(
         strike.segment.motion,
         stops
           .slice(0, k + 1)
@@ -238,7 +238,7 @@ function stopped(
  * A motion that takes its stops itself, told of its contacts; none for any
  * other motion.
  */
-function halted(
+export function haltHumanMotion(
   motion: IAutoMovieMotionHumanPrepared,
   contacts: readonly IAutoMovieMotionWeaponContact[],
 ): IAutoMovieMotionHumanPrepared | undefined {

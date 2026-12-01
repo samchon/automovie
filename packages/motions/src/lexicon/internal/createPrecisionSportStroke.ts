@@ -28,7 +28,6 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -263,8 +262,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
           },
         };
       }
-      const presence: (t: number) => number = prepareMotionClockEnvelope(
-        clock,
+      const presence: (t: number) => number = clock.envelope(
         ["start", "ready"],
         ["relax", "end"],
       );

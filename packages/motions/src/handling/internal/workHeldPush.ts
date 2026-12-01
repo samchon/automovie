@@ -211,8 +211,12 @@ export function workHeldPush(
     arm: (
       clock: IAutoMovieMotionClock,
       drives: readonly IAutoMovieMotionPropDrive[],
-    ): IAutoMovieMotionHumanPrimitive =>
-      humanArmCarryCarried({
+    ): IAutoMovieMotionHumanPrimitive => {
+      // The drive of the pushed articulation, read from the drives once.
+      const driven: IAutoMovieMotionPropDrive = drives.find(
+        (d: IAutoMovieMotionPropDrive): boolean => d.articulation === joint.id,
+      )!;
+      return humanArmCarryCarried({
         body: context.body,
         side: other,
         from: 0,
@@ -224,25 +228,18 @@ export function workHeldPush(
           end: clock.duration,
         },
         rest: humanArmAnglesAngles(context.entry.pose, other),
-        weight: (seconds: number): number =>
-          clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        weight: clock.envelope(["start", "ready"], ["relax", "end"]),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieHumanLimbGoal => ({
-          point: wrist(
-            drives
-              .find(
-                (d: IAutoMovieMotionPropDrive): boolean =>
-                  d.articulation === joint.id,
-              )!
-              .travel(seconds),
-          ),
+          point: wrist(driven.travel(t)),
           rotation: turn,
           contact: grip,
           bend,
         }),
-      }),
+      });
+    },
     contact: (
       clock: IAutoMovieMotionClock,
     ): IAutoMovieMotionHumanContactWindow => ({
@@ -446,6 +443,14 @@ function present(
     context.entry.posture,
     side,
   );
+  // The ease into the hold: none to ease over when the hold is at the start.
+  const weight: (t: number) => number =
+    ready > 0
+      ? (t: number): number => {
+          const u: number = Math.min(1, Math.max(0, t / ready));
+          return u * u * (3 - 2 * u);
+        }
+      : (): number => 1;
   return humanArmCarryCarried({
     body: context.body,
     side,
@@ -453,11 +458,7 @@ function present(
     to: clock.duration,
     span: { start: 0, ready, relax: clock.duration, end: clock.duration },
     rest: humanArmAnglesAngles(context.entry.pose, side),
-    weight: (seconds: number): number => {
-      const u: number =
-        ready > 0 ? Math.min(1, Math.max(0, seconds / ready)) : 1;
-      return u * u * (3 - 2 * u);
-    },
+    weight,
     goal: (): IAutoMovieHumanLimbGoal => ({
       point: wrist,
       rotation,

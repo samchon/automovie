@@ -152,7 +152,11 @@ function plan(
   );
   const shoulder: IAutoMovieVector3 = context.body.poseResolution.resolveMap(
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex[`${p.hand}UpperArm`]]!.worldPosition;
+  )[
+    p.hand === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm
+  ]!.worldPosition;
   const departureWrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.subtract(start, gripOffset),
     shoulder,
@@ -248,6 +252,7 @@ function plan(
       joint.twist ?? 0,
     ];
   const part: PlanPart = `${p.hand}Hand`;
+  const limb: "leftArm" | "rightArm" = p.hand === "left" ? "leftArm" : "rightArm";
 
   return {
     duration,
@@ -274,8 +279,8 @@ function plan(
       },
     ],
     base: { kind: "hanging" },
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const { time, coastShare, travel, open } = trajectory.sample(seconds);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const { time, coastShare, travel, open } = trajectory.sample(t);
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         origin,
         AutoMovieEngineVector3.scale(direction, travel),
@@ -306,7 +311,7 @@ function plan(
         roll: entry.roll,
         joints,
         limbs: {
-          [`${p.hand}Arm`]: {
+          [limb]: {
             point: AutoMovieEngineVector3.subtract(grip, gripOffset),
             rotation: turn,
             contact: surface.point,

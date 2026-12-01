@@ -1,4 +1,6 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
+
 import { prepareClimbStairsFlightSurface } from "./climbStairsFlight";
 
 /*
@@ -9,16 +11,16 @@ import { prepareClimbStairsFlightSurface } from "./climbStairsFlight";
  * Parameter clearance: The sole point's required height above that nosing, metres.
  * Returns: The same required surface height at each forward coordinate, metres.
  */
-export function climbStairsProfile(
+export function prepareClimbStairsProfile(
   stairs: IAutoMovieMotionHumanClimbStairsFlight.IFlight,
   near: number,
   clearance: number,
 ): (z: number) => number {
   const surface: (z: number) => number =
     prepareClimbStairsFlightSurface(stairs);
-  const edges: IClimbStairsProfileEdgesItem[] = Array.from(
+  const edges: IClimbStairsProfileEdge[] = Array.from(
     { length: stairs.count },
-    (_: unknown, i: number): IClimbStairsProfileEdgesResult => {
+    (_: unknown, i: number): IClimbStairsProfileEdge => {
       const z: number = stairs.first + i * stairs.tread;
       return {
         z,
@@ -26,17 +28,16 @@ export function climbStairsProfile(
       };
     },
   );
+  const passed: (z: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      edges.length,
+      (index: number): number => edges[index]!.z + near,
+    );
   return (z: number): number => {
     let height: number = surface(z);
-    let low: number = 0;
-    let high: number = edges.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (z - edges[middle]!.z > near) low = middle + 1;
-      else high = middle;
-    }
-    for (let i: number = low; i < edges.length; i++) {
-      const edge: IClimbStairsProfileEdgesItem = edges[i]!;
+    // The nosing just passed is judged by its own distance below.
+    for (let i: number = Math.max(0, passed(z) - 1); i < edges.length; i++) {
+      const edge: IClimbStairsProfileEdge = edges[i]!;
       if (Math.abs(z - edge.z) <= near) height = Math.max(height, edge.height);
       else if (edge.z > z) break;
     }
@@ -44,6 +45,11 @@ export function climbStairsProfile(
   };
 }
 
-interface IClimbStairsProfileEdgesResult { z: number; height: number }
-
-interface IClimbStairsProfileEdgesItem { z: number; height: number }
+/*
+ * A nosing: where it lies along the flight and the height asked over it,
+ * metres.
+ */
+interface IClimbStairsProfileEdge {
+  z: number;
+  height: number;
+}

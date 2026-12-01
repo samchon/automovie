@@ -178,12 +178,8 @@ export namespace AutoMovieMotionHumanCue {
     const from: number = beats.from ?? 0;
     const meter: number = beats.meter ?? 4;
     if (bpm <= 0) throw new Error("A beat track needs a positive tempo");
-    for (const [name, value] of [
-      ["count", count],
-      ["meter", meter],
-    ] as const)
-      if (value <= 0)
-        throw new Error(`A beat track's ${name} must be positive`);
+    if (count <= 0) throw new Error("A beat track's count must be positive");
+    if (meter <= 0) throw new Error("A beat track's meter must be positive");
     if (count + Math.ceil(count / meter) > 2 ** 32 - 1)
       throw new Error("A beat track's cue count exceeds array capacity");
 
@@ -210,27 +206,34 @@ export namespace AutoMovieMotionHumanCue {
   export function dialogue(
     lines: readonly IAutoMovieMotionHumanCue.ILine[],
   ): IAutoMovieScheduleCue[] {
-    const track: IAutoMovieScheduleCue[] = [];
-    lines.forEach(
-      (line: IAutoMovieMotionHumanCue.ILine, index: number): void => {
-        if (line.to < line.from)
-          throw new Error(`Line ${index} ends before it starts`);
-        function inside(name: string, list: readonly number[] = []): void {
-          for (const seconds of list) {
-            if (seconds < line.from || seconds > line.to)
-              throw new Error(
-                `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${seconds} s, outside its ${line.from} to ${line.to} s`,
-              );
-            track.push({ name, seconds });
+    return lines
+      .flatMap(
+        (
+          line: IAutoMovieMotionHumanCue.ILine,
+          index: number,
+        ): IAutoMovieScheduleCue[] => {
+          if (line.to < line.from)
+            throw new Error(`Line ${index} ends before it starts`);
+          function inside(
+            name: string,
+            list: readonly number[] = [],
+          ): IAutoMovieScheduleCue[] {
+            return list.map((seconds: number): IAutoMovieScheduleCue => {
+              if (seconds < line.from || seconds > line.to)
+                throw new Error(
+                  `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${seconds} s, outside its ${line.from} to ${line.to} s`,
+                );
+              return { name, seconds };
+            });
           }
-        }
-        track.push({ name: "lineStart", seconds: line.from });
-        inside("accent", line.accents);
-        inside("phraseEnd", line.phrases);
-        track.push({ name: "lineEnd", seconds: line.to });
-      },
-    );
-    return track
+          return [
+            { name: "lineStart", seconds: line.from },
+            ...inside("accent", line.accents),
+            ...inside("phraseEnd", line.phrases),
+            { name: "lineEnd", seconds: line.to },
+          ];
+        },
+      )
       .map((cue, order) => ({ cue, order }))
       .sort((a, b) => a.cue.seconds - b.cue.seconds || a.order - b.order)
       .map((each) => each.cue);

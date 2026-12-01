@@ -246,6 +246,8 @@ export function prepareHumanEquestrianRide(
         ["neck", -0.1 * pitch - 8 * rise, -0.15 * roll, 0.85],
         ["head", -0.08 * pitch - 5 * rise, -0.15 * roll, 0.9],
       ];
+      // `joints` lists the four joints in `BONES`' order, as `trunk` does: the
+      // joint at an index is read by that index in `trunk`.
       for (const [index, [bone, flex, bend, share]] of joints.entries()) {
         const limits: ITrunkJoint = trunk[index]!;
         const before: readonly [number, number, number] = posture.joints[

@@ -242,7 +242,13 @@ function planHumanSittingVolley(
       const split: number = isLeft ? 1 : -1;
       return {
         side,
-        isLeft,
+        write: isLeft
+          ? (limbs, goal): void => {
+              limbs.leftArm = goal;
+            }
+          : (limbs, goal): void => {
+              limbs.rightArm = goal;
+            },
         rest: isLeft
           ? AutoMovieEngineBoneIndex.leftHand
           : AutoMovieEngineBoneIndex.rightHand,
@@ -295,7 +301,7 @@ function planHumanSittingVolley(
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
       ...supported.limbs,
     };
-    for (const { side, isLeft, rest, beyond, platformRotation } of stations) {
+    for (const { side, write, rest, beyond, platformRotation } of stations) {
       const resting: IAutoMovieResolvedBone = bones[rest]!;
       const restingPoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         resting.worldPosition,
@@ -339,8 +345,7 @@ function planHumanSittingVolley(
           elbow: "placed",
           planted: ratio >= HumanSittingVolleyData.PLANT,
         };
-        if (isLeft) limbs.leftArm = placed;
-        else limbs.rightArm = placed;
+        write(limbs, placed);
         continue;
       }
 
@@ -390,8 +395,7 @@ function planHumanSittingVolley(
           : { contact: handOffset, elbow: "placed" as const }),
         planted: false,
       };
-      if (isLeft) limbs.leftArm = goal;
-      else limbs.rightArm = goal;
+      write(limbs, goal);
     }
     return { ...supported, limbs };
   };
@@ -499,7 +503,10 @@ interface IFlat {
  */
 interface IStation {
   side: AutoMovieHumanSide;
-  isLeft: boolean;
+  write: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    goal: IAutoMovieHumanLimbGoal,
+  ) => void;
   rest: number;
   beyond: IAutoMovieVector3;
   platformRotation: IAutoMovieQuaternion;

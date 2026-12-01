@@ -450,15 +450,15 @@ export function putDownPlan(
             bend,
             reference,
             ...(constraint === undefined ||
-            (displacement === undefined && down <= read)
-              ? placementLimits.length === 0 || read < down || opened <= read
+            (displacement === undefined && read > down)
+              ? placementLimits.length === 0 || read < down || read > opened
                 ? {}
                 : { limits: placementLimits }
               : {
                   contact: constraint.contact,
                   limits: constraint.limits,
                 }),
-            ...(read < planted ? { planted: true } : {}),
+            ...(read <= planted ? { planted: true } : {}),
           },
         },
       };

@@ -171,6 +171,7 @@ export function prepareContinueHingedOrientation(
     const branch: number = Math.min(near.branch, branches.length - 1);
     const stop: IAutoMovieHingedArmSwivel.IStop = branches[branch]!;
     if (stop.shortfall !== 0) return null;
+    if (target.harmonic === undefined) return null;
     const harmonic: IAutoMovieHingedArmSwivel.IHarmonic = target.harmonic(
       stop.theta,
     );

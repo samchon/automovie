@@ -5,15 +5,23 @@ import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 /*
  * Original chart-choice domain construction and clinical readback ordering.
  */
-export function blendHumanJointReadRotation(
+export function prepareBlendHumanJointReadRotation({
+  basis,
+  rest,
+  domain,
+}: IHumanJointBlendFrame): (
   blended: IAutoMovieQuaternion,
-  rig: IHumanJointBlendFrame,
-): readonly [number, number, number] {
-  const read: IAutoMovieResolvedJointAngles = AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-    blended,
-    rig.basis,
-    rig.rest,
-    rig.domain,
-  );
-  return [read.flexion, read.abduction, read.twist];
+) => readonly [number, number, number] {
+  return (
+    blended: IAutoMovieQuaternion,
+  ): readonly [number, number, number] => {
+    const read: IAutoMovieResolvedJointAngles =
+      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+        blended,
+        basis,
+        rest,
+        domain,
+      );
+    return [read.flexion, read.abduction, read.twist];
+  };
 }

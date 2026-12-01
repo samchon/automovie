@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -104,42 +107,57 @@ export namespace humanCaneSweepTouches {
   }
 
   /*
-   * The tip at a second: resting on the first touch's place before it and on
-   * the last's after it, and between two touches crossing on a minimum-jerk
-   * share, lifted at most `LIFT` (two-point) or sliding on the floor (constant
-   * contact).
+   * Prepare the tip at a second: resting on the first touch's place before it
+   * and on the last's after it, and between two touches crossing on a
+   * minimum-jerk share, lifted at most `LIFT` (two-point) or sliding on the
+   * floor (constant contact).
    * Parameter touches: The touches in order.
-   * Parameter seconds: Seconds since the sweep's start.
    * Parameter wide: How far to either side the tip touches, metres.
    * Parameter twoPoint: Whether the tip lifts between touches.
-   * Returns: The tip's lateral place and height.
+   * Returns: The reader of the tip's lateral place and height, from the seconds
+   * since the sweep's start.
    */
-  export function tip(
+  export function prepareTip(
     touches: readonly ITouch[],
-    seconds: number,
     wide: number,
     twoPoint: boolean,
-  ): ITip {
-    function sideOf(touch: ITouch): number {
-      return touch.side === "left" ? 1 : -1;
-    }
-    let i: number = touches.findIndex(
-      (touch: ITouch): boolean => touch.at > seconds,
+  ): (t: number) => ITip {
+    const marks: readonly IMark[] = touches.map(
+      (touch: ITouch): IMark => ({
+        at: touch.at,
+        sign: touch.side === "left" ? 1 : -1,
+      }),
     );
-    if (i === -1) i = touches.length;
-    if (i === 0) return { lateral: sideOf(touches[0]!) * wide, height: 0 };
-    if (i === touches.length)
-      return { lateral: sideOf(touches.at(-1)!) * wide, height: 0 };
-    const a: ITouch = touches[i - 1]!;
-    const b: ITouch = touches[i]!;
-    const s: number = (seconds - a.at) / (b.at - a.at);
-    return {
-      lateral:
-        (sideOf(a) +
-          (sideOf(b) - sideOf(a)) *
-            AutoMovieEngineMotionSampling.minimumJerkShare(s)) *
-        wide,
-      height: twoPoint ? LIFT * Math.sin(Math.PI * s) : 0,
+    const first: number = marks[0]!.sign * wide;
+    const last: number = marks.at(-1)!.sign * wide;
+    const next: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        marks.length,
+        (index: number): number => marks[index]!.at,
+      );
+    return (t: number): ITip => {
+      const i: number = next(t);
+      if (i === 0) return { lateral: first, height: 0 };
+      if (i === marks.length) return { lateral: last, height: 0 };
+      const a: IMark = marks[i - 1]!;
+      const b: IMark = marks[i]!;
+      const s: number = (t - a.at) / (b.at - a.at);
+      return {
+        lateral:
+          (a.sign +
+            (b.sign - a.sign) *
+              AutoMovieEngineMotionSampling.minimumJerkShare(s)) *
+          wide,
+        height: twoPoint ? LIFT * Math.sin(Math.PI * s) : 0,
+      };
     };
+  }
+
+  /*
+   * A touch's second and the sign of its side, 1 for the left.
+   */
+  interface IMark {
+    at: number;
+    sign: number;
   }
 }

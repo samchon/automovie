@@ -32,7 +32,7 @@ import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarrie
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -347,14 +347,13 @@ function planWrite(
     // The mark is as wide as the tip that makes it: the stroke's point may
     // land within the radius the tip declares; a tip declaring none is a point.
     disc: site.radius ?? 0,
-    weight: (seconds: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+    weight: clock.envelope(["start", "ready"], ["relax", "end"]),
     goal: (
       _posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieHumanLimbGoal => ({
       point: AutoMovieEngineVector3.subtract(
-        strokeAt(last.length * ((seconds - ready) / writing)),
+        strokeAt(last.length * ((t - ready) / writing)),
         lever,
       ),
       rotation: holding,
@@ -375,7 +374,7 @@ function planWrite(
     done,
   );
   const digits: (
-    seconds: number,
+    t: number,
   ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
     heldDigits(context, held, p.drive ?? [], toolDrives);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
@@ -385,8 +384,8 @@ function planWrite(
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
       ...base,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(t);
         return {
           ...posture,
           joints: {
@@ -394,7 +393,7 @@ function planWrite(
             ...kept.fingers,
             ...steadied?.hold.fingers,
           },
-          digits: { ...posture.digits, ...digits(seconds) },
+          digits: { ...posture.digits, ...digits(t) },
         };
       },
     },
@@ -465,8 +464,10 @@ function strokePoint(
         const to: number = end.length;
         const blend: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
           AutoMovieEngineVector3.prepareLerp(start.point, end.point);
+        const progress: ReturnType<typeof prepareMotionIntervalProgress> =
+          prepareMotionIntervalProgress(from, to);
         return (distance: number): IAutoMovieVector3 =>
-          blend(motionIntervalProgress(from, to, distance));
+          blend(progress(distance));
       },
     );
   function length(index: number): number {

@@ -102,8 +102,12 @@ export function importedNodeClipToMotion(
       (entry: IAutoMovieImportedNodeBoneMapping): boolean => entry.node === node,
     );
     const placed: (number | undefined)[] =
-      track.channel.path === "translation" ? translations : rotations;
-    if (mapped >= 0 && placed[mapped] !== undefined)
+      track.channel.path === "translation"
+        ? translations
+        : track.channel.path === "rotation"
+          ? rotations
+          : [];
+    if (placed[mapped] !== undefined)
       throw new Error(`imported motion repeats channel "${key}"`);
     const bone: AutoMovieHumanoidBone | undefined = props.mapping[mapped]?.bone;
     if (bone === undefined)

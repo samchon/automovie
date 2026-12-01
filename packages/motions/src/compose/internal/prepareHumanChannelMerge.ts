@@ -149,8 +149,6 @@ function prepareCovers(claims: {
   function digit(bone: AutoMovieHumanoidBone): boolean {
     const own: AutoMovieHumanDigit | undefined = humanChannelDigit(bone);
     switch (own) {
-      case undefined:
-        return false;
       case "leftThumb":
         return left.thumb;
       case "leftIndex":
@@ -171,6 +169,8 @@ function prepareCovers(claims: {
         return right.ring;
       case "rightLittle":
         return right.little;
+      default:
+        return false;
     }
   }
   return (bone: AutoMovieHumanoidBone): boolean => {

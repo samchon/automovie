@@ -1,12 +1,11 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanClearancePath } from "../internal/humanClearancePath";
+import { prepareHumanClearancePath } from "../internal/humanClearancePath";
 import type { IHumanClearancePath } from "../internal/IHumanClearancePath";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
@@ -23,43 +22,37 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
  * clear.
  * Parameter framed: The flight's frame, its local +Z along the climb.
  * Parameter required: The least ankle height along the flight for a foot.
- * Returns: The swing between a foot's two placements, read at its share in [0,
- * 1].
+ * Returns: The swing between the foot's two placements, read at its ratio in
+ * [0, 1].
  */
-export function climbStairsSwing(
+export function prepareClimbStairsSwing(
   framed: IHumanFramePrepared,
-  required: (side: AutoMovieHumanSide) => (z: number) => number,
+  required: (z: number) => number,
 ): (
-  side: AutoMovieHumanSide,
   a: IAutoMovieMotionHumanFoot.IPlacement,
   b: IAutoMovieMotionHumanFoot.IPlacement,
-) => (s: number) => IAutoMovieMotionHumanFoot.IPlacement {
+) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  const ease: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return (
-    side: AutoMovieHumanSide,
     a: IAutoMovieMotionHumanFoot.IPlacement,
     b: IAutoMovieMotionHumanFoot.IPlacement,
-  ): ((s: number) => IAutoMovieMotionHumanFoot.IPlacement) => {
+  ): ((ratio: number) => IAutoMovieMotionHumanFoot.IPlacement) => {
     const from: IAutoMovieVector3 = framed.local(a.ankle);
     const to: IAutoMovieVector3 = framed.local(b.ankle);
     const across: number = to.x - from.x;
     const forward: number = Math.max(1e-9, to.z - from.z);
-    const path: IHumanClearancePath =
-      humanClearancePath(
-        { z: from.z, y: a.ankle.y },
-        { z: to.z, y: b.ankle.y },
-        required(side),
-      );
+    const path: IHumanClearancePath = prepareHumanClearancePath(
+      { z: from.z, y: a.ankle.y },
+      { z: to.z, y: b.ankle.y },
+      required,
+    );
     const lifted: number = path.lifted(HUMAN_FOOT_BEARING);
-    const span: number = Math.max(1e-9, Math.min(lifted, 1 - lifted));
-    return (s: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, s)));
-      const at: IAutoMovieMotionHumanClearance.IPoint = path(share);
-      const released: number =
-        lifted >= 1
-          ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, Math.max(0, (share - lifted) / span)),
-            );
+    const release: (travelled: number) => number = prepareRelease(lifted);
+    return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
+      const travelled: number = ease(Math.min(1, Math.max(0, ratio)));
+      const at: IAutoMovieMotionHumanClearance.IPoint = path(travelled);
+      const released: number = release(travelled);
       const z: number = from.z + (at.z - from.z) * released;
       return {
         ankle: framed.point({
@@ -71,4 +64,17 @@ export function climbStairsSwing(
       };
     };
   };
+}
+
+/*
+ * How far a swing's travel is released at a ratio of its arc, given the ratio
+ * at which the path has lifted it; whole for a path that never lifts.
+ */
+function prepareRelease(lifted: number): (travelled: number) => number {
+  if (lifted >= 1) return (): number => 1;
+  const span: number = Math.max(1e-9, Math.min(lifted, 1 - lifted));
+  const ease: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  return (travelled: number): number =>
+    ease(Math.min(1, Math.max(0, (travelled - lifted) / span)));
 }

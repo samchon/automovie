@@ -1,89 +1,101 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { prepareMotionClock } from "../internal/prepareMotionClock";
+import { prepareMotionIntervalLinear } from "../internal/motionIntervalLinear";
+import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";
 
 /*
  * Prepare each stair foot's timed swings and select its active interval.
- * Parameter prints: The ordered footprints and step numbers for each side.
- * Parameter clock: The climb's final clock, in action seconds.
- * Parameter swing: The clearance-path builder for two consecutive footprints.
- * Returns: Each foot's placement and bearing state at any action second.
+ * Parameter prints: The ordered footprints and their steps for each side.
+ * Parameter swings: Each foot's clearance-path builder for two consecutive
+ * footprints.
+ * Returns: Each foot at any action second.
  */
-export function climbStairsFeet(
-  prints: Readonly<Record<AutoMovieHumanSide, readonly IItemEntryItem[]>>,
-  clock: IAutoMovieMotionClock,
-  swing: (
-    side: AutoMovieHumanSide,
-    from: IAutoMovieMotionHumanFoot.IPlacement,
-    to: IAutoMovieMotionHumanFoot.IPlacement,
-  ) => (share: number) => IAutoMovieMotionHumanFoot.IPlacement,
-): (side: AutoMovieHumanSide, seconds: number) => IClimbStairsFeetResult {
-  const intervals: Record<AutoMovieHumanSide, IIntervalsItemEntry[]> = {
-    left: [],
-    right: [],
+export function prepareClimbStairsFeet(
+  prints: Readonly<
+    Record<AutoMovieHumanSide, readonly IClimbStairsPrintsEntry[]>
+  >,
+  swings: Readonly<Record<AutoMovieHumanSide, IClimbStairsFeetSwing>>,
+): Record<AutoMovieHumanSide, (t: number) => IClimbStairsFeetFoot> {
+  return {
+    left: prepareFoot(prints.left, swings.left),
+    right: prepareFoot(prints.right, swings.right),
   };
-  for (const side of ["left", "right"] as const)
-    for (let i: number = 1; i < prints[side].length; i++) {
+}
+
+/*
+ * One foot over its stances and swings.
+ */
+function prepareFoot(
+  prints: readonly IClimbStairsPrintsEntry[],
+  swing: IClimbStairsFeetSwing,
+): (t: number) => IClimbStairsFeetFoot {
+  const intervals: IInterval[] = prints.flatMap(
+    ({ print, move }: IClimbStairsPrintsEntry, index: number): IInterval[] => {
+      if (move === undefined) return [];
       const from: IAutoMovieMotionHumanFoot.IPlacement =
-        prints[side][i - 1]!.print.placement;
-      const step: number = prints[side][i]!.step;
-      intervals[side].push({
-        off: clock.at(`toeOff${step}`),
-        on: clock.at(`treadContact${step}`),
-        from,
-        progress: prepareMotionClock(
-          clock,
-          `toeOff${step}`,
-          `treadContact${step}`,
-        ).linear,
-        read: swing(side, from, prints[side][i]!.print.placement),
-      });
-    }
-  return (
-    side: AutoMovieHumanSide,
-    seconds: number,
-  ): IClimbStairsFeetResult2 => {
-    const own: (Record<AutoMovieHumanSide, IIntervalsItemEntry[]>)["left"] = intervals[side];
-    let low: number = 0;
-    let high: number = own.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (seconds < own[middle]!.on) high = middle;
-      else low = middle + 1;
-    }
-    const at: (typeof own)[number] | undefined = own[low];
-    if (at === undefined)
-      return { placement: prints[side].at(-1)!.print.placement, planted: true };
-    if (seconds < at.off) return { placement: at.from, planted: true };
-    return { placement: at.read(at.progress(seconds)), planted: false };
+        prints[index - 1]!.print.placement;
+      return [
+        {
+          start: move.start,
+          end: move.end,
+          standing: { placement: from, print: index - 1 },
+          ratio: prepareMotionIntervalLinear(move.start, move.end),
+          swing: swing(from, print.placement),
+        },
+      ];
+    },
+  );
+  const landed: IClimbStairsFeetFoot = {
+    placement: prints.at(-1)!.print.placement,
+    print: prints.length - 1,
+  };
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      intervals.length,
+      (index: number): number => intervals[index]!.end,
+    );
+  return (t: number): IClimbStairsFeetFoot => {
+    const interval: IInterval | undefined = intervals[after(t)];
+    if (interval === undefined) return landed;
+    if (t < interval.start) return interval.standing;
+    return { placement: interval.swing(interval.ratio(t)) };
   };
 }
 
-interface IClimbStairsFeetResult2 {
+/*
+ * The swing between a foot's two placements, read at its ratio in [0, 1].
+ */
+export type IClimbStairsFeetSwing = (
+  from: IAutoMovieMotionHumanFoot.IPlacement,
+  to: IAutoMovieMotionHumanFoot.IPlacement,
+) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement;
+
+/*
+ * A foot at a second.
+ */
+export interface IClimbStairsFeetFoot {
+  /*
+   * Where it is.
+   */
   placement: IAutoMovieMotionHumanFoot.IPlacement;
-  planted: boolean;
+
+  /*
+   * The index of the print it bears on; none while it swings.
+   */
+  print?: number;
 }
 
-interface IIntervalsItemEntry {
-  off: number;
-  on: number;
-  from: IAutoMovieMotionHumanFoot.IPlacement;
-  progress: (seconds: number) => number;
-  read: (share: number) => IAutoMovieMotionHumanFoot.IPlacement;
+/*
+ * A swing and the stance before it.
+ */
+interface IInterval {
+  start: number;
+  end: number;
+  standing: IClimbStairsFeetFoot;
+  ratio: (t: number) => number;
+  swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement;
 }
-
-interface IClimbStairsFeetResult {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  planted: boolean;
-}
-
-interface IItemEntryItem {
-  print: IPrintItemEntry;
-  step: number;
-}
-
-interface IPrintItemEntry { placement: IAutoMovieMotionHumanFoot.IPlacement }

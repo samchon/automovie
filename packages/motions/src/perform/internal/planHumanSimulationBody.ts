@@ -199,36 +199,32 @@ function prepareClosure(
       (segment: IAutoMoviePhysicalSegment): boolean => segment.bone === bone,
     );
   }
-  const below: number[][] = profile.segments.map((): number[] => []);
-  const jointed: boolean[] = profile.segments.map((): boolean => false);
-  for (const { parent, child } of profile.joints) {
-    const under: number = place(child);
-    below[place(parent)]!.push(under);
-    jointed[under] = true;
+  // The segment above each segment; none for the profile's root.
+  const above: (number | undefined)[] = [];
+  for (const { parent, child } of profile.joints)
+    above[place(child)] = place(parent);
+
+  // A segment and those above it, the root excepted.
+  function chain(i: number): number[] {
+    const parent: number | undefined = above[i];
+    return parent === undefined ? [] : [i, ...chain(parent)];
   }
-  const root: number = jointed.indexOf(false);
   const ordered: readonly IOrdered[] = profile.segments
     .map(
       ({ bone }: IAutoMoviePhysicalSegment, i: number): IOrdered => ({
         bone,
-        place: i,
+        chain: chain(i),
       }),
     )
     .sort((a: IOrdered, b: IOrdered): number =>
       AutoMovieEngineText.compareCodeUnits(a.bone, b.bone),
     );
-  return (places: readonly number[]): string[] => {
-    const found: boolean[] = [];
-    const visited: number[] = places.filter((i: number): boolean => i !== root);
-    for (const i of visited) {
-      if (found[i] === true) continue;
-      found[i] = true;
-      visited.push(...below[i]!);
-    }
-    return ordered
-      .filter((segment: IOrdered): boolean => found[segment.place] === true)
+  return (places: readonly number[]): string[] =>
+    ordered
+      .filter((segment: IOrdered): boolean =>
+        segment.chain.some((i: number): boolean => places.includes(i)),
+      )
       .map(({ bone }: IOrdered): string => bone);
-  };
 }
 
 /*
@@ -238,8 +234,8 @@ interface IOrdered {
   /* Its bone. */
   bone: string;
 
-  /* Its place in the profile. */
-  place: number;
+  /* The places of the segment and those above it, the root excepted. */
+  chain: readonly number[];
 }
 
 /*

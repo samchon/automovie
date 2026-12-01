@@ -13,39 +13,57 @@ import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPla
 
 /*
  * One ordered numerical placement serves both full and fixed-demand readers.
+ * Parameter segments: The neutral segments, in their order.
+ * Returns: The reader of the placed segments from posed bones, a segment whose
+ * bone is absent left out.
  */
-export function humanColliderPlacementPlace(
+export function prepareHumanColliderPlacementPlace(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
-  bones: IAutoMovieResolvedBones,
-): IHumanColliderPlacementPlaced[] {
-  const out: IHumanColliderPlacementPlaced[] = [];
-  for (const segment of segments) {
-    const posed: IAutoMovieResolvedBone | undefined =
-      bones[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]];
-    if (posed === undefined) continue;
+): (bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced[] {
+  const indexed: readonly IIndexed[] = segments.map(
+    (segment: IAutoMovieMotionHumanColliders.ISegment): IIndexed => ({
+      segment,
+      index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+    }),
+  );
+  return (bones: IAutoMovieResolvedBones): IHumanColliderPlacementPlaced[] => {
+    const out: IHumanColliderPlacementPlaced[] = [];
+    for (const { segment, index } of indexed) {
+      const posed: IAutoMovieResolvedBone | undefined = bones[index];
+      if (posed === undefined) continue;
 
-    // The rotated offset is fresh; keep the original origin-plus-offset order.
-    const bone: AutoMovieHumanoidBone = posed.bone;
-    const origin: IAutoMovieVector3 = posed.worldPosition;
-    const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      posed.worldRotation,
-      segment.offset,
-    );
-    position.x = origin.x + position.x;
-    position.y = origin.y + position.y;
-    position.z = origin.z + position.z;
-
-    out.push({
-      bone,
-      pose: {
-        position,
-        rotation: AutoMovieEngineQuaternion.multiply(
+      // The rotated offset is fresh; keep the original origin-plus-offset order.
+      const bone: AutoMovieHumanoidBone = posed.bone;
+      const origin: IAutoMovieVector3 = posed.worldPosition;
+      const position: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(
           posed.worldRotation,
-          segment.rotation,
-        ),
-      },
-      shapes: segment.shapes,
-    });
-  }
-  return out;
+          segment.offset,
+        );
+      position.x = origin.x + position.x;
+      position.y = origin.y + position.y;
+      position.z = origin.z + position.z;
+
+      out.push({
+        bone,
+        pose: {
+          position,
+          rotation: AutoMovieEngineQuaternion.multiply(
+            posed.worldRotation,
+            segment.rotation,
+          ),
+        },
+        shapes: segment.shapes,
+      });
+    }
+    return out;
+  };
+}
+
+/*
+ * A neutral segment and its bone's place in the posed list.
+ */
+interface IIndexed {
+  segment: IAutoMovieMotionHumanColliders.ISegment;
+  index: number;
 }

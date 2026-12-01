@@ -60,8 +60,9 @@ export namespace ProjectileContinueImplementation {
     projectile: IAutoMovieProjectile,
     outcome: IAutoMovieProjectileContinue.IOutcome,
   ): (hit: IAutoMovieHit) => IAutoMovieProjectileContinue.ISegment {
+    // A contact without a normal is refused before an invalid projectile.
     const stateAt: (t: number) => IAutoMovieProjectileState =
-      AutoMovieEngineAir.prepareProjectile(projectile);
+      prepareState(projectile);
     return (hit) => {
       if (hit.normal === undefined)
         throw new RangeError(
@@ -75,7 +76,6 @@ export namespace ProjectileContinueImplementation {
         state.velocity,
         normal,
       );
-
       const held: IProjectileContinueHeld =
         state.rotation === undefined ? {} : { rotation: state.rotation };
       function roll(
@@ -283,6 +283,22 @@ export namespace ProjectileContinueImplementation {
         }
       }
     };
+  }
+
+  /*
+   * A projectile's state; an invalid projectile's refusal comes where its state
+   * is first read.
+   */
+  function prepareState(
+    projectile: IAutoMovieProjectile,
+  ): (t: number) => IAutoMovieProjectileState {
+    try {
+      return AutoMovieEngineAir.prepareProjectile(projectile);
+    } catch (refusal) {
+      return () => {
+        throw refusal;
+      };
+    }
   }
 
   /*

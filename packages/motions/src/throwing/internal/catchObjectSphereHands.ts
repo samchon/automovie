@@ -18,10 +18,10 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The palms of a two-handed catch that take a sphere flat on its surface: the
@@ -37,15 +37,42 @@ export namespace catchObjectSphereHands {
    * for a palm with no measured tangent.
    * Parameter body: The body.
    * Parameter side: The hand.
-   * Parameter radius: The sphere's radius, metres.
-   * Returns: The support, metres.
+   * Returns: The reader of the support, metres, from the sphere's radius,
+   * metres.
    */
-  export function support(
+  export function prepareSupport(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    radius: number,
-  ): number | undefined {
-    return palmOffset(body, side, radius);
+  ): (radius: number) => number | undefined {
+    const socket: ReturnType<typeof palm> = palm(body, side);
+    if (!collides(body, socket)) return (): undefined => undefined;
+    const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
+      AutoMovieEngineQuaternion.identity();
+    const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    // A transformed palm with the chosen orientation keeps the same signed
+    // clearance, so the point is calibrated from the actual local palm solid.
+    const { segment } = prepareHumanCollidersReading(body)(
+      listResolvedBones([
+        {
+          bone: socket.bone,
+          localRotation: identity,
+          worldPosition: zero,
+          worldRotation: identity,
+        },
+      ]),
+    );
+    return (radius: number): number | undefined =>
+      bisected(
+        (offset: number): number => {
+          const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            socket.point,
+            AutoMovieEngineVector3.scale(socket.normal, radius + offset),
+          );
+          return segment(point, point).distance - radius;
+        },
+        -radius,
+        radius,
+      );
   }
 
   /*
@@ -57,18 +84,17 @@ export namespace catchObjectSphereHands {
    * `support` is. None for a hand with no solids.
    * Parameter body: The body.
    * Parameter side: The hand.
-   * Parameter radius: The sphere's radius, metres.
    * Parameter shape: The hand's shape.
-   * Returns: The support, metres.
+   * Returns: The reader of the support, metres, from the sphere's radius,
+   * metres.
    */
-  export function supportIn(
+  export function prepareSupportIn(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    radius: number,
     shape: IAutoMovieMotionHumanHand.Shape,
-  ): number | undefined {
+  ): (radius: number) => number | undefined {
     const socket: ReturnType<typeof palm> = palm(body, side);
-    if (!humanColliderBones(body).includes(socket.bone)) return undefined;
+    if (!collides(body, socket)) return (): undefined => undefined;
     const joints: IAutoMovieJointPose[] = Object.entries(
       HumanHandShape(side, shape),
     ).map(
@@ -79,14 +105,14 @@ export namespace catchObjectSphereHands {
         twist: a![2],
       }),
     );
-    const posed: IAutoMovieResolvedBones = poseBones(body, {
+    const posed: IAutoMovieResolvedBones = preparePoseBones(body)({
       skeleton: body.skeleton.id,
       root: null,
       joints,
     });
     const hand: IAutoMovieResolvedBone | undefined =
       posed[AutoMovieEngineBoneIndex[socket.bone]];
-    if (hand === undefined) return undefined;
+    if (hand === undefined) return (): undefined => undefined;
     const held: IAutoMovieResolvedBones = posed.map(
       (
         bone: IAutoMovieResolvedBone | undefined,
@@ -100,29 +126,24 @@ export namespace catchObjectSphereHands {
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.normal),
     );
-    function signed(offset: number): number {
-      return gap(
-        body,
-        held,
-        AutoMovieEngineVector3.add(
-          point,
-          AutoMovieEngineVector3.scale(normal, radius + offset),
-        ),
-        radius,
-      );
-    }
+    const reach: number = body.measure.hand;
     // Within, the sphere holds the palm's point; past a hand's length off it,
     // no part of the hand reaches it.
-    let inside: number = -radius;
-    let outside: number = body.measure.hand;
-    if (signed(inside) >= 0 || signed(outside) < 0) return undefined;
-    while (outside - inside > 1e-8) {
-      const middle: number = (inside + outside) / 2;
-      if (middle === inside || middle === outside) break;
-      if (signed(middle) < 0) inside = middle;
-      else outside = middle;
-    }
-    return outside;
+    return (radius: number): number | undefined =>
+      bisected(
+        (offset: number): number =>
+          gap(
+            body,
+            held,
+            AutoMovieEngineVector3.add(
+              point,
+              AutoMovieEngineVector3.scale(normal, radius + offset),
+            ),
+            radius,
+          ),
+        -radius,
+        reach,
+      );
   }
 
   export function part(
@@ -148,72 +169,65 @@ export namespace catchObjectSphereHands {
    * Both conditions matter. A facing socket can miss the ball, and an
    * embedded hand can pass an unsigned distance test.
    */
-  export function inspect(
+  export function prepareInspect(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     centre: IAutoMovieVector3,
     radius: number,
     bones: IAutoMovieResolvedBones,
-  ): number | undefined {
+  ) => number | undefined {
     const socket: ReturnType<typeof palm> = palm(body, side);
-    const hand: IAutoMovieResolvedBone | undefined =
-      bones[AutoMovieEngineBoneIndex[socket.bone]];
-    if (hand === undefined || !humanColliderBones(body).includes(socket.bone))
-      return undefined;
-    const pad: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      socket,
-      hand,
-    );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      centre,
-      pad.point,
-    );
-    const length: number = AutoMovieEngineVector3.length(toward);
-    if (length === 0) return undefined;
-    const facing: number =
-      AutoMovieEngineVector3.dot(toward, pad.normal) / length;
-    const palmGap: number = gap(
-      body,
-      listResolvedBones([hand]),
-      centre,
-      radius,
-    );
-    if (
-      facing <= 0 ||
-      Math.abs(palmGap) > CONTACT_PRECISION ||
-      gap(body, bones, centre, radius) < -CONTACT_PRECISION
-    )
-      return undefined;
-    return facing;
+    if (!collides(body, socket)) return (): undefined => undefined;
+    const index: number = AutoMovieEngineBoneIndex[socket.bone];
+    const place =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        socket,
+      );
+    return (
+      centre: IAutoMovieVector3,
+      radius: number,
+      bones: IAutoMovieResolvedBones,
+    ): number | undefined => {
+      const hand: IAutoMovieResolvedBone | undefined = bones[index];
+      if (hand === undefined) return undefined;
+      const pad: ReturnType<typeof place> = place(hand);
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        centre,
+        pad.point,
+      );
+      const length: number = AutoMovieEngineVector3.length(toward);
+      if (length === 0) return undefined;
+      const facing: number =
+        AutoMovieEngineVector3.dot(toward, pad.normal) / length;
+      const palmGap: number = gap(
+        body,
+        listResolvedBones([hand]),
+        centre,
+        radius,
+      );
+      if (
+        facing <= 0 ||
+        Math.abs(palmGap) > CONTACT_PRECISION ||
+        gap(body, bones, centre, radius) < -CONTACT_PRECISION
+      )
+        return undefined;
+      return facing;
+    };
   }
 }
 
 /*
- * Calibrate the point from the actual local palm solid. A transformed palm
- * with the chosen orientation keeps the same signed clearance.
+ * The least offset that clears, bisected between one that does not and one
+ * that does; none where the two do not stand so.
  */
-function palmOffset(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  radius: number,
+function bisected(
+  signed: (offset: number) => number,
+  within: number,
+  beyond: number,
 ): number | undefined {
-  const socket: ReturnType<typeof palm> = palm(body, side);
-  if (!humanColliderBones(body).includes(socket.bone)) return undefined;
-  const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
-    AutoMovieEngineQuaternion.identity();
-  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const bones: IAutoMovieResolvedBones = listResolvedBones([{
-        bone: socket.bone,
-        localRotation: identity,
-        worldPosition: zero,
-        worldRotation: identity,
-      }]);
-  const sample: ReturnType<typeof humanCollidersReading> =
-    humanCollidersReading(body, bones);
-  let inside: number = -radius;
-  let outside: number = radius;
+  let inside: number = within;
+  let outside: number = beyond;
   if (signed(inside) >= 0 || signed(outside) < 0) return undefined;
   while (outside - inside > 1e-8) {
     const middle: number = (inside + outside) / 2;
@@ -222,14 +236,18 @@ function palmOffset(
     else outside = middle;
   }
   return outside;
+}
 
-  function signed(offset: number): number {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      socket.point,
-      AutoMovieEngineVector3.scale(socket.normal, radius + offset),
-    );
-    return sample.segment(point, point).distance - radius;
-  }
+/*
+ * Whether the palm's bone carries a collider.
+ */
+function collides(
+  body: IAutoMovieMotionHumanBody,
+  socket: ReturnType<typeof palm>,
+): boolean {
+  return humanColliderBones(body).some(
+    (bone: AutoMovieHumanoidBone): boolean => bone === socket.bone,
+  );
 }
 
 function palm(

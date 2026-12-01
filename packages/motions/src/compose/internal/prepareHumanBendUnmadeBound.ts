@@ -82,8 +82,10 @@ export function prepareHumanBendUnmadeBound(
     const s: IAutoMovieSwivelArcs.ISinusoid = fit(
       halves.map((q: IAutoMovieQuaternion): number => dot(q, unit)),
     );
-    for (const swivel of [45, 225]) {
-      const q: IAutoMovieQuaternion = turn(swivel);
+    const probes: readonly IProbe[] = [45, 225].map(
+      (swivel: number): IProbe => ({ swivel, turn: turn(swivel) }),
+    );
+    for (const { swivel, turn: q } of probes) {
       const along: number = dot(q, unit);
       const fw: number = humanBendEnclosureAt(w, swivel / 2);
       const fs: number = humanBendEnclosureAt(s, swivel / 2);
@@ -97,9 +99,13 @@ export function prepareHumanBendUnmadeBound(
     // Where the forearm's axis turns to, sinusoids of the full swivel.
     let pointing: IPointing | null = null;
     if (wrist !== null) {
-      const sampled: IAutoMovieVector3[] = [0, 90, 180].map(
-        (swivel: number): IAutoMovieVector3 =>
-          AutoMovieEngineQuaternion.rotateVector(turn(swivel), unit),
+      const sampled: IAutoMovieVector3[] = [
+        halves[0]!,
+        turn(90),
+        halves[1]!,
+      ].map(
+        (q: IAutoMovieQuaternion): IAutoMovieVector3 =>
+          AutoMovieEngineQuaternion.rotateVector(q, unit),
       );
       function along(
         axis: IAutoMovieVector3,
@@ -116,9 +122,9 @@ export function prepareHumanBendUnmadeBound(
         cosine: along(unit),
       };
       let held: boolean = true;
-      for (const swivel of [45, 225]) {
+      for (const { swivel, turn: q } of probes) {
         const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          turn(swivel),
+          q,
           unit,
         );
         const gap: number =
@@ -176,6 +182,12 @@ export function prepareHumanBendUnmadeBound(
         : turned + flexed(flexion) + abducted(abduction);
     };
   };
+}
+
+/* A swivel the fits are checked at, and the turn asked there. */
+interface IProbe {
+  swivel: number;
+  turn: IAutoMovieQuaternion;
 }
 
 /*

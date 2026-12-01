@@ -25,7 +25,7 @@ export namespace IAutoMovieEngineMotionChainAlong {
     path: AutoMovieEngineMotionPath.IPrepared;
 
     /** The head's distance along the path at a film second, metres. */
-    head: (seconds: number) => number;
+    head: (t: number) => number;
 
     /** Degrees turned about the path at a distance from the head; 0 absent. */
     twist?: (distance: number) => number;
@@ -40,7 +40,7 @@ export namespace IAutoMovieEngineMotionChainAlong {
      * Each link's world frame at a film second: its leading point, with +Z
      * from its trailing point to it.
      */
-    at: (seconds: number) => IAutoMovieRigidTransform[];
+    at: (t: number) => IAutoMovieRigidTransform[];
   }
 
   /** Why a chain is refused. */

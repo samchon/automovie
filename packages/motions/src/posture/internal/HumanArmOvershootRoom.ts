@@ -6,14 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanShapeFraming } from "./HumanShapeFraming";
+import { prepareHumanShapeFraming } from "./HumanShapeFraming";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 
 /*
  * The room of a reading's colliders, read by every candidate: the chest, its
  * outward axis, whether the other arm is present and every shape framed
- * (`HumanShapeFraming`). The others' and the rests' shapes are framed once; a
+ * (`prepareHumanShapeFraming`). The others' and the rests' shapes are framed once; a
  * trunk list gives the rest.
  * Parameter others: Another body's colliders the wrist has no goal on.
  * Parameter rests: Another body's colliders the goal lays the hand on.
@@ -84,7 +84,7 @@ function framed(
           shape,
           free,
           rest,
-          framed: HumanShapeFraming(segment.pose, shape),
+          framed: prepareHumanShapeFraming(shape)(segment.pose),
         }),
       ),
   );

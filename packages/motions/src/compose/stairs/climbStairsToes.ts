@@ -1,18 +1,19 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import type { climbStairsRocker } from "./climbStairsRocker";
+import type { IClimbStairsFeetFoot } from "./climbStairsFeet";
+import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";
+import type { IClimbStairsRockerFoot } from "./climbStairsRocker";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegDorsal } from "../locomotion/walkLeg";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
@@ -26,47 +27,67 @@ import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHe
  * (`AutoMovieEngineRomTolerance`); each foot's extension is read between them from a trajectory
  * split at its own toe-offs and tread contacts (`prepareHumanSampledTrajectory`),
  * so a read searches nothing.
- * Parameter scope: The climb's clock, steps, frames, load and rocker.
+ * Parameter scope: The climb's prints, frames, loads and rockers.
  * Returns: Each foot's toe extension at a second, degrees.
  */
-export function climbStairsToes(
+export function prepareClimbStairsToes(
   scope: IClimbStairsToesScope,
-): Record<AutoMovieHumanSide, (seconds: number) => number[]> {
+): Record<AutoMovieHumanSide, (t: number) => number[]> {
   const {
     duration,
-    clock,
-    steps,
+    prints,
     frameAt,
     rightLoad,
-    rock,
+    rockers,
     standing,
   }: IClimbStairsToesScope = scope;
-  function flexion(side: AutoMovieHumanSide, s: number): number {
-    const at: IClimbStairsToesFrame = frameAt(standing, s);
-    const load: number = rightLoad(s);
-    return rock(
-      side,
-      at.feet[side].placement,
-      at.hips[side],
-      walkLegDorsal(side === "right" ? load : 1 - load),
-    ).flexion;
-  }
-  function trajectory(side: AutoMovieHumanSide): (s: number) => number[] {
-    return prepareHumanSampledTrajectory({
-      from: 0,
-      to: duration,
-      breaks: steps.flatMap(
-        (step: { side: AutoMovieHumanSide }, j: number): number[] =>
-          step.side === side
-            ? [clock.at(`toeOff${j + 1}`), clock.at(`treadContact${j + 1}`)]
-            : [],
-      ),
-      sample: (s: number): number[] => [flexion(side, s)],
-      tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-      step: HUMAN_ARM_TRAJECTORY_STEP,
-    });
-  }
-  return { left: trajectory("left"), right: trajectory("right") };
+  return {
+    left: prepareTrajectory(duration, prints.left, (t: number): number => {
+      const { feet, hips }: IClimbStairsToesFrame = frameAt(standing, t);
+      return flexionOf(rockers.left, feet.left, hips.left, 1 - rightLoad(t));
+    }),
+    right: prepareTrajectory(duration, prints.right, (t: number): number => {
+      const { feet, hips }: IClimbStairsToesFrame = frameAt(standing, t);
+      return flexionOf(rockers.right, feet.right, hips.right, rightLoad(t));
+    }),
+  };
+}
+
+/*
+ * A foot's toe extension over the climb, split at its own toe-offs and tread
+ * contacts.
+ */
+function prepareTrajectory(
+  duration: number,
+  prints: readonly IClimbStairsPrintsEntry[],
+  flexion: (t: number) => number,
+): (t: number) => number[] {
+  return prepareHumanSampledTrajectory({
+    start: 0,
+    end: duration,
+    breaks: prints.flatMap(({ move }: IClimbStairsPrintsEntry): number[] =>
+      move === undefined ? [] : [move.start, move.end],
+    ),
+    sample: (t: number): number[] => [flexion(t)],
+    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
+    step: HUMAN_ARM_TRAJECTORY_STEP,
+  });
+}
+
+/*
+ * The toe extension a foot's rocker takes under its share of the weight.
+ */
+function flexionOf(
+  rocker: IClimbStairsRockerFoot,
+  foot: IClimbStairsFeetFoot,
+  hip: IAutoMovieVector3,
+  load: number,
+): number {
+  return (
+    foot.print === undefined
+      ? rocker.swinging(foot.placement)
+      : rocker.prints[foot.print]!
+  )(hip, walkLegDorsal(load)).flexion;
 }
 
 /*
@@ -85,7 +106,7 @@ export interface IClimbStairsToesFrame {
   /*
    * Each foot as its stance or swing has it.
    */
-  feet: Record<AutoMovieHumanSide, IClimbStairsToesFrameFeetEntry>;
+  feet: Record<AutoMovieHumanSide, IClimbStairsFeetFoot>;
 
   /*
    * The root as high as both legs reach.
@@ -108,32 +129,29 @@ export interface IClimbStairsToesScope {
   duration: number;
 
   /*
-   * Its clock, with each step's toe-off and tread contact.
+   * Each foot's prints in order, with the step that brings it.
    */
-  clock: IAutoMovieMotionClock;
-
-  /*
-   * The steps in order, by the foot that takes each.
-   */
-  steps: readonly IClimbStairsToesScopeStep[];
+  prints: Readonly<
+    Record<AutoMovieHumanSide, readonly IClimbStairsPrintsEntry[]>
+  >;
 
   /*
    * The pelvis and feet at a second on a posture.
    */
   frameAt: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IClimbStairsToesFrame;
 
   /*
    * The right foot's share of the weight at a second.
    */
-  rightLoad: (seconds: number) => number;
+  rightLoad: (t: number) => number;
 
   /*
-   * The stair rocker.
+   * Each foot's stair rockers.
    */
-  rock: ReturnType<typeof climbStairsRocker>;
+  rockers: Record<AutoMovieHumanSide, IClimbStairsRockerFoot>;
 
   /*
    * The standing posture the climb writes over.
@@ -141,41 +159,36 @@ export interface IClimbStairsToesScope {
   standing: IAutoMovieMotionHumanPosture;
 }
 
-/** The `feet` of `IFrame`. */
-export interface IClimbStairsToesFrameFeetEntry {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  planted: boolean;
-}
-
-/** One element of `steps` of `IScope`. */
-export interface IClimbStairsToesScopeStep {
-  side: AutoMovieHumanSide;
-}
-
 /*
  * A scheduled foot with its heel risen about its ball by a toe extension, the
  * toes taking back the pitch the foot gave up (closed form).
  * Parameter body: The body's rest joints and sole sockets.
  * Parameter side: The foot.
- * Parameter scheduled: The foot as scheduled.
- * Parameter flexion: The toe extension, degrees.
- * Returns: The placement.
+ * Returns: The placement of a foot as scheduled and its toe extension, degrees.
  */
-export function placeClimbStairsToes(
+export function preparePlaceClimbStairsToes(
   body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
+): (
   scheduled: IAutoMovieMotionHumanFoot.IPlacement,
   flexion: number,
-): IAutoMovieMotionHumanFoot.IPlacement {
-  if (flexion === 0) return scheduled;
-  const turned: IHumanFootHeadingPitch =
-    humanFootHeadingPitch(scheduled.rotation);
-  return humanFootPivot(
-    body,
-    side,
-    { type: "socket", socket: "mtp" },
-    prepareHumanFootPoint(body, side, "mtp")(scheduled),
-    turned.heading,
-    turned.pitch - flexion,
-  );
+) => IAutoMovieMotionHumanFoot.IPlacement {
+  const ball: (
+    foot: IAutoMovieMotionHumanFoot.IPlacement,
+  ) => IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")();
+  const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+    prepareHumanFootPivotPlacement(body, side, {
+      type: "socket",
+      socket: "mtp",
+    });
+  return (
+    scheduled: IAutoMovieMotionHumanFoot.IPlacement,
+    flexion: number,
+  ): IAutoMovieMotionHumanFoot.IPlacement => {
+    if (flexion === 0) return scheduled;
+    const turned: IHumanFootHeadingPitch = humanFootHeadingPitch(
+      scheduled.rotation,
+    );
+    return pivot(ball(scheduled), turned.heading, turned.pitch - flexion);
+  };
 }

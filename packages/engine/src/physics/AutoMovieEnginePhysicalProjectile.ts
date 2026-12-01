@@ -705,12 +705,12 @@ export namespace AutoMovieEnginePhysicalProjectile {
     > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(geometry);
     const still: IAutoMovieRigidTransform | undefined =
       source.type === "static" ? source.pose : undefined;
-    const fixed:
-      | ReturnType<typeof physicalShapeQueryImplementation.prepare>
-      | undefined =
-      still === undefined
-        ? undefined
-        : physicalShapeQueryImplementation.prepare(still, geometry);
+    const placed: (
+      pose: IAutoMovieRigidTransform,
+    ) => AutoMovieEnginePhysics.ISegmentDistance =
+      physicalShapeQueryImplementation.prepareDistance(geometry);
+    const fixed: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+      still === undefined ? undefined : placed(still);
     return {
       id,
       ...(motion !== undefined
@@ -772,15 +772,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
           : {}),
       distance:
         fixed === undefined
-          ? (a, b, t): number =>
-              physicalShapeQueryImplementation.physicalShapeQueryDirect(
-                read(t),
-                geometry,
-                a,
-                b,
-                undefined,
-                false,
-              )
+          ? (a, b, t): number => placed(read(t))(a, b)
           : (a, b): number => fixed(a, b),
       nearest: (
         a: IAutoMovieVector3,

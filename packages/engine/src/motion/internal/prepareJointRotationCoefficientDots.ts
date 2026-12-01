@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { bilinearQuaternionSwivelRoots } from "../../math/internal/bilinearQuaternionSwivelRoots";
+import { prepareBilinearQuaternionSwivelRoots } from "../../math/internal/bilinearQuaternionSwivelRoots";
 import { prepareFiniteQuaternionDot } from "../../math/internal/prepareFiniteQuaternionDot";
 import { type IClinicalAxis, prepareClinicalAxis } from "./readClinicalAxisAngle";
 
@@ -85,7 +85,10 @@ export function prepareJointRotationCoefficientDots(
         ): IAutoMoviePrepareJointRotationCoefficientDots.IDot =>
           prepareFiniteQuaternionDot(coefficient),
       );
-    return { dots, cross: dots[1]!(coefficients[2]!) };
+    return {
+      dots,
+      roots: prepareBilinearQuaternionSwivelRoots(dots[1]!(coefficients[2]!)),
+    };
   }
   for (let mode: number = 0; mode < 1 << nullable.length; ++mode)
     variants[mode] = build(mode);
@@ -107,8 +110,8 @@ export function prepareJointRotationCoefficientDots(
           cosine: IAutoMovieQuaternion,
           sine: IAutoMovieQuaternion,
         ): readonly number[] | "all" | null => {
-          const { dots, cross }: IVariant = read(reference);
-          return bilinearQuaternionSwivelRoots(
+          const { dots, roots }: IVariant = read(reference);
+          return roots(
             [
               dots[0]!(cosine),
               dots[1]!(cosine),
@@ -116,7 +119,6 @@ export function prepareJointRotationCoefficientDots(
               dots[3]!(cosine),
             ],
             [dots[0]!(sine), dots[1]!(sine), dots[2]!(sine), dots[3]!(sine)],
-            cross,
           );
         };
   return Object.assign(
@@ -219,7 +221,11 @@ interface IVariant {
    */
   dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[];
   /*
-   * C1 dot C2, equal to minus C0 dot C3 for this product family.
+   * The swivel roots under C1 dot C2, equal to minus C0 dot C3 for this product
+   * family.
    */
-  cross: number;
+  roots: (
+    a: readonly [number, number, number, number],
+    b: readonly [number, number, number, number],
+  ) => readonly number[] | "all" | null;
 }

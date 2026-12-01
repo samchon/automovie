@@ -47,7 +47,7 @@ export namespace IAutoMovieEngineMotionChainCrack {
     supersonic: boolean;
 
     /** The cord's points at a film second, handle to tip, world metres. */
-    at: (seconds: number) => IAutoMovieVector3[];
+    at: (t: number) => IAutoMovieVector3[];
   }
 
   /** Why a crack is refused. */

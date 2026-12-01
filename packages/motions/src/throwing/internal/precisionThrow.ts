@@ -33,6 +33,7 @@ export namespace precisionThrow {
   ): (rest: IAutoMovieVector3, ratio: number) => IAutoMovieVector3 {
     const radius: number = 0.8 * arm;
     const point = prepareHumanFramePoint({ ...frame, origin: chamber });
+    const jerk = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
     return (rest: IAutoMovieVector3, ratio: number): IAutoMovieVector3 => {
       const angle: number = 2 * Math.PI * ratio;
       return AutoMovieEngineVector3.prepareLerp(
@@ -42,9 +43,7 @@ export namespace precisionThrow {
           y: radius * (1 - Math.cos(angle)),
           z: radius * Math.sin(angle),
         }),
-      )(
-        AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(ratio * 5, 1)),
-      );
+      )(jerk(Math.min(ratio * 5, 1)));
     };
   }
 

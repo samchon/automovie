@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { solveHumanArmClearing } from "./solveHumanArmClearing";
 import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
-import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 import { poseBones } from "./poseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
@@ -62,10 +62,7 @@ export namespace HumanArmClearance {
             (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
           ),
       );
-    return (
-      bones: IAutoMovieResolvedBones,
-    ): IAutoMovieMotionHumanColliders.IPlaced[] =>
-      humanColliderPlacementPlace(own, bones);
+    return prepareHumanColliderPlacementPlace(own);
   }
 
   /*
@@ -96,12 +93,14 @@ export namespace HumanArmClearance {
             (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
           ),
       );
+    const place: ReturnType<typeof prepareHumanColliderPlacementPlace> =
+      prepareHumanColliderPlacementPlace(own);
     return (
       bones: IAutoMovieResolvedBones,
       placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     ): IAutoMovieMotionHumanColliders.IPlaced[] =>
       placed === undefined
-        ? humanColliderPlacementPlace(own, bones)
+        ? place(bones)
         : placed.filter(
             (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
               limbs.some(

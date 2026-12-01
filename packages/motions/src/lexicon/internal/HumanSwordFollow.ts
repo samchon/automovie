@@ -84,7 +84,7 @@ export function HumanSwordFollow(
   };
   return {
     at: (t: number): IAutoMovieVector3 =>
-      t <= 0
+      t < unit.start
         ? { x: 0, y: 0, z: 0 }
         : AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
             { x: 0, y: 0, z: 0 },

@@ -17,23 +17,24 @@ export function humanWeaponCapsules(chain: IHumanWeaponChain): IAutoMovieMotionW
   // several capsules of the chain reads them together (`IChain` of
   // `IAutoMovieMotionWeaponPath`, `humanWeaponSampleSample`), so the
   // limb is posed once a second for all of them.
-  function ends(seconds: number): readonly IAutoMovieVector3[] {
-    return chain.read === undefined
-      ? chain.ends(seconds)
-      : chain.read(seconds).ends;
-  }
-  return chain.ids.map(
-    (id: string, i: number): IAutoMovieMotionWeaponPath => ({
+  const { read }: IHumanWeaponChain = chain;
+  const ends: (t: number) => readonly IAutoMovieVector3[] =
+    read === undefined
+      ? (t: number): readonly IAutoMovieVector3[] => chain.ends(t)
+      : (t: number): readonly IAutoMovieVector3[] => read(t).ends;
+  return chain.ids.map((id: string, i: number): IAutoMovieMotionWeaponPath => {
+    const after: number = i + 1;
+    return {
       id,
       limb: chain.limb,
       ...radius(chain.radii[i]!),
-      from: chain.from,
-      to: chain.to,
-      path: (seconds: number): IAutoMovieVector3 => ends(seconds)[i]!,
-      tail: (seconds: number): IAutoMovieVector3 => ends(seconds)[i + 1]!,
+      from: chain.start,
+      to: chain.end,
+      path: (t: number): IAutoMovieVector3 => ends(t)[i]!,
+      tail: (t: number): IAutoMovieVector3 => ends(t)[after]!,
       chain: { ends, index: i },
-    }),
-  );
+    };
+  });
 }
 
 /*

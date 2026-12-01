@@ -59,8 +59,6 @@ export function weldHumanSimulationProfile(
   // The segment above each segment; none for the profile's root.
   const above: (number | undefined)[] = [];
   for (const { parent, child } of links) above[child] ??= parent;
-  const rooted: boolean[] = [];
-  for (const root of roots) rooted[root] = true;
 
   // The segment each segment rides: a weld's root and every segment below it
   // ride the root's parent segment, any other its own.
@@ -69,7 +67,7 @@ export function weldHumanSimulationProfile(
       for (let at: number = i; ; ) {
         const parent: number | undefined = above[at];
         if (parent === undefined) return i;
-        if (rooted[at] === true) return parent;
+        if (roots.includes(at)) return parent;
         at = parent;
       }
     },

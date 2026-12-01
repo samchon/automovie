@@ -64,6 +64,23 @@ export interface IAutoMovieMotionHumanSegment {
   stops: readonly IAutoMovieMotionHumanSegment.IStop[];
 
   /**
+   * Prepare its motion again in its own context, once every action is placed:
+   * what it reads of the others is then the whole placed film.
+   *
+   * @returns The motion, its timing as it was placed.
+   */
+  prepare?: () => IAutoMovieMotionHumanPrepared;
+
+  /**
+   * The course its carried arms are placed at, solved once on the action as it
+   * is shown; none before, or where it carries nothing.
+   *
+   * @param seconds The film second.
+   * @returns The arms' seeds.
+   */
+  anchors?: (seconds: number) => IAutoMovieMotionHumanComposed.IAnchors;
+
+  /**
    * What its film span shows, on film seconds: its own tracks with its
    * transition, carries, overlays, layers and stops composed as one motion's.
    */

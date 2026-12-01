@@ -1,40 +1,43 @@
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanColliders, IAutoMoviePhysicalHullFaces, IAutoMoviePhysicalShapeHull } from "@automovie/interface";
 import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
-import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 
 /*
  * A placed shape's bounding sphere (`sphere`) and, for a hull, its face planes,
  * the world point its frame is centred on and the rotation into that frame. A
  * sweep frames its colliders once, when it prepares its room
- * (`HumanArmOvershootRoom.of`), and reads them at every candidate.
+ * (`prepareHumanArmOvershootRoom`), and reads them at every candidate.
+ * Parameter shape: The shape.
+ * Returns: The reader of the framed shape from its segment's pose.
  */
-export function HumanShapeFraming(
-  pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
+export function prepareHumanShapeFraming(
   shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-): IHumanShapeFramingFramed {
-  return {
-    ...humanShapeFramingSphere(pose, shape),
+): (
+  pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
+) => IHumanShapeFramingFramed {
+  const sphere: ReturnType<typeof prepareHumanShapeFramingSphere> =
+    prepareHumanShapeFramingSphere(shape);
+  if (shape.kind !== "hull")
+    return (
+      pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
+    ): IHumanShapeFramingFramed => ({ ...sphere(pose), lead: 0 });
+  const faces: Float64Array = planes(shape);
+  const { position, rotation } = shape.transform;
+  return (
+    pose: IAutoMovieMotionHumanColliders.IPlaced["pose"],
+  ): IHumanShapeFramingFramed => ({
+    ...sphere(pose),
     lead: 0,
-    ...(shape.kind === "hull"
-      ? {
-          faces: planes(shape),
-          origin: AutoMovieEngineVector3.add(
-            pose.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              pose.rotation,
-              shape.transform.position,
-            ),
-          ),
-          inverse: AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
-              pose.rotation,
-              shape.transform.rotation,
-            ),
-          ),
-        }
-      : {}),
-  };
+    faces,
+    origin: AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, position),
+    ),
+    inverse: AutoMovieEngineQuaternion.inverse(
+      AutoMovieEngineQuaternion.multiply(pose.rotation, rotation),
+    ),
+  });
 }
 
 /*

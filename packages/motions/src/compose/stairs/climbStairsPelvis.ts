@@ -1,86 +1,106 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionClock,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareMotionClock } from "../internal/prepareMotionClock";
+import { prepareMotionIntervalProgress } from "../internal/motionIntervalProgress";
+import type { IClimbStairsPrintsMove } from "./climbStairsPrints";
 
 /*
  * The pelvis's path.
  * Parameter stance: The root before the climb and after each step.
- * Parameter clock: The step clock, with `toeOff<n>` and `treadContact<n>`.
- * Parameter steps: How many steps.
+ * Parameter moves: The steps in order.
  * Parameter duration: The climb's seconds.
  * Returns: The root at a second.
  */
-export function climbStairsPelvis(
+export function prepareClimbStairsPelvis(
   stance: readonly IAutoMovieVector3[],
-  clock: IAutoMovieMotionClock,
-  steps: number,
+  moves: readonly Pick<IClimbStairsPrintsMove, "start" | "end">[],
   duration: number,
-): (seconds: number) => IAutoMovieVector3 {
-  const contacts: number[] = Array.from(
-    { length: steps },
-    (_: unknown, i: number): number => clock.at(`treadContact${i + 1}`),
+): (t: number) => IAutoMovieVector3 {
+  const last: IAutoMovieVector3 = stance.at(-1)!;
+  const steps: readonly IStep[] = moves.map(
+    (
+      { start, end }: Pick<IClimbStairsPrintsMove, "start" | "end">,
+      i: number,
+    ): IStep => {
+      const from: IAutoMovieVector3 = stance[i]!;
+      const to: IAutoMovieVector3 = stance[i + 1]!;
+      const next: Pick<IClimbStairsPrintsMove, "end"> | undefined =
+        moves[i + 1];
+      const arrival: number =
+        next === undefined ? duration : (end + next.end) / 2;
+      return {
+        contact: end,
+        height: prepareHeight(
+          from.y,
+          to.y - from.y,
+          prepareMotionIntervalProgress(start, end),
+        ),
+        end: arrival,
+        place: preparePlace(
+          ((i === 0 ? 0 : moves[i - 1]!.end) + end) / 2,
+          arrival,
+          AutoMovieEngineVector3.prepareLerp(from, to),
+        ),
+      };
+    },
   );
-  const lifts: ((seconds: number) => number)[] = Array.from(
-    { length: steps },
-    (_: unknown, i: number): ((seconds: number) => number) =>
-      prepareMotionClock(clock, `toeOff${i + 1}`, `treadContact${i + 1}`)
-        .progress,
-  );
-  const ends: number[] = contacts.map((contact: number, i: number): number =>
-    i + 1 < steps ? (contact + contacts[i + 1]!) / 2 : duration,
-  );
-  const starts: number[] = contacts.map(
-    (contact: number, i: number): number =>
-      ((i === 0 ? 0 : contacts[i - 1]!) + contact) / 2,
-  );
-  const spans: number[] = ends.map(
-    (end: number, i: number): number => end - starts[i]!,
-  );
-  const heights: number[] = contacts.map(
-    (_: number, i: number): number => stance[i + 1]!.y - stance[i]!.y,
-  );
-  const positions: ((t: number) => IAutoMovieVector3)[] =
-    contacts.map(
-      (
-        _: number,
-        i: number,
-      ): (t: number) => IAutoMovieVector3 =>
-        AutoMovieEngineVector3.prepareLerp(stance[i]!, stance[i + 1]!),
+  const rising: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      steps.length,
+      (index: number): number => steps[index]!.contact,
     );
-  function interval(times: readonly number[], seconds: number): number {
-    let low: number = 0;
-    let high: number = times.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (seconds <= times[middle]!) high = middle;
-      else low = middle + 1;
-    }
-    return low;
-  }
-  return (seconds: number): IAutoMovieVector3 => {
-    let y: number = stance.at(-1)!.y;
-    const height: number = interval(contacts, seconds);
-    if (height < steps) {
-      const lift: number = lifts[height]!(seconds);
-      y = stance[height]!.y + heights[height]! * lift;
-    }
-    const progress: number = interval(ends, seconds);
-    if (progress < steps) {
-      const begin: number = starts[progress]!;
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, (seconds - begin) / spans[progress]!)),
-      );
-      const point: IAutoMovieVector3 = positions[progress]!(u);
-      point.y = y;
-      return point;
-    }
-    return { ...stance.at(-1)!, y };
+  const travelling: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      steps.length,
+      (index: number): number => steps[index]!.end,
+    );
+  return (t: number): IAutoMovieVector3 => {
+    const y: number = steps[rising(t)]?.height(t) ?? last.y;
+    const point: IAutoMovieVector3 = steps[travelling(t)]?.place(t) ?? {
+      ...last,
+    };
+    point.y = y;
+    return point;
   };
+}
+
+/*
+ * The pelvis's height over a step.
+ */
+function prepareHeight(
+  from: number,
+  rise: number,
+  lift: (t: number) => number,
+): (t: number) => number {
+  return (t: number): number => from + rise * lift(t);
+}
+
+/*
+ * The pelvis's place over a step.
+ */
+function preparePlace(
+  start: number,
+  end: number,
+  position: (ratio: number) => IAutoMovieVector3,
+): (t: number) => IAutoMovieVector3 {
+  const span: number = end - start;
+  const ease: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  return (t: number): IAutoMovieVector3 =>
+    position(ease(Math.min(1, Math.max(0, (t - start) / span))));
+}
+
+/*
+ * A step of the pelvis: its height to the tread contact, its place to the
+ * middle of this contact and the next.
+ */
+interface IStep {
+  contact: number;
+  height: (t: number) => number;
+  end: number;
+  place: (t: number) => IAutoMovieVector3;
 }

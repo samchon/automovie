@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 
@@ -12,4 +15,7 @@ export interface IHumanStrokeStroked {
   clock: IHumanStrokeClock;
   events: readonly { name: string; time: number }[];
   variations: IAutoMovieMotionHumanVariation.IUse[];
+
+  /* The defaults the stroke read (a trace's limits), for the part's report. */
+  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
 }

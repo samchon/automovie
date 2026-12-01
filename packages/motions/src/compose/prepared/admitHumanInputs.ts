@@ -13,19 +13,18 @@ export function admitHumanInputs(
   part: IAutoMovieMotionHumanPreparedPart,
   earlier: readonly IAutoMovieMotionHumanPreparedPart[],
 ): void {
+  const read: readonly IAutoMovieMotionHumanPreparedInput[] = earlier.flatMap(
+    (
+      before: IAutoMovieMotionHumanPreparedPart,
+    ): readonly IAutoMovieMotionHumanPreparedInput[] => before.inputs,
+  );
   part.inputs.forEach(
     (input: IAutoMovieMotionHumanPreparedInput, j: number): void => {
-      const other: IAutoMovieMotionHumanPreparedInput | undefined = earlier
-        .flatMap(
-          (
-            before: IAutoMovieMotionHumanPreparedPart,
-          ): readonly IAutoMovieMotionHumanPreparedInput[] => before.inputs,
-        )
-        .find(
-          (before: IAutoMovieMotionHumanPreparedInput): boolean =>
-            before.name === input.name &&
-            JSON.stringify(before) !== JSON.stringify(input),
-        );
+      const other: IAutoMovieMotionHumanPreparedInput | undefined = read.find(
+        (before: IAutoMovieMotionHumanPreparedInput): boolean =>
+          before.name === input.name &&
+          JSON.stringify(before) !== JSON.stringify(input),
+      );
       if (other !== undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
