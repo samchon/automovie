@@ -1,5 +1,6 @@
 import {
-  AutoMovieEngineBernstein64 as B,
+  AutoMovieEngineBernsteinAlgebra64,
+  AutoMovieEngineBernsteinSubdivision64,
   AutoMovieEngineCurveMath64 as M,
 } from "@automovie/engine";
 import type {
@@ -83,10 +84,10 @@ export namespace AutoMovieRecoveryBezierFit {
       polylineUpperEstimateMm: number = 0;
     let handleFallbacks: number = 0;
     function tangent(at: number): AutoMovieVector3Tuple {
-      if (!input.closed && at === 0) return unit(sub(points[1]!, points[0]!));
+      if (!input.closed && at === 0) return unit(M.sub(points[1]!, points[0]!));
       if (!input.closed && at === n - 1)
-        return unit(sub(points[n - 1]!, points[n - 2]!));
-      return unit(sub(source[(at + 1) % n]!, source[(at + n - 1) % n]!));
+        return unit(M.sub(points[n - 1]!, points[n - 2]!));
+      return unit(M.sub(source[(at + 1) % n]!, source[(at + n - 1) % n]!));
     }
     const work: IFitWorkItem[] = [];
     for (let k: number = ordered.length - 2; k >= 0; k--) {
@@ -96,11 +97,11 @@ export namespace AutoMovieRecoveryBezierFit {
         first,
         last,
         left: declared.has(first % n)
-          ? unit(sub(points[first + 1]!, points[first]!))
+          ? unit(M.sub(points[first + 1]!, points[first]!))
           : tangent(first),
         right: declared.has(last % n)
-          ? unit(sub(points[last - 1]!, points[last]!))
-          : scale(tangent(last % n), -1),
+          ? unit(M.sub(points[last - 1]!, points[last]!))
+          : M.scale(tangent(last % n), -1),
       });
     }
     while (work.length > 0) {
@@ -135,13 +136,22 @@ export namespace AutoMovieRecoveryBezierFit {
         round < 4 && errors.bound > input.toleranceMm;
         round++
       ) {
-        const d: AutoMovieBernsteinPolynomial64 = B.tangent(controls),
-          dd: AutoMovieBernsteinPolynomial64 = B.tangent(d);
+        const d: AutoMovieBernsteinPolynomial64 =
+            AutoMovieEngineBernsteinAlgebra64.tangent(controls),
+          dd: AutoMovieBernsteinPolynomial64 =
+            AutoMovieEngineBernsteinAlgebra64.tangent(d);
         const next: number[] = u.slice();
         for (let i: number = 1; i < u.length - 1; i++) {
-          const q: AutoMovieVector3Tuple = sub(B.value(controls, u[i]!), p[i]!);
-          const v: AutoMovieVector3Tuple = B.value(d, u[i]!),
-            a: AutoMovieVector3Tuple = B.value(dd, u[i]!);
+          const q: AutoMovieVector3Tuple = M.sub(
+            AutoMovieEngineBernsteinAlgebra64.value(controls, u[i]!),
+            p[i]!,
+          );
+          const v: AutoMovieVector3Tuple =
+              AutoMovieEngineBernsteinAlgebra64.value(d, u[i]!),
+            a: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
+              dd,
+              u[i]!,
+            );
           const denominator: number = dot(v, v) + dot(q, a);
           const candidate: number = u[i]! - dot(q, v) / denominator;
           if (candidate > u[i - 1]! && candidate < u[i + 1]!)
@@ -181,12 +191,12 @@ export namespace AutoMovieRecoveryBezierFit {
       } else {
         const split: number =
           job.first + Math.max(1, Math.min(p.length - 2, errors.split));
-        let center: AutoMovieVector3Tuple = sub(
+        let center: AutoMovieVector3Tuple = M.sub(
           points[split + 1]!,
           points[split - 1]!,
         );
         if (Math.hypot(...center) === 0)
-          center = sub(points[split]!, points[split - 1]!);
+          center = M.sub(points[split]!, points[split - 1]!);
         center = unit(center);
         work.push({
           first: split,
@@ -198,7 +208,7 @@ export namespace AutoMovieRecoveryBezierFit {
           first: job.first,
           last: split,
           left: job.left,
-          right: scale(center, -1),
+          right: M.scale(center, -1),
         });
       }
     }
@@ -243,13 +253,13 @@ export namespace AutoMovieRecoveryBezierFit {
     for (let i: number = 0; i < p.length; i++) {
       const t: number = u[i]!,
         s: number = 1 - t;
-      const a: AutoMovieVector3Tuple = scale(left, 3 * t * s * s),
-        b: AutoMovieVector3Tuple = scale(right, 3 * t * t * s);
-      const residual: AutoMovieVector3Tuple = sub(
+      const a: AutoMovieVector3Tuple = M.scale(left, 3 * t * s * s),
+        b: AutoMovieVector3Tuple = M.scale(right, 3 * t * t * s);
+      const residual: AutoMovieVector3Tuple = M.sub(
         p[i]!,
-        add(
-          scale(start, s * s * s + 3 * t * s * s),
-          scale(end, t * t * t + 3 * t * t * s),
+        M.add(
+          M.scale(start, s * s * s + 3 * t * s * s),
+          M.scale(end, t * t * t + 3 * t * t * s),
         ),
       );
       const weight: number = weights[i]!;
@@ -275,8 +285,8 @@ export namespace AutoMovieRecoveryBezierFit {
     return {
       controls: [
         start,
-        add(start, scale(left, alpha)),
-        add(end, scale(right, beta)),
+        M.add(start, M.scale(left, alpha)),
+        M.add(end, M.scale(right, beta)),
         end,
       ],
       fallback,
@@ -296,17 +306,22 @@ export namespace AutoMovieRecoveryBezierFit {
       bound: number = 0,
       split: number = Math.floor(p.length / 2);
     for (let i: number = 0; i < p.length; i++)
-      sample = Math.max(sample, distance(p[i]!, B.value(controls, u[i]!)));
+      sample = Math.max(
+        sample,
+        distance(
+          p[i]!,
+          AutoMovieEngineBernsteinAlgebra64.value(controls, u[i]!),
+        ),
+      );
     for (let i: number = 0; i < p.length - 1; i++) {
-      const restricted: AutoMovieBernsteinPolynomial64 = B.restrict(
-        controls,
-        u[i]!,
-        u[i + 1]!,
-      );
-      const chord: AutoMovieBernsteinPolynomial64 = B.elevate(
-        [p[i]!, p[i + 1]!],
-        3,
-      );
+      const restricted: AutoMovieBernsteinPolynomial64 =
+        AutoMovieEngineBernsteinSubdivision64.restrict(
+          controls,
+          u[i]!,
+          u[i + 1]!,
+        );
+      const chord: AutoMovieBernsteinPolynomial64 =
+        AutoMovieEngineBernsteinAlgebra64.elevate([p[i]!, p[i + 1]!], 3);
       const estimate: number = Math.max(
         ...restricted.map((v: AutoMovieVector3Tuple, j: number): number =>
           distance(v, chord[j]!),
@@ -348,7 +363,7 @@ export namespace AutoMovieRecoveryBezierFit {
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     if (length <= 0 || length === Infinity)
       throw new Error("Observation tangent is unresolved");
-    return scale(a, 1 / length);
+    return M.scale(a, 1 / length);
   }
 
   interface IFitWorkItem {
@@ -375,10 +390,3 @@ export namespace AutoMovieRecoveryBezierFit {
     split: number;
   }
 }
-
-/*
- * Shared engine vector arithmetic retains the physical coefficient chart.
- */
-const add: typeof M.add = M.add,
-  sub: typeof M.sub = M.sub,
-  scale: typeof M.scale = M.scale;

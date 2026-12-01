@@ -149,15 +149,16 @@ export function RecoveryChartAssembly(
             throw new Error(
               "A canonical boundary interval crosses an unregistered coefficient knot",
             );
-          const restricted: AutoMovieVector3Tuple[] = AutoMovieEngineBernsteinSubdivision64.restrict(
-            binding.canonicalCurve.spans[which]!.map(
-              (
-                point: Readonly<AutoMovieVector3Tuple>,
-              ): [number, number, number] => [point[0], point[1], point[2]],
-            ),
-            (a - start) / (end - start),
-            (b - start) / (end - start),
-          );
+          const restricted: AutoMovieVector3Tuple[] =
+            AutoMovieEngineBernsteinSubdivision64.restrict(
+              binding.canonicalCurve.spans[which]!.map(
+                (
+                  point: Readonly<AutoMovieVector3Tuple>,
+                ): [number, number, number] => [point[0], point[1], point[2]],
+              ),
+              (a - start) / (end - start),
+              (b - start) / (end - start),
+            );
 
           // Restricting a cubic span keeps its four controls.
           const raw: AutoMovieCubicBezierControls3 = [

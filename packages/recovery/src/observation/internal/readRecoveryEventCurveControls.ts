@@ -42,13 +42,14 @@ export function readRecoveryEventCurveControls(
   if (Math.min(start, end) === 0 && Math.max(start, end) === 1)
     controls = parent;
   else {
-    const restricted: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinSubdivision64.restrict(
-      parent.map(
-        (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
-      ),
-      Math.min(start, end),
-      Math.max(start, end),
-    );
+    const restricted: AutoMovieBernsteinPolynomial64 =
+      AutoMovieEngineBernsteinSubdivision64.restrict(
+        parent.map(
+          (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [...p],
+        ),
+        Math.min(start, end),
+        Math.max(start, end),
+      );
     if (restricted.length !== 4)
       throw new Error("Cubic restriction changed coefficient cardinality");
     controls = [restricted[0]!, restricted[1]!, restricted[2]!, restricted[3]!];

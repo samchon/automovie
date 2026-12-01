@@ -115,14 +115,15 @@ export function RecoveryChartLeafFit(
               ),
           );
           for (let i: number = 0; i < 4; i++) {
-            const column: [number, number, number][] = AutoMovieEngineBernsteinSubdivision64.restrict(
-              rows.map(
-                (row: [number, number, number][]): [number, number, number] =>
-                  row[i]!,
-              ),
-              v[0]!,
-              v[1]!,
-            );
+            const column: [number, number, number][] =
+              AutoMovieEngineBernsteinSubdivision64.restrict(
+                rows.map(
+                  (row: [number, number, number][]): [number, number, number] =>
+                    row[i]!,
+                ),
+                v[0]!,
+                v[1]!,
+              );
             for (let j: number = 0; j < 4; j++) {
               const id: number = patches[index]!.controlIds[4 * j + i]!,
                 point: Readonly<AutoMovieVector3Tuple> = column[j]!,

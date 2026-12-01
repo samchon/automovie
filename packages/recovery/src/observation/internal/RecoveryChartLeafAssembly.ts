@@ -189,15 +189,16 @@ export function RecoveryChartLeafAssembly(
       };
       boundaryBindings.push(record);
       uses.set(master.authority, (uses.get(master.authority) ?? 0) + 1);
-      const net: [number, number, number][] = AutoMovieEngineBernsteinSubdivision64.restrict(
-        authorities
-          .get(master.authority)!
-          .controlIds.map((id: number): [number, number, number] => [
-            ...controlsMm[id]!,
-          ]),
-        Math.min(start, end),
-        Math.max(start, end),
-      );
+      const net: [number, number, number][] =
+        AutoMovieEngineBernsteinSubdivision64.restrict(
+          authorities
+            .get(master.authority)!
+            .controlIds.map((id: number): [number, number, number] => [
+              ...controlsMm[id]!,
+            ]),
+          Math.min(start, end),
+          Math.max(start, end),
+        );
       if (start > end) net.reverse();
       const patch: (typeof chart.patches)[number] = byPatch.get(binding.patch)!;
       for (let k: number = 0; k < 4; k++) {
