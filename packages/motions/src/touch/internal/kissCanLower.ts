@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -30,7 +33,7 @@ export function kissCanLower(
     body,
     keyed,
     keyed.joints,
-    new Set<AutoMovieHumanoidBone>(["leftUpperLeg", "rightUpperLeg"]),
+    ["leftUpperLeg", "rightUpperLeg"],
   );
   return (["left", "right"] as const).every(
     (side: AutoMovieHumanSide): boolean => {
@@ -40,7 +43,7 @@ export function kissCanLower(
         readHumanBone(body, name)?.constraint ?? null,
       )?.flexion;
       if (range === null || range === undefined) return false;
-      const hip: IAutoMovieVector3 = hips.get(`${side}UpperLeg`)!.worldPosition;
+      const hip: IAutoMovieVector3 = hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
       const ankle: IAutoMovieVector3 = stance[side].ankle;
       const slack: number = humanPostureShort(
         body,

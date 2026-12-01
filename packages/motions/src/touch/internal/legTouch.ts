@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
@@ -168,14 +169,14 @@ export namespace legTouch {
           entry.root,
           AutoMovieEngineQuaternion.rotateVector(
             humanPostureHeading(entry),
-            body.rest.get("hips")!,
+            body.rest[AutoMovieEngineBoneIndex.hips]!,
           ),
         ),
       ),
     );
     // The moving leg's goal on the place.
     function rest(bone: PlanRestBone): IAutoMovieVector3 {
-      return body.rest.get(`${side}${bone}`)!;
+      return body.rest[AutoMovieEngineBoneIndex[`${side}${bone}`]]!;
     }
 
     // The leg's two lengths are this body's own, between its rest joints: the
@@ -193,8 +194,8 @@ export namespace legTouch {
     }
     // The hip as the body displays it under a shift: the pelvis is fitted
     // over the planted leg, so the hip is read, not carried with the root.
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}UpperLeg`]);
+    const requested: readonly AutoMovieHumanoidBone[] =
+      [`${side}UpperLeg`];
     const frames: IHumanPoseBones = preparePoseBones(
       body,
       requested,
@@ -202,7 +203,7 @@ export namespace legTouch {
     function hip(by: IAutoMovieVector3): IAutoMovieVector3 {
       return frames(
         resolveHumanPosture(body, moved(entry, by), undefined, {}).pose,
-      ).get(`${side}UpperLeg`)!.worldPosition;
+      )[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
     }
     let shift: IAutoMovieVector3 = over;
     let goal: IAutoMovieHumanLimbGoal;

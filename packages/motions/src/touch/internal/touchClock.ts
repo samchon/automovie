@@ -10,9 +10,8 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -171,7 +170,7 @@ export namespace touchClock {
     /*
      * The entry's bones, a presented arm's as presented.
      */
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
 
     /*
      * Each touching hand and its region.

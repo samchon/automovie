@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -37,7 +38,7 @@ export namespace touchLimb {
     const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
       HumanColliderPlacement(
         partner.body,
-        partner.bones(context.start, new Set([bone])),
+        partner.bones(context.start, [bone]),
       ).find(
         (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
       );
@@ -60,7 +61,7 @@ export namespace touchLimb {
    */
   export function others(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
     target: BodyTarget,
   ): IAutoMovieMotionHumanColliders.IPlaced[] {

@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanTouchSite,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -92,9 +93,9 @@ export namespace touchHold {
           other.body,
           other.bones(
             seconds - HumanPerception.HELD,
-            new Set<AutoMovieHumanoidBone>([
+            [
               other.body.surfaces.regions[target.region].bone,
-            ]),
+            ],
           ),
           target.region,
         );
@@ -153,7 +154,7 @@ export namespace touchHold {
       target.region,
       context.body.measure.hand,
     );
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
+    const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
       partner.body,
     );
     const ready: number = clock.at("ready");
@@ -236,7 +237,7 @@ export namespace touchHold {
    */
   export function lay(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
     placed: ReturnType<typeof touchRegion.reader>,
   ): Lay {

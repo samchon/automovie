@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -16,7 +17,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanSitOnLap,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -117,7 +118,7 @@ function planSitOnLap(
   const own: AutoMovieHumanoidBone = context.body.surfaces.sockets.seat.bone;
   const pelvis: IHumanPoseBones = preparePoseBones(
     context.body,
-    new Set([own]),
+    [own],
   );
   const fit = SitOnLapData.THIGHS.map(
     (
@@ -204,7 +205,7 @@ function planSitOnLap(
           receiver,
           correction,
         );
-        const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        const bones: IAutoMovieResolvedBones =
           pelvis(resolveHumanPosture(context.body, displayed).pose);
         return fit.flatMap(
           (pair, index: number): IHumanMaterialContactPair[] => {
@@ -288,10 +289,10 @@ function planSitOnLap(
 function lap(
   partner: IAutoMovieMotionHumanPerformerReader,
   subject: string,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): ILap {
   function point(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return bones.get(bone)!.worldPosition;
+    return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
   }
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
     point("leftUpperLeg"),
@@ -330,7 +331,7 @@ interface ILap {
   /*
    * Receiver bones needed by the physical pairing.
    */
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
   /*
    * The heading and mean height of the thighs' top surfaces.
    */

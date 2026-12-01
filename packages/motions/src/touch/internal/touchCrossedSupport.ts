@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -14,7 +15,7 @@ import type {
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchContacts,
   IAutoMovieMotionHumanTouchStance,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -101,21 +102,21 @@ export namespace touchCrossedSupport {
     }
     const ready: number = event("ready");
     const relax: number = event("relax");
-    const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    const bones: readonly AutoMovieHumanoidBone[] = [
       "rightHand",
       "leftHand",
-    ]);
+    ];
     function wrists(seconds: number): Wrists {
       const posture: IAutoMovieMotionHumanPosture = first.posture(seconds);
-      const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const placed: IAutoMovieResolvedBones =
         poseBones(
           context.body,
           resolveHumanPosture(context.body, posture).pose,
           bones,
         );
       return [
-        placed.get("rightHand")!.worldPosition,
-        placed.get("leftHand")!.worldPosition,
+        placed[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        placed[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
       ];
     }
     function longest(start: number, end: number): number {

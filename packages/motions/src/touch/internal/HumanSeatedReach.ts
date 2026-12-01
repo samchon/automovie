@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
@@ -66,7 +67,7 @@ export namespace HumanSeatedReach {
       );
     }
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-      return role.bones.get(bone)!.worldPosition;
+      return role.bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     }
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(at("hips"), at("chest")),
@@ -90,7 +91,7 @@ export namespace HumanSeatedReach {
     };
     // The spine joints the rig has (an upper chest is optional).
     const spine: readonly AutoMovieHumanoidBone[] = SPINE.filter(
-      (bone: AutoMovieHumanoidBone): boolean => role.bones.has(bone),
+      (bone: AutoMovieHumanoidBone): boolean => role.bones[AutoMovieEngineBoneIndex[bone]] !== undefined,
     );
     const chain: readonly AutoMovieHumanoidBone[] = ["hips", ...spine, "neck"];
     function flexion(k: number): number {
@@ -325,7 +326,7 @@ export namespace HumanSeatedReach {
     };
     const original: IAutoMovieVector3[] = joints.map(
       (j: IAutoMovieMotionHumanSeatedReach.IJoint): IAutoMovieVector3 =>
-        role.bones.get(j.bone)!.worldPosition,
+        role.bones[AutoMovieEngineBoneIndex[j.bone]]!.worldPosition,
     );
     return (share: number): IAutoMovieVector3 => {
       let moved: IAutoMovieVector3 = point;
@@ -369,12 +370,12 @@ export namespace HumanSeatedReach {
     const read: ReturnType<typeof prepareHumanTrunkResolve> =
       prepareHumanTrunkResolve(
         role.body,
-        new Set<AutoMovieHumanoidBone>([shoulder]),
+        [shoulder],
       );
     return (share: number): IAutoMovieVector3 =>
       share === 0
         ? original
-        : read(posed(role.body, entry, joints, share)).get(shoulder)!
+        : read(posed(role.body, entry, joints, share))[AutoMovieEngineBoneIndex[shoulder]]!
             .worldPosition;
   }
 
@@ -395,7 +396,7 @@ export namespace HumanSeatedReach {
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               shoulder,
-              role.bones.get("hips")!.worldPosition,
+              role.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
             ),
           ) *
           ((joints.reduce(

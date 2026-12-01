@@ -13,6 +13,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * How deep an embracing body's trunk, head and legs lie in the partner at the
@@ -49,7 +50,7 @@ export function embraceTrunkClear(
   const mine: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const theirs: IAutoMovieMotionHumanAuditTangleModel.IModel =
     partner.body.tangle;
-  const own: ReadonlyMap<AutoMovieHumanoidBone, number> = new Map(
+  const own: readonly (number | undefined)[] = new Map(
     mine.parts.map(
       (
         part: IAutoMovieMotionHumanAuditTangleModel.IPart,
@@ -57,7 +58,7 @@ export function embraceTrunkClear(
       ): [AutoMovieHumanoidBone, number] => [part.bone, i],
     ),
   );
-  const other: ReadonlyMap<AutoMovieHumanoidBone, number> = new Map(
+  const other: readonly (number | undefined)[] = new Map(
     theirs.parts.map(
       (
         part: IAutoMovieMotionHumanAuditTangleModel.IPart,
@@ -66,7 +67,7 @@ export function embraceTrunkClear(
     ),
   );
   const count: number = theirs.parts.length;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = humanColliderBones(
+  const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
     partner.body,
   );
   const placed: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
@@ -87,7 +88,7 @@ export function embraceTrunkClear(
       b: AutoMovieHumanoidBone,
       depth: number,
     ): void {
-      const k: number = own.get(a)! * count + other.get(b)!;
+      const k: number = own[AutoMovieEngineBoneIndex[a]]! * count + other[AutoMovieEngineBoneIndex[b]]!;
       deepest[k] = Math.max(deepest[k]!, depth);
     }
 

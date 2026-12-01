@@ -21,7 +21,7 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanTarget,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -273,9 +273,9 @@ function planHeadRest(
     partner.body.surfaces.regions[p.region].bone;
   const ownBones: IHumanPoseBones = preparePoseBones(
     body,
-    new Set([ownBone]),
+    [ownBone],
   );
-  const otherBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([otherBone]);
+  const otherBones: readonly AutoMovieHumanoidBone[] = [otherBone];
   const pair: ReturnType<typeof humanMaterialContactPreparePair> =
     humanMaterialContactPreparePair(body, ownBone, partner.body, otherBone);
   const result: IAutoMovieMotionHumanActionPlan = {
@@ -288,10 +288,10 @@ function planHeadRest(
       function fit(
         time: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-        const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = ownBones(
+        const a: IAutoMovieResolvedBones = ownBones(
           resolveHumanPosture(body, plan.posture(time)).pose,
         );
-        const b: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        const b: IAutoMovieResolvedBones =
           partner.bones(context.start + time, otherBones);
         return pair(
           a,

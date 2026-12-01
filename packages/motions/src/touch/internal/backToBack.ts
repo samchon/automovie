@@ -15,7 +15,7 @@ import type {
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -117,7 +117,7 @@ function planBackToBack(
   function leaned(pitch: number): IAutoMovieMotionHumanPosture {
     return kissBody(body, entry, stance, { pitch, roll: 0, raise: 0 }, 1, true);
   }
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = context
+  const bones: IAutoMovieResolvedBones = context
     .performer(p.partner)
     .bones(context.start);
   const theirs: IAutoMovieVector3 = StrikingBody.region(
@@ -299,9 +299,9 @@ function planBackToBack(
   const ownBone: AutoMovieHumanoidBone = body.surfaces.regions.upperBack.bone;
   const otherBone: AutoMovieHumanoidBone =
     partner.body.surfaces.regions.upperBack.bone;
-  const otherBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([otherBone]);
+  const otherBones: readonly AutoMovieHumanoidBone[] = [otherBone];
   const ownBones: ReturnType<typeof prepareHumanTrunkResolve> =
-    prepareHumanTrunkResolve(body, new Set([ownBone]));
+    prepareHumanTrunkResolve(body, [ownBone]);
   const paired: ReturnType<typeof humanMaterialContactPreparePair> =
     humanMaterialContactPreparePair(body, ownBone, partner.body, otherBone);
   const result: IAutoMovieMotionHumanActionPlan = {
@@ -318,10 +318,10 @@ function planBackToBack(
       function bearing(
         seconds: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-        const a: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = ownBones(
+        const a: IAutoMovieResolvedBones = ownBones(
           plan.posture(seconds),
         );
-        const b: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        const b: IAutoMovieResolvedBones =
           partner.bones(context.start + seconds, otherBones);
         return paired(
           a,

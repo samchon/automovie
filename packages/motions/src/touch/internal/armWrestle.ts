@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -137,19 +138,19 @@ export namespace armWrestle {
       p.partner,
     );
     const partner: IAutoMovieMotionHumanActionContext["body"] = other.body;
-    const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]);
-    const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
-    const elbowBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}LowerArm`]);
+    const requested: readonly AutoMovieHumanoidBone[] =
+      [`${side}Hand`];
+    const shoulderBones: readonly AutoMovieHumanoidBone[] =
+      [`${side}UpperArm`];
+    const elbowBones: readonly AutoMovieHumanoidBone[] =
+      [`${side}LowerArm`];
 
     // The arm's two lengths are this body's own, between its rest joints: the
     // elbow falls on its place only on the circle those lengths allow.
     function span(of: typeof body, from: PlanSpanFrom, to: PlanSpanTo): number {
       return AutoMovieEngineVector3.distance(
-        of.rest.get(`${side}${to}`)!,
-        of.rest.get(`${side}${from}`)!,
+        of.rest[AutoMovieEngineBoneIndex[`${side}${to}`]]!,
+        of.rest[AutoMovieEngineBoneIndex[`${side}${from}`]]!,
       );
     }
     const upperArm: number = span(body, "UpperArm", "LowerArm");
@@ -246,7 +247,7 @@ export namespace armWrestle {
     function short(pitch: number): number {
       return (
         AutoMovieEngineVector3.distance(
-          resolveHumanTrunk(body, leaned(pitch, entry), undefined, shoulderBones).get(`${side}UpperArm`)!
+          resolveHumanTrunk(body, leaned(pitch, entry), undefined, shoulderBones)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!
             .worldPosition,
           elbow,
         ) - upperArm
@@ -305,7 +306,7 @@ export namespace armWrestle {
       return AutoMovieEngineVector3.distance(
         elbows(
           resolveHumanPosture(body, set(entry, degrees, 1), undefined, {}).pose,
-        ).get(`${side}LowerArm`)!.worldPosition,
+        )[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
         elbow,
       );
     }
@@ -322,7 +323,7 @@ export namespace armWrestle {
           body,
           pose,
           shoulderBones,
-        ).get(`${side}UpperArm`)!.worldPosition;
+        )[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
         const joint = pose.joints.find(
           (j): boolean => j.bone === `${side}UpperArm`,
         );
@@ -351,7 +352,7 @@ export namespace armWrestle {
       body,
       context.entry.pose,
       requested,
-    ).get(`${side}Hand`)!.worldPosition;
+    )[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
     // Both roles set together: the longer of the two hands' transports, the
     // partner's hand read where it is as this role starts.
     const theirs: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -368,7 +369,7 @@ export namespace armWrestle {
       humanTimingTransport(
         AutoMovieEngineVector3.distance(
           theirs,
-          other.bones(context.start, requested).get(`${side}Hand`)!
+          other.bones(context.start, requested)[AutoMovieEngineBoneIndex[`${side}Hand`]]!
             .worldPosition,
         ),
       ),
@@ -407,7 +408,7 @@ export namespace armWrestle {
                 set(entry, asked, 1),
                 resisted * share,
                 side,
-              ), undefined, shoulderBones).get(`${side}UpperArm`)!.worldPosition,
+              ), undefined, shoulderBones)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
             elbow,
           ) - upperArm,
         ) > HELD

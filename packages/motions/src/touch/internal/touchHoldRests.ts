@@ -1,7 +1,8 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,29 +34,27 @@ export function touchHoldRests(
   region: AutoMovieHumanoidRegion,
   hand: number,
 ): (
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ) => (segment: IAutoMovieMotionHumanColliders.IPlaced) => boolean {
   const surface:
     | (typeof partner.surfaces.regions)[AutoMovieHumanoidRegion]
     | undefined = partner.surfaces.regions[region];
   const bone: AutoMovieHumanoidBone | undefined = surface?.bone;
-  const parents: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
-    new Map();
-  for (const b of partner.skeleton.bones) parents.set(b.bone, b.parent);
-  const jointed: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(
-      bone === undefined
+  const parents: (AutoMovieHumanoidBone | null | undefined)[] =
+    [];
+  for (const b of partner.skeleton.bones) parents[AutoMovieEngineBoneIndex[b.bone]] = b.parent;
+  const jointed: readonly AutoMovieHumanoidBone[] =
+    bone === undefined
         ? []
         : [...parents.keys()].filter(
             (b: AutoMovieHumanoidBone): boolean =>
-              parents.get(b) === bone || parents.get(bone) === b,
-          ),
-    );
+              parents[AutoMovieEngineBoneIndex[b]] === bone || parents[AutoMovieEngineBoneIndex[bone]] === b,
+          );
   return (
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
   ) => {
     const carrier: IAutoMovieResolvedBone | undefined =
-      bone === undefined ? undefined : bones.get(bone);
+      bone === undefined ? undefined : bones[AutoMovieEngineBoneIndex[bone]];
     const at: IAutoMovieVector3 | undefined =
       carrier === undefined || surface === undefined
         ? undefined
@@ -65,7 +65,7 @@ export function touchHoldRests(
     return (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
       segment.bone === bone ||
       (at !== undefined &&
-        jointed.has(segment.bone) &&
+        jointed.includes(segment.bone) &&
         segment.shapes.some(
           (
             shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],

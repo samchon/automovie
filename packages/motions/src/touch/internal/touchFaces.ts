@@ -1,8 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,13 +24,13 @@ import type {
  * shoulders.
  */
 export function touchFaces(
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
   entry: IAutoMovieMotionHumanPosture,
   first: IAutoMovieVector3,
   second: IAutoMovieVector3,
 ): IAutoMovieVector3 | undefined {
-  const left: IAutoMovieResolvedBone | undefined = bones.get("leftUpperArm");
-  const right: IAutoMovieResolvedBone | undefined = bones.get("rightUpperArm");
+  const left: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex.leftUpperArm];
+  const right: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex.rightUpperArm];
   if (left === undefined || right === undefined) return undefined;
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(first, second, 0.5);
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(

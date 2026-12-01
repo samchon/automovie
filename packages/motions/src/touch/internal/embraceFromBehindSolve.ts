@@ -165,8 +165,8 @@ export namespace embraceFromBehindSolve {
   /*
    * The partner's torso bones whose colliders are the back the chest lies on.
    */
-  export const TORSO: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>(["spine", "chest", "upperChest"]);
+  export const TORSO: readonly AutoMovieHumanoidBone[] =
+    ["spine", "chest", "upperChest"];
 
   /*
    * The neck's flexion, side bend and turn at a share, added over the posture's
@@ -427,7 +427,7 @@ export namespace embraceFromBehindSolve {
   export function contact(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
-    parts: ReadonlySet<AutoMovieHumanoidBone>,
+    parts: readonly AutoMovieHumanoidBone[],
     surface: (
       point: IAutoMovieVector3,
     ) => IAutoMovieMotionHumanColliders.IDistance,
@@ -439,7 +439,7 @@ export namespace embraceFromBehindSolve {
     let least: IAutoMovieMotionHumanColliders.IDistance | undefined;
     frame.model.parts.forEach(
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
-        if (!parts.has(part.bone)) return;
+        if (!parts.includes(part.bone)) return;
         for (const probe of frame.probes[i]!) {
           const near: IAutoMovieMotionHumanColliders.IDistance = surface(probe);
           if (least === undefined || near.distance < least.distance)

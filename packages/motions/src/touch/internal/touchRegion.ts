@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,7 +13,7 @@ import type {
   IAutoMovieMotionHumanTouchSite,
   IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -51,7 +52,7 @@ export namespace touchRegion {
    */
   export function reader(
     context: Pick<IAutoMovieMotionHumanActionContext, ReaderContext>,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
     target: IAutoMovieMotionTarget,
     site: IAutoMovieMotionHumanTouchSiteSite | undefined,
@@ -62,9 +63,7 @@ export namespace touchRegion {
     const body: IAutoMovieMotionHumanBody = context.body;
     const sited: ReturnType<typeof touchSite.fix> | undefined =
       site === undefined ? undefined : touchSite.fix(context, site);
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
 
     // A site along a prop's contact moves with the prop.
     let along: ((seconds: number) => IAutoMovieVector3) | undefined;
@@ -84,11 +83,11 @@ export namespace touchRegion {
       aimed: IAutoMovieMotionTarget,
       legs: boolean,
     ): IAutoMovieMotionHumanTouch.ITouch["region"] => {
-      const requested: ReadonlySet<AutoMovieHumanoidBone> | undefined =
+      const requested: readonly AutoMovieHumanoidBone[] | undefined =
         legs && aimed.kind === "self" && onLeg(body, aimed)
-          ? new Set<AutoMovieHumanoidBone>([
+          ? [
               body.surfaces.regions[aimed.region].bone,
-            ])
+            ]
           : undefined;
       const frames: IHumanPoseBones | undefined =
         requested === undefined
@@ -102,12 +101,12 @@ export namespace touchRegion {
       if (
         requested === undefined &&
         surface !== undefined &&
-        !HUMAN_TARGET_TRUNK.has(surface.bone)
+        !HUMAN_TARGET_TRUNK.includes(surface.bone)
       ) {
         const at: IAutoMovieMotionHumanTouchSite.IFrame =
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             surface,
-            bones.get(surface.bone)!,
+            bones[AutoMovieEngineBoneIndex[surface.bone]]!,
           );
         const fixed: IAutoMovieMotionHumanTouchSite.IFrame =
           aimed === target && sited !== undefined ? sited(at, shoulder) : at;
@@ -128,7 +127,7 @@ export namespace touchRegion {
           aimed,
           context.start + seconds,
           posture,
-          (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+          (): IAutoMovieResolvedBones =>
             requested !== undefined
               ? frames!(
                   resolveHumanPosture(body, {

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
@@ -179,7 +180,7 @@ export namespace kissHandMeeting {
       role.body.surfaces.regions.mouth;
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
       region,
-      role.bones.get(region.bone)!,
+      role.bones[AutoMovieEngineBoneIndex[region.bone]]!,
     );
   }
 
@@ -192,9 +193,7 @@ export namespace kissHandMeeting {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionMeetingKind.ISurface {
     const start: IAutoMovieVector3 = neutralMouth(kisser);
-    const shoulder: IAutoMovieVector3 = presenter.bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 = presenter.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     function wrist(
       surface: IAutoMovieMotionMeetingKind.ISurface,
     ): IAutoMovieVector3 {
@@ -215,7 +214,7 @@ export namespace kissHandMeeting {
     const initial: IAutoMovieMotionMeetingKind.ISurface =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         region,
-        kisser.bones.get(region.bone)!,
+        kisser.bones[AutoMovieEngineBoneIndex[region.bone]]!,
       );
     const first: IAutoMovieVector3 = wrist(initial);
     if (AutoMovieEngineVector3.distance(shoulder, first) <= arm) return initial;
@@ -229,7 +228,7 @@ export namespace kissHandMeeting {
       throw new Error("A paired hand kiss needs the kisser's entry posture");
     // Bound after narrowing: the hoisted `placed` below reads it.
     const entry: IAutoMovieMotionHumanPosture = entered;
-    const hip: IAutoMovieVector3 = kisser.bones.get("hips")!.worldPosition;
+    const hip: IAutoMovieVector3 = kisser.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const limit: number = HUMAN_REACH_LEAN_LIMIT;
     const closest: number = Math.min(
       limit,
@@ -237,12 +236,12 @@ export namespace kissHandMeeting {
     );
     const feet: IAutoMovieMotionHumanRise.Stance = {
       left: {
-        ankle: kisser.bones.get("leftFoot")!.worldPosition,
-        rotation: kisser.bones.get("leftFoot")!.worldRotation,
+        ankle: kisser.bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+        rotation: kisser.bones[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation,
       },
       right: {
-        ankle: kisser.bones.get("rightFoot")!.worldPosition,
-        rotation: kisser.bones.get("rightFoot")!.worldRotation,
+        ankle: kisser.bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+        rotation: kisser.bones[AutoMovieEngineBoneIndex.rightFoot]!.worldRotation,
       },
     };
     function placed(pitch: number): IHumanTrunkSurface {

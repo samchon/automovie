@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -63,9 +64,7 @@ export function touchGrip(
 
   // Where along a long affordance the hand takes it: nearest the shoulder.
   const body = context.body;
-  const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    `${side}UpperArm`,
-  )!.worldPosition;
+  const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose)[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
   const world: IAutoMovieRigidTransform = reader.frame(context.start);
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     world.position,

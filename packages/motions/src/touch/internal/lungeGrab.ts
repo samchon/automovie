@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -104,8 +105,8 @@ export namespace lungeGrab {
     const shoulder: IAutoMovieVector3 = poseBones(
       context.body,
       entry.pose,
-      new Set<AutoMovieHumanoidBone>([shoulderBone]),
-    ).get(shoulderBone)!.worldPosition;
+      [shoulderBone],
+    )[AutoMovieEngineBoneIndex[shoulderBone]]!.worldPosition;
     const flat: IAutoMovieVector3 = {
       x: target.x - shoulder.x,
       y: 0,

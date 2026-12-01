@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSwivelArcs,
@@ -28,6 +29,7 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanStrikingBody,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSwivelArcs,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -133,16 +135,16 @@ function planEmbraceFromBehind(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const bones: IAutoMovieResolvedBones =
     partner.bones(context.start);
 
   // Bind the partner's entry colliders once for the stance residuals. Godot's
   // GodotConvexPolygonShape3D::_setup similarly prepares the fixed geometry
   // before get_closest_point_to supplies each new probe.
-  const torso: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
+  const torso: (IAutoMovieResolvedBone | undefined)[] = new Map(
     [...bones].filter(
       ([bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): boolean =>
-        embraceFromBehindSolve.TORSO.has(bone),
+        embraceFromBehindSolve.TORSO.includes(bone),
     ),
   );
   const backDistance: ReturnType<typeof humanCollidersReading>["segment"] =
@@ -165,7 +167,7 @@ function planEmbraceFromBehind(
   const topDistance: ReturnType<typeof humanCollidersReading>["segment"] =
     humanCollidersReading(
       partner.body,
-      new Map([[carrying, bones.get(carrying)!]]),
+      new Map([[carrying, bones[AutoMovieEngineBoneIndex[carrying]]!]]),
     ).segment;
   function top(
     point: IAutoMovieVector3,
@@ -188,9 +190,7 @@ function planEmbraceFromBehind(
   // a narrow abdomen can land on the partner's arm instead of the torso.
   const belly: IAutoMovieMotionHumanStrikingBody.IRegionResult =
     StrikingBody.region(partner.body, bones, "abdomen");
-  const abdomen: IAutoMovieResolvedBone = bones.get(
-    partner.body.surfaces.regions.abdomen.bone,
-  )!;
+  const abdomen: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[partner.body.surfaces.regions.abdomen.bone]]!;
   const leftward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     abdomen.worldRotation,
     { x: 1, y: 0, z: 0 },
@@ -213,13 +213,15 @@ function planEmbraceFromBehind(
     AutoMovieHumanSide,
     IAutoMovieHumanoidSurfaces.IFrame[]
   > = { left: digits("left"), right: digits("right") };
-  const flat: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    body.poseResolution.prepareTuples(new Set<AutoMovieHumanoidBone>([
+  const flat: IAutoMovieResolvedBones =
+    body.poseResolution.prepareTuples([
         "leftHand",
         "rightHand",
         ...tipsBySide.left.map((tip) => tip.bone),
         ...tipsBySide.right.map((tip) => tip.bone),
-      ]))({
+      ].filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+))({
       ...HumanHandShape("left", "flat"),
       ...HumanHandShape("right", "flat"),
     })({ skeleton: body.skeleton.id, root: null });
@@ -248,7 +250,7 @@ function planEmbraceFromBehind(
       "palm",
       "flat",
     );
-    const hand: IAutoMovieResolvedBone = flat.get(`${side}Hand`)!;
+    const hand: IAutoMovieResolvedBone = flat[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> =
       AutoMovieEngineQuaternion.inverse(hand.worldRotation);
     const offsets: IAutoMovieVector3[] = tipsBySide[side].map(
@@ -259,7 +261,7 @@ function planEmbraceFromBehind(
             AutoMovieEngineVector3.subtract(
               AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
                 tip,
-                flat.get(tip.bone)!,
+                flat[AutoMovieEngineBoneIndex[tip.bone]]!,
               ),
               hand.worldPosition,
             ),
@@ -341,7 +343,7 @@ function planEmbraceFromBehind(
     p.partner,
     embraceTrunkClear(body, partner, held),
   );
-  const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+  const pose: IAutoMovieResolvedBones = poseBones(
     body,
     context.entry.pose,
   );
@@ -430,7 +432,7 @@ function planEmbraceFromBehind(
   // clear where the audit reads them, not where they stood at the start.
   // The arms keep clear of every segment of the partner the audit reads
   // (`humanAuditModelSegments`), the abdomen's they rest on excepted.
-  const around: ReadonlySet<AutoMovieHumanoidBone> = humanAuditModelSegments(
+  const around: readonly AutoMovieHumanoidBone[] = humanAuditModelSegments(
     partner.body,
   );
   const placing: ReturnType<typeof prepareHumanCollidersPlaced> =
@@ -457,7 +459,7 @@ function planEmbraceFromBehind(
       };
       if (limbs.leftArm === undefined && limbs.rightArm === undefined)
         return shown;
-      const now: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      const now: IAutoMovieResolvedBones =
         partner.bones(context.start + seconds, around);
       const placed: IAutoMovieMotionHumanColliders.IPlaced[] = placing(now);
       const lies: (segment: IAutoMovieMotionHumanColliders.IPlaced) => boolean =

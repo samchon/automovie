@@ -11,12 +11,12 @@ export namespace SitOnLapData {
   /*
    * Both displayed thighs and their knee endpoints define the receiver frame.
    */
-  export const LEGS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  export const LEGS: readonly AutoMovieHumanoidBone[] = [
     "leftUpperLeg",
     "rightUpperLeg",
     "leftLowerLeg",
     "rightLowerLeg",
-  ]);
+  ];
 
   /*
    * The two receiving sides of a lap.

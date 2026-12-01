@@ -13,6 +13,7 @@ import type {
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Prepare the displayed hand and measure its penetration into the moving head
@@ -35,24 +36,24 @@ export function kissHandClearance(
         part.bone.startsWith(side) &&
         /Hand|Thumb|Index|Middle|Ring|Little/.test(part.bone),
     );
-  const demand: Set<AutoMovieHumanoidBone> = new Set(
-    hand.map((part) => part.bone),
-  );
+  const demand: AutoMovieHumanoidBone[] = hand.map((part) => part.bone).filter(
+(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
+);
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(
       other.body,
       demand,
     )(other.bones(context.start, demand));
-  const handProbes: Map<AutoMovieHumanoidBone, readonly IAutoMovieVector3[]> =
+  const handProbes: (readonly IAutoMovieVector3[] | undefined)[] =
     new Map(hand.map((part) => [part.bone, part.probes]));
-  const neck: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
+  const neck: AutoMovieHumanoidBone[] = [
     "head",
     "neck",
-  ]);
-  const head: Map<AutoMovieHumanoidBone, readonly IAutoMovieVector3[]> =
+  ];
+  const head: (readonly IAutoMovieVector3[] | undefined)[] =
     new Map(
       context.body.tangle.parts
-        .filter((p) => neck.has(p.bone))
+        .filter((p) => neck.includes(p.bone))
         .map((p) => [p.bone, p.probes]),
     );
   const colliders: ReturnType<typeof prepareHumanCollidersPlaced> =
@@ -67,9 +68,9 @@ export function kissHandClearance(
       for (let i: number = 0; i < placed.length; ++i) {
         const finger: IAutoMovieMotionHumanColliders.IPlaced = placed[i]!;
         depths.push(
-          Math.max(0, ...inside(handProbes.get(finger.bone)!, finger)),
+          Math.max(0, ...inside(handProbes[AutoMovieEngineBoneIndex[finger.bone]]!, finger)),
         );
-        depths.push(Math.max(0, ...intoHand[i]!(head.get(skull.bone)!, skull)));
+        depths.push(Math.max(0, ...intoHand[i]!(head[AutoMovieEngineBoneIndex[skull.bone]]!, skull)));
       }
     }
     return depths;

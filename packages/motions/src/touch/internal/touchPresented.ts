@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -9,9 +12,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionTarget,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
@@ -54,8 +56,8 @@ export function touchPresented(
     origin: entry.root,
     yaw: entry.yaw,
   };
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
-  const shoulder: IAutoMovieVector3 = body.rest.get(`${other}UpperArm`)!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!;
   const at: IAutoMovieVector3 = humanFramePoint(frame, {
     x: 0,
     y: (hips.y + shoulder.y) / 2,
@@ -144,7 +146,7 @@ export namespace touchPresented {
     /*
      * The body's bones with that arm at its goal.
      */
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
   }
 }
 

@@ -14,7 +14,7 @@ export function backToBackLoad(
 ): number {
   const trunk: number = body.massModel.segments
     .filter((s: backToBackLoad.ISegment): boolean =>
-      backToBackLoad.TRUNK.has(s.bone),
+      backToBackLoad.TRUNK.includes(s.bone),
     )
     .reduce(
       (sum: number, s: backToBackLoad.ISegment): number => sum + s.mass,
@@ -33,13 +33,13 @@ export namespace backToBackLoad {
   /*
    * The trunk's segments above the pelvis.
    */
-  export const TRUNK: ReadonlySet<string> = new Set([
+  export const TRUNK: readonly string[] = [
     "spine",
     "chest",
     "upperChest",
     "neck",
     "head",
-  ]);
+  ];
 
   /*
    * A segment's bone and mass.
