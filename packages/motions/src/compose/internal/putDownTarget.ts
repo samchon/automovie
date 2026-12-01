@@ -460,17 +460,11 @@ function rigid(frame: IAutoMovieRigidTransform): boolean {
  */
 type OfPose = () => IAutoMoviePose;
 
-/*
- * The record of `ITrackMountsItem2`'s site.
- */
 type ITrackMountsItem2 = {
   parent: IAutoMovieMotionHumanPropReader;
   point: string;
 };
 
-/*
- * The record of `ITrackMountsItem`'s site.
- */
 type ITrackMountsItem = {
   parent: IAutoMovieMotionHumanPropReader;
   point: string;

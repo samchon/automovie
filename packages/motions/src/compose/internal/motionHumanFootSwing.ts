@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { humanFootLowest } from "../../posture/internal/humanFootLowest";
 
 /*
  * A stepping foot's placement through its swing: it travels and turns on a
@@ -20,7 +20,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
  * toe below the ankle's path, so an ankle raised by the half sine let the toe
  * reach the floor while it still travelled. The ankle therefore rises by the
  * half sine and by how far the foot's turn at that share carries its sole's
- * lowest point (`HumanFoot.lowest`) below that line. Near either end the rise
+ * lowest point (`humanFootLowest`) below that line. Near either end the rise
  * changes at first order in time while the travel and the turn change at third
  * order, so the foot leaves its support before it moves along it and comes down
  * after it has stopped: no point of the sole slides on the support at lift-off
@@ -53,11 +53,11 @@ export function motionHumanFootSwing(
   );
   // How far the turn carries the sole's lowest point below its line between
   // the ends.
-  const low: number = HumanFoot.lowest(body, side, from);
-  const line: number = low + (HumanFoot.lowest(body, side, to) - low) * s;
+  const low: number = humanFootLowest(body, side, from);
+  const line: number = low + (humanFootLowest(body, side, to) - low) * s;
   const drop: number = Math.max(
     0,
-    line - HumanFoot.lowest(body, side, { ankle, rotation }),
+    line - humanFootLowest(body, side, { ankle, rotation }),
   );
   return {
     ankle: {

@@ -232,17 +232,13 @@ export function humanReachTrajectoryLeg(
       reason: "the bend presets and elbow rules place an elbow, not a knee",
       fix: "name a pole the knee bends toward, or leave the knee to the heading",
     });
-  const knee = (
-    posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ): IAutoMovieVector3 =>
-    props.bend?.type === "pole"
+  function knee(posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieVector3 { return props.bend?.type === "pole"
       ? AutoMovieMotionHumanFrame.at(context, {
           target: props.bend.target,
           seconds,
           before: (): IAutoMovieMotionHumanPosture => posture,
         }).position
-      : AutoMovieMotionHumanBend.knee(context.body, posture, props.side);
+      : AutoMovieMotionHumanBend.knee(context.body, posture, props.side); }
   if (effector.type === "knee" || effector.type === "shin")
     return folded(
       context,

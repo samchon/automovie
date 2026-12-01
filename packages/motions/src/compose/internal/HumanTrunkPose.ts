@@ -1775,9 +1775,6 @@ export function humanTrunkPoseHingeNearest(
   return Math.min(humanTrunkPoseHingeRoom(body, posture), Math.max(0, centre));
 }
 
-/*
- * The record of `RHYTHM`'s shares.
- */
 interface IRhythm {
   pelvis: number;
   lumbar: number;

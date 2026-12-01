@@ -10,13 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanTouchEffectorGoal, humanTouchEffectorPad } from "./AutoMovieMotionHumanTouchEffector";
 import { HUMAN_TOUCH_FORM_FORMS, humanTouchFormTangent } from "./AutoMovieMotionHumanTouchForm";
 import { humanTouchLaidLie } from "./AutoMovieMotionHumanTouchLaid";
 import { humanTouchUprightTip } from "./AutoMovieMotionHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMotionClockWave } from "./motionClock";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on
@@ -48,9 +49,9 @@ export function touchGoal(
     origin: props.entry.root,
     yaw: props.entry.yaw,
   };
-  const hint: IAutoMovieVector3 = HumanFrame.local(held, props.bend);
+  const hint: IAutoMovieVector3 = humanFrameLocal(held, props.bend);
   const from: IAutoMovieVector3 | undefined =
-    props.from === undefined ? undefined : HumanFrame.local(held, props.from);
+    props.from === undefined ? undefined : humanFrameLocal(held, props.from);
   const oscillation: (seconds: number) => number =
     prepareMotionClockWave(
       clock,
@@ -135,10 +136,10 @@ export function touchGoal(
             along,
             props.facing,
             props.elbow,
-            from === undefined ? undefined : HumanFrame.point(frame, from),
+            from === undefined ? undefined : humanFramePoint(frame, from),
             lean,
           ),
-          HumanFrame.point(frame, hint),
+          humanFramePoint(frame, hint),
           props.lay === "reach",
         );
 

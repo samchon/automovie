@@ -44,9 +44,6 @@ export function motionHumanArmAimed(
   };
 }
 
-/*
- * The record of `IAutoMovieMotionHumanArmAimedAt`'s site.
- */
 type IAutoMovieMotionHumanArmAimedAt = {
   posture: IAutoMovieMotionHumanPosture;
 };

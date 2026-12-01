@@ -225,7 +225,7 @@ function timeOnce(
   limit: HumanKnotTiming.ILimit,
   touch: number,
 ): IHumanTracePathTimed {
-  const on = (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch;
+  function on(p: IAutoMovieVector3): boolean { return Math.abs(p.y) <= touch; }
   const cuts: number[] = [0];
   for (let k: number = 1; k + 1 < points.length; ++k)
     if (on(points[k]!) && (!on(points[k - 1]!) || !on(points[k + 1]!)))

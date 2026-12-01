@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -21,6 +20,10 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegDorsal } from "../locomotion/walkLeg";
 import { WALK_LEG_ANKLE } from "../locomotion/walkLeg";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
+import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 
 /*
  * The placement a foot bearing a share of the weight can hold.
@@ -38,7 +41,7 @@ import { WALK_LEG_ANKLE } from "../locomotion/walkLeg";
  * false.
  * Parameter edge: The forefoot edge a foot rolled past the ankle's range bears on
  * and turns about, in the foot's rest frame from the ankle
- * (`HumanFoot.edge`); the pivot above when absent.
+ * (`humanFootEdge`); the pivot above when absent.
  * Returns: The placement with its heel raised about the toes' joint where the
  * ask would pass the limit, else the ask.
  */
@@ -59,8 +62,8 @@ export function motionHumanFootRelax(
     posture.joints.hips,
     prepareHumanPoseResolution()(),
   )[side];
-  const direction: HumanFoot.IHeadingPitch =
-    HumanFoot.headingPitch(placement.rotation);
+  const direction: IHumanFootHeadingPitch =
+    humanFootHeadingPitch(placement.rotation);
   const lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
     prepareWalkLegLean(body, direction.heading);
   // A foot in the air turns toes down about its ankle until it is within
@@ -85,7 +88,7 @@ export function motionHumanFootRelax(
   // is taken off again from where it leaves the ankle, a fixed number of
   // times (`PASSES`).
   const limit: number = dorsal - WALK_LEG_ANKLE;
-  const asked: number = HumanFoot.roll(placement.rotation);
+  const asked: number = humanFootRoll(placement.rotation);
   let foot: IAutoMovieMotionHumanFoot.IPlacement = placement;
   let pitch: number = direction.pitch;
   let roll: number = asked;
@@ -98,10 +101,10 @@ export function motionHumanFootRelax(
     if (excess <= 1e-6 && Math.abs(over) <= 1e-6) break;
     if (excess > 1e-6) pitch -= excess;
     roll = asked + over;
-    // A foot that bears on an edge the law names (`HumanFoot.edge`), the
+    // A foot that bears on an edge the law names (`humanFootEdge`), the
     // one it rolls onto past the range, turns about that edge throughout,
     // so the point it bears on holds.
-    foot = HumanFoot.pivot(
+    foot = humanFootPivot(
       body,
       side,
       edge === undefined
@@ -166,7 +169,7 @@ export function humanFootRelaxLoad(
  * How far a foot must roll past the roll asked of it so the ankle stays within
  * its range: the shank's lean across the foot from the vertical, the hip over
  * the ankle, less the ankle's own roll range (`AutoMovieEngineDefaultHumanoidRom`'s foot
- * abduction), signed as `HumanFoot.roll`.
+ * abduction), signed as `humanFootRoll`.
  * Parameter hip: The hip joint, world metres.
  * Parameter ankle: The ankle joint, world metres.
  * Parameter heading: The foot's heading, degrees.
@@ -180,7 +183,7 @@ function sideways(
   asked: number,
 ): number {
   const yaw: number = (heading * Math.PI) / 180;
-  // The foot's lateral axis on the floor (`HumanFoot.heading` reads its
+  // The foot's lateral axis on the floor (`humanFootHeading` reads its
   // heading off that axis: +X at rest).
   const across: number =
     (hip.x - ankle.x) * Math.cos(yaw) - (hip.z - ankle.z) * Math.sin(yaw);

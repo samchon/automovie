@@ -13,11 +13,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanTargetFallback } from "./AutoMovieMotionHumanTarget";
 import { motionMeetingMean } from "./AutoMovieMotionMeetingData";
 import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
 import type { IAgreeMotionJointTimingRole } from "./agreeMotionJointTiming";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 
 /*
  * The meeting of a mutual action.
@@ -117,7 +118,7 @@ export function motionMeeting(
     normals = {};
     for (const [name, surface] of Object.entries(surfaces)) {
       world[name] = surface.point;
-      normals[name] = HumanFrame.local(axes, surface.normal);
+      normals[name] = humanFrameLocal(axes, surface.normal);
     }
   } else if (solid && kind.place !== undefined) world = kind.place(ordered);
   else
@@ -208,7 +209,7 @@ export function motionMeeting(
         ([name, point]: [string, IAutoMovieVector3]): [
           string,
           IAutoMovieVector3,
-        ] => [name, HumanFrame.local(frame, point)],
+        ] => [name, humanFrameLocal(frame, point)],
       ),
     ),
     instants,
@@ -266,13 +267,13 @@ export function motionMeetingPlace(
       reason: `the ${meeting.kind} has no contact "${contact}"; its contacts are ${Object.keys(meeting.contacts).join(", ")}`,
       fix: "name one of the meeting's contacts",
     });
-  const point: IAutoMovieVector3 = HumanFrame.point(meeting.frame, local);
+  const point: IAutoMovieVector3 = humanFramePoint(meeting.frame, local);
   const surface: IAutoMovieVector3 | undefined = meeting.normals?.[contact];
   if (surface !== undefined)
     return {
       point,
       solid: meeting.solid,
-      normal: HumanFrame.point(
+      normal: humanFramePoint(
         { origin: { x: 0, y: 0, z: 0 }, yaw: meeting.frame.yaw },
         surface,
       ),
@@ -286,7 +287,7 @@ export function motionMeetingPlace(
     point,
     normal:
       AutoMovieEngineVector3.length(back) < 1e-9
-        ? HumanFrame.point(
+        ? humanFramePoint(
             { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
             { x: 0, y: 0, z: -1 },
           )

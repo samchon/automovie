@@ -13,12 +13,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponRideContact } from "./IHumanWeaponRideContact";
 import type { IHumanWeaponRideFrame } from "./IHumanWeaponRideFrame";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * A stopped weapon riding the body it met: after a strike's limb has stopped on
@@ -179,8 +179,8 @@ function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
   const other: IAutoMovieMotionHumanPerformerReader = props.other();
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     other.bones(props.stop, humanColliderBones(other.body));
-  const geometry: ReturnType<typeof HumanColliders.reading> =
-    HumanColliders.reading(other.body, bones);
+  const geometry: ReturnType<typeof humanCollidersReading> =
+    humanCollidersReading(other.body, bones);
   const [a, b] = props.axis(props.stop);
   function gap(shift: IAutoMovieVector3): number {
     return geometry.segment(

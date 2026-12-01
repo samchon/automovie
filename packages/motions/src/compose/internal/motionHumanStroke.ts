@@ -386,8 +386,7 @@ function strokeRead(
   clock: IHumanStrokeClock,
 ): HumanReachTrajectoryRead {
   const stroke: IAutoMovieMotionHumanRepeat.IStroke = props.stroke;
-  const share = (seconds: number): number =>
-    humanStrokeAt(clock, seconds).swing;
+  function share(seconds: number): number { return humanStrokeAt(clock, seconds).swing; }
   switch (stroke.type) {
     case "between": {
       const from: HumanReachTrajectoryRead = props.reader(stroke.from);
@@ -554,15 +553,12 @@ function strokeRead(
       }
       return (posture, seconds) => {
         const goal: IAutoMovieHumanLimbGoal = base(posture, seconds);
-        const aimed = (
-          target: IAutoMovieMotionFrameTarget,
-        ): IAutoMovieHumanLimbGoal =>
-          aim(
+        function aimed(target: IAutoMovieMotionFrameTarget): IAutoMovieHumanLimbGoal { return aim(
             goal,
             point,
             axis,
             AutoMovieMotionHumanFrame.at(context, { target, seconds }).position,
-          );
+          ); }
         return humanReachTrajectoryBlend(
           aimed(stroke.between[0]),
           aimed(stroke.between[1]),
@@ -986,14 +982,13 @@ function turned(
     axis,
     degrees,
   );
-  const about = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function about(p: IAutoMovieVector3): IAutoMovieVector3 { return AutoMovieEngineVector3.add(
       pivot,
       AutoMovieEngineQuaternion.rotateVector(
         turn,
         AutoMovieEngineVector3.subtract(p, pivot),
       ),
-    );
+    ); }
   return {
     ...goal,
     point: about(goal.point),

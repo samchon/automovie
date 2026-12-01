@@ -21,7 +21,6 @@ import type {
 import { humanBalanceReadingPlacement } from "./HumanBalanceReading";
 import type { IHumanBalanceReadingPlaced } from "./HumanBalanceReading";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { humanLegArc, placeHumanLeg } from "./AutoMovieMotionHumanLeg";
@@ -31,6 +30,7 @@ import { walkLongestStep } from "../locomotion/walk";
 import { prepareHumanChannelMerge } from "./motionHumanChannel";
 import type { IHumanSteppingResult } from "./IHumanSteppingResult";
 import type { IHumanSteppingCaptureInputs } from "./IHumanSteppingCaptureInputs";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
  * The stepping solvers behind `AutoMovieMotionHumanStep`: a walk to a root
@@ -73,7 +73,7 @@ export function humanSteppingToward<Instant extends string>(
     start: context.start + from,
     params: {
       to: target.position,
-      face: HumanFrame.heading(target.rotation),
+      face: humanFrameHeading(target.rotation),
     },
   });
   if (from + walked.duration > to + 1e-9)
@@ -92,8 +92,7 @@ export function humanSteppingToward<Instant extends string>(
     });
   const merge: (base: IAutoMovieMotionHumanPosture, written: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture =
     prepareHumanChannelMerge(CHANNELS);
-  const shifted = (share: number): number =>
-    (from + share * walked.duration) / total;
+  function shifted(share: number): number { return (from + share * walked.duration) / total; }
   return {
     primitives: [
       {
@@ -230,13 +229,11 @@ export function humanSteppingCapture<Instant extends string>(
   const swings: Record<AutoMovieHumanSide, ISwing[]> = { left: [], right: [] };
   const current: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     { ...start };
-  const sole = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-    humanFootOffset(body, side, "sole");
-  const nearer = (point: IAutoMovieVector3): AutoMovieHumanSide =>
-    horizontal(current.left.ankle, point) <=
+  function sole(side: AutoMovieHumanSide): IAutoMovieVector3 { return humanFootOffset(body, side, "sole"); }
+  function nearer(point: IAutoMovieVector3): AutoMovieHumanSide { return horizontal(current.left.ankle, point) <=
     horizontal(current.right.ankle, point)
       ? "left"
-      : "right";
+      : "right"; }
   let side: AutoMovieHumanSide = nearer(outcome.steps[0]!);
   const events: IAutoMovieMotionEvent[] = [];
   outcome.steps.forEach((landing: IAutoMovieVector3, index: number): void => {
@@ -263,10 +260,7 @@ export function humanSteppingCapture<Instant extends string>(
     side = side === "left" ? "right" : "left";
   });
 
-  const placement = (
-    foot: AutoMovieHumanSide,
-    seconds: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement => {
+  function placement(foot: AutoMovieHumanSide, seconds: number): IAutoMovieMotionHumanFoot.IPlacement {
     let held: IAutoMovieMotionHumanFoot.IPlacement = start[foot];
     for (const swing of swings[foot]) {
       if (seconds < swing.from) return held;
@@ -284,17 +278,15 @@ export function humanSteppingCapture<Instant extends string>(
       held = swing.arrival;
     }
     return held;
-  };
-  const airborne = (foot: AutoMovieHumanSide, seconds: number): boolean =>
-    swings[foot].some(
+  }
+  function airborne(foot: AutoMovieHumanSide, seconds: number): boolean { return swings[foot].some(
       (swing: ISwing): boolean => seconds > swing.from && seconds < swing.to,
-    );
-  const middle = (seconds: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.lerp(
+    ); }
+  function middle(seconds: number): IAutoMovieVector3 { return AutoMovieEngineVector3.lerp(
       placement("left", seconds).ankle,
       placement("right", seconds).ankle,
       0.5,
-    );
+    ); }
   const origin: IAutoMovieVector3 = middle(at);
   const root: IAutoMovieVector3 = context.entry.posture.root;
 

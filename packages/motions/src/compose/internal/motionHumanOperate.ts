@@ -342,16 +342,10 @@ export function humanOperatePlan(
   return plan;
 }
 
-/*
- * The record of `IPlanStroke`'s site.
- */
 type IPlanStroke = {
   contact: NonNullable<IAutoMovieMotionHumanArmPhrase.IStrokeProps["contact"]>;
 };
 
-/*
- * The record of `IPACEItem`'s site.
- */
 type IPACEItem = {
   press: number;
   turn: number;

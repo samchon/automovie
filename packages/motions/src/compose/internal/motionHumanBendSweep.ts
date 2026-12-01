@@ -683,9 +683,6 @@ type IAutoMovieMotionHumanBendSweepMid = {
   overshoot: number;
 };
 
-/*
- * The record of `IAutoMovieMotionHumanBendSweepResult`'s site.
- */
 type IAutoMovieMotionHumanBendSweepResult = {
   candidate: IHumanBendSearchCandidate;
   seed: IAutoMovieSwivelSeed;

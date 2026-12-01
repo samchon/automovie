@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanContactFreedom } from "../../posture/internal/HumanContactFreedom";
+import { humanContactFreedomResolved } from "../../posture/internal/humanContactFreedomResolved";
 
 /*
  * A held contact's freedom as the planners read it at one second: a path
@@ -52,7 +52,7 @@ export function motionHumanContactFreedom(
       ...(freedom.bias === undefined ? {} : { bias: freedom.bias }),
     };
   if (freedom?.type !== "path") return freedom;
-  return HumanContactFreedom.resolved(
+  return humanContactFreedomResolved(
     freedom,
     AutoMovieMotionHumanFrame.at(context, { target: freedom.along, seconds }),
     contact,

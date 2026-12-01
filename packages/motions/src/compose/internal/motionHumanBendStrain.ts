@@ -264,12 +264,6 @@ function past(value: number, range: IPastRange | null | undefined): number {
       );
 }
 
-/*
- * The record of `IPastRange`'s site.
- */
 type IPastRange = { min: number; max: number };
 
-/*
- * The record of `IHalfRange`'s site.
- */
 type IHalfRange = { min: number; max: number };

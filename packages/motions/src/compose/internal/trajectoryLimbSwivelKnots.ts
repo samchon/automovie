@@ -5,10 +5,12 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnotsRate";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
+import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/HumanMinimumJerkSpline";
 
 /*
  * The knots of a swivel trajectory (`trajectoryLimbSwivels.swivels`): the limbs'
@@ -70,8 +72,8 @@ export function trajectoryLimbSwivelKnotsRates(
             : before[0]! + turn - 360 * Math.round(turn / 360);
         values.push(twisted ? [swivel, seed.twist!] : [swivel]);
       }
-      const derived: HumanMinimumJerkSpline.IDerivatives =
-        HumanMinimumJerkSpline.derivatives(
+      const derived: IHumanMinimumJerkSplineDerivatives =
+        humanMinimumJerkSplineDerivatives(
           run.map((k: ITrajectoryLimbSwivelKnotsSwivelKnot): number => k.seconds),
           values,
         );
@@ -92,7 +94,7 @@ export function trajectoryLimbSwivelKnotsRates(
  * The seeds a second between two knots takes: each limb both knots fit on one
  * branch on the minimum-jerk path through its run (`rates`), the quintic
  * Hermite of the two knots' values, velocities and accelerations
- * (`HumanMinimumJerkSpline.quintic`), so the trajectory's value, velocity and
+ * (`humanMinimumJerkSplineQuintic`), so the trajectory's value, velocity and
  * acceleration at a knot equal its limits from either side; a limb whose
  * branch changes or whose goal ends inside the interval at the earlier knot's
  * seed; and a limb whose goal begins inside it (the plan writes it none at
@@ -130,7 +132,7 @@ export function trajectoryLimbSwivelKnotsBetween(
       out.set(limb, seed);
       continue;
     }
-    const at: number[] = HumanMinimumJerkSpline.quintic(
+    const at: number[] = humanMinimumJerkSplineQuintic(
       p.values,
       q.values,
       p.velocities,

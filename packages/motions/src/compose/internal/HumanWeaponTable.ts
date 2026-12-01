@@ -65,9 +65,6 @@ export function humanWeaponTableReader(
   };
 }
 
-/*
- * The record of `IRead2`'s site.
- */
 type IRead2 = {
   ends: readonly IAutoMovieVector3[];
   seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];

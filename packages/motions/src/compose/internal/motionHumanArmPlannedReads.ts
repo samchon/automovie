@@ -493,25 +493,16 @@ export interface IHumanArmPlannedReads {
   ) => boolean;
 }
 
-/*
- * The record of `IPlannedAtFound`'s site.
- */
 type IPlannedAtFound = {
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
 };
 
-/*
- * The record of `IPlannedAtResult`'s site.
- */
 type IPlannedAtResult = {
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;
 };
 
-/*
- * The record of `IPlannedReadEntry`'s site.
- */
 type IPlannedReadEntry = {
   posture: IAutoMovieMotionHumanPosture;
   pose: IAutoMoviePose;

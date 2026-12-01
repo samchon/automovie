@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*
  * The fighting stance (`AutoMovieMotionHumanGuard.take`), measured on the
@@ -76,7 +76,7 @@ export function humanStanceFeet(
     const leading: boolean = side === lead;
     const outward: number = side === "left" ? 1 : -1;
     return {
-      ankle: HumanFrame.point(
+      ankle: humanFramePoint(
         { origin: { x: centre.x, y: 0, z: centre.z }, yaw: line },
         { x: outward * body.measure.hipHalfWidth, y: body.measure.ankleHeight, z: leading ? half : -half },
       ),
@@ -111,7 +111,7 @@ export function humanStanceSink(
   const span: number = Math.sqrt(t * t + k * k + 2 * t * k * Math.cos((HUMAN_STANCE_KNEE * Math.PI) / 180));
   let lowest: number = Number.POSITIVE_INFINITY;
   for (const side of ["left", "right"] as const) {
-    const hip: IAutoMovieVector3 = HumanFrame.point(
+    const hip: IAutoMovieVector3 = humanFramePoint(
       { origin: { x: root.x, y: 0, z: root.z }, yaw },
       body.rest.get(`${side}UpperLeg`)!,
     );
