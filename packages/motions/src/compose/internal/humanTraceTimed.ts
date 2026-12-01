@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import { humanTracePathLayout } from "./humanTracePathLayout";
 import { humanTracePathTime } from "./humanTracePathTime";

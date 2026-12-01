@@ -38,7 +38,7 @@ import {
   prepareMotionClock,
   prepareMotionClockEnvelope,
 } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFramePrepare } from "../../posture/internal/HumanFrame";
 
 /*

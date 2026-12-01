@@ -12,7 +12,7 @@ import { humanLegGoal } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanRiseFoot } from "../../compose/internal/humanRiseFoot";
 import { humanRiseLift } from "../../compose/internal/humanRiseLift";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 
 /*
  * The body of a kiss at a share of its solved angles: risen on the toes by the

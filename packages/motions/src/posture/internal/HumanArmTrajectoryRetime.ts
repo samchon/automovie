@@ -1,3 +1,7 @@
+import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "./IHumanPathParameterizationTimed";
+import { parametrizeHumanPath } from "./parametrizeHumanPath";
+import { timeHumanPath } from "./timeHumanPath";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
@@ -12,13 +16,12 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryPace } from "./HumanArmTrajectoryPace";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanPathParameterization } from "./HumanPathParameterization";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory
- * retimed on it: TOPP-RA (`HumanPathParameterization`, Pham and Pham 2018) on
+ * retimed on it: TOPP-RA (`parametrizeHumanPath`, Pham and Pham 2018) on
  * the path the trajectory plays, its parameter the trajectory's own seconds. The joints
  * stay within their velocity and acceleration limits, and each probe against
  * its base within the law's own pace (`HumanArmTrajectoryModel.IContext.speed`). The path's
@@ -32,7 +35,7 @@ import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
  * (`transports`): each transport is laid rest to rest on the minimum-jerk law
  * (`HumanArmTrajectoryLay`), so it is one TOPP-RA problem at rest at both ends
  * over its own span: TOPP-RA from a path velocity of zero to zero
- * (`HumanPathParameterization.parametrize`'s `start` and `end`, ported from
+ * (`parametrizeHumanPath`'s `start` and `end`, ported from
  * hungpham2511/toppra 8a2a925, MIT, cpp/src/toppra/algorithm/toppra.cpp).
  */
 export namespace HumanArmTrajectoryRetime {
@@ -90,7 +93,7 @@ export namespace HumanArmTrajectoryRetime {
       }
     });
 
-    const parametrization: HumanPathParameterization.IResult = HumanPathParameterization.parametrize({
+    const parametrization: IHumanPathParameterizationResult = parametrizeHumanPath({
       path: {
         gridpoints: s,
         first,
@@ -131,7 +134,7 @@ export namespace HumanArmTrajectoryRetime {
     });
     return {
       status: parametrization.status,
-      timed: HumanPathParameterization.timed(s, parametrization.parametrization),
+      timed: timeHumanPath(s, parametrization.parametrization),
     };
   }
 
@@ -149,7 +152,7 @@ export namespace HumanArmTrajectoryRetime {
   export function retimed(
     c: IPath,
     x: readonly (readonly (readonly number[])[])[],
-    timed: HumanPathParameterization.ITimed,
+    timed: IHumanPathParameterizationTimed,
     span: number,
   ): number[][][] {
     const s: readonly number[] = c.times;
@@ -304,12 +307,12 @@ export namespace HumanArmTrajectoryRetime {
     /*
      * How TOPP-RA ended.
      */
-    status: HumanPathParameterization.Status;
+    status: IHumanPathParameterizationResult["status"];
 
     /*
      * Its time map.
      */
-    timed: HumanPathParameterization.ITimed;
+    timed: IHumanPathParameterizationTimed;
   }
 }
 

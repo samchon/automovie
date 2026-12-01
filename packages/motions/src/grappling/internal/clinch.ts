@@ -38,7 +38,7 @@ import { planStand } from "../../compose/locomotion/stand";
 import { MOTION_CLOCK_START, motionClockPhrase } from "../../compose/internal/motionClock";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 
 /*

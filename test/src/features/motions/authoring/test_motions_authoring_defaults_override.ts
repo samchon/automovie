@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -12,15 +14,17 @@ import { motionActionContext } from "../../internal/motionActionContext";
 
 /**
  * An act overrides a default only with a citation, and the override holds for
- * its occurrence alone (`AutoMovieMotionHumanDefaults.override`).
+ * the context its part is passed beneath alone
+ * (`AutoMovieMotionHumanDefaults.override`).
  *
  * Scenarios:
  *
  * 1. Overriding the hand-over overlap with 0.4 s returns a part with no
  *    track, event, contact or claim whose one use is the override, cited and
- *    overridden; a later reading in the same occurrence reads 0.4 s with the
- *    same basis.
- * 2. Another occurrence's reading still reads the entry.
+ *    overridden; a reading on the context over that part reads 0.4 s with
+ *    the same basis.
+ * 2. The context without the part, and another occurrence, still read the
+ *    entry.
  * 3. An empty citation is refused on `overrides[0].citation`, and a key given
  *    twice on `overrides[1].key`, each with one repair.
  *
@@ -38,7 +42,10 @@ export async function test_motions_authoring_defaults_override(): Promise<void> 
       overrides: [{ key: "handover.overlap", value: 0.4, citation }],
     });
   const read: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "handover.overlap" });
+    AutoMovieMotionHumanDefaults.value(
+      AutoMovieMotionHumanAuthoring.over(context, [part]),
+      { key: "handover.overlap" },
+    );
   TestValidator.predicate(
     "the override's part reports it and a later reading takes it",
     part.tracks.length === 0 &&
@@ -55,9 +62,14 @@ export async function test_motions_authoring_defaults_override(): Promise<void> 
       read.use.source.citation === citation,
   );
   TestValidator.predicate(
-    "another occurrence reads the entry",
-    AutoMovieMotionHumanDefaults.value(other, { key: "handover.overlap" })
-      .value === AutoMovieMotionHumanDefaults.ENTRIES["handover.overlap"].value,
+    "the context without the part and another occurrence read the entry",
+    [context, other].every(
+      (without: IAutoMovieMotionHumanActionContext): boolean =>
+        AutoMovieMotionHumanDefaults.value(without, {
+          key: "handover.overlap",
+        }).value ===
+        AutoMovieMotionHumanDefaults.ENTRIES["handover.overlap"].value,
+    ),
   );
 
   function refused(

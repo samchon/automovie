@@ -1,13 +1,13 @@
 import type {
+  AutoMovieClinicalAxis,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePrepareJointRotationCoefficientDots,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedJointAngles,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import type { jointToQuaternionOnBasis } from "../../kinematics/internal/jointToQuaternionOnBasis";
+import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { bilinearQuaternionSwivelRoots } from "../../math/internal/bilinearQuaternionSwivelRoots";
 import { prepareFiniteQuaternionDot } from "../../math/internal/prepareFiniteQuaternionDot";
@@ -26,12 +26,12 @@ import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAn
  */
 export function prepareJointRotationCoefficientDots(
   props: IProps,
-): prepareJointRotationCoefficientDots.IReader {
-  const fixed: Partial<Record<ClinicalAxis, IFixed>> = {};
+): IAutoMoviePrepareJointRotationCoefficientDots.IReader {
+  const fixed: Partial<Record<AutoMovieClinicalAxis, IFixed>> = {};
   const nullable: IFixed[] = [];
   for (const axis of props.order)
     if (!props.mobile.includes(axis)) {
-      const direction: IAutoMovieJointAxes[ClinicalAxis] = props.basis[axis];
+      const direction: IAutoMovieJointAxes[AutoMovieClinicalAxis] = props.basis[axis];
       const angle: number =
         AutoMovieEngineRigAngle.toRigAngle(
           props.fixed[axis],
@@ -81,7 +81,7 @@ export function prepareJointRotationCoefficientDots(
         return product;
       },
     );
-    const dots: readonly IDot[] = coefficients.map(prepareFiniteQuaternionDot);
+    const dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[] = coefficients.map(prepareFiniteQuaternionDot);
     return { dots, cross: dots[1]!(coefficients[2]!) };
   }
   for (let mode: number = 0; mode < 1 << nullable.length; ++mode)
@@ -95,7 +95,7 @@ export function prepareJointRotationCoefficientDots(
     return variants[mode]!;
   }
   return Object.assign(
-    (reference: IAutoMovieJointPose): readonly IDot[] => read(reference).dots,
+    (reference: IAutoMovieJointPose): readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[] => read(reference).dots,
     {
       swivels: (
         reference: IAutoMovieJointPose,
@@ -104,7 +104,7 @@ export function prepareJointRotationCoefficientDots(
       ): readonly number[] | "all" | null => {
         if (props.mobile.length !== 2) return null;
         const variant: IVariant = read(reference);
-        const dots: readonly IDot[] = variant.dots;
+        const dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[] = variant.dots;
         return bilinearQuaternionSwivelRoots(
           [
             dots[0]!(cosine),
@@ -119,29 +119,6 @@ export function prepareJointRotationCoefficientDots(
     },
   );
 }
-
-/*
- * Fixed quaternion coefficient dots and explicit orientation-circle proposals.
- */
-export namespace prepareJointRotationCoefficientDots {
-  /*
-   * The interface contract
-   * (`IAutoMoviePrepareJointRotationCoefficientDots.IReader`).
-   */
-  export type IReader = IAutoMoviePrepareJointRotationCoefficientDots.IReader;
-}
-
-/*
- * The inverse owner's three clinical coordinates, with no alternate axis
- * representation.
- */
-type ClinicalAxis = keyof IAutoMovieResolvedJointAngles;
-
-/*
- * The interface contract
- * (`IAutoMoviePrepareJointRotationCoefficientDots.IDot`).
- */
-type IDot = IAutoMoviePrepareJointRotationCoefficientDots.IDot;
 
 /*
  * Actual fixed-rig inputs, already selected by the projector's box eligibility
@@ -159,11 +136,11 @@ interface IProps {
   /*
    * Null-ROM coordinates collected at the projector's original range-read site.
    */
-  immobile: readonly ClinicalAxis[];
+  immobile: readonly AutoMovieClinicalAxis[];
   /*
    * Positive-width coordinates in the original F/A/T ordering.
    */
-  mobile: readonly ClinicalAxis[];
+  mobile: readonly AutoMovieClinicalAxis[];
   /*
    * Canonical numeric-zero immobile seed, or each numeric fixed range's
    * minimum.
@@ -172,11 +149,11 @@ interface IProps {
   /*
    * Original actual quaternion factor order.
    */
-  order: readonly ClinicalAxis[];
+  order: readonly AutoMovieClinicalAxis[];
   /*
    * Caller-owned rig declarations, extended only with fixed null-rest rig zero.
    */
-  fixedRigAngles: jointToQuaternionOnBasis.IFixedAngles;
+  fixedRigAngles: AutoMovieEngineKinematicsJointRotation.IFixedAngles;
 }
 
 /*
@@ -187,7 +164,7 @@ interface IFixed {
    * Fixed clinical coordinate whose actual reference representation selects the
    * factor.
    */
-  axis: ClinicalAxis;
+  axis: AutoMovieClinicalAxis;
   /*
    * Original numeric-coordinate factor, composed at its original preparation
    * site.
@@ -211,7 +188,7 @@ interface IVariant {
   /*
    * Four original coefficient dot readers in mask order.
    */
-  dots: readonly IDot[];
+  dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[];
   /*
    * C1 dot C2, equal to minus C0 dot C3 for this product family.
    */

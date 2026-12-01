@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { humanVariationDrawScalar } from "./AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawScalar } from "./humanVariationDrawScalar";
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 
 /*

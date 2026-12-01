@@ -20,7 +20,7 @@ import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
-import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivels";
+import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
 
 /*
  * The arms a display shows as trajectories that start after their action take them

@@ -12,7 +12,6 @@ import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRea
 import { humanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
 import { humanCarriedGripGapsPrepareGap } from "./humanCarriedGripGapsPrepareGap";
-import type { HumanCarriedGripGapsGap } from "./HumanCarriedGripGapsGap";
 
 /*
  * Prepare the fixed palm geometry once for every active hand in the key-pose
@@ -26,9 +25,21 @@ export function prepareHumanCarriedGripGaps(
   sides: readonly AutoMovieHumanSide[],
   planted?: IHumanCarriedGripGapsPlantedContact,
 ): Gaps {
-  const reach: HumanCarriedGripGapsGap[] = sides.map(
-    (side: AutoMovieHumanSide): HumanCarriedGripGapsGap =>
-      humanCarriedGripGapsPrepareGap(bearer, side, row.holds[side === "left" ? 0 : 1]?.shape),
+  const reach: ((
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
+  ) => number)[] = sides.map(
+    (
+      side: AutoMovieHumanSide,
+    ): ((
+      bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
+    ) => number) =>
+      humanCarriedGripGapsPrepareGap(
+        bearer,
+        side,
+        row.holds[side === "left" ? 0 : 1]?.shape,
+      ),
   );
 
   return (reading: IHumanCarriedCouplingFitRead): number[] => {

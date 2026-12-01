@@ -34,7 +34,7 @@ import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanPoloForm } from "./HumanPoloForm";
 import { HumanPoloHand } from "./HumanPoloHand";
 import { humanPoloTimetable } from "./humanPoloTimetable";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 
 /*
  * A polo stroke from the saddle (`IAutoMovieMotionHumanPolo`): carried on the

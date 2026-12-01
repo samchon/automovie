@@ -20,7 +20,7 @@ import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
 import type { pickUpPosture } from "./pickUpPosture";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 
 /*
  * How a standing reach adapts its body before its arm refuses a grip it still

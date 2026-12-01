@@ -20,7 +20,7 @@ import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";

@@ -38,7 +38,7 @@ import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/motionHumanChannel";
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
 /*
  * A rower at a named racing-shell station. The rower's cycle drives its actual

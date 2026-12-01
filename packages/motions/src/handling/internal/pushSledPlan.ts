@@ -44,7 +44,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { planWalk } from "../../compose/locomotion/walk";
 import { planStand } from "../../compose/locomotion/stand";
-import { humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
 import { humanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";

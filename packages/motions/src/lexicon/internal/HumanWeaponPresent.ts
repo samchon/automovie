@@ -30,7 +30,7 @@ import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * Presenting any held launcher with the weapon as the effector, and the shot's

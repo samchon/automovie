@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
-import { humanTrunkPoseTip } from "./HumanTrunkPose";
+import { humanTrunkPoseTip } from "./humanTrunkPoseTip";
 import { checkHumanReach } from "./checkHumanReach";
 
 /*

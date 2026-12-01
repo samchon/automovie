@@ -1,16 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
-import type { HumanCarriedGripGapsGap } from "./HumanCarriedGripGapsGap";
-import type { HumanCarriedGripGapsBones } from "./HumanCarriedGripGapsBones";
 
 /*
  * The changing palm normal places its wrist while the fixed hand geometry is
@@ -20,7 +20,10 @@ export function humanCarriedGripGapsPrepareGap(
   bearer: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   shape?: IAutoMovieMotionHumanCarried.IHold["shape"],
-): HumanCarriedGripGapsGap {
+): (
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
+) => number {
   const palm: ReturnType<typeof prepareHumanHandMovingTarget>["wrist"] =
     prepareHumanHandMovingTarget(
       bearer,
@@ -29,7 +32,7 @@ export function humanCarriedGripGapsPrepareGap(
     ).wrist;
   const arm: number = bearer.measure.upperArm + bearer.measure.forearm;
   return (
-    bones: HumanCarriedGripGapsBones,
+    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     place: IAutoMovieMotionHumanCarriedCouplingPose.IHold,
   ): number => {
     const wrist: IAutoMovieVector3 = palm(

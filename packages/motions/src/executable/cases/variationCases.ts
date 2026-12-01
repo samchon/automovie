@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
-import { varyHumanVariationPlace } from "../../compose/internal/AutoMovieMotionHumanVariationPlace";
+import { varyHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSkill } from "../../skill/internal/HumanSkill";

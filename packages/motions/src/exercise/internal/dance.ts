@@ -32,7 +32,7 @@ import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
-import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

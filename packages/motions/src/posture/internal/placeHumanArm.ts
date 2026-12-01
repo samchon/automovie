@@ -19,5 +19,10 @@ export function placeHumanArm(
   c: readonly number[],
   surface: boolean = true,
 ): IAutoMovieMotionHumanArmGeometry.IPlaced {
-  return placeHumanArmGeometry(setup, at, resolveHumanArmChain(setup, at, c), surface);
+  return placeHumanArmGeometry(
+    setup,
+    at,
+    resolveHumanArmChain(setup, at, c),
+    surface,
+  );
 }

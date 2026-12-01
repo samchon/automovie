@@ -27,7 +27,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -35,7 +35,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { wardrobeHands } from "./wardrobeHands";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*

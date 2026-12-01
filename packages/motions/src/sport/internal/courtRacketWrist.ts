@@ -17,7 +17,7 @@ import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Orient a held racket at the strike and recover the actual entry wrist,

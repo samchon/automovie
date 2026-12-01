@@ -14,7 +14,7 @@ import { touch } from "../../touch/internal/touch";
 import { HUMAN_TOUCH_SOCIAL_COMFORT } from "../presets/HUMAN_TOUCH_SOCIAL_COMFORT";
 import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "../presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
 import { HUMAN_TOUCH_SOCIAL_SHOULDER_PAT } from "../presets/HUMAN_TOUCH_SOCIAL_SHOULDER_PAT";
-import { MOTION_MANNER_PRESETS } from "../../compose/internal/motionManner";
+import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 
 /*
  * Things two people do together or to each other in company, as rows of shipped

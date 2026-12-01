@@ -51,10 +51,9 @@ export namespace AutoMovieCliCapture {
     props: AutoMovieCliCaptureTypes.Props,
   ): Promise<number> {
     const { root } = props;
-    const render: typeof Render = AutoMovieCliProduction.loadModule<typeof Render>(
-      root,
-      "@automovie/render",
-    );
+    const render: typeof Render = AutoMovieCliProduction.loadModule<
+      typeof Render
+    >(root, "@automovie/render");
     const options: ReturnType<typeof AutoMovieCliCapture.readHostOptions> =
       AutoMovieCliCapture.readHostOptions(
         render.AutoMovieRenderCapture.readArguments(props.args),
@@ -63,7 +62,11 @@ export namespace AutoMovieCliCapture {
     // opens a browser, a decoder or the capture folder.
     if (options.retained !== null)
       return printRetainedFrames(
-        await AutoMovieCliCapture.readRetainedFrames({ ...options.retained, root, render }),
+        await AutoMovieCliCapture.readRetainedFrames({
+          ...options.retained,
+          root,
+          render,
+        }),
       );
     if (options.review !== null) {
       process.stdout.write(
@@ -132,7 +135,10 @@ export namespace AutoMovieCliCapture {
       const ffmpeg: string = resolveFfmpeg({
         env: props.env,
         load: (id: "ffmpeg-static"): AutoMovieFfmpegStaticPath =>
-          AutoMovieCliProduction.loadModule<AutoMovieFfmpegStaticPath>(root, id),
+          AutoMovieCliProduction.loadModule<AutoMovieFfmpegStaticPath>(
+            root,
+            id,
+          ),
       });
       const fileSha256: string = await AutoMovieCliFile.hash(file);
       const probe: ReturnType<typeof AutoMovieCliCapture.readVideoProbe> =
@@ -279,7 +285,9 @@ export namespace AutoMovieCliCapture {
         : record.comparison.entries.flatMap(
             (entry: IAutoMovieCaptureCellComparison): string[] =>
               entry.state === "unmatched"
-                ? [`unmatched ${entry.current ?? entry.earlier}: ${entry.cause}`]
+                ? [
+                    `unmatched ${entry.current ?? entry.earlier}: ${entry.cause}`,
+                  ]
                 : entry.mode === "difference" && entry.changed !== 0
                   ? [`changed ${entry.current}: ${entry.changed} pixels`]
                   : [],
@@ -345,7 +353,8 @@ export namespace AutoMovieCliCapture {
     const checkedClock: ReadonlyMap<
       number,
       IAutoMovieDeliveryContentAudit.ITimestamp
-    > | null = source.type === "video" ? videoClock(stored.source, source) : null;
+    > | null =
+      source.type === "video" ? videoClock(stored.source, source) : null;
     if (source.type === "drawn" && stored.source.type !== "drawn")
       throw new Error(
         "A decoded file capture cannot qualify as a drawn camera projection.",
@@ -363,7 +372,8 @@ export namespace AutoMovieCliCapture {
     const inspection: string =
       render === null ? "" : recordedInspection(render, value, recordFile);
     const stop: number = fromFrame + Math.min(limit, endFrame - fromFrame);
-    const byFrame: Map<number, AutoMovieEngineCaptureRecord.IRetainedStill[]> = new Map();
+    const byFrame: Map<number, AutoMovieEngineCaptureRecord.IRetainedStill[]> =
+      new Map();
     for (const row of stored.stills) {
       const index: number | null = row.time.frame;
       if (
@@ -380,7 +390,8 @@ export namespace AutoMovieCliCapture {
           cameras.recordedProjectionKey(row.camera) !== source.projectionKey)
       )
         continue;
-      const rows: AutoMovieEngineCaptureRecord.IRetainedStill[] = byFrame.get(index) ?? [];
+      const rows: AutoMovieEngineCaptureRecord.IRetainedStill[] =
+        byFrame.get(index) ?? [];
       rows.push(row);
       byFrame.set(index, rows);
     }
@@ -467,10 +478,8 @@ export namespace AutoMovieCliCapture {
     const module: string | null = taken.get("module") ?? null;
     const file: string | null = taken.get("file") ?? null;
     const out: string | null = taken.get("out") ?? null;
-    const retained: AutoMovieCliCaptureTypes.IRetainedQuery | null = readRetained(
-      taken,
-      request,
-    );
+    const retained: AutoMovieCliCaptureTypes.IRetainedQuery | null =
+      readRetained(taken, request);
     const review: AutoMovieCliCaptureTypes.IReviewQuery | null =
       readReview(taken);
     if (retained !== null && review !== null)
@@ -525,10 +534,14 @@ export namespace AutoMovieCliCapture {
       throw new Error("FFmpeg reported no duration for the video");
     const stream: string | undefined = log
       .split(/\r?\n/u)
-      .find((line: string): boolean => /^\s*Stream #0:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?:\s*Video:/u.test(line));
+      .find((line: string): boolean =>
+        /^\s*Stream #0:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?:\s*Video:/u.test(line),
+      );
     if (stream === undefined)
       throw new Error("FFmpeg reported no video stream in the file");
-    const streamIndex: number = Number(/^\s*Stream #0:(\d+)/u.exec(stream)?.[1]);
+    const streamIndex: number = Number(
+      /^\s*Stream #0:(\d+)/u.exec(stream)?.[1],
+    );
     const size: RegExpMatchArray | null = stream.match(
       /[ ,](\d{2,5})x(\d{2,5})[ ,[]/u,
     );

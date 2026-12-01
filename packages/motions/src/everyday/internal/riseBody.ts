@@ -30,8 +30,8 @@ import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
-import { humanTrunkPosePelvisLimit } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { humanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
 
 /*
  * A rise's body at a second (`rise.plan`): the edging forward and the feet

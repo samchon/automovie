@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { humanTrunkRegion } from "../internal/humanTrunkRegion";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/AutoMovieMotionHumanArmPhrase";
-import { humanHeadShare } from "../internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../internal/humanHeadShare";
 import { humanJointsAdd } from "../internal/humanJointsAdd";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 

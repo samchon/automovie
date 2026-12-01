@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
 import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";

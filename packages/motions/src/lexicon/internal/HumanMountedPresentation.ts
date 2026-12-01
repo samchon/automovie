@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 
 /*
  * A mounted presentation: a rider seated in the saddle turns the trunk toward a

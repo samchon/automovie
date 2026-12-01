@@ -57,8 +57,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { planStand } from "../../compose/locomotion/stand";
 import { floorEntryDown } from "../../compose/floor/floorEntry";
 import { motionClockSequence } from "../../compose/internal/motionClock";
-import { prepareHumanChannelMerge } from "../../compose/internal/motionHumanChannel";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { prepareHumanChannelMerge } from "../../compose/internal/prepareHumanChannelMerge";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 
 /*

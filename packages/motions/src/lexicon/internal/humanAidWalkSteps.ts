@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanVariationDrawDisc } from "../../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawDisc } from "../../compose/internal/humanVariationDrawDisc";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*

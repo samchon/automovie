@@ -38,11 +38,9 @@ import { ballCourt } from "./ballCourt";
 import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  humanTrunkPoseCrouch,
-  humanTrunkPosePivot,
-  humanTrunkPoseSway,
-} from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

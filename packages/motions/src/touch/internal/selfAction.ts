@@ -40,7 +40,7 @@ import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * A whole-body self action while standing: the yawn-and-stretch with both arms

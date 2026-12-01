@@ -35,7 +35,7 @@ import { humanCarriedCouplingSeatStand } from "./humanCarriedCouplingSeatStand";
 import { readHumanCarriedCouplingSeat } from "./readHumanCarriedCouplingSeat";
 import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
-import type { humanCarriedGripGapsGap } from "./humanCarriedGripGapsGap";
+import { humanCarriedGripGapsGap } from "./humanCarriedGripGapsGap";
 import { humanCarriedNeckClear } from "./HumanCarriedNeckClear";
 import { humanCarriedPitch } from "./HumanCarriedPitch";
 import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";

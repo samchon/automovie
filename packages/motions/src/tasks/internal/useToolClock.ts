@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-
-import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import type { HumanToolWork } from "./HumanToolWork";
 import { motionClockSequence } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { TOOL_STROKE_SPEED } from "../../compose/tool/TOOL_STROKE_SPEED";
+import { TOOL_PERIODS } from "../../compose/tool/TOOL_PERIODS";
 
 /*
  * A tool use's clock: the reach, the cycles and the return, timed by the
@@ -26,8 +26,8 @@ export function useToolClock(
     prepared;
   const period: number =
     kind === "stir"
-      ? (2 * Math.PI * work.radius) / ToolCycleData.STROKE_SPEED
-      : ToolCycleData.PERIODS[kind];
+      ? (2 * Math.PI * work.radius) / TOOL_STROKE_SPEED
+      : TOOL_PERIODS[kind];
   const phases: IAutoMovieMotionClockPhase[] = [
     { name: "reaching", seconds: travel },
   ];

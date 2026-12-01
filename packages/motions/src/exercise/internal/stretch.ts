@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanHeadTilt } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadTilt } from "../../compose/internal/humanHeadTilt";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
 import { placeHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
@@ -42,7 +42,7 @@ import { stretchQuadriceps } from "./stretchQuadriceps";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase, prepareMotionClockEnvelope } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 

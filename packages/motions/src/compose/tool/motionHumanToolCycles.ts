@@ -44,7 +44,6 @@ import { useToolPose } from "../../tasks/internal/useToolPose";
 import { useToolTarget } from "../../tasks/internal/useToolTarget";
 import { humanArmMoveMove } from "../internal/AutoMovieMotionHumanArmMove";
 import { humanArmTargetOrigin, humanArmTargetPoint } from "../internal/AutoMovieMotionHumanArmTarget";
-import { ToolCycleData } from "./ToolCycleData";
 import { toolWorkPhase } from "./toolWorkPhase";
 import { humanHeldGrip } from "../internal/humanHeldGrip";
 import { humanHeldHold } from "../internal/humanHeldHold";
@@ -53,6 +52,9 @@ import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHand
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
+import type { IToolWork } from "./IToolWork";
+import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
+import { TOOL_AMPLITUDE_ELITE } from "./TOOL_AMPLITUDE_ELITE";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -151,7 +153,7 @@ export function motionHumanToolCycles(
       normal: line,
       forward: keyed ? face.direction : PALM,
     });
-  function posed(axis: IAutoMovieVector3): ToolCycleData.IWork {
+  function posed(axis: IAutoMovieVector3): IToolWork {
     const rotation: IAutoMovieQuaternion = align({
       normal: axis,
       forward: keyed ? down : inward,
@@ -170,7 +172,7 @@ export function motionHumanToolCycles(
     posture: context.entry.posture,
     side,
   };
-  function strain(pose: ToolCycleData.IWork): number {
+  function strain(pose: IToolWork): number {
     const goal: IAutoMovieMotionHumanBend.ISolve = {
       ...arm,
       point: placeHumanHandSurface(gripOffset, pose.grip, pose.rotation).point,
@@ -182,7 +184,7 @@ export function motionHumanToolCycles(
       AutoMovieMotionHumanBend.solve(goal),
     );
   }
-  const pose: ToolCycleData.IWork = useToolPose({
+  const pose: IToolWork = useToolPose({
     kind,
     posed,
     forward,
@@ -246,7 +248,7 @@ export function motionHumanToolCycles(
   // across the body; a screwdriver turns about its own line through the
   // work point.
   const turn:
-    | ((degrees: number) => Pick<ToolCycleData.IWork, useToolCycle.PlanTurn>)
+    | ((degrees: number) => Pick<IToolWork, useToolCycle.PlanTurn>)
     | undefined =
     kind === "hammer"
       ? HumanToolTurn(
@@ -262,7 +264,7 @@ export function motionHumanToolCycles(
   const cycle: (
     phase: number,
     amplitude?: number,
-  ) => Pick<ToolCycleData.IWork, useToolCycle.PlanCycle> = useToolCycle({
+  ) => Pick<IToolWork, useToolCycle.PlanCycle> = useToolCycle({
     kind,
     turn,
     pose,
@@ -282,8 +284,8 @@ export function motionHumanToolCycles(
   const spread: number = HumanSkill.quantity(
     context.skill,
     "path",
-    ToolCycleData.AMPLITUDE_NOVICE,
-    ToolCycleData.AMPLITUDE_ELITE,
+    TOOL_AMPLITUDE_NOVICE,
+    TOOL_AMPLITUDE_ELITE,
   );
   const draws: IAutoMovieRandom = context.random("toolAmplitude");
   const edges: number[] = Array.from(

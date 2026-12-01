@@ -35,11 +35,9 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { ThrowPotteryData } from "./ThrowPotteryData";
 import { throwPotteryRise } from "./throwPotteryRise";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import {
-  humanTrunkPoseLean,
-  humanTrunkPoseLeast,
-  humanTrunkPoseMoving,
-} from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
+import { humanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 

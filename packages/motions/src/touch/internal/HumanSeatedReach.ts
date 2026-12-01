@@ -18,7 +18,7 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 
 /*
  * A seated reach with the trunk below the arm in task priority: the hand's

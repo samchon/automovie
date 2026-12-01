@@ -11,7 +11,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { putDownRestingDemand } from "./putDownRestingDemand";
 import { putDownTarget } from "./putDownTarget";
-import { putDownTargetTrack } from "./putDownTarget";
+import { putDownTargetTrack } from "./putDownTargetTrack";
 
 /*
  * What a placement asks of the grip taken earlier, as the look-ahead reads

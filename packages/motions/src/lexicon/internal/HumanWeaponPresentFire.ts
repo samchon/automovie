@@ -32,7 +32,7 @@ import { HumanWeaponPresentOnChest } from "./HumanWeaponPresentOnChest";
 import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
 import { humanWeaponFireRecoil } from "./humanWeaponFireRecoil";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * Fire one shot from where the weapon is held: the trigger breaks at

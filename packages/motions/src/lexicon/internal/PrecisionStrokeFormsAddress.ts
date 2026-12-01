@@ -22,7 +22,7 @@ import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { addressPrecisionStroke } from "./addressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { standPosture } from "../../compose/locomotion/stand";
-import { humanTrunkPoseFooting } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
 
 /*
  * Where a striker stands to play a row at a ball: the floor point under the

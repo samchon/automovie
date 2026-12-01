@@ -35,9 +35,10 @@ import { StrikingBladeOnPath } from "./StrikingBladeOnPath";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingSupport } from "./StrikingSupport";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 import { motionClockThrough } from "../../compose/internal/motionClock";
-import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

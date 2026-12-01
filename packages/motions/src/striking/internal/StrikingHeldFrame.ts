@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * The working points and axes read from a held prop's rigid frame. A two-point

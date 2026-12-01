@@ -20,11 +20,12 @@ export function encodeHumanArm(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   arm: IAutoMovieMotionHumanArmClearance.IArm,
 ): number[] {
-  const place: { x: number; y: number; twist: number } = AutoMovieEngineSwingTwistRange.chart(
-    readHumanArmJointRotation(setup, setup.bones.upper, arm.upper),
-    setup.constraint.upper,
-    setup.joint,
-  );
+  const place: { x: number; y: number; twist: number } =
+    AutoMovieEngineSwingTwistRange.chart(
+      readHumanArmJointRotation(setup, setup.bones.upper, arm.upper),
+      setup.constraint.upper,
+      setup.joint,
+    );
   // An arm already past a range enters as it is shown, clamped.
   return [
     place.x * HUMAN_ARM_CHART_SCALE,

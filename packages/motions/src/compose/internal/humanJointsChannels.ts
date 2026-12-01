@@ -3,7 +3,8 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
-import { HUMAN_CHANNEL_ORDER, motionHumanChannel } from "./motionHumanChannel";
+import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
+import { motionHumanChannel } from "./motionHumanChannel";
 
 /*
  * Joint primitives: clinical angles written on the joints of a channel

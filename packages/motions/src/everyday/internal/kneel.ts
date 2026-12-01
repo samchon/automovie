@@ -34,7 +34,7 @@ import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
 import { motionClockSequence } from "../../compose/internal/motionClock";
 import { prepareStand } from "../../compose/locomotion/prepareStand";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * Kneeling from standing: on one knee (half kneel), on both knees upright, or

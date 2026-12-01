@@ -33,7 +33,7 @@ import { wireFlightRoute } from "./wireFlightRoute";
 import { wireFlightTouches } from "./wireFlightTouches";
 import { wrapReactionDegrees } from "./wrapReactionDegrees";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanTrunkPoseTilt } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { standRoot } from "../../compose/locomotion/standRoot";

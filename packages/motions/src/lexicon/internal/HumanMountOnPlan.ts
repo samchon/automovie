@@ -47,7 +47,7 @@ import { prepareMountTransfer } from "./prepareMountTransfer";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeading";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { humanTrunkPosePelvisPitch } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePelvisPitch } from "../../compose/internal/humanTrunkPosePelvisPitch";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";

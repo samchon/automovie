@@ -1,5 +1,10 @@
+import { HUMAN_PATH_PARAMETERIZATION_INITIAL_X } from "./HUMAN_PATH_PARAMETERIZATION_INITIAL_X";
+import { HUMAN_SEIDEL_REL_TOLERANCE } from "./HUMAN_SEIDEL_REL_TOLERANCE";
+import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "./IHumanPathParameterizationTimed";
+import { parametrizeHumanPath } from "./parametrizeHumanPath";
+import { timeHumanPath } from "./timeHumanPath";
 import { HumanKnotTimingExcess } from "./HumanKnotTimingExcess";
-import { HumanPathParameterization } from "./HumanPathParameterization";
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
@@ -23,7 +28,7 @@ import { humanMinimumJerkSplineDerivatives } from "./HumanMinimumJerkSpline";
  * the path velocity ṡ is near one wherever the velocity limit binds.
  *
  * The timing is TOPP-RA (Pham and Pham 2018, IEEE T-RO 34(3):645;
- * `HumanPathParameterization`, ported from github.com/hungpham2511/toppra, MIT,
+ * `parametrizeHumanPath`, ported from github.com/hungpham2511/toppra, MIT,
  * Copyright (c) 2017 Hung Pham) on gridpoints proposed by toppra's
  * `GeometricPath::proposeGridpoints` (cpp/src/toppra/geometric_path.cpp at
  * commit 8a2a9252e42089f1082d8d5d69b9852f32d0b338, ported here with its
@@ -204,7 +209,7 @@ export namespace HumanKnotTiming {
     // whose halves stay above the floor, and solve again, until none does.
     const least: number = floor(stations[stations.length - 1]!);
     for (let pass: number = 0; ; ++pass) {
-      const timed: HumanPathParameterization.ITimed = solve(problem, stations, curve, gridpoints);
+      const timed: IHumanPathParameterizationTimed = solve(problem, stations, curve, gridpoints);
       const split: number[] = [];
       for (let i: number = 0; i + 1 < gridpoints.length; ++i) {
         if ((gridpoints[i + 1]! - gridpoints[i]!) / 2 < least) continue;
@@ -325,7 +330,7 @@ export namespace HumanKnotTiming {
   export function floor(length: number): number {
     return Math.max(
       Math.sqrt(Number.EPSILON) * length,
-      (HUMAN_SEIDEL_REL_TOLERANCE * HumanPathParameterization.INITIAL_X[1]) / 2,
+      (HUMAN_SEIDEL_REL_TOLERANCE * HUMAN_PATH_PARAMETERIZATION_INITIAL_X[1]) / 2,
     );
   }
 }
@@ -340,7 +345,7 @@ function solve(
   stations: readonly number[],
   curve: (s: number) => IHumanQuinticSegmentState,
   gridpoints: readonly number[],
-): HumanPathParameterization.ITimed {
+): IHumanPathParameterizationTimed {
   const { positions, segments }: HumanKnotTiming.IProblem = problem;
   const first: number[][] = [];
   const second: number[][] = [];
@@ -374,7 +379,7 @@ function solve(
     upper.push(at.velocity.map((): number => limit.velocity));
   }
   const unit: number[] = positions[0]!.map((): number => 1);
-  const solved: HumanPathParameterization.IResult = HumanPathParameterization.parametrize({
+  const solved: IHumanPathParameterizationResult = parametrizeHumanPath({
     path: { gridpoints, first: scaledFirst, second: scaledSecond },
     velocities: [{ first, lower, upper }],
     accelerations: [
@@ -385,7 +390,7 @@ function solve(
   });
   if (solved.status !== "ok")
     throw new Error(`TOPP-RA failed in its ${solved.status} pass`);
-  return HumanPathParameterization.timed(gridpoints, solved.parametrization);
+  return timeHumanPath(gridpoints, solved.parametrization);
 }
 
 /*

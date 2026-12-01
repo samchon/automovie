@@ -15,7 +15,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
 
 /*
  * The stance a sled push (`pushSled`) takes its handles from: how far the trunk

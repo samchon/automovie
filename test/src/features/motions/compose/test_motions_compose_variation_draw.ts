@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawNormals";
 import { motionHumanVariation } from "../../../../../packages/motions/src/compose/internal/motionHumanVariation";
 import { motionComplaints } from "../../internal/motionComplaints";
 import { motionVariationSource } from "../../internal/motionVariationSource";

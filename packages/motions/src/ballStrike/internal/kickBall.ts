@@ -35,7 +35,7 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { planStand } from "../../compose/locomotion/stand";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { motionClockPhrase, motionClockThrough } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

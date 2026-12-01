@@ -27,7 +27,7 @@ import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
 import { humanArmCarryHungEntering } from "./motionHumanArmCarryHung";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
-import { HUMAN_CHANNEL_ORDER } from "./motionHumanChannel";
+import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
 import { humanArmCarryPace } from "./humanArmCarryPace";
 

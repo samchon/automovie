@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanToolWork,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { ToolCycleData } from "../../compose/tool/ToolCycleData";
+import type { IToolWork } from "../../compose/tool/IToolWork";
+import { TOOL_SLOPES } from "../../compose/tool/TOOL_SLOPES";
 
 /*
  * The hand's working pose on the tool for the work's kind: the arm's bend
@@ -18,7 +18,7 @@ import { ToolCycleData } from "../../compose/tool/ToolCycleData";
  */
 export function useToolPose(
   prepared: useToolPose.IPrepared,
-): ToolCycleData.IWork {
+): IToolWork {
   const { kind, posed, forward, down, up, strain }: useToolPose.IPrepared =
     prepared;
   switch (kind) {
@@ -28,8 +28,8 @@ export function useToolPose(
     case "stir":
       return posed(down);
     case "saw": {
-      const poses: ToolCycleData.IWork[] = ToolCycleData.SLOPES.map(
-        (degrees: number): ToolCycleData.IWork => {
+      const poses: IToolWork[] = TOOL_SLOPES.map(
+        (degrees: number): IToolWork => {
           const slope: number = (degrees * Math.PI) / 180;
           return posed(
             AutoMovieEngineVector3.subtract(
@@ -61,7 +61,7 @@ export namespace useToolPose {
     /*
      * The `posed` `the tool planner` prepared.
      */
-    posed: (axis: IAutoMovieVector3) => ToolCycleData.IWork;
+    posed: (axis: IAutoMovieVector3) => IToolWork;
 
     /*
      * The `forward` `the tool planner` prepared.
@@ -81,6 +81,6 @@ export namespace useToolPose {
     /*
      * The arm's strain on the unchanged entry trunk at a candidate saw pose.
      */
-    strain: (pose: ToolCycleData.IWork) => number;
+    strain: (pose: IToolWork) => number;
   }
 }

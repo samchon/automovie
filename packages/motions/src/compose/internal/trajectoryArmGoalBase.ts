@@ -3,11 +3,10 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
-import type { TrajectoryArmGoalResolution } from "./TrajectoryArmGoalResolution";
-import type { TrajectoryArmGoalProjection } from "./TrajectoryArmGoalProjection";
 import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
 import { trajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded";
 
@@ -72,8 +71,8 @@ export function trajectoryArmGoalBase(
     posture: (
       seconds: number,
       _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      resolution?: TrajectoryArmGoalResolution,
-      projection?: TrajectoryArmGoalProjection,
+      resolution?: IAutoMoviePoseResolution.ISource,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       // A law whose goal reads another performer gives its posture without
       // the traced goals (`base`), so laying the trajectory never evaluates the

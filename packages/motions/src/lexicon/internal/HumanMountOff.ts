@@ -53,7 +53,7 @@ import { standRoot } from "../../compose/locomotion/standRoot";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

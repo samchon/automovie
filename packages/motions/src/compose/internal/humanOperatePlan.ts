@@ -37,14 +37,14 @@ import {
   humanArmTargetPoint,
 } from "./AutoMovieMotionHumanArmTarget";
 import { humanBaseUnder } from "./humanBaseUnder";
-import { solveHumanLeanInto } from "./AutoMovieMotionHumanLeanInto";
+import { solveHumanLeanInto } from "./solveHumanLeanInto";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { motionManner } from "./motionManner";
 import { motionClockPhrase } from "./motionClock";
 import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
 import { humanTimingAimed } from "./humanTimingAimed";
-import { motionMannerTime } from "./motionManner";
+import { motionMannerTime } from "./motionMannerTime";
 import { humanOperateBalance } from "./humanOperateBalance";
 import { HUMAN_OPERATE_PACE } from "./HUMAN_OPERATE_PACE";
 import { HUMAN_OPERATE_REACH } from "./HUMAN_OPERATE_REACH";

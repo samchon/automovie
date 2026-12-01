@@ -11,8 +11,8 @@ import type {
 import { seated } from "./seated";
 import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
-import { humanTrunkPosePelvisLimit } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { humanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's

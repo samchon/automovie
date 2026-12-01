@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { useToolCycle } from "./useToolCycle";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
 import { humanMinimumJerkSplineCyclic } from "../../posture/internal/HumanMinimumJerkSpline";
+import type { IToolWork } from "../../compose/tool/IToolWork";
 
 /*
  * The hand's complete grip goal at a second: the work's cycle at its stroke
@@ -108,7 +108,7 @@ export namespace useToolTarget {
     cycle: (
       phase: number,
       amplitude?: number,
-    ) => Pick<ToolCycleData.IWork, useToolCycle.PlanCycle>;
+    ) => Pick<IToolWork, useToolCycle.PlanCycle>;
 
     /*
      * The stroke amplitude at a second of the work, 1 at its two ends.

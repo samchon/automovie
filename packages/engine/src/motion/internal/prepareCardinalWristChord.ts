@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type { IAutoMovieEngineMotionWristChord } from "../IAutoMovieEngineMotionWristChord";
 
 /*
  * Prepare a squared chord lower bound on the local wrist rotation error for
@@ -24,7 +25,7 @@ export function prepareCardinalWristChord(
   basis: IAutoMovieJointAxes,
   flexion: IAutoMovieAngleRange,
   abduction: IAutoMovieAngleRange,
-): ((rotation: IAutoMovieQuaternion) => number) | undefined {
+): IAutoMovieEngineMotionWristChord | undefined {
   if (basis.rotationOrder !== undefined) return undefined;
   const a: number = cardinal(basis.abduction);
   const f: number = cardinal(basis.flexion);

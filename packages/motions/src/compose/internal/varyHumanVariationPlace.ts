@@ -15,13 +15,11 @@ import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { HUMAN_TARGET_GRID_NUDGE } from "./HUMAN_TARGET_GRID_NUDGE";
 import { humanTargetGridHeight } from "./humanTargetGridHeight";
-import {
-  HUMAN_VARIATION_DRAW_TRUNCATE,
-  humanVariationDrawBasis,
-  humanVariationDrawCell,
-  humanVariationDrawNormals,
-  humanVariationDrawQuantity,
-} from "./AutoMovieMotionHumanVariationDraw";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
+import { humanVariationDrawBasis } from "./humanVariationDrawBasis";
+import { humanVariationDrawCell } from "./humanVariationDrawCell";
+import { humanVariationDrawNormals } from "./humanVariationDrawNormals";
+import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 

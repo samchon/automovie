@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -11,8 +14,8 @@ import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
 /*
  * Parent-first arm-chain forward kinematics for one set of coordinates.
  * Parameter setup: The unchanged arm rig metadata.
- * Parameter at: The current parent frame and optional completed same-frame shoulder
- * point.
+ * Parameter at: The current parent frame and optional completed same-frame
+ * shoulder point.
  * Parameter c: The nine arm coordinates.
  * Returns: Fresh world joint positions and segment rotations, without probes.
  */
@@ -25,20 +28,30 @@ export function resolveHumanArmChain(
   const parent: IAutoMovieMotionHumanArmGeometry.IFrame["parent"] = at.parent;
   const wu: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     parent.rotation,
-    AutoMovieEngineQuaternion.multiply(rest.upper.rotation, solveHumanArmShoulder(setup, c)),
+    AutoMovieEngineQuaternion.multiply(
+      rest.upper.rotation,
+      solveHumanArmShoulder(setup, c),
+    ),
   );
   const pu: IAutoMovieVector3 =
     at.shoulder === undefined
       ? AutoMovieEngineVector3.add(
           parent.position,
-          AutoMovieEngineQuaternion.rotateVector(parent.rotation, rest.upper.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            parent.rotation,
+            rest.upper.translation,
+          ),
         )
       : { x: at.shoulder.x, y: at.shoulder.y, z: at.shoulder.z };
   const wl: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     wu,
     AutoMovieEngineQuaternion.multiply(
       rest.lower.rotation,
-      readHumanArmJointRotation(setup, setup.bones.lower, [c[3]!, c[4]!, c[5]!]),
+      readHumanArmJointRotation(setup, setup.bones.lower, [
+        c[3]!,
+        c[4]!,
+        c[5]!,
+      ]),
     ),
   );
   const pl: IAutoMovieVector3 = AutoMovieEngineVector3.add(

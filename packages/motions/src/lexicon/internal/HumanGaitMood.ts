@@ -8,7 +8,7 @@ import type {
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanGait } from "./HumanGait";
-import { MOTION_MANNER_PRESETS } from "../../compose/internal/motionManner";
+import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*

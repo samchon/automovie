@@ -22,7 +22,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanTrunkPoseAbout } from "./HumanTrunkPose";
+import { humanTrunkPoseAbout } from "./humanTrunkPoseAbout";
 import { humanForceExchangeEdge } from "./humanForceExchangeEdge";
 import { humanForceExchangeDrawn } from "./humanForceExchangeDrawn";
 import { humanForceExchangeSite } from "./humanForceExchangeSite";

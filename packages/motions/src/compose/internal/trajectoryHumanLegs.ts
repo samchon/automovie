@@ -9,7 +9,7 @@ import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { ITrajectoryHumanLegsProps } from "./ITrajectoryHumanLegsProps";
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import type { TrajectoryLimbSwivelsReader } from "./TrajectoryLimbSwivelsReader";
-import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivels";
+import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
 
 /*
  * A law's leg goals traced once over its action, so every reader of its

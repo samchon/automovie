@@ -28,7 +28,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

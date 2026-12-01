@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanMotionChannels } from "./humanMotionChannels";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
-import { humanChannelClaims } from "../../compose/internal/motionHumanChannel";
+import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";
 
 /*
  * A planned action placed over its carrier: the channels it claims checked

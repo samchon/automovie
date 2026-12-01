@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLower } from "../../compose/internal/prepareBendLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";

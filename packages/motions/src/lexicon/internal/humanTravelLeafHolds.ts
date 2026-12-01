@@ -27,7 +27,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanTrunkPoseTip } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
 import type { IHumanGripChoiceChosen } from "../../compose/internal/IHumanGripChoiceChosen";
 
 /*

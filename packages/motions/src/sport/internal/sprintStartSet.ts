@@ -24,8 +24,8 @@ import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSetChain } from "./sprintStartSetChain";
 import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
-import { humanTrunkPosePelvisLimit } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { humanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

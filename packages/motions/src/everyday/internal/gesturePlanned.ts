@@ -31,8 +31,8 @@ import { gestureHands } from "./gestureHands";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStroke } from "./gestureStroke";
 import { handGoals } from "./handGoals";
-import { humanTrunkPoseBow } from "../../compose/internal/HumanTrunkPose";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/motionHumanChannel";
+import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
 /*
  * A gesture's planned posture (`gesture.plan`): the envelope that rises in the

@@ -24,7 +24,7 @@ import { StrikingTarget } from "./StrikingTarget";
 import { defendFootwork } from "./defendFootwork";
 import { defendGeometry } from "./defendGeometry";
 import { strikingReadBack } from "./strikingReadBack";
-import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 
 /*

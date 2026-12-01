@@ -10,7 +10,7 @@ import { seated } from "../../everyday/internal/seated";
 import { HumanMount } from "./HumanMount";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * The trajectory's reader.

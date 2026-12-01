@@ -14,7 +14,7 @@ import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
 import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * Address a ball below the standing hand's reach: hinge the trunk forward at

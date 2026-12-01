@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
+import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";

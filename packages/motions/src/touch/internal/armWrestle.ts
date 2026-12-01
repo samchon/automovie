@@ -31,7 +31,8 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanTrunkPoseTip, humanTrunkPoseTurned } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
+import { humanTrunkPoseTurned } from "../../compose/internal/humanTrunkPoseTurned";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
 import { humanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";

@@ -23,8 +23,9 @@ import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTru
 import { exercise } from "../../exercise/internal/exercise";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { AutoMovieMotionHumanBaseball as baseball } from "./AutoMovieMotionHumanBaseball";
-import { humanTrunkPoseFooting, humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
-import { humanTrunkPosePlanted } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
+import { humanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
+import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
 
 /*
  * A fielder's ground ball: the crouch to the ball and both hands placed, the

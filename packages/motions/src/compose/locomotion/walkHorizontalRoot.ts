@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 import { walkReachTurn } from "./walkReach";
-import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
-import { humanTrunkPosePelvisPitch } from "../internal/HumanTrunkPose";
+import { humanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
+import { humanTrunkPosePelvisPitch } from "../internal/humanTrunkPosePelvisPitch";
 import type { WalkStationHorizontalRoot } from "./walkStation";
 import type { WalkStationHorizontalPoint } from "./walkStation";
 

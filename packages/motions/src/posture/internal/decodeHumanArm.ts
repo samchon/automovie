@@ -15,7 +15,8 @@ import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
  * An arm's clinical triples at coordinates.
  * Parameter setup: The arm.
  * Parameter c: The coordinates.
- * Parameter turned: The shoulder's rotation at these coordinates (`solveHumanArmShoulder`)
+ * Parameter turned: The shoulder's rotation at these coordinates
+ * (`solveHumanArmShoulder`)
  * when the caller already holds it; computed when absent.
  * Returns: The triples.
  */

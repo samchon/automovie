@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { dive } from "./dive";
-import { humanTrunkPosePlanted } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
 
 /*
  * The take-off's crouch at a share: a third of the way into the dive's shape,

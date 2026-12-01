@@ -36,9 +36,10 @@ import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
 import { prepareMotionClockWave } from "../../compose/internal/motionClock";
-import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

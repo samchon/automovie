@@ -16,7 +16,7 @@ import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { catchObject } from "./catchObject";
-import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 
 /*
  * The physical-prop variant of the catch law, an action of the vocabulary.

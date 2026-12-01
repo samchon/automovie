@@ -28,7 +28,7 @@ import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
 import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { humanFrameTurn } from "../../posture/internal/HumanFrame";
 
 /*

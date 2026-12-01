@@ -29,13 +29,13 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { exercise } from "./exercise";
 import { exerciseLunge } from "./exerciseLunge";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
 import {
   motionClockRepeat,
   motionClockSequence,
   prepareMotionClockEnvelope,
 } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

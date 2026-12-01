@@ -6,12 +6,11 @@ import type {
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import type { BendLowerStrategy } from "./BendLowerStrategy";
-import { bendLowerCurrent } from "./bendLowerCurrent";
+import { bendLowerLower } from "./bendLowerLower";
 import { bendLowerHipDrop } from "./bendLowerHipDrop";
 import { bendLowerRetreat } from "./bendLowerRetreat";
 import { bendLowerStoopReach } from "./bendLowerStoopReach";
 import type { IBendLowerStrategyGeometry } from "./IBendLowerStrategyGeometry";
-import type { BendLowerLower } from "./BendLowerLower";
 
 /*
  * Bind a fixed body's strategy at selection. Each descent or return sample
@@ -37,9 +36,12 @@ export function prepareBendLower(
     retreat: bendLowerRetreat(body, strategy),
     deepest: strategy === "stoop" ? bendLowerStoopReach(body) : 0,
   };
-  const lowerPlanted: BendLowerLower = prepareLowerHumanPosture(body);
+  const lowerPlanted: (
+    posture: IAutoMovieMotionHumanPosture,
+    resolution?: IAutoMoviePoseResolution.ISource,
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body);
   return (posture, pitch, share, back, resolution, lateral = 0) =>
-    bendLowerCurrent(
+    bendLowerLower(
       body,
       posture,
       strategy,

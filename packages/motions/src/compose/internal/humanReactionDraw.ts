@@ -4,7 +4,7 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { humanVariationDrawNormals } from "./AutoMovieMotionHumanVariationDraw";
+import { humanVariationDrawNormals } from "./humanVariationDrawNormals";
 import { humanReactionSeconds } from "./humanReactionSeconds";
 
 /*

@@ -22,7 +22,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { humanTrunkPoseLeast } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where

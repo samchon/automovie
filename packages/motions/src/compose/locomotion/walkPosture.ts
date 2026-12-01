@@ -13,11 +13,11 @@ import type {
 
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
 import { standAbduction } from "./stand";
-import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
+import { humanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
 import { readUpright } from "./standUpright";
 import { standRelaxed } from "./standRelaxed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanTrunkPoseIncline } from "../internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../internal/humanTrunkPoseIncline";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 import { WALK_REACH_SIDES } from "./walkReach";
 import type { IWalkReachGround } from "./walkReach";

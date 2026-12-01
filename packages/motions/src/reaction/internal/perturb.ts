@@ -46,7 +46,7 @@ import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
-import { humanTrunkPoseSway } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";

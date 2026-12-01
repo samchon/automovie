@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -22,9 +24,6 @@ import { trajectoryArmGoalShownRests } from "./trajectoryArmGoalShownRests";
 import { motionClock } from "./motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
-import type { TrajectoryArmGoalResolution } from "./TrajectoryArmGoalResolution";
-import type { TrajectoryArmGoalProjection } from "./TrajectoryArmGoalProjection";
-import type { TrajectoryArmGoalInstant } from "./TrajectoryArmGoalInstant";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
 import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
@@ -203,8 +202,8 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
   > = new Map();
   function read(
     seconds: number,
-    resolution?: TrajectoryArmGoalResolution,
-    projection?: TrajectoryArmGoalProjection,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture {
     return plan.posture(seconds, channels, resolution, projection);
@@ -327,8 +326,8 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
           seconds: number,
-          resolution?: TrajectoryArmGoalResolution,
-          projection?: TrajectoryArmGoalProjection,
+          resolution?: IAutoMoviePoseResolution.ISource,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieHumanLimbGoal => {
           const goal: IAutoMovieHumanLimbGoal | undefined = read(
             seconds,
@@ -350,7 +349,7 @@ function lay(props: ITrajectoryArmGoalProps): IAutoMovieMotionHumanActionPlan {
     clock: motionClock(
       plan.duration,
       plan.events.map(
-        (e: IAutoMovieMotionEvent): TrajectoryArmGoalInstant => ({
+        (e: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
           name: e.name,
           seconds: e.share * plan.duration,
         }),

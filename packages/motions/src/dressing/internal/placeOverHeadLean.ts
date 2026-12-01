@@ -22,11 +22,9 @@ import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { placeOverHeadStance } from "./placeOverHeadStance";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import {
-  humanTrunkPoseLean,
-  humanTrunkPoseLeast,
-  humanTrunkPoseMoving,
-} from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
+import { humanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
 
 /*
  * A neck-loop dresser's composed and leaned plan (`placeOverHead`): the base, a

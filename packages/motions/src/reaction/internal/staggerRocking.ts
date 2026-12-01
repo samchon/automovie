@@ -18,7 +18,7 @@ import type { StaggerFeet } from "./StaggerFeet";
 import { staggerKnots } from "./staggerKnots";
 import type { staggerRecover } from "./staggerRecover";
 import { walkReachWeight } from "../../compose/locomotion/walkReach";
-import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*

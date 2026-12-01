@@ -15,8 +15,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { throwObjectForm } from "./throwObjectForm";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";
 

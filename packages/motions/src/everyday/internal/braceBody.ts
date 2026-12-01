@@ -24,7 +24,7 @@ import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFo
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { humanTrunkPoseIncline } from "../../compose/internal/HumanTrunkPose";
+import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * A brace's posture without its arms at a second (`brace.plan`): the root, lean

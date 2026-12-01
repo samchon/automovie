@@ -5,7 +5,7 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * The sprint start's timetable: the crouch into the set position over

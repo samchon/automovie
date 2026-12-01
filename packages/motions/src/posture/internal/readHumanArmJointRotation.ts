@@ -14,7 +14,8 @@ import { clampHumanArmJoint } from "./clampHumanArmJoint";
 
 /*
  * A joint's articulation from its clinical triple, clamped to the skeleton's
- * range (`AutoMovieEngineKinematics.clampJointToSkeleton`), using the same clinical articulation as the
+ * range (`AutoMovieEngineKinematics.clampJointToSkeleton`), using the same
+ * clinical articulation as the
  * displayed posture, so the arm planned is the arm shown.
  * Parameter setup: The arm.
  * Parameter bone: The joint's bone.
@@ -26,11 +27,8 @@ export function readHumanArmJointRotation(
   bone: AutoMovieHumanoidBone,
   of: readonly [number, number, number],
 ): IAutoMovieQuaternion {
-  const [flexion, abduction, twist]: [number, number, number] = clampHumanArmJoint(
-    setup,
-    bone,
-    of,
-  );
+  const [flexion, abduction, twist]: [number, number, number] =
+    clampHumanArmJoint(setup, bone, of);
   return AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
       { flexion, abduction, twist },

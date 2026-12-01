@@ -2,12 +2,11 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
-import type { TrajectoryArmGoalProjection } from "./TrajectoryArmGoalProjection";
-import type { TrajectoryArmGoalResolution } from "./TrajectoryArmGoalResolution";
 
 /*
  * What a trajectory builds its base from.
@@ -49,8 +48,8 @@ export interface ITrajectoryArmGoalBaseScope {
    */
   read: (
     seconds: number,
-    resolution?: TrajectoryArmGoalResolution,
-    projection?: TrajectoryArmGoalProjection,
+    resolution?: IAutoMoviePoseResolution.ISource,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ) => IAutoMovieMotionHumanPosture;
 

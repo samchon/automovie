@@ -61,15 +61,19 @@ export async function sealWorldRoot(
       recordFile: string,
       recordText: string,
     ): Promise<IWorldRootSealWritten> {
-      const inputs: IAutoMovieRetainedWorldRootComparison.IInputFile[] = await Promise.all(
-        names.map(
-          async (name: string, k: number): Promise<IAutoMovieRetainedWorldRootComparison.IInputFile> => ({
-            file: name,
-            beforeSha256: before[k]!,
-            afterSha256: await hashFile(path.join(root, name)),
-          }),
-        ),
-      );
+      const inputs: IAutoMovieRetainedWorldRootComparison.IInputFile[] =
+        await Promise.all(
+          names.map(
+            async (
+              name: string,
+              k: number,
+            ): Promise<IAutoMovieRetainedWorldRootComparison.IInputFile> => ({
+              file: name,
+              beforeSha256: before[k]!,
+              afterSha256: await hashFile(path.join(root, name)),
+            }),
+          ),
+        );
       const sealed: IAutoMovieRetainedWorldRootComparison.IManifest = {
         version: 1,
         recordSha256: hashText(recordText),

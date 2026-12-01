@@ -5,9 +5,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import { HumanToolWork } from "./HumanToolWork";
+import type { IToolWork } from "../../compose/tool/IToolWork";
+import { TOOL_RAISE } from "../../compose/tool/TOOL_RAISE";
+import { TOOL_TURN } from "../../compose/tool/TOOL_TURN";
 
 /*
  * The hand at a phase of the work, 0 at a contact and periodic in 1: a hammer's
@@ -24,7 +25,7 @@ export function useToolCycle(
 ): (
   phase: number,
   amplitude?: number,
-) => Pick<ToolCycleData.IWork, useToolCycle.PlanCycle> {
+) => Pick<IToolWork, useToolCycle.PlanCycle> {
   const { kind, turn, pose, m, work, forward, left }: useToolCycle.IPrepared =
     prepared;
   // `amplitude` scales a free stroke's excursion about its contact, where
@@ -35,7 +36,7 @@ export function useToolCycle(
       case "hammer": {
         // The head rises about the wrist and comes down on the work.
         const c: number = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
-        return turn!(-ToolCycleData.RAISE * amplitude * c);
+        return turn!(-TOOL_RAISE * amplitude * c);
       }
       case "saw":
         // The teeth run a quarter of the forearm either way of the work
@@ -67,7 +68,7 @@ export function useToolCycle(
       }
       case "screwdriver":
         return turn!(
-          ToolCycleData.TURN * amplitude * Math.sin(2 * Math.PI * phase),
+          TOOL_TURN * amplitude * Math.sin(2 * Math.PI * phase),
         );
     }
   };
@@ -100,13 +101,13 @@ export namespace useToolCycle {
      * The `turn` `the tool planner` prepared.
      */
     turn:
-      | ((degrees: number) => Pick<ToolCycleData.IWork, PlanTurn>)
+      | ((degrees: number) => Pick<IToolWork, PlanTurn>)
       | undefined;
 
     /*
      * The `pose` `the tool planner` prepared.
      */
-    pose: ToolCycleData.IWork;
+    pose: IToolWork;
 
     /*
      * The body's forearm length, metres.

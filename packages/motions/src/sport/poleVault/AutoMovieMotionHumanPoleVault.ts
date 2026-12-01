@@ -43,7 +43,7 @@ import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrame";
 import { placeWalkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrame";
-import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
+import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import type { IWalkPoleFramePole } from "../../compose/locomotion/walkPoleFrame";
 import type { IWalkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 

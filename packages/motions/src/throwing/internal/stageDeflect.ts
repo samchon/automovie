@@ -14,7 +14,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { stageCatch } from "./stageCatch";
 import { stageDeflectRebound } from "./stageDeflectRebound";
-import { humanContactSeconds } from "../../compose/internal/motionHumanContact";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 
 /*
  * A deliberate deflection of an incoming ball: the staged interception of

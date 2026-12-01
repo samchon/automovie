@@ -5,7 +5,7 @@ import type {
 
 import type { MartialArtStanceForms } from "./MartialArtStanceForms";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
-import { motionMannerTime } from "../../compose/internal/motionManner";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * A stance form's timetable: the lead step in (`ready`), the forward transfer
