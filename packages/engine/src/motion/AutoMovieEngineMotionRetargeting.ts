@@ -59,14 +59,24 @@ export namespace AutoMovieEngineMotionRetargeting {
   }
 
   /**
-   * Retargets a motion between any two skeletons by named chains. Its stack of
-   * pelvis, forward, inverse and plant operations is Unreal's IK Retargeter's,
-   * from its documentation; a humanoid pair is `retargetHumanoidMotion`.
+   * Carries a motion between any two skeletons by naming the chains they share.
+   *
+   * Use it for an animal, a monster or a machine. For two humanoids use
+   * `retargetHumanoidMotion`. Split the root's travel first with
+   * `AutoMovieEngineMotionClip.extractRoot` where it is wanted apart.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows the operation stack of Unreal's IK Retargeter, from its
+   * documentation, and ozz-animation 744eb9d, MIT, for the limbs. No open
+   * source retargets by chains.
    *
    * @param props The skeletons, chains, operations and source motion.
-   * @returns The target's motion, or a refusal: `bones` unknown or out of
-   *   order; `chains` unknown; `operations` for none; `reach` for a chain of
-   *   no length.
+   * @returns The target's motion, or a refusal: `bones` (axis `source[i]` or
+   *   `target[i]`) unknown or before its parent: fix the order; `chains` (axis
+   *   `chains[i]`) with an unknown bone: fix it; `operations` (axis
+   *   `operations`) for none: give one; `reach` (axis `chains[i]`) of no
+   *   length: choose other bones.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function retargetChains(

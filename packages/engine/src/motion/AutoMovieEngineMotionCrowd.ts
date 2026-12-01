@@ -131,13 +131,22 @@ export namespace AutoMovieEngineMotionCrowd {
   export type FlockRefusal = "agents" | "zones" | "speed" | "seconds";
 
   /**
-   * Plans a flock, school or swarm in three dimensions (Couzin, Krause, James,
-   * Ruxton and Franks 2002, J. Theor. Biol. 218:1; Reynolds 1987). Avoidance
-   * on the floor is `steer`.
+   * Plans a flock, a school or a swarm in three dimensions.
+   *
+   * Use it for birds, fish and insects. For people on a floor use `steer`. The
+   * seed draws each animal's heading noise; skill changes nothing.
+   *
+   * A wide `orientation` zone gives a flock that flies together, and a narrow
+   * one a mill or a swarm. `polarization` and `milling` report which.
+   *
+   * Follows Couzin, Krause, James, Ruxton and Franks 2002, "Collective memory
+   * and spatial sorting in animal groups", J. Theor. Biol. 218:1.
    *
    * @param props The animals, their zones and the window.
-   * @returns The flock, or a refusal: `agents` for none; `zones` out of order;
-   *   `speed` or `seconds` not positive.
+   * @returns The flock, or a refusal: `agents` (axis `agents`) for none: give
+   *   one; `zones` (axis `orientation` or `attraction`) out of order: use one
+   *   in `feasible`; `speed` (axis `speed` or `turn`) not positive: give one
+   *   that is; `seconds` (axis `to`) not after `from`: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function flock(

@@ -487,13 +487,22 @@ export namespace AutoMovieEngineMotionBallistic {
   export type AimRefusal = "speed" | "range" | "lead";
 
   /**
-   * Aims a launch of a stated speed so it meets a still or moving target
-   * (bullet3 d3afe76, zlib, for drag; the range equation in closed form).
+   * Aims a throw or a shot of a stated speed so it meets a still or moving
+   * target.
+   *
+   * Use it when the speed is given. For the gentlest throw that reaches use
+   * `leastSpeed`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows the range equation in closed form, and bullet3 d3afe76, zlib, where
+   * `drag` is given.
    *
    * @param aim The launch and the target.
-   * @returns The launch, or a refusal: `speed` not positive; `range` past
-   *   reach, with the least speed that reaches; `lead` for a target faster
-   *   than the shot.
+   * @returns The launch, or a refusal: `speed` (axis `speed`) not positive:
+   *   give one that is; `range` (axis `speed`) short of the target: use one in
+   *   `feasible`; `lead` (axis `target`) faster than the shot: speed up the
+   *   shot.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function aim(
@@ -530,13 +539,21 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * The first second a ball in free flight touches a sphere or capsule, by the
-   * quartic's least root (bullet3 d3afe76,
-   * `NarrowPhaseCollision/btContinuousConvexCollision.cpp`, zlib).
+   * Reads when a ball in free flight first touches a sphere or a capsule, such
+   * as a head, a forearm or a bat.
+   *
+   * Use it for one round shape. For several shapes, drag or a tail use
+   * `contact`. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows bullet3 d3afe76,
+   * `src/BulletCollision/NarrowPhaseCollision/btContinuousConvexCollision.cpp`,
+   * zlib, with the contact as the least root of a quartic.
    *
    * @param touch The flight and the shape.
-   * @returns Seconds after the start, 0 when they touch there, or null for
-   *   none within the span.
+   * @returns Seconds after the start, 0 when they touch there, or null for none
+   *   within the span.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function touch(touch: ITouch): number | null {
@@ -544,11 +561,20 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * A flight's first contact with any of several colliders (bullet3 d3afe76,
-   * `NarrowPhaseCollision/btContinuousConvexCollision.cpp`, zlib).
+   * Reads a flight's first contact with any of several colliders: when, where,
+   * its normal and which one.
+   *
+   * Use it for a thrown or shot thing, with a radius or a tail such as an
+   * arrow's. For one sphere or capsule use `touch`.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows bullet3 d3afe76,
+   * `src/BulletCollision/NarrowPhaseCollision/btContinuousConvexCollision.cpp`,
+   * zlib.
    *
    * @param projectile The flight.
-   * @param colliders What it may meet.
+   * @param colliders What it may meet, their ids unique.
    * @param span The seconds searched, from its launch.
    * @param options Its radius, tail and the thinnest collider.
    * @returns The contact, or null for none.
@@ -569,8 +595,16 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * What a body does after a contact: sticks, bounces, rolls or passes (Brach
-   * 1991, Mechanical Impact Dynamics, chapter 4).
+   * Continues a flight after a contact: it sticks, bounces, rolls or passes
+   * through, as the caller chose.
+   *
+   * Use it with the hit `contact` gave. For bounces on planes alone give them
+   * to `prepare`. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Brach 1991, Mechanical Impact Dynamics, chapter 4, for the impact,
+   * and Cross 2002, Am. J. Phys. 70:1093, for a ball's spin.
    *
    * @param projectile The flight that made contact.
    * @param hit Its contact, with the surface's normal.
@@ -591,11 +625,15 @@ export namespace AutoMovieEngineMotionBallistic {
   }
 
   /**
-   * A rebound's state at a second since the launch, world metres.
+   * Reads a rebound's place and velocity at a second. No refusal.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Newton's free flight and a roll's constant deceleration.
    *
    * @param segment The stretch `rebound` gave.
    * @param seconds Seconds since the launch, at or after the stretch's start.
-   * @returns The state.
+   * @returns The state, world metres and metres per second.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function reboundAt(

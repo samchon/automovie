@@ -4,7 +4,14 @@ import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** Vehicles on lanes that follow, change lanes and obey signals. */
+/**
+ * Vehicles on a street that follow the one ahead, change lanes and obey
+ * signals.
+ *
+ * Use it for background traffic, and pose each vehicle with its own law at its
+ * distance along the lane. For one vehicle on a drawn route use
+ * `AutoMovieEngineMotionTrajectoryPlanner`. Skill changes nothing here.
+ */
 export namespace AutoMovieEngineMotionTraffic {
   /** One lane. */
   export interface ILane {
@@ -196,14 +203,22 @@ export namespace AutoMovieEngineMotionTraffic {
   export type RefusalKind = "lanes" | "vehicles" | "overlap" | "seconds";
 
   /**
-   * Plans a street's traffic once over its window (Treiber, Hennecke and
-   * Helbing 2000, the intelligent driver model; Kesting, Treiber and Helbing
-   * 2007, MOBIL).
+   * Plans a street's traffic once over its window.
+   *
+   * No two vehicles overlap. The seed varies each driver's figures by `spread`,
+   * and without one every driver is alike. It claims each vehicle's frame and
+   * events.
+   *
+   * Follows Treiber, Hennecke and Helbing 2000, Phys. Rev. E 62:1805, the
+   * intelligent driver model, and Kesting, Treiber and Helbing 2007, MOBIL, for
+   * lane changes.
    *
    * @param props The lanes, vehicles, signals and window.
-   * @returns Each drive in the vehicles' order, or a refusal: `lanes` unknown
-   *   or none; `vehicles` off their lane; `overlap` at the start; `seconds`
-   *   that do not increase.
+   * @returns Each drive in the vehicles' order, or a refusal: `lanes` (axis
+   *   `lanes`) unknown or none: fix the id; `vehicles` (axis
+   *   `vehicles[i].distance`) off its lane: move it on; `overlap` (axis
+   *   `vehicles[i].distance`) at the start: move it into `feasible`; `seconds`
+   *   (axis `to`) not after `from`: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function prepare(

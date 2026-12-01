@@ -309,12 +309,20 @@ export namespace AutoMovieEngineMotionClip {
   export type ExtractRootRefusal = "node" | "track";
 
   /**
-   * Splits a clip's root travel from its in-place motion (ozz-animation
-   * 744eb9d, `src/animation/offline/motion_extractor.cc`, MIT).
+   * Splits an imported clip into its travel and the motion in place.
+   *
+   * The two compose to the source. Use it to loop a walk or to drive its travel
+   * by a trajectory.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows ozz-animation 744eb9d, `src/animation/offline/motion_extractor.cc`,
+   * MIT.
    *
    * @param props The clip, the node and what is moved.
-   * @returns Both clips, whose product is the source, or a refusal: `node`
-   *   absent from the clip; `track` without a translation or rotation key.
+   * @returns Both clips, or a refusal: `node` (axis `node`) absent from the
+   *   clip: name one it moves; `track` (axis `node`) with no translation or
+   *   rotation key: bake one.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function extractRoot(

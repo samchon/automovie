@@ -164,14 +164,21 @@ export namespace AutoMovieEngineMotionCycle {
   export type MetachronalRefusal = "pairs" | "duty" | "lag";
 
   /**
-   * Times the footfalls of any number of leg pairs as a wave from back to
-   * front: a lag of 0.5 is a hexapod's tripod (Wilson 1966, "Insect walking",
-   * Annu. Rev. Entomol. 11:103; towr d6c6787,
-   * `towr/include/towr/initialization/gait_generator.h`, BSD-3).
+   * Times the footfalls of any number of leg pairs as a wave that runs from
+   * back to front.
+   *
+   * Use it for an insect, a spider, a crab or a centipede. A lag of 0.5 gives a
+   * hexapod's tripod. For a measured gait use a table's own phases.
+   *
+   * Skill and seed change nothing here.
+   *
+   * Follows Wilson 1966, "Insect walking", Annu. Rev. Entomol. 11:103, and towr
+   * d6c6787, `towr/include/towr/initialization/gait_generator.h`, BSD-3.
    *
    * @param props The pairs, the duty factor and the lags.
-   * @returns The footfall table by effector, or a refusal: `pairs` with no
-   *   foot; `duty` or `lag` out of range.
+   * @returns The footfalls, front pair first and left before right, or a
+   *   refusal: `pairs` (axis `pairs[i]`) with no foot: give one; `duty` or
+   *   `lag` (those axes) out of range: use one in `feasible`.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function metachronal(

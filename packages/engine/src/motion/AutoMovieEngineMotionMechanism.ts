@@ -10,7 +10,16 @@ import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
-/** Mechanisms that tie a prop's joints: gears, racks, pulleys and cranks. */
+/**
+ * Gears, racks, pulleys, belts, cranks and cams that tie a prop's joints
+ * together.
+ *
+ * Give a returned coupling to the follower's joint, and move only the leader
+ * with `AutoMovieEngineMotionProfile`. For a linkage already known as a table
+ * use `IAutoMovieJointCouplingTable` itself.
+ *
+ * Skill and seed change nothing here.
+ */
 export namespace AutoMovieEngineMotionMechanism {
   /** Two meshing gears. */
   export interface IGear {
@@ -106,11 +115,16 @@ export namespace AutoMovieEngineMotionMechanism {
   export type RefusalKind = "teeth" | "radius" | "ratio" | "rod";
 
   /**
-   * Couples two gears by their teeth (JoltPhysics 7f019b7,
-   * `Jolt/Physics/Constraints/GearConstraint.cpp`, MIT).
+   * Couples two meshing gears by their teeth.
+   *
+   * An external pair turns opposite ways. Both joints are in degrees.
+   *
+   * Follows JoltPhysics 7f019b7, `Jolt/Physics/Constraints/GearConstraint.cpp`,
+   * MIT.
    *
    * @param props The gears.
-   * @returns The driven joint's coupling, or a refusal: `teeth` under 1.
+   * @returns The driven joint's coupling, or a refusal: `teeth` (axis `driver`
+   *   or `driven`) under 1: give at least one.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function gear(
@@ -122,11 +136,14 @@ export namespace AutoMovieEngineMotionMechanism {
   }
 
   /**
-   * Couples a rack and a pinion (JoltPhysics 7f019b7,
-   * `Jolt/Physics/Constraints/RackAndPinionConstraint.cpp`, MIT).
+   * Couples a pinion, in degrees, and a rack, in metres.
+   *
+   * Follows JoltPhysics 7f019b7,
+   * `Jolt/Physics/Constraints/RackAndPinionConstraint.cpp`, MIT.
    *
    * @param props The pinion and which part leads.
-   * @returns The follower's coupling, or a refusal: `radius` not positive.
+   * @returns The follower's coupling, or a refusal: `radius` (axis `radius`)
+   *   not positive: give one that is.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function rackPinion(
@@ -138,11 +155,14 @@ export namespace AutoMovieEngineMotionMechanism {
   }
 
   /**
-   * Couples two loads on one rope (JoltPhysics 7f019b7,
-   * `Jolt/Physics/Constraints/PulleyConstraint.cpp`, MIT).
+   * Couples two sliding loads on one rope, so one rises as the other falls.
+   *
+   * Follows JoltPhysics 7f019b7,
+   * `Jolt/Physics/Constraints/PulleyConstraint.cpp`, MIT.
    *
    * @param props The pulley.
-   * @returns The follower's coupling, or a refusal: `ratio` not positive.
+   * @returns The follower's coupling, or a refusal: `ratio` (axis `ratio`) not
+   *   positive: give one that is.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function pulley(
@@ -154,11 +174,14 @@ export namespace AutoMovieEngineMotionMechanism {
   }
 
   /**
-   * Couples two wheels on one belt or chain (JoltPhysics 7f019b7,
-   * `Jolt/Physics/Constraints/GearConstraint.cpp`, MIT).
+   * Couples two wheels on one belt or chain, both in degrees.
+   *
+   * Follows JoltPhysics 7f019b7, `Jolt/Physics/Constraints/GearConstraint.cpp`,
+   * MIT.
    *
    * @param props The wheels.
-   * @returns The driven joint's coupling, or a refusal: `radius` not positive.
+   * @returns The driven joint's coupling, or a refusal: `radius` (axis `driver`
+   *   or `driven`) not positive: give one that is.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function belt(
@@ -170,12 +193,17 @@ export namespace AutoMovieEngineMotionMechanism {
   }
 
   /**
-   * Couples a slider to its crank in closed form (MuJoCo da8449a,
-   * `model/slider_crank/slider_crank.xml`, Apache-2.0).
+   * Couples a slider, in metres, to its crank, in degrees, as in an engine or a
+   * pump.
+   *
+   * The slider is 0 at its farthest and negative elsewhere.
+   *
+   * Follows MuJoCo da8449a, `model/slider_crank/slider_crank.xml`, Apache-2.0.
    *
    * @param props The crank, rod and line.
-   * @returns The slider's coupling, or a refusal: `radius` not positive; `rod`
-   *   no longer than the crank and the offset.
+   * @returns The slider's coupling, or a refusal: `radius` (axis `crank`) not
+   *   positive: give one that is; `rod` (axis `rod`) no longer than the crank
+   *   and the offset together: lengthen it.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function crankSlider(
@@ -187,8 +215,12 @@ export namespace AutoMovieEngineMotionMechanism {
   }
 
   /**
-   * Couples a follower to a turning cam's profile (JoltPhysics 7f019b7,
-   * `Jolt/Physics/Constraints/PathConstraint.cpp`, MIT).
+   * Couples a follower to a turning cam by its lift over one turn.
+   *
+   * No refusal.
+   *
+   * Follows JoltPhysics 7f019b7, `Jolt/Physics/Constraints/PathConstraint.cpp`,
+   * MIT.
    *
    * @param leader The link whose joint turns the cam.
    * @param lift The follower's value at the cam's turn, 0 to 360 degrees.
@@ -210,8 +242,14 @@ export namespace AutoMovieEngineMotionMechanism {
   }
 
   /**
-   * Places a part along a path by its leader's value (JoltPhysics 7f019b7,
-   * `Jolt/Physics/Constraints/PathConstraint.cpp`, MIT).
+   * Places a part along a path by its leader's value, such as a cable car by
+   * its winch.
+   *
+   * For many links on one path use `AutoMovieEngineMotionChain.alongCurve`. No
+   * refusal.
+   *
+   * Follows JoltPhysics 7f019b7, `Jolt/Physics/Constraints/PathConstraint.cpp`,
+   * MIT.
    *
    * @param props The path and its ratio.
    * @param value The leader's value, in its joint's unit.
