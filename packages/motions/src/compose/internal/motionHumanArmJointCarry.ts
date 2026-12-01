@@ -91,7 +91,12 @@ export function motionHumanArmJointCarry(
     planned === undefined
       ? solved
       : resolveHumanPosture(body, planned, undefined, undefined, resolution).pose;
-  const trajectories: ReturnType<typeof humanArmCarryTrajectoryArms> =
+  const trajectories: Partial<
+    Record<
+      AutoMovieHumanSide,
+      (share: number) => IAutoMovieMotionHumanArmClearance.IArm
+    >
+  > =
     humanArmCarryTrajectoryArms(
       body,
       sides,
