@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
-import type { IAutoMovieXpbdResponder } from "./IAutoMovieXpbdResponder";
 import { pairXpbdContactRow } from "./pairXpbdContactRow";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
  * A contact's positional correction (Mueller et al. 2020, section 3.3.1)
@@ -26,7 +26,7 @@ import { pairXpbdContactRow } from "./pairXpbdContactRow";
  * Returns: The multiplier's change.
  */
 export function correctXpbdContactRow(
-  trees: IAutoMovieXpbdResponder | undefined,
+  trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
   first: AutoMovieEngineXpbdBody,
   second: AutoMovieEngineXpbdBody,
   away: IAutoMovieVector3,

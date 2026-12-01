@@ -1,11 +1,10 @@
 import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
-  IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicsTrackingTypes } from "../AutoMovieEnginePhysicsTrackingTypes";
 import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import { planPhysicalRootSupportTargets } from "./planPhysicalRootSupportTargets";
 
 /*
@@ -13,7 +12,7 @@ import { planPhysicalRootSupportTargets } from "./planPhysicalRootSupportTargets
  * cached pose/twist endpoints survive native checkpoint continuation together.
  */
 export function trackPhysicalRootSupportTargets(
-  input: ITrackPhysicalRootSupportTargetsInput,
+  input: AutoMovieEnginePhysicsTrackingTypes.IRootSupportTargetsInput,
 ): void {
   const { body, bound, goals }: typeof input = input;
   const policy: IAutoMoviePhysicalSimulationInput.IBody["supportTracking"] =
@@ -88,46 +87,4 @@ export function trackPhysicalRootSupportTargets(
     goals,
     Interval.sample(planned, input.seconds, input.rate, selected),
   );
-}
-
-interface ITrackPhysicalRootSupportTargetsInputRoot {
-  bone: string;
-  pose: IAutoMovieRigidTransform;
-  dynamic: boolean;
-}
-
-interface ITrackPhysicalRootSupportTargetsInput {
-  /*
-   * Admitted provider and endpoint budget.
-   */ body: IAutoMoviePhysicalSimulationInput.IBody;
-  /*
-   * Native ownership and cached plans.
-   */ bound: Bound;
-  /*
-   * Current declared endpoint effort.
-   */ target: IAutoMoviePhysicalSimulationInput.ITarget;
-  /*
-   * Current motor references, updated together.
-   */ goals: Record<string, IAutoMovieSamplePhysicalTarget.IResult>;
-  /*
-   * Root's actual native pose and authority.
-   */ root: ITrackPhysicalRootSupportTargetsInputRoot;
-  /*
-   * Coordinates already owned by balance posture.
-   */ excluded: ReadonlySet<string>;
-  /*
-   * Enclosing cache interval.
-   */ step: number;
-  /*
-   * Native tick time in seconds.
-   */ seconds: number;
-  /*
-   * Declared native ticks per second.
-   */ nativeRate: number;
-  /*
-   * Recovery-state revision, shared with preceding posture fits.
-   */ revision: number;
-  /*
-   * Positive declared cache frequency.
-   */ rate: number;
 }

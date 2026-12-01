@@ -13,16 +13,13 @@ import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArti
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import type { IAutoMovieXpbdPointImpulse } from "./IAutoMovieXpbdPointImpulse";
-import type { IAutoMovieXpbdPointResponse } from "./IAutoMovieXpbdPointResponse";
-import type { IAutoMovieXpbdResponder } from "./IAutoMovieXpbdResponder";
 import { reachesXpbdJointBound } from "./reachesXpbdJointBound";
 import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
 import { readXpbdJointDirections } from "./readXpbdJointDirections";
 import { readXpbdJointRelation } from "./readXpbdJointRelation";
 import { solveXpbdArticulation as Articulation } from "./solveXpbdArticulation";
 import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
-import type { solveXpbdContacts } from "./solveXpbdContacts";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
  * The articulated response of the trees a pass's contacts touch to positional
@@ -46,8 +43,8 @@ import type { solveXpbdContacts } from "./solveXpbdContacts";
  */
 export function respondXpbdArticulation(
   joints: readonly AutoMovieEngineXpbdJoint[],
-  contacts: readonly solveXpbdContacts.IContact[],
-): IAutoMovieXpbdResponder {
+  contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+): AutoMovieEngineXpbdWorld.IArticulationResponder {
   const kept: AutoMovieEngineXpbdArticulation.IForest =
     Articulation.forest(joints);
 
@@ -79,8 +76,8 @@ export function respondXpbdArticulation(
       return body.dynamic && top !== undefined && prepared.get(top) !== null;
     },
     respond: (
-      impulses: readonly IAutoMovieXpbdPointImpulse[],
-    ): IAutoMovieXpbdPointResponse | null =>
+      impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
+    ): AutoMovieEngineXpbdWorld.IPointResponse | null =>
       respond(prepared, owners, impulses),
   };
 }
@@ -194,8 +191,8 @@ function respond(
     AutoMovieEngineXpbdBody,
     AutoMovieEngineXpbdArticulation.INode
   >,
-  impulses: readonly IAutoMovieXpbdPointImpulse[],
-): IAutoMovieXpbdPointResponse | null {
+  impulses: readonly AutoMovieEngineXpbdWorld.IPointImpulse[],
+): AutoMovieEngineXpbdWorld.IPointResponse | null {
   // Each impulse's tree; a body no prepared tree holds has none.
   const tops: AutoMovieEngineXpbdArticulation.INode[] = [];
   const ready: IPrepared[] = [];
@@ -210,43 +207,50 @@ function respond(
     ready.push(tree);
   }
   const states: number[] = impulses.map(
-    (impulse: IAutoMovieXpbdPointImpulse, i: number): number =>
+    (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): number =>
       ready[i]!.index.get(impulse.body)!,
   );
   const moves: Map<AutoMovieEngineXpbdArticulation.INode, IMove> = new Map();
-  impulses.forEach((impulse: IAutoMovieXpbdPointImpulse, i: number): void => {
-    const response: AutoMovieEngineXpbdArticulation.IResponse =
-      Response.propagate(ready[i]!.tree, ready[i]!.factored, false, {
-        state: states[i]!,
-        impulse: Response.spatialImpulse(
-          AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
-          impulse.direction,
-        ),
-      });
-    const sum: IMove | undefined = moves.get(tops[i]!);
-    moves.set(
-      tops[i]!,
-      sum === undefined
-        ? { change: response.change, rates: response.rates }
-        : {
-            change: add(sum.change, response.change),
-            rates: add(sum.rates, response.rates),
-          },
-    );
-  });
+  impulses.forEach(
+    (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): void => {
+      const response: AutoMovieEngineXpbdArticulation.IResponse =
+        Response.propagate(ready[i]!.tree, ready[i]!.factored, false, {
+          state: states[i]!,
+          impulse: Response.spatialImpulse(
+            AutoMovieEngineVector3.subtract(
+              impulse.point,
+              ready[i]!.tree.origin,
+            ),
+            impulse.direction,
+          ),
+        });
+      const sum: IMove | undefined = moves.get(tops[i]!);
+      moves.set(
+        tops[i]!,
+        sum === undefined
+          ? { change: response.change, rates: response.rates }
+          : {
+              change: add(sum.change, response.change),
+              rates: add(sum.rates, response.rates),
+            },
+      );
+    },
+  );
 
   // The row's generalised inverse mass: each impulse's direction against the
   // displacement of its point under all of them.
   let weight: number = 0;
-  impulses.forEach((impulse: IAutoMovieXpbdPointImpulse, i: number): void => {
-    weight += AutoMovieEngineVector3.dot(
-      impulse.direction,
-      Response.pointChange(
-        moves.get(tops[i]!)!.change[states[i]!]!,
-        AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
-      ),
-    );
-  });
+  impulses.forEach(
+    (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): void => {
+      weight += AutoMovieEngineVector3.dot(
+        impulse.direction,
+        Response.pointChange(
+          moves.get(tops[i]!)!.change[states[i]!]!,
+          AutoMovieEngineVector3.subtract(impulse.point, ready[i]!.tree.origin),
+        ),
+      );
+    },
+  );
   return {
     weight,
     limit: (scale: number): boolean => limit(prepared, moves, scale),

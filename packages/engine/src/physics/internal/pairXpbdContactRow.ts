@@ -4,9 +4,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
-import type { IAutoMovieXpbdPointImpulse } from "./IAutoMovieXpbdPointImpulse";
-import type { IAutoMovieXpbdPointResponse } from "./IAutoMovieXpbdPointResponse";
-import type { IAutoMovieXpbdResponder } from "./IAutoMovieXpbdResponder";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
  * A contact pair's row along a direction: its generalised inverse mass and the
@@ -23,7 +21,7 @@ import type { IAutoMovieXpbdResponder } from "./IAutoMovieXpbdResponder";
  * Returns: The row.
  */
 export function pairXpbdContactRow(
-  trees: IAutoMovieXpbdResponder | undefined,
+  trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
   first: AutoMovieEngineXpbdBody,
   second: AutoMovieEngineXpbdBody,
   direction: IAutoMovieVector3,
@@ -34,7 +32,7 @@ export function pairXpbdContactRow(
     trees?.has(first) === true,
     trees?.has(second) === true,
   ];
-  const impulses: IAutoMovieXpbdPointImpulse[] = [];
+  const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
   if (jointed[0])
     impulses.push({
       body: first,
@@ -47,7 +45,7 @@ export function pairXpbdContactRow(
       point: AutoMovieEngineVector3.add(second.center, armB),
       direction: AutoMovieEngineVector3.scale(direction, -1),
     });
-  const response: IAutoMovieXpbdPointResponse | null =
+  const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
     impulses.length === 0 ? null : trees!.respond(impulses);
 
   // A body no tree answers for moves rigidly, as it did alone.
@@ -57,15 +55,28 @@ export function pairXpbdContactRow(
   return {
     weight:
       (response?.weight ?? 0) +
-      (rigidFirst ? AutoMovieEngineXpbdMath.weight(first, direction, armA) : 0) +
-      (rigidSecond ? AutoMovieEngineXpbdMath.weight(second, direction, armB) : 0),
+      (rigidFirst
+        ? AutoMovieEngineXpbdMath.weight(first, direction, armA)
+        : 0) +
+      (rigidSecond
+        ? AutoMovieEngineXpbdMath.weight(second, direction, armB)
+        : 0),
     limit: (scale: number): boolean => response?.limit(scale) === true,
     apply: (scale: number): void => {
       response?.apply(scale);
-      const p: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, scale);
+      const p: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        direction,
+        scale,
+      );
       if (rigidFirst) AutoMovieEngineXpbdMath.apply(first, null, p, armA, armA);
       if (rigidSecond)
-        AutoMovieEngineXpbdMath.apply(second, null, AutoMovieEngineVector3.scale(p, -1), armB, armB);
+        AutoMovieEngineXpbdMath.apply(
+          second,
+          null,
+          AutoMovieEngineVector3.scale(p, -1),
+          armB,
+          armB,
+        );
     },
   };
 }

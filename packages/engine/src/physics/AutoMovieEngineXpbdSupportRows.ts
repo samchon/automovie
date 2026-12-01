@@ -103,23 +103,137 @@ export namespace AutoMovieEngineXpbdSupportRows {
     return Rows.capacity(levers, tangents, normals);
   }
 
-  /** What the cascade reads of one support row. */
-  export type IRow = Cascade.IRow;
+  /**
+   * What the cascade reads of one support row.
+   */
+  export type IRow = Pick<
+    AutoMovieEngineXpbdArticulation.IRow,
+    "state" | "point" | "direction" | "velocity" | "lower" | "moment"
+  >;
 
-  /** What the cascade reads of the support set. */
-  export type ISet = Cascade.ISet;
+  /**
+   * What the cascade reads of the support set.
+   */
+  export interface ISet {
+    /**
+     * Every row.
+     */
+    rows: readonly IRow[];
 
-  /** One tree's support-cascade program. */
-  export type IInput = Cascade.IInput;
+    /**
+     * Every patch.
+     */
+    patches: readonly AutoMovieEngineXpbdArticulation.IPatch[];
+  }
 
-  /** One motion row in a support-cascade objective. */
-  export type IMotion = Cascade.IMotion;
+  /**
+   * One tree's program.
+   */
+  export interface IInput {
+    /**
+     * Each support row's velocity change per unit impulse of every unknown,
+     * rows then actuators.
+     */
+    k: readonly number[][];
 
-  /** A group's maximum added normal impulse. */
-  export type IBound = Cascade.IBound;
+    /**
+     * Each support row's velocity change under the motors without the unknowns.
+     */
+    u: readonly number[];
 
-  /** The active sets retained between support substeps. */
-  export type IWarm = Cascade.IWarm;
+    /**
+     * Each unknown's ground-reaction wrench per unit impulse, force then moment
+     * over the lever, or the rows of IHMC's whole-body objective.
+     */
+    columns: readonly number[][];
+
+    /**
+     * The ground-reaction wrench the rows should add, over the substep.
+     */
+    target: readonly number[];
+
+    /**
+     * Each wrench row's weight in level one, IHMC's command weights; one each
+     * when absent.
+     */
+    weights?: readonly number[];
+
+    /**
+     * The support rows and patches.
+     */
+    set: ISet;
+
+    /**
+     * The actuated axes, in the unknowns' order after the rows.
+     */
+    actuators: readonly AutoMovieEngineXpbdArticulation.IActuator[];
+
+    /**
+     * Level two's motion rows: what the posture's rates and the root's spin
+     * should be after the step.
+     */
+    motion: readonly IMotion[];
+
+    /**
+     * Groups of normal rows whose summed impulse is bounded; none when absent.
+     */
+    bounds?: readonly IBound[];
+
+    /**
+     * The tree's active sets from the previous substep, rewritten with this
+     * one's.
+     */
+    warm: IWarm;
+  }
+
+  /**
+   * One motion row: a velocity after the step, linear in the unknowns, and the
+   * change in it the row asks of them.
+   */
+  export interface IMotion {
+    /**
+     * The velocity's change per unit impulse of every unknown, rows then
+     * actuators.
+     */
+    weights: readonly number[];
+
+    /**
+     * The change asked: the servo's velocity less the velocity without the
+     * unknowns, per second.
+     */
+    value: number;
+  }
+
+  /**
+   * A group of normal rows whose summed added impulse is bounded.
+   */
+  export interface IBound {
+    /**
+     * The rows' indices.
+     */
+    rows: readonly number[];
+
+    /**
+     * The largest summed impulse they may add, newton seconds; negative takes
+     * back part of the contact passes'.
+     */
+    impulse: number;
+  }
+
+  /**
+   * The keys of the inequalities each level ended active on.
+   */
+  export interface IWarm {
+    /**
+     * Level one's.
+     */
+    first: string[];
+
+    /**
+     * Level two's.
+     */
+    second: string[];
+  }
   /**
    * The strict cascade of hierarchical inverse dynamics (Herzog, Rotella,
    * Mason, Grimminger, Schaal and Righetti 2016, eq. 5) over one tree's support
@@ -205,8 +319,25 @@ export namespace AutoMovieEngineXpbdSupportRows {
     return Levels.product(a, b);
   }
 
-  /** One tree's coupled normal and tangential rows for complementarity. */
-  export type IComplementarityInput = Complementarity.IInput;
+  /**
+   * One tree's rows.
+   */
+  export interface IComplementarityInput {
+    /**
+     * Each row's velocity change per unit impulse of every row.
+     */
+    k: readonly number[][];
+
+    /**
+     * Each row's velocity change under the motors alone.
+     */
+    u: readonly number[];
+
+    /**
+     * The rows and patches.
+     */
+    set: AutoMovieEngineXpbdArticulation.ISet;
+  }
 
   /**
    * The support rows of a tree without a root task, solved as a complementarity

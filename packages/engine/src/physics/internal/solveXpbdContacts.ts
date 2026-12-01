@@ -12,15 +12,13 @@ import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
-import type { IAutoMovieXpbdPointImpulse } from "./IAutoMovieXpbdPointImpulse";
-import type { IAutoMovieXpbdPointResponse } from "./IAutoMovieXpbdPointResponse";
-import type { IAutoMovieXpbdResponder } from "./IAutoMovieXpbdResponder";
 import { correctXpbdContactRow } from "./correctXpbdContactRow";
 import { pairXpbdContactRow } from "./pairXpbdContactRow";
 import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
 import { physicalShapeContactManifold } from "./physicalShapeContactManifold";
 import { physicalShapePairContact } from "./physicalShapePairContact";
 import { physicalShapePenetration } from "./physicalShapePenetration";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
  * The contact phase of one extended position-based dynamics step (Mueller,
@@ -47,126 +45,6 @@ import { physicalShapePenetration } from "./physicalShapePenetration";
  */
 export namespace solveXpbdContacts {
   /*
-   * One contact of a step: the pair, its normal and witnesses, and its
-   * multipliers.
-   */
-  export interface IContact {
-    /*
-     * The first collider.
-     */
-    a: AutoMovieEngineXpbdCollider;
-
-    /*
-     * The second collider.
-     */
-    b: AutoMovieEngineXpbdCollider;
-
-    /*
-     * Index of the collider pair among the step's touching pairs; the points of
-     * one manifold share it.
-     */
-    pair: number;
-
-    /*
-     * Unit world normal from the first collider toward the second, fixed for
-     * the step.
-     */
-    normal: IAutoMovieVector3;
-
-    /*
-     * The first witness in the first body's frame, from its centre, metres.
-     */
-    localA: IAutoMovieVector3;
-
-    /*
-     * The second witness in the second body's frame, from its centre, metres.
-     */
-    localB: IAutoMovieVector3;
-
-    /*
-     * Combined Coulomb friction coefficient.
-     */
-    friction: number;
-
-    /*
-     * Combined restitution coefficient.
-     */
-    restitution: number;
-
-    /*
-     * Normal multiplier accumulated this step, newton seconds squared.
-     */
-    normalLambda: number;
-
-    /*
-     * Tangential multiplier vector accumulated this step, newton seconds
-     * squared.
-     */
-    tangentLambda: IAutoMovieVector3;
-    /*
-     * Dynamic friction impulse accumulated over this step's velocity passes,
-     * newton seconds.
-     */
-    tangentImpulse: number;
-
-    /*
-     * The same dynamic friction as a vector, the impulse the first body
-     * received, newton seconds.
-     */
-    frictionImpulse: IAutoMovieVector3;
-
-    /*
-     * The patch's torsional friction radius (`physicalContactPatchRadius`),
-     * metres; every point of one patch carries the same, zero for a patch of
-     * one point.
-     */
-    twistRadius: number;
-
-    /*
-     * Torsional multiplier accumulated this step about the normal, the moment
-     * on the first body, newton metre seconds squared.
-     */
-    twistLambda: number;
-
-    /*
-     * Dynamic torsional friction impulse accumulated over this step's velocity
-     * passes, newton metre seconds.
-     */
-    twistImpulse: number;
-
-    /*
-     * Normal approach speed at detection, metres per second; positive closing.
-     */
-    approach: number;
-
-    /*
-     * Signed distance at the end of the step, metres.
-     */
-    separation: number;
-
-    /*
-     * Signed distance where the step found the contact, before any correction,
-     * metres.
-     */
-    detected: number;
-
-    /*
-     * Normal impulse of the velocity passes, newton seconds; positive pushing
-     * the pair apart.
-     */
-    velocityImpulse: number;
-  }
-
-  /*
-   * Whether two colliders may touch; false excludes the pair from response and
-   * overlap reports.
-   */
-  export type Filter = (
-    a: AutoMovieEngineXpbdCollider,
-    b: AutoMovieEngineXpbdCollider,
-  ) => boolean;
-
-  /*
    * Find the overlapping pairs at the predicted poses and their manifolds: each
    * responding pair contributes one contact per point of its patch
    * (`physicalShapeContactManifold`, features within `band` of the deepest
@@ -180,10 +58,10 @@ export namespace solveXpbdContacts {
    */
   export function detect(
     colliders: readonly AutoMovieEngineXpbdCollider[],
-    filter: Filter,
+    filter: AutoMovieEngineXpbdWorld.Filter,
     band: number,
-  ): IContact[] {
-    const found: IContact[] = [];
+  ): AutoMovieEngineXpbdWorld.IContact[] {
+    const found: AutoMovieEngineXpbdWorld.IContact[] = [];
     let pair: number = 0;
     for (const candidate of overlapping(colliders)) {
       const i: number = Math.floor(candidate / colliders.length);
@@ -261,11 +139,11 @@ export namespace solveXpbdContacts {
    * axes; each body alone when absent.
    */
   export function positions(
-    contacts: readonly IContact[],
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     h: number,
     allowed: number,
     frequency: number,
-    trees?: IAutoMovieXpbdResponder,
+    trees?: AutoMovieEngineXpbdWorld.IArticulationResponder,
   ): void {
     const omega: number = 2 * Math.PI * frequency;
     for (const patch of manifolds(contacts)) {
@@ -305,19 +183,26 @@ export namespace solveXpbdContacts {
       // the patch's normal multiplier (patch friction): it undoes the
       // centroid's tangential slip of the substep while the accumulated
       // tangential multiplier stays inside the cone mu * sum(lambda_n).
-      const head: IContact = patch[0]!;
+      const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
       const pressed: number = patch.reduce(
-        (sum: number, contact: IContact): number => sum + contact.normalLambda,
+        (sum: number, contact: AutoMovieEngineXpbdWorld.IContact): number =>
+          sum + contact.normalLambda,
         0,
       );
       if (pressed <= 0) continue;
       const first: AutoMovieEngineXpbdBody = head.a.body;
       const second: AutoMovieEngineXpbdBody = head.b.body;
       const localA: IAutoMovieVector3 = centroid(
-        patch.map((contact: IContact): IAutoMovieVector3 => contact.localA),
+        patch.map(
+          (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
+            contact.localA,
+        ),
       );
       const localB: IAutoMovieVector3 = centroid(
-        patch.map((contact: IContact): IAutoMovieVector3 => contact.localB),
+        patch.map(
+          (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
+            contact.localB,
+        ),
       );
       const armA: IAutoMovieVector3 = arm(first, localA);
       const armB: IAutoMovieVector3 = arm(second, localB);
@@ -408,11 +293,14 @@ export namespace solveXpbdContacts {
    * Parameter contacts: The step's contacts, the points of one pair adjacent.
    * Returns: One array per pair; the contacts are the given records.
    */
-  export function manifolds(contacts: readonly IContact[]): IContact[][] {
-    const result: IContact[][] = [];
+  export function manifolds(
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  ): AutoMovieEngineXpbdWorld.IContact[][] {
+    const result: AutoMovieEngineXpbdWorld.IContact[][] = [];
     for (const contact of contacts) {
       if (contact.a.sensor || contact.b.sensor) continue;
-      const last: IContact[] | undefined = result[result.length - 1];
+      const last: AutoMovieEngineXpbdWorld.IContact[] | undefined =
+        result[result.length - 1];
       if (last !== undefined && last[0]!.pair === contact.pair)
         last.push(contact);
       else result.push([contact]);
@@ -579,8 +467,8 @@ export namespace solveXpbdContacts {
    * again, as the patch friction's is.
    */
   function twist(
-    trees: IAutoMovieXpbdResponder | undefined,
-    head: IContact,
+    trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
+    head: AutoMovieEngineXpbdWorld.IContact,
     armA: IAutoMovieVector3,
     armB: IAutoMovieVector3,
     bound: number,
@@ -637,7 +525,7 @@ export namespace solveXpbdContacts {
    * a body no tree answers for turns rigidly by `I^-1` of the moment.
    */
   function twistRow(
-    trees: IAutoMovieXpbdResponder | undefined,
+    trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
     first: AutoMovieEngineXpbdBody,
     second: AutoMovieEngineXpbdBody,
     normal: IAutoMovieVector3,
@@ -657,7 +545,7 @@ export namespace solveXpbdContacts {
       AutoMovieEngineVector3.cross(seed, normal),
     );
     const push: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, lever);
-    const impulses: IAutoMovieXpbdPointImpulse[] = [];
+    const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
     for (const [body, arm, sign] of [
       [first, armA, 1],
       [second, armB, -1],
@@ -675,7 +563,7 @@ export namespace solveXpbdContacts {
               sign * Math.sign(side),
             ),
           });
-    const response: IAutoMovieXpbdPointResponse | null =
+    const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
       impulses.length === 0 ? null : trees!.respond(impulses);
 
     // A body no tree answers for turns rigidly, as it does alone.

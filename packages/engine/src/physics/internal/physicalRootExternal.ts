@@ -1,11 +1,7 @@
-import type {
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMovieSamplePhysicalTarget,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicsTrackingTypes } from "../AutoMovieEnginePhysicsTrackingTypes";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalTrackingForce } from "./physicalTrackingForce";
 
 /*
@@ -21,8 +17,8 @@ import { physicalTrackingForce } from "./physicalTrackingForce";
  * Returns: The force, world newtons, and moment, world N m, to apply.
  */
 export function physicalRootExternal(
-  input: IPhysicalRootExternalInput,
-): IPhysicalRootExternalResult {
+  input: AutoMovieEnginePhysicsTrackingTypes.IRootExternalInput,
+): AutoMovieEnginePhysicsTrackingTypes.IRootExternalResult {
   const { body, base, strength } = input;
   let force: IAutoMovieVector3 = physicalTrackingForce(
     AutoMovieEngineVector3.subtract(input.rootGoal, base.translation()),
@@ -68,21 +64,4 @@ export function physicalRootExternal(
       z: Math.max(-limit, Math.min(limit, torque.z)),
     },
   };
-}
-
-interface IPhysicalRootExternalInput {
-  settings: Pick<IAutoMoviePhysicalSimulationInput.IInput, "gravity" | "floor">;
-  body: IAutoMoviePhysicalSimulationInput.IBody;
-  base: AutoMovieEngineXpbdBody;
-  rootGoal: IAutoMovieVector3;
-  rootIntent: IAutoMovieSamplePhysicalTarget.IResult;
-  strength: number;
-  orientation: IAutoMovieVector3;
-  gravity: IAutoMovieVector3;
-  dt: number;
-}
-
-interface IPhysicalRootExternalResult {
-  force: IAutoMovieVector3;
-  torque: IAutoMovieVector3;
 }

@@ -7,8 +7,8 @@ import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { readXpbdArticulationContactResponse as ContactResponse } from "./readXpbdArticulationContactResponse";
 import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
 import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
-import type { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
 import { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -50,7 +50,7 @@ export namespace solveXpbdArticulationTask {
     set: ISet,
     h: number,
     task: AutoMovieEngineXpbdWorld.IRootTask,
-    warm: solveXpbdSupportCascade.IWarm,
+    warm: AutoMovieEngineXpbdSupportRows.IWarm,
     propagate: typeof AutoMovieEngineXpbdArticulation.propagate,
   ): IHeld | null {
     const actuators: IActuator[] = chain(tree, set, h, task.stance ?? []);
@@ -199,10 +199,12 @@ export namespace solveXpbdArticulationTask {
       : undefined;
     // A bounded group's normal rows add at most the room its bound leaves
     // (`room`).
-    const bounds: solveXpbdSupportCascade.IBound[] = (task.bounds ?? []).map(
+    const bounds: AutoMovieEngineXpbdSupportRows.IBound[] = (
+      task.bounds ?? []
+    ).map(
       (
         bound: AutoMovieEngineXpbdWorld.IBound,
-      ): solveXpbdSupportCascade.IBound => {
+      ): AutoMovieEngineXpbdSupportRows.IBound => {
         const patches: IPatch[] = set.patches.filter((patch: IPatch): boolean =>
           bound.bodies.includes(
             tree.states[set.rows[patch.normals[0]!]!.state]!.body,
@@ -223,9 +225,9 @@ export namespace solveXpbdArticulationTask {
     );
     // The posture as motion: each support-chain axis's rate after the step
     // should be what its servo asks, and the root's spin what the task asks.
-    const motion: solveXpbdSupportCascade.IMotion[] = [
+    const motion: AutoMovieEngineXpbdSupportRows.IMotion[] = [
       ...actuators.map(
-        (actuator: IActuator): solveXpbdSupportCascade.IMotion => {
+        (actuator: IActuator): AutoMovieEngineXpbdSupportRows.IMotion => {
           const axis: AutoMovieEngineXpbdArticulation.IAxis =
             tree.edges[actuator.edge]!.axes[actuator.axis]!;
           return {
@@ -246,7 +248,7 @@ export namespace solveXpbdArticulationTask {
             (
               name: "x" | "y" | "z",
               m: number,
-            ): solveXpbdSupportCascade.IMotion => ({
+            ): AutoMovieEngineXpbdSupportRows.IMotion => ({
               weights: responses.map(
                 (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
                   response.change[0]![m]!,
@@ -268,7 +270,7 @@ export namespace solveXpbdArticulationTask {
       actuators,
       motion,
       bounds: bounds.filter(
-        (bound: solveXpbdSupportCascade.IBound): boolean =>
+        (bound: AutoMovieEngineXpbdSupportRows.IBound): boolean =>
           bound.rows.length > 0,
       ),
       warm,
@@ -342,24 +344,24 @@ export namespace solveXpbdArticulationTask {
 /*
  * A support row.
  */
-type IRow = Contacts.IRow;
+type IRow = AutoMovieEngineXpbdArticulation.IRow;
 
 /*
  * A support patch.
  */
-type IPatch = Contacts.IPatch;
+type IPatch = AutoMovieEngineXpbdArticulation.IPatch;
 
 /*
  * A tree's support rows and patches.
  */
-type ISet = Contacts.ISet;
+type ISet = AutoMovieEngineXpbdArticulation.ISet;
 
 /*
  * An actuated axis.
  */
-type IActuator = Contacts.IActuator;
+type IActuator = AutoMovieEngineXpbdArticulation.IActuator;
 
 /*
  * A held solution.
  */
-type IHeld = Contacts.IHeld;
+type IHeld = AutoMovieEngineXpbdArticulation.IHeld;

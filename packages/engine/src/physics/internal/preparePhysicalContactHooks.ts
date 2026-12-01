@@ -3,7 +3,7 @@ import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import { isPhysicalPairExcluded } from "./isPhysicalPairExcluded";
-import type { solveXpbdContacts } from "./solveXpbdContacts";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 /*
  * Build the world's collider-pair filter for one bound run: two colliders of
@@ -23,7 +23,7 @@ import type { solveXpbdContacts } from "./solveXpbdContacts";
 export function preparePhysicalContactHooks(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: Bound,
-): solveXpbdContacts.Filter {
+): AutoMovieEngineXpbdWorld.Filter {
   const bodies: Map<string, Map<string, ISegment>> = new Map();
   for (const { id, profile } of input.bodies) {
     const segments: Map<string, ISegment> = new Map();

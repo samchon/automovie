@@ -5,12 +5,11 @@ import type {
   IAutoMoviePhysicsCache,
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
-
-import type { IPhysicalCoupledTargetRun } from "./IPhysicalCoupledTargetRun";
 import { bindPhysicalKinematicFrame } from "./bindPhysicalKinematicFrame";
 import { createPhysicalKinematicFrame } from "./createPhysicalKinematicFrame";
 import { AutoMovieEnginePhysicalGeometry } from "../AutoMovieEnginePhysicalGeometry";
 import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
+import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
 
 /*
  * Compute authored frames and geometric relationships without a dynamics world.
@@ -21,7 +20,7 @@ export async function computePhysicalKinematicFrames(
   cache: IAutoMoviePhysicsCache,
   signal?: AbortSignal,
   progress?: (completed: number, total: number) => void,
-  coupling?: IPhysicalCoupledTargetRun,
+  coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
 ): Promise<void> {
   const count: number = Math.round(input.duration * input.rate);
   const profiles: Record<string, IAutoMoviePhysicalProfile> =

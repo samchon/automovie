@@ -11,12 +11,11 @@ import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdIntegration } from "./AutoMovieEngineXpbdIntegration";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
-import type { IAutoMovieXpbdResponder } from "./internal/IAutoMovieXpbdResponder";
 import { readXpbdManifolds } from "./internal/readXpbdManifolds";
 import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
 import { solveXpbdContactVelocities } from "./internal/solveXpbdContactVelocities";
 import { solveXpbdContacts } from "./internal/solveXpbdContacts";
-import type { solveXpbdSupportCascade } from "./internal/solveXpbdSupportCascade";
+import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 
 /**
  * The engine's rigid-body world: extended position-based dynamics in plain
@@ -85,7 +84,7 @@ export class AutoMovieEngineXpbdWorld {
    */
   public readonly activeSets: Map<
     AutoMovieEngineXpbdBody,
-    solveXpbdSupportCascade.IWarm
+    AutoMovieEngineXpbdSupportRows.IWarm
   > = new Map();
 
   /*
@@ -381,6 +380,52 @@ export class AutoMovieEngineXpbdWorld {
 /** Companion types of {@link AutoMovieEngineXpbdWorld}. */
 export namespace AutoMovieEngineXpbdWorld {
   /**
+   * A unit positional impulse at a point of a body.
+   */
+  export interface IPointImpulse {
+    /**
+     * The body.
+     */
+    body: AutoMovieEngineXpbdBody;
+
+    /**
+     * The world point it acts at, metres.
+     */
+    point: IAutoMovieVector3;
+
+    /**
+     * Its unit world direction.
+     */
+    direction: IAutoMovieVector3;
+  }
+
+  /**
+   * The articulated response to a set of unit impulses acting together.
+   */
+  export interface IPointResponse {
+    /**
+     * The generalised inverse mass of the row: each impulse's direction against
+     * its point's displacement under all of them.
+     */
+    weight: number;
+
+    /**
+     * Hold every free axis the response scaled by a multiplier would carry onto
+     * or past one of its bounds, and factor its tree again; the response is then
+     * stale and is read again.
+     * @param scale The multiplier, newton seconds squared.
+     * @returns Whether any axis was newly held.
+     */
+    limit(scale: number): boolean;
+
+    /**
+     * Move the trees by the response scaled by a multiplier: the root by its
+     * change, every other body by its joint's model at the moved coordinates.
+     * @param scale The multiplier, newton seconds squared.
+     */
+    apply(scale: number): void;
+  }
+  /**
    * A root task: the wrench an articulation's supports should give its root
    * this step, the floating base's momentum task of whole-body control (Herzog,
    * Rotella, Mason, Grimminger, Schaal and Righetti 2016; Wensing and Orin
@@ -533,14 +578,146 @@ export namespace AutoMovieEngineXpbdWorld {
     b: AutoMovieEngineXpbdCollider;
   }
 
-  /** One contact from a world step. */
-  export type IContact = solveXpbdContacts.IContact;
+  /**
+   * One contact of a step: the pair, its normal and witnesses, and its
+   * multipliers.
+   */
+  export interface IContact {
+    /**
+     * The first collider.
+     */
+    a: AutoMovieEngineXpbdCollider;
 
-  /** Whether a collider pair may participate in contact response. */
-  export type Filter = solveXpbdContacts.Filter;
+    /**
+     * The second collider.
+     */
+    b: AutoMovieEngineXpbdCollider;
 
-  /** Articulated response used by the contact position pass. */
-  export type IArticulationResponder = IAutoMovieXpbdResponder;
+    /**
+     * Index of the collider pair among the step's touching pairs; the points of
+     * one manifold share it.
+     */
+    pair: number;
+
+    /**
+     * Unit world normal from the first collider toward the second, fixed for
+     * the step.
+     */
+    normal: IAutoMovieVector3;
+
+    /**
+     * The first witness in the first body's frame, from its centre, metres.
+     */
+    localA: IAutoMovieVector3;
+
+    /**
+     * The second witness in the second body's frame, from its centre, metres.
+     */
+    localB: IAutoMovieVector3;
+
+    /**
+     * Combined Coulomb friction coefficient.
+     */
+    friction: number;
+
+    /**
+     * Combined restitution coefficient.
+     */
+    restitution: number;
+
+    /**
+     * Normal multiplier accumulated this step, newton seconds squared.
+     */
+    normalLambda: number;
+
+    /**
+     * Tangential multiplier vector accumulated this step, newton seconds
+     * squared.
+     */
+    tangentLambda: IAutoMovieVector3;
+    /**
+     * Dynamic friction impulse accumulated over this step's velocity passes,
+     * newton seconds.
+     */
+    tangentImpulse: number;
+
+    /**
+     * The same dynamic friction as a vector, the impulse the first body
+     * received, newton seconds.
+     */
+    frictionImpulse: IAutoMovieVector3;
+
+    /**
+     * The patch's torsional friction radius, metres; every point of one patch carries the same, zero for a patch of
+     * one point.
+     */
+    twistRadius: number;
+
+    /**
+     * Torsional multiplier accumulated this step about the normal, the moment
+     * on the first body, newton metre seconds squared.
+     */
+    twistLambda: number;
+
+    /**
+     * Dynamic torsional friction impulse accumulated over this step's velocity
+     * passes, newton metre seconds.
+     */
+    twistImpulse: number;
+
+    /**
+     * Normal approach speed at detection, metres per second; positive closing.
+     */
+    approach: number;
+
+    /**
+     * Signed distance at the end of the step, metres.
+     */
+    separation: number;
+
+    /**
+     * Signed distance where the step found the contact, before any correction,
+     * metres.
+     */
+    detected: number;
+
+    /**
+     * Normal impulse of the velocity passes, newton seconds; positive pushing
+     * the pair apart.
+     */
+    velocityImpulse: number;
+  }
+
+  /**
+   * Whether two colliders may touch; false excludes the pair from response and
+   * overlap reports.
+   */
+  export type Filter = (
+    a: AutoMovieEngineXpbdCollider,
+    b: AutoMovieEngineXpbdCollider,
+  ) => boolean;
+
+  /**
+   * A position pass's articulated response: how a jointed body's correction
+   * moves its whole tree along its joints' free axes.
+   */
+  export interface IArticulationResponder {
+    /**
+     * Whether a body moves through a prepared tree: dynamic, attached by a joint,
+     * and in a tree a contact of the pass touches.
+     * @param body The body.
+     * @returns Whether its corrections go through its tree.
+     */
+    has(body: AutoMovieEngineXpbdBody): boolean;
+
+    /**
+     * The response of the impulses' trees to the impulses acting together; none
+     * when an impulse's body is in no prepared tree or a tree is singular.
+     * @param impulses Unit impulses on bodies the responder has.
+     * @returns The row's response, or none.
+     */
+    respond(impulses: readonly IPointImpulse[]): IPointResponse | null;
+  }
 
   /**
    * Find the overlapping pairs at the predicted poses and their manifolds: each
@@ -570,7 +747,7 @@ export namespace AutoMovieEngineXpbdWorld {
    * @param h The substep, seconds.
    * @param allowed The depth left uncorrected, metres.
    * @param frequency The contact spring's natural frequency, hertz.
-   * @param trees The pass's articulated response (`respondXpbdArticulation`): a
+   * @param trees The pass's articulated response: a
    *   jointed body's correction moves its whole tree along its joints' free
    *   axes; each body alone when absent.
    */

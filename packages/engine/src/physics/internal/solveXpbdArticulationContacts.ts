@@ -1,5 +1,3 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
@@ -7,9 +5,8 @@ import { readXpbdArticulationContactResponse as ContactResponse } from "./readXp
 import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
 import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
 import { solveXpbdArticulationTask as Task } from "./solveXpbdArticulationTask";
-import type { solveXpbdContacts } from "./solveXpbdContacts";
-import { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
 import { solveXpbdSupportComplementarity } from "./solveXpbdSupportComplementarity";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 /*
  * The pressed supports of an articulation held inside its motors' solve, by
@@ -47,12 +44,16 @@ export namespace solveXpbdArticulationContacts {
     tree: AutoMovieEngineXpbdArticulation.ITree,
     factored: AutoMovieEngineXpbdArticulation.IFactor,
     base: AutoMovieEngineXpbdArticulation.IResponse,
-    contacts: readonly solveXpbdContacts.IContact[],
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     h: number,
     task?: AutoMovieEngineXpbdWorld.IRootTask,
-    warm?: solveXpbdSupportCascade.IWarm,
-  ): IHeld {
-    const set: ISet = Rows.collect(tree, contacts, h);
+    warm?: AutoMovieEngineXpbdSupportRows.IWarm,
+  ): AutoMovieEngineXpbdArticulation.IHeld {
+    const set: AutoMovieEngineXpbdArticulation.ISet = Rows.collect(
+      tree,
+      contacts,
+      h,
+    );
     if (set.rows.length === 0) return { response: base, records: [] };
     // Without a feasible cascade this substep, the supports hold the motors'
     // own response, as for a tree without a root task. The task holds only
@@ -60,44 +61,49 @@ export namespace solveXpbdArticulationContacts {
     // contact passes. Its patches carry their torsional rows, so the ground's
     // moment about the vertical is the task's too.
     if (task !== undefined) {
-      const kept: ISet = keep(
+      const kept: AutoMovieEngineXpbdArticulation.ISet = keep(
         tree,
         Rows.collect(tree, contacts, h, true),
         task.released,
       );
       if (kept.rows.length === 0) return { response: base, records: [] };
-      const tasked: IHeld | null = Task.solveTask(
-        tree,
-        factored,
-        base,
-        kept,
-        h,
-        task,
-        warm ?? { first: [], second: [] },
-        Response.propagate,
-      );
+      const tasked: AutoMovieEngineXpbdArticulation.IHeld | null =
+        Task.solveTask(
+          tree,
+          factored,
+          base,
+          kept,
+          h,
+          task,
+          warm ?? { first: [], second: [] },
+          Response.propagate,
+        );
       if (tasked !== null) return tasked;
     }
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
-      (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
+      (
+        row: AutoMovieEngineXpbdArticulation.IRow,
+      ): AutoMovieEngineXpbdArticulation.IResponse =>
         Response.propagate(tree, factored, false, {
           state: row.state,
           impulse: Rows.impulse(row),
         }),
     );
-    const k: number[][] = set.rows.map((row: IRow, r: number): number[] =>
-      responses.map(
-        (
-          response: AutoMovieEngineXpbdArticulation.IResponse,
-          s: number,
-        ): number => {
-          const value: number = Rows.along(row, response);
-          return r === s ? value * (1 + REGULARIZATION) : value;
-        },
-      ),
+    const k: number[][] = set.rows.map(
+      (row: AutoMovieEngineXpbdArticulation.IRow, r: number): number[] =>
+        responses.map(
+          (
+            response: AutoMovieEngineXpbdArticulation.IResponse,
+            s: number,
+          ): number => {
+            const value: number = Rows.along(row, response);
+            return r === s ? value * (1 + REGULARIZATION) : value;
+          },
+        ),
     );
-    const u: number[] = set.rows.map((row: IRow): number =>
-      Rows.along(row, base),
+    const u: number[] = set.rows.map(
+      (row: AutoMovieEngineXpbdArticulation.IRow): number =>
+        Rows.along(row, base),
     );
     const lambda: number[] | null = solveXpbdSupportComplementarity.run({
       k,
@@ -109,195 +115,16 @@ export namespace solveXpbdArticulationContacts {
   }
 
   /*
-   * One actuated axis between a pressed support and the root: a joint-impulse
-   * unknown.
-   */
-  export interface IActuator {
-    /*
-     * The edge's index in the tree's edges.
-     */
-    edge: number;
-
-    /*
-     * The axis's index in the edge's axes.
-     */
-    axis: number;
-
-    /*
-     * Its motor's cap toward the axis's positive direction over the substep,
-     * newton metre seconds.
-     */
-    cap: number;
-
-    /*
-     * Its motor's cap toward the axis's negative direction over the substep,
-     * newton metre seconds.
-     */
-    reverse: number;
-  }
-
-  /*
    * Record the supports' impulses on their contacts, so the step's receipts
    * carry the momentum they gave: a normal row's impulse joins its point's
    * velocity impulse, a patch's tangential impulse joins its dynamic friction
    * impulse.
    * Parameter held: The solve to record.
    */
-  export function commit(held: IHeld): void {
+  export function commit(held: AutoMovieEngineXpbdArticulation.IHeld): void {
     for (const record of held.records)
       if (record.normal) record.contact.velocityImpulse += record.impulse;
       else record.contact.tangentImpulse += record.impulse;
-  }
-
-  /*
-   * A support solve: the combined response and the impulses to record on the
-   * contacts once it is final.
-   */
-  export interface IHeld {
-    /*
-     * The motors' response with the supports' impulses added.
-     */
-    response: AutoMovieEngineXpbdArticulation.IResponse;
-
-    /*
-     * The supports' impulses to record on their contacts.
-     */
-    records: IRecord[];
-  }
-
-  /*
-   * One support impulse to record.
-   */
-  export interface IRecord {
-    /*
-     * The contact recorded on.
-     */
-    contact: solveXpbdContacts.IContact;
-
-    /*
-     * Whether the impulse is a normal row's; a patch's tangential magnitude
-     * otherwise.
-     */
-    normal: boolean;
-
-    /*
-     * The impulse, newton seconds.
-     */
-    impulse: number;
-  }
-
-  /*
-   * One contact row: a unit force along a direction at a point of one tree
-   * body.
-   */
-  export interface IRow {
-    /*
-     * The body's index in the tree's states.
-     */
-    state: number;
-
-    /*
-     * The point relative to the tree's origin, metres.
-     */
-    point: IAutoMovieVector3;
-
-    /*
-     * Unit world direction of the force on the tree body.
-     */
-    direction: IAutoMovieVector3;
-
-    /*
-     * The least impulse of a normal row, newton seconds; absent for a
-     * tangential or torsional row.
-     */
-    lower?: number;
-
-    /*
-     * Whether the row is a unit moment about the direction, a patch's torsional
-     * friction, rather than a force at the point.
-     */
-    moment?: boolean;
-
-    /*
-     * The present velocity along the direction relative to the other side,
-     * metres per second.
-     */
-    velocity: number;
-
-    /*
-     * The contact the row records on: its point for a normal row, its patch's
-     * first otherwise.
-     */
-    contact: solveXpbdContacts.IContact;
-  }
-
-  /*
-   * One taking-part patch's rows and friction.
-   */
-  export interface IPatch {
-    /*
-     * The patch's Coulomb coefficient.
-     */
-    friction: number;
-
-    /*
-     * The normal impulse the contact passes gave the patch this substep, `sum
-     * (lambda_n / h + velocity impulse)`, the part of the normal its whole
-     * friction is bounded by that the rows do not add, newton seconds.
-     */
-    normal: number;
-
-    /*
-     * The friction the contact passes already gave the tree body, on the two
-     * tangential rows' directions, newton seconds.
-     */
-    prior: ISlip;
-
-    /*
-     * Its normal rows' indices.
-     */
-    normals: number[];
-
-    /*
-     * Its two tangential rows' indices.
-     */
-    tangents: number[];
-
-    /*
-     * Its torsional row's index, when the set carries one.
-     */
-    torsion?: number;
-  }
-
-  /*
-   * The rows and patches of one tree.
-   */
-  export interface ISet {
-    /*
-     * Every row.
-     */
-    rows: IRow[];
-
-    /*
-     * Every patch.
-     */
-    patches: IPatch[];
-  }
-
-  /*
-   * A pair of values on a patch's two tangential rows: a sliding direction or a
-   * friction impulse.
-   */
-  export interface ISlip {
-    /*
-     * Along the first tangential row.
-     */
-    first: number;
-
-    /*
-     * Along the second tangential row.
-     */
-    second: number;
   }
 
   /*
@@ -306,11 +133,14 @@ export namespace solveXpbdArticulationContacts {
    */
   function keep(
     tree: AutoMovieEngineXpbdArticulation.ITree,
-    set: ISet,
+    set: AutoMovieEngineXpbdArticulation.ISet,
     released: ReadonlySet<AutoMovieEngineXpbdBody> | undefined,
-  ): ISet {
+  ): AutoMovieEngineXpbdArticulation.ISet {
     if (released === undefined || released.size === 0) return set;
-    const kept: ISet = { rows: [], patches: [] };
+    const kept: AutoMovieEngineXpbdArticulation.ISet = {
+      rows: [],
+      patches: [],
+    };
     for (const patch of set.patches) {
       if (released.has(tree.states[set.rows[patch.normals[0]!]!.state]!.body))
         continue;
@@ -318,7 +148,8 @@ export namespace solveXpbdArticulationContacts {
         kept.rows.push(set.rows[r]!);
         return kept.rows.length - 1;
       }
-      const { torsion, ...rest }: IPatch = patch;
+      const { torsion, ...rest }: AutoMovieEngineXpbdArticulation.IPatch =
+        patch;
       kept.patches.push({
         ...rest,
         normals: patch.normals.map(copy),

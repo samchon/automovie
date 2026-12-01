@@ -1,18 +1,16 @@
 import type {
   IAutoMoviePhysicalBalanceReference,
   IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalRecoveryState,
-  IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalTargetInterval,
   IAutoMoviePlanPhysicalSupportTargets,
   IAutoMovieRigidTransform,
-  IAutoMovieSamplePhysicalTarget,
   IAutoMovieStepPlanner,
   IAutoMovieTrackPhysicalBalanceTargets,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicsTrackingTypes } from "../AutoMovieEnginePhysicsTrackingTypes";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRecoverySupportGoals } from "../AutoMovieEnginePhysicalRecoverySupportGoals";
 import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysicalStanceBalance";
@@ -20,7 +18,6 @@ import { AutoMovieEnginePhysicalSupportFit } from "../AutoMovieEnginePhysicalSup
 import { AutoMovieEnginePhysicalSwingReference } from "../AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import { physicalBalanceReference } from "./physicalBalanceReference";
 import { physicalRecoverySwing } from "./physicalRecoverySwing";
 import { planPhysicalBalanceTargets } from "./planPhysicalBalanceTargets";
@@ -33,7 +30,7 @@ import { warmPhysicalSupportTargets } from "./warmPhysicalSupportTargets";
  * stationary stance takes priority over an incompatible authored-root posture.
  */
 export function trackPhysicalBalanceTargets(
-  input: ITrackPhysicalBalanceTargetsInput,
+  input: AutoMovieEnginePhysicsTrackingTypes.IBalanceTargetsInput,
 ): IAutoMovieTrackPhysicalBalanceTargets.IResult {
   const { body, bound, goals }: typeof input = input;
   const policy: NonNullable<
@@ -309,11 +306,6 @@ export function trackPhysicalBalanceTargets(
   };
 }
 
-interface ITrackPhysicalBalanceTargetsInputPathPair {
-  height: number;
-  hang: number;
-}
-
 interface ITrackPhysicalBalanceTargetsRoot {
   bone: string;
   pose: IAutoMovieRigidTransform;
@@ -323,48 +315,4 @@ interface ITrackPhysicalBalanceTargetsFadingItem {
   swing: IAutoMovieStepPlanner.IStep;
   chain: IAutoMoviePhysicalJoint[];
   actual: Record<string, IAutoMovieRigidTransform>;
-}
-
-interface ITrackPhysicalBalanceTargetsInputPath {
-  height: number;
-  hang: number;
-  pair?: ITrackPhysicalBalanceTargetsInputPathPair;
-}
-
-interface ITrackPhysicalBalanceTargetsInput {
-  /*
-   * Admitted settings and provider.
-   */ settings: IAutoMoviePhysicalSimulationInput.IInput;
-  /*
-   * Body with an active balance policy.
-   */ body: IAutoMoviePhysicalSimulationInput.IBody;
-  /*
-   * Native wrappers and transient interval plans.
-   */ bound: Bound;
-  /*
-   * Enclosing interval and native substep clock.
-   */ step: number;
-  /*
-   * Current exact native tick time.
-   */ seconds: number;
-  /*
-   * Actual root selector.
-   */ root: IAutoMoviePhysicalSegment;
-  /*
-   * Full sampled motor references, updated together.
-   */ goals: Record<string, IAutoMovieSamplePhysicalTarget.IResult>;
-  /*
-   * Current declared ownership and effort.
-   */ target: IAutoMoviePhysicalSimulationInput.ITarget;
-  /*
-   * Measured stance owners.
-   */ planted: readonly string[];
-  /*
-   * Causal recovery trajectory and accepted placements; revisions invalidate an
-   * in-interval plan.
-   */ state: IAutoMoviePhysicalRecoveryState;
-  /*
-   * A lifted swing's path as its drive takes it, and a diagonal pair's
-   * partner's (`advancePhysicalBalance`).
-   */ path?: ITrackPhysicalBalanceTargetsInputPath;
 }

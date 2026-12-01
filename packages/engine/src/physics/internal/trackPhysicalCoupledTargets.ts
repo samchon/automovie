@@ -9,7 +9,6 @@ import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhy
 import { AutoMovieEnginePhysicalTargetInterval as Interval } from "../AutoMovieEnginePhysicalTargetInterval";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
-import type { IPhysicalCoupledTargetGroup } from "./IPhysicalCoupledTargetGroup";
 import { fitPhysicalCoupledTargetGroup } from "./fitPhysicalCoupledTargetGroup";
 import { physicalContactSupportGoals } from "./physicalContactSupportGoals";
 import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
@@ -25,13 +24,12 @@ export function trackPhysicalCoupledTargets(
 ): void {
   const { input, bound, step } = props;
   const label: string = props.target.coupledGroup!;
-  const group: IPhysicalCoupledTargetGroup | undefined =
-    bound.coupling?.schedule
-      .get(step)
-      ?.find(
-        (candidate: IPhysicalCoupledTargetGroup): boolean =>
-          candidate.group === label,
-      );
+  const group: Bound.ICoupledTargetGroup | undefined = bound.coupling?.schedule
+    .get(step)
+    ?.find(
+      (candidate: Bound.ICoupledTargetGroup): boolean =>
+        candidate.group === label,
+    );
   if (group === undefined || !group.bodies.includes(props.body))
     throw new AutoMovieEnginePhysicalCoupledTargetError({
       step,

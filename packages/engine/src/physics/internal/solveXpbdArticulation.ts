@@ -17,8 +17,7 @@ import { readXpbdJointRelation } from "./readXpbdJointRelation";
 import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
 import { solveXpbdArticulationContacts } from "./solveXpbdArticulationContacts";
 import { solveXpbdArticulationResponse as Response } from "./solveXpbdArticulationResponse";
-import type { solveXpbdContacts } from "./solveXpbdContacts";
-import type { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 /*
  * The joint motors' velocity pass over whole articulations, by the
@@ -59,12 +58,12 @@ export namespace solveXpbdArticulation {
   export function motors(
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
-    contacts: readonly solveXpbdContacts.IContact[],
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     tasks: ReadonlyMap<
       AutoMovieEngineXpbdBody,
       AutoMovieEngineXpbdWorld.IRootTask
     >,
-    warm: Map<AutoMovieEngineXpbdBody, solveXpbdSupportCascade.IWarm>,
+    warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
   ): readonly AutoMovieEngineXpbdJoint[] {
     const kept: IForest = forest(joints);
     for (const node of kept.nodes.values())
@@ -72,7 +71,7 @@ export namespace solveXpbdArticulation {
         const task: AutoMovieEngineXpbdWorld.IRootTask | undefined = tasks.get(
           node.body,
         );
-        let start: solveXpbdSupportCascade.IWarm | undefined = warm.get(
+        let start: AutoMovieEngineXpbdSupportRows.IWarm | undefined = warm.get(
           node.body,
         );
         if (task !== undefined && start === undefined) {
@@ -302,9 +301,9 @@ export namespace solveXpbdArticulation {
   function solveTree(
     top: INode,
     h: number,
-    contacts: readonly solveXpbdContacts.IContact[],
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     task: AutoMovieEngineXpbdWorld.IRootTask | undefined,
-    warm: solveXpbdSupportCascade.IWarm | undefined,
+    warm: AutoMovieEngineXpbdSupportRows.IWarm | undefined,
   ): void {
     const joints: AutoMovieEngineXpbdJoint[] = [];
     const tree: AutoMovieEngineXpbdArticulation.ITree = build(top, joints);
@@ -317,7 +316,7 @@ export namespace solveXpbdArticulation {
       )
     )
       return;
-    let held: solveXpbdArticulationContacts.IHeld;
+    let held: AutoMovieEngineXpbdArticulation.IHeld;
     let factored: AutoMovieEngineXpbdArticulation.IFactor | null;
     do {
       factored = Response.factor(tree, h);

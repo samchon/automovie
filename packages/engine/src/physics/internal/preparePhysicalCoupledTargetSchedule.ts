@@ -5,12 +5,11 @@ import type {
 
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
-import type { IPhysicalCoupledTargetGroup } from "./IPhysicalCoupledTargetGroup";
-import type { IPhysicalCoupledTargetSchedule } from "./IPhysicalCoupledTargetSchedule";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
 import { physicalContactTargetBones } from "./physicalContactTargetBones";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
+import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
 
 /*
  * Admit explicit coupled groups on top of the already admitted individual
@@ -18,7 +17,7 @@ import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDepend
  */
 export function preparePhysicalCoupledTargetSchedule(
   input: IAutoMoviePhysicalSimulationInput.IInput,
-): IPhysicalCoupledTargetSchedule | undefined {
+): IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule | undefined {
   const end: number = Math.round(input.duration * input.rate);
   let steps: Map<number, Map<string, Body[]>> | undefined;
   for (const body of input.bodies)
@@ -71,7 +70,7 @@ export function preparePhysicalCoupledTargetSchedule(
       .map(
         ([step, groups]: [number, Map<string, Body[]>]): [
           number,
-          IPhysicalCoupledTargetGroup[],
+          IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[],
         ] => [
           step,
           [...groups.entries()]
@@ -82,7 +81,7 @@ export function preparePhysicalCoupledTargetSchedule(
               ([group, bodies]: [
                 string,
                 Body[],
-              ]): IPhysicalCoupledTargetGroup =>
+              ]): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup =>
                 admitGroup(step, group, bodies, profiles),
             ),
         ],
@@ -101,11 +100,11 @@ function admitGroup(
   group: string,
   bodies: Body[],
   profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>>,
-): IPhysicalCoupledTargetGroup {
+): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup {
   bodies.sort((a: Body, b: Body): number =>
     AutoMovieEngineText.compareCodeUnits(a.id, b.id),
   );
-  const result: IPhysicalCoupledTargetGroup = {
+  const result: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup = {
     step,
     group,
     bodies,

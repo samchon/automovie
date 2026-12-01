@@ -192,26 +192,184 @@ export namespace AutoMovieEngineXpbdArticulation {
     given: number;
   }
 
-  /** An actuated axis between a pressed support and the tree root. */
-  export type IActuator = Contacts.IActuator;
+  /**
+   * One actuated axis between a pressed support and the root: a joint-impulse
+   * unknown.
+   */
+  export interface IActuator {
+    /**
+     * The edge's index in the tree's edges.
+     */
+    edge: number;
 
-  /** A solved support response and the impulses to record. */
-  export type IHeld = Contacts.IHeld;
+    /**
+     * The axis's index in the edge's axes.
+     */
+    axis: number;
 
-  /** One support impulse to record on a contact. */
-  export type IRecord = Contacts.IRecord;
+    /**
+     * Its motor's cap toward the axis's positive direction over the substep,
+     * newton metre seconds.
+     */
+    cap: number;
 
-  /** One contact row acting on a body in the tree. */
-  export type IRow = Contacts.IRow;
+    /**
+     * Its motor's cap toward the axis's negative direction over the substep,
+     * newton metre seconds.
+     */
+    reverse: number;
+  }
 
-  /** The rows and friction of one participating support patch. */
-  export type IPatch = Contacts.IPatch;
+  /**
+   * A support solve: the combined response and the impulses to record on the
+   * contacts once it is final.
+   */
+  export interface IHeld {
+    /**
+     * The motors' response with the supports' impulses added.
+     */
+    response: AutoMovieEngineXpbdArticulation.IResponse;
 
-  /** All support rows and patches for a tree. */
-  export type ISet = Contacts.ISet;
+    /**
+     * The supports' impulses to record on their contacts.
+     */
+    records: IRecord[];
+  }
 
-  /** Two tangential values on a support patch. */
-  export type ISlip = Contacts.ISlip;
+  /**
+   * One support impulse to record.
+   */
+  export interface IRecord {
+    /**
+     * The contact recorded on.
+     */
+    contact: AutoMovieEngineXpbdWorld.IContact;
+
+    /**
+     * Whether the impulse is a normal row's; a patch's tangential magnitude
+     * otherwise.
+     */
+    normal: boolean;
+
+    /**
+     * The impulse, newton seconds.
+     */
+    impulse: number;
+  }
+
+  /**
+   * One contact row: a unit force along a direction at a point of one tree
+   * body.
+   */
+  export interface IRow {
+    /**
+     * The body's index in the tree's states.
+     */
+    state: number;
+
+    /**
+     * The point relative to the tree's origin, metres.
+     */
+    point: IAutoMovieVector3;
+
+    /**
+     * Unit world direction of the force on the tree body.
+     */
+    direction: IAutoMovieVector3;
+
+    /**
+     * The least impulse of a normal row, newton seconds; absent for a
+     * tangential or torsional row.
+     */
+    lower?: number;
+
+    /**
+     * Whether the row is a unit moment about the direction, a patch's torsional
+     * friction, rather than a force at the point.
+     */
+    moment?: boolean;
+
+    /**
+     * The present velocity along the direction relative to the other side,
+     * metres per second.
+     */
+    velocity: number;
+
+    /**
+     * The contact the row records on: its point for a normal row, its patch's
+     * first otherwise.
+     */
+    contact: AutoMovieEngineXpbdWorld.IContact;
+  }
+
+  /**
+   * One taking-part patch's rows and friction.
+   */
+  export interface IPatch {
+    /**
+     * The patch's Coulomb coefficient.
+     */
+    friction: number;
+
+    /**
+     * The normal impulse the contact passes gave the patch this substep, `sum
+     * (lambda_n / h + velocity impulse)`, the part of the normal its whole
+     * friction is bounded by that the rows do not add, newton seconds.
+     */
+    normal: number;
+
+    /**
+     * The friction the contact passes already gave the tree body, on the two
+     * tangential rows' directions, newton seconds.
+     */
+    prior: ISlip;
+
+    /**
+     * Its normal rows' indices.
+     */
+    normals: number[];
+
+    /**
+     * Its two tangential rows' indices.
+     */
+    tangents: number[];
+
+    /**
+     * Its torsional row's index, when the set carries one.
+     */
+    torsion?: number;
+  }
+
+  /**
+   * The rows and patches of one tree.
+   */
+  export interface ISet {
+    /**
+     * Every row.
+     */
+    rows: IRow[];
+
+    /**
+     * Every patch.
+     */
+    patches: IPatch[];
+  }
+
+  /**
+   * A pair of values on a patch's two tangential rows: a sliding direction or a
+   * friction impulse.
+   */
+  export interface ISlip {
+    /**
+     * Along the first tangential row.
+     */
+    first: number;
+
+    /**
+     * Along the second tangential row.
+     */
+    second: number;
+  }
 
   /**
    * Factor a tree's inward sweep.

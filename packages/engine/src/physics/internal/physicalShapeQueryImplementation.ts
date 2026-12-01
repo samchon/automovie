@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { bracketedMinimum } from "../../math/internal/bracketedMinimum";
 import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
 import { physicalHullFacesSegment } from "./physicalHullFacesSegment";
@@ -133,11 +134,7 @@ function physicalShapeQueryDirect(
 function physicalShapeQueryPrepare(
   pose: IAutoMovieRigidTransform,
   shape: IAutoMoviePhysicalShape,
-): (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  taper?: readonly [number, number],
-) => number {
+): AutoMovieEnginePhysics.ISegmentDistance {
   const fixed: IFrame = frameOf(pose, shape);
   const prepared: IFrame = {
     ...fixed,

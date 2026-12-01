@@ -1,7 +1,6 @@
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import type { solveXpbdContacts } from "./solveXpbdContacts";
 
 /*
  * A step's touching pairs that responded, one manifold each: non-sensor pairs
@@ -15,7 +14,7 @@ import type { solveXpbdContacts } from "./solveXpbdContacts";
  * Returns: Fresh manifolds, in pair order; their colliders are the contacts'.
  */
 export function readXpbdManifolds(
-  contacts: readonly solveXpbdContacts.IContact[],
+  contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
   h: number,
 ): AutoMovieEngineXpbdWorld.IManifold[] {
   const result: AutoMovieEngineXpbdWorld.IManifold[] = [];
@@ -39,11 +38,17 @@ export function readXpbdManifolds(
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             contact.a.body.center,
-            AutoMovieEngineQuaternion.rotateVector(contact.a.body.orientation, contact.localA),
+            AutoMovieEngineQuaternion.rotateVector(
+              contact.a.body.orientation,
+              contact.localA,
+            ),
           ),
           AutoMovieEngineVector3.add(
             contact.b.body.center,
-            AutoMovieEngineQuaternion.rotateVector(contact.b.body.orientation, contact.localB),
+            AutoMovieEngineQuaternion.rotateVector(
+              contact.b.body.orientation,
+              contact.localB,
+            ),
           ),
         ),
         0.5,

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieContactReceipt,
+  IAutoMoviePhysicalCoupledTargetFit,
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalOwnershipEvent,
@@ -7,6 +8,7 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSegmentState,
+  IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportWrench,
   IAutoMoviePhysicalTargetInterval,
   IAutoMoviePreparePhysicalGeometry,
@@ -17,7 +19,6 @@ import type {
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
-import type { IPhysicalCoupledTargetRun } from "./internal/IPhysicalCoupledTargetRun";
 
 /**
  * Solver handles are transient and rebuilt in creation order after snapshot
@@ -133,11 +134,49 @@ export interface IAutoMovieEnginePhysicalBinding {
   /**
    * Admitted coupled groups and their report sink; omitted when no target
    * declares a group.
-   */ coupling?: IPhysicalCoupledTargetRun;
+   */ coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun;
 }
 
 /** Named shapes of `IAutoMovieEnginePhysicalBinding`. */
 export namespace IAutoMovieEnginePhysicalBinding {
+  /**
+   * Admitted groups and the completed report sink of one simulation run. Both the
+   * kinematic frame writer and native tracking read the same schedule.
+   */
+  export interface ICoupledTargetRun {
+    /**
+     * Groups admitted with the run's input, keyed by output step.
+     */
+    readonly schedule: ICoupledTargetSchedule;
+
+    /**
+     * Publish converged reports. A later report for the same step and group
+     * replaces the earlier one, as a refit within the step does.
+     */
+    readonly record: (
+      reports: readonly IAutoMoviePhysicalCoupledTargetFit.IConverged[],
+    ) => void;
+  }
+
+  /**
+   * Sparse schedule of coupled groups in exact authored interval order.
+   */
+  export type ICoupledTargetSchedule = ReadonlyMap<
+    number,
+    readonly ICoupledTargetGroup[]
+  >;
+
+  /**
+   * One group of borrowed, already admitted bodies at a sampled step.
+   */
+  export interface ICoupledTargetGroup
+    extends IAutoMoviePhysicalCoupledTargetFit.IInterval {
+    /**
+     * The admitted input's own body records, borrowed in the same ordinal order
+     * as `members`. Producers check them by identity against the live input.
+     */
+    readonly bodies: readonly IAutoMoviePhysicalSimulationInput.IBody[];
+  }
   /** The `spans` of `IAutoMovieEnginePhysicalBinding`. */
   export interface ISpansEntry {
     /** The recorded inputs the span was prepared from. */

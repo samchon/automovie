@@ -1,5 +1,6 @@
 import type { IAutoMovieFootfallPattern } from "@automovie/interface";
 
+import type { AutoMovieEnginePhysicsTrackingTypes } from "../AutoMovieEnginePhysicsTrackingTypes";
 import { AutoMovieEnginePhysicalRootBounds } from "../AutoMovieEnginePhysicalRootBounds";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
@@ -19,8 +20,8 @@ import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
  * when not empty.
  */
 export function physicalRootTransitions(
-  input: IPhysicalRootTransitionsInput,
-): Pick<AutoMovieEngineXpbdWorld.IRootTask, "bounds" | "released" | "stance"> {
+  input: AutoMovieEnginePhysicsTrackingTypes.IRootTransitionsInput,
+): AutoMovieEnginePhysicsTrackingTypes.IRootTransitionsResult {
   function carriers(bone: string | undefined): AutoMovieEngineXpbdBody[] {
     const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined =
       input.pattern.find(
@@ -66,19 +67,4 @@ export function physicalRootTransitions(
     ...(released.length > 0 ? { released: new Set(released) } : {}),
     ...(stance.length > 0 ? { stance } : {}),
   };
-}
-
-interface IPhysicalRootTransitionsInputSeatingEntry {
-  bearing?: number;
-  entry?: number;
-}
-
-interface IPhysicalRootTransitionsInput {
-  pattern: readonly IAutoMovieFootfallPattern["limbs"][number][];
-  segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
-  stance: readonly IAutoMovieFootfallPattern["limbs"][number][];
-  requested: readonly string[];
-  lifted: readonly string[];
-  seating?: Readonly<Record<string, IPhysicalRootTransitionsInputSeatingEntry>>;
-  force: number;
 }

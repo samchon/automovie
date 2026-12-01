@@ -10,8 +10,7 @@ import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import type { solveXpbdContacts } from "./internal/solveXpbdContacts";
-import type { solveXpbdSupportCascade } from "./internal/solveXpbdSupportCascade";
+import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 
 /**
  * The complete state of an extended position-based dynamics world
@@ -112,7 +111,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
 
   /** One contact of the last step in a snapshot. */
   export interface IContactState extends Omit<
-    solveXpbdContacts.IContact,
+    AutoMovieEngineXpbdWorld.IContact,
     "a" | "b"
   > {
     /** The first collider's handle. */
@@ -194,7 +193,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
         }),
       ),
       contacts: world.lastContacts().map(
-        (contact: solveXpbdContacts.IContact): IContactState => ({
+        (contact: AutoMovieEngineXpbdWorld.IContact): IContactState => ({
           ...structuredClone({ ...contact, a: undefined, b: undefined }),
           a: contact.a.handle,
           b: contact.b.handle,
@@ -203,7 +202,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
       activeSets: [...world.activeSets].map(
         ([body, warm]: [
           AutoMovieEngineXpbdBody,
-          solveXpbdSupportCascade.IWarm,
+          AutoMovieEngineXpbdSupportRows.IWarm,
         ]): IActiveSetState => ({
           body: body.handle,
           first: [...warm.first],
@@ -279,7 +278,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
     );
     world.adoptContacts(
       state.contacts.map(
-        (entry: IContactState): solveXpbdContacts.IContact => ({
+        (entry: IContactState): AutoMovieEngineXpbdWorld.IContact => ({
           ...entry,
           a: colliders.get(entry.a)!,
           b: colliders.get(entry.b)!,

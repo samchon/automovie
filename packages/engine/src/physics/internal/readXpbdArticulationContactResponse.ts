@@ -4,7 +4,6 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import type { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
 
 export namespace readXpbdArticulationContactResponse {
   export function room(
@@ -97,7 +96,7 @@ export namespace readXpbdArticulationContactResponse {
   }
 }
 
-type IRow = Contacts.IRow;
-type ISet = Contacts.ISet;
-type IHeld = Contacts.IHeld;
-type IRecord = Contacts.IRecord;
+type IRow = AutoMovieEngineXpbdArticulation.IRow;
+type ISet = AutoMovieEngineXpbdArticulation.ISet;
+type IHeld = AutoMovieEngineXpbdArticulation.IHeld;
+type IRecord = AutoMovieEngineXpbdArticulation.IRecord;

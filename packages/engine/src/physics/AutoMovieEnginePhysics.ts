@@ -81,7 +81,6 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { type AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import { type IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { type IPhysicalCoupledTargetRun } from "./internal/IPhysicalCoupledTargetRun";
 import { accumulatePhysicalMotorTorques as accumulatePhysicalMotorTorquesImplementation } from "./internal/accumulatePhysicalMotorTorques";
 import { admitMotionGeometry as admitMotionGeometryImplementation } from "./internal/admitMotionGeometry";
 import { admitPhysicalContactBindings as admitPhysicalContactBindingsImplementation } from "./internal/admitPhysicalContactBindings";
@@ -194,7 +193,6 @@ import { solvePhysicalArticulationTargets as solvePhysicalArticulationTargetsImp
 import { solvePhysicalChainTarget as solvePhysicalChainTargetImplementation } from "./internal/solvePhysicalChainTarget";
 import { solvePhysicalCompliantContacts as solvePhysicalCompliantContactsImplementation } from "./internal/solvePhysicalCompliantContacts";
 import { solvePhysicalTargetStep as solvePhysicalTargetStepImplementation } from "./internal/solvePhysicalTargetStep";
-import { type solveXpbdContacts } from "./internal/solveXpbdContacts";
 import { solveXpbdDualActiveSet as solveXpbdDualActiveSetImplementation } from "./internal/solveXpbdDualActiveSet";
 import { suggestCollisionResponse as suggestCollisionResponseImplementation } from "./internal/suggestCollisionResponse";
 import { trackPhysicalBalanceTargets as trackPhysicalBalanceTargetsImplementation } from "./internal/trackPhysicalBalanceTargets";
@@ -420,13 +418,35 @@ export namespace AutoMovieEnginePhysics {
     );
   }
 
-  /** Prepare one shape frame for repeated signed segment-distance queries. */
+  /**
+   * Prepare one shape frame for repeated signed segment-distance queries.
+   *
+   * @param pose The parent pose supplying the world transform at preparation.
+   * @param shape The fixed admitted shape geometry every query reads.
+   * @returns A distance reader of changing world segments.
+   */
   export function preparePhysicalShapeSegmentDistance(
     pose: IAutoMovieRigidTransform,
     shape: IAutoMoviePhysicalShape,
-  ): ReturnType<typeof physicalShapeQueryImplementation.prepare> {
+  ): ISegmentDistance {
     return physicalShapeQueryImplementation.prepare(pose, shape);
   }
+
+  /**
+   * The signed distance from a prepared shape to a world segment, metres;
+   * negative inside. Interpolation scratch and contact results belong to each
+   * query.
+   *
+   * @param a The segment's first end, world metres.
+   * @param b The segment's second end, world metres.
+   * @param taper The segment's radii at its two ends, metres; absent, zero.
+   * @returns The signed distance, metres.
+   */
+  export type ISegmentDistance = (
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    taper?: readonly [number, number],
+  ) => number;
 
   /**
    * Read the exact world-axis bounds of an admitted shape.
@@ -1192,7 +1212,7 @@ export namespace AutoMovieEnginePhysics {
     geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
     contacts: IAutoMovieContactReceipt[],
     profiles?: Record<string, IAutoMoviePhysicalProfile>,
-    coupling?: IPhysicalCoupledTargetRun,
+    coupling?: Bound.ICoupledTargetRun,
   ): IAutoMoviePhysicalFrame {
     return bindPhysicalKinematicFrameImplementation(
       input,
@@ -1843,7 +1863,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalContactHooks(
     input: IAutoMoviePhysicalSimulationInput.IInput,
     bound: Bound,
-  ): solveXpbdContacts.Filter {
+  ): AutoMovieEngineXpbdWorld.Filter {
     return preparePhysicalContactHooksImplementation(input, bound);
   }
 
@@ -1873,7 +1893,7 @@ export namespace AutoMovieEnginePhysics {
    * @returns Fresh manifolds, in pair order; their colliders are the contacts'.
    */
   export function readXpbdManifolds(
-    contacts: readonly solveXpbdContacts.IContact[],
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     h: number,
   ): AutoMovieEngineXpbdWorld.IManifold[] {
     return readXpbdManifoldsImplementation(contacts, h);
@@ -2304,21 +2324,55 @@ export namespace AutoMovieEnginePhysics {
    * @returns The balance posture targets and interval result.
    */
   export function trackPhysicalBalanceTargets(
-    input: Parameters<typeof trackPhysicalBalanceTargetsImplementation>[0],
+    input: AutoMovieEnginePhysicsTrackingTypes.IBalanceTargetsInput,
   ): AutoMovieEnginePhysicsTrackingTypes.IBalanceTargetsResult {
     return trackPhysicalBalanceTargetsImplementation(input);
   }
 
   /**
    * Resolve contact relationships into motor targets for the current interval.
+   * Only motor goals change; a target in an admitted coupled group takes its
+   * plan from one group fit, which `peers` lets read the other members.
    *
-   * @param args The simulation, body, target, interval and cached scene inputs.
+   * @param input The admitted simulation.
+   * @param body The body.
+   * @param target The body's current declared target.
+   * @param bound The native wrappers and cached interval plans.
+   * @param step The enclosing interval.
+   * @param goals The sampled motor references by bone, updated in place.
+   * @param seconds The native tick time, seconds.
+   * @param revision The recovery-state revision; 0 when absent.
+   * @param scene The interval's cached scene, if read already.
+   * @param state The body's recovery state, if it balances.
+   * @param peers The contact group's other members, if coupled.
    * @returns The updated scene when one is available.
    */
   export function trackPhysicalContactTargets(
-    ...args: Parameters<typeof trackPhysicalContactTargetsImplementation>
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+    target: IAutoMoviePhysicalSimulationInput.ITarget,
+    bound: Bound,
+    step: number,
+    goals: Record<string, IAutoMovieSamplePhysicalTarget.IResult>,
+    seconds: number,
+    revision: number = 0,
+    scene?: Record<string, Record<string, IAutoMovieRigidTransform>>,
+    state?: IAutoMoviePhysicalRecoveryState,
+    peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
   ): AutoMovieEnginePhysicsTrackingTypes.IContactTargetsResult {
-    return trackPhysicalContactTargetsImplementation(...args);
+    return trackPhysicalContactTargetsImplementation(
+      input,
+      body,
+      target,
+      bound,
+      step,
+      goals,
+      seconds,
+      revision,
+      scene,
+      state,
+      peers,
+    );
   }
 
   /**
@@ -2328,7 +2382,7 @@ export namespace AutoMovieEnginePhysics {
    * @param input The admitted body, root pose, excluded joints and interval.
    */
   export function trackPhysicalRootSupportTargets(
-    input: Parameters<typeof trackPhysicalRootSupportTargetsImplementation>[0],
+    input: AutoMovieEnginePhysicsTrackingTypes.IRootSupportTargetsInput,
   ): void {
     trackPhysicalRootSupportTargetsImplementation(input);
   }
@@ -2341,7 +2395,7 @@ export namespace AutoMovieEnginePhysics {
    * @returns The bounded world force and torque.
    */
   export function physicalRootExternal(
-    input: Parameters<typeof physicalRootExternalImplementation>[0],
+    input: AutoMovieEnginePhysicsTrackingTypes.IRootExternalInput,
   ): AutoMovieEnginePhysicsTrackingTypes.IRootExternalResult {
     return physicalRootExternalImplementation(input);
   }
@@ -2354,7 +2408,7 @@ export namespace AutoMovieEnginePhysics {
    * @returns The populated root-task transition fields.
    */
   export function physicalRootTransitions(
-    input: Parameters<typeof physicalRootTransitionsImplementation>[0],
+    input: AutoMovieEnginePhysicsTrackingTypes.IRootTransitionsInput,
   ): AutoMovieEnginePhysicsTrackingTypes.IRootTransitionsResult {
     return physicalRootTransitionsImplementation(input);
   }

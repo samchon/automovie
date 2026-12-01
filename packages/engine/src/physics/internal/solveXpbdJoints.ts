@@ -17,9 +17,8 @@ import { limitPhysicalSwingTwist } from "./limitPhysicalSwingTwist";
 import { projectPhysicalJointRotation } from "./projectPhysicalJointRotation";
 import { readXpbdMotorImpulseCap } from "./readXpbdMotorImpulseCap";
 import { solveXpbdArticulation as Articulation } from "./solveXpbdArticulation";
-import type { solveXpbdContacts } from "./solveXpbdContacts";
 import { solveXpbdJointTree } from "./solveXpbdJointTree";
-import type { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 /*
  * The joint phase of one extended position-based dynamics step (Mueller,
@@ -126,12 +125,12 @@ export namespace solveXpbdJoints {
   export function motors(
     joints: readonly AutoMovieEngineXpbdJoint[],
     h: number,
-    contacts: readonly solveXpbdContacts.IContact[],
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
     tasks: ReadonlyMap<
       AutoMovieEngineXpbdBody,
       AutoMovieEngineXpbdWorld.IRootTask
     >,
-    warm: Map<AutoMovieEngineXpbdBody, solveXpbdSupportCascade.IWarm>,
+    warm: Map<AutoMovieEngineXpbdBody, AutoMovieEngineXpbdSupportRows.IWarm>,
   ): void {
     for (const joint of Articulation.motors(joints, h, contacts, tasks, warm)) {
       const parent: AutoMovieEngineXpbdBody = joint.parent;

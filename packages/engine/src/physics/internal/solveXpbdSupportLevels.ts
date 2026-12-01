@@ -7,7 +7,7 @@ import { solveQuadraticProgram } from "../../math/internal/solveQuadraticProgram
 import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { readXpbdArticulationSupportRows as Rows } from "./readXpbdArticulationSupportRows";
 import { solveXpbdDualActiveSet } from "./solveXpbdDualActiveSet";
-import type { solveXpbdSupportCascade } from "./solveXpbdSupportCascade";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 /*
  * The support cascade's levels (`solveXpbdSupportCascade`): one quadratic
@@ -84,12 +84,14 @@ export namespace solveXpbdSupportLevels {
    * the ones kept; the others hold with them, and leaving them out keeps the
    * program's equality rows of full rank.
    */
-  export function independent(set: solveXpbdSupportCascade.ISet): Set<number> {
+  export function independent(
+    set: AutoMovieEngineXpbdSupportRows.ISet,
+  ): Set<number> {
     const result: Set<number> = new Set();
     for (const patch of set.patches) {
       const basis: number[][] = [];
       for (const r of [...patch.normals, ...patch.tangents]) {
-        const row: solveXpbdSupportCascade.IRow = set.rows[r]!;
+        const row: AutoMovieEngineXpbdSupportRows.IRow = set.rows[r]!;
         const functional: number[] = Rows.impulse(row);
         let rest: number[] = functional;
         for (const unit of basis) {

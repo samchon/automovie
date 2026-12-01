@@ -28,8 +28,6 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "./IAutoMovieEnginePhysicalSimulationCheckpointCapture";
-import type { IPhysicalCoupledTargetRun } from "./internal/IPhysicalCoupledTargetRun";
-import type { IPhysicalCoupledTargetSchedule } from "./internal/IPhysicalCoupledTargetSchedule";
 import { admitPhysicalBody as admitPhysicalBodyImplementation } from "./internal/admitPhysicalBody";
 import { admitPhysicalOutcomes } from "./internal/admitPhysicalOutcomes";
 import { admitPhysicalSimulation } from "./internal/admitPhysicalSimulation";
@@ -587,7 +585,7 @@ export class AutoMovieEnginePhysicalSimulation {
           Record<string, IAutoMoviePhysicalCoupledTargetFit.IConverged>
         >
       | undefined = schedule && Object.create(null);
-    const coupling: IPhysicalCoupledTargetRun | undefined = schedule && {
+    const coupling: Bound.ICoupledTargetRun | undefined = schedule && {
       schedule,
       record: (
         reports: readonly IAutoMoviePhysicalCoupledTargetFit.IConverged[],
@@ -937,5 +935,5 @@ export class AutoMovieEnginePhysicalSimulation {
 
 interface IAdmittedResult {
   owned: IAutoMoviePhysicalSimulationInput.IInput;
-  schedule: IPhysicalCoupledTargetSchedule | undefined;
+  schedule: Bound.ICoupledTargetSchedule | undefined;
 }

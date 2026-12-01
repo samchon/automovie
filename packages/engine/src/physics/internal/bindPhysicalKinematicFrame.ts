@@ -13,12 +13,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
-import type { IPhysicalCoupledTargetGroup } from "./IPhysicalCoupledTargetGroup";
-import type { IPhysicalCoupledTargetRun } from "./IPhysicalCoupledTargetRun";
 import { fitPhysicalCoupledTargetGroup } from "./fitPhysicalCoupledTargetGroup";
 import { physicalContactSupportGoals } from "./physicalContactSupportGoals";
 import { planPhysicalContactTargets } from "./planPhysicalContactTargets";
 import { samplePhysicalTarget } from "./samplePhysicalTarget";
+import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
 
 /*
  * Evaluate one frame's coupled and ordinary relationships against the same
@@ -38,7 +37,7 @@ export function bindPhysicalKinematicFrame(
       ): [string, IAutoMoviePhysicalProfile] => [body.id, body.profile],
     ),
   ),
-  coupling?: IPhysicalCoupledTargetRun,
+  coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
 ): IAutoMoviePhysicalFrame {
   const actual: IAutoMoviePhysicalFrame["bodies"] = frame.bodies;
   const fits: ReturnType<typeof fitPhysicalCoupledTargetGroup>[] | undefined =
@@ -46,7 +45,7 @@ export function bindPhysicalKinematicFrame(
       .get(step)
       ?.map(
         (
-          group: IPhysicalCoupledTargetGroup,
+          group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup,
         ): ReturnType<typeof fitPhysicalCoupledTargetGroup> => {
           if (
             group.step !== step ||

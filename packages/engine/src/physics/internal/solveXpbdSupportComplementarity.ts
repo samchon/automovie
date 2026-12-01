@@ -1,5 +1,6 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import type { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
+import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 
 /*
  * The input of solveXpbdSupportComplementarity.
@@ -33,35 +34,19 @@ export namespace solveXpbdSupportComplementarity {
   ): ReturnType<typeof solveXpbdSupportComplementarityImplementation> {
     return solveXpbdSupportComplementarityImplementation(input);
   }
-
-  /*
-   * One tree's rows.
-   */
-  export interface IInput {
-    /*
-     * Each row's velocity change per unit impulse of every row.
-     */
-    k: readonly number[][];
-
-    /*
-     * Each row's velocity change under the motors alone.
-     */
-    u: readonly number[];
-
-    /*
-     * The rows and patches.
-     */
-    set: Contacts.ISet;
-  }
 }
 
 function solveXpbdSupportComplementarityImplementation(
-  input: solveXpbdSupportComplementarity.IInput,
+  input: AutoMovieEngineXpbdSupportRows.IComplementarityInput,
 ): number[] | null {
-  const { k, u, set }: solveXpbdSupportComplementarity.IInput = input;
+  const { k, u, set }: AutoMovieEngineXpbdSupportRows.IComplementarityInput =
+    input;
   const size: number = set.rows.length;
   const held: Map<number, number> = new Map();
-  const sliding: Map<Contacts.IPatch, Contacts.ISlip> = new Map();
+  const sliding: Map<
+    AutoMovieEngineXpbdArticulation.IPatch,
+    AutoMovieEngineXpbdArticulation.ISlip
+  > = new Map();
   let lambda: number[] | null = null;
   for (let round: number = 0; round <= 2 * size; ++round) {
     const matrix: number[][] = k.map((line: number[]): number[] => [...line]);
@@ -86,16 +71,18 @@ function solveXpbdSupportComplementarityImplementation(
     if (lambda === null) return null;
     const current: number[] = lambda;
     let changed: boolean = false;
-    set.rows.forEach((row: Contacts.IRow, r: number): void => {
-      if (row.lower === undefined) return;
-      if (!held.has(r) && current[r]! < row.lower) {
-        held.set(r, row.lower);
-        changed = true;
-      } else if (held.has(r) && velocity(k, u, current, r) < 0) {
-        held.delete(r);
-        changed = true;
-      }
-    });
+    set.rows.forEach(
+      (row: AutoMovieEngineXpbdArticulation.IRow, r: number): void => {
+        if (row.lower === undefined) return;
+        if (!held.has(r) && current[r]! < row.lower) {
+          held.set(r, row.lower);
+          changed = true;
+        } else if (held.has(r) && velocity(k, u, current, r) < 0) {
+          held.delete(r);
+          changed = true;
+        }
+      },
+    );
     for (const patch of set.patches) {
       if (sliding.has(patch)) continue;
       const t0: number = patch.prior.first + current[patch.tangents[0]!]!;
@@ -133,7 +120,10 @@ function velocity(
  * A patch's cone on its whole friction: mu times the contact passes' normal
  * plus the rows' normal impulses, at least zero.
  */
-function cone(patch: Contacts.IPatch, lambda: readonly number[]): number {
+function cone(
+  patch: AutoMovieEngineXpbdArticulation.IPatch,
+  lambda: readonly number[],
+): number {
   const normal: number = patch.normals.reduce(
     (sum: number, r: number): number => sum + lambda[r]!,
     0,
