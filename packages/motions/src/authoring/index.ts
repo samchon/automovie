@@ -8,6 +8,7 @@ export * from "./AutoMovieMotionHumanCustody";
 export * from "./AutoMovieMotionHumanCut";
 export * from "./AutoMovieMotionHumanDefaults";
 export * from "./AutoMovieMotionHumanDuck";
+export * from "./AutoMovieMotionHumanEntry";
 export * from "./AutoMovieMotionHumanFlight";
 export * from "./AutoMovieMotionHumanFoot";
 export * from "./AutoMovieMotionHumanForce";
