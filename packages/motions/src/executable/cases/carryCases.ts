@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -69,10 +70,11 @@ export function carryCases(
           return {
             part: c.part,
             from: c.from,
-            z: performance
-              .bones("a", t)
-              .get(c.part === "leftFoot" ? "leftFoot" : "rightFoot")!
-              .worldPosition.z,
+            z: performance.bones("a", t)[
+              AutoMovieEngineBoneIndex[
+                c.part === "leftFoot" ? "leftFoot" : "rightFoot"
+              ]
+            ]!.worldPosition.z,
           };
         })
         .sort((a, b) => a.from - b.from);
@@ -96,9 +98,9 @@ export function carryCases(
       function chest(t: number): IAutoMovieVector3 {
         const bones = performance.bones("a", t);
         return AutoMovieEngineVector3.subtract(
-          bones.get("upperChest")?.worldPosition ??
-            bones.get("chest")!.worldPosition,
-          bones.get("hips")!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.upperChest]?.worldPosition ??
+            bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
         );
       }
       // The walk sways the chest over the hips once a stride, so the lean is
@@ -153,7 +155,7 @@ export function carryCases(
           const frame = who.body.surfaces.sockets[name(side)];
           return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             frame,
-            performance.bones("a", t).get(frame.bone)!,
+            performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
           ).point;
         }
         let low: number = Infinity;
@@ -164,11 +166,7 @@ export function carryCases(
           segment.start +
           segment.plan.events.find((e) => e.name === "held")!.share *
             segment.plan.duration;
-        for (
-          let t: number = held;
-          t <= segment.end + 1e-9;
-          t += 1 / 24
-        ) {
+        for (let t: number = held; t <= segment.end + 1e-9; t += 1 / 24) {
           const d: number = AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               surface("left", t),

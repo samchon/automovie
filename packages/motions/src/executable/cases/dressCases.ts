@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
@@ -6,12 +7,12 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -91,7 +92,7 @@ export function dressCases(
         act.plan.events.find((e): boolean => e.name === "stroke")!.share *
           act.plan.duration;
       function surface(
-        bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+        bones: IAutoMovieResolvedBones,
         side: AutoMovieHumanSide,
       ): IAutoMovieVector3 {
         return item === "hat"
@@ -99,12 +100,12 @@ export function dressCases(
               who.body.surfaces.sockets[
                 side === "left" ? "palmLeft" : "palmRight"
               ],
-              bones.get(`${side}Hand`)!,
+              bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
             ).point
           : HumanHand.frame(who.body, bones, side, "indexTip", "point").point;
       }
       function want(
-        bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+        bones: IAutoMovieResolvedBones,
         side: AutoMovieHumanSide,
       ): IAutoMovieVector3 {
         const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
@@ -113,7 +114,7 @@ export function dressCases(
         const frame = who.body.surfaces.regions[region];
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          bones.get(frame.bone)!,
+          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;
       }
       const bones = performance.bones("a", stroke);
@@ -136,7 +137,7 @@ export function dressCases(
           ),
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             region,
-            bones.get(region.bone)!,
+            bones[AutoMovieEngineBoneIndex[region.bone]]!,
           ).point,
         ),
       );
@@ -144,23 +145,23 @@ export function dressCases(
       let elevation: number = 0;
       for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24) {
         const all = performance.bones("a", t);
-        const head: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          new Map([...all].filter(([b]) => b === "head" || b === "neck"));
+        const head: (IAutoMovieResolvedBone | undefined)[] = [...all]
+          .filter(([b]) => b === "head" || b === "neck")
+          .slice();
         for (const side of ["left", "right"] as const) {
           inside = Math.min(
             inside,
-            humanCollidersDistance(who.body, head, surface(all, side))
-              .distance,
+            humanCollidersDistance(who.body, head, surface(all, side)).distance,
           );
           const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
             AutoMovieEngineVector3.subtract(
-              all.get(`${side}LowerArm`)!.worldPosition,
-              all.get(`${side}UpperArm`)!.worldPosition,
+              all[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+              all[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
             ),
           );
           const down: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(
-              all.get("chest")!.worldRotation,
+              all[AutoMovieEngineBoneIndex.chest]!.worldRotation,
               { x: 0, y: -1, z: 0 },
             );
           elevation = Math.max(

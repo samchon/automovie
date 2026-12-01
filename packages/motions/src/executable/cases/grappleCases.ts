@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -82,7 +83,7 @@ export function grappleCases(
           const hand =
             AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
               frame,
-              performance.bones("a", t).get(frame.bone)!,
+              performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
             ).point;
           const want = clinch.place(
             who.body,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineChain } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineChain,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -152,11 +155,7 @@ export function selfCases(
           : []),
       ];
       for (const [side, region] of hands) {
-        const pad: number = humanTouchEffectorPad(
-          body,
-          side,
-          effector,
-        );
+        const pad: number = humanTouchEffectorPad(body, side, effector);
         const at: TouchVerdicts.IRegion = { subject: "a", body, region };
         function off(t: number): number {
           return Math.abs(
@@ -272,7 +271,8 @@ export function selfCases(
           stroke,
         ).point.y;
         for (const side of ["left", "right"] as const) {
-          const wrist: number = bones.get(`${side}Hand`)!.worldPosition.y;
+          const wrist: number =
+            bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition.y;
           verdicts.push({
             name: `${side} wrist above the crown at stroke`,
             passed: wrist > crown,
@@ -286,7 +286,8 @@ export function selfCases(
         const heights: number[] = [];
         for (let t: number = s; t <= e + 1e-9; t += 1 / 96)
           heights.push(
-            performance.bones("a", t).get("rightHand")!.worldPosition.y,
+            performance.bones("a", t)[AutoMovieEngineBoneIndex.rightHand]!
+              .worldPosition.y,
           );
         let drops: number = 0;
         for (let i: number = 1; i + 1 < heights.length; i++)

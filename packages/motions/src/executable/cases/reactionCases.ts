@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -75,7 +78,8 @@ export function reactionCases(
       function gap(seconds: number): number {
         return AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            performance.bones("a", seconds).get("head")!.worldPosition,
+            performance.bones("a", seconds)[AutoMovieEngineBoneIndex.head]!
+              .worldPosition,
             at,
           ),
         );
@@ -99,12 +103,12 @@ export function reactionCases(
           "head travel at the peak",
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              bones.get("head")!.worldPosition,
-              start.get("head")!.worldPosition,
+              bones[AutoMovieEngineBoneIndex.head]!.worldPosition,
+              start[AutoMovieEngineBoneIndex.head]!.worldPosition,
             ),
           ),
-          (start.get("head")!.worldPosition.y -
-            start.get("hips")!.worldPosition.y) *
+          (start[AutoMovieEngineBoneIndex.head]!.worldPosition.y -
+            start[AutoMovieEngineBoneIndex.hips]!.worldPosition.y) *
             Math.sin((FLINCH_LEAN * Math.PI) / 180) +
             FLINCH_SHIFT * body.measure.stature +
             0.03,
@@ -113,7 +117,7 @@ export function reactionCases(
       ];
       for (const side of ["left", "right"] as const) {
         const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          bones.get(`${side}Hand`)!.worldPosition,
+          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
           face.point,
         );
         const ahead: number = AutoMovieEngineVector3.dot(wrist, face.normal);

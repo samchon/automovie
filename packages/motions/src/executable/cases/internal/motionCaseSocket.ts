@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieHumanoidSurfaces,
@@ -27,6 +30,6 @@ export function motionCaseSocket(
   const frame: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     frame,
-    performance.bones(subject, seconds).get(frame.bone)!,
+    performance.bones(subject, seconds)[AutoMovieEngineBoneIndex[frame.bone]]!,
   ).point;
 }

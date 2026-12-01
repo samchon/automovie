@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -7,7 +8,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -80,10 +81,9 @@ export function standCases(
   let floorOk: boolean = true;
   names.forEach((name, i: number): void => {
     const body: IAutoMovieMotionHumanBody = bodies[i]!;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones(`s${i}`, end);
+    const bones: IAutoMovieResolvedBones = performance.bones(`s${i}`, end);
     function z(bone: AutoMovieHumanoidBone): number {
-      return bones.get(bone)!.worldPosition.z;
+      return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition.z;
     }
     const hips: number = (z("leftUpperLeg") + z("rightUpperLeg")) / 2;
     const shoulders: number = (z("leftUpperArm") + z("rightUpperArm")) / 2;
@@ -94,7 +94,7 @@ export function standCases(
     if (Math.abs(shoulders - hips) > 0.03 || Math.abs(ear - hips) > 0.03)
       plumbOk = false;
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      bones.get("head")!.worldRotation,
+      bones[AutoMovieEngineBoneIndex.head]!.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
     const pitch: number = (Math.asin(forward.y) * 180) / Math.PI;

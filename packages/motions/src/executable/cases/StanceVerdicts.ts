@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -140,9 +143,12 @@ export namespace StanceVerdicts {
     seconds: number,
   ): number {
     const bones = performance.bones(subject, seconds);
-    const p: IAutoMovieVector3 = bones.get(a)!.worldPosition;
-    const q: IAutoMovieVector3 = bones.get(b)!.worldPosition;
-    const r: IAutoMovieVector3 = bones.get(c)!.worldPosition;
+    const p: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[a]]!.worldPosition;
+    const q: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[b]]!.worldPosition;
+    const r: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[c]]!.worldPosition;
     const u = { x: p.x - q.x, y: p.y - q.y, z: p.z - q.z };
     const v = { x: r.x - q.x, y: r.y - q.y, z: r.z - q.z };
     const cos: number =

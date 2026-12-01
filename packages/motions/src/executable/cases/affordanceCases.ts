@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -181,7 +182,8 @@ export function affordanceCases(
       }
       if (mechanism.kind === "knob") {
         function turn(t: number) {
-          return performance.bones("a", t).get("rightHand")!.worldRotation;
+          return performance.bones("a", t)[AutoMovieEngineBoneIndex.rightHand]!
+            .worldRotation;
         }
         // The shorter of the two quaternions of one rotation (w >= 0), so a
         // turn reads within a half circle either way and not as its

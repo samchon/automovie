@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -118,12 +119,12 @@ export function toolCases(
         const grip: IAutoMovieVector3 =
           AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
             frame,
-            bones.get(frame.bone)!,
+            bones[AutoMovieEngineBoneIndex[frame.bone]]!,
           ).point;
         return AutoMovieEngineVector3.add(
           grip,
           AutoMovieEngineQuaternion.rotateVector(
-            bones.get("rightHand")!.worldRotation,
+            bones[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
             tooled.tool.offset,
           ),
         );

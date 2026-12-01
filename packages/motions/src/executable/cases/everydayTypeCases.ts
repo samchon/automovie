@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -42,7 +45,7 @@ export function everydayTypeCases(
     at: {
       x: 0,
       y: seated.popliteal(body),
-      z: body.rest.get("leftFoot")!.z - 0.1,
+      z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
     },
     yaw: 0,
     depth: 0.45,
@@ -59,7 +62,10 @@ export function everydayTypeCases(
       {
         x: 0,
         y: held.root.y + body.measure.shoulderHeight - body.measure.upperArm,
-        z: held.root.z + body.rest.get("rightUpperArm")!.z + reach,
+        z:
+          held.root.z +
+          body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z +
+          reach,
       },
     ],
     [
@@ -68,7 +74,7 @@ export function everydayTypeCases(
       {
         x: 0,
         y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
-        z: body.rest.get("rightUpperArm")!.z + reach,
+        z: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z + reach,
       },
     ],
   ];

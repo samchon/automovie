@@ -1,10 +1,9 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -28,9 +27,9 @@ export namespace HandOverlap {
    */
   export function deepest(
     a: IAutoMovieMotionHumanBody,
-    aBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    aBones: IAutoMovieResolvedBones,
     b: IAutoMovieMotionHumanBody,
-    bBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bBones: IAutoMovieResolvedBones,
   ): number {
     let least: number = Infinity;
     const others: IPlaced[] = colliders(b, bBones);
@@ -38,7 +37,12 @@ export namespace HandOverlap {
       for (const v of others)
         least = Math.min(
           least,
-          AutoMovieEnginePhysics.physicalShapePairDistance(u.pose, u.shape, v.pose, v.shape),
+          AutoMovieEnginePhysics.physicalShapePairDistance(
+            u.pose,
+            u.shape,
+            v.pose,
+            v.shape,
+          ),
         );
     return least;
   }
@@ -64,7 +68,7 @@ interface IPlaced {
  */
 function colliders(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  bones: IAutoMovieResolvedBones,
 ): IPlaced[] {
   const digit: RegExp = /^right(Thumb|Index|Middle|Ring|Little)/;
   return HumanColliderPlacement(body, bones)

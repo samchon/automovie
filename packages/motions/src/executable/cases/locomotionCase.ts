@@ -1,17 +1,17 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -116,21 +116,19 @@ export function locomotionCase(
     const touched: Map<string, IAutoMovieVector3> = new Map();
     for (let k: number = 0; k <= Math.ceil(end * 24); k++) {
       const t: number = Math.min(end, k / 24);
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        performance.bones(subject, t);
+      const bones: IAutoMovieResolvedBones = performance.bones(subject, t);
       const posture = performance.posture(subject, t);
       for (const v of extra.via ?? [])
         via = Math.min(
           via,
           Math.hypot(
-            bones.get("hips")!.worldPosition.x - v.x,
-            bones.get("hips")!.worldPosition.z - v.z,
+            bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.x - v.x,
+            bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.z - v.z,
           ),
         );
       for (const side of ["left", "right"] as const) {
-        const ankle: IAutoMovieVector3 = bones.get(
-          `${side}Foot`,
-        )!.worldPosition;
+        const ankle: IAutoMovieVector3 =
+          bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
         ankles[side].push(ankle);
         const n: number = stances.findIndex(
           (st) =>
@@ -158,7 +156,8 @@ export function locomotionCase(
               where: `${names[i]} ${side} ${phase} t=${t.toFixed(2)}`,
             };
           if (limb.rotation !== undefined) {
-            const q = bones.get(`${side}Foot`)!.worldRotation;
+            const q =
+              bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldRotation;
             const r = limb.rotation;
             // Heading, pitch and roll of a rotation, degrees.
             function parts(o: typeof q): ILocomotionCasePartsResult {
@@ -223,9 +222,9 @@ export function locomotionCase(
                 });
                 return `h${((Math.atan2(fw.x, fw.z) * 180) / Math.PI).toFixed(1)} p${((Math.asin(fw.y) * 180) / Math.PI).toFixed(1)} r${((Math.atan2(up.x * Math.cos(Math.atan2(fw.x, fw.z)) - up.z * Math.sin(Math.atan2(fw.x, fw.z)), up.y) * 180) / Math.PI).toFixed(1)}`;
               }
-              const knee: IAutoMovieVector3 = bones.get(
-                `${side}LowerLeg`,
-              )!.worldPosition;
+              const knee: IAutoMovieVector3 =
+                bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!
+                  .worldPosition;
               const shankLean: number =
                 (Math.atan2(knee.z - ankle.z, knee.y - ankle.y) * 180) /
                 Math.PI;
@@ -265,12 +264,13 @@ export function locomotionCase(
       { color: 0x3070c0, points: ankles.left },
       { color: 0xc07030, points: ankles.right },
     );
-    const hips: IAutoMovieVector3 = performance
-      .bones(subject, segment.end)
-      .get("hips")!.worldPosition;
+    const hips: IAutoMovieVector3 = performance.bones(subject, segment.end)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     misses.push(Math.hypot(hips.x - goals[i]!.x, hips.z - goals[i]!.z));
     const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      performance.bones(subject, segment.end).get("hips")!.worldRotation,
+      performance.bones(subject, segment.end)[AutoMovieEngineBoneIndex.hips]!
+        .worldRotation,
       { x: 0, y: 0, z: 1 },
     );
     facing = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
@@ -278,13 +278,13 @@ export function locomotionCase(
     const strikes: number[] = segment.plan.events
       .filter((e) => /^leftHeelStrike\d+$/.test(e.name))
       .map((e) => at(e.name));
-    const a: IAutoMovieVector3 = performance
-      .bones(subject, strikes[0]!)
-      .get("hips")!.worldPosition;
+    const a: IAutoMovieVector3 = performance.bones(subject, strikes[0]!)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     const until: number = strikes[Math.max(0, strikes.length - 2)]!;
-    const b: IAutoMovieVector3 = performance
-      .bones(subject, until)
-      .get("hips")!.worldPosition;
+    const b: IAutoMovieVector3 = performance.bones(subject, until)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     const span: number = until - strikes[0]!;
     const speed: number =
       span > 0 ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0;
@@ -511,14 +511,10 @@ type LocomotionCasePhase = "stance" | "swing";
  */
 type ILocomotionCasePop = { value: number; where: string };
 
-
 /*
  * The alternatives of `LocomotionCaseTurnEntry`'s site.
  */
 type LocomotionCaseTurnEntry = "stance" | "swing";
-
-
-
 
 /*
  * The record of `ILocomotionCaseDriftItem`'s site.

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -83,7 +86,8 @@ export function martialArtCases(
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const mid: number = (ready + relax) / 2;
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t).get(bone)!.worldPosition;
+        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+          .worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -178,13 +182,12 @@ export function martialArtCases(
           const palm = { surface: "palm", shape: "flat" } as const;
           let ahead: number = Infinity;
           for (const side of ["left", "right"] as const) {
-            const p: IAutoMovieVector3 =
-              humanTouchEffectorPoint(
-                body,
-                performance.bones("a", end),
-                side,
-                palm,
-              );
+            const p: IAutoMovieVector3 = humanTouchEffectorPoint(
+              body,
+              performance.bones("a", end),
+              side,
+              palm,
+            );
             ahead = Math.min(ahead, p.z - at(end, `${side}UpperArm`).z);
           }
           verdicts.push({

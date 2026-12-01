@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -173,9 +174,7 @@ export namespace StrikingVerdicts {
    * Returns: The second.
    */
   export function peak(segment: ITimed): number {
-    const contact: number | undefined = humanContactSeconds(
-      segment.plan,
-    );
+    const contact: number | undefined = humanContactSeconds(segment.plan);
     return Math.min(
       segment.end,
       contact !== undefined
@@ -256,9 +255,11 @@ export namespace StrikingVerdicts {
         strike.limb,
         g.name === "knee",
       );
-      const root: IAutoMovieVector3 = strike.performance
-        .bones(strike.id, g.entryTime)
-        .get(StrikingLimb.root(strike.limb))!.worldPosition;
+      const root: IAutoMovieVector3 = strike.performance.bones(
+        strike.id,
+        g.entryTime,
+      )[AutoMovieEngineBoneIndex[StrikingLimb.root(strike.limb)]]!
+        .worldPosition;
       const beyond: number =
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(record.planned, root),
@@ -319,9 +320,10 @@ export namespace StrikingVerdicts {
       strike.limb,
       g.name === "knee",
     );
-    const root: IAutoMovieVector3 = strike.performance
-      .bones(strike.id, g.entryTime)
-      .get(StrikingLimb.root(strike.limb))!.worldPosition;
+    const root: IAutoMovieVector3 = strike.performance.bones(
+      strike.id,
+      g.entryTime,
+    )[AutoMovieEngineBoneIndex[StrikingLimb.root(strike.limb)]]!.worldPosition;
     const beyond: number =
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(record.planned, root),
@@ -391,7 +393,9 @@ export namespace StrikingVerdicts {
       function ball(t: number): IAutoMovieVector3 {
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          strike.performance.bones(strike.id, t).get(frame.bone)!,
+          strike.performance.bones(strike.id, t)[
+            AutoMovieEngineBoneIndex[frame.bone]
+          ]!,
         ).point;
       }
       const origin: IAutoMovieVector3 = ball(from);
@@ -474,8 +478,9 @@ export namespace StrikingVerdicts {
       samples++;
       const d: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          strike.performance.bones(strike.id, t).get(`${side}Foot`)!
-            .worldPosition,
+          strike.performance.bones(strike.id, t)[
+            AutoMovieEngineBoneIndex[`${side}Foot`]
+          ]!.worldPosition,
           asked.point,
         ),
       );
@@ -520,7 +525,6 @@ export namespace StrikingVerdicts {
  * The record of `IPenetrationDeepest`'s site.
  */
 type IPenetrationDeepest = { at: number };
-
 
 /*
  * The alternatives of `ContactDeclared`'s site.

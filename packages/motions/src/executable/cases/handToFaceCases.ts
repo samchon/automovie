@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -159,7 +160,9 @@ export function handToFaceCases(
       }
       if (task === "drink") {
         const at: number = TouchVerdicts.event(performance, "a", "atMouth");
-        const hand = performance.bones("a", at).get("rightHand")!;
+        const hand = performance.bones("a", at)[
+          AutoMovieEngineBoneIndex.rightHand
+        ]!;
         // The cup's axis is the axis of the cylinder the fist holds.
         const cup: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineQuaternion.rotateVector(
@@ -182,18 +185,17 @@ export function handToFaceCases(
         const bones = performance.bones("a", at);
         const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.add(
-            bones.get("leftEye")!.worldPosition,
-            bones.get("rightEye")!.worldPosition,
+            bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+            bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
           ),
           0.5,
         );
-        const sheet: IAutoMovieVector3 =
-          humanTouchEffectorPoint(
-            body,
-            bones,
-            "right",
-            row.effector,
-          );
+        const sheet: IAutoMovieVector3 = humanTouchEffectorPoint(
+          body,
+          bones,
+          "right",
+          row.effector,
+        );
         const distance: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(sheet, eyes),
         );

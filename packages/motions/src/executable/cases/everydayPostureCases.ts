@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -45,7 +46,7 @@ export function everydayPostureCases(
       at: {
         x: 0,
         y: seated.popliteal(body),
-        z: body.rest.get("leftFoot")!.z - 0.1,
+        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,
@@ -61,7 +62,9 @@ export function everydayPostureCases(
     function socket(t: number): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.sockets.seat,
-        performance.bones("a", t).get(body.surfaces.sockets.seat.bone)!,
+        performance.bones("a", t)[
+          AutoMovieEngineBoneIndex[body.surfaces.sockets.seat.bone]
+        ]!,
       ).point;
     }
     function thighs(t: number): number {
@@ -70,8 +73,8 @@ export function everydayPostureCases(
       for (const side of ["left", "right"] as const)
         for (let k: number = 0; k <= 20; k++) {
           const p: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-            b.get(`${side}UpperLeg`)!.worldPosition,
-            b.get(`${side}LowerLeg`)!.worldPosition,
+            b[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
+            b[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
             k / 20,
           );
           if (p.z <= seat.at.z && p.z >= seat.at.z - seat.depth!)

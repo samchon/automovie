@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanRacketPosition,
@@ -94,7 +97,8 @@ export function racketCases(
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t).get(bone)!.worldPosition;
+        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+          .worldPosition;
       }
       function width(t: number): number {
         return Math.abs(at(t, "leftFoot").x - at(t, "rightFoot").x);

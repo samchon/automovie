@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -121,7 +122,8 @@ export function everydayCases(
       const pb: IAutoMovieVector3 = sternum("b", walking.end);
       const gap: number = Math.hypot(pa.x - pb.x, pa.z - pb.z);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        performance.bones("a", walking.end).get("hips")!.worldRotation,
+        performance.bones("a", walking.end)[AutoMovieEngineBoneIndex.hips]!
+          .worldRotation,
         { x: 0, y: 0, z: 1 },
       );
       const facing: number = angle(
@@ -145,12 +147,7 @@ export function everydayCases(
         ],
         targets: [{ at: pb, radius: 0.03, color: 0xd04040 }],
         verdicts: [
-          within(
-            "gap error",
-            Math.abs(gap - HUMAN_GAPS.personal),
-            0.02,
-            "mm",
-          ),
+          within("gap error", Math.abs(gap - HUMAN_GAPS.personal), 0.02, "mm"),
           within("facing", facing, 5, "deg"),
           ...everydayVerdicts.standard(performance, "a", body),
         ],
@@ -190,7 +187,7 @@ export function everydayCases(
         });
         const bones = performance.bones("a", t);
         for (const eye of ["leftEye", "rightEye"] as const) {
-          const e = bones.get(eye)!;
+          const e = bones[AutoMovieEngineBoneIndex[eye]]!;
           verdicts.push(
             within(
               `${eye} on target ${i}`,

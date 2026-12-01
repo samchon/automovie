@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -97,7 +98,8 @@ export function everydayGestureCases(
         ),
       );
     if (kind === "point") {
-      const eye: IAutoMovieVector3 = mid.get("rightEye")!.worldPosition;
+      const eye: IAutoMovieVector3 =
+        mid[AutoMovieEngineBoneIndex.rightEye]!.worldPosition;
       verdicts.push(
         within(
           "fingertip on the eye-to-target line",
@@ -121,7 +123,7 @@ export function everydayGestureCases(
       const at: IAutoMovieVector3 =
         AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           region,
-          mid.get(region.bone)!,
+          mid[AutoMovieEngineBoneIndex[region.bone]]!,
         ).point;
       verdicts.push(
         within(

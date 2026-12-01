@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
@@ -114,7 +115,8 @@ export function handshakeCases(): IMotionCaptureCase[] {
       ).point;
     }
     function wrist(subject: string, t: number): IAutoMovieVector3 {
-      return performance.bones(subject, t).get("rightHand")!.worldPosition;
+      return performance.bones(subject, t)[AutoMovieEngineBoneIndex.rightHand]!
+        .worldPosition;
     }
     const samples: number[] = [];
     for (
@@ -130,11 +132,13 @@ export function handshakeCases(): IMotionCaptureCase[] {
     for (const t of samples) {
       if (t >= clasp && t <= release) {
         for (const subject of ["a", "b"]) {
-          const shoulder: IAutoMovieVector3 = performance
-            .bones(subject, t)
-            .get("rightUpperArm")!.worldPosition;
+          const shoulder: IAutoMovieVector3 = performance.bones(subject, t)[
+            AutoMovieEngineBoneIndex.rightUpperArm
+          ]!.worldPosition;
           const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            performance.bones(subject, t).get("rightLowerArm")!.worldPosition,
+            performance.bones(subject, t)[
+              AutoMovieEngineBoneIndex.rightLowerArm
+            ]!.worldPosition,
             shoulder,
           );
           raised = Math.max(
@@ -183,9 +187,9 @@ export function handshakeCases(): IMotionCaptureCase[] {
     ): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.regions.sternum,
-        performance
-          .bones(subject, clasp)
-          .get(body.surfaces.regions.sternum.bone)!,
+        performance.bones(subject, clasp)[
+          AutoMovieEngineBoneIndex[body.surfaces.regions.sternum.bone]
+        ]!,
       ).point;
     }
     const chest: number = Math.hypot(
@@ -195,14 +199,16 @@ export function handshakeCases(): IMotionCaptureCase[] {
     let slip: number = 0;
     for (const subject of ["a", "b"])
       for (const foot of ["leftFoot", "rightFoot"] as const) {
-        const from: IAutoMovieVector3 = performance
-          .bones(subject, segment.entryTime)
-          .get(foot)!.worldPosition;
+        const from: IAutoMovieVector3 = performance.bones(
+          subject,
+          segment.entryTime,
+        )[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
         for (const t of samples)
           slip = Math.max(
             slip,
             AutoMovieEngineVector3.distance(
-              performance.bones(subject, t).get(foot)!.worldPosition,
+              performance.bones(subject, t)[AutoMovieEngineBoneIndex[foot]]!
+                .worldPosition,
               from,
             ),
           );

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -182,13 +183,21 @@ export function* motionDiversityCases(
         {
           label: "loose-path",
           seed,
-          proficiency: { type: "level", level: "trained", axes: { timing: 1, path: 0 } },
+          proficiency: {
+            type: "level",
+            level: "trained",
+            axes: { timing: 1, path: 0 },
+          },
           composition: danceVariation,
         },
         {
           label: "precise-path",
           seed,
-          proficiency: { type: "level", level: "trained", axes: { timing: 1, path: 1 } },
+          proficiency: {
+            type: "level",
+            level: "trained",
+            axes: { timing: 1, path: 1 },
+          },
           composition: danceVariation,
         },
       ],
@@ -201,13 +210,21 @@ export function* motionDiversityCases(
         {
           label: "loose-coordination",
           seed,
-          proficiency: { type: "level", level: "trained", axes: { sequencing: 0 } },
+          proficiency: {
+            type: "level",
+            level: "trained",
+            axes: { sequencing: 0 },
+          },
           composition: swim,
         },
         {
           label: "tight-coordination",
           seed,
-          proficiency: { type: "level", level: "trained", axes: { sequencing: 1 } },
+          proficiency: {
+            type: "level",
+            level: "trained",
+            axes: { sequencing: 1 },
+          },
           composition: swim,
         },
       ],
@@ -412,7 +429,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     { length: Math.ceil(end * STILL_FPS) + 1 },
     (_: unknown, index: number): number => Math.min(index / STILL_FPS, end),
   );
-  const critical: ReadonlySet<string> = new Set([
+  const critical: readonly string[] = [
     ...(pair.phaseEvents ?? []),
     "strokeStart",
     "stroke",
@@ -428,12 +445,12 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     "breath1",
     "breath2",
     "bottom1",
-  ]);
+  ];
   const around: number[] = [a, b].flatMap(
     (take: AutoMovieMotionHumanPerformance, index: number): number[] =>
       take.segments("a").flatMap(({ start, plan }): number[] =>
         plan.events.flatMap(({ name, share }): number[] => {
-          if (!critical.has(name)) return [];
+          if (!critical.includes(name)) return [];
           const instant: number = start + share * plan.duration;
           const frame: number = Math.floor(instant * NATIVE_FPS);
           return [
@@ -452,7 +469,12 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         }),
       ),
   );
-  const times: IMotionCaptureCase.ITime[] = [...new Set([...grid, ...around])]
+  const times: IMotionCaptureCase.ITime[] = [
+    ...[...grid, ...around].filter(
+      (value: number, at: number, list: readonly number[]): boolean =>
+        list.indexOf(value) === at,
+    ),
+  ]
     .sort((x: number, y: number): number => x - y)
     .map(
       (seconds: number): IMotionCaptureCase.ITime => ({
@@ -471,11 +493,12 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     seconds: number,
   ): IAutoMovieVector3 {
     const bones = take.bones("a", Math.min(seconds, take.duration));
-    const feature = bones.get(pair.feature)!.worldPosition;
+    const feature =
+      bones[AutoMovieEngineBoneIndex[pair.feature]]!.worldPosition;
     return pair.relativeToHips === true
       ? AutoMovieEngineVector3.subtract(
           feature,
-          bones.get("hips")!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
         )
       : feature;
   }
@@ -655,13 +678,13 @@ function phaseMarks(
   b: AutoMovieMotionHumanPerformance,
   names: readonly string[],
 ): readonly IPhaseMark[] {
-  const selected: ReadonlySet<string> = new Set(names);
+  const selected: readonly string[] = names;
   function events(take: AutoMovieMotionHumanPerformance): [string, number][] {
     return take
       .segments("a")
       .flatMap(({ start, plan }, index): [string, number][] =>
         plan.events
-          .filter(({ name }): boolean => selected.has(name))
+          .filter(({ name }): boolean => selected.includes(name))
           .map(({ name, share }): [string, number] => [
             `${name}#${index + 1}`,
             start + share * plan.duration,
@@ -760,8 +783,10 @@ function outcome(
     };
   }
   if (pair.name === "diversity-swim-sequencing") {
-    const x: number = a.bones("a", a.duration).get("hips")!.worldPosition.z;
-    const y: number = b.bones("a", b.duration).get("hips")!.worldPosition.z;
+    const x: number = a.bones("a", a.duration)[AutoMovieEngineBoneIndex.hips]!
+      .worldPosition.z;
+    const y: number = b.bones("a", b.duration)[AutoMovieEngineBoneIndex.hips]!
+      .worldPosition.z;
     return {
       name: "both swims finish the same distance in the same time",
       passed: equal(x, y) && equal(a.duration, b.duration),

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPerformance,
@@ -33,7 +36,8 @@ export function ballStrikeCases(
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     const radius: number = 0.11;
-    const foot: IAutoMovieVector3 = who.body.rest.get("rightFoot")!;
+    const foot: IAutoMovieVector3 =
+      who.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
     const toe: number = foot.z + humanFootOffset(who.body, "right", "toe").z;
     const centre: IAutoMovieVector3 = {
       x: foot.x,
@@ -49,9 +53,9 @@ export function ballStrikeCases(
         [ballStrikeCaseBall(centre, radius)],
       );
     const contact: number = FamilyCaseKit.event(performance, "stroke");
-    const instep: IAutoMovieVector3 = performance
-      .bones("a", contact)
-      .get("rightToes")!.worldPosition;
+    const instep: IAutoMovieVector3 = performance.bones("a", contact)[
+      AutoMovieEngineBoneIndex.rightToes
+    ]!.worldPosition;
     let under: number = Infinity;
     for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
       for (const s of humanFootSockets(

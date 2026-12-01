@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -67,7 +68,9 @@ export namespace TouchVerdicts {
     const placed =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         frame,
-        performance.bones(region.subject, seconds).get(frame.bone)!,
+        performance.bones(region.subject, seconds)[
+          AutoMovieEngineBoneIndex[frame.bone]
+        ]!,
       );
     return { point: placed.point, normal: placed.normal };
   }
@@ -228,14 +231,18 @@ export namespace TouchVerdicts {
     let best: IEntryBest = { gap: Infinity, at: from };
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
       const arm = performance.bones(subject, t);
-      const a: IAutoMovieVector3 = arm.get(`${side}LowerArm`)!.worldPosition;
-      const b: IAutoMovieVector3 = arm.get(`${side}Hand`)!.worldPosition;
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-        [...performance.bones(other.subject, t)].filter(
+      const a: IAutoMovieVector3 =
+        arm[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
+      const b: IAutoMovieVector3 =
+        arm[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
+      const bones: (IAutoMovieResolvedBone | undefined)[] = [
+        ...performance.bones(other.subject, t),
+      ]
+        .filter(
           ([bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): boolean =>
             !own(bone),
-        ),
-      );
+        )
+        .slice();
       let d: number = humanCollidersDistanceToSegment(
         other.body,
         bones,
@@ -403,7 +410,6 @@ interface IEventPerformance {
  * The record of `IEntryBest`'s site.
  */
 type IEntryBest = { gap: number; at: number };
-
 
 /*
  * The record of `IEntryOther`'s site.

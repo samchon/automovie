@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
@@ -245,7 +246,7 @@ function strikes(
   function rest(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const frame = struck.surfaces.regions[region];
     return AutoMovieEngineVector3.add(
-      struck.rest.get(frame.bone)!,
+      struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
       frame.point,
     );
   }
@@ -284,7 +285,7 @@ function strikes(
         tangent,
       );
     const still: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      struck.rest.get(frame.bone)!,
+      struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
       frame.point,
     );
     let nearest: AutoMovieHumanoidRegion = "abdomen";
@@ -352,10 +353,7 @@ function defended(
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
       point: StrikingBody.region(
         struck,
-        standing.bones(
-          "b",
-          punch.start + humanContactSeconds(punch.plan)!,
-        ),
+        standing.bones("b", punch.start + humanContactSeconds(punch.plan)!),
         "abdomen",
         punch.plan.aimed,
       ).point,

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,10 +40,7 @@ export namespace StrikingLimb {
   /*
    * A body's posed bones, world frame.
    */
-  export type Bones = ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >;
+  export type Bones = IAutoMovieResolvedBones;
 
   /*
    * One capsule of a limb on shown bones: an axis swept by a radius, world
@@ -133,10 +132,12 @@ export namespace StrikingLimb {
       ? ["leftHand", "rightHand"]
       : ["leftFoot", "rightFoot"];
     function seen(bones: Bones, bone: End): IAutoMovieVector3 {
-      const world: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
+      const world: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       if (!punch) return world;
-      const chest: IAutoMovieResolvedBone = (bones.get("upperChest") ??
-        bones.get("chest"))!;
+      const chest: IAutoMovieResolvedBone = (bones[
+        AutoMovieEngineBoneIndex.upperChest
+      ] ?? bones[AutoMovieEngineBoneIndex.chest])!;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(chest.worldRotation),
         AutoMovieEngineVector3.subtract(world, chest.worldPosition),
@@ -223,8 +224,10 @@ export namespace StrikingLimb {
   ): ICapsule[] {
     const s: AutoMovieHumanSide = side(limb);
     if (leg(limb)) {
-      const foot: IAutoMovieResolvedBone = bones.get(`${s}Foot`)!;
-      const knee: IAutoMovieVector3 = bones.get(`${s}LowerLeg`)!.worldPosition;
+      const foot: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex[`${s}Foot`]]!;
+      const knee: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${s}LowerLeg`]]!.worldPosition;
       const [thigh, shank, sole]: [
         readonly [number, number],
         readonly [number, number],
@@ -233,7 +236,7 @@ export namespace StrikingLimb {
       return [
         {
           name: "thigh",
-          a: bones.get(`${s}UpperLeg`)!.worldPosition,
+          a: bones[AutoMovieEngineBoneIndex[`${s}UpperLeg`]]!.worldPosition,
           b: knee,
           radius: thigh[0],
           tail: thigh[1],
@@ -257,8 +260,10 @@ export namespace StrikingLimb {
         },
       ];
     }
-    const hand: IAutoMovieResolvedBone = bones.get(`${s}Hand`)!;
-    const elbow: IAutoMovieVector3 = bones.get(`${s}LowerArm`)!.worldPosition;
+    const hand: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[`${s}Hand`]]!;
+    const elbow: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${s}LowerArm`]]!.worldPosition;
     const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.sockets[s === "left" ? "fistLeft" : "fistRight"],
@@ -275,7 +280,7 @@ export namespace StrikingLimb {
     return [
       {
         name: "upper arm",
-        a: bones.get(`${s}UpperArm`)!.worldPosition,
+        a: bones[AutoMovieEngineBoneIndex[`${s}UpperArm`]]!.worldPosition,
         b: elbow,
         radius: upper[0],
         tail: upper[1],

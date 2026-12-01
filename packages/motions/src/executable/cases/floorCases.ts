@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanCrawl,
@@ -101,7 +104,7 @@ export function floorCases(
           who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          performance.bones("a", t).get(frame.bone)!,
+          performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;
       }
       let slip: IFloorCasesSlip = { value: 0, where: "none" };
@@ -225,7 +228,6 @@ type FloorCasesRisesLimb = "leftHand" | "rightHand" | "leftKnee" | "rightKnee";
  * The record of `IFloorCasesKnee`'s site.
  */
 type IFloorCasesKnee = { low: number; high: number };
-
 
 /*
  * The record of `IFloorCasesSlip`'s site.

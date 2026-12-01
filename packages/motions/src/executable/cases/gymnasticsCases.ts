@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
@@ -111,8 +112,7 @@ export function gymnasticsCases(
           `${side} palm on the floor`,
           (t: number): number =>
             Math.abs(
-              palmAt(t, side).y -
-                humanTouchEffectorPad(body, side, palm),
+              palmAt(t, side).y - humanTouchEffectorPad(body, side, palm),
             ),
           hold,
           0.01,
@@ -121,12 +121,10 @@ export function gymnasticsCases(
           `${side} wrist under its shoulder`,
           (t: number): number => {
             const bones = performance.bones("a", t);
-            const w: IAutoMovieVector3 = bones.get(
-              `${side}Hand`,
-            )!.worldPosition;
-            const s: IAutoMovieVector3 = bones.get(
-              `${side}UpperArm`,
-            )!.worldPosition;
+            const w: IAutoMovieVector3 =
+              bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
+            const s: IAutoMovieVector3 =
+              bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
             return Math.hypot(w.x - s.x, w.z - s.z);
           },
           hold,
@@ -137,13 +135,13 @@ export function gymnasticsCases(
     const mid: number = (inverted + release) / 2;
     const bones = performance.bones("a", mid);
     const shoulders: number =
-      (bones.get("leftUpperArm")!.worldPosition.y +
-        bones.get("rightUpperArm")!.worldPosition.y) /
+      (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
       2;
-    const hips: number = bones.get("hips")!.worldPosition.y;
+    const hips: number = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
     const ankles: number = Math.min(
-      bones.get("leftFoot")!.worldPosition.y,
-      bones.get("rightFoot")!.worldPosition.y,
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y,
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y,
     );
     verdicts.push(
       {

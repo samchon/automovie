@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
@@ -46,7 +47,8 @@ export function handoverCases(): IMotionCaptureCase[] {
       two.body.skeleton,
       two.body.profile,
     );
-    const shoulder: IAutoMovieVector3 = a.rest.get("rightUpperArm")!;
+    const shoulder: IAutoMovieVector3 =
+      a.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
     function grip(id: string, y: number, toward: number): IAutoMovieAffordance {
       return {
         id,
@@ -168,7 +170,9 @@ export function handoverCases(): IMotionCaptureCase[] {
     ): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.regions.sternum,
-        performance.bones(subject, t).get(body.surfaces.regions.sternum.bone)!,
+        performance.bones(subject, t)[
+          AutoMovieEngineBoneIndex[body.surfaces.regions.sternum.bone]
+        ]!,
       ).point;
     }
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -190,9 +194,9 @@ export function handoverCases(): IMotionCaptureCase[] {
       previous = now;
     }
     function offset(t: number): IAutoMovieVector3 {
-      const hand: IAutoMovieResolvedBone = performance
-        .bones("b", t)
-        .get("rightHand")!;
+      const hand: IAutoMovieResolvedBone = performance.bones("b", t)[
+        AutoMovieEngineBoneIndex.rightHand
+      ]!;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(hand.worldRotation),
         AutoMovieEngineVector3.subtract(
@@ -222,9 +226,10 @@ export function handoverCases(): IMotionCaptureCase[] {
     let slip: number = 0;
     for (const subject of ["a", "b"]) {
       for (const foot of ["leftFoot", "rightFoot"] as const) {
-        const from: IAutoMovieVector3 = performance
-          .bones(subject, giving.entryTime)
-          .get(foot)!.worldPosition;
+        const from: IAutoMovieVector3 = performance.bones(
+          subject,
+          giving.entryTime,
+        )[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
         for (
           let t: number = giving.entryTime;
           t <= performance.duration;
@@ -233,7 +238,8 @@ export function handoverCases(): IMotionCaptureCase[] {
           slip = Math.max(
             slip,
             AutoMovieEngineVector3.distance(
-              performance.bones(subject, t).get(foot)!.worldPosition,
+              performance.bones(subject, t)[AutoMovieEngineBoneIndex[foot]]!
+                .worldPosition,
               from,
             ),
           );

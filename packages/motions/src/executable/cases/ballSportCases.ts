@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -95,7 +96,8 @@ export function ballSportCases(
         "strokeEnd",
       );
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t).get(bone)!.worldPosition;
+        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+          .worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -131,12 +133,10 @@ export function ballSportCases(
           });
           let worst: number = 0;
           for (const t of lows) {
-            const hand = performance.bones("a", t).get("rightHand")!;
-            const local = humanTouchEffectorLocal(
-              body,
-              "right",
-              palm,
-            );
+            const hand = performance.bones("a", t)[
+              AutoMovieEngineBoneIndex.rightHand
+            ]!;
+            const local = humanTouchEffectorLocal(body, "right", palm);
             const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
               hand.worldRotation,
               local.normal,

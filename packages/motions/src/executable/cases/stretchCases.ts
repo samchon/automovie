@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -92,7 +95,7 @@ export function stretchCases(
       const mid: number = (reach + release) / 2;
       const bones = performance.bones("a", mid);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bones.get(bone)!.worldPosition;
+        return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -195,18 +198,8 @@ export function stretchCases(
           const gap: number =
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                humanTouchEffectorPoint(
-                  body,
-                  bones,
-                  "left",
-                  palm,
-                ),
-                humanTouchEffectorPoint(
-                  body,
-                  bones,
-                  "right",
-                  palm,
-                ),
+                humanTouchEffectorPoint(body, bones, "left", palm),
+                humanTouchEffectorPoint(body, bones, "right", palm),
               ),
             ) -
             humanTouchEffectorPad(body, "left", palm) -

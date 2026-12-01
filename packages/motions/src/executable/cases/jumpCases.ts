@@ -1,14 +1,14 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -112,9 +112,9 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   for (let k: number = 0; k <= 20; k++) {
     const cut: number = s0 + ((s1 - s0) * k) / 20;
     const at: number = walk.start + cut * walk.plan.duration;
-    const hips: IAutoMovieVector3 = walking
-      .bones("a", at)
-      .get("hips")!.worldPosition;
+    const hips: IAutoMovieVector3 = walking.bones("a", at)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     let performance: IAutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a jump the law refuses at this k is recorded as illegal with its message, and the scan goes on to the next k.
@@ -145,9 +145,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     const takeoff: number = event("takeoff");
     const touchdown: number = event("touchdown");
     const end: number = performance.duration;
-    function bones(
-      t: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    function bones(t: number): IAutoMovieResolvedBones {
       return performance.bones("a", t);
     }
 
@@ -198,20 +196,18 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     }
 
     // Velocity jump at the cut against the window's peak bone speed.
-    function velocity(
-      t: number,
-      h: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieVector3> {
+    function velocity(t: number, h: number): (IAutoMovieVector3 | undefined)[] {
       const a = bones(t - h);
       const b = bones(t + h);
-      const out: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
+      const out: (IAutoMovieVector3 | undefined)[] = [];
       for (const [bone, r] of a) {
-        const q: IAutoMovieVector3 = b.get(bone)!.worldPosition;
-        out.set(bone, {
+        const q: IAutoMovieVector3 =
+          b[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        out[AutoMovieEngineBoneIndex[bone]] = {
           x: (q.x - r.worldPosition.x) / (2 * h),
           y: (q.y - r.worldPosition.y) / (2 * h),
           z: (q.z - r.worldPosition.z) / (2 * h),
-        });
+        };
       }
       return out;
     }
@@ -221,7 +217,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
     let change: number = 0;
     let jumped: string = "";
     for (const [bone, v] of before) {
-      const w: IAutoMovieVector3 = after.get(bone)!;
+      const w: IAutoMovieVector3 = after[AutoMovieEngineBoneIndex[bone]]!;
       const c: number = Math.hypot(w.x - v.x, w.y - v.y, w.z - v.z);
       if (c > change) {
         change = c;
@@ -328,13 +324,17 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
 
     // The reaching leg under the body at take-off.
     const map = bones(takeoff);
-    const hipsAt: IAutoMovieVector3 = map.get("hips")!.worldPosition;
+    const hipsAt: IAutoMovieVector3 =
+      map[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const takeoffSide: string = leap.plan.contacts[0]!.part.startsWith("left")
       ? "left"
       : "right";
-    const reach: IAutoMovieVector3 = map.get(
-      takeoffSide === "left" ? "rightFoot" : "leftFoot",
-    )!.worldPosition;
+    const reach: IAutoMovieVector3 =
+      map[
+        AutoMovieEngineBoneIndex[
+          takeoffSide === "left" ? "rightFoot" : "leftFoot"
+        ]
+      ]!.worldPosition;
     const horizontal: number = Math.hypot(
       reach.x - hipsAt.x,
       reach.z - hipsAt.z,
@@ -422,7 +422,6 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
  * The record of `IFitValueS`'s site.
  */
 type IFitValueS = { t: number; p: IAutoMovieVector3 };
-
 
 /*
  * The record of `IJumpCasesChannelBest`'s site.

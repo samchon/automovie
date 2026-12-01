@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -77,7 +80,8 @@ export function swimCases(
         continue;
       }
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t).get(bone)!.worldPosition;
+        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+          .worldPosition;
       }
       function mouth(t: number): number {
         return TouchVerdicts.place(

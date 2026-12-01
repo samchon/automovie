@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -129,7 +132,6 @@ const PLACES: Readonly<
  * The record of `IBuildStartsRun`'s site.
  */
 type IBuildStartsRun = { repeats: IRepeat[] };
-
 
 /*
  * The record of `IBuildTargetsItem`'s site.
@@ -380,7 +382,8 @@ function reached(
     posture,
     record,
   ).point;
-  const shoulder: IAutoMovieVector3 = body.rest.get("rightUpperArm")!;
+  const shoulder: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
   const distance: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(named, {
       ...shoulder,
@@ -405,16 +408,9 @@ function reached(
   return humanTargetFallback(
     body,
     posture,
-    varyHumanVariationPlace(
-      source,
-      "reach.place",
-      body,
-      "right",
-      record,
-      {
-        distance,
-        seconds: humanTimingTransport(distance),
-      },
-    ),
+    varyHumanVariationPlace(source, "reach.place", body, "right", record, {
+      distance,
+      seconds: humanTimingTransport(distance),
+    }),
   ).point;
 }

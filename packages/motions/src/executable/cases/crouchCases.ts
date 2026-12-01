@@ -8,6 +8,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Capture cases of the crouch, squat and kneel family, each performed alone
@@ -97,8 +98,10 @@ export function crouchCases(
       const contact: number = FamilyCaseKit.event(performance, "kneeContact");
       const settled: number = FamilyCaseKit.event(performance, "settled");
       const bones = performance.bones("a", contact);
-      const kneeAt = bones.get("rightLowerLeg")!.worldPosition;
-      const hipAt = bones.get("rightUpperLeg")!.worldPosition;
+      const kneeAt =
+        bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
+      const hipAt =
+        bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
       function shank(b: string): boolean {
         return b === "rightLowerLeg";
       }

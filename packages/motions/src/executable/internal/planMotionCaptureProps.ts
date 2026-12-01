@@ -24,13 +24,13 @@ export function planMotionCaptureProps(
     (time: IMotionCaptureCase.ITime): number => time.seconds,
   );
   const frames: number = Math.floor(Math.max(...instants) * FPS) + 1;
-  const known: Set<number> = new Set(instants);
+  const known: number[] = instants;
   const seconds: number[] = [
     ...instants,
     ...Array.from(
       { length: frames },
       (_: unknown, k: number): number => k / FPS,
-    ).filter((grid: number): boolean => !known.has(grid)),
+    ).filter((grid: number): boolean => !known.includes(grid)),
   ];
   function figure(
     performer: IMotionCaptureCase.IPerformer,

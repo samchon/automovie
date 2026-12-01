@@ -17,6 +17,7 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Capture cases of the standing exercises, three repetitions each from quiet
@@ -85,7 +86,8 @@ export function exerciseCases(
         TouchVerdicts.event(performance, "a", `bottom${i}`),
       );
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t).get(bone)!.worldPosition;
+        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+          .worldPosition;
       }
       function thigh(t: number, side: AutoMovieHumanSide): number {
         const hip: IAutoMovieVector3 = at(t, `${side}UpperLeg`);

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBaseball,
@@ -80,7 +83,7 @@ export function baseballCases(
       const mid: number = (ready + relax) / 2;
       const bones = performance.bones("a", mid);
       function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bones.get(bone)!.worldPosition;
+        return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       const palm = { surface: "palm", shape: "flat" } as const;
       const off = everydayVerdicts.grounded(performance, "a", body);
@@ -98,8 +101,12 @@ export function baseballCases(
       ];
       switch (kind) {
         case "catcherCrouch": {
-          const glove: IAutoMovieVector3 =
-            humanTouchEffectorPoint(body, bones, "left", palm);
+          const glove: IAutoMovieVector3 = humanTouchEffectorPoint(
+            body,
+            bones,
+            "left",
+            palm,
+          );
           const ahead: number = glove.z - at("chest").z;
           verdicts.push({
             name: "glove half an arm ahead of the chest",
@@ -109,8 +116,12 @@ export function baseballCases(
           break;
         }
         case "groundBall": {
-          const glove: IAutoMovieVector3 =
-            humanTouchEffectorPoint(body, bones, "left", palm);
+          const glove: IAutoMovieVector3 = humanTouchEffectorPoint(
+            body,
+            bones,
+            "left",
+            palm,
+          );
           // Above the floor and within 100 mm of it: a palm under the floor
           // is not near it.
           verdicts.push({

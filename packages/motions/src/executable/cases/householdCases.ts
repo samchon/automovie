@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanPerformance,
@@ -84,7 +87,7 @@ export function householdCases(
         const frame = who.body.surfaces.sockets.palmRight;
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          performance.bones("a", t).get(frame.bone)!,
+          performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;
       }
       let height: IHouseholdCasesHeight = {

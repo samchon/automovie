@@ -18,6 +18,7 @@ import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdicts } from "./StrikingVerdicts";
 import { strikingScenarios } from "./strikingScenarios";
 import { humanWeaponDefenceClassify } from "../../compose/internal/humanWeaponDefenceClassify";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Capture cases of the striking laws on the polygon man, for what the numeric
@@ -68,9 +69,12 @@ export function* strikingCases(
   // Every person those cases draw, prepared once for all of them.
   const people: ReadonlyMap<string, IPerson> = new Map(
     [
-      ...new Set<string>(
-        kept.flatMap((c: IKept): string[] => [c.who, c.partner]),
-      ),
+      ...kept
+        .flatMap((c: IKept): string[] => [c.who, c.partner])
+        .filter(
+          (value: string, at: number, list: readonly string[]): boolean =>
+            list.indexOf(value) === at,
+        ),
     ].map((name: string): [string, IPerson] => {
       const man: humanPolygonMan.IPolygonMan = MotionBodies.population(name);
       return [
@@ -267,7 +271,10 @@ function build(
       // The striking end joint's trail and the planned contact point.
       const points: IAutoMovieVector3[] = [];
       for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48)
-        points.push(performance.bones(p.id, t).get(limb)!.worldPosition);
+        points.push(
+          performance.bones(p.id, t)[AutoMovieEngineBoneIndex[limb]]!
+            .worldPosition,
+        );
       trails.push({ color: p.id === "a" ? 0xd0503c : 0x3c7ad0, points });
       if (record !== undefined)
         targets.push({ at: record.planned, radius: 0.02, color: 0xe0c040 });
@@ -291,15 +298,19 @@ function build(
             ? undefined
             : performance.bones(p.other.id, chamber);
         chambers[`${p.id} ${g.id}`] = {
-          knee: shown.get(`${side}LowerLeg`)!.worldPosition.y,
-          hip: shown.get(`${side}UpperLeg`)!.worldPosition.y,
+          knee: shown[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!
+            .worldPosition.y,
+          hip: shown[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition
+            .y,
           target: record.planned.y,
           ...(others === undefined
             ? {}
             : {
                 shoulders:
-                  (others.get("leftUpperArm")!.worldPosition.y +
-                    others.get("rightUpperArm")!.worldPosition.y) /
+                  (others[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition
+                    .y +
+                    others[AutoMovieEngineBoneIndex.rightUpperArm]!
+                      .worldPosition.y) /
                   2,
               }),
         };
@@ -396,9 +407,7 @@ function observeCover(
     .segments("b")
     .find((segment) => segment.name === "defend");
   const stop: number | undefined =
-    attack === undefined
-      ? undefined
-      : attack.plan.record?.()?.stop(attack.end);
+    attack === undefined ? undefined : attack.plan.record?.()?.stop(attack.end);
   const [read, set, plannedContact]: (number | undefined)[] =
     defence === undefined
       ? []

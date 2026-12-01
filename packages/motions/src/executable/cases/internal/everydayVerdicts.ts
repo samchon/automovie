@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
@@ -113,7 +114,8 @@ export namespace everydayVerdicts {
     to: number,
   ): number {
     function at(t: number): IAutoMovieVector3 {
-      return performance.bones(subject, t).get(bone)!.worldPosition;
+      return performance.bones(subject, t)[AutoMovieEngineBoneIndex[bone]]!
+        .worldPosition;
     }
     let worst: number = 0;
     for (let t: number = from; t + 1 / 24 <= to + 1e-9; t += 1 / 24) {
@@ -267,8 +269,6 @@ type WithinUnit = "mm" | "deg";
  * The record of `IGroundedWorst`'s site.
  */
 type IGroundedWorst = { value: number; where: string };
-
-
 
 /*
  * The alternatives of `PlantPart`'s site.

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
@@ -253,7 +256,7 @@ export namespace FamilyCaseKit {
   ): number {
     // The collider floor minimum's one owner, over the selected bones.
     return prepareHumanColliderMinima(body, [
-      new Set([...humanColliderBones(body)].filter(of)),
+      [...humanColliderBones(body)].filter(of),
     ])(performance.bones(subject, seconds))[0]!;
   }
 
@@ -341,9 +344,9 @@ export namespace FamilyCaseKit {
   ): number {
     let worst: number = 0;
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-      const at: IAutoMovieVector3 = performance
-        .bones(subject, t)
-        .get(bone)!.worldPosition;
+      const at: IAutoMovieVector3 = performance.bones(subject, t)[
+        AutoMovieEngineBoneIndex[bone]
+      ]!.worldPosition;
       const goal: IAutoMovieVector3 = point(t);
       worst = Math.max(
         worst,
@@ -394,7 +397,6 @@ type BandUnit = "mm" | "deg" | "s";
  * The record of `IStabilityWorst`'s site.
  */
 type IStabilityWorst = { value: number; at: number };
-
 
 /*
  * The alternatives of `AngleAxis`'s site.

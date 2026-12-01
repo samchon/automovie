@@ -1,4 +1,7 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbLadder,
@@ -75,7 +78,7 @@ export function climbCases(
         who.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
       return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         frame,
-        performance.bones("a", t).get(frame.bone)!,
+        performance.bones("a", t)[AutoMovieEngineBoneIndex[frame.bone]]!,
       ).point;
     }
     function at(share: number): number {

@@ -1,11 +1,10 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -133,8 +132,7 @@ export function athleticsCases(
       TouchVerdicts.within(
         "centre of mass behind the start line",
         (t: number): number => {
-          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-            performance.bones("a", t);
+          const bones: IAutoMovieResolvedBones = performance.bones("a", t);
           const centre: IAutoMovieVector3 =
             AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
               mass,

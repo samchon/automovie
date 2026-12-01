@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
@@ -97,7 +98,8 @@ export function handlingCases(
             .walk({ to: { x: 0, y: 0, z: 0.6 } }).node,
         });
       function shoulderAt(t: number): IAutoMovieVector3 {
-        return rehearsal.bones("a", t).get("rightUpperArm")!.worldPosition;
+        return rehearsal.bones("a", t)[AutoMovieEngineBoneIndex.rightUpperArm]!
+          .worldPosition;
       }
       // The bottle stands so its grip, on the axis 0.095 m up, lies 85 % of
       // the arm's reach from the shoulder, the palm 0.035 m short of the axis.
@@ -247,7 +249,8 @@ export function handlingCases(
           Math.min(
             ...HumanGrip.bones("right", digit).map(
               (bone: AutoMovieHumanoidBone): number => {
-                const r: IAutoMovieResolvedBone = bones.get(bone)!;
+                const r: IAutoMovieResolvedBone =
+                  bones[AutoMovieEngineBoneIndex[bone]]!;
                 const shape = body.profile.segments
                   .find((s) => s.bone === bone)!
                   .shapes.find((s) => s.kind === "capsule")!;
@@ -287,9 +290,9 @@ export function handlingCases(
 
       // The carry: the bottle's offset in the hand from the grip to the placing.
       function offset(t: number): IAutoMovieVector3 {
-        const hand: IAutoMovieResolvedBone = performance
-          .bones("a", t)
-          .get("rightHand")!;
+        const hand: IAutoMovieResolvedBone = performance.bones("a", t)[
+          AutoMovieEngineBoneIndex.rightHand
+        ]!;
         return AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(hand.worldRotation),
           AutoMovieEngineVector3.subtract(
@@ -323,14 +326,16 @@ export function handlingCases(
       let slip: number = 0;
       for (const segment of [up, down])
         for (const foot of ["leftFoot", "rightFoot"] as const) {
-          const from: IAutoMovieVector3 = performance
-            .bones("a", segment.entryTime)
-            .get(foot)!.worldPosition;
+          const from: IAutoMovieVector3 = performance.bones(
+            "a",
+            segment.entryTime,
+          )[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
           for (let t: number = segment.entryTime; t <= segment.end; t += 1 / 24)
             slip = Math.max(
               slip,
               AutoMovieEngineVector3.distance(
-                performance.bones("a", t).get(foot)!.worldPosition,
+                performance.bones("a", t)[AutoMovieEngineBoneIndex[foot]]!
+                  .worldPosition,
                 from,
               ),
             );
@@ -352,7 +357,10 @@ export function handlingCases(
         t <= performance.duration;
         t += 1 / 48
       ) {
-        trail.push(performance.bones("a", t).get("rightHand")!.worldPosition);
+        trail.push(
+          performance.bones("a", t)[AutoMovieEngineBoneIndex.rightHand]!
+            .worldPosition,
+        );
         path.push(centre(t));
       }
       out.push({
