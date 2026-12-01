@@ -248,7 +248,7 @@ export namespace leggedPose {
             sum + AutoMovieEngineVector3.length(link.rest.position),
           0,
         );
-      const range: IAutoMovieMotionStride.IRange | undefined = leggedRange.read(
+      const range: IAutoMovieMotionStride.IRange | undefined = leggedRange(
         {
           joint: rest.links[effector.chain[0]!].position,
           tip: rest.links[effector.chain[n - 1]!].position,

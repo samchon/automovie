@@ -11,7 +11,30 @@ import type {
  * the standing height: its centre is the sole under the leg's first joint, and
  * its fore-and-aft deviation the disc's half chord along the nominal stance's
  * side line.
+ * Returns: The box, or nothing for a leg that stands beyond its soft reach.
  */
+export function leggedRange(
+  props: leggedRange.IProps,
+): IAutoMovieMotionStride.IRange | undefined {
+  const { joint, tip, sole, reach } = props;
+  const height: number = joint.y - tip.y;
+  const square: number = reach * reach - height * height;
+  const side: number = joint.x - tip.x;
+  if (!(square > side * side)) return undefined;
+  return {
+    nominal: {
+      x: joint.x + (sole.x - tip.x),
+      y: sole.y,
+      z: joint.z + (sole.z - tip.z),
+    },
+    deviation: {
+      x: Math.sqrt(square),
+      y: 0,
+      z: Math.sqrt(square - side * side),
+    },
+  };
+}
+
 export namespace leggedRange {
   export interface IProps {
     /* The leg's first joint at rest, in the body's frame. */
@@ -22,28 +45,5 @@ export namespace leggedRange {
     sole: IAutoMovieVector3;
     /* How far the tip's joint may lie from the first joint. */
     reach: number;
-  }
-
-  /* The box, or nothing for a leg that stands beyond its soft reach. */
-  export function read(
-    props: IProps,
-  ): IAutoMovieMotionStride.IRange | undefined {
-    const { joint, tip, sole, reach } = props;
-    const height: number = joint.y - tip.y;
-    const square: number = reach * reach - height * height;
-    const side: number = joint.x - tip.x;
-    if (!(square > side * side)) return undefined;
-    return {
-      nominal: {
-        x: joint.x + (sole.x - tip.x),
-        y: sole.y,
-        z: joint.z + (sole.z - tip.z),
-      },
-      deviation: {
-        x: Math.sqrt(square),
-        y: 0,
-        z: Math.sqrt(square - side * side),
-      },
-    };
   }
 }
