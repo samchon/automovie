@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -33,6 +34,21 @@ export namespace AutoMovieEngineMotionChain {
 
   /** The default residual of an aim, degrees, below which its passes stop. */
   export const AIM_TOLERANCE: number = 1e-3;
+
+  /**
+   * The budget of an aim read at every sample, such as a gaze on a moving
+   * target or a trunk kept clear while the body moves: four passes, stopping
+   * once the residual is under the film's angular refinement
+   * (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`, half a degree). Godot's
+   * per-frame iterative IK runs the same budget, four iterations from the
+   * animated pose (Godot 7c97c297793ce4711679491d34693a5719a79ebe,
+   * `doc/classes/IterateIK3D.xml`, lines 173-180). Keep the default budget
+   * for a fit at a key.
+   */
+  export const AIM_READ: IAutoMovieMotionChain.ISolver = {
+    iterations: 4,
+    tolerance: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+  };
 
   /**
    * The residual of a two-link or one-link reach, metres, at or below which an

@@ -1,3 +1,10 @@
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+
 /**
  * A curve through a channel's key values, read in closed form at any time: the
  * curve animation runtimes draw between keys, so a value is prepared only at
@@ -36,7 +43,13 @@
  * two keys with their tangents, in `makima_interpolate_in_time`'s basis
  * (`animation.cpp`, lines 2557-2560). A key's tangent comes from its own
  * declaration or its neighbours' values, never from another key's declared
- * tangent. The curve is C1 at every key.
+ * tangent. A pass key's tangent is then limited so no segment between
+ * monotone keys turns back (Fritsch and Carlson 1980, SIAM J. Numer. Anal.
+ * 17:238): zero where its sign differs from a segment's slope, and scaled so
+ * the segment's two tangents over its slope, alpha and beta, keep alpha^2 +
+ * beta^2 <= 9; a key between rising and falling segments therefore rests. A
+ * declared rate that would turn a segment back is refused. The curve is C1 at
+ * every key but a velocity key that declares a different rate leaving it.
  *
  * An angular channel (`IOptions.angle`) is unwrapped along the keys first, each
  * key taken the short way round from the one before, so the curve turns
@@ -76,10 +89,20 @@ export namespace AutoMovieEngineMotionKeyCurve {
 
     /**
      * The channel's rate at the key, the caller's unit per second (degrees
-     * per second for an angular channel): the curve's tangent on both sides
-     * of the key.
+     * per second for an angular channel): the curve's tangent arriving at the
+     * key, and leaving it unless `after` says otherwise. It must keep both of
+     * its segments monotone (`VelocityRefusal`).
      */
     velocity: number;
+
+    /**
+     * The rate leaving the key, where an impact or a release changes it, the
+     * caller's unit per second; `velocity` is then the rate arriving, as a
+     * glTF 2.0 cubic-spline key's in- and out-tangents are (Godot
+     * `gltf_document.cpp`, lines 5086-5088). Absent, the curve leaves at
+     * `velocity`.
+     */
+    after?: number;
   }
 
   /**
@@ -115,18 +138,21 @@ export namespace AutoMovieEngineMotionKeyCurve {
    *
    * Throws when there is no key, when a key's time or value is not finite, or
    * when the key times do not strictly increase. Merge two keys at one time
-   * into one, or move the later one after the earlier.
+   * into one, or move the later one after the earlier. Throws a
+   * `VelocityRefusal` when a declared rate would turn the curve back between
+   * its key and a neighbour.
    *
    * @param keys The keys, at least one, their times strictly increasing.
    * @param options Whether the channel is angular.
-   * @returns The value at a second: the first key's before it, the last key's
-   *   after it, and the curve between. A read keeps no state, so a time reads
-   *   the same value in any reading order.
+   * @returns The value at a second: the first key's before it (and for a NaN
+   *   second), the last key's after it, and the curve between; and its `rate`.
+   *   A read keeps no state, so a time reads the same value in any reading
+   *   order.
    */
   export function prepare(
     keys: readonly IKey[],
     options: IOptions = {},
-  ): (time: number) => number {
+  ): IPrepared {
     if (keys.length === 0) throw new Error("a key curve needs a key");
     const times: number[] = keys.map((key: IKey): number => key.time);
     const values: number[] = [];
@@ -145,7 +171,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
     const n: number = keys.length;
     if (n === 1) {
       const only: number = values[0]!;
-      return (): number => only;
+      return Object.assign((): number => only, { rate: (): number => 0 });
     }
 
     // The segments' slopes, extended by two Akima slopes either side.
@@ -167,28 +193,96 @@ export namespace AutoMovieEngineMotionKeyCurve {
       after,
       afterAfter,
     ];
-    // Key k's tangent: zero at a stop, the declared rate at a velocity key,
-    // else from the slopes of segments k - 2 .. k + 1, slope i of the keys
-    // being `extended[i + 2]`.
-    const tangents: number[] = keys.map((key: IKey, k: number): number =>
-      key.type === "stop"
-        ? 0
-        : key.type === "velocity"
-          ? key.velocity
-          : makima(
-              extended[k]!,
-              extended[k + 1]!,
-              extended[k + 2]!,
-              extended[k + 3]!,
-            ),
-    );
+    // Each key's tangent arriving and leaving: zero at a stop, the declared
+    // rates at a velocity key, else from the slopes of segments k - 2 .. k + 1,
+    // slope i of the keys being `extended[i + 2]`.
+    const arriving: number[] = [];
+    const leaving: number[] = [];
+    for (let k: number = 0; k < n; ++k) {
+      const key: IKey = keys[k]!;
+      const tangent: number =
+        key.type === "stop"
+          ? 0
+          : key.type === "velocity"
+            ? key.velocity
+            : makima(
+                extended[k]!,
+                extended[k + 1]!,
+                extended[k + 2]!,
+                extended[k + 3]!,
+              );
+      arriving.push(tangent);
+      leaving.push(
+        key.type === "velocity" ? (key.after ?? key.velocity) : tangent,
+      );
+    }
+
+    // Fritsch and Carlson 1980 (SIAM J. Numer. Anal. 17:238, steps 3 to 5):
+    // a pass key's tangent against a segment's slope is turned to zero where
+    // its sign differs, and a segment's tangent pair (alpha, beta) is scaled
+    // into alpha^2 + beta^2 <= 9, inside the monotone region, so no segment
+    // between monotone keys overshoots. Stops and declared rates are kept.
+    // A pass key's one tangent, arriving and leaving alike.
+    function settle(k: number, tangent: number): void {
+      leaving[k] = tangent;
+      arriving[k] = tangent;
+    }
+    for (let i: number = 0; i < n - 1; ++i) {
+      const free0: boolean = keys[i]!.type === "pass";
+      const free1: boolean = keys[i + 1]!.type === "pass";
+      const delta: number = slopes[i]!;
+      if (delta === 0) {
+        if (free0) settle(i, 0);
+        if (free1) settle(i + 1, 0);
+        continue;
+      }
+      let alpha: number = leaving[i]! / delta;
+      let beta: number = arriving[i + 1]! / delta;
+      if (free0 && alpha < 0) alpha = 0;
+      if (free1 && beta < 0) beta = 0;
+      const squared: number = alpha * alpha + beta * beta;
+      if (squared > 9) {
+        if (free0 && free1) {
+          const tau: number = 3 / Math.sqrt(squared);
+          alpha *= tau;
+          beta *= tau;
+        } else if (free0) alpha = Math.sqrt(Math.max(0, 9 - beta * beta));
+        else if (free1) beta = Math.sqrt(Math.max(0, 9 - alpha * alpha));
+      }
+      if (free0) settle(i, alpha * delta);
+      if (free1) settle(i + 1, beta * delta);
+    }
+
+    // A declared rate that leaves an adjacent segment out of the monotone
+    // region (Fritsch and Carlson, Lemma 2) is refused with the rates that
+    // certainly keep both of its segments monotone: 0 to 3 times each
+    // segment's slope (their box [0, 3]^2 lies inside the region).
+    for (let k: number = 0; k < n; ++k) {
+      if (keys[k]!.type !== "velocity") continue;
+      const sides: number[] = [];
+      if (k > 0) sides.push(k - 1);
+      if (k < n - 1) sides.push(k);
+      for (const i of sides)
+        if (!monotone(slopes[i]!, leaving[i]!, arriving[i + 1]!)) {
+          let min: number = -Infinity;
+          let max: number = Infinity;
+          for (const j of sides) {
+            const low: number = Math.min(0, 3 * slopes[j]!);
+            const high: number = Math.max(0, 3 * slopes[j]!);
+            min = Math.max(min, low);
+            max = Math.min(max, high);
+          }
+          throw new VelocityRefusal(k, min, max);
+        }
+    }
     const stops: boolean[] = keys.map(
       (key: IKey): boolean => key.type === "stop",
     );
 
-    return (time: number): number => {
-      if (!(time > times[0]!)) return values[0]!;
-      if (!(time < times[n - 1]!)) return values[n - 1]!;
+    // The segment holding a second, by binary search over the key times, and
+    // its parameter; -1 outside the keys.
+    function segment(time: number): number {
+      if (!(time > times[0]!) || !(time < times[n - 1]!)) return -1;
       let low: number = 0;
       let high: number = n - 1;
       while (high - low > 1) {
@@ -196,6 +290,13 @@ export namespace AutoMovieEngineMotionKeyCurve {
         if (times[middle]! <= time) low = middle;
         else high = middle;
       }
+      return low;
+    }
+    const read: IPrepared = (time: number): number => {
+      if (!(time > times[0]!)) return values[0]!;
+      if (!(time < times[n - 1]!)) return values[n - 1]!;
+      const low: number = segment(time);
+      const high: number = low + 1;
       const h: number = times[high]! - times[low]!;
       const s: number = (time - times[low]!) / h;
       const from: number = values[low]!;
@@ -208,13 +309,350 @@ export namespace AutoMovieEngineMotionKeyCurve {
       const s3: number = s2 * s;
       return (
         (2 * s3 - 3 * s2 + 1) * from +
-        (s3 - 2 * s2 + s) * h * tangents[low]! +
+        (s3 - 2 * s2 + s) * h * leaving[low]! +
         (-2 * s3 + 3 * s2) * to +
-        (s3 - s2) * h * tangents[high]!
+        (s3 - s2) * h * arriving[high]!
+      );
+    };
+    read.rate = (time: number): number => {
+      const low: number = segment(time);
+      if (low < 0) return 0;
+      const high: number = low + 1;
+      const h: number = times[high]! - times[low]!;
+      const s: number = (time - times[low]!) / h;
+      const from: number = values[low]!;
+      const to: number = values[high]!;
+      if (stops[low]! && stops[high]!) {
+        const u: number = s * (1 - s);
+        return ((to - from) * 30 * u * u) / h;
+      }
+      const s2: number = s * s;
+      return (
+        ((6 * s2 - 6 * s) * from +
+          (3 * s2 - 4 * s + 1) * h * leaving[low]! +
+          (-6 * s2 + 6 * s) * to +
+          (3 * s2 - 2 * s) * h * arriving[high]!) /
+        h
+      );
+    };
+    return read;
+  }
+
+  /**
+   * A prepared channel: its value at a second, and `rate`, its rate at a
+   * second in the channel's unit per second (zero outside the keys; at a key's
+   * own second, the rate leaving it).
+   */
+  export interface IPrepared {
+    (time: number): number;
+    rate: (time: number) => number;
+  }
+
+  /**
+   * One key of a vector channel, such as an effector's position: the same
+   * three kinds as a scalar key, with a vector value and vector rates.
+   */
+  export type IVectorKey =
+    | (IVectorKeyBase & { type: "pass" | "stop" })
+    | IVectorVelocityKey;
+
+  /**
+   * A vector key the curve passes at declared rates, per axis.
+   */
+  export interface IVectorVelocityKey extends IVectorKeyBase {
+    /** Discriminant. */
+    type: "velocity";
+
+    /** The rate arriving at the key, the caller's unit per second. */
+    velocity: IAutoMovieVector3;
+
+    /** The rate leaving it; absent, `velocity`. */
+    after?: IAutoMovieVector3;
+  }
+
+  /**
+   * The time and value every vector key holds.
+   */
+  export interface IVectorKeyBase {
+    /** Seconds, finite; strictly increasing along the keys. */
+    time: number;
+
+    /** The channel's value at the key, in the caller's unit. */
+    value: IAutoMovieVector3;
+  }
+
+  /**
+   * A prepared vector channel: its value at a second and its rate.
+   */
+  export interface IPreparedVector {
+    (time: number): IAutoMovieVector3;
+    rate: (time: number) => IAutoMovieVector3;
+  }
+
+  /**
+   * One key of a rotation channel, such as a held prop's attitude.
+   */
+  export interface IRotationKey {
+    /**
+     * `stop` where the rotation rests, `pass` where it turns on through.
+     */
+    type: "pass" | "stop";
+
+    /** Seconds, finite; strictly increasing along the keys. */
+    time: number;
+
+    /** The rotation at the key, a unit quaternion. */
+    value: IAutoMovieQuaternion;
+  }
+
+  /**
+   * Prepare a rotation channel through its keys. A segment between two stops
+   * turns along the shortest arc on the minimum-jerk share, resting at both
+   * ends, as the scalar stops do. Any other segment is Godot's spherical cubic
+   * in time: the four neighbouring keys' rotations, taken the short way round,
+   * read as rotation vectors about the segment's slerp at the same share and
+   * interpolated there by the Barry-Goldman cubic in time (Godot
+   * 7c97c297793ce4711679491d34693a5719a79ebe, `core/math/quaternion.cpp`,
+   * `spherical_cubic_interpolate_in_time`, line 236, and
+   * `core/math/math_funcs.h`, `cubic_interpolate_in_time`). A read finds its
+   * segment by binary search and keeps no state.
+   *
+   * @param keys The keys, at least one, their times strictly increasing.
+   * @returns The rotation at a second, a fresh unit quaternion: the first
+   *   key's before it, the last key's after it.
+   */
+  export function prepareRotation(
+    keys: readonly IRotationKey[],
+  ): (time: number) => IAutoMovieQuaternion {
+    if (keys.length === 0) throw new Error("a key curve needs a key");
+    for (let k: number = 1; k < keys.length; ++k)
+      if (!(keys[k]!.time > keys[k - 1]!.time))
+        throw new Error("a key curve's key times must strictly increase");
+    const n: number = keys.length;
+    // Each key on the same side of the sphere as the one before.
+    const values: IAutoMovieQuaternion[] = [];
+    for (let k: number = 0; k < n; ++k) {
+      const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        keys[k]!.value,
+      );
+      const before: IAutoMovieQuaternion | undefined = values[k - 1];
+      values.push(
+        before !== undefined && quaternionDot(before, q) < 0 ? negated(q) : q,
+      );
+    }
+    return (time: number): IAutoMovieQuaternion => {
+      if (n === 1 || !(time > keys[0]!.time)) return { ...values[0]! };
+      if (!(time < keys[n - 1]!.time)) return { ...values[n - 1]! };
+      let low: number = 0;
+      let high: number = n - 1;
+      while (high - low > 1) {
+        const middle: number = (low + high) >> 1;
+        if (keys[middle]!.time <= time) low = middle;
+        else high = middle;
+      }
+      const t0: number = keys[low]!.time;
+      const span: number = keys[high]!.time - t0;
+      const s: number = (time - t0) / span;
+      const from: IAutoMovieQuaternion = values[low]!;
+      const to: IAutoMovieQuaternion = values[high]!;
+      if (keys[low]!.type === "stop" && keys[high]!.type === "stop") {
+        const s3: number = s * s * s;
+        return AutoMovieEngineQuaternion.slerp(
+          from,
+          to,
+          s3 * (10 + s * (-15 + 6 * s)),
+        );
+      }
+      const pre: IAutoMovieQuaternion = low > 0 ? values[low - 1]! : from;
+      const post: IAutoMovieQuaternion = high < n - 1 ? values[high + 1]! : to;
+      const preT: number = low > 0 ? keys[low - 1]!.time - t0 : 0;
+      const postT: number =
+        high < n - 1 ? keys[high + 1]!.time - t0 : span;
+      const blend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        from,
+        to,
+        s,
+      );
+      const inverse: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.inverse(blend);
+      function ln(q: IAutoMovieQuaternion): IAutoMovieVector3 {
+        return quaternionLog(AutoMovieEngineQuaternion.multiply(inverse, q));
+      }
+      const a: IAutoMovieVector3 = ln(from);
+      const b: IAutoMovieVector3 = ln(to);
+      const p: IAutoMovieVector3 = ln(pre);
+      const q: IAutoMovieVector3 = ln(post);
+      const at: number = s * span;
+      const v: IAutoMovieVector3 = {
+        x: barryGoldman(a.x, b.x, p.x, q.x, at, span, preT, postT),
+        y: barryGoldman(a.y, b.y, p.y, q.y, at, span, preT, postT),
+        z: barryGoldman(a.z, b.z, p.z, q.z, at, span, preT, postT),
+      };
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(blend, quaternionExp(v)),
       );
     };
   }
 
+  /*
+   * Godot's `cubic_interpolate_in_time` (Barry-Goldman), at second `t` of a
+   * segment from 0 to `toT` with its neighbours at `preT` (not positive) and
+   * `postT` (not less than `toT`).
+   */
+  function barryGoldman(
+    from: number,
+    to: number,
+    pre: number,
+    post: number,
+    t: number,
+    toT: number,
+    preT: number,
+    postT: number,
+  ): number {
+    function lerp(a: number, b: number, w: number): number {
+      return a + (b - a) * w;
+    }
+    const a1: number = lerp(pre, from, preT === 0 ? 0 : (t - preT) / -preT);
+    const a2: number = lerp(from, to, toT === 0 ? 0.5 : t / toT);
+    const a3: number = lerp(
+      to,
+      post,
+      postT - toT === 0 ? 1 : (t - toT) / (postT - toT),
+    );
+    const b1: number = lerp(a1, a2, toT - preT === 0 ? 0 : (t - preT) / (toT - preT));
+    const b2: number = lerp(a2, a3, postT === 0 ? 1 : t / postT);
+    return lerp(b1, b2, toT === 0 ? 0.5 : t / toT);
+  }
+
+  /*
+   * A unit quaternion's rotation vector, its axis times its angle (Godot
+   * `Quaternion::log`), the short way round.
+   */
+  function quaternionLog(q: IAutoMovieQuaternion): IAutoMovieVector3 {
+    const r: IAutoMovieQuaternion = q.w < 0 ? negated(q) : q;
+    const length: number = Math.hypot(r.x, r.y, r.z);
+    if (length === 0) return { x: 0, y: 0, z: 0 };
+    const angle: number = 2 * Math.atan2(length, r.w);
+    return {
+      x: (r.x / length) * angle,
+      y: (r.y / length) * angle,
+      z: (r.z / length) * angle,
+    };
+  }
+
+  /*
+   * The unit quaternion of a rotation vector (Godot `Quaternion::exp`).
+   */
+  function quaternionExp(v: IAutoMovieVector3): IAutoMovieQuaternion {
+    const angle: number = Math.hypot(v.x, v.y, v.z);
+    if (angle === 0) return { x: 0, y: 0, z: 0, w: 1 };
+    const half: number = Math.sin(angle / 2) / angle;
+    return {
+      x: v.x * half,
+      y: v.y * half,
+      z: v.z * half,
+      w: Math.cos(angle / 2),
+    };
+  }
+
+  /*
+   * Two quaternions' four-dimensional dot product.
+   */
+  function quaternionDot(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+  }
+
+  /*
+   * A quaternion's negation, the same rotation.
+   */
+  function negated(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
+  }
+
+  /**
+   * Prepare a vector channel through its keys: each axis is the scalar curve
+   * of `prepare` through that axis's values, so two stop keys move the vector
+   * along the straight line between them on the minimum-jerk quintic, as
+   * Godot's vector tracks interpolate per component (Godot
+   * 7c97c297793ce4711679491d34693a5719a79ebe, `core/math/vector3.h`, line 311).
+   * Refusals are `prepare`'s, read on the axis that fails.
+   *
+   * @param keys The keys, at least one, their times strictly increasing.
+   * @returns The value at a second and its rate, per axis as `prepare` reads.
+   */
+  export function prepareVector(keys: readonly IVectorKey[]): IPreparedVector {
+    const axes: IPrepared[] = (["x", "y", "z"] as const).map(
+      (axis: "x" | "y" | "z"): IPrepared =>
+        prepare(
+          keys.map(
+            (key: IVectorKey): IKey =>
+              key.type === "velocity"
+                ? {
+                    type: "velocity",
+                    time: key.time,
+                    value: key.value[axis],
+                    velocity: key.velocity[axis],
+                    ...(key.after === undefined
+                      ? {}
+                      : { after: key.after[axis] }),
+                  }
+                : { type: key.type, time: key.time, value: key.value[axis] },
+          ),
+        ),
+    );
+    const [x, y, z] = axes as [IPrepared, IPrepared, IPrepared];
+    const read: IPreparedVector = (time: number): IAutoMovieVector3 => ({
+      x: x(time),
+      y: y(time),
+      z: z(time),
+    });
+    read.rate = (time: number): IAutoMovieVector3 => ({
+      x: x.rate(time),
+      y: y.rate(time),
+      z: z.rate(time),
+    });
+    return read;
+  }
+
+  /**
+   * The refusal of a declared rate that would make the curve turn back
+   * between its key and a neighbour: an out-and-back on monotone keys. Lower
+   * the rate into `min` to `max`, which certainly keeps both of its segments
+   * monotone, or add a key where the motion turns.
+   */
+  export class VelocityRefusal extends Error {
+    /**
+     * @param key The refused key's index.
+     * @param min The least rate certainly kept, the channel's unit per second.
+     * @param max The greatest.
+     */
+    public constructor(
+      public readonly key: number,
+      public readonly min: number,
+      public readonly max: number,
+    ) {
+      super(
+        `a key curve's velocity key ${key} turns the curve back between keys; fix: declare a rate from ${min} to ${max}, or add a key where the motion turns`,
+      );
+    }
+  }
+
+  /*
+   * Whether a cubic Hermite segment of slope `delta` with end tangents `m0`
+   * and `m1` is monotone: Fritsch and Carlson 1980, Lemma 2, with alpha and
+   * beta the tangents over the slope. A flat segment is monotone only with
+   * flat tangents.
+   */
+  function monotone(delta: number, m0: number, m1: number): boolean {
+    if (delta === 0) return m0 === 0 && m1 === 0;
+    const alpha: number = m0 / delta;
+    const beta: number = m1 / delta;
+    if (alpha < 0 || beta < 0) return false;
+    if (alpha + beta - 2 <= 0) return true;
+    if (2 * alpha + beta - 3 <= 0 || alpha + 2 * beta - 3 <= 0) return true;
+    const t: number = 2 * alpha + beta - 3;
+    return alpha - (t * t) / (3 * (alpha + beta - 2)) >= 0;
+  }
   /*
    * The modified Akima tangent of a key from the slopes of the two segments
    * before it (`m0`, `m1`) and the two after it (`m2`, `m3`): Godot

@@ -127,8 +127,14 @@ function taut(
 }
 
 /*
- * The ξ > 0 with sinh ξ / ξ = r, for r > 1, by bisection to floating-point
- * resolution between 0 and a proven upper bound.
+ * The ξ > 0 with sinh ξ / ξ = r, for r > 1, to floating-point resolution
+ * between 0 and a proven upper bound. `g(ξ) = sinh ξ - r ξ` is convex on
+ * (0, ∞) and crosses zero once there, rising past it with the known
+ * derivative `cosh ξ - r`, so a Newton step inside the bracket the signs keep,
+ * replaced by the bracket's midpoint wherever it would leave it, closes the
+ * bracket in a few reads instead of about fifty-five halvings (ruckig
+ * 14c9814ff00e683daa3877028b422411d2264653, `include/ruckig/roots.hpp`,
+ * `shrink_interval`, lines 337-390, MIT).
  */
 function shape(r: number): number {
   let low: number = 0;
@@ -136,11 +142,19 @@ function shape(r: number): number {
     Math.sqrt(6 * (r - 1)),
     2 * Math.log(2 * r) + 1,
   );
+  let x: number = high;
   for (let i: number = 0; i < 2200; ++i) {
-    const middle: number = low + (high - low) / 2;
-    if (middle <= low || middle >= high) break;
-    if (Math.sinh(middle) / middle < r) low = middle;
-    else high = middle;
+    if (Math.sinh(x) / x < r) low = x;
+    else high = x;
+    const slope: number = Math.cosh(x) - r;
+    const newton: number =
+      slope > 0 ? x - (Math.sinh(x) - r * x) / slope : NaN;
+    // A Newton step that no longer moves the iterate is the root.
+    if (newton === x) return x;
+    const next: number =
+      newton > low && newton < high ? newton : low + (high - low) / 2;
+    if (next <= low || next >= high) break;
+    x = next;
   }
   return low + (high - low) / 2;
 }

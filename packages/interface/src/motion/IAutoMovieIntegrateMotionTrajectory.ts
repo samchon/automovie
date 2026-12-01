@@ -81,6 +81,32 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * whole operation. Ignored in fixed-step mode.
      */
     partition?: IAutoMovieMotionTrajectoryPartition.IPartition;
+
+    /**
+     * Optional events that end the trajectory where they occur, such as a
+     * sliding prop coming to rest or a body touching down. Each is a
+     * function `g(t, x)` of the state whose sign change marks the event; the
+     * first event reached ends the trajectory at its second, read on the
+     * steps' Hermite output between knots (SciPy `solve_ivp`'s events;
+     * Hairer, Nørsett and Wanner II.6). Fixed-step vector states only: an
+     * orientation block or a tolerance ignores them.
+     */
+    events?: readonly IEvent[];
+  }
+
+  /** An event that ends an integration where its function crosses zero. */
+  export interface IEvent {
+    /**
+     * The event's function of the second and the vector state, continuous in
+     * both.
+     */
+    g: (t: number, x: readonly number[]) => number;
+
+    /**
+     * Which crossings count: from negative to positive (`rising`), positive
+     * to negative (`falling`) or either; either when absent.
+     */
+    direction?: "rising" | "falling" | "either";
   }
 
   /**
@@ -173,5 +199,11 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * vector block.
      */
     orientation?: (time: number) => IAutoMovieQuaternion | null;
+
+    /**
+     * The event that ended the trajectory at `t1`, by its index in the
+     * props' `events`; absent when it ran to the asked end.
+     */
+    stopped?: number;
   }
 }

@@ -139,28 +139,23 @@ export function resolveMutualGoal(
         Math.hypot(g - t, preferred - b.shoulder.y) * a.reach
       );
     }
-    let lo: number = 0;
-    let hi: number = g;
-    const near: number = excess(lo);
-    const far: number = near >= 0 ? near : excess(hi);
-    if (near >= 0) hi = lo;
-    else if (far <= 0) lo = hi;
-    else {
-      // The excess is continuous along the line, so its crossing is closed
-      // to the width `HALVINGS` bisections leave by false position and, for
-      // whatever width that leaves, by bisection (`bracketedCrossing`).
-      const closed: IResolveMutualGoalClosed = bracketedCrossing({
-        f: excess,
-        past: (value: number): boolean => value >= 0,
-        low: lo,
-        high: hi,
-        known: { low: near, high: far },
-        tolerance: (hi - lo) * 2 ** -HALVINGS,
-      });
-      lo = closed.low;
-      hi = closed.high;
-    }
-    const t: number = (lo + hi) / 2;
+    const near: number = excess(0);
+    // The excess rises strictly along the line, so where it changes sign its
+    // crossing is the one root in (0, g) of the squared condition
+    // `b.reach^2 (t^2 + ha^2) = a.reach^2 ((g - t)^2 + hb^2)`, an Apollonius
+    // condition quadratic in t, read in closed form instead of by search.
+    const t: number =
+      near >= 0
+        ? 0
+        : excess(g) <= 0
+          ? g
+          : equalFraction(
+              g,
+              preferred - a.shoulder.y,
+              preferred - b.shoulder.y,
+              a.reach,
+              b.reach,
+            );
     // The heights each straight arm reaches at its horizontal distance.
     const reachA: number = Math.sqrt(Math.max(0, a.limit * a.limit - t * t));
     const reachB: number = Math.sqrt(
@@ -205,18 +200,48 @@ export function resolveMutualGoal(
 }
 
 /*
- * The bisections whose final bracket width both crossing searches close to: a
+ * The bisections whose final bracket width the widest-gap search closes to: a
  * bracket of metres to the last digits of a double.
  */
 const HALVINGS: number = 50;
 
-interface IResolveMutualGoalMeetResult {
-  share: number;
-  low: number;
-  high: number;
+/*
+ * Where along a line of length `g` between two shoulders, at heights `ha` and
+ * `hb` below or above a preferred height, both arms are the same fraction of
+ * their reaches `ra` and `rb`: the root in [0, g] of `(rb^2 - ra^2) t^2 +
+ * 2 ra^2 g t + rb^2 ha^2 - ra^2 (g^2 + hb^2) = 0`, by the cancellation-free
+ * form of the quadratic formula (Press et al., Numerical Recipes, 5.6). The
+ * caller has seen the excess change sign on (0, g), so exactly one root lies
+ * there.
+ */
+function equalFraction(
+  g: number,
+  ha: number,
+  hb: number,
+  ra: number,
+  rb: number,
+): number {
+  const A: number = rb * rb - ra * ra;
+  const B: number = 2 * ra * ra * g;
+  const C: number = rb * rb * ha * ha - ra * ra * (g * g + hb * hb);
+  if (A === 0) return Math.min(g, Math.max(0, -C / B));
+  const q: number =
+    -(B + Math.sign(B) * Math.sqrt(Math.max(0, B * B - 4 * A * C))) / 2;
+  const roots: number[] = [q / A, q !== 0 ? C / q : q / A];
+  let best: number = roots[0]!;
+  let miss: number = Infinity;
+  for (const root of roots) {
+    const outside: number = Math.max(0, -root, root - g);
+    if (outside < miss) {
+      miss = outside;
+      best = root;
+    }
+  }
+  return Math.min(g, Math.max(0, best));
 }
 
-interface IResolveMutualGoalClosed {
+interface IResolveMutualGoalMeetResult {
+  share: number;
   low: number;
   high: number;
 }

@@ -90,6 +90,72 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
+   * Whether a warp stays within how far it may bend an authored path: its
+   * translation at most `stretch` times the path's own travel over the window,
+   * and its turn at most `turn` degrees. A warp beyond either bound no longer
+   * reads as the authored motion; refuse it with the limit rather than
+   * clamping it, since a clamped warp misses its target (the laws' "Out of
+   * reach"). Unreal's Lyra keeps stride and play-rate warps within 15 to 20%
+   * (Epic Games, "Adapting Lyra animation to your UE5 game").
+   *
+   * @param warp The displacement (`displacement`).
+   * @param travel The authored path's travel over the warp's window, metres,
+   *   not negative.
+   * @param limits The largest share of that travel the translation may add,
+   *   such as 0.2, and the largest turn, degrees.
+   * @returns Success, or the axis refused with its asked amount and its
+   *   limit: fix by choosing a landing nearer the target or another row.
+   */
+  export function admit(
+    warp: IAutoMovieMotionWarp.IDisplacement,
+    travel: number,
+    limits: IAdmitLimits,
+  ): IAdmitted | IRefused {
+    const asked: number = AutoMovieEngineVector3.length(warp.translation);
+    const reach: number = limits.stretch * travel;
+    if (asked > reach)
+      return { success: false, type: "stretch", asked, limit: reach };
+    if (Math.abs(warp.yaw) > limits.turn)
+      return {
+        success: false,
+        type: "turn",
+        asked: Math.abs(warp.yaw),
+        limit: limits.turn,
+      };
+    return { success: true };
+  }
+
+  /** How far a warp may bend an authored path. */
+  export interface IAdmitLimits {
+    /** The largest translation, as a share of the path's travel, from 0. */
+    stretch: number;
+
+    /** The largest turn, degrees, from 0. */
+    turn: number;
+  }
+
+  /** A warp within its limits. */
+  export interface IAdmitted {
+    /** Discriminant. */
+    success: true;
+  }
+
+  /** A warp beyond a limit. */
+  export interface IRefused {
+    /** Discriminant. */
+    success: false;
+
+    /** Which limit: the translation (`stretch`, metres) or the turn (degrees). */
+    type: "stretch" | "turn";
+
+    /** The amount the warp asks. */
+    asked: number;
+
+    /** The most the limit allows. */
+    limit: number;
+  }
+
+  /**
    * The share of a warp reached at a second of its window by time: the
    * minimum-jerk share of `(seconds - from) / (at - from)`, 0 before the
    * window, 1 from its landing instant on.

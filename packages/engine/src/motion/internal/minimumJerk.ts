@@ -1,7 +1,5 @@
 import type { IAutoMovieMinimumJerk } from "@automovie/interface";
 
-import { bracketedBisection } from "../../math/internal/bracketedBisection";
-
 /*
  * Private minimum-jerk evaluations used by the Motion Sampling owner.
  */
@@ -51,19 +49,33 @@ export namespace minimumJerk {
   /*
    * The normalized time at which the profile has covered a share of its travel,
    * the inverse of `share`: 0 for a share of none or less, 1 for the whole
-   * travel or more, and otherwise the time `share` reaches it at, by bisection
-   * to 2^-48 of the unit, since the quintic is strictly increasing on [0, 1]
-   * and has no closed-form inverse.
+   * travel or more, and otherwise the time `share` reaches it at, to 2^-48 of
+   * the unit. The quintic is strictly increasing on [0, 1] with the known
+   * derivative `rate`, so a safeguarded Newton iteration finds it: a Newton
+   * step that leaves the bracket the signs keep is replaced by its midpoint,
+   * as ruckig's `shrink_interval` does (ruckig
+   * 14c9814ff00e683daa3877028b422411d2264653, `include/ruckig/roots.hpp`,
+   * lines 337-390, MIT). About five reads replace forty-eight halvings.
    */
   export function time(travel: number): number {
     if (travel <= 0) return 0;
     if (travel >= 1) return 1;
-    return bracketedBisection(
-      (u: number): boolean => share(u) < travel,
-      0,
-      1,
-      2 ** -48,
-    );
+    let low: number = 0;
+    let high: number = 1;
+    let u: number = travel;
+    for (let i: number = 0; i < 64; ++i) {
+      const miss: number = share(u) - travel;
+      if (miss === 0) return u;
+      if (miss < 0) low = u;
+      else high = u;
+      const slope: number = rate(u);
+      let next: number = slope > 0 ? u - miss / slope : NaN;
+      if (!(next > low && next < high)) next = (low + high) / 2;
+      if (Math.abs(next - u) <= 2 ** -48 || high - low <= 2 ** -48)
+        return next;
+      u = next;
+    }
+    return u;
   }
 
   /*

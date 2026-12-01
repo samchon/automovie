@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { bracketedRoot } from "../../math/internal/bracketedRoot";
 import { MotionTrajectoryRead } from "./trajectory/MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./trajectory/MotionTrajectoryRotation";
 import { MotionTrajectoryStepper } from "./trajectory/MotionTrajectoryStepper";
@@ -169,6 +170,15 @@ export namespace integrateMotionTrajectory {
     const ks: IAutoMovieIntegrateMotionTrajectory.IRate[] = [
       retained(t0, xs[0]!, qs[0]!),
     ];
+    // Events end the trajectory where they cross (vector states only).
+    const events: readonly IAutoMovieIntegrateMotionTrajectory.IEvent[] =
+      oriented ? [] : (props.events ?? []);
+    let signs: number[] = events.map(
+      (e: IAutoMovieIntegrateMotionTrajectory.IEvent): number =>
+        e.g(t0, xs[0]!),
+    );
+    let end: number = t1;
+    let stopped: number | undefined;
     for (let s: number = 0; s < steps; s++) {
       const t: number = times[s]!;
       const next: number = s === steps - 1 ? t1 : t0 + (s + 1) * h;
@@ -234,22 +244,91 @@ export namespace integrateMotionTrajectory {
             };
       const qn: IAutoMovieQuaternion | null =
         q === null ? null : AutoMovieEngineQuaternion.normalize(turn(q, step)!);
+      const kn: IAutoMovieIntegrateMotionTrajectory.IRate = retained(
+        next,
+        xn,
+        qn,
+      );
+
+      // The first event that crosses in its direction within this step ends
+      // the trajectory at its root on the step's cubic Hermite, the knots'
+      // own dense output (SciPy `solve_ivp` `solve_event_equation`; Hairer,
+      // Nørsett and Wanner II.6).
+      if (events.length !== 0) {
+        function hermite(time: number): number[] {
+          const u: number = (time - t) / dt;
+          const u2: number = u * u;
+          const u3: number = u2 * u;
+          return x.map(
+            (v: number, i: number): number =>
+              (2 * u3 - 3 * u2 + 1) * v +
+              (u3 - 2 * u2 + u) * dt * k1.dx[i]! +
+              (-2 * u3 + 3 * u2) * xn[i]! +
+              (u3 - u2) * dt * kn.dx[i]!,
+          );
+        }
+        const after: number[] = events.map(
+          (e: IAutoMovieIntegrateMotionTrajectory.IEvent): number =>
+            e.g(next, xn),
+        );
+        let first: number = Infinity;
+        events.forEach(
+          (e: IAutoMovieIntegrateMotionTrajectory.IEvent, k: number): void => {
+            const before: number = signs[k]!;
+            const now: number = after[k]!;
+            const rising: boolean = before < 0 && now >= 0;
+            const falling: boolean = before > 0 && now <= 0;
+            const counted: boolean =
+              e.direction === "rising"
+                ? rising
+                : e.direction === "falling"
+                  ? falling
+                  : rising || falling;
+            if (!counted) return;
+            const root: number =
+              now === 0
+                ? next
+                : bracketedRoot(
+                    (time: number): number => e.g(time, hermite(time)),
+                    t,
+                    next,
+                    dt * 2 ** -40,
+                  );
+            if (root < first) {
+              first = root;
+              stopped = k;
+            }
+          },
+        );
+        signs = after;
+        if (stopped !== undefined) {
+          end = first;
+          const xe: number[] = first === next ? xn : hermite(first);
+          times.push(first);
+          xs.push(xe);
+          qs.push(null);
+          ks.push(first === next ? kn : retained(first, xe, null));
+          break;
+        }
+      }
       times.push(next);
       xs.push(xn);
       qs.push(qn);
-      ks.push(retained(next, xn, qn));
+      ks.push(kn);
     }
 
-    return MotionTrajectoryRead.fixed({
-      t0,
-      t1,
-      h,
-      times,
-      xs,
-      qs,
-      ks,
-      oriented,
-    });
+    const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+      MotionTrajectoryRead.fixed({
+        t0,
+        t1: end,
+        h,
+        times,
+        xs,
+        qs,
+        ks,
+        oriented,
+      });
+    return stopped === undefined ? trajectory : { ...trajectory, stopped };
   }
 
   /*
