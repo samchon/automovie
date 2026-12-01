@@ -14,7 +14,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanArmDifferential } from "../../posture/internal/HumanArmDifferential";
+import { solveHumanArmDifferentialStep } from "../../posture/internal/solveHumanArmDifferentialStep";
 import { HUMAN_ARM_DIMENSIONS } from "../../posture/internal/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_ELBOW_PROBE } from "../../posture/internal/HUMAN_ARM_ELBOW_PROBE";
 import { HUMAN_ARM_TIP_PROBE } from "../../posture/internal/HUMAN_ARM_TIP_PROBE";
@@ -48,7 +48,7 @@ import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanAr
  *
  * The correction is zero at `start`; on the reach the goal's motion counts by
  * the share of the reach made. On the frame grid from there, each frame takes
- * one damped least-squares step (`HumanArmDifferential.step`) on the
+ * one damped least-squares step (`solveHumanArmDifferentialStep`) on the
  * contact's Jacobian at the corrected arm, toward the goal's motion since the
  * plan (`moved`) less the contact's motion the correction has already made,
  * so a goal that has not moved leaves the correction exactly zero and the arm
@@ -234,7 +234,7 @@ export function humanArmFollowFollower(
         read.error,
         share(t),
       );
-      step = HumanArmDifferential.step(
+      step = solveHumanArmDifferentialStep(
         setup,
         frame,
         current,

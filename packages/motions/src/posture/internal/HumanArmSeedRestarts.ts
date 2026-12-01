@@ -1,5 +1,7 @@
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
-import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
+import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
+import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
+import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
 
 /*
  * The restarts of a hold instant's inverse kinematics, tried after the caller's
@@ -28,9 +30,12 @@ import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
  * Returns: Each restart, each arm's coordinates.
  */
 export function* HumanArmSeedRestarts(
-  context: HumanArmSeedSpace.Chart,
+  context: Pick<
+    HumanArmTrajectoryModel.IContext,
+    "rest" | "back" | "free" | "bounds"
+  >,
 ): IterableIterator<number[][]> {
-  const space: HumanArmSeedSpace.ISpace = HumanArmSeedSpace.sampler(context);
+  const space: IHumanArmSeedSpace = readHumanArmSeedSpace(context);
   const arms: number = context.rest.length;
   for (let i: number = 1; i <= HUMAN_ARM_SEED_RESTARTS_RESTARTS; ++i) {
       const q: number[] = [...space.low];
@@ -56,7 +61,7 @@ export function* HumanArmSeedRestarts(
         q[disc.x] = r * Math.cos(theta);
         q[disc.y] = r * Math.sin(theta);
       }
-      yield HumanArmSeedSpace.split(q);
+      yield splitHumanArmCoordinates(q);
   }
 }
 /*

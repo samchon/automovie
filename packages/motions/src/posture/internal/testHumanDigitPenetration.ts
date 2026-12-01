@@ -5,12 +5,12 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HumanDigitReach } from "./HumanDigitReach";
+import { readHumanDigitDepth } from "./readHumanDigitDepth";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 
 /*
  * Whether either hand's finite posed phalanges penetrate a body collider.
- * Uses the same signed depth as `HumanDigitReach.depthAt`, with a strict zero
+ * Uses the same signed depth as `readHumanDigitDepth`, with a strict zero
  * boundary. A positive witness decides the caller's predicate immediately.
  * Parameter body: The rig that owns both digit chains and their radii.
  * Parameter bones: Finite posed joint frames of that same body.
@@ -26,7 +26,7 @@ export function testHumanDigitPenetration(
     HumanColliderPlacement(body, bones),
 ): boolean {
   return (
-    HumanDigitReach.depthAt(body, bones, placed, "left", 0) > 0 ||
-    HumanDigitReach.depthAt(body, bones, placed, "right", 0) > 0
+    readHumanDigitDepth(body, bones, placed, "left", 0) > 0 ||
+    readHumanDigitDepth(body, bones, placed, "right", 0) > 0
   );
 }

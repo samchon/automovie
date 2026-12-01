@@ -19,7 +19,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanDigitReach } from "./HumanDigitReach";
+import { carryHumanDigitGoal } from "./carryHumanDigitGoal";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
 import { poseBones } from "./poseBones";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
@@ -47,7 +47,7 @@ import { readHumanDigitBones } from "./readHumanDigitBones";
  * A goal outside a digit's workspace leaves the digit at the nearest point it
  * reaches; the residual is the audits' to report against the act's own bound.
  * How deep a hand's digits lie in the rest of the body is
- * `HumanDigitReach.depthAt`.
+ * `readHumanDigitDepth`.
  * Parameter body: The performer's body.
  * Parameter pose: The pose with its limbs fitted.
  * Parameter digits: The posture's digit goals.
@@ -96,7 +96,7 @@ export function fitHumanDigits(
     const world: IFittedWorld =
       goal.on === undefined
         ? goal
-        : HumanDigitReach.carried(body, out, goal.on, goal, workspace);
+        : carryHumanDigitGoal(body, out, goal.on, goal, workspace);
     const result: IAutoMovieFitDigitToTarget.IResult =
       AutoMovieEngineKinematics.fitDigitToTarget({
         skeleton: body.skeleton,

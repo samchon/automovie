@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanDigitReach } from "../../posture/internal/HumanDigitReach";
+import { readHumanDigitDepth } from "../../posture/internal/readHumanDigitDepth";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -165,7 +165,7 @@ function sinking(
     // GodotPhysicsDirectSpaceState3D::intersect_shape (MIT), later contacts
     // cannot change that answer.
     return (
-      HumanDigitReach.depthAt(
+      readHumanDigitDepth(
         body,
         bones,
         HumanColliderPlacement(body, bones),

@@ -17,8 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { humanGripChain } from "../../compose/internal/humanGripChain";
-import { HumanDigitReach } from "./HumanDigitReach";
-import { humanShapeFramingSphere } from "./HumanShapeFraming";
+import { HUMAN_DIGIT_NAMES } from "./HUMAN_DIGIT_NAMES";
+import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
+import { readHumanDigitPhalanges } from "./readHumanDigitPhalanges";
+import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
 import type { IHumanBall } from "./IHumanBall";
 
 /*
@@ -47,7 +49,7 @@ export function prepareHumanDigitHanging(
     const joint: AutoMovieHumanoidBone = `${side}UpperArm`;
     if (!carried.has(`${side}Hand`)) return undefined;
     const digits: IHangingDigit[] = [];
-    for (const digit of HumanDigitReach.DIGIT_NAMES) {
+    for (const digit of HUMAN_DIGIT_NAMES) {
       const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
         body,
         side,
@@ -60,7 +62,7 @@ export function prepareHumanDigitHanging(
       )
         return undefined;
       digits.push({
-        points: HumanDigitReach.phalanges(bones, chain),
+        points: readHumanDigitPhalanges(bones, chain),
         radii: chain.radii,
       });
     }
@@ -68,7 +70,7 @@ export function prepareHumanDigitHanging(
     for (const collider of placed) {
       if (
         collider.bone.startsWith(side) &&
-        (HumanDigitReach.OWN.test(collider.bone.slice(side.length)) ||
+        (HUMAN_HAND_OWN_BONES.test(collider.bone.slice(side.length)) ||
           collider.bone === `${side}LowerArm`)
       )
         continue;

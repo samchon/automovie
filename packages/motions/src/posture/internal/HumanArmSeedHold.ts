@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { HumanArmDifferential } from "./HumanArmDifferential";
+import { solveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
 import { encodeHumanArm } from "./encodeHumanArm";
 import { placeHumanArm } from "./placeHumanArm";
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
@@ -364,7 +364,7 @@ function follow(
     const displacement: IAutoMovieVector3 = nearest
       ? AutoMovieEngineVector3.scale(slide, (distance - site.disc) / distance)
       : slide;
-    const step: number[] = HumanArmDifferential.step(
+    const step: number[] = solveHumanArmDifferentialStep(
       c.setups[a]!,
       c.frames[a]![1]!,
       q,

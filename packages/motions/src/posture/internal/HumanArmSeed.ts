@@ -5,7 +5,10 @@ import { HumanArmConnect } from "./HumanArmConnect";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmMotionBound } from "./HumanArmMotionBound";
 import { HumanArmSeedHold } from "./HumanArmSeedHold";
-import { HumanArmSeedSpace } from "./HumanArmSeedSpace";
+import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
+import { readHumanArmSeedPathAt } from "./readHumanArmSeedPathAt";
+import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
+import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -102,7 +105,7 @@ export namespace HumanArmSeed {
     fine: HumanArmTrajectoryModel.IContext,
   ): number[][][] {
     const times: readonly number[] = context.times;
-    const space: HumanArmSeedSpace.ISpace = HumanArmSeedSpace.sampler(context);
+    const space: IHumanArmSeedSpace = readHumanArmSeedSpace(context);
     const last: number = context.n - 1;
     const knots: number[][][] = [context.rest];
     let previous: number = 0;
@@ -130,7 +133,7 @@ export namespace HumanArmSeed {
             );
         for (let j: number = previous + 1; j < k; ++j) {
           const share: number = (times[j]! - begin) / (end - begin);
-          knots[j] = HumanArmSeedSpace.split(HumanArmSeedSpace.at(route, share));
+          knots[j] = splitHumanArmCoordinates(readHumanArmSeedPathAt(route, share));
         }
       }
       knots[k] = destination;
@@ -186,7 +189,7 @@ export namespace HumanArmSeed {
  * VIII-A).
  */
 function path(
-  space: HumanArmSeedSpace.ISpace,
+  space: IHumanArmSeedSpace,
   scene: HumanArmTrajectoryModel.IContext,
   from: number[][],
   to: number[][],
@@ -199,7 +202,7 @@ function path(
   const goal: number[] = [...to.flat(), 1];
   const configuration = (q: readonly number[]): HumanArmMotionBound.IState => ({
     k: nearest(scene.times, begin + q[dims]! * (end - begin)),
-    q: HumanArmSeedSpace.split(q.slice(0, dims)),
+    q: splitHumanArmCoordinates(q.slice(0, dims)),
     tasks: hold && q[dims]! >= 1,
   });
 
@@ -218,7 +221,7 @@ function path(
         HumanArmTrajectoryInvalid(
           scene,
           nearest(scene.times, begin + q[dims]! * (end - begin)),
-          HumanArmSeedSpace.split(q.slice(0, dims)),
+          splitHumanArmCoordinates(q.slice(0, dims)),
           false,
           hold && q[dims]! >= 1,
         ).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,

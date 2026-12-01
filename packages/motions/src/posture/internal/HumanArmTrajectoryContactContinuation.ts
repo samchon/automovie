@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { HumanArmDifferential } from "./HumanArmDifferential";
+import { solveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
 import { decodeHumanArm } from "./decodeHumanArm";
 import { placeHumanArm } from "./placeHumanArm";
 import { resolveHumanArmChain } from "./resolveHumanArmChain";
@@ -296,7 +296,7 @@ export function HumanArmTrajectoryContactContinuation(
                 site.point,
                 HumanArmTrajectoryPairs.pad(placed, site.contact),
               );
-              const step: number[] = HumanArmDifferential.step(
+              const step: number[] = solveHumanArmDifferentialStep(
                 c.setups[a]!,
                 c.frames[a]![k]!,
                 q,

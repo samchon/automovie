@@ -15,7 +15,9 @@ import { HumanArmConnect } from "../../../../../packages/motions/src/posture/int
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
 import { placeHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
 import { HumanArmMotionBound } from "../../../../../packages/motions/src/posture/internal/HumanArmMotionBound";
-import { HumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedSpace";
+import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
+import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";
+import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/posture/internal/splitHumanArmCoordinates";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
 import { HumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
@@ -42,7 +44,7 @@ const ROUNDING: number = 1e-9;
  *    distance from that joint times the rotation's chord (`motions`), nor than
  *    the arm's `displacement`.
  * 2. Two hundred seeded valid states drawn uniformly within the planner's own
- *    space (`HumanArmSeedSpace.sampler`), each with a neighbour up to 1 unit
+ *    space (`readHumanArmSeedSpace`), each with a neighbour up to 1 unit
  *    away in every free coordinate: wherever the state's reading covers the
  *    neighbour, the neighbour's own reading is within `TOLERANCE`; at least one
  *    neighbour is covered.
@@ -128,7 +130,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
   );
 
   // 2. A covered neighbour is valid.
-  const space: HumanArmSeedSpace.ISpace = HumanArmSeedSpace.sampler(c);
+  const space: IHumanArmSeedSpace = readHumanArmSeedSpace(c);
   const within = (spread: number, from?: readonly number[]): number[] =>
     space.low.map((low: number, i: number): number =>
       from === undefined
@@ -140,14 +142,14 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
   let refused: number = 0;
   for (let i: number = 0; read < 200 && i < 20000; ++i) {
     const flat: number[] = within(0);
-    const p: number[][] = HumanArmSeedSpace.split(flat);
+    const p: number[][] = splitHumanArmCoordinates(flat);
     const reading: HumanArmMotionBound.IRead | null = HumanArmMotionBound.read(
       c,
       { k: 0, q: p, tasks: false },
     );
     if (reading === null) continue;
     ++read;
-    const q: number[][] = HumanArmSeedSpace.split(within(1, flat));
+    const q: number[][] = splitHumanArmCoordinates(within(1, flat));
     if (!HumanArmMotionBound.covers(c, reading, { k: 0, q, tasks: false }))
       continue;
     ++covered;
@@ -174,7 +176,7 @@ export async function test_motions_posture_arm_motion_bound(): Promise<void> {
     other === null ||
     !HumanArmMotionBound.covers(c, other, { k: 0, q: same, tasks: false })
   ) {
-    same = HumanArmSeedSpace.split(within(0));
+    same = splitHumanArmCoordinates(within(0));
     other = HumanArmMotionBound.read(c, { k: 0, q: same, tasks: false });
   }
   TestValidator.equals(
