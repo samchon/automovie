@@ -125,13 +125,15 @@ export function HumanArmFrame(
   // laid on one partner each read the partner's colliders, equal records
   // that would otherwise be two parts and count each contact twice.
   const others: IAutoMovieMotionHumanColliders.IPlaced[] = [];
-  const parts: Map<IAutoMovieMotionHumanColliders.IPlaced, number> = new Map();
-  // A key screens hulls by vertex count. Multiple records with that key can
-  // have different hulls, so keep the prior candidates by external ordinal.
-  const placedKeys: Map<string, number> = new Map();
-  const previous: (number | undefined)[] = [];
+  // Each distinct record of `base.others`, in order, and its part index.
+  const records: IAutoMovieMotionHumanColliders.IPlaced[] = [];
+  const recordParts: number[] = [];
+  // A key screens hulls by vertex count. Several kept segments can share a
+  // key with different hulls, so a record is matched against every kept one
+  // with its key, latest first.
+  const keys: string[] = [];
   for (const segment of base.others) {
-    if (parts.has(segment)) continue;
+    if (records.includes(segment)) continue;
     const p: IAutoMovieMotionHumanColliders.IPlaced["pose"]["position"] =
       segment.pose.position;
     const q: IAutoMovieMotionHumanColliders.IPlaced["pose"]["rotation"] =
@@ -140,56 +142,52 @@ export function HumanArmFrame(
     // readings of one segment may carry equal shape lists that are not one
     // record (a mirrored side's, reflected per reading).
     const key: string = `${segment.bone}|${shapesKey(segment.shapes)}|${p.x}|${p.y}|${p.z}|${q.x}|${q.y}|${q.z}|${q.w}`;
-    const first: number | undefined = placedKeys.get(key);
-    let at: number | undefined = first;
-    while (at !== undefined && !sameHulls(others[at]!.shapes, segment.shapes))
-      at = previous[at];
-    if (at === undefined) {
+    let at: number = keys.lastIndexOf(key);
+    while (at !== -1 && !sameHulls(others[at]!.shapes, segment.shapes))
+      at = at === 0 ? -1 : keys.lastIndexOf(key, at - 1);
+    if (at === -1) {
       at = others.length;
       others.push(segment);
-      placedKeys.set(key, at);
-      if (first !== undefined) previous[at] = first;
+      keys.push(key);
     }
-    parts.set(segment, model.parts.length + at);
+    records.push(segment);
+    recordParts.push(model.parts.length + at);
   }
-  const resting: ReadonlySet<number> = new Set(
-    (base.rests ?? [])
-      .map(
-        (segment: IAutoMovieMotionHumanColliders.IPlaced): number | undefined =>
-          parts.get(segment),
-      )
-      .filter((part: number | undefined): part is number => part !== undefined),
-  );
-  const own: Map<AutoMovieHumanoidBone, number> = new Map();
-  model.parts.forEach(
-    (
-      part: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number],
-      i: number,
-    ): void => {
-      if (!own.has(part.bone)) own.set(part.bone, i);
-    },
-  );
+  function partOf(
+    segment: IAutoMovieMotionHumanColliders.IPlaced,
+  ): number | undefined {
+    const i: number = records.indexOf(segment);
+    return i === -1 ? undefined : recordParts[i];
+  }
+  const resting: readonly number[] = (base.rests ?? [])
+    .map(partOf)
+    .filter((part: number | undefined): part is number => part !== undefined);
   // The performer's own segments the hand is laid on rest with it too.
-  const restsOwn: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    base.restsOwn ?? [],
-  );
-  const restingAll: ReadonlySet<number> =
-    restsOwn.size === 0
+  const restsOwn: readonly AutoMovieHumanoidBone[] = base.restsOwn ?? [];
+  const restingAll: ReadonlySet<number> = new Set(
+    restsOwn.length === 0
       ? resting
-      : new Set([
+      : [
           ...resting,
           ...model.parts.flatMap(
             (
               part: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number],
               i: number,
-            ): number[] => (restsOwn.has(part.bone) ? [i] : []),
+            ): number[] => (restsOwn.includes(part.bone) ? [i] : []),
           ),
-        ]);
+        ],
+  );
   const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliderPlacement(body, resolved);
   function placeShapes(segment: IAutoMovieMotionHumanColliders.IPlaced): void {
-    const part: number = parts.get(segment) ?? own.get(segment.bone) ?? -1;
+    const part: number =
+      partOf(segment) ??
+      model.parts.findIndex(
+        (
+          own: IAutoMovieMotionHumanAuditTangleModel.IModel["parts"][number],
+        ): boolean => own.bone === segment.bone,
+      );
     for (const shape of segment.shapes)
       shapes.push(
         HumanArmShapes.bounded(
@@ -403,7 +401,7 @@ export function HumanArmFrame(
               ),
             ),
           ),
-          part: parts.get(segment)!,
+          part: partOf(segment)!,
           corner: corner++,
           bone: segment.bone,
         });
