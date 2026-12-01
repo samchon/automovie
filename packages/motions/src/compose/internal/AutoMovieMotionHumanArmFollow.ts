@@ -42,9 +42,10 @@ export namespace AutoMovieMotionHumanArmFollow {
    * plan (`moved`) less the contact's motion the correction has already made,
    * so a goal that has not moved leaves the correction exactly zero and the arm
    * exactly the plan. The step is shortened to keep the elbow, the wrist and
-   * the fingertip within the plan's own pace (its fastest probe's travel over a
-   * frame of the span, the law's own timed arm) beyond the plan's own travel
-   * that frame, and halved while it would take the arm deeper past the tangle
+   * the fingertip within the faster of the plan's own pace (its fastest probe's
+   * travel over a frame of the span, the law's own timed arm) and the goal's
+   * fastest travel over a frame so far, beyond the plan's own travel that
+   * frame, and halved while it would take the arm deeper past the tangle
    * audit's skin than it is. After `relax` the correction returns to zero
    * within the same bound, so the return rejoins the plan. Between grid frames
    * the correction is interpolated, so the arm is a function of time: the grid
@@ -73,9 +74,11 @@ export namespace AutoMovieMotionHumanArmFollow {
     const corrections: number[][] = [zero];
     let settled: boolean = false;
     // The plan's own fastest probe travel over a frame, metres, read once;
-    // the goal's fastest travel over a frame so far, and its last motion.
+    // the goal's fastest travel over a frame so far, and the motion it asked
+    // of the correction at the frame before.
     let pace: number | undefined;
     let tracked: number = 0;
+    let aimed: IAutoMovieVector3 | undefined;
     // The correction runs from the reach's start: a shot corrects toward the
     // moving person all the way in, as visually guided reaching does
     // (Brenner and Smeets 1997), not only once the hand is on the hold.
@@ -155,6 +158,7 @@ export namespace AutoMovieMotionHumanArmFollow {
         still(previous) &&
         AutoMovieEngineVector3.length(read.error) === 0
       ) {
+        aimed = { x: 0, y: 0, z: 0 };
         corrections.push(zero);
         return;
       }
@@ -217,25 +221,27 @@ export namespace AutoMovieMotionHumanArmFollow {
           contact(placed(current), read.contact),
           contact(placed(here), read.contact),
         );
+        const target: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          read.error,
+          share(t),
+        );
         step = HumanArmDifferential.step(
           setup,
           frame,
           current,
           read.contact,
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.scale(read.error, share(t)),
-            made,
-          ),
+          AutoMovieEngineVector3.subtract(target, made),
         );
-        tracked = Math.max(
-          tracked,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.scale(read.error, share(t)),
-              made,
+        // The goal's own travel over this frame, not what is left to close:
+        // a lag the steps leave would otherwise raise its own speed limit.
+        if (aimed !== undefined)
+          tracked = Math.max(
+            tracked,
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(target, aimed),
             ),
-          ),
-        );
+          );
+        aimed = target;
       }
       // The plan's own pace: its fastest probe's travel over a frame of the
       // span, read once, on the base of the first frame that steps; the
@@ -258,12 +264,15 @@ export namespace AutoMovieMotionHumanArmFollow {
           }
           return most;
         })();
-      // The correction moves no faster than it takes to close what the goal
-      // has moved since the correction last met it, a frame of the person's
-      // own motion: it tracks the person at the person's speed, as a hand's
-      // online correction toward a moving target does (Brenner and Smeets
-      // 1997, J Mot Behav 29:297), and releases at the fastest it tracked
-      // after the hold; beyond that, at the plan's own pace.
+      // The correction moves no faster in a frame than the person it follows
+      // moved in their fastest frame so far, so it keeps the person's pace as
+      // a hand's online correction toward a moving target does (Brenner and
+      // Smeets 1997, J Mot Behav 29:297), or than the plan's own pace where
+      // that is faster; it releases after the hold at the same bound. Both
+      // are limits of the follower, never the distance still to close, as an
+      // online trajectory generator is given its limits beside the current
+      // and target states (Ruckig 14c9814, `include/ruckig/input_parameter.hpp`
+      // lines 87-93), so a lag is closed over frames, not in one.
       const room: number = Math.max(
         0,
         Math.max(pace, tracked) - travel(add(there, previous), current),
