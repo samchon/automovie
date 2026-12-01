@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createWheelbarrow } from "./cart/createWheelbarrow";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartWheelbarrow } from "./internal/buildCartWheelbarrow";
 
 /** Canonical producer and authoring contract for Wheelbarrow. */
 export namespace AutoMovieArchetypeWheelbarrow {
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeWheelbarrow {
     AutoMovieArchetypeWheelbarrow.Affordance,
     AutoMovieArchetypeWheelbarrow.Dimension
   > {
-    return createWheelbarrow(params, seed);
+    return buildCartConstruction("wheelbarrow", params, seed, buildCartWheelbarrow);
   }
 
   /**
