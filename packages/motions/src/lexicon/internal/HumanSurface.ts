@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { HumanIceGlide } from "../../carrier/internal/HumanIceGlide";
 import { HumanMediumWalk } from "../../carrier/internal/HumanMediumWalk";
 import { HumanRoundaboutPush } from "../../carrier/internal/HumanRoundaboutPush";
@@ -144,12 +145,12 @@ export namespace HumanSurface {
    * Run alongside a roundabout with a hand on its moving grab bar.
    */
   export const roundaboutPush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams> =
-    {
+    AutoMovieMotionHumanAuthoring.law({
       name: "roundaboutPush",
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
       plan: HumanRoundaboutPush,
-    };
+    });
 
   /*
    * Leap off a moving swing seat on its velocity and land standing.
