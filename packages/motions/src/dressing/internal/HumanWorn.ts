@@ -14,7 +14,8 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { humanTrunkRegion, prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

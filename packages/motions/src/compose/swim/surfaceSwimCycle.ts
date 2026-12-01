@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { humanTrunkRegion } from "../internal/HumanTrunk";
+import { humanTrunkRegion } from "../internal/humanTrunkRegion";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/AutoMovieMotionHumanArmPhrase";
 import { humanHeadShare } from "../internal/AutoMovieMotionHumanHead";

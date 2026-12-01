@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { operate } from "../../affordance/internal/operate";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 

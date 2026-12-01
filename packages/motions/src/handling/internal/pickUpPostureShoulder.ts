@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
  * The shoulder joint of an arm in a posture, world metres.

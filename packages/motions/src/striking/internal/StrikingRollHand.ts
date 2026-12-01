@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingRoll } from "./StrikingRoll";
 import { StrikingStrain } from "./StrikingStrain";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
  * Prepare the unchanged tool and world-axis geometry of a roll search. Every

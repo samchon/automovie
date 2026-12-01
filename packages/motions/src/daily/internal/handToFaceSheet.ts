@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HandToFaceSheetData } from "./HandToFaceSheetData";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFrameLocal } from "../../posture/internal/HumanFrame";

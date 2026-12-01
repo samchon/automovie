@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";

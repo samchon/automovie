@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";

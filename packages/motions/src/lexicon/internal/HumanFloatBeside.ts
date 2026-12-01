@@ -26,7 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";

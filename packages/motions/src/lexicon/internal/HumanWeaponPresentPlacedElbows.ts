@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanWeaponPresentElbowOn } from "./HumanWeaponPresentElbowOn";
 

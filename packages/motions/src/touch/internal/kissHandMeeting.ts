@@ -28,8 +28,8 @@ import { humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionH
 import { humanTouchLaidBend, humanTouchLaidLaid, humanTouchLaidRest } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
-import { prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
-import type { IHumanTrunkSurface } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kissBody } from "./kissBody";

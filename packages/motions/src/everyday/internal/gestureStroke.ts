@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { gestureStrokeUpright } from "./gestureStrokeUpright";
@@ -248,7 +248,7 @@ export namespace gestureStroke {
       posture,
       undefined,
       undefined,
-      HumanBoneGroups.CHEST,
+      HUMAN_BONES_CHEST,
     ).get("chest")!;
     const straight: IAutoMovieResolvedBone = resolveHumanTrunk(
       body,
@@ -260,7 +260,7 @@ export namespace gestureStroke {
         chest: reference.chest ?? STRAIGHT.chest,
       },
       undefined,
-      HumanBoneGroups.CHEST,
+      HUMAN_BONES_CHEST,
     ).get("chest")!;
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       posed.worldRotation,

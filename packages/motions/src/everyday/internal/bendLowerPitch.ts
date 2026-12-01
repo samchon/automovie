@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HumanTrunkPose";
 import { BEND_LOWER_REACH, prepareBendLower } from "../../compose/internal/bendLower";
 import type { BendLowerWristAt } from "../../compose/internal/bendLower";

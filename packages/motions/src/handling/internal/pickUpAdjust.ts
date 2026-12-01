@@ -14,7 +14,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";

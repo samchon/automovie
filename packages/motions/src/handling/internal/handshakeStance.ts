@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunk } from "../../compose/internal/prepareHumanTrunk";
 import { standPosture } from "../../compose/locomotion/stand";
 
 /*

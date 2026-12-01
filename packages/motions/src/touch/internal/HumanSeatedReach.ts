@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanTrunkPosePivot } from "../../compose/internal/HumanTrunkPose";
 

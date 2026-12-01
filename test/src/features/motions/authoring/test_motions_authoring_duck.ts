@@ -19,7 +19,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanDuck } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/resolveHumanTrunk";
 import { HumanDuck } from "../../../../../packages/motions/src/posture/internal/HumanDuck";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

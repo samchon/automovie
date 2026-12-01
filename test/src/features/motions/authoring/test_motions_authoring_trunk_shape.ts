@@ -16,7 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
-import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../../../../packages/motions/src/compose/internal/resolveHumanTrunk";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

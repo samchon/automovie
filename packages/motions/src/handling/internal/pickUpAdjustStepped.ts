@@ -12,16 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
-import type { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import type { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { BEND_LOWER_REACH } from "../../compose/internal/bendLower";
-import { walk } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
 import type { pickUpPosture } from "./pickUpPosture";
 import { pickUpStepReach } from "./pickUpStepReach";
-import { walkWalking } from "../../compose/locomotion/walk";
 import { prepareWalkReachShort } from "../../compose/locomotion/walkReachShort";
 
 /*

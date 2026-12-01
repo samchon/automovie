@@ -15,15 +15,14 @@ import type {
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { humanGap } from "../../authoring/internal/humanGap";
 import { humanStandoff } from "../../authoring/internal/humanGap";
-import { humanTrunkRegion } from "../internal/HumanTrunk";
+import { humanTrunkRegion } from "../internal/humanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { approachAbeam } from "./approachAbeam";
-import { walk } from "./walk";
+import { planWalk } from "./walk";
 import { walkDelayed } from "./walkDelayed";
 import { walkStation } from "./walkStation";
 import { standPosture } from "./stand";
 import { walkClearBetween } from "./walkClear";
-import { planWalk } from "./walk";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 
 /*

@@ -11,8 +11,11 @@ import type {
 import { humanTouchEffectorPad } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanTrunkRegion, prepareHumanTrunkRegion, prepareHumanTrunkResolve, resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
-import type { IHumanTrunkSurface } from "../../compose/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { gestureSignal } from "./gestureSignal";
 import type { gestureStroke } from "./gestureStroke";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";

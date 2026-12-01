@@ -24,7 +24,7 @@ import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarg
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";

@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../internal/motionHumanHeld";
-import { resolveHumanTrunk } from "../internal/HumanTrunk";
+import { resolveHumanTrunk } from "../internal/resolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 

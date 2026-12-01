@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import type { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
  * The tool's frame at a progress along its path at a second, carried with the

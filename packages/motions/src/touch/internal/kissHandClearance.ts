@@ -12,7 +12,7 @@ import type {
 
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
  * Prepare the displayed hand and measure its penetration into the moving head

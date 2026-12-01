@@ -40,7 +40,7 @@ import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { humanRiseLegs } from "../../compose/internal/AutoMovieMotionHumanRise";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryPace } from "../../posture/internal/HumanArmTrajectoryPace";
 import { HumanHand } from "../../posture/internal/HumanHand";

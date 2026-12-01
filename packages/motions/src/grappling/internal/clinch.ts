@@ -30,7 +30,7 @@ import { humanArmTargetOrigin } from "../../compose/internal/AutoMovieMotionHuma
 import { humanTargetHand } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { resolveHumanTrunk } from "../../compose/internal/HumanTrunk";
+import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

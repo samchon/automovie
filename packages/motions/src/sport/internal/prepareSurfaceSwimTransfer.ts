@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

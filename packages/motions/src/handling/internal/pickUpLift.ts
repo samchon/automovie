@@ -16,7 +16,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { BEND_LOWER_REACH, prepareBendLower } from "../../compose/internal/bendLower";
 import { bendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

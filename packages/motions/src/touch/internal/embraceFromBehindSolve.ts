@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSequentialConvexFunctions } from "../../posture/internal/HumanSequentialConvexFunctions";
 import { poseBones } from "../../posture/internal/poseBones";

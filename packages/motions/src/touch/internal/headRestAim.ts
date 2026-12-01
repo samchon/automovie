@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { prepareHumanTrunkPoint } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkPoint } from "../../compose/internal/prepareHumanTrunkPoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kiss } from "./kiss";
 import { kissPose } from "./kissPose";

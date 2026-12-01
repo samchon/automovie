@@ -41,8 +41,8 @@ import { prepareHumanTargetHand } from "../../compose/internal/AutoMovieMotionHu
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanTrunkRegion } from "../../compose/internal/HumanTrunk";
-import type { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import type { humanTrunkRegion } from "../../compose/internal/humanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
 import { HumanHand } from "../../posture/internal/HumanHand";
