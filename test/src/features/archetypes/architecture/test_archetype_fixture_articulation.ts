@@ -1,9 +1,18 @@
 import {
   AutoMovieArchetypeAppliance,
   AutoMovieArchetypeSanitary,
+  AutoMovieArchetypeShower,
   AutoMovieArchetypeUnits,
 } from "@automovie/archetypes";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
@@ -15,7 +24,8 @@ const MM: number = 1e-3;
  * The fixtures' and appliances' doors and lids move the way the thing does: a
  * toilet lid lowers onto its seat and side-hung doors swing out toward the side
  * they are opened from, each carrying its handle; a door no source gives an
- * opening for stays shut.
+ * opening for stays shut, and a shower valve turns its cartridge's stated
+ * travel.
  *
  * Scenarios:
  *
@@ -32,6 +42,10 @@ const MM: number = 1e-3;
  *    front toward `+X` and, turned back by its reverse, as far toward `-X`, and
  *    lifts GROHE's 39 degrees, raising its front; lifted after turning, it
  *    lifts in its turned plane.
+ * 6. A shower's valve turns the pressure-balance cartridge's 150 degrees from
+ *    closed to full hot: turned 150 degrees, its grip frame has turned 150
+ *    degrees about its own `+Y`, out of the wall, and its place is unmoved; a
+ *    turn of 151 degrees is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes lid and door motion, both hinge edges, carried grips and the resting door without a travel range.
  * @evidence contracts/development/testing.md#behavioral-verification Articulates actual generated fixtures and measures their moving colliders and contacts. Opposite hinge placements, a stationary sibling door and a control with no opening range exercise different ownership cases.
@@ -179,6 +193,40 @@ export function test_archetype_fixture_articulation(): void {
     0.045 * Math.sin(50 * AutoMovieArchetypeUnits.DEGREE) +
       0.0075 * Math.cos(50 * AutoMovieArchetypeUnits.DEGREE),
   );
+  // 6. The shower's valve.
+  const shower: ReturnType<typeof AutoMovieArchetypeShower.create> =
+    AutoMovieArchetypeShower.create({}, 6);
+  const valve: IAutoMovieTransform = shower.affordance("control").frame;
+  if (shower.affordance("control").travel !== 150)
+    findings.push(
+      `the shower valve turns ${shower.affordance("control").travel} degrees, the cartridge's 150 expected`,
+    );
+  const hot: IAutoMovieTransform = shower
+    .articulate({ control: 150 })
+    .affordance("control").frame;
+  // The turn from rest to full hot, in the valve's own rest frame.
+  const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    AutoMovieEngineQuaternion.inverse(valve.rotation),
+    hot.rotation,
+  );
+  const expected: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 150);
+  near(
+    "the full-hot valve's turn about its own +Y, radians",
+    AutoMovieEngineQuaternion.angle(relative, expected),
+    0,
+  );
+  near(
+    "the turned valve's place",
+    AutoMovieEngineVector3.distance(hot.translation, valve.translation),
+    0,
+  );
+  try {
+    shower.articulate({ control: 151 });
+    findings.push("the shower valve turned past full hot");
+  } catch {
+    // Refused beyond the cartridge's stop.
+  }
   TestValidator.equals(
     "fixture and appliance doors move as the things do",
     findings,
