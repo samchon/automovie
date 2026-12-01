@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
@@ -93,6 +94,13 @@ export namespace AutoMovieMotionHumanReaction {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      physical: true,
+      // A knocked-down performer stays down for the count.
+      interrupts: {},
+      // A reaction interrupts whatever the body was doing, at any instant.
+      accepts: AutoMovieMotionHumanCut.table({
+        rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+      }),
       phases,
       base: AutoMovieMotionHumanBase.lieDown(context, {
         phases,

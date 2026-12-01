@@ -87,6 +87,12 @@ export namespace AutoMovieMotionHumanHostage {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      // Once the weapon is taken, the defender may leave for anything.
+      interrupts: {
+        any: [
+          { window: { start: "taken", end: 1 }, kind: "inertialize", entry: 0 },
+        ],
+      },
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -172,6 +178,7 @@ export namespace AutoMovieMotionHumanHostage {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: {},
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -243,6 +250,12 @@ export namespace AutoMovieMotionHumanHostage {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      // Once the arms let go, the holder may leave for anything.
+      interrupts: {
+        any: [
+          { window: { start: "loosed", end: 1 }, kind: "inertialize", entry: 0 },
+        ],
+      },
       phases,
       base:
         back === undefined || back === 0
@@ -376,6 +389,7 @@ export namespace AutoMovieMotionHumanHostage {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: {},
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [

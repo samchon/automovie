@@ -10,6 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanMeeting } from "../authoring/AutoMovieMotionHumanMeeting";
@@ -145,6 +146,13 @@ export namespace AutoMovieMotionHumanTouch {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "stand", window: "fromRelax", blend: "smooth" },
+          { target: "touch", window: "fromRelax", blend: "smooth" },
+          { target: "walk", window: "fromRelax", blend: "smooth" },
+        ],
+      }),
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       decisive: "meet",

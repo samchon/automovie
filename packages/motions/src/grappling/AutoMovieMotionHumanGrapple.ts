@@ -56,6 +56,11 @@ export namespace AutoMovieMotionHumanGrapple {
         ],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      // A broken base may be cut into anything once it is full, as a throw
+      // cuts it.
+      interrupts: {
+        any: [{ window: { start: "broken", end: 1 }, kind: "inertialize", entry: 0 }],
+      },
       phases,
       base: AutoMovieMotionHumanBase.stand(context, { phases }),
       parts: [

@@ -84,6 +84,13 @@ export namespace AutoMovieMotionHumanHandling {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      family: "fasten",
+      // Once the button is through, the hands may leave for anything.
+      interrupts: {
+        any: [
+          { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+        ],
+      },
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [

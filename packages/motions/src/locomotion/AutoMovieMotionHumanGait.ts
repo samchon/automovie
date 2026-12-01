@@ -75,6 +75,20 @@ export namespace AutoMovieMotionHumanGait {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "stand", window: "anytime", blend: "deliberate" },
+          { target: "walk", window: "anytime", blend: "deliberate" },
+          { target: "run", window: "anytime", blend: "deliberate" },
+          { target: "approach", window: "anytime", blend: "deliberate" },
+          { target: "jump", window: "anytime", blend: 0.15 },
+          { target: "look", window: { start: 1, end: 1 }, blend: "deliberate" },
+          { target: "gesture", window: { start: 1, end: 1 }, blend: "deliberate" },
+          { target: "rest", window: { start: 1, end: 1 }, blend: "deliberate" },
+          { target: "sit", window: { start: 1, end: 1 }, blend: "deliberate" },
+        ],
+      }),
+      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
       phases,
       base: AutoMovieMotionHumanStep.locomote(context, {
         ...travel,

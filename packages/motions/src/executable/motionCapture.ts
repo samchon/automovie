@@ -19,7 +19,7 @@ import {
 import path from "node:path";
 
 import { markMotionCaptureCase } from "../capture/internal/markMotionCaptureCase";
-import { MOTION_CAPTURE_CASES } from "./cases/MOTION_CAPTURE_CASES";
+import { listMotionCaptureCases } from "./cases/prepareMotionCaptureCases";
 import type { IMotionCaptureCase } from "./internal/IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { buildMotionCaptureCases } from "./internal/buildMotionCaptureCases";
@@ -29,7 +29,7 @@ import { planMotionCaptureProps } from "./internal/planMotionCaptureProps";
  * Draw motion cases through the shared capture host and report their verdicts.
  *
  * `pnpm --dir packages/motions node:capture -- --case <name>[,<name>??` builds
- * each named case of `MOTION_CAPTURE_CASES` (`--list` prints them) and captures
+ * each named case of `prepareMotionCaptureCases` (`--list` prints them) and captures
  * it with `automovie capture`'s host: the page built from `subjects` draws the
  * case's instants (`at`) through its views into
  * `packages/motions/media/capture/<case>/`, as stills, contact sheets and
@@ -60,7 +60,7 @@ export async function motionCapture(): Promise<void> {
     return value ?? null;
   }
   if (take("list") !== null) {
-    for (const name of Object.keys(MOTION_CAPTURE_CASES)) console.log(name);
+    for (const name of listMotionCaptureCases()) console.log(name);
     return;
   }
   const names: string[] = (take("case") ?? "")

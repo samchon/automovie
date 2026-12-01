@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
@@ -71,6 +72,9 @@ export namespace AutoMovieMotionHumanFloor {
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: {
+        any: [{ window: { start: "risen", end: 1 }, kind: "inertialize", entry: 0 }],
+      },
       phases,
       base: AutoMovieMotionHumanBase.roll(context, {
         phases,
@@ -149,6 +153,16 @@ export namespace AutoMovieMotionHumanFloor {
         ],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: {
+        getUp: [
+          {
+            window: { start: "settled", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+      },
       phases,
       base: AutoMovieMotionHumanBase.crabWalk(context, {
         ...context.params,
@@ -217,6 +231,9 @@ export namespace AutoMovieMotionHumanFloor {
       },
     );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: {
+        any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
+      },
       phases,
       base: AutoMovieMotionHumanBase.lieOn(context, {
         phases,

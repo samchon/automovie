@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
@@ -77,6 +78,15 @@ export namespace AutoMovieMotionHumanStrike {
         ],
       });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "guard", window: "anytime", blend: 0.15 },
+          { target: "punch", window: "anytime", blend: 0.1 },
+          { target: "kick", window: "anytime", blend: 0.1 },
+          { target: "defend", window: "anytime", blend: 0.1 },
+          { target: "step", window: "anytime", blend: 0.1 },
+        ],
+      }),
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -168,6 +178,7 @@ export namespace AutoMovieMotionHumanStrike {
       names: { start: "launch", end: "recovered" },
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: {},
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -398,6 +409,16 @@ export namespace AutoMovieMotionHumanStrike {
       ...body,
     ]);
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          {
+            target: "punch",
+            window: { start: "impact", end: 1 },
+            blend: 0.12,
+            keep: ["stanceFoot"],
+          },
+        ],
+      }),
       phases,
       base,
       parts: [
@@ -536,6 +557,12 @@ export namespace AutoMovieMotionHumanStrike {
       (side === stance.rear ? 1 : -0.8) *
       (stance.lead === "left" ? 1 : -1);
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "closeStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
+          { target: "punch", window: { start: "impact", end: 1 }, blend: 0.12 },
+        ],
+      }),
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -757,6 +784,9 @@ export namespace AutoMovieMotionHumanStrike {
     const turn: number =
       (turns[p.technique] + (p.spin === true ? 360 : 0)) * (kicking === "right" ? 1 : -1);
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [{ target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 }],
+      }),
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
