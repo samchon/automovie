@@ -1,14 +1,22 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanProxemics,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieRigidTransform,
+  IAutoMovieResolveBalanceOutcome,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionEvent,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanApproach,
@@ -29,7 +37,6 @@ import type {
 
 import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
-import { humanSteppingCapture, humanSteppingToward } from "../compose/internal/motionHumanStepping";
 import { walk } from "../compose/locomotion/walk";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
@@ -38,6 +45,16 @@ import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHuma
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
 import { prepareHumanShuffle } from "../compose/prepared/prepareHumanShuffle";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { humanBalanceReadingPlacement } from "../compose/internal/HumanBalanceReading";
+import type { IHumanBalanceReadingPlaced } from "../compose/internal/HumanBalanceReading";
+import { humanLegArc } from "../compose/internal/AutoMovieMotionHumanLeg";
+import { walkLongestStep } from "../compose/locomotion/walk";
+import { type IHumanLegKey, prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { humanFootOffset } from "../posture/internal/humanFootOffset";
+import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
@@ -423,11 +440,10 @@ export namespace AutoMovieMotionHumanStep {
    * the first and last shortened, each foot rolling over its heel, flat foot
    * and forefoot with its contact fixed on the floor and swinging clear between
    * footprints, the weight on the landing foot before the trailing foot lifts.
-   * The part claims the root and both legs from `from` to the act's end and
-   * holds the arrival stance after the last step; the arms stay free for other
-   * parts. Its contacts are each foot's plants and its events the walk's
-   * numbered toe-offs and heel strikes, shifted into the window. Skill and seed
-   * vary the step timing as the walk does.
+   * Result: the walk's root, leg and arm tracks keyed at its footfalls from
+   * `from`, holding the arrival stance after the last step, with each foot's
+   * plants and the walk's numbered toe-offs and heel strikes, shifted into the
+   * window. Skill and seed vary the step timing as the walk does.
    *
    * Source: step length as a share of stature (Grieve and Gear 1966; Murray,
    * Drought and Kory 1964); the stance rockers (Perry and Burnfield, Gait
@@ -440,15 +456,56 @@ export namespace AutoMovieMotionHumanStep {
    *   no planted foot (fix: enter standing); `parameter` on `to` when the steps
    *   outlast the window, with the earliest feasible second (fix: lengthen the
    *   window or step nearer).
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function toward<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IToward<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    return AutoMovieMotionHumanAuthoring.part(
-      humanSteppingToward(context, props),
+  ): IAutoMovieMotionHumanPreparedPart {
+    const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
+      context.entry.feet;
+    if (!feet.left.planted && !feet.right.planted)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "target",
+        value: "airborne",
+        reason: "the entry has no planted foot to step from",
+        fix: "enter the act standing (a stand, a landing) or travel from a base",
+      });
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    const target: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      { target: props.target, seconds: from },
+    );
+    const route: IAutoMovieMotionHumanStep.IMeasureLocomote = {
+      mode: "walk",
+      path: [target.position],
+      face: humanFrameHeading(target.rotation),
+    };
+    const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
+      planHumanWalk(context, route),
+    );
+    if (from + plan.seconds > to + 1e-9)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: props.to,
+        feasible: {
+          kind: "range",
+          minimum: from + plan.seconds,
+          maximum: null,
+          unit: "seconds",
+        },
+        reason: `the steps take ${plan.seconds.toFixed(3)} s, but ${props.from} to ${props.to} lasts ${(to - from).toFixed(3)} s`,
+        fix: "lengthen the window to the steps' seconds or step to a nearer target",
+      });
+    return prepareHumanWalk(
+      context,
+      plan,
+      route,
+      from,
+      props.phases.duration,
+      props.phases.duration,
     );
   }
 
@@ -469,10 +526,13 @@ export namespace AutoMovieMotionHumanStep {
    * longest step. Each capture step swings one foot from `at` on, one per
    * `step.period`, the foot nearer the first landing first and then
    * alternating, on a minimum-jerk parabola clearing `step.clearance`; the root
-   * follows the mean of the ankles and keeps its height. The events
-   * `capture<k>` mark each landing; the contacts are each foot's plants. The
-   * defaults read are reported. Skill and seed change nothing here: the outcome
-   * is the push's.
+   * follows the mean of the ankles and keeps its height.
+   *
+   * Result: a root track keyed at the push and at each landing, and one leg
+   * track per stepping foot keyed at its lift, its swing's apex and its
+   * landing; the events `capture<k>` at each landing; each foot's plants; the
+   * defaults read. Skill and seed change nothing here: the outcome is the
+   * push's.
    *
    * Source: the extrapolated centre of mass and the margin of stability (Hof,
    * Gazendam and Sinke 2005); the capture point (Pratt et al. 2006).
@@ -484,31 +544,277 @@ export namespace AutoMovieMotionHumanStep {
    *   does not stand on both feet, or when the push is beyond capture
    *   (feasible: the impulse the steps catch; fix: a fall, or a smaller push);
    *   `parameter` on `at` when the steps outlast the act.
-   * @todo Returns a stateful part; its body must prepare an
-   *   `IAutoMovieMotionHumanPreparedPart` and return that.
    */
   export function capture<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICapture<Instant>,
-  ): IAutoMovieMotionHumanAuthoring.IPart {
-    const read = (
-      key: IAutoMovieMotionHumanDefault.Key,
-    ): IAutoMovieMotionHumanDefault.INumbered =>
-      AutoMovieMotionHumanDefaults.number(context, { key });
-    const step: IAutoMovieMotionHumanDefault.INumbered = read("step.length");
+  ): IAutoMovieMotionHumanPreparedPart {
+    const step: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "step.length" });
     const clearance: IAutoMovieMotionHumanDefault.INumbered =
-      read("step.clearance");
-    const period: IAutoMovieMotionHumanDefault.INumbered = read("step.period");
+      AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" });
+    const period: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "step.period" });
     const margin: IAutoMovieMotionHumanDefault.INumbered =
-      read("balance.margin");
-    return AutoMovieMotionHumanAuthoring.part({
-      ...humanSteppingCapture(context, props, {
-        step: step.value,
-        clearance: clearance.value,
-        period: period.value,
+      AutoMovieMotionHumanDefaults.number(context, { key: "balance.margin" });
+    const defaults: IAutoMovieMotionHumanDefault.IUse[] = [
+      step.use,
+      clearance.use,
+      period.use,
+      margin.use,
+    ];
+    const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
+      context.entry.feet;
+    if (!feet.left.planted || !feet.right.planted)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "impulse",
+        value: "unplanted",
+        reason: "capture steps start from a stance on both feet",
+        fix: "enter the act standing on both feet",
+      });
+    const total: number = props.phases.duration;
+    const at: number = props.phases.at(props.at);
+    const body: IAutoMovieMotionHumanBody = context.body;
+    const placed: IHumanBalanceReadingPlaced = humanBalanceReadingPlacement(
+      body,
+      context.entry.posture,
+    );
+    const floor: number =
+      placed.base.reduce(
+        (sum: number, point: IAutoMovieVector3): number => sum + point.y,
+        0,
+      ) / placed.base.length;
+    const hip: number =
+      (body.rest.get("leftUpperLeg")!.y + body.rest.get("rightUpperLeg")!.y) /
+      2;
+    const outcome: IAutoMovieResolveBalanceOutcome.IOutcome =
+      AutoMovieEngineKinematics.resolveAutoMovieBalanceOutcome({
+        centre: placed.centre,
+        velocity: { x: 0, y: 0, z: 0 },
+        mass: body.massModel.mass,
+        impulse: props.impulse,
+        length: placed.centre.y - floor,
+        support: placed.base,
+        reach: walkLongestStep() * hip,
         margin: margin.value,
-      }),
-      defaults: [step.use, clearance.use, period.use, margin.use],
+        step: step.value,
+      });
+    if (outcome.outcome === "fall")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "impulse",
+        value: Math.hypot(props.impulse.x, props.impulse.z),
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: outcome.bounds.step,
+          unit: "newton-seconds",
+        },
+        reason: `the push carries the extrapolated centre beyond what capture steps reach`,
+        fix: "use a fall, or a smaller impulse",
+      });
+    if (outcome.outcome === "absorb" || outcome.steps.length === 0)
+      return prepareHumanPart({ defaults });
+    if (at + outcome.steps.length * period.value > total + 1e-9)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: props.at,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: total - outcome.steps.length * period.value,
+          unit: "seconds",
+        },
+        reason: `${outcome.steps.length} capture steps take ${(outcome.steps.length * period.value).toFixed(3)} s after the push, past the act's end`,
+        fix: "push earlier or lengthen the act",
+      });
+    // Each step swings the foot nearer its landing first, then the other,
+    // alternating, one per period from the push; a swing's foot keeps its
+    // rotation and lands with its sole on the floor at the landing.
+    const swings: ICaptureSwing[] = [];
+    outcome.steps.forEach((landing: IAutoMovieVector3, index: number): void => {
+      const side: AutoMovieHumanSide =
+        index === 0
+          ? AutoMovieEngineVector3.horizontalDistance(feet.left.ankle, landing) <=
+            AutoMovieEngineVector3.horizontalDistance(feet.right.ankle, landing)
+            ? "left"
+            : "right"
+          : swings[index - 1]!.side === "left"
+            ? "right"
+            : "left";
+      const departure: IAutoMovieMotionHumanFoot.IPlacement =
+        swings.findLast(
+          (swing: ICaptureSwing): boolean => swing.side === side,
+        )?.arrival ?? { ankle: feet[side].ankle, rotation: feet[side].rotation };
+      swings.push({
+        side,
+        from: at + index * period.value,
+        to: at + (index + 1) * period.value,
+        departure,
+        arrival: {
+          ankle: AutoMovieEngineVector3.subtract(
+            { x: landing.x, y: floor, z: landing.z },
+            AutoMovieEngineQuaternion.rotateVector(
+              departure.rotation,
+              humanFootOffset(body, side, "sole"),
+            ),
+          ),
+          rotation: departure.rotation,
+        },
+      });
+    });
+    // Where each foot stands once a swing boundary has passed.
+    function stood(
+      side: AutoMovieHumanSide,
+      seconds: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement {
+      return (
+        swings.findLast(
+          (swing: ICaptureSwing): boolean =>
+            swing.side === side && swing.to <= seconds,
+        )?.arrival ?? { ankle: feet[side].ankle, rotation: feet[side].rotation }
+      );
+    }
+    // The root follows the ankles' mean, which moves on each swing's
+    // minimum-jerk progress and rests at every boundary, so stops at the
+    // boundaries hold it exactly.
+    const boundaries: number[] = [
+      at,
+      ...swings.map((swing: ICaptureSwing): number => swing.to),
+    ];
+    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      feet.left.ankle,
+      feet.right.ankle,
+      0.5,
+    );
+    const root: IAutoMovieVector3 = context.entry.posture.root;
+    const heading: IAutoMovieQuaternion = humanPostureHeading(
+      context.entry.posture,
+    );
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          from: at,
+          to: total,
+          position: [
+            ...boundaries.map(
+              (seconds: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+                const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+                  AutoMovieEngineVector3.lerp(
+                    stood("left", seconds).ankle,
+                    stood("right", seconds).ankle,
+                    0.5,
+                  ),
+                  origin,
+                );
+                return {
+                  type: "stop",
+                  time: seconds,
+                  value: { x: root.x + moved.x, y: root.y, z: root.z + moved.z },
+                };
+              },
+            ),
+          ],
+          rotation: [{ type: "stop", time: at, value: heading }],
+        }),
+        ...(["left", "right"] as const)
+          .filter((side: AutoMovieHumanSide): boolean =>
+            swings.some((swing: ICaptureSwing): boolean => swing.side === side),
+          )
+          .map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedLimb => {
+            const own: ICaptureSwing[] = swings.filter(
+              (swing: ICaptureSwing): boolean => swing.side === side,
+            );
+            const keys: IHumanLegKey[] = own.flatMap(
+              (swing: ICaptureSwing): IHumanLegKey[] => {
+                const apex: IAutoMovieMotionHumanFoot.IPlacement = humanLegArc(
+                  swing.departure,
+                  swing.arrival,
+                  clearance.value,
+                  0.5,
+                );
+                return [
+                  {
+                    type: "stop",
+                    time: swing.from,
+                    ankle: swing.departure.ankle,
+                    rotation: swing.departure.rotation,
+                  },
+                  {
+                    type: "pass",
+                    time: (swing.from + swing.to) / 2,
+                    ankle: apex.ankle,
+                    rotation: apex.rotation,
+                  },
+                  {
+                    type: "stop",
+                    time: swing.to,
+                    ankle: swing.arrival.ankle,
+                    rotation: swing.arrival.rotation,
+                  },
+                ];
+              },
+            );
+            const last: ICaptureSwing = own[own.length - 1]!;
+            return prepareHumanLegTrack(context, {
+              side,
+              from: own[0]!.from,
+              to: total,
+              settled: own[0]!.to,
+              keys: [
+                ...keys,
+                ...(last.to < total
+                  ? [
+                      {
+                        type: "stop" as const,
+                        time: total,
+                        ankle: last.arrival.ankle,
+                        rotation: last.arrival.rotation,
+                      },
+                    ]
+                  : []),
+              ],
+            });
+          }),
+      ],
+      contacts: (["left", "right"] as const).flatMap(
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact[] => {
+          const own: ICaptureSwing[] = swings.filter(
+            (swing: ICaptureSwing): boolean => swing.side === side,
+          );
+          const opens: number[] = [
+            0,
+            ...own.map((swing: ICaptureSwing): number => swing.to),
+          ];
+          const closes: number[] = [
+            ...own.map((swing: ICaptureSwing): number => swing.from),
+            total,
+          ];
+          return opens
+            .map(
+              (open: number, i: number): IAutoMovieMotionHumanPreparedContact => ({
+                part: `${side}Foot`,
+                kind: "plant",
+                support: { kind: "ground" },
+                from: open / total,
+                to: closes[i]! / total,
+              }),
+            )
+            .filter(
+              (window: IAutoMovieMotionHumanPreparedContact): boolean =>
+                window.to > window.from,
+            );
+        },
+      ),
+      events: swings.map(
+        (swing: ICaptureSwing, index: number): IAutoMovieMotionEvent => ({
+          name: `capture${index + 1}`,
+          share: swing.to / total,
+        }),
+      ),
+      defaults,
     });
   }
 
@@ -1046,6 +1352,18 @@ const STAIR_STEP: IAutoMovieMotionHumanVariation.IRange = {
 interface INeed {
   step: number;
   direction: IAutoMovieVector3;
+}
+
+/*
+ * One capture step: the foot, its lift and landing seconds, and where it
+ * leaves and lands.
+ */
+interface ICaptureSwing {
+  side: AutoMovieHumanSide;
+  from: number;
+  to: number;
+  departure: IAutoMovieMotionHumanFoot.IPlacement;
+  arrival: IAutoMovieMotionHumanFoot.IPlacement;
 }
 
 /*
