@@ -11,6 +11,7 @@ A law deterministically plans an action from a body and its inputs. The pages af
 | --- | --- |
 | [Declaring a row or law](declaring.md) | Register a row or write a law over installed owners |
 | [Law design](law-design.md) | Hold only data, key by time, enter, time events and outcome |
+| [Time](time.md) | Write or compare times, intervals, curves and clocks |
 | [Effector goals](effector-goals.md) | State motion as target goals, without tuned joint angles |
 | [Transitions and layers](transitions.md) | Declare cuts and layers |
 | [Contacts](contacts.md) | Plant, grip, carry or touch |

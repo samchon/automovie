@@ -10,6 +10,7 @@ An action law deterministically maps a body and its inputs to motion. These page
 | Read | For |
 | --- | --- |
 | [Law design](law-design.md) | What a law holds, pose by time, entry, events, outcome |
+| [Time](time.md) | Forms and names of times, curves, clocks and intervals |
 | [Effector goals](effector-goals.md) | Goals on targets, keys, reach, root and swivel poles |
 | [Transitions and layers](transitions.md) | Declared cuts and pose layers |
 | [Contacts](contacts.md) | Support frames, feet, held objects and performers |

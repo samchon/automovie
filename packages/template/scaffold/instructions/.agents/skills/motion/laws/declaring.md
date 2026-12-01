@@ -37,7 +37,7 @@ A law holds only data, under [what a law holds](law-design.md#what-a-law-holds).
 - Leave grips, leans, clearance and steps to the owner of each.
 - Never assemble a part by hand.
 
-`AutoMovieMotionHumanPhases` moves progress between instants on the minimum-jerk profile of unconstrained reaches ([Flash and Hogan 1985](https://pubmed.ncbi.nlm.nih.gov/4020415/)). When the depicted act's endpoint conditions differ, time its phases from measurements of that act. For a fast act, take the segments' order and contact speed from its measurements ([Putnam 1993](https://pubmed.ncbi.nlm.nih.gov/8505347/)).
+`AutoMovieMotionHumanPhases` moves from one instant to the next on the minimum-jerk profile of unconstrained reaches ([Flash and Hogan 1985](https://pubmed.ncbi.nlm.nih.gov/4020415/)). When the depicted act's endpoint conditions differ, time its phases from measurements of that act. For a fast act, take the segments' order and contact speed from its measurements ([Putnam 1993](https://pubmed.ncbi.nlm.nih.gov/8505347/)).
 
 Take each value from a parameter the scene decides, an owner's default or the study. To use another value than a default, override its key with the citation the override asks for. Beside each value the law states, cite the measurement or decision it realizes under [documenting source](../../development/modules.md#documenting-source).
 

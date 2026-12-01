@@ -47,7 +47,7 @@ Check each template on these points under [motion verification](laws/verificatio
 | Check | Asserts |
 | --- | --- |
 | Data | Key order, events, contact windows, declared cuts and cited bounds |
-| Timing | Event seconds equal the cited phases, written in the test |
+| Timing | Event times equal the cited phases, written in the test |
 | Contacts | The [bounds](laws/verification.md#bounds) on the displayed frames |
 | Outcomes | The selected outcome, or a refusal with the feasible range |
 | Refusals | Each documented refusal, beside an adjacent admitted value |

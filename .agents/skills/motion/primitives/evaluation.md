@@ -14,7 +14,7 @@ Fit each candidate's key poses before planning any path between them. Drop a can
 
 Run a physical solve or a diagnostic during preparation or sampling only over the interval and degrees of freedom that need it. Solve during sampling only what depends on a live input other than the time. Simulate only a response that kinematic motion cannot show.
 
-The prepared data holds exact event states and any curve or solver trajectory needed between events.
+Keep exact event states and any curve or solver trajectory needed between events in the prepared data.
 
 ## Curves between keys
 
@@ -52,7 +52,7 @@ Prepare one pose for a hold whose base, goals, contacts and collision conditions
 
 ## Sampling
 
-Find the segment by binary search over the key times, and evaluate its prepared coefficients.
+Read a prepared curve under [time](../laws/time.md#reading-a-curve).
 
 At each sample, place a limb that has a goal by closed-form IK on the goal's live frame. Take its swivel and twist from their curves, so a held contact stays exact while the body moves.
 

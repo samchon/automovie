@@ -10,11 +10,13 @@ A law implements no logic or algorithm of its own, such as a solver, search, bis
 
 ## Pose by time
 
-Divide every function that computes motion from a live input as `prepare(a) → prepare(b) → timeFn(t)`. A live input is the time or a value that varies with it, such as a phase, a moving support or a tracked partner. Every other input is fixed, and so is an element of fixed data that the time selects. Each field of an object is its own input.
+Divide every function that computes motion from a live input as `prepare(a) → prepare(b) → timeFn(t)`. A live input is the time or a value that varies with it, such as a segment's [`u`](time.md#reading-a-curve), a moving support or a tracked partner. Every other input is fixed, and so is an element of fixed data that the time selects. Each field of an object is its own input.
 
 Motion includes its events, contacts, holds and intermediate values, such as a blend weight. Divide a helper and a function that prepares nothing the same way. Arithmetic with no fixed input, such as a vector's scale, is not divided.
 
-Give each moment at which fixed inputs become known one stage. Give the last stage only live inputs. Before returning the next stage, a stage computes every value fixed by then that a later stage needs. Each preparing stage runs once per set of inputs.
+Give every time its [standard form](time.md#forms).
+
+Give each moment at which fixed inputs become known one stage. Give the last stage every live input and no other. Before returning the next stage, a stage computes every value fixed by then that a later stage needs. Each preparing stage runs once per set of inputs.
 
 A law's preparation plans its events, contacts and constraints. The channels a consumer requests are a fixed input, and `timeFn(t)` evaluates only those.
 
@@ -22,7 +24,7 @@ The law places keys only at its [events](#events-and-the-decisive-instant) and b
 
 Prepare each dependent phase, cut and layer from its predecessor's displayed state.
 
-A value passes from the call that computes it to its users only as an argument, a return value or a constant the returned stage captures. A stage, with every call it makes, writes only what that run of the stage creates. It looks up no value to learn whether it is already computed. Repeated, shuffled and reverse-order reads at one second then return one pose.
+A value passes from the call that computes it only as an argument, a return value or a constant the returned stage captures. A stage, with every call it makes, writes only what that run of the stage creates. It looks up no value to learn whether it is already computed. Repeated, shuffled and reverse-order reads at one second then return one pose.
 
 A channel's live inputs form no cycle. A performer reads another performer only through evaluation steps that precede its own. A goal never reads its target through the effector that holds it.
 
