@@ -33,3 +33,32 @@ Size the roster by the sources that change independently, not by the amount of w
 Start every worker as a new subagent. Give it a self-contained brief with its scope, the user's rules, the audit terms and the [worker rules](worker.md).
 
 Resume a subagent only under [Continuing](continuing.md). Never resume, relaunch or message a worker the user stopped or the supervisor replaced.
+
+## Models
+
+Give each worker the smallest model that can do its work without judgment calls.
+
+- **Smallest tier:** reads only: scans, counts, greps and list comparisons.
+- **Middle tier:** work with a fixed answer:
+  - renames by map, moves and deletions;
+  - documentation;
+  - commits by owner, and type errors from a rename;
+  - filing issues;
+  - small changes whose source and result are stated;
+  - compositions of existing public operations.
+- **Largest tier:** work that needs judgment:
+  - supervision and review;
+  - finding a root cause;
+  - porting or designing an algorithm;
+  - judging natural results.
+- **Escalation:** escalate an item to the next tier only when its worker invents logic or fails that item twice.
+
+## Budget
+
+Spend tokens only on work that moves the scope.
+
+- Start no research whose sources an issue, dossier or earlier thread already holds.
+- Measure progress with the smallest tier or single shell counts, never by reading whole threads.
+- Keep each audit report to a few lines of measured numbers.
+- Send each worker one self-contained brief, and no follow-ups unless a rule or scope changes.
+- Run only as many workers as have disjoint work, and stop each one the moment its scope is done.
