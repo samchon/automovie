@@ -25,8 +25,7 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
@@ -43,7 +42,7 @@ import { standRelaxed } from "../../compose/locomotion/standRelaxed";
 import { readUpright } from "../../compose/locomotion/standUpright";
 import { SUPPORT_SECONDS } from "../../compose/locomotion/support";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,
@@ -620,22 +619,15 @@ export namespace HumanTravelCar {
             },
           };
         }
-        const crownOf: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieVector3) =
-          (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["crown"], casts: false }),
-    "crown",
-  ).point;
         function over(
           posture: IAutoMovieMotionHumanPosture,
           resolution: IAutoMoviePoseResolution.Getter,
         ): number {
-          const crown: IAutoMovieVector3 = crownOf(posture, resolution);
+          const crown: IAutoMovieVector3 = solveHumanTrunkRegion({
+            body,
+            posture,
+            region: "crown",
+          }).point;
           const beyond: number =
             (crown.x - through.at.x) * out.x + (crown.z - through.at.z) * out.z;
           return beyond > HEAD ? -Infinity : crown.y - top;

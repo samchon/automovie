@@ -11,11 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The swimming strokes written as keyed postures on the water plane : the
@@ -126,10 +125,11 @@ export namespace SwimStroke {
         { x: 0, y: 0, z: 0 },
         HIP_BONES,
       );
-      const mouth: number = readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body: props.body, posture: level, regions: ["mouth"], casts: false }),
-  "mouth",
-).point
+      const mouth: number = solveHumanTrunkRegion({
+        body: props.body,
+        posture: level,
+        region: "mouth",
+      }).point
         .y;
       depth = Math.min(usualDepth, mouth - supineClearance);
     }

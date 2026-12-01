@@ -26,8 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
@@ -43,7 +42,7 @@ import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { humanFloatBesideAdmit } from "./humanFloatBesideAdmit";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Slide off a swimming horse to its upstream side and float beside it, one hand
@@ -178,10 +177,7 @@ function planHumanFloatBeside(
     trim ?? -Infinity,
     water +
       HumanFloatBesideForm.CLEAR -
-      readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture: still, regions: ["mouth"], casts: false }),
-  "mouth",
-).point.y,
+      solveHumanTrunkRegion({ body, posture: still, region: "mouth" }).point.y,
   );
   const reach: number = HumanFloatBesideForm.REACH_SHARE * length;
   const rise: number =

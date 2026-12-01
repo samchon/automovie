@@ -18,8 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -258,17 +257,6 @@ export namespace embraceFromBehindSolve {
       0,
       false,
     );
-    const chin: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieVector3) =
-      (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["chin"], casts: false }),
-    "chin",
-  ).point;
     function posed(s: ISolved): IAutoMovieMotionHumanPosture {
       return neck(
         leaned({
@@ -345,7 +333,7 @@ export namespace embraceFromBehindSolve {
           {
             f: (x: readonly number[]): number => {
               const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                chin(posed(solved(x)), resolution),
+                solveHumanTrunkRegion({ body, posture: posed(solved(x)), region: "chin" }).point,
                 surfaces.rest,
               );
               return AutoMovieEngineVector3.dot(d, d);
@@ -360,7 +348,7 @@ export namespace embraceFromBehindSolve {
             ): readonly number[] => {
               const posture: IAutoMovieMotionHumanPosture = posed(solved(x));
               return [
-                surfaces.top(chin(posture, resolution)).distance,
+                surfaces.top(solveHumanTrunkRegion({ body, posture, region: "chin" }).point).distance,
                 contact(body, posture, TORSO, surfaces.back).distance,
               ];
             },
@@ -386,11 +374,11 @@ export namespace embraceFromBehindSolve {
     const best: ISolved = solved(result.x);
     const posture: IAutoMovieMotionHumanPosture = posed(best);
     const miss: number = AutoMovieEngineVector3.distance(
-      chin(posture, resolution),
+      solveHumanTrunkRegion({ body, posture, region: "chin" }).point,
       surfaces.rest,
     );
     const head: IAutoMovieMotionHumanColliders.IDistance = surfaces.top(
-      chin(posture, resolution),
+      solveHumanTrunkRegion({ body, posture, region: "chin" }).point,
     );
 
     const chest: IAutoMovieMotionHumanColliders.IDistance = contact(

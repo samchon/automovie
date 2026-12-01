@@ -14,8 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { kiss } from "./kiss";
 import { kissPose } from "./kissPose";
@@ -112,17 +111,6 @@ export namespace headRestAim {
       0,
       seated,
     );
-    const point: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieVector3) =
-      (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: [own], casts: false }),
-    own,
-  ).point;
     function posed(s: ISolved): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = leaned(s);
       const bend: IAutoMovieMotionHumanJoints.Angles =
@@ -139,7 +127,7 @@ export namespace headRestAim {
       };
     }
     function region(s: ISolved): IAutoMovieVector3 {
-      return point(posed(s), resolution);
+      return solveHumanTrunkRegion({ body, posture: posed(s), region: own }).point;
     }
     const side: number = seated ? SEATED : kiss.ROLL;
     return {

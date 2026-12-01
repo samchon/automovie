@@ -6,22 +6,18 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTrunk,
-  IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
 import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { gestureSignal } from "./gestureSignal";
 import type { gestureStroke } from "./gestureStroke";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the
@@ -44,16 +40,14 @@ export namespace gestureTouch {
    * Parameter body: The body supplying rig, measure and contact geometry.
    * Parameter side: The moving hand.
    * Parameter kind: The gesture kind.
-   * Parameter touched: The face region a `touchFace` touches.
    * Returns: The plan's touch geometry for pointing or self-touch, or undefined
    * for other kinds: a pointing hand's reach and bone reader, or a touching
-   * hand's padding and region reader, all built here.
+   * hand's padding, all built here.
    */
   export function prepare(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     kind: IAutoMovieMotionHumanGestureStroke.Kind,
-    touched: AutoMovieHumanoidRegion,
   ): IPrepared | undefined {
     if (kind === "point")
       return {
@@ -69,19 +63,11 @@ export namespace gestureTouch {
       kind !== "scratchHead"
     )
       return undefined;
-    const name: AutoMovieHumanoidRegion = regionOf(kind, side, touched);
     return {
       body,
       side,
       kind,
       padding: padding(body, side),
-      region: { name, read: (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanTrunk.IRegionResult =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: [name], casts: false }),
-    name,
-  ) },
     };
   }
 
@@ -120,10 +106,6 @@ export namespace gestureTouch {
      */
     readonly point?: ReturnType<typeof prepareHumanTrunkResolve>;
 
-    /*
-     * The self-touch region's reader.
-     */
-    readonly region?: IPreparedRegion;
   }
 
   /*
@@ -220,12 +202,7 @@ export namespace gestureTouch {
       kind,
     );
     const surface: IHumanTrunkSurface =
-      fixed?.region === undefined || fixed.region.name !== region
-        ? readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture: input.base, regions: [region], casts: false }),
-  region,
-)
-        : fixed.region.read(input.base, input.resolution);
+      solveHumanTrunkRegion({ body, posture: input.base, region });
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(
         { x: 0, y: 1, z: 0 },
@@ -276,17 +253,6 @@ export namespace gestureTouch {
  * The alternatives of `TouchKind`'s site.
  */
 type TouchKind = "touchFace" | "pushGlasses" | "scratchHead";
-
-/*
- * The record of `IPreparedRegion`'s site.
- */
-type IPreparedRegion = {
-  name: AutoMovieHumanoidRegion;
-  read: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieMotionHumanTrunk.IRegionResult);
-};
 
 /*
  * A pointing hand reads its eye and shoulder, without evaluating other limbs.

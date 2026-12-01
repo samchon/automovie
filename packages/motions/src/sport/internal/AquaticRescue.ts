@@ -20,8 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -527,24 +526,22 @@ export namespace AquaticRescue {
       entry.posture,
       back,
     );
-    const mouthAt = (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["mouth"], casts: false }),
-    "mouth",
-  ).point;
-    const sternumAt = (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["sternum"], casts: false }),
-    "sternum",
-  ).point;
-    const first = sternumAt(lie(0));
+    const first = solveHumanTrunkRegion({
+      body,
+      posture: lie(0),
+      region: "sternum",
+    }).point;
     const settled = lie(1);
-    const settledMouth: number = mouthAt(settled).y;
-    const settledSternum: IAutoMovieVector3 = sternumAt(settled);
+    const settledMouth: number = solveHumanTrunkRegion({
+      body,
+      posture: settled,
+      region: "mouth",
+    }).point.y;
+    const settledSternum: IAutoMovieVector3 = solveHumanTrunkRegion({
+      body,
+      posture: settled,
+      region: "sternum",
+    }).point;
     const duration: number = tow.seconds;
     return {
       duration,
@@ -580,11 +577,19 @@ export namespace AquaticRescue {
         const lift: number =
           water +
           AquaticRescueBounds.CLEAR -
-          (settling ? mouthAt(shaped).y : settledMouth);
+          (settling ? solveHumanTrunkRegion({
+            body,
+            posture: shaped,
+            region: "mouth",
+          }).point.y : settledMouth);
         // The torso tilts about the hold instead of taking the sternum off
         // the planned horizontal tow path. The mouth still sets the height.
         const sternum: IAutoMovieVector3 = settling
-          ? sternumAt(shaped)
+          ? solveHumanTrunkRegion({
+            body,
+            posture: shaped,
+            region: "sternum",
+          }).point
           : settledSternum;
         return AquaticPosture.translate(shaped, {
           x: where.x + first.x - sternum.x,

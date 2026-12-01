@@ -15,11 +15,10 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Where a wearable sits once worn: its `wear` socket on the body region it goes
@@ -67,10 +66,11 @@ export namespace HumanWorn {
     region: AutoMovieHumanoidRegion,
   ): IPrepareSiteResult {
     const wear: IAutoMovieAffordance = socketOf(prop);
-    const at: IAutoMovieMotionHumanTrunk.IRegionResult = readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture, regions: [region], casts: false }),
-  region,
-);
+    const at: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
+      body,
+      posture,
+      region,
+    });
     const aligned: IAutoMovieQuaternion = alignment(wear)(at, posture.yaw);
     function frame(turn: number): IAutoMovieRigidTransform {
       return placed(at, aligned, wear, turn);
@@ -98,27 +98,17 @@ export namespace HumanWorn {
     resolution?: IAutoMoviePoseResolution.ISource,
   ) => IAutoMovieRigidTransform {
     const wear: IAutoMovieAffordance = socketOf(prop);
-    const read: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieMotionHumanTrunk.IRegionResult) =
-      (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanTrunk.IRegionResult =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: [region], casts: false }),
-    region,
-  );
     const align: ReturnType<typeof alignment> = alignment(wear);
     return (
       posture: IAutoMovieMotionHumanPosture,
       turn: number,
       resolution?: IAutoMoviePoseResolution.ISource,
     ): IAutoMovieRigidTransform => {
-      const at: IAutoMovieMotionHumanTrunk.IRegionResult = read(
+      const at: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
+        body,
         posture,
-        resolution,
-      );
+        region,
+      });
       return placed(at, align(at, posture.yaw), wear, turn);
     };
   }

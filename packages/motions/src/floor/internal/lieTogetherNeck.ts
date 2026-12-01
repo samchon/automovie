@@ -9,8 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
@@ -88,20 +87,13 @@ export namespace lieTogetherNeck {
   ): INeck {
     const resolution: IAutoMoviePoseResolution.Getter =
       prepareHumanPoseResolution();
-    const point: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieVector3) =
-      (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: [own], casts: false }),
-    own,
-  ).point;
     function miss(n: INeck): number {
       return AutoMovieEngineVector3.distance(
-        point(apply(posture, n, 1), resolution),
+        solveHumanTrunkRegion({
+          body,
+          posture: apply(posture, n, 1),
+          region: own,
+        }).point,
         target,
       );
     }

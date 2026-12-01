@@ -41,8 +41,7 @@ import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanRiseLegs } from "../../compose/internal/humanRiseLegs";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -306,10 +305,7 @@ function planEmbraceFromBehind(
   }
 
   function chin(): IAutoMovieVector3 {
-    return readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture: entry, regions: ["chin"], casts: false }),
-  "chin",
-).point;
+    return solveHumanTrunkRegion({ body, posture: entry, region: "chin" }).point;
   }
   const approach: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(chin(), rest),

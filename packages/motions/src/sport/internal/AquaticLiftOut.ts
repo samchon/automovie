@@ -19,8 +19,7 @@ import type {
 
 import { humanLegGoal } from "../../compose/internal/humanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -29,7 +28,7 @@ import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 
@@ -158,10 +157,11 @@ export namespace AquaticLiftOut {
       AquaticEdge.admit(
         edge,
         deck.at(context.start + DURATION),
-        [readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture: plan.posture(DURATION), regions: ["sternum"], casts: false }),
-  "sternum",
-).point],
+        [solveHumanTrunkRegion({
+          body,
+          posture: plan.posture(DURATION),
+          region: "sternum",
+        }).point],
         "victim's chest",
       );
     return plan;

@@ -43,8 +43,7 @@ import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -62,7 +61,7 @@ import { humanPalmOnSphereAxes } from "../../compose/internal/humanPalmOnSphereA
 import { humanPalmOnSpherePlace } from "../../compose/internal/humanPalmOnSpherePlace";
 import { humanPalmOnSphereResolutionOf } from "../../compose/internal/humanPalmOnSphereResolutionOf";
 import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Catching an object thrown by another action: the hands meet it where its path
@@ -463,17 +462,6 @@ export namespace catchObject {
         seconds,
       );
     }
-    const sternumAt: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieMotionHumanTrunk.IRegionResult) =
-      (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanTrunk.IRegionResult =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["sternum"], casts: false }),
-    "sternum",
-  );
     function object(
       seconds: number,
       posture: IAutoMovieMotionHumanPosture,
@@ -497,10 +485,7 @@ export namespace catchObject {
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieVector3 {
-      const sternum: IAutoMovieMotionHumanTrunk.IRegionResult = sternumAt(
-        posture,
-        resolution,
-      );
+      const sternum: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({ body, posture, region: "sternum" });
       const palms: number = m.forearm + m.hand / 2 - m.chestDepth / 2;
       const one: boolean = sides.length === 1;
       return AutoMovieEngineVector3.add(

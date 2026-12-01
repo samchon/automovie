@@ -14,8 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { standPosture } from "../../compose/locomotion/stand";
 import { handReach } from "../../everyday/internal/handReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -55,15 +54,11 @@ export function solveHumanBehindHeadTurn(
     body,
     resolveHumanPosture(body, posture).pose,
   );
-  const region: IAutoMovieMotionHumanTrunk.IRegionResult = readHumanTrunkRegion(
-    prepareHumanTrunkReading({
-      body,
-      posture,
-      regions: ["headBack"],
-      casts: false,
-    }),
-    "headBack",
-  );
+  const region: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
+    body,
+    posture,
+    region: "headBack",
+  });
   const head: IAutoMovieResolvedBone = bones.get("head")!;
   const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     head.worldRotation,

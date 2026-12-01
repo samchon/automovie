@@ -23,8 +23,7 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -119,17 +118,6 @@ function planBackToBack(
   };
   const resolution: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();
-  const own: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieVector3) =
-    (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["upperBack"], casts: false }),
-    "upperBack",
-  ).point;
   function leaned(pitch: number): IAutoMovieMotionHumanPosture {
     return kissBody(body, entry, stance, { pitch, roll: 0, raise: 0 }, 1, true);
   }
@@ -143,7 +131,7 @@ function planBackToBack(
   ).point;
   // Both backs on the displayed bodies at the start, the same reading for
   // both; the lean's own model gives only how far the back moves.
-  const upright: IAutoMovieVector3 = own(entry, resolution);
+  const upright: IAutoMovieVector3 = solveHumanTrunkRegion({ body, posture: entry, region: "upperBack" }).point;
   const mine: IAutoMovieVector3 = StrikingBody.region(
     body,
     context.performer(context.subject).bones(context.start),
@@ -172,7 +160,7 @@ function planBackToBack(
         AutoMovieEngineVector3.add(
           mine,
           AutoMovieEngineVector3.subtract(
-            own(leaned(pitch), resolution),
+            solveHumanTrunkRegion({ body, posture: leaned(pitch), region: "upperBack" }).point,
             upright,
           ),
         ),

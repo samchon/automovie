@@ -18,8 +18,7 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
@@ -30,8 +29,8 @@ import { admitCarExitSill } from "./admitCarExitSill";
 import { carExitAnkleAt } from "./carExitAnkleAt";
 import { verifyCarExitSill } from "./verifyCarExitSill";
 import { standingLegs } from "../../compose/locomotion/standingLegs";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
-import { humanFrameLocal } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Static rear-seat egress via the adjacent, already-open door. Shippen (2012,
@@ -401,10 +400,11 @@ export namespace HumanTravelCarExit {
         );
 
         // The transfer puts the crown near the header while the hips leave the bench.
-        const crown: IAutoMovieVector3 = readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture: posture(prepare + seatOff), regions: ["crown"], casts: false }),
-  "crown",
-).point;
+        const crown: IAutoMovieVector3 = solveHumanTrunkRegion({
+          body,
+          posture: posture(prepare + seatOff),
+          region: "crown",
+        }).point;
         const excess: number = crown.y - (through.at.y + through.height);
         if (Math.abs(outward(crown)) <= body.measure.thighRadius && excess > 0)
           throw new AutoMovieMotionHumanRefusal({

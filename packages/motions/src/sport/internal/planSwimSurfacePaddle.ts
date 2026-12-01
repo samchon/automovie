@@ -10,8 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 
@@ -79,17 +78,6 @@ export function planSwimSurfacePaddle(
     planSwimSurfacePaddle.CYCLE[props.falter ? "falter" : "paddle"] * tempo;
   const duration: number = period * props.cycles;
   const trajectory: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
-  const mouth: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieVector3) =
-    (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["mouth"], casts: false }),
-    "mouth",
-  ).point;
   function posture(
     seconds: number,
     _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
@@ -138,7 +126,7 @@ export function planSwimSurfacePaddle(
       ...posed,
       root: {
         ...posed.root,
-        y: posed.root.y + water + clearance - mouth(posed, resolution).y,
+        y: posed.root.y + water + clearance - solveHumanTrunkRegion({ body, posture: posed, region: "mouth" }).point.y,
       },
     };
   }

@@ -17,8 +17,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_GAZE_HEAD } from "../../compose/internal/HUMAN_GAZE_HEAD";
-import { prepareHumanTrunkReading } from "../../compose/internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../../compose/internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { kissCanLower } from "./kissCanLower";
 import { kissHandClearance } from "./kissHandClearance";
 import { kissPose } from "./kissPose";
@@ -148,17 +147,6 @@ export function kissPresentedHand(
   }
   const aim: number = localYaw(to);
   const face: number = localYaw(desired);
-  const region: ((
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: IAutoMoviePoseResolution.ISource,
-  ) => IAutoMovieMotionHumanTrunk.IRegionResult) =
-    (
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanTrunk.IRegionResult =>
-  readHumanTrunkRegion(
-    prepareHumanTrunkReading({ body, posture, regions: ["mouth"], casts: false }),
-    "mouth",
-  );
   let best: IAutoMovieMotionHumanKiss.ISolved = lifted;
   let worst: number =
     best.miss <= NEAR ? Math.max(...observe(best).depths) : Infinity;
@@ -188,12 +176,9 @@ export function kissPresentedHand(
         roll,
         flexion: 0,
       };
-      const base: IAutoMovieVector3 = region(postureAt(c), resolution).normal;
+      const base: IAutoMovieVector3 = solveHumanTrunkRegion({ body, posture: postureAt(c), region: "mouth" }).normal;
       const delta: number = Math.cbrt(Number.EPSILON);
-      const changed: IAutoMovieVector3 = region(
-        postureAt({ ...c, flexion: delta }),
-        resolution,
-      ).normal;
+      const changed: IAutoMovieVector3 = solveHumanTrunkRegion({ body, posture: postureAt({ ...c, flexion: delta }), region: "mouth" }).normal;
       const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(changed, base),
         1 / delta,

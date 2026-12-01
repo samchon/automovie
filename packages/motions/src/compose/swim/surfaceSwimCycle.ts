@@ -23,13 +23,12 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanTrunkReading } from "../internal/prepareHumanTrunkReading";
-import { readHumanTrunkRegion } from "../internal/readHumanTrunkRegion";
+import { solveHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/humanArmPhraseSwing";
 import { humanHeadShare } from "../internal/humanHeadShare";
 import { humanJointsAdd } from "../internal/humanJointsAdd";
-import { humanFramePoint } from "../../posture/internal/HumanFrame";
+import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /* The repeated body motion of surface crawl and treading. */
 
@@ -158,10 +157,11 @@ export function planSurfaceSwimCycle(
     : undefined;
   const mouth: number = prone
     ? 0
-    : readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture: entry, regions: ["mouth"], casts: false }),
-  "mouth",
-).point.y - entry.root.y;
+    : solveHumanTrunkRegion({
+      body,
+      posture: entry,
+      region: "mouth",
+    }).point.y - entry.root.y;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
 
   // The root floats: upright with the mouth above the plane, or prone with the hips under it.
@@ -233,10 +233,11 @@ export function planSurfaceSwimCycle(
           hipOffset!,
         );
         const rise: number =
-          readHumanTrunkRegion(
-  prepareHumanTrunkReading({ body, posture: rolled(breath, -SURFACE_SWIM_CYCLE_ROLL, hips), regions: ["mouth"], casts: false }),
-  "mouth",
-).point
+          solveHumanTrunkRegion({
+            body,
+            posture: rolled(breath, -SURFACE_SWIM_CYCLE_ROLL, hips),
+            region: "mouth",
+          }).point
             .y - hips.y;
         return Math.min(m.chestDepth / 2, rise - SURFACE_SWIM_CYCLE_CLEAR);
       })()
