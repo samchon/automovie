@@ -838,6 +838,14 @@ interface ITerrainBase {
   advice?: string;
 }
 
+/** Named shapes of `ITerrainBase`. */
+namespace ITerrainBase {
+  export interface ISamplePoint {
+    x: number;
+    z: number;
+  }
+}
+
 /*
  * Select the authoritative height and choose sufficient sampling density for
  * relief and local grades.
