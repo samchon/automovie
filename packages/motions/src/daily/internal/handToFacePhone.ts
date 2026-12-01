@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanTouchEffectorAxis, humanTouchEffectorPoint } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Place the implied phone beyond the palm-facing support of the laid hand.
@@ -32,7 +32,7 @@ export function handToFacePhone(
   const wrist: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";
   const joints: IAutoMovieJointPose[] = Object.entries(
-    HumanHand.shape(side, effector.shape),
+    HumanHandShape(side, effector.shape),
   ).map(
     ([bone, angles]): IAutoMovieJointPose => ({
       bone: bone as AutoMovieHumanoidBone,

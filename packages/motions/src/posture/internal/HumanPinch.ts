@@ -32,13 +32,14 @@ import { humanGripBones, humanGripChain } from "../../compose/internal/HumanGrip
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanDigitFit } from "./HumanDigitFit";
-import { HumanHand } from "./HumanHand";
 import { humanHandEmblem } from "./HumanHandShape";
 import { poseBones } from "./poseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
+import { HumanHandShape } from "./HumanHandShape";
+import { alignHumanHandSurface } from "./alignHumanHandSurface";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -101,7 +102,7 @@ export namespace HumanPinch {
       "ok",
     );
     // A working pinch keeps the three idle fingers curled away from the item.
-    const closed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+    const closed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
       "fist",
     );
@@ -407,7 +408,7 @@ export namespace HumanPinch {
       AutoMovieEngineRomTolerance,
     ).at;
     const across: IAutoMovieVector3 = direction(turn);
-    const rotation: IAutoMovieQuaternion = HumanHand.align(
+    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(
       { normal: X, forward: up },
       { normal: axis, forward: across },
     );

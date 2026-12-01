@@ -21,6 +21,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { floorEntryDisplayed } from "../../compose/floor/floorEntry";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The
@@ -99,10 +100,10 @@ export function planProneOpening(
   const events: IAutoMovieMotionEvent[] = [];
   const hands: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHand.shape>
+    ReturnType<typeof HumanHandShape>
   > = {
-    left: HumanHand.shape("left", "flat"),
-    right: HumanHand.shape("right", "flat"),
+    left: HumanHandShape("left", "flat"),
+    right: HumanHandShape("right", "flat"),
   };
   const palm: Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.IFrame> = {
     left: HumanHand.offset(body, "left", "palm", "flat"),

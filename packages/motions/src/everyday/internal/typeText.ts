@@ -37,6 +37,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { easeHumanArms } from "./easeHumanArms";
 import { typeTextPresses } from "./typeTextPresses";
 import { typeTextTiming } from "./typeTextTiming";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -343,8 +344,8 @@ export namespace typeText {
       AutoMovieHumanoidBone,
       readonly [number, number, number],
     ][] = Object.entries({
-      ...HumanHand.shape("left", "point"),
-      ...HumanHand.shape("right", "point"),
+      ...HumanHandShape("left", "point"),
+      ...HumanHandShape("right", "point"),
     }) as [AutoMovieHumanoidBone, readonly [number, number, number]][];
     const goalAt: Record<
       AutoMovieHumanSide,

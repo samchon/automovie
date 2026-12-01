@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The standing-to-floor law's authored posture keys, in clinical degrees.
@@ -155,8 +155,8 @@ function pose(
 ): IAutoMovieMotionHumanLieDown.IPose {
   // The hands at rest; every arm angle is the posture's own below.
   const joints: IAutoMovieMotionHumanJoints.Angles = {
-    ...HumanHand.shape("left", "relaxed"),
-    ...HumanHand.shape("right", "relaxed"),
+    ...HumanHandShape("left", "relaxed"),
+    ...HumanHandShape("right", "relaxed"),
   };
   for (const side of ["left", "right"] as const) {
     joints[`${side}UpperLeg`] = [

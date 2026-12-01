@@ -30,6 +30,7 @@ import { AquaticRescueBounds } from "./AquaticRescueBounds";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * A water rescue as the American Red Cross Lifeguarding manual describes it:
@@ -170,11 +171,11 @@ export namespace AquaticRescue {
     // Both kicks change only descendants of the hips. The transition is
     // the only interval where the hips follow a varying trunk attitude.
     const crawlHips: IAutoMovieVector3 = hipsOf(swim);
-    const relaxed = HumanHand.shape("left", "relaxed");
+    const relaxed = HumanHandShape("left", "relaxed");
     const fingers = prepareHumanShapeBlend(relaxed, {
       ...relaxed,
       ...Object.fromEntries(
-        Object.entries(HumanHand.shape("left", "flat")).filter(
+        Object.entries(HumanHandShape("left", "flat")).filter(
           ([bone]) => !bone.startsWith("leftThumb"),
         ),
       ),

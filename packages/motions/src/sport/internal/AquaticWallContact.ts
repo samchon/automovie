@@ -22,6 +22,8 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { AquaticPosture } from "./AquaticPosture";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The two contacts are fitted and checked independently in the wall frame.
@@ -72,7 +74,7 @@ export namespace AquaticWallContact {
           AutoMovieEngineQuaternion.multiply(basis, before.worldRotation);
         const forward: IAutoMovieVector3 =
           AutoMovieEngineQuaternion.rotateVector(relative, local.forward);
-        const inWall: IAutoMovieQuaternion = HumanHand.align(local, {
+        const inWall: IAutoMovieQuaternion = alignHumanHandSurface(local, {
           normal: { x: 0, y: -1, z: 0 },
           forward:
             Math.hypot(forward.x, forward.z) > 1e-6
@@ -201,7 +203,7 @@ export namespace AquaticWallContact {
           bend: place(wall, bends[index]!),
         };
         limbs[limb] = goal;
-        if (arm) Object.assign(joints, HumanHand.shape(effector.side, "flat"));
+        if (arm) Object.assign(joints, HumanHandShape(effector.side, "flat"));
       });
       return { ...at, limbs, joints };
     }

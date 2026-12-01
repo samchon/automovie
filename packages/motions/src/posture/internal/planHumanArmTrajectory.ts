@@ -27,6 +27,7 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
@@ -122,7 +123,7 @@ export function planHumanArmTrajectory(
     );
     if (retimed.ratio <= 1) {
       const x: number[][][] = retimed.x;
-      const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(fine, x);
+      const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(fine, x);
       if (evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
         const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(fine, x);
         return {
@@ -206,7 +207,7 @@ export function planHumanArmTrajectory(
       g = k;
     }
     if (!changed.some((c: boolean): boolean => c)) return laid;
-    const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(fine, x, {
+    const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(fine, x, {
       reading: verdict,
       laid: changed,
     });
@@ -417,7 +418,7 @@ function repair(
         for (let k: number = from + 1; k < to; ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (!complete || HumanArmTrajectoryModel.evaluate(fine, x).worst.value > HumanArmTrajectoryTerms.TOLERANCE) continue;
+    if (!complete || HumanArmTrajectoryEvaluate(fine, x).worst.value > HumanArmTrajectoryTerms.TOLERANCE) continue;
     const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(fine, x);
     return {
       trajectories: problem.arms.map(

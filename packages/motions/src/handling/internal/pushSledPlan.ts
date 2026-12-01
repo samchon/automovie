@@ -49,6 +49,7 @@ import { humanTrunkPoseSunk } from "../../compose/internal/HumanTrunkPose";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
 import { humanArmJointTrajectoryCarrier } from "../../compose/internal/motionHumanArmJointTrajectory";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Plan a push.
@@ -364,8 +365,8 @@ export function pushSledPlan(
     right: taken.right.hold,
   };
   const fist: IAutoMovieMotionHumanPosture["joints"] = {
-    ...HumanHand.shape("left", "fist"),
-    ...HumanHand.shape("right", "fist"),
+    ...HumanHandShape("left", "fist"),
+    ...HumanHandShape("right", "fist"),
   };
   const sides: AutoMovieHumanSide[] = ["left", "right"];
 

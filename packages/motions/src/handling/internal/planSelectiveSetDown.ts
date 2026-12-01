@@ -40,7 +40,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -55,6 +54,7 @@ import type { pickUpPosture } from "./pickUpPosture";
 import { prepareSelectiveSetDownGrip } from "./prepareSelectiveSetDownGrip";
 import { putDown } from "./putDown";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Plan one hand's selective set-down: pinch the retained item, lift it and
@@ -179,7 +179,7 @@ export function planSelectiveSetDown(
     entry.pose,
     hand,
   );
-  const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     hand,
     "flat",
   );

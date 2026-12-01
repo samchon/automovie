@@ -27,6 +27,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { swipeTouchscreenScreen } from "./swipeTouchscreenScreen";
 import { swipeTouchscreenStroke } from "./swipeTouchscreenStroke";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * One fingertip reaches a named touchscreen, swipes in its local X direction
@@ -227,7 +228,7 @@ function planSwipeTouchscreen(
   });
   const entryFingers: IAutoMovieMotionHumanPosture["joints"] =
     humanGripFingers(entry.pose, side);
-  const pointing: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const pointing: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "point",
   );

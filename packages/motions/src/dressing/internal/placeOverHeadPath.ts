@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The path of a neck loop set over a partner's head, as frames of the loop,
@@ -265,7 +265,7 @@ export namespace placeOverHeadPath {
         ),
       ),
     );
-    const level: IAutoMovieQuaternion = HumanHand.align(
+    const level: IAutoMovieQuaternion = alignHumanHandSurface(
       { normal: NORMAL, forward: FORWARD },
       { normal: up, forward },
     );

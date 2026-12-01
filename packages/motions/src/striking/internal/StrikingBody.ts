@@ -18,13 +18,13 @@ import type {
   IAutoMoviePoseResolution,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The body facts striking laws read: where a posture puts the shoulders, hips
@@ -220,7 +220,7 @@ export namespace StrikingBody {
       body.rest.get(`${side}MiddleProximal`)!,
       body.rest.get(`${side}Hand`)!,
     );
-    return HumanHand.align(
+    return alignHumanHandSurface(
       { normal: fingers, forward: { x: 0, y: -1, z: 0 } },
       { normal: knuckles, forward: palm },
     );
@@ -239,7 +239,7 @@ export namespace StrikingBody {
     toes: IAutoMovieVector3,
     instep: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
-    return HumanHand.align(
+    return alignHumanHandSurface(
       { normal: { x: 0, y: 0, z: 1 }, forward: { x: 0, y: 1, z: 0 } },
       { normal: toes, forward: instep },
     );

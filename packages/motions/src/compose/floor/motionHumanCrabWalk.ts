@@ -24,6 +24,7 @@ import { crabWalkBoundsHeight } from "./crabWalkBounds";
 import { crabWalkBoundsArch } from "./crabWalkBounds";
 import { crabWalkClockStep } from "./crabWalkClock";
 import { crabWalkClockContacts } from "./crabWalkClock";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * A supine quadrupedal crawl, the crab walk (`IAutoMovieMotionHumanCrabWalk`).
@@ -292,8 +293,8 @@ export function planHumanCrabWalk<Instant extends string>(
     };
   });
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
-    ...HumanHand.shape("left", "flat"),
-    ...HumanHand.shape("right", "flat"),
+    ...HumanHandShape("left", "flat"),
+    ...HumanHandShape("right", "flat"),
     ...arched,
     neck: [shape.neck, 0, 0],
   };

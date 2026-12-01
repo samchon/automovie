@@ -17,9 +17,9 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Climbs and descents of an upright rope on the hang base: a climb moves one
@@ -329,8 +329,8 @@ const CLIMB: IAutoMovieMotionHumanLieDown.IPose = {
   pitch: 0,
   roll: 0,
   joints: {
-    ...HumanHand.shape("left", "fist"),
-    ...HumanHand.shape("right", "fist"),
+    ...HumanHandShape("left", "fist"),
+    ...HumanHandShape("right", "fist"),
     leftUpperLeg: [60, 5, 0],
     rightUpperLeg: [60, 5, 0],
     leftLowerLeg: [90, 0, 0],

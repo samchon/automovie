@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The hand while one digit presses: that digit straight, as the flat hand
@@ -93,7 +94,7 @@ function bent(
   shape: IAutoMovieMotionHumanHand.Shape,
 ): IAutoMovieMotionHumanPosture["joints"] {
   return Object.fromEntries(
-    Object.entries(HumanHand.shape(side, shape)).filter(
+    Object.entries(HumanHandShape(side, shape)).filter(
       ([bone]: [string, readonly [number, number, number]]): boolean =>
         bone.startsWith(goal),
     ),

@@ -47,6 +47,7 @@ import {
   putDownTargetSeated,
   putDownTargetTranslation,
 } from "../../compose/internal/putDownTarget";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Plan a put down.
@@ -291,11 +292,11 @@ export function putDownPlan(
     context.entry.pose,
     side,
   );
-  const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "flat",
   );
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "relaxed",
   );

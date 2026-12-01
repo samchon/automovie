@@ -23,7 +23,6 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanClasp } from "./HumanClasp";
@@ -36,6 +35,7 @@ import { handshakePlayback } from "./handshakePlayback";
 import { handshakeStance } from "./handshakeStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Shaking hands with a partner: both bring the same hand's palm to one shared
@@ -341,7 +341,7 @@ export namespace handshake {
     const open: Parameters<typeof HumanPrehension.shape>[0] = {
       entry: fingers,
       open: offered,
-      closed: HumanHand.shape(side, "relaxed"),
+      closed: HumanHandShape(side, "relaxed"),
     };
     const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
       HumanPrehension.prepareShape(shapes, peak);

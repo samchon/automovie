@@ -7,52 +7,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
-
-/*
- * Hand primitives: the fingers and the thumb of one hand formed into a shape,
- * on the hand's own channel, whatever its arm does (a fist clenched at the
- * side, a point held while the arm swings, fingers spread in surprise).
- *
- * A hand at weight 0 is the hand as the posture it is shaped over holds it (the
- * relaxed cascade where that posture holds no finger), and at weight 1 the
- * asked shape; between, every segment's flexion is the weighted mean of the
- * two.
- */
-
-/*
- * The finger joints of a hand on its way to a shape.
- * Parameter side: The hand.
- * Parameter shape: The shape at weight 1.
- * Parameter curl: Extra flexion of the fingers over the shape, degrees.
- * Parameter weight: How far from the relaxed cascade to the shape, in [0, 1].
- * Returns: Angles for every finger and thumb segment of that hand.
- */
-export function humanHandFingers(
-  side: AutoMovieHumanSide,
-  shape: IAutoMovieMotionHumanHand.Shape,
-  curl: number,
-  weight: number,
-): IAutoMovieMotionHumanPosture["joints"] {
-  const asked: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
-    side,
-    shape,
-  );
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
-    side,
-    "relaxed",
-  );
-  const out: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of Object.keys(asked) as AutoMovieHumanoidBone[])
-    out[bone] = interpolated(
-      asked[bone]![0],
-      relaxed[bone]![0],
-      !bone.includes("Thumb"),
-      curl,
-      weight,
-    );
-  return out;
-}
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Prepare one side's fixed named finger shape for varying curl and weight.
@@ -183,11 +138,11 @@ function entries(
   side: AutoMovieHumanSide,
   shape: IAutoMovieMotionHumanHand.Shape,
 ): readonly IFinger[] {
-  const asked: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const asked: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     shape,
   );
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "relaxed",
   );

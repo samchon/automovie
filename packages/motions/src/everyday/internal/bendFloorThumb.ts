@@ -19,6 +19,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
@@ -61,7 +62,7 @@ export function bendFloorThumb(
   );
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, requested);
-  const straight: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+  const straight: ReturnType<typeof HumanHandShape> = HumanHandShape(
     side,
     "flat",
   );

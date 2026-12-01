@@ -22,13 +22,13 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { humanTrunkRegion } from "../../compose/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * An assisted removal from the water as the American Red Cross Lifeguarding
@@ -300,7 +300,7 @@ export namespace AquaticLiftOut {
         side,
         "grip",
       );
-      const rotation: IAutoMovieQuaternion = HumanHand.align(frame, {
+      const rotation: IAutoMovieQuaternion = alignHumanHandSurface(frame, {
         normal,
         forward: axis,
       });

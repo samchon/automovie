@@ -21,7 +21,6 @@ import type {
 import { resolveHumanTrunk } from "./HumanTrunk";
 import { bendLowerLower } from "./bendLower";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -29,6 +28,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { resolveCarriedHoldGeometry } from "./resolveCarriedHoldGeometry";
 import { standPosture } from "../locomotion/stand";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The borne body of a coupled carry placed on its bearer: the carry's key
@@ -105,28 +105,6 @@ export function humanCarriedCouplingPoseBones(
 }
 
 /*
- * The borne body's posture at an instant: the key pose carried rigidly by the
- * bearer's anchor bone as displayed, its clinging hands on the bearer's
- * regions.
- * Parameter body: The borne body.
- * Parameter coupling: The coupling.
- * Parameter row: The carry's row, for its key posture.
- * Parameter bearers: Each bearer's body and displayed bones at the instant, by
- * role.
- * Returns: The posture, with a whole-body rotation.
- * A `participant` refusal on `by` when a bearer the
- * coupling names is not given or lacks its anchor bone.
- */
-export function humanCarriedCouplingPosePosture(
-  body: IAutoMovieMotionHumanBody,
-  coupling: IAutoMovieMotionCoupling,
-  row: IAutoMovieMotionHumanCarried.IRow,
-  bearers: Bearers,
-): IAutoMovieMotionHumanPosture {
-  return prepareHumanCarriedCouplingPosePosture(body, coupling, row)(bearers);
-}
-
-/*
  * Prepare the fixed carried key and actual clinging palm geometry. Each
  * request supplies its current bearer frames.
  */
@@ -150,7 +128,7 @@ export function prepareHumanCarriedCouplingPosePosture(
         bend: row.straddles === true ? "raised" : "hang",
       }),
     });
-    Object.assign(fingers, HumanHand.shape(side, "flat"));
+    Object.assign(fingers, HumanHandShape(side, "flat"));
   }
   const keyed: IAutoMovieMotionHumanPosture = {
     ...keyPose,

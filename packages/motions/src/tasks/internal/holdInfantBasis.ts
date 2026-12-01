@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The rotation that takes a held infant's `+Y` to its body's line and its `+Z`
@@ -18,7 +18,7 @@ export function holdInfantBasis(
   line: IAutoMovieVector3,
   face: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  return HumanHand.align(
+  return alignHumanHandSurface(
     { normal: { x: 0, y: 1, z: 0 }, forward: { x: 0, y: 0, z: 1 } },
     {
       normal: line,

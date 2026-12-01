@@ -14,6 +14,7 @@ import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * One stretch of an arm trajectory solved by trajectory optimisation alone:
@@ -285,7 +286,7 @@ export namespace HumanArmTrajectoryStretch {
       // admits the trajectory or attributes a refusal only to its pace.
       const evaluation: HumanArmTrajectoryModel.IEvaluation =
         knotted && (!dense || solved.evaluation.placement.value <= HumanArmTrajectoryTerms.TOLERANCE)
-          ? HumanArmTrajectoryModel.evaluate(grid.fine, x)
+          ? HumanArmTrajectoryEvaluate(grid.fine, x)
           : solved.evaluation;
       played = { x, evaluation };
       if (!knotted || evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) break;

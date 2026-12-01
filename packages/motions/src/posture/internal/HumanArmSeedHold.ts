@@ -19,6 +19,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmWristShell } from "./HumanArmWristShell";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * The arms' configuration at one waypoint of the hold with every hand on its
@@ -155,7 +156,7 @@ export function HumanArmSeedHold(
     );
     if (continued.every((arm): boolean => arm !== undefined)) {
       const joined: number[][] = continued.map((arm): number[] => arm!);
-      if (HumanArmTrajectoryModel.evaluate(point, frame(point, joined)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+      if (HumanArmTrajectoryEvaluate(point, frame(point, joined)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
         return joined;
     }
   }
@@ -196,7 +197,7 @@ export function HumanArmSeedHold(
   }
   function attempt(q: readonly (readonly number[])[]): number[][] | undefined {
     const candidate: number[][][] = frame(point, q);
-    if (HumanArmTrajectoryModel.evaluate(anchored, candidate).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+    if (HumanArmTrajectoryEvaluate(anchored, candidate).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
       return candidate.map((arm: number[][]): number[] => arm[1]!);
     const at: IInstantAt = hard(anchored, candidate);
     if (at.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
@@ -221,7 +222,7 @@ export function HumanArmSeedHold(
       },
     );
     for (const q of HumanArmContactConfigurations(branches))
-      if (HumanArmTrajectoryModel.evaluate(point, frame(point, q)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
+      if (HumanArmTrajectoryEvaluate(point, frame(point, q)).worst.value <= HumanArmTrajectoryTerms.TOLERANCE)
         return q;
   }
   // If the nearest projection pins a contact against an obstacle, use the
@@ -274,7 +275,7 @@ export function HumanArmSeedHold(
         const exact: IInstantAt = hard(moved, start);
         if (
           exact.evaluation.worst.value <= HumanArmTrajectoryTerms.TOLERANCE &&
-          HumanArmTrajectoryModel.evaluate(point, exact.x).worst.value <= HumanArmTrajectoryTerms.TOLERANCE
+          HumanArmTrajectoryEvaluate(point, exact.x).worst.value <= HumanArmTrajectoryTerms.TOLERANCE
         )
           return exact.x.map((arm: number[][]): number[] => arm[1]!);
       }

@@ -42,6 +42,7 @@ import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 import { humanTimingSeconds, humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanHandDirection } from "../../posture/internal/HumanHandDirection";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * One arm phrase on a target: the hand visits a place, strokes along a path or
@@ -282,7 +283,7 @@ export namespace armPhrase {
             ? HumanHand.facing(side, hold.yaw, p.facing)
             : named !== null && offset !== null
               ? ((): IAutoMovieQuaternion => {
-                  const aligned: IAutoMovieQuaternion = HumanHand.align(
+                  const aligned: IAutoMovieQuaternion = alignHumanHandSurface(
                     {
                       normal: named.direction,
                       forward: humanTouchEffectorAxis(

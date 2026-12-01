@@ -30,6 +30,7 @@ import { HumanClaspClearance } from "./HumanClaspClearance";
 import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
 import { HUMAN_GRIP_CLOSING, closeHumanGrip, humanGripBones } from "../../compose/internal/HumanGrip";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Two people's hands clasping each other, palm on palm: the open hand each
@@ -139,7 +140,7 @@ export namespace HumanClasp {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanPosture["joints"] {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...HumanHand.shape(side, "flat"),
+      ...HumanHandShape(side, "flat"),
     };
     for (const part of ["Metacarpal", "Proximal", "Distal"] as const) {
       const bone: AutoMovieHumanoidBone =

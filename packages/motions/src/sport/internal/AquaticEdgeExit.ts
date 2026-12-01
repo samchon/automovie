@@ -21,12 +21,12 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Climb out over a pool's edge unaided, as a swimmer does at a deck a forearm
@@ -465,7 +465,7 @@ export namespace AquaticEdgeExit {
       side,
       "palm",
     );
-    const rotation: IAutoMovieQuaternion = HumanHand.align(frame, {
+    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(frame, {
       normal: { x: 0, y: -1, z: 0 },
       forward: AutoMovieEngineVector3.scale(out, -1),
     });

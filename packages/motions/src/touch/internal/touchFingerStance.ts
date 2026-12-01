@@ -15,7 +15,7 @@ import type {
 
 import { humanTouchEffectorAxis, humanTouchEffectorLocal } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Fit the requested hand and grounded stance. A bare fingertip may roll from
@@ -54,7 +54,7 @@ export function touchFingerStance<T>(
       if (reachFailure(error)) throw original;
       throw error;
     }
-    const rotation: IAutoMovieQuaternion = HumanHand.align(distal, {
+    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(distal, {
       normal: axis("palm"),
       forward: axis("fingers"),
     });

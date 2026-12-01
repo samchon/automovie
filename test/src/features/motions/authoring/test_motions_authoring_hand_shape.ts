@@ -10,10 +10,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
 
 /**
  * `AutoMovieMotionHumanHand.shape` blends a named hand shape in over its
@@ -49,7 +49,7 @@ export async function test_motions_authoring_hand_shape(): Promise<void> {
     context,
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const fist: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const fist: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     "right",
     "fist",
   );
@@ -113,7 +113,7 @@ export async function test_motions_authoring_hand_shape(): Promise<void> {
     context,
     { phases, side: "right", shape: "relaxed", curl: 20, from: "start", to: "end" },
   ).primitives[0]!.write(entry, phases.at("contact"));
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     "right",
     "relaxed",
   );
@@ -129,7 +129,7 @@ export async function test_motions_authoring_hand_shape(): Promise<void> {
   );
   TestValidator.predicate(
     "the shape's own table is left as it was",
-    JSON.stringify(HumanHand.shape("right", "fist")) === table,
+    JSON.stringify(HumanHandShape("right", "fist")) === table,
   );
 
   const left: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanHand.shape(

@@ -19,6 +19,7 @@ import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { pinnedHumanArmContact } from "./HumanArmTrajectoryContactCircle";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in
@@ -189,12 +190,12 @@ export function HumanArmTrajectoryContactContinuation(
         q,
         point.back[a]!,
       ]);
-      if (HumanArmTrajectoryModel.evaluate(point, at).worst.value > HumanArmTrajectoryTerms.TOLERANCE) continue;
+      if (HumanArmTrajectoryEvaluate(point, at).worst.value > HumanArmTrajectoryTerms.TOLERANCE) continue;
       // Try a Hermite span with the original adjoining physical rates.
       // Exact frame sites and swept intervals decide how much can be taken
       // directly; only the remainder needs scored swivels or a local solve.
       const curve: number[][][] = endpointCurve(c, x, end, frames);
-      const inspected: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(curveContext, curve);
+      const inspected: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(curveContext, curve);
       // A frame of a held contact keeps the hand's frame its site asks
       // (`keeps`), or the span fails there.
       const firstFailure: number = frames.findIndex(
@@ -239,7 +240,7 @@ export function HumanArmTrajectoryContactContinuation(
             (q: number[], a: number): number[][] => [q, x[a]![k]!],
           );
           if (direction * (k - boundary) >= 0) {
-            const meeting: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(local, joined);
+            const meeting: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(local, joined);
             if (meeting.worst.value <= HumanArmTrajectoryTerms.TOLERANCE) {
               const speed: number = fastest(c, from, k, meeting.placed);
               if (speed < best) {
@@ -311,7 +312,7 @@ export function HumanArmTrajectoryContactContinuation(
           );
           if (unpinned) break;
           let tracked: number[][][] = seed;
-          let measured: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(local, seed);
+          let measured: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(local, seed);
           if (measured.worst.value > HumanArmTrajectoryTerms.TOLERANCE) {
             const fit: ReturnType<typeof HumanArmOptimiser.optimise> =
               HumanArmOptimiser.optimise(local, seed);

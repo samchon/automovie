@@ -18,12 +18,12 @@ import type { HumanSupportStepPlants } from "../../carrier/internal/HumanSupport
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticDive } from "./AquaticDive";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticWallContact } from "./AquaticWallContact";
 import { swim } from "./swim";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Pool racing starts, stroke and wall reversal. World Aquatics distinguishes
@@ -487,7 +487,7 @@ type RaceKind = "crawlStartTurn" | "breaststrokeStartTurn";
  * Give an unstaged wall the lane's normal and true vertical depth axis.
  */
 function wallRotation(forward: IAutoMovieVector3): IAutoMovieQuaternion {
-  return HumanHand.align(
+  return alignHumanHandSurface(
     { normal: HumanMaterialContact.NORMAL, forward: { x: 0, y: 0, z: -1 } },
     {
       normal: AutoMovieEngineVector3.scale(forward, -1),

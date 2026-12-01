@@ -25,6 +25,8 @@ import { touchHoldRests } from "../../touch/internal/touchHoldRests";
 import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajectoryArmGoalContext";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The spooning body's free arm draped over its partner. The arm a spooning body
@@ -185,7 +187,7 @@ export namespace lieTogetherDrape {
           normal,
           REST,
         ),
-        rotation: HumanHand.align(
+        rotation: alignHumanHandSurface(
           HumanHand.offset(body, side, "palm", "flat"),
           {
             normal: AutoMovieEngineVector3.scale(normal, -1),
@@ -201,7 +203,7 @@ export namespace lieTogetherDrape {
       part: side === "left" ? "leftHand" : "rightHand",
       palm: side === "left" ? "palmLeft" : "palmRight",
       region: top,
-      fingers: HumanHand.shape(side, "flat"),
+      fingers: HumanHandShape(side, "flat"),
       goal: {
         ...goal,
         clear: placed.filter(

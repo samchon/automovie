@@ -16,6 +16,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { pinnedHumanArmContact } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactCircle";
+import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /** One evaluation of the arm and its swivel circle's hold at the site. */
 interface IReading {
@@ -102,7 +103,7 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
       [fixture.zero(), fixture.zero(), fixture.zero()],
     ];
     return {
-      evaluation: HumanArmTrajectoryModel.evaluate(context, coordinates),
+      evaluation: HumanArmTrajectoryEvaluate(context, coordinates),
       pinned: pinnedHumanArmContact(context, 0, 1, fixture.zero()),
     };
   }

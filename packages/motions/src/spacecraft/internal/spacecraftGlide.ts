@@ -22,6 +22,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { SpacecraftGlideData } from "./SpacecraftGlideData";
 import { spacecraftGlideClock } from "./spacecraftGlideClock";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * An opt-in law for one coast inside a stationary spacecraft. NASA-STD-3001
@@ -144,7 +146,7 @@ function plan(
     p.hand,
     "grip",
   );
-  const turn: IAutoMovieQuaternion = HumanHand.align(surface, {
+  const turn: IAutoMovieQuaternion = alignHumanHandSurface(surface, {
     normal: AutoMovieEngineVector3.scale(inward, -1),
     forward: along,
   });
@@ -233,11 +235,11 @@ function plan(
     ),
     { x: 0, y: -context.body.measure.forearm, z: 0 },
   );
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     p.hand,
     "relaxed",
   );
-  const closed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const closed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     p.hand,
     "fist",
   );

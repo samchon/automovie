@@ -18,6 +18,7 @@ import { assembleHumanHandTarget } from "./assembleHumanHandTarget";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
 import { prepareHumanHandSurface } from "./placeHumanHandSurface";
+import { alignHumanHandSurface } from "./alignHumanHandSurface";
 
 /*
  * Build the original surface-on-place hand target with one orientation and one
@@ -160,7 +161,7 @@ export function prepareHumanHandTargetFrame(
     return local;
   }
   const align: ReturnType<typeof prepareHumanHandAlignment> =
-    fixedAlignment(offset);
+    prepareHumanHandAlignment(offset());
   if (fixed.forward !== undefined) {
     const aligned: IAutoMovieQuaternion = align({
       normal,
@@ -222,7 +223,7 @@ export function prepareHumanHandMovingTarget(
     return local;
   }
   const align: ReturnType<typeof prepareHumanHandAlignment> =
-    fixedAlignment(offset);
+    prepareHumanHandAlignment(offset());
   const emit: ITargetEmitter = targetEmitter(body, side, surface, shape);
   const frame: ReturnType<typeof prepareHumanHandMovingTarget>["frame"] = (
     posture: IPosture,
@@ -318,7 +319,7 @@ export function prepareHumanHandGoal(
     return local;
   }
   const align: ReturnType<typeof prepareHumanHandAlignment> =
-    fixedAlignment(offset);
+    prepareHumanHandAlignment(offset());
   return (
     posture: IPosture,
     place: Pick<
@@ -465,17 +466,10 @@ function oriented(
         : { x: 0, y: 1, z: 0 };
   }
   return align === undefined
-    ? HumanHand.align(offset(), { normal, forward })
+    ? alignHumanHandSurface(offset(), { normal, forward })
     : align({ normal, forward });
 }
-/*
- * The fixed rest's alignment, prepared once.
- */
-function fixedAlignment(
-  offset: () => IAutoMovieMotionHumanHand.IFrame,
-): ReturnType<typeof prepareHumanHandAlignment> {
-  return prepareHumanHandAlignment(offset());
-}
+
 
 /*
  * The fixed surface's target issuance, prepared once.

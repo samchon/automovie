@@ -21,6 +21,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Prepare a flat palm's contact frame and any carried target surface.
@@ -91,7 +92,7 @@ export function prepareBendGoal(
       shape: "flat",
       offset: palm.point,
       point,
-      rotation: HumanHand.align(palm, { normal, forward }),
+      rotation: alignHumanHandSurface(palm, { normal, forward }),
       bend,
     });
   };

@@ -14,7 +14,6 @@ import type {
 import { humanTrunkIncline } from "../internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
 import type { walkFoot } from "./walkFoot";
 import type { walkLocomoteSwings } from "./walkLocomoteSwings";
@@ -23,6 +22,7 @@ import { standAbduction } from "./stand";
 import { humanTrunkPosePivot } from "../internal/HumanTrunkPose";
 import { readUpright } from "./standUpright";
 import { standRelaxed } from "./standRelaxed";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -66,8 +66,8 @@ export function walkPosture(
     AutoMovieHumanSide,
     IAutoMovieMotionHumanPosture["joints"]
   > = {
-    left: HumanHand.shape("left", "relaxed"),
-    right: HumanHand.shape("right", "relaxed"),
+    left: HumanHandShape("left", "relaxed"),
+    right: HumanHandShape("right", "relaxed"),
   };
   const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: body.rest.get("leftLowerLeg")!,

@@ -1,16 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanArmClearance,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-  IAutoMoviePoseResolution,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMoviePoseResolution } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearing } from "./HumanArmClearing";
@@ -87,54 +75,6 @@ export namespace HumanArmClearance {
     return (placed ?? HumanColliderPlacement(body, bones)).filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         limbs.has(segment.bone),
-    );
-  }
-
-  /*
-   * How far a forearm lies inside the room it needs, as degrees of upper arm
-   * turn (`HumanArmOvershoot.of`, which states the rule).
-   * Parameter body: The body, for the forearm's radius and the upper arm's length.
-   * Parameter shapes: The trunk's placed colliders (`trunk`).
-   * Parameter elbow: The elbow, world metres.
-   * Parameter wrist: The wrist, world metres.
-   * Parameter side: The arm.
-   * Parameter others: Placed colliders the wrist has no goal on (another body's);
-   * none when absent.
-   * Parameter goal: Whether the wrist is where a goal put it, which excuses its own
-   * depth in `shapes`; a carried arm between its ends has none.
-   * Parameter rival: The world point the other arm's goal will put its wrist at,
-   * while that arm is still to be fitted; absent, the room is kept unless the
-   * other arm's colliders are among `shapes`.
-   * Parameter hint: The world point the goal hints the elbow toward; none when
-   * absent.
-   * Parameter rests: Placed colliders of another body the goal lays the hand on;
-   * none when absent.
-   * Returns: Degrees; 0 when the forearm clears every shape and the elbow keeps
-   * its side.
-   */
-  export function overshoot(
-    body: IAutoMovieMotionHumanBody,
-    shapes: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    elbow: IAutoMovieVector3,
-    wrist: IAutoMovieVector3,
-    side: AutoMovieHumanSide,
-    others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-    goal: boolean = true,
-    rival?: IAutoMovieVector3,
-    hint?: IAutoMovieVector3,
-    rests: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-  ): number {
-    return HumanArmOvershoot(
-      body,
-      shapes,
-      elbow,
-      wrist,
-      side,
-      others,
-      goal,
-      rival,
-      hint,
-      rests,
     );
   }
 
@@ -363,7 +303,7 @@ function roomTerms(
     HumanColliderPlacement(body, bones);
   return {
     forearm:
-      HumanArmClearance.overshoot(
+      HumanArmOvershoot(
         body,
         HumanArmClearance.obstacles(
           body,

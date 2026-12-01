@@ -15,6 +15,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * How far a hand laid at a world rotation reaches past one of its own surfaces
@@ -58,7 +59,7 @@ export function handReach(
         ? posture
         : {
             ...posture,
-            joints: { ...posture.joints, ...HumanHand.shape(side, shape) },
+            joints: { ...posture.joints, ...HumanHandShape(side, shape) },
           },
     ).pose,
     undefined,

@@ -25,9 +25,9 @@ import { humanBaseStill } from "../../compose/internal/AutoMovieMotionHumanBase"
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Wing chun's rolling chi sau (`IAutoMovieMotionHumanChiSau`): both wrists held
@@ -255,7 +255,7 @@ export namespace chiSau {
         };
       }
       // The hand lies open on the partner's forearm, the thumb along it.
-      const open: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+      const open: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
         side,
         "flat",
       );

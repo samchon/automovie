@@ -23,7 +23,6 @@ import { humanArmTargetFromWrist } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -34,6 +33,8 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The load of a workout.
@@ -121,7 +122,7 @@ export function WorkoutLoad(
     context,
     other,
   );
-  const fist: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const fist: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     other,
     "fist",
   );
@@ -233,7 +234,7 @@ export function WorkoutLoad(
         ),
       );
       const across: IAutoMovieVector3 = level.across;
-      const turn: IAutoMovieQuaternion = HumanHand.align(
+      const turn: IAutoMovieQuaternion = alignHumanHandSurface(
         // The tool's own axis is the other handle's approach, square to
         // the bar, so the bar's line is read from its two handles.
         { normal: line, forward: own.axis },

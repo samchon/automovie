@@ -19,21 +19,6 @@ import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint"
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 
 /*
- * The context of a problem.
- * Parameter problem: The problem.
- * Parameter previous: The context of the same arms on other waypoints, an earlier
- * reading of the trajectory a refinement splits, whose speed bound and beyond
- * reading the new context keeps.
- * Returns: The context.
- */
-export function HumanArmTrajectoryContext(
-  problem: IHumanArmTrajectoryContextProblem,
-  previous?: HumanArmTrajectoryModel.IContext,
-): HumanArmTrajectoryModel.IContext {
-  return built(problem, previous);
-}
-
-/*
  * Bind genuine arm setup metadata for one unchanged-body trajectory
  * operation.
  */
@@ -47,7 +32,7 @@ export function prepareHumanArmTrajectoryContext(
       HumanArmGeometry.prepare(body, side),
   );
   return (problem: IHumanArmTrajectoryContextProblem, previous?: HumanArmTrajectoryModel.IContext): HumanArmTrajectoryModel.IContext =>
-    built(
+    HumanArmTrajectoryContext(
       problem,
       previous,
       problem.body === body &&
@@ -139,10 +124,16 @@ export function windowHumanArmTrajectoryContext(
 }
 
 /*
- * Share only explicitly fixed native setups; all current waypoint geometry
- * remains actual.
+ * The context of a problem.
+ * Parameter problem: The problem.
+ * Parameter previous: The context of the same arms on other waypoints, an earlier
+ * reading of the trajectory a refinement splits, whose speed bound and beyond
+ * reading the new context keeps.
+ * Parameter prepared: The arms' setups prepared for this unchanged body; each is
+ * prepared here when absent.
+ * Returns: The context.
  */
-function built(
+export function HumanArmTrajectoryContext(
   problem: IHumanArmTrajectoryContextProblem,
   previous?: HumanArmTrajectoryModel.IContext,
   prepared?: IAutoMovieMotionHumanArmGeometry.ISetup[],

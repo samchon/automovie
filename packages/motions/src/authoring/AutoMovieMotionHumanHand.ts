@@ -65,6 +65,9 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { preparePressShape } from "./internal/preparePressShape";
 import { preparePressWrist } from "./internal/preparePressWrist";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
+import { HumanHandDirection } from "../posture/internal/HumanHandDirection";
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 
@@ -199,7 +202,7 @@ export namespace AutoMovieMotionHumanHand {
     side: AutoMovieHumanSide,
     shape: IAutoMovieMotionHumanHand.Shape,
   ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
-    return HumanHand.shape(side, shape);
+    return HumanHandShape(side, shape);
   }
 
   /**
@@ -265,7 +268,7 @@ export namespace AutoMovieMotionHumanHand {
     rest: IAutoMovieMotionHumanHand.IAlignment,
     world: IAutoMovieMotionHumanHand.IAlignment,
   ): IAutoMovieQuaternion {
-    return HumanHand.align(rest, world);
+    return alignHumanHandSurface(rest, world);
   }
 
   /**
@@ -580,7 +583,7 @@ export namespace AutoMovieMotionHumanHand {
         : props.phases.influence({ from: props.from, to: props.to });
     // A copy: the curl replaces entries of the shape's own table.
     const target: IAutoMovieMotionHumanPosture["joints"] = {
-      ...HumanHand.shape(props.side, props.shape),
+      ...HumanHandShape(props.side, props.shape),
     };
     const curl: number = props.curl ?? 0;
     if (curl !== 0)
@@ -859,7 +862,7 @@ export namespace AutoMovieMotionHumanHand {
         : {
             from: props.phases.at(props.open.from),
             peak: defaulted(context, "grip.preshapePeak", uses),
-            joints: HumanHand.shape(props.side, props.open.shape ?? "flat"),
+            joints: HumanHandShape(props.side, props.open.shape ?? "flat"),
           });
     const to: number =
       props.until === undefined
@@ -991,12 +994,12 @@ export namespace AutoMovieMotionHumanHand {
   export function facing(
     props: IAutoMovieMotionHumanHand.IFacingProps,
   ): IAutoMovieQuaternion {
-    const fingers: IAutoMovieVector3 = HumanHand.direction(
+    const fingers: IAutoMovieVector3 = HumanHandDirection(
       props.side,
       0,
       props.facing.fingers,
     );
-    const palm: IAutoMovieVector3 = HumanHand.direction(
+    const palm: IAutoMovieVector3 = HumanHandDirection(
       props.side,
       0,
       props.facing.palm,

@@ -15,9 +15,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Traverse a level rope hand over hand, hanging below it, or in a monkey
@@ -255,8 +255,8 @@ const TUCK: IAutoMovieMotionHumanLieDown.IPose = {
   pitch: 0,
   roll: 0,
   joints: {
-    ...HumanHand.shape("left", "fist"),
-    ...HumanHand.shape("right", "fist"),
+    ...HumanHandShape("left", "fist"),
+    ...HumanHandShape("right", "fist"),
     leftUpperLeg: [70, 5, 0],
     rightUpperLeg: [70, 5, 0],
     leftLowerLeg: [100, 0, 0],
@@ -277,8 +277,8 @@ const MONKEY: IAutoMovieMotionHumanLieDown.IPose = {
   pitch: -90,
   roll: 0,
   joints: {
-    ...HumanHand.shape("left", "fist"),
-    ...HumanHand.shape("right", "fist"),
+    ...HumanHandShape("left", "fist"),
+    ...HumanHandShape("right", "fist"),
     leftUpperLeg: [80, 0, 0],
     rightUpperLeg: [80, 0, 0],
     leftLowerLeg: [60, 0, 0],

@@ -16,6 +16,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";
 import { gestureTouch } from "./gestureTouch";
+import { HumanHandDirection } from "../../posture/internal/HumanHandDirection";
 
 /*
  * A hand's goal for an upright body, in its heading frame
@@ -112,7 +113,7 @@ import { gestureTouch } from "./gestureTouch";
         ),
         rotation: HumanHand.rotation(side, {
           fingers: dir(-sign * Math.sin(tilt), Math.cos(tilt), 0),
-          palm: HumanHand.direction(side, frame.yaw, "forward"),
+          palm: HumanHandDirection(side, frame.yaw, "forward"),
         }),
         out: 0.3,
       };

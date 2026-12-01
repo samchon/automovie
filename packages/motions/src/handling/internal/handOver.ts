@@ -32,7 +32,6 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
@@ -45,6 +44,7 @@ import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
 import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.
@@ -266,7 +266,7 @@ export namespace handOver {
           humanGripAperture(body, side, closed),
         ).joints
       : closed;
-    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
       "relaxed",
     );

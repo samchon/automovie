@@ -57,6 +57,8 @@ import { touchClock } from "./touchClock";
 import { touchHoldRests } from "./touchHoldRests";
 import { humanTimingTransport } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Embrace a partner from behind. The stance and the head are one problem,
@@ -218,8 +220,8 @@ function planEmbraceFromBehind(
         ...tipsBySide.left.map((tip) => tip.bone),
         ...tipsBySide.right.map((tip) => tip.bone),
       ]))({
-      ...HumanHand.shape("left", "flat"),
-      ...HumanHand.shape("right", "flat"),
+      ...HumanHandShape("left", "flat"),
+      ...HumanHandShape("right", "flat"),
     })({ skeleton: body.skeleton.id, root: null });
   const tips: number =
     body.measure.hand -
@@ -296,7 +298,7 @@ function planEmbraceFromBehind(
       "flat",
     )({
       point: site.point,
-      rotation: HumanHand.align(palm, { normal, forward }),
+      rotation: alignHumanHandSurface(palm, { normal, forward }),
       bend: AutoMovieMotionHumanBend.hang(body, entry, side, 0.2),
     });
   }

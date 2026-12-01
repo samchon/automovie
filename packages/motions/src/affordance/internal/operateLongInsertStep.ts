@@ -14,6 +14,7 @@ import type {
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { planWalk } from "../../compose/locomotion/walk";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * One step of a long insertion's stance along the bore's line: the walk law's
@@ -160,7 +161,7 @@ export namespace operateLongInsertStep {
     > = {};
     const heldJoints: Readonly<typeof joints> = posture.joints;
     for (const hand of HumanHand.SIDES)
-      for (const bone of Object.keys(HumanHand.shape(hand, "relaxed"))) {
+      for (const bone of Object.keys(HumanHandShape(hand, "relaxed"))) {
         const held: readonly [number, number, number] | undefined =
           heldJoints[bone];
         if (held !== undefined) joints[bone] = held;

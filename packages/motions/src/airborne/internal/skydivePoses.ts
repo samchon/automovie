@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The parachute jump's key poses, as whole-body tilt and joint angles in
@@ -184,8 +184,8 @@ export namespace skydivePoses {
     a: IShape,
   ): IAutoMovieMotionHumanLieDown.IPose {
     const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {
-      ...HumanHand.shape("left", "fist"),
-      ...HumanHand.shape("right", "fist"),
+      ...HumanHandShape("left", "fist"),
+      ...HumanHandShape("right", "fist"),
     };
     for (const side of ["left", "right"] as const) {
       joints[`${side}UpperLeg`] = [...a.leg];

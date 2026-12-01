@@ -7,10 +7,10 @@ import type {
   IAutoMovieMotionHumanPreshape,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareHumanGripAperture } from "../../compose/internal/HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The open hand a reach carries toward a grasp: the pre-shape whose thumb-index
@@ -44,7 +44,7 @@ export namespace HumanPreshape {
     margin?: number,
   ): IAutoMovieMotionHumanPreshape.IOpenResult {
     const want: number = HumanPrehension.aperture(width, margin);
-    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
       "flat",
     );

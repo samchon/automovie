@@ -24,6 +24,7 @@ import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/AutoMov
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { handReach } from "./handReach";
 import { palmSagitta } from "./palmSagitta";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * A palm carried from the angles the arm held onto its own thigh just above the
@@ -196,7 +197,7 @@ export namespace braceOnThigh {
       );
       return {
         point: AutoMovieEngineVector3.addScaled(place.position, out, standoff),
-        rotation: HumanHand.align(hand, {
+        rotation: alignHumanHandSurface(hand, {
           normal: AutoMovieEngineVector3.scale(out, -1),
           forward: AutoMovieEngineQuaternion.rotateVector(place.rotation, {
             x: 0,

@@ -15,13 +15,13 @@ import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/au
 import { humanArmAnglesAngles } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmCarry";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
 
 /**
  * A planned arm leaves its rest with the hand the action is entered with: at
@@ -53,7 +53,7 @@ export async function test_motions_compose_arm_entry_fingers(): Promise<void> {
   // The pose the action is entered from: the same stance with a fist.
   const entry: IAutoMoviePose = resolveHumanPosture(body, {
     ...standing,
-    joints: { ...standing.joints, ...HumanHand.shape("right", "fist") },
+    joints: { ...standing.joints, ...HumanHandShape("right", "fist") },
   }).pose;
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
     humanArmAnglesAngles(entry, "right");

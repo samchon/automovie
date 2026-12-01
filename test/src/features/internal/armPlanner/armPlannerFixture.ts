@@ -28,6 +28,7 @@ import { repositoryRoot } from "../repositoryRoot";
 import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * An arm-planner problem a law handed the planner, stored once under
@@ -374,7 +375,7 @@ export namespace armPlannerFixture {
 
     // The model's reading of the played grid.
     const reading: HumanArmTrajectoryModel.IEvaluation =
-      HumanArmTrajectoryModel.evaluate(c, x);
+      HumanArmTrajectoryEvaluate(c, x);
     if (reading.worst.value > HumanArmTrajectoryTerms.TOLERANCE)
       out.push(`the grid reading: ${reading.worst.what}`);
 

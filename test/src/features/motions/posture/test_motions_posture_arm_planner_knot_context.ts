@@ -7,6 +7,7 @@ import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/p
 import { armPlannerFixture } from "../../internal/armPlanner/armPlannerFixture";
 import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { windowHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * The knots' context read through the frame grid's context is the context a
@@ -64,7 +65,7 @@ export async function test_motions_posture_arm_planner_knot_context(): Promise<v
   );
   function read(c: HumanArmTrajectoryModel.IContext): IReading {
     const evaluation: HumanArmTrajectoryModel.IEvaluation =
-      HumanArmTrajectoryModel.evaluate(c, x);
+      HumanArmTrajectoryEvaluate(c, x);
     return {
       objective: evaluation.objective,
       violation: evaluation.violation,

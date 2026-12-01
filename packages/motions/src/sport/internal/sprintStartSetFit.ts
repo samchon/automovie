@@ -20,6 +20,7 @@ import { HumanFitVariables } from "../../posture/internal/HumanFitVariables";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Fit the set and refuse it when a row is not met.
@@ -73,8 +74,8 @@ export function sprintStartSetFit(
             ],
           ),
         ),
-        ...HumanHand.shape("left", "bridge"),
-        ...HumanHand.shape("right", "bridge"),
+        ...HumanHandShape("left", "bridge"),
+        ...HumanHandShape("right", "bridge"),
       },
     },
     targets,

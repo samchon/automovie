@@ -43,6 +43,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 import { humanArmPlannedChoiceAxis } from "../../compose/internal/motionHumanArmPlannedChoice";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * One hand's two-item grip on the neutral wrist: an opposed thumb and index
@@ -99,7 +101,7 @@ export function prepareSelectiveSetDownGrip(
   );
   const flat: IAutoMoviePose = {
     ...neutral,
-    joints: joints(HumanHand.shape(side, "flat")),
+    joints: joints(HumanHandShape(side, "flat")),
   };
   const pinch: IPinch | undefined = opposedPads(body, side, selected, flat);
   if (pinch === undefined) return undefined;
@@ -182,7 +184,7 @@ export function prepareSelectiveSetDownGrip(
   // points across the palm toward the thumb: resting on the table at closure,
   // the box leaves the pinched one above it on the hand's radial side.
   const retainedRotation: IAutoMovieRigidTransform["rotation"] =
-    HumanHand.align(
+    alignHumanHandSurface(
       { normal: X, forward: Y },
       { normal: palm.normal, forward: radial },
     );
@@ -749,7 +751,7 @@ function fitOpposed(
       -AutoMovieEngineVector3.dot(facing, pinched.normal),
     ),
   );
-  const rotation: IAutoMovieQuaternion = HumanHand.align(
+  const rotation: IAutoMovieQuaternion = alignHumanHandSurface(
     { normal: X, forward: Z },
     { normal: pinched.normal, forward },
   );

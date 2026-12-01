@@ -15,7 +15,7 @@ import type {
 
 import { HumanColliders } from "./HumanColliders";
 import { HumanHandDirection } from "./HumanHandDirection";
-import { HumanHandShape, humanHandTip } from "./HumanHandShape";
+import { humanHandTip } from "./HumanHandShape";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
 import { placeHumanHandSurface } from "./placeHumanHandSurface";
 import { readHumanHandFrame } from "./readHumanHandFrame";
@@ -181,19 +181,6 @@ export namespace HumanHand {
   ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanHand.Shape>[];
 
   /*
-   * The finger joints of a hand shape, clinical degrees.
-   * Parameter side: The hand.
-   * Parameter form: The shape.
-   * Returns: Angles for every finger and thumb segment of that hand.
-   */
-  export function shape(
-    side: AutoMovieHumanSide,
-    form: IAutoMovieMotionHumanHand.Shape,
-  ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
-    return HumanHandShape(side, form);
-  }
-
-  /*
    * Half the palm's breadth across its surface point, metres, from the hand's
    * own solid: along the palm's lateral axis (its normal crossed with the
    * fingers' direction) to each edge, where a line through the palm's
@@ -343,25 +330,6 @@ export namespace HumanHand {
   }
 
   /*
-   * The rotation that turns a rest frame's normal onto a world normal exactly
-   * and its forward onto a world forward as closely as possible: each pair is
-   * completed to a right-handed orthonormal frame (the normal, the forward's
-   * component across it, and their cross product), and the rotation is the
-   * world frame times the inverse of the rest frame, both read by the engine's
-   * `quaternionFromBasis`.
-   * Parameter rest: The surface's rest normal and forward.
-   * Parameter world: The requested world normal and forward.
-   * Returns: The rotation.
-   * When a forward is parallel to its normal.
-   */
-  export function align(
-    rest: Pick<IAutoMovieMotionHumanHand.IFrame, AlignRest>,
-    world: Pick<IAutoMovieMotionHumanHand.IFrame, AlignWorld>,
-  ): IAutoMovieQuaternion {
-    return alignHumanHandSurface(rest, world);
-  }
-
-  /*
    * The hand's world rotation from its rest for an anatomical orientation: the
    * fingers met exactly, the palm as closely as a direction across the fingers
    * allows.
@@ -392,25 +360,6 @@ export namespace HumanHand {
   ] as const satisfies readonly NonNullable<AutoMovieMotionHumanHandAxis>[];
 
   /*
-   * The world unit vector of a named direction for a hand of a performer
-   * heading `yaw`.
-   * Parameter side: The acting hand, which `out` and `in` mirror by.
-   * Parameter yaw: The performer's heading, degrees about +Y.
-   * Parameter direction: The direction, on any rung.
-   * Returns: The unit vector, world frame.
-   * When a between joins opposite axes or its share lies
-   * outside [0, 1], when explicit components are all zero, or when an
-   * explicit source is empty.
-   */
-  export function direction(
-    side: AutoMovieHumanSide,
-    yaw: number,
-    direction: IAutoMovieMotionHumanHand.Direction,
-  ): IAutoMovieVector3 {
-    return HumanHandDirection(side, yaw, direction);
-  }
-
-  /*
    * The hand's world rotation from its rest for a named orientation.
    * Parameter side: The hand.
    * Parameter yaw: The performer's heading, degrees about +Y.
@@ -423,8 +372,8 @@ export namespace HumanHand {
     facing: IAutoMovieMotionHumanHand.IFacing,
   ): IAutoMovieQuaternion {
     return rotation(side, {
-      fingers: direction(side, yaw, facing.fingers),
-      palm: direction(side, yaw, facing.palm),
+      fingers: HumanHandDirection(side, yaw, facing.fingers),
+      palm: HumanHandDirection(side, yaw, facing.palm),
     });
   }
 
@@ -481,7 +430,7 @@ export namespace HumanHand {
       surface,
       form,
     );
-    return place(body, side, surface, target.point, align(local, target), form);
+    return place(body, side, surface, target.point, alignHumanHandSurface(local, target), form);
   }
 
   /*

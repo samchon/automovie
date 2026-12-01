@@ -22,6 +22,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeldFrame } from "./StrikingHeldFrame";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
 import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Read what a hand holds at an action's entry.
@@ -333,7 +334,7 @@ export namespace StrikingHeld {
     edge: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
-    return HumanHand.align(
+    return alignHumanHandSurface(
       { normal: tool.axis, forward: tool.edge },
       { normal: along, forward: square(along, edge) },
     );

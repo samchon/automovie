@@ -1,5 +1,6 @@
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * The reading of an arms' trajectory as it is played back: the knots'
@@ -50,7 +51,7 @@ export namespace HumanArmTrajectoryAdmission {
     );
     return {
       x: at,
-      evaluation: HumanArmTrajectoryModel.evaluate(fine, at),
+      evaluation: HumanArmTrajectoryEvaluate(fine, at),
     };
   }
 }

@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Seat a wrist-relative palm frame on a line's skin. The hand faces against the
@@ -27,7 +27,7 @@ export function placeRideReinPalm(
     grip.normal,
     grip.radius ?? 0,
   );
-  const square: IAutoMovieQuaternion = HumanHand.align(palm, {
+  const square: IAutoMovieQuaternion = alignHumanHandSurface(palm, {
     normal: AutoMovieEngineVector3.scale(grip.normal, -1),
     forward: fingers,
   });

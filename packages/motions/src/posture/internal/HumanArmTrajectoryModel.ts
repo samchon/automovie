@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -487,28 +486,6 @@ export namespace HumanArmTrajectoryModel {
         out[d] = Math.min(b[1], Math.max(b[0], out[d]!));
     });
     return out;
-  }
-
-  /*
-   * The objective and the constraints' violations at an iterate, read in full
-   * or, given an earlier reading and the waypoints changed since it, at those
-   * waypoints only (`HumanArmTrajectoryEvaluate`, which owns the reading).
-   * Parameter c: The context.
-   * Parameter x: Each arm's coordinates at each waypoint.
-   * Parameter kept: An earlier reading of this context and the waypoints whose
-   * coordinates changed since it; absent, every waypoint is read.
-   * Parameter contact: The waypoints whose clearance pairs are read
-   * (`HumanArmTrajectoryEvaluate`); absent, every waypoint's.
-   * Returns: The arms placed, the objective, the summed violation and the worst
-   * one past its slack.
-   */
-  export function evaluate(
-    c: IContext,
-    x: readonly (readonly number[])[][],
-    kept?: IEvaluateKept,
-    contact?: readonly boolean[],
-  ): IEvaluation {
-    return HumanArmTrajectoryEvaluate(c, x, kept, contact);
   }
 
   /*

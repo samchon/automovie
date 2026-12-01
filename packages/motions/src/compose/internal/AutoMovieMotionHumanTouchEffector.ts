@@ -20,6 +20,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * What touches in a touch: a hand surface, or the tip of a tool the hand holds,
@@ -316,7 +317,7 @@ export function humanTouchEffectorGoal(
   endOn: boolean = false,
 ): IAutoMovieHumanLimbGoal {
   const rest = humanTouchEffectorLocal(body, side, effector);
-  const rotation: IAutoMovieQuaternion = HumanHand.align(
+  const rotation: IAutoMovieQuaternion = alignHumanHandSurface(
     {
       normal:
         endOn && AutoMovieEngineVector3.length(rest.point) > 0

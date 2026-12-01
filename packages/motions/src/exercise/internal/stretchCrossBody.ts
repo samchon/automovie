@@ -13,6 +13,7 @@ import { humanPlacedWrist } from "../../compose/internal/AutoMovieMotionHumanPla
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The arms of the cross-body shoulder stretch (`stretch`): the stretched arm
@@ -63,7 +64,7 @@ export namespace stretchCrossBody {
     const wrist: ReturnType<typeof prepareHumanHandSurface> =
       prepareHumanHandSurface(
         palm.point,
-        HumanHand.align(palm, { normal: facing, forward: fingers }),
+        alignHumanHandSurface(palm, { normal: facing, forward: fingers }),
       );
     function frame(
       posture: IAutoMovieMotionHumanPosture,

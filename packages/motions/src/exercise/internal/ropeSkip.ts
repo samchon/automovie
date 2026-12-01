@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { ropeSkipHop } from "./ropeSkipHop";
 import { planStand } from "../../compose/locomotion/stand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * One low two-foot hop in place, designed to accompany a single rope turn.
@@ -82,7 +82,7 @@ export const ropeSkip = {
     for (const side of SIDES) {
       joints[`${side}UpperArm`] = [0, 15, 0];
       joints[`${side}LowerArm`] = [80, 0, 0];
-      Object.assign(joints, HumanHand.shape(side, "fist"));
+      Object.assign(joints, HumanHandShape(side, "fist"));
     }
 
     return {

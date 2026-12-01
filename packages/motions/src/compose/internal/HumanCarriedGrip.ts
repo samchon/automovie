@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanCarriedWristCircle } from "./HumanCarriedWristCircle";
@@ -30,6 +29,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
@@ -44,7 +44,7 @@ export function humanCarriedGrip(
   hold: IAutoMovieMotionHumanCarried.IHold,
   freeOther: boolean,
 ): IAutoMovieVector3 | undefined {
-  const joints: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  const joints: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     hold.shape ?? "relaxed",
   );

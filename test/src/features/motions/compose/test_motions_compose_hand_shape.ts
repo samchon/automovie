@@ -7,12 +7,10 @@ import {
   motionClock
 } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { humanHandFingers, humanHandForm, humanHandShape, prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanHand";
-import {
-  HumanHand
-} from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
 
 /** A posture holding the left index's base at 30 degrees, nothing else. */
 const HELD: IAutoMovieMotionHumanPosture = {
@@ -46,11 +44,11 @@ const HELD: IAutoMovieMotionHumanPosture = {
  * @evidence contracts/development/testing.md#independent-expectations At half weight, the index starts at its supplied flexion and moves halfway to the target plus 10 degrees. The thumb halfway value omits curl. The posture's 30-degree joint sets its own interpolation start and final release.
  */
 export function test_motions_compose_hand_shape(): void {
-  const fist: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+  const fist: ReturnType<typeof HumanHandShape> = HumanHandShape(
     "left",
     "fist",
   );
-  const relaxed: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+  const relaxed: ReturnType<typeof HumanHandShape> = HumanHandShape(
     "left",
     "relaxed",
   );

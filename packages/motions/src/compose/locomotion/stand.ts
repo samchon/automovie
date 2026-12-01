@@ -1,25 +1,12 @@
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanStand,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { StandData } from "./StandData";
 import { prepareStand } from "./prepareStand";
-import { standFeet } from "./standFeet";
 import { standRelaxed } from "./standRelaxed";
 import { standStance } from "./standStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Quiet standing: both feet planted where they are (or under the hips when
@@ -90,7 +77,7 @@ export namespace stand {
       Record<AutoMovieHumanoidBone, readonly [number, number, number]>
     > = {};
     for (const side of ["left", "right"] as const) {
-      Object.assign(out, HumanHand.shape(side, "relaxed"));
+      Object.assign(out, HumanHandShape(side, "relaxed"));
       out[`${side}UpperArm`] = [0, StandData.RELAXED_ABDUCTION, 0];
       out[`${side}LowerArm`] = [StandData.ELBOW, 0, 0];
     }

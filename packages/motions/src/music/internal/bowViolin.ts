@@ -44,6 +44,7 @@ import { bowViolinStroke } from "./bowViolinStroke";
 import { humanHeldPoint } from "../../compose/internal/motionHumanHeld";
 import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * One scored open-string stroke, with free coordination in the arm and the
@@ -202,7 +203,7 @@ function planStroke(
         "the bow's hair endpoints must be distinct with a transverse frog normal",
       fix: "hold a bow with hairFrog and hairTip as in AutoMovieArchetypeInstrument.createViolinBow",
     });
-  const rotation: IAutoMovieQuaternion = HumanHand.align(
+  const rotation: IAutoMovieQuaternion = alignHumanHandSurface(
     { normal: hair, forward: frog.direction },
     { normal: hairAxis, forward: AutoMovieEngineVector3.scale(outward, -1) },
   );

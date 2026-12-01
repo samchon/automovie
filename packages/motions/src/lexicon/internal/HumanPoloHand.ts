@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Read a held tool in the hand's rest frame.
@@ -188,7 +189,7 @@ export namespace HumanPoloHand {
     );
     return {
       wrist: joint,
-      rotation: HumanHand.align(
+      rotation: alignHumanHandSurface(
         { normal: hand.fingers, forward: hand.shaft },
         { normal: toward, forward: shaft },
       ),

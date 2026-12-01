@@ -18,7 +18,6 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -26,6 +25,7 @@ import { StandData } from "./StandData";
 import { standStance } from "./standStance";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/HumanColliderPlacement";
 import { humanColliderBones } from "../../posture/internal/HumanColliderPlacement";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The relaxed hanging arms of a body, the body's own quiet-stance property
@@ -94,10 +94,10 @@ export function standRelaxedSolve(
 ): IAutoMovieMotionHumanBody["relaxed"] {
   const fingers: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHand.shape>
+    ReturnType<typeof HumanHandShape>
   > = {
-    left: HumanHand.shape("left", "relaxed"),
-    right: HumanHand.shape("right", "relaxed"),
+    left: HumanHandShape("left", "relaxed"),
+    right: HumanHandShape("right", "relaxed"),
   };
   const prepared: IAutoMoviePoseResolution.Getter =
     prepareHumanPoseResolution();

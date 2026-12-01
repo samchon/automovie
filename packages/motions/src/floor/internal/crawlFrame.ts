@@ -18,6 +18,7 @@ import { prepareCrawlPalms } from "./prepareCrawlPalms";
 import { blendHumanJointBetween } from "../../posture/internal/blendHumanJoint";
 import { prepareBlendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The pieces the crawls on the hands share: where a wrist stands over its flat
@@ -120,7 +121,7 @@ export namespace crawlFrame {
     for (const side of ["left", "right"] as const)
       out = {
         ...out,
-        joints: { ...out.joints, ...HumanHand.shape(side, "flat") },
+        joints: { ...out.joints, ...HumanHandShape(side, "flat") },
         limbs: {
           ...out.limbs,
           [`${side}Arm`]: humanArmTargetGoal(
@@ -397,8 +398,8 @@ export namespace crawlFrame {
   const FLAT: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanPosture["joints"]>
   > = {
-    left: HumanHand.shape("left", "flat"),
-    right: HumanHand.shape("right", "flat"),
+    left: HumanHandShape("left", "flat"),
+    right: HumanHandShape("right", "flat"),
   };
 
   /*

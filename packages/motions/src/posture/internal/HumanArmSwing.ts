@@ -26,6 +26,7 @@ import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieM
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
+import { HumanArmOvershoot } from "./HumanArmOvershoot";
 
 /*
  * A posture whose arms, written by joint angles with no hand goal (a gait's
@@ -443,7 +444,7 @@ function stance(
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
   const { bones, placed }: IPrepareHumanArmRoomRead = read();
   return {
-    forearm: HumanArmClearance.overshoot(
+    forearm: HumanArmOvershoot(
       body,
       HumanArmClearance.obstacles(
         body,

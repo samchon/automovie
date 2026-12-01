@@ -25,6 +25,7 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * A part an external segment declares pressed on it may sink into it to the
@@ -137,7 +138,7 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
         still: true,
       });
     const at: number[] = [...context.rest[0]!];
-    return HumanArmTrajectoryModel.evaluate(context, [[at, at, at]]).worst
+    return HumanArmTrajectoryEvaluate(context, [[at, at, at]]).worst
       .value;
   }
 

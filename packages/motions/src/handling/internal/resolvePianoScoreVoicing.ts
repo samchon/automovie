@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Place the wrist for a voicing from the key centers and the performer's finger
@@ -120,7 +120,7 @@ export function resolvePianoScoreVoicing(
       normal,
     }).joints;
   if (notes.length > 1) {
-    const seed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+    const seed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       score.hand,
       "flat",
     );

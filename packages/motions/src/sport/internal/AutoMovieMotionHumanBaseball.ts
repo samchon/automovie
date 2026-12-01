@@ -39,6 +39,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanTrunkPoseCrouch } from "../../compose/internal/HumanTrunkPose";
 import { motionClockPhrase } from "../../compose/internal/motionClock";
 import { motionMannerTime } from "../../compose/internal/motionManner";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Baseball and softball positions without the bat's swing or the pitch : the
@@ -269,7 +270,7 @@ export namespace AutoMovieMotionHumanBaseball {
           "grip",
           "fist",
         );
-        const rotation: IAutoMovieQuaternion = HumanHand.align(grip, {
+        const rotation: IAutoMovieQuaternion = alignHumanHandSurface(grip, {
           normal: { x: 0, y: 0, z: -1 },
           forward: { x: 0, y: 1, z: 0 },
         });

@@ -17,6 +17,7 @@ import { poseBones } from "./poseBones";
 import { HumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "./HumanColliderPlacement";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
+import { HumanArmOvershoot } from "./HumanArmOvershoot";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -120,7 +121,7 @@ export function prepareHumanArmRoom(
     prepared: Parameters<typeof AutoMovieMotionHumanAuditTangle.arm>[4],
   ): number {
     const forearm: number =
-      HumanArmClearance.overshoot(
+      HumanArmOvershoot(
         body,
         HumanArmClearance.obstacles(body, bones, other, current),
         bones.get(lower)!.worldPosition,

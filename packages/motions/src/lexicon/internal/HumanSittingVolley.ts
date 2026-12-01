@@ -29,6 +29,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanSittingVolleyData } from "./HumanSittingVolleyData";
 import { humanSittingVolleyPhases } from "./humanSittingVolleyPhases";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Shift a court-supported seat by pressing on one stationary palm, then release
@@ -138,7 +139,7 @@ function planHumanSittingVolley(
     "palm",
     "flat",
   ).point;
-  const flat: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(
     hand,
     "flat",
   );

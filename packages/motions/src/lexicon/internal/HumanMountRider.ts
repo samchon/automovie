@@ -26,6 +26,7 @@ import { HumanMountRiderFreeHands } from "./HumanMountRiderFreeHands";
 import type { HumanRideHands } from "./HumanRideHands";
 import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
 import { placeRideReinPalm } from "./placeRideReinPalm";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * What a seated rider's own body gives to stay on a mount's parts: the ankle
@@ -305,7 +306,7 @@ export namespace HumanMountRider {
       "power",
       { point: arm.point, rotation: arm.rotation! },
       [{ shape: handle, frame }],
-      HumanHand.shape(
+      HumanHandShape(
         side,
         material.palmDepth === undefined ? "relaxed" : "flat",
       ),
@@ -399,7 +400,7 @@ export namespace HumanMountRider {
       if (hand.pole !== undefined)
         bend = AutoMovieEngineVector3.lerp(hand.pole, hang, s);
     }
-    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
       "relaxed",
     );

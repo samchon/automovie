@@ -19,6 +19,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The geometry of sitting and rising with two crutches held in one hand : the
@@ -102,7 +103,7 @@ export namespace crutchSitPath {
     toward: IAutoMovieVector3,
     forward: IAutoMovieVector3,
   ): IAutoMovieRigidTransform {
-    const rotation: IAutoMovieQuaternion = HumanHand.align(
+    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(
       { normal: UP, forward: { x: 0, y: 0, z: 1 } },
       {
         normal: AutoMovieEngineVector3.normalize(

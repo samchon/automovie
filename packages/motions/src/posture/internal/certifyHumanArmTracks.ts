@@ -5,6 +5,7 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * Read independently prepared arms as one trajectory on its original frame
@@ -36,7 +37,7 @@ export function certifyHumanArmTracks(
       ),
   );
   if (
-    HumanArmTrajectoryModel.evaluate(context, coordinates).worst.value >
+    HumanArmTrajectoryEvaluate(context, coordinates).worst.value >
     HumanArmTrajectoryTerms.TOLERANCE
   )
     return undefined;

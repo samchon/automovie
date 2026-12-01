@@ -19,6 +19,7 @@ import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
 import type { IHumanArmTrajectoryLayLaid } from "./IHumanArmTrajectoryLayLaid";
+import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -357,7 +358,7 @@ export namespace HumanArmTrajectoryLaid {
     // The earlier reading shares this exact clock, pace and geometry. Mark
     // any changed coordinate so evaluation also rereads the adjacent sweep
     // windows that use it.
-    let kept: Parameters<typeof HumanArmTrajectoryModel.evaluate>[2] = undefined;
+    let kept: Parameters<typeof HumanArmTrajectoryEvaluate>[2] = undefined;
     if (earlier?.evaluation !== undefined) {
       const laid: boolean[] = times.map((_: number, k: number): boolean =>
         x.some((arm: number[][], a: number): boolean => {
@@ -375,7 +376,7 @@ export namespace HumanArmTrajectoryLaid {
       if (laid.some((changed: boolean): boolean => !changed))
         kept = { reading: earlier.evaluation, laid };
     }
-    let reading: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryModel.evaluate(context, x, kept);
+    let reading: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(context, x, kept);
     const relaid: boolean[] = new Array<boolean>(n).fill(false);
     for (const t of transports) {
       if (
@@ -387,7 +388,7 @@ export namespace HumanArmTrajectoryLaid {
       for (let k: number = t.from + 1; k < t.to; ++k) relaid[k] = true;
     }
     if (relaid.some(Boolean))
-      reading = HumanArmTrajectoryModel.evaluate(context, x, { reading, laid: relaid });
+      reading = HumanArmTrajectoryEvaluate(context, x, { reading, laid: relaid });
     for (
       let round: number = 0;
       round < DETOURS && reading.worst.value > HumanArmTrajectoryTerms.TOLERANCE;
@@ -440,7 +441,7 @@ export namespace HumanArmTrajectoryLaid {
         moved = true;
       }
       if (!moved) break;
-      reading = HumanArmTrajectoryModel.evaluate(context, x, { reading, laid });
+      reading = HumanArmTrajectoryEvaluate(context, x, { reading, laid });
     }
     const worst: HumanArmTrajectoryModel.IEvaluation["worst"] = reading.worst;
     const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(context, x);

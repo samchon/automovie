@@ -37,6 +37,7 @@ import { humanLimbReference } from "../../posture/internal/humanLimbReference";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HumanTrunkPose";
 import { motionClockThrough } from "../../compose/internal/motionClock";
 import { humanHeldGrip, humanHeldHold } from "../../compose/internal/motionHumanHeld";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The stroke of a held tool, shared by every blade and firearm action: the tool
@@ -179,10 +180,10 @@ export namespace StrikingBlade {
     };
     const fingers: IAutoMovieMotionHumanPosture["joints"] =
       tool.prop === undefined
-        ? HumanHand.shape(tool.side, "fist")
+        ? HumanHandShape(tool.side, "fist")
         : (StrikingHeld.holds(context, tool)[0]?.fingers ?? {});
     const supportingFingers: IAutoMovieMotionHumanPosture["joints"] =
-      stroke.support === null ? {} : HumanHand.shape(other, "fist");
+      stroke.support === null ? {} : HumanHandShape(other, "fist");
     const preparedGoal: ReturnType<typeof StrikingHeld.prepareGoal> =
       StrikingHeld.prepareGoal(context, tool, stroke.back);
     function goalFor(

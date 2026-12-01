@@ -22,9 +22,9 @@ import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHu
 import { humanArmPlayedWritten } from "../../compose/internal/AutoMovieMotionHumanArmPlayed";
 import { humanArmTargetGoal, prepareHumanArmTargetSidedTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
 import { aimHumanHand } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * A gesture's hands: each moving hand's request on the stroke's goal and its
@@ -84,16 +84,16 @@ export namespace gestureHands {
             { x: 0, y: -1, z: 0 },
             (side === "left" ? -1 : 1) * p.turn,
           );
-    const relaxed: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+    const relaxed: ReturnType<typeof HumanHandShape> = HumanHandShape(
       side,
       "relaxed",
     );
-    const emblem: ReturnType<typeof HumanHand.shape> | undefined =
+    const emblem: ReturnType<typeof HumanHandShape> | undefined =
       p.shape === undefined ? undefined : humanHandEmblem(side, p.shape);
     // The finger table of a goal's shape: the emblem's when one is given.
     function table(shape: IAutoMovieMotionHumanHand.Shape): readonly IFinger[] {
-      const angles: ReturnType<typeof HumanHand.shape> =
-        emblem ?? HumanHand.shape(side, shape);
+      const angles: ReturnType<typeof HumanHandShape> =
+        emblem ?? HumanHandShape(side, shape);
       return (Object.keys(angles) as AutoMovieHumanoidBone[]).map(
         (bone: AutoMovieHumanoidBone): IFinger => ({
           bone,

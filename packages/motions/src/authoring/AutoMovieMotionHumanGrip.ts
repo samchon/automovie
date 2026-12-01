@@ -70,6 +70,8 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
 import { humanOperatePlan } from "../compose/internal/motionHumanOperate";
 import { prepareHumanHandAlignment } from "../posture/internal/alignHumanHandSurface";
+import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
+import { HumanHandShape } from "../posture/internal/HumanHandShape";
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
@@ -1483,7 +1485,7 @@ function affordance<Instant extends string>(
     rotation: AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         rotation,
-        HumanHand.align(
+        alignHumanHandSurface(
           { normal: UP, forward: AHEAD },
           { normal: rest.normal, forward: rest.forward },
         ),
@@ -1657,7 +1659,7 @@ function body<Instant extends string>(
     hand: undefined,
     socket: undefined,
     prop: undefined,
-    open: HumanHand.shape(props.side, "flat"),
+    open: HumanHandShape(props.side, "flat"),
     fingers: undefined,
   };
 }
@@ -2155,7 +2157,7 @@ function clearPreshape(
   // closing instant: the more open the clearer, so the last share that does
   // not clear, bisected from the aperture's shape (0) to flat (1).
   const opening: ReturnType<typeof prepareHumanShapeBlend> =
-    prepareHumanShapeBlend(open, HumanHand.shape(side, "flat"));
+    prepareHumanShapeBlend(open, HumanHandShape(side, "flat"));
   const approaching: readonly IKnot[] = coarse.slice(0, -1);
   function clears(share: number): boolean {
     return approaching.every((at: IKnot): boolean => clear(opening(share), at));

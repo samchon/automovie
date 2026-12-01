@@ -13,12 +13,10 @@ import type { HumanArmGeometry } from "./HumanArmGeometry";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
-import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanAuditModel } from "./HumanAuditModel";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 import { HumanLinkCertificate } from "./HumanLinkCertificate";
 
@@ -397,32 +395,6 @@ export namespace HumanArmTrajectoryPairs {
             ),
       on: { arm: on.arm, owner: on.owner, origin },
     };
-  }
-
-  /*
-   * A probe's point at the next waypoint in a shape's frame at this one: the
-   * point carried back by the shape's own motion between the two, so a sweep
-   * reads the probe's motion relative to the shape, as continuous collision
-   * detection against a moving obstacle does. A body that carries an arm still
-   * is then never swept through its own old place.
-   * Parameter c: The context.
-   * Parameter a: The arm.
-   * Parameter k: The waypoint the sweep starts at.
-   * Parameter shape: The shape's index in the frame at `k` and at `k + 1`.
-   * Parameter p: The probe's point at `k + 1`, world metres.
-   * Returns: The point in frame `k`, and the turn that carries a direction
-   * there from `k + 1`'s frame (the point's derivative in `p`).
-   */
-  export function relative(
-    c: HumanArmTrajectoryModel.IContext,
-    a: number,
-    k: number,
-    shape: number,
-    p: IAutoMovieVector3,
-  ): IRelativeResult {
-    // A shape read at both waypoints by the same index is the same segment
-    // (the body's colliders lead every frame in profile order).
-    return HumanArmTrajectoryHalfStep.relative(c, a, k, shape, p);
   }
 
   /*

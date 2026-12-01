@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { lieDownPoses } from "./lieDownPoses";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The floor rise's authored posture keys and reference duration. The support
@@ -38,8 +38,8 @@ export namespace getUpPoses {
       pitch: 5,
       roll: 0,
       joints: {
-        ...HumanHand.shape("left", "relaxed"),
-        ...HumanHand.shape("right", "relaxed"),
+        ...HumanHandShape("left", "relaxed"),
+        ...HumanHandShape("right", "relaxed"),
         rightUpperLeg: [90, 5, 0],
         rightLowerLeg: [90, 0, 0],
         rightFoot: [0, 0, 0],
@@ -92,8 +92,8 @@ function keyed(
 ): IAutoMovieMotionHumanLieDown.IPose {
   // The hands at rest; every arm angle is the key's own below.
   const joints: IAutoMovieMotionHumanJoints.Angles = {
-    ...HumanHand.shape("left", "relaxed"),
-    ...HumanHand.shape("right", "relaxed"),
+    ...HumanHandShape("left", "relaxed"),
+    ...HumanHandShape("right", "relaxed"),
   };
   for (const side of ["left", "right"] as const) {
     joints[`${side}UpperLeg`] = [a.hip, 8, 0];

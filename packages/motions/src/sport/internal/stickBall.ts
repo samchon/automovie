@@ -42,6 +42,7 @@ import { stickBallModel } from "./stickBallModel";
 import { stickBallPoint } from "./stickBallPoint";
 import { prepareMotionClock } from "../../compose/internal/motionClock";
 import { humanTimingAimed } from "../../compose/internal/motionHumanTiming";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * A hockey blade push or a lacrosse pocket exchange. The carrier owns the foot
@@ -458,7 +459,7 @@ export namespace stickBall {
         prop: params.stick,
         from: takes ? taken / clock.duration : 0,
         fingers: takes
-          ? HumanHand.shape(hand, "fist")
+          ? HumanHandShape(hand, "fist")
           : humanGripFingers(context.entry.pose, hand),
       });
     }

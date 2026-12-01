@@ -32,6 +32,7 @@ import { holdInfantBasis } from "./holdInfantBasis";
 import { holdInfantCrook } from "./holdInfantCrook";
 import { holdInfantEvents } from "./holdInfantEvents";
 import { holdInfantSway } from "./holdInfantSway";
+import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Hold a taken-up infant (`IAutoMovieMotionHumanHoldInfant`). The infant is
@@ -369,7 +370,7 @@ export namespace holdInfant {
       side,
       "palm",
     );
-    const rotation: IAutoMovieQuaternion = HumanHand.align(frame, {
+    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(frame, {
       normal: AutoMovieEngineVector3.scale(normal, -1),
       forward,
     });

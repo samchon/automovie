@@ -24,7 +24,6 @@ import type {
 } from "@automovie/interface";
 import { supportTrajectory } from "../../compose/locomotion/supportTrajectory";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -36,6 +35,7 @@ import { stepVaultSupport } from "./stepVaultSupport";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { standPosture } from "../../compose/locomotion/stand";
 import { planSupport } from "../../compose/locomotion/support";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:
@@ -284,7 +284,7 @@ function prepareVaultLayer(
     "palm",
     "flat",
   ).point;
-  const flat: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+  const flat: ReturnType<typeof HumanHandShape> = HumanHandShape(
     hand,
     "flat",
   );
@@ -473,7 +473,7 @@ function prepareVaultLayer(
  */
 function blendJoints(
   posture: IAutoMovieMotionHumanPosture,
-  shape: ReturnType<typeof HumanHand.shape>,
+  shape: ReturnType<typeof HumanHandShape>,
   weight: number,
 ): IAutoMovieMotionHumanPosture["joints"] {
   const joints: Record<string, readonly [number, number, number]> = {};

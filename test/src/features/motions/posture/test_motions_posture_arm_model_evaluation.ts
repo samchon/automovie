@@ -15,6 +15,7 @@ import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryRea
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { HumanArmTrajectoryInvalid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryInvalid";
+import { HumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * The bind rotations are identities and all geometry is collinear. Budget 64
@@ -104,7 +105,7 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
   const forwardShort: number = 1000 * (1 / 8 - 5 / 64 - 1 / 128);
   const reverseShort: number = 1000 * (1 / 16 - 3 / 64);
 
-  const read = HumanArmTrajectoryModel.evaluate(
+  const read = HumanArmTrajectoryEvaluate(
     context,
     coordinates,
     undefined,
@@ -140,7 +141,7 @@ export async function test_motions_posture_arm_model_evaluation(): Promise<void>
     ),
   );
 
-  const masked = HumanArmTrajectoryModel.evaluate(
+  const masked = HumanArmTrajectoryEvaluate(
     context,
     coordinates,
     undefined,
@@ -279,11 +280,11 @@ function readMaterialAfterRemoteKnot(
   turningWrist[4] = fixture.zero();
   turningWrist[4]![6] = 45;
   const before: HumanArmTrajectoryModel.IEvaluation =
-    HumanArmTrajectoryModel.evaluate(context, [stillWrist]);
+    HumanArmTrajectoryEvaluate(context, [stillWrist]);
   const fresh: HumanArmTrajectoryModel.IEvaluation =
-    HumanArmTrajectoryModel.evaluate(context, [turningWrist]);
+    HumanArmTrajectoryEvaluate(context, [turningWrist]);
   const kept: HumanArmTrajectoryModel.IEvaluation =
-    HumanArmTrajectoryModel.evaluate(context, [turningWrist], {
+    HumanArmTrajectoryEvaluate(context, [turningWrist], {
       reading: before,
       laid: [false, false, false, false, true],
     });

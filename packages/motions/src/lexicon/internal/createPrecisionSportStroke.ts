@@ -35,6 +35,7 @@ import { PrecisionStrokeKeys } from "./PrecisionStrokeKeys";
 import { addressPrecisionStroke } from "./addressPrecisionStroke";
 import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * Build one row of the held stroke planner. All rows use a resolved ball
@@ -184,7 +185,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
           bridge === undefined ? 0 : BRIDGE_INCLINE,
           bridge === undefined ? Infinity : 0,
         );
-      const open: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+      const open: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
         side,
         "flat",
       );
